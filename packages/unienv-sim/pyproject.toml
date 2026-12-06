@@ -22,7 +22,7 @@ dependencies = [
 usd = ["usd-core"]                # USD import / export (canonical asset format)
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
-viz = ["viser"]                   # the universal viewer
+viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
 overlay = ["warp-lang>=1.10"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki"]                   # portable IK solver
 dev = ["pytest"]
