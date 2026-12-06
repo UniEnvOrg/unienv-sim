@@ -77,7 +77,7 @@ class SimWorld(World):                                    # the physics role
     def state(self) -> StateDict: ...                      # nested dict, L0 + L1, batched, cached per step
     def write_state(self, fields: StateDict, mask=None) -> None: ...   # any subtree
     state_space: DictSpace                                 # set after build; describes state()
-    def set_joint_targets(self, entity: str, kind: str, values, actuator_ids=None, mask=None) -> None: ...
+    def set_actuator_targets(self, entity: str, kind: str, values, actuator_ids=None, mask=None) -> None: ...
     index: IndexMaps                                       # canonical ↔ native joints and bodies
     capabilities: PhysicsCapabilities
     native: Any                                            # mjModel/mjData, gs.Scene, Isaac stage, bpy scene
@@ -120,7 +120,7 @@ Passing both sets is free because the asset sets are **lazy** (Section 4): nothi
 | **Same process**, two backends | `sync()` gets the state dictionary zero-copy on the same GPU (DLPack); only the fields the renderer needs: link poses, deformable vertices, particle surfaces. | E.g. Genesis physics with MJWarp's cheap batched cameras when VRAM is tight. |
 | **Remote** renderer | The same `sync()` over UniEnv's remote execution (Section 11), usually for a subset of envs (a `mask`) at the camera rate. | Blender (Python 3.13), Isaac RTX next to a non-Isaac physics process, offline re-rendering of recorded state. |
 
-- **Env selection is a boolean mask everywhere**, as in UniEnv's `reset(mask=...)`: `write_state`, `set_joint_targets`, `sync` and `render` all take an optional `mask` of shape (N,), `None` meaning all envs. Calls that return per-env data for a mask return the selected rows, in env order, the same as UniEnv's masked `reset` does with observations.
+- **Env selection is a boolean mask everywhere**, as in UniEnv's `reset(mask=...)`: `write_state`, `set_actuator_targets`, `sync` and `render` all take an optional `mask` of shape (N,), `None` meaning all envs. Calls that return per-env data for a mask return the selected rows, in env order, the same as UniEnv's masked `reset` does with observations.
 - **Sensors are assigned to a role.** Contact, IMU, tactile, joint torque and ray casts against collision geometry belong to physics. RGB, depth, segmentation and normals belong to rendering. Depth exists in both forms, so its metadata says which geometry it saw (`geometry="visual"` or `"collision"`).
 - **Segmentation labels** are scene entity and link names, so they mean the same thing whichever renderer produced them.
 - **The renderer needs link poses for every env it renders.** If the physics backend doesn't fill the optional `body_pose` field, the core computes it with forward kinematics from the joint state and the asset IR, so any physics backend can feed any renderer.
@@ -269,7 +269,7 @@ State is a **nested dictionary keyed by entity name, then field**, with batched 
 state = {
     "arm":   {"root_pose": (N, 7), "root_twist": (N, 6),           # position + wxyz, world frame
               "joint_pos": (N, J), "joint_vel": (N, J),            # canonical order from the asset IR
-              "joint_target_pos": (N, A),                          # L1, canonical actuator order
+              "actuator_target_pos": (N, A),                          # L1, canonical actuator order
               "body_pose": (N, B, 7)},                             # optional field
     "mug":   {"root_pose": (N, 7), "root_twist": (N, 6)},
     "cloth": {"vertex_pos": (N, V, 3), "vertex_vel": (N, V, 3)},   # Section 6
@@ -302,7 +302,7 @@ Which parts of the dictionary travel between backends:
 ### Joint widths and slots
 
 - **Joints follow MuJoCo's generalized coordinates**: `joint_pos` is (N, nq), `joint_vel` is (N, nv). Revolute, continuous and prismatic joints take 1 / 1, spherical joints 4 (quaternion wxyz) / 3, floating joints inside an articulation 7 / 6. The space metadata carries `joint_names` and `joint_slices` (name -> q start, q length, v start, v length). A floating base is `root_pose` / `root_twist`, not a joint.
-- **Targets are per actuator**: `joint_target_pos` / `joint_target_vel` / `joint_effort` are (N, A), with actuator names and their joints in the metadata.
+- **Targets are per actuator**: `actuator_target_pos` / `actuator_target_vel` / `actuator_effort` are (N, A), with actuator names and their joints in the metadata.
 - **Slots**: if all choices share one layout (e.g. rigid objects), the slot is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` mask, and the slot entity holds only `choice` and the active choice's root pose and twist.
 
 ### The compatibility rule
@@ -348,7 +348,7 @@ Observations come from **generic nodes** (joint state, poses) and **components**
 
 | Node | Keys | Metadata |
 | --- | --- | --- |
-| `JointState` (generic) | `joint_position`, `joint_velocity`, optional `joint_effort` | `proprio`, per-joint names and units from the IR (rad or m) |
+| `JointState` (generic) | `joint_position`, `joint_velocity`, optional `actuator_effort` | `proprio`, per-joint names and units from the IR (rad or m) |
 | `LinkPose` / `EEFPose` (generic) | `position`, `orientation` | `frame` (world / base), `rotation="quat_wxyz"` |
 | `Camera` (generic, through the render pipeline) | `rgb`, `depth`, `segmentation`, `intrinsics`, `extrinsics` | `image_metadata` / `depth_metadata`, `source`, `fps`; segmentation labels map to scene entity names, not backend IDs |
 | `Contact` (component) | `net_force` per body; optional `points` | frame per body; "unknown" (NaN) until the first physics step, normalizing Genesis 1.5's `None` |
@@ -474,7 +474,7 @@ UniEnvPy converts functional to stateful only for whole environments (`FuncEnvBa
 
 | Adapter | Behavior |
 | --- | --- |
-| `FuncWorldBasedWorld(func_world)` | A `World` holding `world_state`; each lifecycle call (`step`, `reset(mask)`, `reload`, `reload_stage2`, `after_*`) calls the functional method and stores the returned state. For `unienv-sim` it also maps the World interface (`state()`, `write_state(fields, mask)`, `set_joint_targets`) onto the functional versions the plugin provides. |
+| `FuncWorldBasedWorld(func_world)` | A `World` holding `world_state`; each lifecycle call (`step`, `reset(mask)`, `reload`, `reload_stage2`, `after_*`) calls the functional method and stores the returned state. For `unienv-sim` it also maps the World interface (`state()`, `write_state(fields, mask)`, `set_actuator_targets`) onto the functional versions the plugin provides. |
 | `FuncWorldNodeBasedNode(func_node, world)` | A `WorldNode` holding its `node_state`; each lifecycle method reads the current world state from the adapted world, calls the functional method, and writes back both. Priorities and spaces are copied. The world state is threaded through nodes in priority order, the same order `FuncWorldEnv` uses, so behavior matches. |
 
 ### Components planned per backend (first versions)

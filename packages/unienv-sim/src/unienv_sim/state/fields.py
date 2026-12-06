@@ -32,9 +32,9 @@ BODY_POSE = "body_pose"            # (N, B, 7) optional; computed by forward kin
 BODY_TWIST = "body_twist"          # (N, B, 6) optional
 # ---- actuation (L1)
 # Targets are per actuator, (N, A), with "actuator_names" (and each actuator's joint) in the metadata.
-JOINT_TARGET_POS = "joint_target_pos"   # (N, A)
-JOINT_TARGET_VEL = "joint_target_vel"   # (N, A)
-JOINT_EFFORT = "joint_effort"           # (N, A) commanded effort
+ACTUATOR_TARGET_POS = "actuator_target_pos"   # (N, A)
+ACTUATOR_TARGET_VEL = "actuator_target_vel"   # (N, A)
+ACTUATOR_EFFORT = "actuator_effort"           # (N, A) commanded effort
 CONTROLLER = "controller"               # dict: controller-internal state (e.g. IK warm start)
 # ---- deformables (L0)
 VERTEX_POS = "vertex_pos"          # (N, V, 3) world frame
@@ -56,6 +56,6 @@ Level = Literal["L0", "L1"]
 #: Fields per level, for building state spaces and selecting what to transfer.
 L0_FIELDS = (ROOT_POSE, ROOT_TWIST, JOINT_POS, JOINT_VEL, BODY_POSE, BODY_TWIST,
              VERTEX_POS, VERTEX_VEL, PARTICLE_POS, PARTICLE_VEL, PARTICLE_ACTIVE, SLOT_CHOICE, ACTIVE)
-L1_FIELDS = L0_FIELDS + (JOINT_TARGET_POS, JOINT_TARGET_VEL, JOINT_EFFORT, CONTROLLER)
+L1_FIELDS = L0_FIELDS + (ACTUATOR_TARGET_POS, ACTUATOR_TARGET_VEL, ACTUATOR_EFFORT, CONTROLLER)
 #: Fields a backend may omit (the core can recompute or skip them).
 OPTIONAL_FIELDS = (BODY_POSE, BODY_TWIST, CONTROLLER)

@@ -61,9 +61,9 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
         semantic = dict(actuator_names=names, actuator_joints=[a.joint for a in ir.actuators],
                         actuator_kinds=[a.kind for a in ir.actuators], names=names)
         shape = (len(names),)
-        spaces[f.JOINT_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
-        spaces[f.JOINT_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)
-        spaces[f.JOINT_EFFORT] = leaf(shape, units=[effort for _, _, effort in targets], **semantic)
+        spaces[f.ACTUATOR_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
+        spaces[f.ACTUATOR_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)
+        spaces[f.ACTUATOR_EFFORT] = leaf(shape, units=[effort for _, _, effort in targets], **semantic)
     names = [link.name for link in ir.links]
     if body_pose:
         spaces[f.BODY_POSE] = leaf((len(names), 7), body_names=names, optional=True, **pose)

@@ -8,7 +8,7 @@ reset masks and both reload stages. Nothing else writes simulator state.
 Backend authors implement:
 - ``build``: add the scene's entities (not compiled yet). Called on every full reload.
 - ``compile``: compile / start the simulation. Called in after_reload.
-- ``step``, ``state``, ``state_space``, ``write_state``, ``set_joint_targets``, ``index``, ``native``.
+- ``step``, ``state``, ``state_space``, ``write_state``, ``set_actuator_targets``, ``index``, ``native``.
 Optional: ``prepare`` (reload stage 2, e.g. spawn and clone before starting), ``reset_envs``
 (clear transient solver state), ``reload_envs`` (masked reload, with the ``masked_reload`` capability).
 
@@ -40,7 +40,7 @@ from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
 
 Role = Literal["physics", "render"]
-JointTargetKind = Literal["position", "velocity", "effort"]
+ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 class SimWorld(World, ABC):
@@ -253,8 +253,8 @@ class SimWorld(World, ABC):
                         start, width, _, _ = slices[actuator.joint]
                         if actuator.kind == "position" and width == 1:
                             targets[:, i] = q[:, start]
-                    data.update({f.JOINT_TARGET_POS: targets, f.JOINT_TARGET_VEL: np.zeros_like(targets),
-                                 f.JOINT_EFFORT: np.zeros_like(targets)})
+                    data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
+                                 f.ACTUATOR_EFFORT: np.zeros_like(targets)})
             fields[entity] = {key: self.backend.asarray(value, dtype=space[key].dtype, device=self.device)
                               for key, value in data.items() if key in space.keys()}
 
@@ -410,7 +410,7 @@ class SimWorld(World, ABC):
         before applying the rest of the slot state. Derived body poses may be recomputed."""
 
     @abstractmethod
-    def set_joint_targets(self, entity: str, kind: JointTargetKind, values: Any,
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: Any,
                           actuator_ids: Optional[Sequence[int]] = None, mask: Any = None) -> None:
         """Set targets by canonical actuator IDs (``None``: all actuators of ``kind``)."""
 
