@@ -26,6 +26,7 @@ viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
 overlay = ["warp-lang>=1.10"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki"]                   # portable IK solver
 dev = ["pytest"]
+conformance = ["pytest", "mujoco>=4.0.1,<5"]  # MJCF input for the bundled portable fixtures
 
 [project.entry-points."unienv_sim.asset_importers"]
 urdf = "unienv_sim.assets.importers.urdf:URDFImporter"
@@ -47,3 +48,6 @@ where = ["src"]
 [project.entry-points."unienv_sim.backends"]
 reference = "unienv_sim._reference.spec:BACKEND"
 reference-camera = "unienv_sim._reference.spec:CAMERA"
+
+[tool.setuptools.package-data]
+"unienv_sim.conformance" = ["fixtures/*.xml", "fixtures/*.urdf"]

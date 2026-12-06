@@ -8,7 +8,7 @@ _RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"r
 BACKEND = BackendSpec(
     "reference", {"World": ">=1,<2", "Renderer": ">=1,<2"},
     physics=PhysicsRole(_WORLD, PhysicsCapabilities(devices=("cpu",), seeding="none", deterministic="per_process",
-                                                  masked_reload=True, per_env_collision_toggle=True), ()),
+                                                  masked_reload=True), ()),
     render=RenderRole(_WORLD, _RENDER, ()),
     hosting=Hosting(extras=None),
 )

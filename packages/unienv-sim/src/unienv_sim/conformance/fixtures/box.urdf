@@ -1,0 +1,9 @@
+<robot name="known_box">
+  <link name="box">
+    <inertial><origin xyz="0 0 0"/><mass value="2"/>
+      <inertia ixx=".00866666666666667" iyy=".00646666666666667" izz=".00433333333333333" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual><geometry><box size=".08 .14 .18"/></geometry><material name="coral"><color rgba=".9 .25 .1 1"/></material></visual>
+    <collision><geometry><box size=".08 .14 .18"/></geometry></collision>
+  </link>
+</robot>

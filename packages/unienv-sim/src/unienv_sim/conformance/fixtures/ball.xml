@@ -1,0 +1,16 @@
+<mujoco model="ball_and_slide">
+  <worldbody>
+    <body name="ball_link">
+      <joint name="ball" type="ball"/>
+      <geom name="ball" type="sphere" size=".04" mass="1"/>
+      <body name="tip" pos="0 0 .15">
+        <joint name="slide" type="slide" axis="1 0 0" range="0 1"/>
+        <geom name="tip" type="sphere" size=".03" mass=".2"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <velocity name="speed" joint="slide" kv="2"/>
+    <position name="drive" joint="slide" kp="120" kv="4"/>
+  </actuator>
+</mujoco>
