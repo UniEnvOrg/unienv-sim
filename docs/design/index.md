@@ -744,7 +744,11 @@ Noise models, observation and action latency, and camera image processing come l
 
 ### Determinism
 
-Best effort, per environment: every env gets its own seed (derived from the global seed and the env index), the core draws all scene randomization from it, and backends are seeded from it where they allow. Bitwise-identical repeats are not guaranteed; GPU backends with atomic reductions (MuJoCo Warp among them) can vary between runs. The `deterministic` capability says what a backend offers, and tests never depend on more than it declares.
+Best effort, and never at a performance cost:
+
+- **The core's scene sampling is reproducible per environment.** Draws are counter-based: every value is a function of (seed, env index, that env's episode count, field), computed for all selected environments in one vectorized operation. A given seed gives the same sampled scene per environment on every backend, whichever other environments reset at the same time, with no per-environment loop.
+- **Simulator-internal randomness is seeded at the granularity the simulator supports** (`PhysicsCapabilities.seeding`: `none`, `global` (one seed for the batch, derived from the world seed) or `per_env`). Finer seeding is never emulated (no splitting batches, no one-by-one resets).
+- **No bitwise guarantee**: GPU backends with atomic reductions (MuJoCo Warp among them) can vary between runs. The `deterministic` capability says what a backend offers, and tests never depend on more than it declares.
 
 <a id="repo"></a>
 
@@ -807,7 +811,7 @@ unienv-sim/
 | Success signal | A new node signal, or an info key | Decided: `info["success"]`, (N,) boolean, separate from termination, owned by one task node and lifted to the top level by the `unienv-sim` composer. |
 | Recording format | Images, state, or both | Decided: state is the source of truth (L0 / L1 per step, scene and seeds per episode) in UniEnvPy's replay buffers; images only on request; LeRobot export through `unienv_data`. |
 | Sensor realism | In the components, or as wrappers | Decided: later, as wrapper nodes. |
-| Determinism | Bitwise guarantees, or best effort | Decided: best-effort fixed seeding per environment; no bitwise guarantee. |
+| Determinism | Bitwise guarantees, or best effort | Decided: best effort at no performance cost. Core scene sampling is per-environment reproducible through vectorized counter-based draws; simulator randomness is seeded at the granularity the simulator supports (`seeding`: none / global / per_env), never emulated more finely. |
 | Python, CUDA, releases |  | Decided: Python `>=3.10` (backend packages may narrow it), CUDA `>=12.8`, all packages released together. |
 | Performance targets |  | Deferred: best effort now, tuning rounds later. |
 | Conflicting providers | Error, priority numbers, or explicit user choice | Decided: error unless the user picks one explicitly (`impl=` or `unienv_sim.toml`). No hidden priority. |

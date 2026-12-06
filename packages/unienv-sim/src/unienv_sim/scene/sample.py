@@ -1,9 +1,13 @@
 """Sampling a SceneSpec's distributions per environment.
 
-All scene randomization goes through ``SceneSampler``: each environment has its own
-random stream derived from the global seed and its index, so a given seed produces the
-same sampled scene on every backend (best effort: backends may still differ in their own
-internal randomness, which they seed from the same per-environment seeds where they can).
+All scene randomization goes through ``SceneSampler``. Draws are counter-based: every value is a
+function of (seed, env index, episode count of that env, field), computed for all selected environments
+in one vectorized operation. So a given seed produces the same sampled scene per environment on every
+backend, independently of which other environments reset at the same time, at no per-env loop cost.
+
+The simulators' own internal randomness is seeded at the granularity they support
+(``PhysicsCapabilities.seeding``: none, one global seed, or per environment); finer seeding is never
+emulated, so reproducibility there is best effort.
 """
 
 from __future__ import annotations
@@ -39,7 +43,7 @@ class SceneSampler:
         self.seed = seed
 
     def env_seed(self, env_id: int) -> int:
-        """The seed of one environment's stream (also handed to backends that accept per-env seeds)."""
+        """A seed for one environment (handed to backends whose ``seeding`` is "per_env")."""
         raise NotImplementedError
 
     def sample(self, phase: ResampleOn, mask: Optional[np.ndarray] = None) -> SceneSample:
