@@ -4,12 +4,13 @@ from __future__ import annotations
 from dataclasses import fields, replace
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shlex
 import struct
 from urllib.parse import unquote, urlsplit
 
-from ._codec import dump
+from ._export_codec import dump
 from .ir import Mesh
 
 
@@ -86,8 +87,6 @@ def dependencies(path):
 
 def resource_files(path):
     """Map lexical paths (for portable copying) to the files read there."""
-    import os
-
     path = Path(os.path.abspath(path))
     todo, visited = [path], {}
     while todo:
@@ -95,7 +94,8 @@ def resource_files(path):
         if item in visited:
             continue
         visited[item] = item.resolve()
-        todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
+        if item.is_file():
+            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
     return visited
 
 
@@ -106,12 +106,14 @@ def fingerprint(ir):
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
         for relative, file in sorted(resource_files(path).items()):
-            import os
-
             h.update(os.path.relpath(relative, path.parent).encode())
-            digest = sha256()
-            with file.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    digest.update(chunk)
-            h.update(digest.digest())
+            try:
+                digest = sha256()
+                with file.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                        digest.update(chunk)
+            except FileNotFoundError:
+                h.update(b"missing\0")
+            else:
+                h.update(digest.digest())
     return h.hexdigest()

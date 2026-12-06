@@ -43,3 +43,49 @@ python -m unienv_sim.assets.corpus \
 Omit `--compare` on the first run. Reports contain per-file outcomes, the
 stage for each diagnostic, and stage totals. Each asset runs in a separate
 process; a timeout or crash is an asset failure, not a runner failure.
+
+## Exporting assets and scenes
+
+```python
+from unienv_sim.assets import Asset, export_scene
+
+arm = Asset.load("arm.urdf")
+result = arm.export("mjcf", "out/arm", role="physics")
+print(result.path, result.loss.features())
+
+# One environment, sampled by the core scene sampler:
+# export_scene(scene, "usd", "out/scene", env_id=0, seed=42)
+```
+
+`Asset.load` also accepts a backend-keyed mapping (e.g. `{"*": "arm.urdf",
+"mjx:physics": "arm_mjx.xml"}`). `"*"` is canonical by default; a map without it
+needs `canonical=`. Use `joint_map` and `body_map` for native name aliases.
+Supplied files are checked against the canonical kinematics and, for physics,
+inertia. `strict=False` records and warns about differences or missing importers.
+If the supplied format matches, `handle.file(target)` uses that file verbatim;
+its backend must apply `handle.overrides`. Otherwise the handle generates the
+requested representation lazily. Generated handle files are cached under
+`$XDG_CACHE_HOME/unienv_sim/exports` (default `~/.cache/unienv_sim/exports`).
+`handle.proxy(target)` generates a separate untextured proxy variant.
+
+| Target | Content and key limits |
+| --- | --- |
+| `mjcf` | Native MuJoCo 4 spec, compiled before writing; fixed tendons, sites, linear equalities, and PBR layers. Mesh collision uses convex hulls, and restitution is an approximation. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints (MuJoCo otherwise requires inertials). |
+| `urdf+glb` | URDF tree with mimic joints, portable GLB visuals and collision geometry. Standard URDF cannot encode loop closures, tendons, actuators or contact filtering. |
+| `usd` | Z-up UsdPhysics and UsdPreviewSurface; USD layers are reopened and validated. Tendons, couplings and backend-specific contact parameters are not authored. |
+| `gltf` | Visual-only GLB at the default configuration. Articulation and physics are not carried by the GLB. |
+| `ir-json` | Lossless canonical IR and its resources, including original reference strings. Open `asset.ir.json` with `Asset.load`. This target always includes both roles. |
+
+`export_scene` writes a single MJCF or USD stage, or a `scene.json` manifest
+pointing to per-entity URDFs or IR bundles. Manifest file paths are relative
+to the manifest. The IR JSON scene includes the sampled placements and an
+editable scene document with its original distributions, including all slot
+choices. Backend-native overrides are not stored verbatim in that document;
+it references bundled canonical IRs. Rigid scene export reports unsupported
+features such as deformables, splats and anisotropic object scaling.
+
+With the `mjcf`, `mesh`, and `usd` extras installed, pass `--through export`
+or `--through reimport` to the corpus CLI. The export stage checks combined,
+physics-only and render-only variants (IR JSON once). Reimport compares
+registered targets against the input IR; targets without importers report a
+skip, and native file validation still runs during export.

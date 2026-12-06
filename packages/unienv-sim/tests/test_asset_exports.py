@@ -1,0 +1,308 @@
+"""Small, programmatically authored fixtures; no downloaded models required."""
+import json
+from multiprocessing import get_context
+from pathlib import Path
+import shutil
+from xml.etree import ElementTree as ET
+
+import numpy as np
+import pytest
+
+from unienv_sim.assets import (
+    Actuator, Asset, AssetError, AssetIR, AssetOverrides, Box, CollisionFilter, CollisionGeom,
+    ContactParams, Frame, Inertial, Joint, JointCoupling, JointLimits, Link, LinkOverride,
+    LoopClosure, Mesh, PBRMaterial, Provenance, Tendon, VisualGeom, get_exporter, export_scene,
+)
+from unienv_sim.assets._cache import export_cached
+from unienv_sim.assets._kinematics import fk, rotation
+from unienv_sim.assets._rename import rename_ir
+from unienv_sim.assets.convert import ExportResult, available_exporters
+from unienv_sim.assets.corpus import CorpusSource, run_corpus
+from unienv_sim.scene.dist import Fixed, Uniform
+from unienv_sim.scene.spec import (
+    CameraSpec, Intrinsics, Lighting, LightSpec, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec,
+)
+
+
+@pytest.fixture
+def arm():
+    box = Box((.1, .15, .2))
+    inertia = Inertial(1.2, (.02, 0, 0), (.02, .03, .04, .001, 0., 0.))
+    return AssetIR(
+        "arm", "base", (Link("base"), Link("link", inertia, (VisualGeom("shell", box),), (
+            CollisionGeom("solid", box, contact=ContactParams(.7, .2), groups=("a",)),)),
+            Link("tip", inertia, (), (CollisionGeom("tip_shape", box, groups=("b",)),))),
+        (Joint("swivel", "revolute", "base", "link", Pose((0, 0, .8)), axis=(0, 1, 0),
+               limits=JointLimits(-.7, .7, 20.), default_position=.1, pivot=(.04, 0, 0)),
+         Joint("finger", "revolute", "link", "tip", Pose((.2, 0, 0)), limits=JointLimits(-.5, .5))),
+        (Frame("tcp", "tip", Pose((0, 0, .2))),),
+        (Actuator("servo", "swivel", "position", 20., 2., 6., ctrl_range=(-1, 1),
+                  gear=2., control_scale=.8, effort_bias=.5),),
+        (JointCoupling("finger", "swivel", .5, .05),),
+        (LoopClosure("closure", "link", "tip", Pose((.2, 0, 0))),),
+        (Tendon("spring", (("swivel", 1.), ("finger", -.25)), 5., .2, (-1., 1.), (.1, .2)),),
+        CollisionFilter(group_exclusions=(("a", "b"),), parent_child_collisions=True),
+    )
+
+
+@pytest.fixture
+def textured_box(tmp_path):
+    t = pytest.importorskip("trimesh")
+    from PIL import Image
+
+    # A small textured mesh in native glTF coordinates with UVs.
+    mesh = t.creation.box(extents=(.1, .3, .2))
+    uv = np.array([[k & 1, (k >> 1) & 1] for k in range(len(mesh.vertices))], dtype=float)
+    mesh.visual = t.visual.TextureVisuals(uv=uv)
+    (tmp_path / "box.glb").write_bytes(mesh.export(file_type="glb"))
+    for name, color in {"rgb": (64, 100, 92), "orm": (255, 127, 64), "ao": (90, 90, 90),
+                        "norm": (128, 128, 255), "emissive": (255, 30, 0)}.items():
+        Image.new("RGB", (2, 2), color).save(tmp_path / f"{name}.png")
+    pbr = PBRMaterial("paint", base_color_texture="rgb.png", metallic=.8, roughness=.6,
+                      metallic_roughness_texture="orm.png", normal_texture="norm.png", occlusion_texture="ao.png",
+                      emissive_texture="emissive.png", emissive=(1., .5, .2))
+    return AssetIR("box", "box", (Link("box", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)),
+                                       (VisualGeom("painted", Mesh("box.glb"), material=pbr),),
+                                       (CollisionGeom("shape", Box((.1, .2, .3))),)),),
+                   provenance=Provenance(str(tmp_path / "original.urdf"), "urdf", "hash", "fixture", "1"))
+
+
+def test_mjcf_roundtrip(arm, tmp_path):
+    mj = pytest.importorskip("mujoco")
+    asset = Asset(arm)
+    result = asset.export("mjcf", tmp_path / "both")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert (model.njnt, model.nbody, model.nu, model.neq, model.ntendon) == (2, 4, 1, 2, 1)
+    assert model.body("link").mass[0] == pytest.approx(1.2)
+    assert model.joint("swivel").range == pytest.approx((-.7, .7))
+    assert model.actuator("servo").gainprm[0] == pytest.approx(4.)
+    assert model.actuator("servo").biasprm[:3] == pytest.approx((.25, -5., -.5))
+    np.testing.assert_allclose(model.tendon_lengthspring[0], (.1, .2))
+    attrs = ET.parse(result.path)
+    assert attrs.find('.//equality/connect').get('site1') is not None
+    geoms = [g for g in range(model.ngeom) if model.geom_contype[g]]
+    a, b = geoms
+    assert not ((model.geom_contype[a] & model.geom_conaffinity[b]) or
+                (model.geom_contype[b] & model.geom_conaffinity[a]))
+    rng = np.random.default_rng(42)
+    data = mj.MjData(model)
+    for _ in range(5):
+        q = {j.name: rng.uniform(j.limits.lower, j.limits.upper) for j in arm.joints}
+        for name, val in q.items():
+            data.qpos[model.joint(name).qposadr[0]] = val
+        mj.mj_kinematics(model, data)
+        for name, pose in fk(arm, q).items():
+            np.testing.assert_allclose(data.body(name).xpos, pose.position, atol=1e-10)
+            np.testing.assert_allclose(data.body(name).xmat.reshape(3, 3), rotation(pose.quat), atol=1e-10)
+    assert "restitution" in result.loss.features()
+
+
+def test_roles_and_proxy(arm, tmp_path, monkeypatch):
+    pytest.importorskip("mujoco")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    handle = Asset(arm).handle("mjwarp", "physics")
+    path = handle.file("mjcf")
+    assert "physics" in path.parent.name and not handle.supplied
+    assert "inertia" not in handle.loss("mjcf").features()
+    assert not any(e.get("name", "").startswith("visual_") for e in ET.parse(path).iter("geom"))
+    proxy = handle.proxy("mjcf")
+    assert proxy.parent.name.endswith("-proxy") and proxy != path
+    assert any(e.get("name", "").startswith("visual_") for e in ET.parse(proxy).iter("geom"))
+    render = get_exporter("mjcf").export(arm, tmp_path / "render", role="render")
+    tree = ET.parse(render.path)
+    assert len(tree.findall(".//body")) == len(arm.links)
+    assert tree.find(".//inertial") is None and tree.find("actuator") is None
+    assert all(e.get("contype") == "0" for e in tree.iter("geom"))
+
+
+def test_usd_joints_and_collision(arm, tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdPhysics
+
+    result = Asset(arm).export("usd", tmp_path)
+    stage = Usd.Stage.Open(str(result.path))
+    joints = {p.GetDisplayName(): p for p in stage.Traverse() if p.IsA(UsdPhysics.Joint)}
+    assert UsdPhysics.RevoluteJoint(joints["swivel"]).GetUpperLimitAttr().Get() == pytest.approx(np.rad2deg(.7))
+    assert UsdPhysics.DriveAPI(joints["swivel"], "angular").GetStiffnessAttr().Get() == pytest.approx(np.deg2rad(20.))
+    assert UsdPhysics.Joint(joints["closure"]).GetExcludeFromArticulationAttr().Get()
+    assert sum(p.HasAPI(UsdPhysics.ArticulationRootAPI) for p in stage.Traverse()) == 1
+    assert sum(p.HasAPI(UsdPhysics.MassAPI) for p in stage.Traverse()) == 2
+    assert sum(p.IsA(UsdPhysics.CollisionGroup) for p in stage.Traverse()) == 2
+    assert {"joint_coupling", "actuator_transmission", "tendon"} <= set(result.loss.features())
+    render = Asset(arm).export("usd", tmp_path / "render", role="render")
+    stage = Usd.Stage.Open(str(render.path))
+    assert not any(p.HasAPI(UsdPhysics.CollisionAPI) or p.HasAPI(UsdPhysics.MassAPI) for p in stage.Traverse())
+
+
+def test_urdf_losses_and_mimic(arm, tmp_path):
+    result = Asset(arm).export("urdf", tmp_path)
+    root = ET.parse(result.path)
+    mimic = root.find(".//joint[@name='finger']/mimic")
+    assert mimic.attrib == {"joint": "swivel", "multiplier": "0.5", "offset": "0.05"}
+    assert root.find(".//joint[@name='swivel']/origin") is not None
+    assert {"loop_closure", "tendon", "actuator", "collision_filter", "joint_pivot"} <= set(result.loss.features())
+    glb = root.find(".//visual/geometry/mesh").get("filename")
+    assert (result.path.parent / glb).read_bytes()[:4] == b"glTF"
+
+
+@pytest.mark.parametrize("target", ("gltf", "urdf+glb", "usd", "mjcf"))
+def test_textured_glb(target, textured_box, tmp_path):
+    result = None
+    if target == "mjcf":
+        mj = pytest.importorskip("mujoco")
+        result = Asset(textured_box).export(target, tmp_path / target)
+        data = mj.MjModel.from_xml_path(str(result.path))
+        roles = mj.mjtTextureRole
+        for role in (roles.mjTEXROLE_RGB, roles.mjTEXROLE_ORM, roles.mjTEXROLE_NORMAL, roles.mjTEXROLE_EMISSIVE):
+            assert data.mat_texid[0, int(role)] >= 0
+        assert any(p.suffix == ".obj" for p in result.files)
+    elif target == "usd":
+        pytest.importorskip("pxr")
+        from pxr import Usd, UsdShade
+
+        result = Asset(textured_box).export(target, tmp_path / target)
+        stage = Usd.Stage.Open(str(result.path))
+        shaders = [UsdShade.Shader(p) for p in stage.Traverse() if p.IsA(UsdShade.Shader)]
+        inputs = next(s for s in shaders if s.GetIdAttr().Get() == "UsdPreviewSurface")
+        assert inputs.GetInput("occlusion").GetConnectedSource()
+        assert sum(s.GetIdAttr().Get() == "UsdUVTexture" for s in shaders) == 5
+    else:
+        g = pytest.importorskip("pygltflib")
+        result = Asset(textured_box).export(target, tmp_path / target)
+        glb = g.GLTF2().load(str(next(p for p in result.files if p.suffix == ".glb")))
+        mat = glb.materials[0]
+        assert mat.pbrMetallicRoughness.metallicRoughnessTexture is not None
+        assert mat.normalTexture is not None and mat.occlusionTexture is not None
+        assert mat.emissiveTexture is not None
+
+
+def test_bundle_is_equal_and_relocatable(textured_box, tmp_path):
+    result = Asset(textured_box).export("ir-json", tmp_path / "out", role="physics")
+    assert not result.loss
+    assert any(d.code == "IR_JSON_LOSSLESS" for d in result.diagnostics)
+    moved = tmp_path / "moved"
+    shutil.move(result.path.parent, moved)
+    for original in (*tmp_path.glob("*.png"), tmp_path / "box.glb"):
+        original.unlink()
+    asset = Asset.load(moved / result.path.name)
+    assert asset.ir == textured_box
+    result = asset.export("gltf", tmp_path / "converted")
+    assert result.path.is_file()
+    restored = Asset.from_dict(json.loads(json.dumps(asset.to_dict())))
+    assert restored.ir == asset.ir
+
+
+def test_sources_and_inconsistency(arm, tmp_path):
+    from dataclasses import replace
+
+    canonical = Asset(arm).export("ir-json", tmp_path / "canonical").path
+    renamed = rename_ir(arm, {"swivel": "hinge"}, {"link": "part"})
+    native = Asset(renamed).export("ir-json", tmp_path / "native").path
+    mapping = {"*": canonical, "mujoco:physics": native, "*:render": canonical}
+    kwargs = dict(joint_map={"mujoco:physics": {"hinge": "swivel"}},
+                  body_map={"mujoco:physics": {"part": "link"}})
+    asset = Asset.load(mapping, **kwargs)
+    handle = asset.handle("mjx", "physics")
+    assert handle.consistency.ok and handle.supplied and handle.file("ir-json") == native
+    assert asset.handle("genesis", "render").source_key == "*:render"
+    assert not Asset.load(canonical).handle("mjx", "physics").supplied
+    with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
+        Asset.load({"*": canonical, "isaac": native})
+    with pytest.raises(ValueError, match="Canonical key"):
+        Asset.load({"custom": canonical}, known_backends=("custom",))
+    with pytest.raises(AssetError, match="missing bodies"):
+        Asset.load(mapping)
+    # Change the fixed-frame kinematics in a file that otherwise names things correctly.
+    changed = replace(arm, joints=(replace(arm.joints[0], origin=Pose((0, 0, 1.))), arm.joints[1]))
+    mismatch = Asset(changed).export("ir-json", tmp_path / "other").path
+    with pytest.warns(UserWarning, match="forward kinematics differs"):
+        other = Asset.load({"*": canonical, "genesis": mismatch}, strict=False)
+    assert not other.handle("genesis", "physics").consistency.ok
+    overrides = AssetOverrides(links={"link": LinkOverride(mass=3.), "no-such-link": LinkOverride(mass=2.)})
+    patched = asset.with_overrides(overrides)
+    assert patched.ir.links[1].inertial.mass == 3.
+    assert any(d.code == "OVERRIDE_NO_MATCH" for d in patched.diagnostics)
+    assert asset.ir.links[1].inertial.mass == 1.2
+    assert Asset.from_dict(patched.to_dict()).ir == patched.ir
+
+
+class _Exporter:
+    target = "cache-test"
+    version = "test"
+
+    def __init__(self, count):
+        self.count = count
+
+    def export(self, ir, out_dir, **_):
+        with self.count.open("a") as writer:
+            writer.write("called\n")
+        path = out_dir / "asset.txt"
+        path.write_text(ir.name)
+        return ExportResult(path, (path,))
+
+
+def _cache_worker(tmp_path):
+    ir = AssetIR("test", "base", (Link("base"),))
+    result = export_cached(ir, _Exporter(tmp_path / "count"), "physics", False, tmp_path / "cache")
+    assert result.path.read_text() == "test"
+
+
+def test_cache_atomic(tmp_path):
+    ctx = get_context("spawn")
+    procs = [ctx.Process(target=_cache_worker, args=(tmp_path,)) for _ in range(3)]
+    for proc in procs:
+        proc.start()
+    for proc in procs:
+        proc.join(20)
+        if proc.is_alive():
+            proc.kill()
+            proc.join()
+        assert proc.exitcode == 0
+    assert (tmp_path / "count").read_text() == "called\n"
+
+
+@pytest.mark.parametrize("target", ("mjcf", "usd", "urdf+glb", "ir-json"))
+def test_export_scene(target, arm, textured_box, tmp_path):
+    pose = Pose((1., 2., 3.))
+    scene = SceneSpec(.02, robots=(RobotSpec("robot", Asset(arm), base_pose=Fixed(pose),
+                                            initial_joint_positions={"swivel": Uniform(.2, .21)}),),
+                      slots=(ObjectSlot("slot", (ObjectSpec("box", Asset(textured_box)),), pose=Pose((4., 0., 0.))),),
+                      cameras=(CameraSpec("camera", (64, 48), Intrinsics(30, 30, 32, 24), mount=("robot", "tip")),),
+                      lighting=Lighting(lights=(LightSpec("directional"),)))
+    if target == "mjcf":
+        mj = pytest.importorskip("mujoco")
+        result = export_scene(scene, target, tmp_path, env_id=2, seed=3)
+        model = mj.MjModel.from_xml_path(str(result.path))
+        assert model.ncam == model.nlight == model.nkey == 1
+        np.testing.assert_allclose(model.body("e0_robot__base").pos, pose.position)
+        np.testing.assert_allclose(model.body("e1_slot__box").pos, (4, 0, 0))
+    elif target == "usd":
+        pytest.importorskip("pxr")
+        from pxr import Usd, UsdGeom
+
+        result = export_scene(scene, target, tmp_path, env_id=2, seed=3)
+        stage = Usd.Stage.Open(str(result.path))
+        assert sum(p.IsA(UsdGeom.Camera) for p in stage.Traverse()) == 1
+        assert stage.GetPrimAtPath("/World/E1_slot")
+    else:
+        result = export_scene(scene, target, tmp_path, env_id=2, seed=3)
+        data = json.loads(result.path.read_text())
+        assert len(data["entities"]) == 2 and data["entities"][1]["choice"] == 0
+        assert all((result.path.parent / v["file"]).is_file() for v in data["entities"])
+        if target == "ir-json":
+            assert "scene" in data and not result.loss
+        else:
+            assert {"camera", "light"} <= set(result.loss.features())
+
+
+def test_corpus_stages(tmp_path):
+    pytest.importorskip("mujoco")
+    pytest.importorskip("pxr")
+    pytest.importorskip("trimesh")
+    assert set(available_exporters()) >= {"mjcf", "gltf", "usd", "urdf+glb", "ir-json"}
+    path = tmp_path / "test.urdf"
+    path.write_text('<robot name="test"><link name="base"><collision><geometry><box size="1 1 1"/>'
+                    '</geometry></collision></link></robot>')
+    results = run_corpus([CorpusSource("fixture", str(path))], workers=1, cache_dir=tmp_path / "cache",
+                         stages=("import", "validate", "export", "reimport"))
+    assert results.outcomes[0].passed == "reimport", results.outcomes[0]

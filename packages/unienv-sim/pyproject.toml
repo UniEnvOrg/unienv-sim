@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 usd = ["usd-core"]                # USD import / export (canonical asset format)
-mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy"]   # glTF / GLB visuals, mesh processing
+mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser"]                   # the universal viewer
 ik = ["pyroki"]                   # portable IK solver
@@ -34,7 +34,7 @@ unienv_sim_conformance = "unienv_sim.conformance.pytest_plugin"
 
 [project.entry-points."unienv_sim.asset_exporters"]
 mjcf = "unienv_sim.assets.exporters.mjcf:MJCFExporter"
-"urdf+glb" = "unienv_sim.assets.exporters.urdf:URDFExporter"
+urdf-glb = "unienv_sim.assets.exporters.urdf:URDFExporter"
 usd = "unienv_sim.assets.exporters.usd:USDExporter"
 gltf = "unienv_sim.assets.exporters.gltf:GLTFExporter"
 ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"

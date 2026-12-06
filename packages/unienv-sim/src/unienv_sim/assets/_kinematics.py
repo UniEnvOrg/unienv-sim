@@ -1,4 +1,8 @@
-"""Private FK stand-in until the shared state kinematics are available."""
+"""Export pose math and FK fallback for pivots, references and non-scalar joints.
+
+The shared state FK handles the scalar zero-reference subset. Full-IR FK stays
+here until that implementation supports the importer's additional joint data.
+"""
 from __future__ import annotations
 
 import math
@@ -55,6 +59,16 @@ def motion(joint, value):
         return value if isinstance(value, Pose) else Pose()
     if joint.type == "fixed":
         return Pose()
+    if joint.type == "planar":
+        if not isinstance(value, (tuple, list, np.ndarray)):
+            return Pose()
+        normal = np.asarray(joint.axis) / np.linalg.norm(joint.axis)
+        u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+        u /= np.linalg.norm(u)
+        a, b, theta = value
+        quat = (math.cos(theta/2), *(normal * math.sin(theta/2)))
+        pivot = np.asarray(getattr(joint, "pivot", (0, 0, 0)))
+        return Pose(tuple(a*u + b*np.cross(normal, u) + pivot - rotation(quat) @ pivot), quat)
     if joint.type == "spherical":
         q = value if value is not None else Pose().quat
     else:
@@ -69,6 +83,17 @@ def motion(joint, value):
 
 def fk(ir, positions=None, root=Pose()):
     positions = positions or {}
+    joints = ir.movable_joints
+    if all(j.type in ("prismatic", "continuous", "revolute") and not j.default_position
+           and not any(getattr(j, "pivot", ())) for j in joints):
+        try:
+            from ..state.kinematics import body_poses_from_joints
+        except ImportError:
+            pass
+        else:
+            rows = body_poses_from_joints(ir, np.asarray([(*root.position, *root.quat)], dtype=float),
+                                         np.asarray([[positions.get(j.name, 0.) for j in joints]], dtype=float))[0]
+            return {l.name: Pose(tuple(row[:3]), tuple(row[3:])) for l, row in zip(ir.links, rows)}
     result = {ir.root: root}
     for j in ir.joints:
         value = positions.get(j.name, None if j.type == "spherical" else j.default_position)

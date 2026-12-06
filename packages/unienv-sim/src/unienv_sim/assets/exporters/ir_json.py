@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import shutil
 
-from .._codec import dump, load
+from .._export_codec import dump, load
 from .._resources import bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult
 from ..ir import AssetIR
@@ -20,16 +20,25 @@ class IRJSONExporter:
     version = "1"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        return self._write(ir, out_dir, role=role, proxy_visuals=proxy_visuals)
+
+    def _write(self, ir, out_dir, *, role=None, proxy_visuals=False, extra_refs=()):
         out = Output(ir, out_dir, role, False, self.target)
         paths = {}
+        diagnostics = []
         try:
-            for i, ref in enumerate(references(ir)):
+            for i, ref in enumerate(dict.fromkeys((*references(ir), *extra_refs))):
                 src = resolve(ir, ref)
                 files = resource_files(src)
                 common = Path(os.path.commonpath([p.parent for p in files]))
                 prefix = Path("resources") / f"{i:05d}"
                 for lexical, file in files.items():
                     dest = out.path(prefix / lexical.relative_to(common))
+                    if lexical != src and not file.is_file():
+                        diagnostics.append(Diagnostic("warning", "IR_JSON_MISSING_SIDE_FILE",
+                                                      f"Referenced side file was already absent: {lexical}", str(src)))
+                        out.files.remove(dest)
+                        continue
                     if dest.resolve() != file:
                         shutil.copyfile(file, dest)
                     if lexical == src:
@@ -39,9 +48,10 @@ class IRJSONExporter:
                 json.dump({"version": 1, "ir": dump(ir), "resources": paths}, stream, indent=2, allow_nan=False)
         except (OSError, ValueError) as exc:
             raise out.fail("IR_JSON_WRITE", exc) from exc
-        diagnostics = () if role is None and not proxy_visuals else (Diagnostic(
-            "info", "IR_JSON_LOSSLESS", "IR JSON always includes both roles; role/proxy selection was ignored"),)
-        return ExportResult(main, tuple(out.files), diagnostics=diagnostics)
+        if role is not None or proxy_visuals:
+            diagnostics.append(Diagnostic("info", "IR_JSON_LOSSLESS",
+                                          "IR JSON always includes both roles; role/proxy selection was ignored"))
+        return ExportResult(main, tuple(out.files), diagnostics=tuple(diagnostics))
 
 
 def read(path):
@@ -55,7 +65,7 @@ def read(path):
         ir = load(AssetIR, payload["ir"])
         root = path.resolve().parent
         paths = {ref: (root / name).resolve() for ref, name in payload["resources"].items()}
-        if set(paths) != set(references(ir)) or any(not p.is_relative_to(root) or not p.is_file() for p in paths.values()):
+        if not references(ir).keys() <= paths.keys() or any(not p.is_relative_to(root) or not p.is_file() for p in paths.values()):
             raise ValueError("missing or out-of-bundle resource")
         return ImportResult(bind(ir, paths))
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:

@@ -28,10 +28,12 @@ from multiprocessing.connection import wait
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Literal, Mapping, Optional, Sequence, Tuple
 from xml.etree import ElementTree as ET
 
+from ._corpus_exports import run_export, run_reimport
 from .convert import AssetError, Diagnostic, get_importer
 from .validate import validate_ir
 
@@ -127,15 +129,21 @@ def _validate(path, ir):
 
 
 _STAGE_ORDER = ("import", "validate", "export", "reimport", "load")
-_STAGE_RUNNERS = {"import": _import, "validate": _validate}
+_STAGE_RUNNERS = {"import": _import, "validate": _validate, "export": run_export, "reimport": run_reimport}
 
 
-def _worker(path, stages, channel):
+def _worker(path, stages, channel, scratch=None):
     with channel:
-        ir = None
+        ir, results = None, {}
         for stage in stages:
             try:
-                ir, diagnostics = _STAGE_RUNNERS[stage](path, ir)
+                runner = _STAGE_RUNNERS[stage]
+                if stage == "export":
+                    results, diagnostics = runner(path, ir, Path(scratch))
+                elif stage == "reimport":
+                    diagnostics = runner(path, ir, results)
+                else:
+                    ir, diagnostics = runner(path, ir)
                 ok = not any(d.severity == "error" for d in diagnostics)
             except AssetError as exc:
                 ok = False
@@ -205,8 +213,9 @@ def _assets(sources, cache):
 
 
 class _Running:
-    def __init__(self, job, process, channel, started):
+    def __init__(self, job, process, channel, started, scratch=None):
         self.job, self.process, self.channel, self.started = job, process, channel, started
+        self.scratch = scratch
         self.diagnostics = []
         self.diagnostic_stages = []
         self.passed = None
@@ -234,14 +243,14 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
     """Evaluate each file in a fresh process with a wall-clock timeout (seconds).
 
     Use the usual multiprocessing ``if __name__ == '__main__'`` guard in scripts.
-    Nonempty ``backends`` and stages beyond validation are reserved for later work.
+    ``backends`` and the native ``load`` stage are reserved for later work.
     """
     stages = tuple(stages)
     ordered = tuple(s for s in _STAGE_ORDER if s in stages)
     if not stages or stages != ordered or ordered != _STAGE_ORDER[:len(ordered)]:
         raise ValueError("stages must be a nonempty prefix of the pipeline in canonical order")
     if backends or any(stage not in _STAGE_RUNNERS for stage in stages):
-        raise ValueError("only import and validate are implemented")
+        raise ValueError("native backend load stages are not implemented")
     if workers < 1 or not (0 < timeout < float("inf")):
         raise ValueError("workers and timeout must be positive, and timeout finite")
     cache = Path(cache_dir) if cache_dir is not None else Path.home() / ".cache/unienv_sim/corpus"
@@ -257,18 +266,25 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                 if job is None:
                     exhausted = True
                     break
+                if "export" in stages:
+                    cache.mkdir(parents=True, exist_ok=True)
+                    scratch = TemporaryDirectory(prefix="export-", dir=cache)
+                else:
+                    scratch = None
                 reader, writer = context.Pipe(duplex=False)
-                process = context.Process(target=_worker, args=(job[2], stages, writer))
+                process = context.Process(target=_worker, args=(job[2], stages, writer, scratch.name if scratch else None))
                 started = monotonic()
                 try:
                     process.start()
                 except BaseException:
                     reader.close()
                     process.close()
+                    if scratch:
+                        scratch.cleanup()
                     raise
                 finally:
                     writer.close()
-                pending[reader] = _Running(job, process, reader, started)
+                pending[reader] = _Running(job, process, reader, started, scratch)
             if not pending:
                 continue
             delay = min(max(0., timeout - (monotonic() - r.started)) for r in pending.values())
@@ -304,6 +320,8 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                     process.join()
                 process.close()
                 channel.close()
+                if running.scratch:
+                    running.scratch.cleanup()
                 del pending[channel]
                 outcomes.append(running.outcome())
     finally:
@@ -313,6 +331,8 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
             running.process.join()
             running.process.close()
             running.channel.close()
+            if running.scratch:
+                running.scratch.cleanup()
     return CorpusReport(tuple(sorted(outcomes, key=lambda o: (o.source, o.path))))
 
 
@@ -327,6 +347,8 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--timeout", type=float, default=120.)
     parser.add_argument("--cache-dir", type=Path)
+    parser.add_argument("--through", choices=_STAGE_ORDER[:-1], default="validate",
+                        help="last corpus stage (default: validate)")
     args = parser.parse_args(argv)
     patterns: dict[str, list[str]] = {}
     for arg in args.pattern:
@@ -345,7 +367,8 @@ def main(argv=None):
         parser.error(f"patterns for unknown sources: {', '.join(patterns)}")
     try:
         previous = CorpusReport.from_json(args.compare) if args.compare else None
-        report = run_corpus(sources, workers=args.workers, timeout=args.timeout, cache_dir=args.cache_dir)
+        report = run_corpus(sources, workers=args.workers, timeout=args.timeout, cache_dir=args.cache_dir,
+                            stages=_STAGE_ORDER[:_STAGE_ORDER.index(args.through)+1])
         report.to_json(args.out)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

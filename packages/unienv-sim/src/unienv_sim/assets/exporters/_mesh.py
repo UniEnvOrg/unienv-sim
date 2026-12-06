@@ -1,7 +1,6 @@
 """Mesh conversion in IR coordinates (glTF files are Y-up, IR is Z-up)."""
 from __future__ import annotations
 
-from dataclasses import replace
 import math
 
 import numpy as np
@@ -51,7 +50,16 @@ def geometry(out, shape):
             except Exception as exc:
                 raise out.fail("MESH_CONVERSION", f"{source}: {exc}", element=shape.path) from exc
         return [mesh.copy() for mesh in out.memo[key]]
-    if isinstance(shape, Box):
+    if type(shape).__name__ == "TriangleMesh":  # Inline geometry from newer importers.
+        vertices = np.asarray(shape.vertices)
+        faces = np.asarray(shape.faces, dtype=int)
+        corners = bool(shape.normals or shape.texcoords)
+        mesh = t.Trimesh(vertices=vertices[faces.ravel()] if corners else vertices,
+                         faces=np.arange(faces.size).reshape(faces.shape) if corners else faces,
+                         vertex_normals=np.asarray(shape.normals).reshape(-1, 3) if shape.normals else None, process=False)
+        if shape.texcoords:
+            mesh.visual = t.visual.TextureVisuals(uv=np.asarray(shape.texcoords).reshape(-1, 2))
+    elif isinstance(shape, Box):
         mesh = t.creation.box(shape.size)
     elif isinstance(shape, Sphere):
         mesh = t.creation.icosphere(subdivisions=2, radius=shape.radius)
@@ -102,29 +110,58 @@ def visuals(out, geom):
             hull = mesh.convex_hull
             if len(hull.faces) > 48:
                 hull = t.creation.box(bounds=mesh.bounds)
-        except (ValueError, t.exceptions.GeometryError):
-            hull = mesh
-        except Exception as exc:
-            from scipy.spatial import QhullError
-
-            if not isinstance(exc, QhullError):
-                raise
-            # Planar proxies stay planar and need no hull.
-            hull = mesh
+        except (ValueError, RuntimeError):
+            # Degenerate/coplanar meshes have no 3-D hull. Keep a cheap thin proxy.
+            lower, upper = mesh.bounds
+            hull = t.creation.box(extents=np.maximum(upper - lower, .0001))
+            hull.apply_translation((upper + lower) * .5)
         hull.visual = t.visual.ColorVisuals()
         return [hull]
     if (pbr := geom.material) is not None:
+        from PIL import Image, ImageChops
+
+        base = image(out, pbr.base_color_texture) if pbr.base_color_texture else None
+        orm = image(out, pbr.metallic_roughness_texture) if pbr.metallic_roughness_texture else None
+        metal_ref = getattr(pbr, "metallic_texture", None)
+        rough_ref = getattr(pbr, "roughness_texture", None)
+        opacity_ref = getattr(pbr, "opacity_texture", None)
+        if metal_ref or rough_ref:
+            metal = image(out, metal_ref) if metal_ref else None
+            rough = image(out, rough_ref) if rough_ref else None
+            size = next(i.size for i in (orm, metal, rough) if i is not None)
+            if any(i is not None and i.size != size for i in (metal, rough)):
+                out.loss("texture_resolution", geom.name, "resampled channels into packed metallic-roughness", "approximated")
+            white = Image.new("L", size, 255)
+            _, g, b = orm.convert("RGB").split() if orm else (white,)*3
+            if rough:
+                g = rough.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
+            if metal:
+                b = metal.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
+            orm = Image.merge("RGB", (white, g, b))
+        if opacity_ref and pbr.alpha_mode != "opaque":
+            alpha = image(out, opacity_ref).convert("RGB").getchannel("R")
+            if base is None:
+                base = Image.new("RGBA", alpha.size, "white")
+            base = base.convert("RGBA")
+            if alpha.size != base.size:
+                out.loss("texture_resolution", geom.name, "resampled opacity into base color alpha", "approximated")
+            base.putalpha(ImageChops.multiply(alpha.resize(base.size, Image.Resampling.BILINEAR), base.getchannel("A")))
         mat = t.visual.material.PBRMaterial(
             name=pbr.name or geom.name, baseColorFactor=pbr.base_color,
             metallicFactor=pbr.metallic, roughnessFactor=pbr.roughness, emissiveFactor=pbr.emissive,
-            baseColorTexture=image(out, pbr.base_color_texture) if pbr.base_color_texture else None,
-            metallicRoughnessTexture=image(out, pbr.metallic_roughness_texture) if pbr.metallic_roughness_texture else None,
+            baseColorTexture=base,
+            metallicRoughnessTexture=orm,
             normalTexture=image(out, pbr.normal_texture) if pbr.normal_texture else None,
             occlusionTexture=image(out, pbr.occlusion_texture) if pbr.occlusion_texture else None,
             emissiveTexture=image(out, pbr.emissive_texture) if pbr.emissive_texture else None,
             alphaMode=pbr.alpha_mode.upper(), alphaCutoff=pbr.alpha_cutoff,
         )
         for mesh in meshes:
+            if getattr(mesh.visual, "uv", None) is None and any(
+                getattr(mat, k) is not None for k in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture",
+                                                     "occlusionTexture", "emissiveTexture")
+            ):
+                out.loss("texture_coordinates", geom.name, "generated planar UVs for geometry without UVs", "approximated")
             mesh.visual = t.visual.TextureVisuals(uv=uv_for(mesh), material=mat)
     return meshes
 

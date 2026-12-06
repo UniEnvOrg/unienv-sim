@@ -145,7 +145,7 @@ def _format_key(fmt: str) -> str:
 def get_exporter(target: str) -> Exporter:
     """The registered exporter for a target (common file extensions are aliases)."""
     target = target.strip().lower().lstrip(".")
-    target = {"xml": "mjcf", "urdf": "urdf+glb", "glb": "gltf", "json": "ir-json",
+    target = {"xml": "mjcf", "urdf": "urdf+glb", "urdf-glb": "urdf+glb", "glb": "gltf", "json": "ir-json",
               "usda": "usd", "usdc": "usd", "usdz": "usd"}.get(target, target)
     exporters = available_exporters()
     if target not in exporters:
@@ -201,7 +201,7 @@ def available_exporters() -> Mapping[str, Exporter]:
         try:
             factory = ep.load()
             exporter = factory() if callable(factory) else factory
-            if not isinstance(exporter, Exporter) or exporter.target != ep.name:
+            if not isinstance(exporter, Exporter) or exporter.target != ({"urdf-glb": "urdf+glb"}.get(ep.name, ep.name)):
                 raise TypeError("expected an Exporter with target matching the entry point name")
             if exporter.target in exporters:
                 raise ValueError(f"more than one exporter handles {exporter.target!r}")

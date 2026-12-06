@@ -109,6 +109,16 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                     out.loss("joint", j.name, "scene requested a fixed base")
                 else:
                     raise out.fail("MJCF_NESTED_FREE_JOINT", "MuJoCo free joints require a top-level body", element=j.name)
+            elif j.type == "planar":
+                normal = np.asarray(j.axis) / np.linalg.norm(j.axis)
+                u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+                u /= np.linalg.norm(u)
+                for label, axis, kind in (("__u", u, "prismatic"), ("__v", np.cross(normal, u), "prismatic"),
+                                          ("", normal, "revolute")):
+                    body.add_joint(name=prefix+j.name+label, type=joint_types[kind], axis=axis,
+                                   pos=getattr(j, "pivot", (0.,)*3), damping=j.damping,
+                                   frictionloss=j.friction, armature=j.armature)
+                out.loss("joint_type", j.name, "planar joint decomposed into three scalar joints", "approximated")
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
@@ -160,21 +170,35 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             if j is None or j.type not in ("revolute", "continuous", "prismatic"):
                 out.loss("actuator", actuator.name, "only authored scalar joint actuators are supported")
                 continue
+            gear = actuator.gear
+            if not gear:
+                out.loss("actuator", actuator.name, "zero gear transmits no effort")
+                continue
             kwargs = {}
             if actuator.ctrl_range is not None:
                 kwargs.update(ctrllimited=True, ctrlrange=actuator.ctrl_range)
             if actuator.effort_limit is not None:
-                kwargs.update(forcelimited=True, forcerange=(-actuator.effort_limit, actuator.effort_limit))
+                force = actuator.effort_limit / abs(gear)
+                kwargs.update(forcelimited=True, forcerange=(-force, force))
             a = spec.add_actuator(name=prefix + actuator.name, target=prefix + j.name,
-                                  trntype=mj.mjtTrn.mjTRN_JOINT, **kwargs)
+                                  trntype=mj.mjtTrn.mjTRN_JOINT, gear=(gear, 0., 0., 0., 0., 0.), **kwargs)
             if actuator.kind == "position":
-                a.set_to_position(kp=actuator.kp, kv=actuator.kd)
+                a.set_to_position(kp=actuator.kp / gear**2, kv=actuator.kd / gear**2)
             elif actuator.kind == "velocity":
-                a.set_to_velocity(kv=actuator.kd or actuator.kp)
+                a.set_to_velocity(kv=(actuator.kd or actuator.kp) / gear**2)
             else:
                 a.set_to_motor()
                 if actuator.kp or actuator.kd:
                     out.loss("actuator_gains", actuator.name, "direct motor has no servo gains")
+            if actuator.kind == "effort":
+                if actuator.control_scale != 1.:
+                    out.loss("actuator_control_scale", actuator.name, "control_scale applies to servos only")
+                a.gainprm[0] = actuator.effort_gain
+            else:
+                a.gainprm[0] *= actuator.control_scale
+            if actuator.effort_bias:
+                a.biastype = mj.mjtBias.mjBIAS_AFFINE
+                a.biasprm[0] = actuator.effort_bias / gear
             if actuator.velocity_limit is not None:
                 # velrange is a limit used by the actuator delay/history machinery,
                 # not a general output joint velocity clamp.
@@ -247,7 +271,7 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             name += "_"
         spec.add_equality(name=name, name1=prefix+c.follower, name2=prefix+c.leader if leader else None,
                           type=mj.mjtEq.mjEQ_JOINT, objtype=mj.mjtObj.mjOBJ_JOINT,
-                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1.])
+                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0.])
     for t in out.ir.tendons:
         if not t.joints or any(j not in joints or joints[j].type not in ("revolute", "continuous", "prismatic")
                                for j, _ in t.joints):
@@ -319,9 +343,15 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
             path = out.resource(".obj")
             path.write_text(mesh.export(file_type="obj", include_texture=False), encoding="utf-8")
     else:
+        if mesh is None:
+            from trimesh.util import concatenate
+
+            mesh = concatenate(geometry(out, shape))
+            if collision:
+                out.loss("mesh_collision", type(shape).__name__, "MuJoCo collision uses the mesh convex hull", "approximated")
         kwargs = {}
         path = out.resource(".obj")
-        path.write_text(mesh.export(file_type="obj", include_texture=True, return_texture=False), encoding="utf-8")
+        path.write_text(mesh.export(file_type="obj", include_texture=not collision, return_texture=False), encoding="utf-8")
     name = f"mesh_{len(spec.meshes)}"
     spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
     result = dict(type=G.mjGEOM_MESH, meshname=name)
@@ -332,7 +362,7 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
 
 def add_visual(spec, body, out, geom, pose):
     shape = geom.geometry
-    data = visuals(out, geom) if isinstance(shape, Mesh) or out.proxy else [None]
+    data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" or out.proxy else [None]
     for mesh in data:
         if not out.proxy:
             pbr = material(mesh) if mesh is not None and geom.material is None else None

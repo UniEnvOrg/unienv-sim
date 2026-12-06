@@ -46,6 +46,8 @@ def _read(directory):
 
 
 def export_cached(ir, exporter, role, proxy, cache_dir=None):
+    if role not in (None, "physics", "render"):
+        raise ValueError(f"invalid export role: {role!r}")
     directory = (Path(cache_dir) if cache_dir is not None else root()).absolute() / fingerprint(ir)
     directory.mkdir(parents=True, exist_ok=True)
     key = f"{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"

@@ -11,6 +11,7 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
     problems = []
 
     def align(kind, original, supplied, mapping):
+        plural = "bodies" if kind == "body" else "joints"
         src = {value.name: value for value in supplied}
         if unknown := mapping.keys() - src.keys():
             problems.append(f"unknown {kind} map sources: {sorted(unknown)}")
@@ -19,9 +20,9 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
             problems.append(f"{kind} map is not one-to-one")
         expected_names = {v.name for v in original}
         if missing := expected_names - dst.keys():
-            problems.append(f"missing {kind}s: {sorted(missing)}")
+            problems.append(f"missing {plural}: {sorted(missing)}")
         if extra := dst.keys() - expected_names:
-            problems.append(f"unexpected {kind}s: {sorted(extra)}")
+            problems.append(f"unexpected {plural}: {sorted(extra)}")
         return dst
 
     def close(a, b, atol=1e-7):
@@ -70,6 +71,13 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
                 if j.type == "spherical":
                     v = rng.normal(size=4)
                     q[j.name] = tuple(v / np.linalg.norm(v))
+                elif j.type == "floating":
+                    from ..scene.spec import Pose
+
+                    v = rng.normal(size=4)
+                    q[j.name] = Pose(tuple(rng.uniform(-1., 1., size=3)), tuple(v / np.linalg.norm(v)))
+                elif j.type == "planar":
+                    q[j.name] = tuple(rng.uniform(-1., 1., size=3))
                 elif j.type != "floating":
                     lo, hi = (j.limits.lower, j.limits.upper) if j.limits else (-np.inf, np.inf)
                     lo = lo if np.isfinite(lo) else min(j.default_position, hi) - 1

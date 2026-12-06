@@ -138,8 +138,9 @@ def write(out):
         ET.SubElement(top, "parent", link=j.parent)
         ET.SubElement(top, "child", link=child)
         origin(top, frame)
-        if scalar:
+        if scalar or kind == "planar":
             ET.SubElement(top, "axis", xyz=numbers(j.axis))
+        if scalar:
             if limits or kind in ("prismatic", "revolute"):
                 kwargs = {}
                 for attr in ("lower", "upper"):

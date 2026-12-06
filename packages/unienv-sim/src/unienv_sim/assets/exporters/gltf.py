@@ -29,14 +29,14 @@ class GLTFExporter:
                 if out.physics:
                     for geom in link.collisions:
                         out.loss("collision", geom.name, "GLB has no collision geometry")
-            for joint in ir.joints:
+            for joint in ir.movable_joints:
                 out.loss("joint", joint.name, "evaluated at the default position", "approximated")
             for frame in ir.frames:
                 out.loss("frame", frame.name, "not exported as a visual node")
             if out.physics:
                 for feature in ("actuators", "couplings", "loop_closures", "tendons"):
                     for item in getattr(ir, feature):
-                        out.loss(feature[:-1], getattr(item, "name", getattr(item, "follower", "")), "visual-only format")
+                        out.loss("joint_coupling" if feature == "couplings" else feature[:-1], getattr(item, "name", getattr(item, "follower", "")), "visual-only format")
                 if ir.collision_filter.groups or ir.collision_filter.exclude_pairs or ir.collision_filter.group_exclusions:
                     out.loss("collision_filter", ir.name, "visual-only format")
             path = out.path("asset.glb")

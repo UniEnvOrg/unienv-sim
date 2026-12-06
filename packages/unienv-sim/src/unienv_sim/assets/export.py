@@ -10,9 +10,9 @@ from typing import Literal, Optional, Union
 
 import numpy as np
 
-from ..scene.spec import CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
-from . import _codec
-from ._kinematics import compose, fk, rotation
+from ..scene.spec import Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
+from . import _export_codec as _codec
+from ._kinematics import compose, fk, motion, rotation
 from ._resources import replace_ir
 from ._scale import scale_ir
 from ._scene_sample import OneEnv
@@ -198,7 +198,12 @@ def _mjcf(scene, out, entities, sampler):
         prefix = f"e{index}_{token(name)}__"
         asset_masks = {(l.name, i): masks[prefix+l.name, i] for l in ir.links for i, _ in enumerate(l.collisions)}
         asset_excludes = [(a[len(prefix):], b[len(prefix):]) for a, b in excluded if a.startswith(prefix) and b.startswith(prefix)]
-        bodies = mjcf.add_asset(spec, _with_asset(out, ir), pose=pose, prefix=prefix, fixed=fixed,
+        # Re-reference the scalar coordinates at the sampled startup pose. This
+        # keeps the absolute limits and equality equations, unlike just changing ref.
+        posed_ir = replace_ir(ir, joints=tuple(
+            replace(j, origin=compose(j.origin, motion(j, q[j.name])), default_position=q[j.name]) if j.name in q else j
+            for j in ir.joints))
+        bodies = mjcf.add_asset(spec, _with_asset(out, posed_ir), pose=pose, prefix=prefix, fixed=fixed,
                                 collision_policy=(asset_masks, asset_excludes))
         mounted.update({(name, link): body for link, body in bodies.items()})
         initial.update({prefix+j: v for j, v in q.items()})
@@ -231,7 +236,6 @@ def _mjcf(scene, out, entities, sampler):
         for joint, value in initial.items():
             qpos[model.jnt_qposadr[model.joint(joint).id]] = value
         spec.add_key(name="initial", qpos=qpos)
-        out.loss("scene_startup", "initial", "non-reference initial positions require selecting MJCF keyframe 'initial'", "approximated")
     return mjcf.finish(spec, out, "scene.xml")
 
 
@@ -304,24 +308,51 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
 
     for i, (name, ir, pose, fixed, q, choice, scale) in enumerate(entities):
         path = register(exporter.export(ir, out.root / "entities" / f"{i}_{token(name)}"))
-        placements.append(dict(name=name, file=path, pose=_codec.encode(pose), fixed=fixed,
+        placements.append(dict(name=name, file=path, pose=dict(position=pose.position, quat=pose.quat), fixed=fixed,
                                initial_joint_positions=q, choice=choice, scale=scale))
     data = dict(version=1, env_id=int(env_id), seed=seed, control_dt=scene.control_dt,
                 entities=placements, physics=_codec.encode(scene.physics))
     if target == "ir-json":
+        from .exporters.ir_json import IRJSONExporter
+        from ..scene.dist import Choice, Fixed
+        from .ir import Mesh
+
+        def asset_resources(patch):
+            """References which appear only in editable overrides, not the base IR."""
+            def paths(value):
+                if isinstance(value, Choice):
+                    yield from value.options
+                elif isinstance(value, Fixed):
+                    yield value.value
+                elif value is not None:
+                    yield value
+
+            for link_patch in (*patch.links.values(), *patch.geoms.values()):
+                geom = getattr(link_patch, "geometry", None)
+                if isinstance(geom, Mesh):
+                    yield geom.path
+                if link_patch.material:
+                    for f in fields(link_patch.material):
+                        if f.name.endswith("_texture"):
+                            yield from paths(getattr(link_patch.material, f.name))
+
         count = 0
+
         def bundle(spec):
             nonlocal count
             asset = _asset(spec.asset)
             count += 1
-            source = register(exporter.export(asset._canonical_ir, out.root / "assets" / str(count)))
-            overrides = asset.with_overrides(spec.overrides).overrides if spec.overrides else asset.overrides
+            patch = getattr(spec, "overrides", None)
+            overrides = asset.with_overrides(patch).overrides if patch else asset.overrides
+            source = register(IRJSONExporter()._write(asset._canonical_ir, out.root / "assets" / str(count),
+                                                       extra_refs=asset_resources(overrides)))
+            if asset._supplied:
+                out.loss("supplied_source", spec.name, "editable scene uses the canonical IR, not backend-native variants")
             return replace(spec, asset=source, **({"overrides": overrides} if hasattr(spec, "overrides") else {}))
         editable = replace(scene, robots=tuple(map(bundle, scene.robots)), objects=tuple(map(bundle, scene.objects)),
                            slots=tuple(replace(s, choices=tuple(map(bundle, s.choices))) for s in scene.slots),
                            deformables=tuple(map(bundle, scene.deformables)))
         resources = {}
-        from ..scene.dist import Choice, Fixed
 
         def transfer(ref):
             if ref in resources:

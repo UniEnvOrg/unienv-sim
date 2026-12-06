@@ -30,6 +30,8 @@ def scale_ir(ir, factor):
             s = replace(s, scale=vec(s.scale))
         elif type(s).__name__ == "Ellipsoid":
             s = replace(s, radii=vec(s.radii))
+        elif type(s).__name__ == "TriangleMesh":
+            s = replace(s, vertices=tuple(map(vec, s.vertices)))
         return replace(g, origin=pose(g.origin), geometry=s)
 
     def link(l):

@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import Iterator, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
-from . import _cache, _codec
+from . import _cache, _export_codec as _codec
 from ._consistency import compare
 from ._patch import merge, patch_ir
 from ._resources import replace_ir
@@ -28,7 +28,7 @@ from .overrides import AssetOverrides
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
 _FORMATS = {"xml": "mjcf", "mjcf": "mjcf", "urdf": "urdf+glb", "glb": "gltf", "gltf": "gltf",
-            "usd": "usd", "usda": "usd", "usdc": "usd", "usdz": "usd", "json": "ir-json"}
+            "usd": "usd", "usda": "usd", "usdc": "usd", "usdz": "usd", "json": "ir-json", "urdf-glb": "urdf+glb"}
 
 
 def _discover():
@@ -41,7 +41,9 @@ def _discover():
         return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
     if not installed:
         return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
-    return tuple(installed), families, {name: value.spec for name, value in installed.items()}
+    families = {name: tuple(dict.fromkeys((*_BUILTIN_FAMILIES.get(name, ()), *families.get(name, ()))))
+                for name in dict.fromkeys((*_BUILTIN_FAMILIES, *families))}
+    return tuple(dict.fromkeys((*_BUILTIN_BACKENDS, *installed))), families, {name: value.spec for name, value in installed.items()}
 
 
 def _format(path):
@@ -266,7 +268,8 @@ class AssetHandle:
     def _result(self, target, proxy):
         supplied = self._asset.sources.get(self._key)
         # Direct plugin-native formats may not have exporters at all.
-        native = _FORMATS.get(target, target)
+        native = target.strip().lower().lstrip(".")
+        native = _FORMATS.get(native, native)
         spec = self._asset._backends.get(self._backend)
         roles = ((getattr(spec, self._role, None),) if self._role else
                  (getattr(spec, "physics", None), getattr(spec, "render", None)))

@@ -45,7 +45,7 @@ def new_stage(out, filename):
 
 
 def finish(stage, out, filename="asset.usda"):
-    from pxr import Usd, UsdPhysics
+    from pxr import Sdf, Usd, UsdPhysics
 
     path = out.path(filename)
     if not stage.GetRootLayer().Export(str(path)):
@@ -60,11 +60,18 @@ def finish(stage, out, filename="asset.usda"):
                 if not opened.GetPrimAtPath(target):
                     raise out.fail("USD_JOINT_TARGET", f"{prim.GetPath()} refers to invalid prim {target}")
         for attr in prim.GetAttributes():
-            if attr.GetTypeName().type.typeName == "SdfAssetPath":
+            if str(attr.GetTypeName()) == "asset":
                 ref = attr.Get()
                 if ref and ref.path and not ref.resolvedPath:
                     raise out.fail("USD_ASSET_PATH", f"unresolved asset {ref.path} on {attr.GetPath()}")
-    out.diagnostics.append(Diagnostic("info", "USD_STAGE_VALIDATED", "Reopened stage; checked joint and asset references"))
+    parse = getattr(UsdPhysics, "UsdPhysicsLoadStageFromPrimRange", None)
+    if parse is not None:
+        for paths, descriptions in parse(opened, [Sdf.Path.absoluteRootPath], []).values():
+            for prim_path, description in zip(paths, descriptions):
+                if not description.isValid:
+                    raise out.fail("USD_PHYSICS_INVALID", f"UsdPhysics rejected {prim_path}")
+    out.diagnostics.append(Diagnostic("info", "USD_STAGE_VALIDATED",
+                                      "Reopened stage; checked joint and asset references and available physics validation"))
     return path
 
 
@@ -152,7 +159,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         set_joint(fixed_joint, None, paths[ir.root], pose, Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(fixed_joint.GetPrim())
     for i, j in enumerate(ir.joints):
-        make_joint(stage, out, f"{joint_paths}/J{i}_{token(j.name)}", paths, j)
+        make_joint(stage, out, f"{joint_paths}/J{i}_{token(j.name)}", paths, j, (initial_positions or {}).get(j.name))
     for i, closure in enumerate(ir.loop_closures):
         cls = UsdPhysics.SphericalJoint if closure.kind == "point" else UsdPhysics.FixedJoint
         joint = cls.Define(stage, f"{joint_paths}/Loop{i}_{token(closure.name)}")
@@ -178,11 +185,11 @@ def set_joint(joint, a, b, p0, p1, *, collision):
     joint.CreateCollisionEnabledAttr(collision)
 
 
-def make_joint(stage, out, path, paths, j):
+def make_joint(stage, out, path, paths, j, initial_position=None):
     from pxr import UsdPhysics as p
 
     joint_type = {"revolute": p.RevoluteJoint, "continuous": p.RevoluteJoint, "prismatic": p.PrismaticJoint,
-                  "fixed": p.FixedJoint, "spherical": p.SphericalJoint, "floating": p.Joint}
+                  "fixed": p.FixedJoint, "spherical": p.SphericalJoint, "floating": p.Joint, "planar": p.Joint}
     cls = joint_type[j.type]
     joint = cls.Define(stage, path)
     joint.GetPrim().SetDisplayName(j.name)
@@ -190,7 +197,7 @@ def make_joint(stage, out, path, paths, j):
     scalar = j.type in ("revolute", "continuous", "prismatic")
     angular = j.type != "prismatic"
     angle_factor = 180 / math.pi if angular else 1.
-    if scalar or j.type == "spherical":
+    if scalar or j.type in ("spherical", "planar"):
         # Build like-oriented joint frames whose X axes match the IR's axis.
         x = np.asarray(j.axis) / np.linalg.norm(j.axis)
         auxiliary = np.eye(3)[np.argmin(np.abs(x))]
@@ -199,10 +206,17 @@ def make_joint(stage, out, path, paths, j):
         local = Pose(tuple(pivot), quaternion(np.column_stack((x, y, np.cross(x, y)))))
         origin = compose(j.origin, motion(j, 0.)) if scalar else j.origin
         p0, p1 = compose(origin, local), local
-        joint.CreateAxisAttr("X")
+        if j.type != "planar":
+            joint.CreateAxisAttr("X")
     else:
         p0, p1 = j.origin, Pose()
     set_joint(joint, paths[j.parent], paths[j.child], p0, p1, collision=out.ir.collision_filter.parent_child_collisions)
+    if j.type == "planar":
+        for axis in ("transX", "rotY", "rotZ"):
+            limit = p.LimitAPI.Apply(joint.GetPrim(), axis)
+            limit.CreateLowAttr(1.)
+            limit.CreateHighAttr(-1.)  # UsdPhysics: lower > upper locks this axis.
+        out.loss("joint_type", j.name, "planar joint expressed as a generic D6 constraint", "approximated")
     if j.type == "floating":
         joint.CreateExcludeFromArticulationAttr(True)
         out.loss("articulation_membership", j.name, "free joint emitted as a generic unconstrained joint outside the articulation", "approximated")
@@ -236,11 +250,13 @@ def make_joint(stage, out, path, paths, j):
         drive = p.DriveAPI.Apply(joint.GetPrim(), "angular" if angular else "linear")
         drive.CreateTypeAttr("force")
         if a.kind == "position":
-            drive.CreateTargetPositionAttr(float(j.default_position * angle_factor))
+            drive.CreateTargetPositionAttr(float((j.default_position if initial_position is None else initial_position) * angle_factor))
             drive.CreateStiffnessAttr(float(a.kp / angle_factor))
         drive.CreateDampingAttr(float(((a.kd or a.kp) if a.kind == "velocity" else a.kd) / angle_factor))
         if a.effort_limit is not None:
             drive.CreateMaxForceAttr(float(a.effort_limit))
+        if a.gear != 1. or a.control_scale != 1. or a.effort_bias:
+            out.loss("actuator_transmission", a.name, "USD stores the physical joint gain, not transmission coordinates or effort bias")
         if a.velocity_limit is not None or a.ctrl_range is not None:
             out.loss("actuator_limits", a.name, "USD drive does not clamp control targets or velocity")
         used = True
