@@ -29,3 +29,7 @@ unienv_sim_conformance = "unienv_sim.conformance.pytest_plugin"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.entry-points."unienv_sim.backends"]
+reference = "unienv_sim._reference.spec:BACKEND"
+reference-camera = "unienv_sim._reference.spec:CAMERA"
