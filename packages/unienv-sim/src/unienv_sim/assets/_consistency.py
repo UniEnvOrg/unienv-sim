@@ -103,11 +103,19 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
     from dataclasses import fields
     from functools import lru_cache
     from hashlib import sha256
+    import re
 
     from ._resources import resolve
 
     def close(a, b):
         return np.allclose(a, b, rtol=1e-5, atol=1e-7)
+
+    def geom_name(name, prefix, ir):
+        # The MJCF exporter allocates globally unique native names. Only strip
+        # its known generated prefix in an actual MJCF export.
+        if ir is actual and ir.provenance and ir.provenance.source_format == "mjcf":
+            return re.sub(fr"^{prefix}_[0-9]+_", "", name)
+        return name
 
     if physics:
         widths = {"fixed": (0, 0), "spherical": (4, 3), "floating": (7, 6), "planar": (3, 3)}
@@ -162,7 +170,7 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
             own = {}
             for link in ir.links:
                 for g in link.collisions:
-                    own[aliases.get(link.name, link.name), g.name] = frozenset((*g.groups, *(group for group, links in f.groups.items() if link.name in links)))
+                    own[aliases.get(link.name, link.name), geom_name(g.name, "collision", ir)] = frozenset((*g.groups, *(group for group, links in f.groups.items() if link.name in links)))
             excluded = {frozenset(pair) for pair in f.group_exclusions}
             pairs = {frozenset(aliases.get(n, n) for n in pair) for pair in f.exclude_pairs}
             if not f.parent_child_collisions:
@@ -198,7 +206,24 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
             yield "collision_filter", "", f"{changed} matched geom pairs changed contact eligibility; e.g. {example!r}"
 
     if render:
-        vis = {(body_map.get(l.name, l.name), g.name): g for l in actual.links for g in l.visuals}
+        from .ir import Mesh
+
+        vis = {(body_map.get(l.name, l.name), geom_name(g.name, "visual", actual)): g
+               for l in actual.links for g in l.visuals}
+
+        @lru_cache(maxsize=128)
+        def embedded(path):
+            if path.suffix.lower() not in (".gltf", ".glb"):
+                return None
+            try:
+                from pygltflib import GLTF2
+                from .importers.gltf import _material
+
+                gltf = GLTF2().load(str(path))
+                imgs = [None if not image.uri or ":" in image.uri else str(path.parent / image.uri) for image in gltf.images]
+                return _material(gltf, [p for mesh in gltf.meshes for p in mesh.primitives], imgs)
+            except (ImportError, ValueError, OSError, TypeError, AttributeError, IndexError):
+                return None
 
         @lru_cache(maxsize=256)
         def digest(path):
@@ -213,11 +238,14 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                 if material is None:
                     continue
                 b = vis.get((link.name, a.name))
-                if b is None or b.material is None:
-                    yield "material", a.name, f"explicit material on {link.name}/{a.name} has no matched IR binding"
+                other_material = b.material if b else None
+                if other_material is None and b and isinstance(b.geometry, Mesh):
+                    other_material = embedded(resolve(actual, b.geometry.path))
+                if other_material is None:
+                    yield "material", a.name, f"explicit material on {link.name}/{a.name} has no verifiable PBR binding"
                     continue
                 for f in fields(material):
-                    x, y = getattr(material, f.name), getattr(b.material, f.name)
+                    x, y = getattr(material, f.name), getattr(other_material, f.name)
                     if f.name == "name" or x == y:
                         continue
                     if f.name.endswith("_texture"):

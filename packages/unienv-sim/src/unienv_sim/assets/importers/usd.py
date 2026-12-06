@@ -136,7 +136,7 @@ class _Reader:
             path = prim.GetPath()
             if prim.HasAPI(p.ArticulationRootAPI):
                 self.articulations.add(path)
-            if prim.HasAPI(p.RigidBodyAPI) or prim.HasAPI(p.MassAPI):
+            if prim.HasAPI(p.RigidBodyAPI) or prim.HasAPI(p.MassAPI) or prim.GetCustomDataByKey("unienvSimLink") is True:
                 if prim.IsA(g.Xformable) and not prim.IsA(p.Joint):
                     if not prim.IsA(g.Gprim) or prim.HasAPI(p.RigidBodyAPI):
                         self.add_link(prim, names)
