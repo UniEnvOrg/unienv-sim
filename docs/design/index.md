@@ -766,6 +766,7 @@ unienv-sim/
 | Releases | All packages in the repository are released together, with one version and one tag. |
 | CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on a self-hosted GPU runner: MuJoCo Warp, Genesis and Isaac Lab conformance, the drift checks and the render checks. |
 | Performance | Best effort for now; dedicated tuning rounds later. |
+| Tests | Three levels. Core unit tests (`packages/unienv-sim/tests`) for backend-independent logic, importers included on small fixture files. The conformance kit runs one small shared set of reference assets and scenes against every backend (contracts, asset parity, capability probes, drift), so a new backend is covered by registering. Backend packages test only what is specific to them. |
 
 <a id="decisions"></a>
 
