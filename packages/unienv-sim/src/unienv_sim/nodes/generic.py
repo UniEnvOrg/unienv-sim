@@ -16,6 +16,7 @@ from unienv_interface.world import WorldNode
 
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
+from ..state.layout import joint_slices
 from ..world.pipeline import _output_spec
 from ..world.sim_world import JointTargetKind, SimWorld
 
@@ -84,19 +85,34 @@ class JointStateNode(_GenericNode):
 
     def after_reload(self, *, priority=0, mask=None):
         entity_space = self.world.state_space[self.entity]
-        ids = _match(self.world.index[self.entity].joint_names, self.joints)
-        self._ids = self._array(ids, self.backend.default_index_dtype)
+        names = self.world.index[self.entity].joint_names
+        selected = [names[i] for i in _match(names, self.joints)]
+        if not selected:
+            raise ValueError(f"Entity {self.entity!r} has no movable joints")
+        slices = entity_space[f.JOINT_POS].metadata["joint_slices"]
         self._fields = {"joint_position": f.JOINT_POS, "joint_velocity": f.JOINT_VEL}
-        spaces = {}
-        for name, field in self._fields.items():
+        q_ids, v_ids, subset = [], [], {}
+        for name in selected:
+            q, nq, v, nv = slices[name]
+            subset[name] = (len(q_ids), nq, len(v_ids), nv)
+            q_ids.extend(range(q, q + nq))
+            v_ids.extend(range(v, v + nv))
+        self._ids, spaces = {}, {}
+        for (name, field), ids in zip(self._fields.items(), (q_ids, v_ids)):
             src = entity_space[field]
-            spaces[name] = self._box((len(ids),), dtype=src.dtype, low=src.low[..., self._ids],
-                                     high=src.high[..., self._ids], meta=_subset_metadata(src, ids))
+            self._ids[name] = take = self._array(ids, self.backend.default_index_dtype)
+            meta = _subset_metadata(src, ids)
+            meta.update(joint_names=selected, joint_slices=subset)
+            for key in ("joint_frames", "joint_rotation"):
+                if key in meta:
+                    meta[key] = {j: m for j, m in meta[key].items() if j in subset}
+            spaces[name] = self._box((len(ids),), dtype=src.dtype, low=src.low[..., take],
+                                     high=src.high[..., take], meta=meta)
         self.observation_space = self._dict(spaces)
 
     def get_observation(self):
         state = self.world.state()[self.entity]
-        return {name: state[field][:, self._ids] for name, field in self._fields.items()}
+        return {name: state[field][:, self._ids[name]] for name, field in self._fields.items()}
 
 
 class LinkPoseNode(_GenericNode):
@@ -190,55 +206,69 @@ class JointTargetNode(_GenericNode):
         self._action = None
 
     def after_reload(self, *, priority=0, mask=None):
-        names = self.world.index[self.entity].joint_names
-        self._joint_ids = ids = _match(names, self.joints)
-        if not ids:
-            raise ValueError(f"Entity {self.entity!r} has no movable joints")
-        self._ids = self._array(ids, self.backend.default_index_dtype)
         ir = self.world.asset_ir(self.entity)
-        space = self.world.state_space[self.entity]
+        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == self.kind))
+        joints = {matching[i] for i in _match(matching, self.joints)}
+        self._actuator_ids = ids = tuple(i for i, a in enumerate(ir.actuators)
+                                         if a.kind == self.kind and a.joint in joints)
+        if not ids:
+            raise ValueError(f"Entity {self.entity!r} has no matching {self.kind} actuators")
+        actuator_space = self.world.state_space[self.entity][{
+            "position": f.JOINT_TARGET_POS, "velocity": f.JOINT_TARGET_VEL, "effort": f.JOINT_EFFORT,
+        }[self.kind]]
+        self._command_field = {"position": f.JOINT_TARGET_POS, "velocity": f.JOINT_TARGET_VEL,
+                               "effort": f.JOINT_EFFORT}[self.kind]
         self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.JOINT_EFFORT}[self.kind]
-        dtype = (space[self._reference].dtype if self._reference in space.keys() else space[f.JOINT_POS].dtype)
-        low, high = [], []
+        self._command_ids = self._array(ids, self.backend.default_index_dtype)
+        layout = joint_slices(ir)
+        by_name = {j.name: j for j in ir.movable_joints}
+        low, high, reference_ids, scalar = [], [], [], []
         for i in ids:
-            joint = ir.movable_joints[i]
+            actuator = ir.actuators[i]
+            joint = by_name[actuator.joint]
+            q, nq, v, nv = layout[joint.name]
+            scalar.append(nq == 1)
+            reference_ids.append({"position": q, "velocity": v, "effort": i}[self.kind])
             limits = joint.limits
             lo, hi = -np.inf, np.inf
-            if limits:
+            if limits and nq == 1:
                 if self.kind == "position":
                     lo, hi = limits.lower, limits.upper
                 else:
                     bound = limits.velocity if self.kind == "velocity" else limits.effort
                     if bound is not None:
                         lo, hi = -bound, bound
-            for actuator in ir.actuators:
-                if actuator.joint != joint.name or actuator.kind != self.kind:
-                    continue
-                if self.kind != "position":
-                    bound = actuator.velocity_limit if self.kind == "velocity" else actuator.effort_limit
-                    if bound is not None:
-                        lo, hi = max(lo, -bound), min(hi, bound)
-                if actuator.ctrl_range is not None:
-                    lo, hi = max(lo, actuator.ctrl_range[0]), min(hi, actuator.ctrl_range[1])
+            if self.kind != "position":
+                bound = actuator.velocity_limit if self.kind == "velocity" else actuator.effort_limit
+                if bound is not None:
+                    lo, hi = max(lo, -bound), min(hi, bound)
+            if actuator.ctrl_range is not None:
+                lo, hi = max(lo, actuator.ctrl_range[0]), min(hi, actuator.ctrl_range[1])
             if lo > hi:
-                raise ValueError(f"Conflicting limits for {joint.name!r} {self.kind} targets")
+                raise ValueError(f"Conflicting limits for actuator {actuator.name!r}")
             low.append(lo)
             high.append(hi)
+        if self.mode == "delta" and self.kind != "effort" and not all(scalar):
+            raise ValueError("Delta position/velocity targets need a scalar joint transmission")
+        self._reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
+        self._scalar = self._array(scalar, self.backend.default_boolean_dtype)
+        dtype = actuator_space.dtype
         self._low, self._high = self._array(low, dtype), self._array(high, dtype)
         if self.mode == "delta":
             span = [hi - lo for lo, hi in zip(low, high)]
             low, high = [-x for x in span], span
         if self.normalized and not np.isfinite([low, high]).all():
-            raise ValueError(f"Normalized {self.kind} actions require finite limits for all selected joints")
+            raise ValueError(f"Normalized {self.kind} actions require finite limits for all selected actuators")
         self._act_low, self._act_high = self._array(low, dtype), self._array(high, dtype)
-        units = {"position": ("m", "rad"), "velocity": ("m/s", "rad/s"),
-                 "effort": ("N", "N*m")}[self.kind]
+        semantic = _subset_metadata(actuator_space, ids)
         self.action_space = self._box((len(ids),), dtype=dtype,
                                       low=-1.0 if self.normalized else self._act_low,
                                       high=1.0 if self.normalized else self._act_high,
                                       meta=action_metadata(control="joint", mode=self.mode, target=self.kind,
-                                                           names=[names[i] for i in ids], normalized=self.normalized,
-                                                           units=[units[ir.movable_joints[i].type != "prismatic"] for i in ids],
+                                                           names=semantic.get("names"), normalized=self.normalized,
+                                                           units=semantic.get("units"),
+                                                           actuator_names=[ir.actuators[i].name for i in ids],
+                                                           actuator_joints=[ir.actuators[i].joint for i in ids],
                                                            range=[low, high] if self.normalized else None))
         self._action = None
 
@@ -257,7 +287,9 @@ class JointTargetNode(_GenericNode):
         action, self._action = self._action, None
         if action is None:
             if self.kind == "position":
-                action = self.world.state()[self.entity][f.JOINT_POS][:, self._ids]
+                state = self.world.state()[self.entity]
+                action = xp.where(self._scalar, state[f.JOINT_POS][:, self._reference_ids],
+                                  state[self._command_field][:, self._command_ids])
             else:
                 action = xp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.device)
         else:
@@ -268,8 +300,8 @@ class JointTargetNode(_GenericNode):
                 base = self.world.state()[self.entity].get(self._reference)
                 if base is None:
                     raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
-                action = base[:, self._ids] + action
-        self.world.set_joint_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._joint_ids)
+                action = base[:, self._reference_ids] + action
+        self.world.set_joint_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._actuator_ids)
 
 
 class CameraNode(_GenericNode):

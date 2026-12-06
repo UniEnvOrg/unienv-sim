@@ -35,7 +35,9 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
     differ. Mismatches are reported key by key, never guessed.
     """
     mismatches = []
-    semantics = ("names", "units", "frame", "rotation", "body_names", "choices")
+    semantics = ("names", "units", "frame", "rotation", "body_names", "choices", "joint_names",
+                 "joint_slices", "joint_rotation", "joint_frames", "actuator_names", "actuator_joints",
+                 "actuator_kinds")
 
     def compare(src, dst, path=()):
         for name in semantics:

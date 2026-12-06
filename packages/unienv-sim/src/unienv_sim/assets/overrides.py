@@ -103,13 +103,14 @@ class AssetOverrides:
     scale: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        from ._codec import encode
+        """JSON-safe patch, using the same distribution and geometry tags as SceneSpec."""
+        from ..scene._codec import encode
 
-        return encode(self, AssetOverrides)
+        return encode(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "AssetOverrides":
-        from ._codec import decode
+        from ..scene._codec import decode
 
         return decode(data, cls)
 

@@ -77,7 +77,7 @@ class SimWorld(World):                                    # the physics role
     def state(self) -> StateDict: ...                      # nested dict, L0 + L1, batched, cached per step
     def write_state(self, fields: StateDict, mask=None) -> None: ...   # any subtree
     state_space: DictSpace                                 # set after build; describes state()
-    def set_joint_targets(self, entity: str, kind: str, values, joint_ids=None, mask=None) -> None: ...
+    def set_joint_targets(self, entity: str, kind: str, values, actuator_ids=None, mask=None) -> None: ...
     index: IndexMaps                                       # canonical ↔ native joints and bodies
     capabilities: PhysicsCapabilities
     native: Any                                            # mjModel/mjData, gs.Scene, Isaac stage, bpy scene
@@ -269,7 +269,7 @@ State is a **nested dictionary keyed by entity name, then field**, with batched 
 state = {
     "arm":   {"root_pose": (N, 7), "root_twist": (N, 6),           # position + wxyz, world frame
               "joint_pos": (N, J), "joint_vel": (N, J),            # canonical order from the asset IR
-              "joint_target": (N, J),                              # L1
+              "joint_target_pos": (N, A),                          # L1, canonical actuator order
               "body_pose": (N, B, 7)},                             # optional field
     "mug":   {"root_pose": (N, 7), "root_twist": (N, 6)},
     "cloth": {"vertex_pos": (N, V, 3), "vertex_vel": (N, V, 3)},   # Section 6

@@ -325,13 +325,13 @@ class AssetIR:
 
     def to_dict(self) -> dict:
         """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
-        from ._codec import encode
+        from ..scene._codec import encode
 
-        return encode(self, AssetIR)
+        return encode(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "AssetIR":
-        from ._codec import decode
+        from ..scene._codec import decode
 
         return decode(data, cls)
 
