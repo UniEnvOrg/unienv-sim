@@ -4,7 +4,7 @@ import os
 import pytest
 
 from unienv_sim.assets import (
-    ActuatorOverride, AssetIR, AssetOverrides, Box, CollisionFilter, CollisionGeom, ContactParams, Frame,
+    ActuatorOverride, Asset, AssetIR, AssetOverrides, Box, CollisionFilter, CollisionGeom, ContactParams, Frame,
     GeomOverride, Inertial, Joint, JointCoupling, JointLimits, JointOverride, Link, LinkOverride, MaterialOverride,
     Mesh, VisualGeom, apply_overrides, repair_inertia, validate_ir,
 )
@@ -90,3 +90,16 @@ def test_corpus_json_stage_and_custom_workers(tmp_path):
     output = tmp_path / "report.json"
     report.to_json(output)
     assert CorpusReport.from_json(output) == report
+
+
+def test_asset_load_repair_is_opt_in_and_serializes(tmp_path):
+    path = tmp_path / "invalid_inertia.urdf"
+    path.write_text("""<robot name="test"><link name="link">
+      <inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="3" ixy="0" ixz="0" iyz="0"/></inertial>
+      <collision><geometry><box size="1 1 1"/></geometry></collision>
+    </link></robot>""")
+    assert [d.code for d in validate_ir(Asset.load(path).ir)] == ["INERTIA_TRIANGLE_VIOLATION"]
+    repaired = Asset.load(path, repair="inertia")
+    assert not validate_ir(repaired.ir)
+    assert [d.code for d in repaired.diagnostics] == ["INERTIA_REPAIRED"]
+    assert Asset.from_dict(json.loads(json.dumps(repaired.to_dict()))).ir == repaired.ir

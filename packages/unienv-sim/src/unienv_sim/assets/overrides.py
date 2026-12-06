@@ -21,8 +21,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 from ..scene.dist import Dist, Value
 from ..scene.spec import Pose, Vec3
 from .convert import Diagnostic
-from .ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, Cylinder, Ellipsoid, Frame,
-                 Geometry, Inertial, JointLimits, Mesh, PBRMaterial, Plane, Sphere)
+from .ir import Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, JointLimits, PBRMaterial
 
 
 @dataclass
@@ -170,7 +169,9 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides) -> Tuple[AssetIR, Tu
             warn("OVERRIDE_INVALID_SCALE", "uniform scale must be finite and positive; kept authored scale",
                  "scale", scale, "Specify a positive scale factor.")
         else:
-            ir = _scaled(ir, scale)
+            from ._scale import scale_ir
+
+            ir = scale_ir(ir, scale)
             if ir.deformable_rest:
                 warn("OVERRIDE_DEFORMABLE_UNSCALED", "external deformable rest file is unchanged", "scale", scale,
                      "Scale the external rest asset explicitly.")
@@ -296,54 +297,3 @@ def _reference_pose(joint, q):
         move = vec(joint.pivot - rotation(quat) @ joint.pivot)
         return compose(joint.origin, Pose(move, quat))
     return joint.origin
-
-
-def _scaled(ir, scale):
-    """Scale lengths and kinematics, retaining masses and explicitly authored gains/force limits."""
-    from .ir import TriangleMesh
-
-    def vector(v):
-        return tuple(x * scale for x in v)
-
-    def pose(p):
-        return replace(p, position=vector(p.position))
-
-    def geom(g):
-        s = g.geometry
-        if isinstance(s, (Box, Plane)):
-            s = replace(s, size=vector(s.size))
-        elif isinstance(s, (Sphere, Capsule, Cylinder)):
-            dims = {"radius": s.radius * scale}
-            if not isinstance(s, Sphere):
-                dims["length"] = s.length * scale
-            s = replace(s, **dims)
-        elif isinstance(s, Ellipsoid):
-            s = replace(s, radii=vector(s.radii))
-        elif isinstance(s, Mesh):
-            s = replace(s, scale=vector(s.scale))
-        elif isinstance(s, TriangleMesh):
-            s = replace(s, vertices=tuple(vector(v) for v in s.vertices))
-        return replace(g, geometry=s, origin=pose(g.origin))
-
-    links = tuple(replace(l, inertial=(None if l.inertial is None else replace(l.inertial,
-                          com=vector(l.inertial.com), inertia=tuple(x * scale**2 for x in l.inertial.inertia))),
-                          visuals=tuple(map(geom, l.visuals)), collisions=tuple(map(geom, l.collisions))) for l in ir.links)
-    factor = {j.name: scale if j.type == "prismatic" else 1. for j in ir.joints}
-    joints = []
-    for j in ir.joints:
-        limits = j.limits
-        if limits and j.type == "prismatic":
-            limits = replace(limits, lower=limits.lower*scale, upper=limits.upper*scale,
-                             velocity=limits.velocity*scale if limits.velocity is not None else None)
-        joints.append(replace(j, origin=pose(j.origin), pivot=vector(j.pivot), limits=limits,
-                              default_position=j.default_position * factor[j.name]))
-    drives = tuple(replace(a, velocity_limit=a.velocity_limit * scale if a.velocity_limit is not None else None,
-                           ctrl_range=vector(a.ctrl_range) if a.ctrl_range is not None and a.kind != "effort" else a.ctrl_range)
-                   if factor.get(a.joint) == scale else a for a in ir.actuators)
-    couplings = tuple(replace(c, multiplier=c.multiplier * factor.get(c.follower, 1.) / factor.get(c.leader, 1.),
-                             offset=c.offset * factor.get(c.follower, 1.)) for c in ir.couplings)
-    # Keep the tendon coordinate, adjusting coefficients of linear joint coordinates.
-    tendons = tuple(replace(t, joints=tuple((j, c / factor.get(j, 1.)) for j, c in t.joints)) for t in ir.tendons)
-    loops = tuple(replace(l, anchor_a=pose(l.anchor_a), anchor_b=pose(l.anchor_b)) for l in ir.loop_closures)
-    return replace(ir, links=links, joints=tuple(joints), actuators=drives, couplings=couplings, tendons=tendons,
-                   loop_closures=loops, frames=tuple(replace(f, origin=pose(f.origin)) for f in ir.frames))
