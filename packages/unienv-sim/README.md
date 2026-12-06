@@ -105,4 +105,12 @@ With the `mjcf`, `mesh`, and `usd` extras installed, pass `--through export`
 or `--through reimport` to the corpus CLI. The export stage checks combined,
 physics-only and render-only variants (IR JSON once). Reimport compares
 registered targets against the input IR; targets without importers report a
-skip, and native file validation still runs during export.
+skip, and native file validation still runs during export. Add
+`--strict-features` for drive, joint-slice, collision-filter and explicit PBR
+comparison, `--continue-partial-exports` to audit surviving targets after a
+sibling target fails, and `--journal results.jsonl` to retain completed outcomes
+while a run is in progress. `--combined-only` checks all targets once, instead
+of checking all three roles. Use `--through load` (optionally with repeated
+`--backend mujoco`, `--backend usd` or `--backend genesis`) to open generated
+models in native MuJoCo, check the USD stage with pxr, or build a Genesis CPU
+scene. Genesis requires its optional runtime and is best run on a subset.

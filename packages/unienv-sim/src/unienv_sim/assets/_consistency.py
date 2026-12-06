@@ -246,11 +246,14 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                     continue
                 for f in fields(material):
                     x, y = getattr(material, f.name), getattr(other_material, f.name)
-                    if f.name == "name" or x == y:
+                    if f.name == "name":
                         continue
                     if f.name.endswith("_texture"):
-                        identical = x and y and (d := digest(resolve(expected, x))) is not None and d == digest(resolve(actual, y))
+                        identical = (x is None and y is None) or (
+                            x and y and (d := digest(resolve(expected, x))) is not None and d == digest(resolve(actual, y)))
+                    elif isinstance(x, (int, float, tuple)) and isinstance(y, (int, float, tuple)):
+                        identical = close(x, y)
                     else:
-                        identical = (close(x, y) if isinstance(x, (int, float, tuple)) and isinstance(y, type(x)) else False)
+                        identical = x == y
                     if not identical:
                         yield "material", a.name, f"{link.name}/{a.name}: PBR field {f.name!r} differs"

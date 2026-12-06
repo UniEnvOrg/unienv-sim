@@ -103,3 +103,22 @@ def test_asset_load_repair_is_opt_in_and_serializes(tmp_path):
     assert not validate_ir(repaired.ir)
     assert [d.code for d in repaired.diagnostics] == ["INERTIA_REPAIRED"]
     assert Asset.from_dict(json.loads(json.dumps(repaired.to_dict()))).ir == repaired.ir
+
+
+def test_strict_feature_audit_detects_discrepancies():
+    from dataclasses import replace
+
+    from unienv_sim.assets import Actuator, PBRMaterial
+    from unienv_sim.assets._consistency import compare_features
+
+    a = Link("base", visuals=(VisualGeom("shell", Box((1, 1, 1)), material=PBRMaterial(roughness=.2)),),
+             collisions=(CollisionGeom("base_shape", Box((1, 1, 1))),))
+    b = Link("tool", collisions=(CollisionGeom("tool_shape", Box((1, 1, 1))),))
+    ir = AssetIR("probe", "base", (a, b), (Joint("hinge", "revolute", "base", "tool"),),
+                 actuators=(Actuator("servo", "hinge", "position", kp=5),),
+                 collision_filter=CollisionFilter(parent_child_collisions=True))
+    changed = replace(ir, actuators=(replace(ir.actuators[0], kp=6),),
+                      collision_filter=CollisionFilter(exclude_pairs=(("base", "tool"),)),
+                      links=(replace(a, visuals=(replace(a.visuals[0], material=PBRMaterial(roughness=.5)),)), b))
+    assert {feature for feature, _, _ in compare_features(ir, changed, {}, {}, physics=True, render=True)} == {
+        "actuator_gains", "collision_filter", "material"}
