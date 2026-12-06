@@ -1,26 +1,357 @@
-"""Exporting whole scenes for other tools.
-
-``export_scene`` writes a SceneSpec as one file a simulator or tool opens directly: every robot, object,
-light and camera placed as sampled for one environment (``env_id``), e.g. a single MJCF to open in
-MuJoCo's viewer, or a USD stage for Isaac Sim / Omniverse / Blender. Per-asset exports go through
-``Asset.export``.
-"""
-
+"""Export a single sampled environment, or store the editable scene as IR JSON."""
 from __future__ import annotations
 
+from dataclasses import fields, replace
+import json
+import math
 from pathlib import Path
+import shutil
 from typing import Literal, Optional, Union
 
-from ..scene.spec import SceneSpec
-from .convert import ExportResult
+import numpy as np
+
+from ..scene.spec import CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
+from . import _codec
+from ._kinematics import compose, fk, rotation
+from ._resources import replace_ir
+from ._scale import scale_ir
+from ._scene_sample import OneEnv
+from .asset import Asset
+from .convert import AssetError, ExportResult, get_exporter
+from .exporters._common import Output, token
+from .ir import AssetIR, CollisionFilter, Inertial
 
 SceneTarget = Literal["mjcf", "usd", "urdf+glb", "ir-json"]
 
 
 def export_scene(scene: SceneSpec, target: SceneTarget, out_dir: Union[str, Path], *,
                  env_id: int = 0, seed: Optional[int] = None) -> ExportResult:
-    """Write ``scene`` as ``target``, with distributions sampled for environment ``env_id`` under ``seed``.
-    "urdf+glb" writes one URDF per robot / object plus a placement manifest (URDF has no scenes);
-    "ir-json" writes the SceneSpec JSON with its assets' IR JSON, losslessly. The loss report lists what
-    the target couldn't express (e.g. splats, deformables, environment maps in URDF)."""
-    raise NotImplementedError
+    """Write one sampled scene. IR JSON also retains the editable scene and all slot choices."""
+    if target not in ("mjcf", "usd", "urdf+glb", "ir-json"):
+        raise ValueError(f"Unsupported scene target {target!r}")
+    out = Output(AssetIR("scene", "world", ()), out_dir, None, False, target)
+    try:
+        sampler = OneEnv(scene, env_id, seed)
+        entities = list(_entities(scene, sampler, out))
+        if target == "mjcf":
+            main = _mjcf(scene, out, entities, sampler)
+        elif target == "usd":
+            main = _usd(scene, out, entities, sampler)
+        else:
+            main = _manifest(scene, out, entities, env_id, seed, sampler)
+        if target != "ir-json":
+            for deformable in scene.deformables:
+                out.loss("deformable", deformable.name, "only rigid scene entities are written")
+            for splat in scene.splats:
+                out.loss("splat", splat.name, "no portable Gaussian splat representation")
+        return out.result(main)
+    except AssetError:
+        raise
+    except Exception as exc:
+        raise out.fail("SCENE_EXPORT", exc) from exc
+
+
+def _asset(source):
+    return source if isinstance(source, Asset) else Asset.load(source)
+
+
+def _entities(scene, sampler, out):
+    for spec in (*scene.robots, *scene.objects, *scene.slots):
+        name = spec.name
+        values = sampler.values.get(name, {})
+        choice = None
+        placement = Pose()
+        if not isinstance(spec, (ObjectSpec, RobotSpec)):
+            choice = sampler.choice(spec)
+            placement = sampler.pose(spec.pose, values.get("pose"))
+            spec = spec.choices[choice]
+            values = values.get("choices", {}).get(spec.name, {})
+        asset = _asset(spec.asset)
+        base = sampler.leaf(asset.overrides)
+        asset = Asset(asset._canonical_ir, overrides=base)  # only canonical IR is exported
+        if spec.overrides:
+            asset = asset.with_overrides(sampler.leaf(spec.overrides, values.get("overrides")))
+        ir = asset.ir
+        out.diagnostics.extend(asset.diagnostics)
+        if isinstance(spec, RobotSpec):
+            pose = sampler.pose(spec.base_pose, values.get("base_pose"))
+            q = sampler.leaf(spec.initial_joint_positions, values.get("initial_joint_positions"))
+            valid = {j.name for j in ir.movable_joints if j.type in ("revolute", "continuous", "prismatic")}
+            if q.keys() - valid:
+                raise ValueError(f"{name}: unsupported initial joint positions {sorted(q.keys() - valid)}")
+            yield name, ir, pose, spec.fixed_base, q, choice, 1.
+        else:
+            pose = compose(placement, sampler.pose(spec.pose, values.get("pose")))
+            scale = sampler.leaf(spec.scale, values.get("scale"))
+            if isinstance(scale, (tuple, list)) and len(scale) == 3 and len(set(scale)) == 1:
+                scale = scale[0]
+            if isinstance(scale, (int, float)):
+                # URDF and IR JSON manifest already carry scale metadata. Bake only once.
+                if out.target in ("usd", "mjcf"):
+                    ir = scale_ir(ir, scale)
+            elif out.target in ("mjcf", "usd"):
+                out.loss("scale", name, "anisotropic scale is not baked into rigid kinematics")
+            mass, friction, restitution = (sampler.leaf(getattr(spec, field), values.get(field))
+                                           for field in ("mass", "friction", "restitution"))
+            ir = _object_physics(ir, mass, friction, restitution, out)
+            yield name, ir, pose, spec.fixed, {}, choice, scale
+
+
+def _object_physics(ir, mass, friction, restitution, out):
+    params = {k: v for k, v in {"friction": friction, "restitution": restitution}.items() if v is not None}
+    total = sum(l.inertial.mass for l in ir.links if l.inertial)
+    if mass is not None and mass <= 0:
+        raise ValueError("object mass must be positive")
+    if mass is not None and total == 0:
+        out.loss("object_mass", ir.name, "no authored inertia; applied mass using aggregate geometry bounds", "approximated")
+        from .exporters._mesh import geometry
+
+        ctx = Output(ir, out.root, None, False, out.target)
+        world = fk(ir)
+        points = []
+        for link in ir.links:
+            for g in link.collisions or link.visuals:
+                p = compose(world[link.name], g.origin)
+                points.extend(m.vertices @ rotation(p.quat).T + p.position for m in geometry(ctx, g.geometry))
+        out.losses.extend(ctx.losses)
+        xyz = np.concatenate(points) if points else np.array([[-.01]*3, [.01]*3])
+        lo, hi = xyz.min(axis=0), xyz.max(axis=0)
+        dims = np.maximum(hi-lo, .0001)
+        central = mass / 12 * (np.sum(dims*dims) - dims*dims)
+        fallback = Inertial(mass, tuple((hi+lo)/2), (*central, 0., 0., 0.), "computed")
+    else:
+        fallback = None
+    links = []
+    for l in ir.links:
+        i = l.inertial
+        if mass is not None and total > 0 and i:
+            i = replace(i, mass=i.mass * mass/total, inertia=tuple(v * mass/total for v in i.inertia))
+        elif fallback and l.name == ir.root:
+            i = fallback
+        collisions = tuple(replace(g, contact=replace(g.contact, **params)) for g in l.collisions) if params else l.collisions
+        links.append(replace(l, inertial=i, collisions=collisions))
+    return replace_ir(ir, links=tuple(links))
+
+
+def _with_asset(out, ir):
+    child = Output(ir, out.root, None, False, out.target)
+    child.files, child.losses, child.diagnostics = out.files, out.losses, out.diagnostics
+    child.memo = out.memo
+    if ir.deformable_rest:
+        child.loss("deformable_rest", ir.name, "only rigid scene entities are written")
+    return child
+
+
+def _cameras(scene, sampler, out):
+    for camera in scene.cameras:
+        sampled = sampler.values.get(camera.name, {})
+        p = sampler.pose(camera.pose, sampled.get("pose"))
+        intrinsics = camera.intrinsics
+        if not isinstance(intrinsics, Intrinsics):
+            w, h = camera.resolution
+            intrinsics = Intrinsics(h/2 / math.tan(math.pi/8), h/2 / math.tan(math.pi/8), w/2, h/2)
+            out.loss("camera_intrinsics", camera.name, f"unknown preset {camera.intrinsics!r}; using 45° vertical FoV", "approximated")
+        yield camera, compose(p, Pose(quat=(0, 1, 0, 0))), intrinsics  # OpenCV -> graphics
+
+
+def _lights(scene, sampler):
+    light_values = sampler.values.get("_lighting", {}).get("lights", {})
+    for i, light in enumerate(scene.lighting.lights):
+        values = light_values.get(str(i), {})
+        yield i, light, sampler.pose(light.pose, values.get("pose")), sampler.leaf(light.intensity, values.get("intensity"))
+
+
+def _mjcf(scene, out, entities, sampler):
+    import mujoco as mj
+
+    from .exporters import mjcf
+
+    spec = mjcf.new_spec(out)
+    spec.option.gravity = scene.physics.gravity
+    for backend, props in scene.physics.backends.items():
+        for key, value in props.items():
+            if backend == "mujoco" and key in ("timestep", "iterations", "tolerance", "ls_iterations", "impratio"):
+                setattr(spec.option, key, value)
+            else:
+                out.loss("physics_option", f"{backend}.{key}", "not mapped to MJCF scene options")
+    # Allocate masks for all entities together. Group names are asset-local;
+    # cross-entity geom pairs therefore collide unless native MuJoCo weld rules apply.
+    from ._rename import rename_ir
+
+    combined = []
+    for index, (name, ir, *_) in enumerate(entities):
+        prefix = f"e{index}_{token(name)}__"
+        temp = rename_ir(ir, {}, {l.name: prefix+l.name for l in ir.links})
+        f = temp.collision_filter
+        links = tuple(replace(l, collisions=tuple(replace(g, groups=tuple(prefix+x for x in g.groups))
+                                                   for g in l.collisions)) for l in temp.links)
+        combined.append((links, {prefix+g: names for g, names in f.groups.items()},
+                         tuple((prefix+a, prefix+b) for a, b in f.group_exclusions),
+                         (*f.exclude_pairs, *((j.parent, j.child) for j in temp.joints if not f.parent_child_collisions))))
+    pseudo = replace_ir(out.ir, links=tuple(l for links, _, _, _ in combined for l in links),
+                        collision_filter=CollisionFilter({g: v for _, groups, _, _ in combined for g, v in groups.items()},
+                                                         tuple(p for _, _, groups, _ in combined for p in groups),
+                                                         tuple(p for _, _, _, pairs in combined for p in pairs), True))
+    masks, excluded = mjcf.collision_masks(_with_asset(out, pseudo))
+    mounted, initial = {}, {}
+    for index, (name, ir, pose, fixed, q, _, _) in enumerate(entities):
+        prefix = f"e{index}_{token(name)}__"
+        asset_masks = {(l.name, i): masks[prefix+l.name, i] for l in ir.links for i, _ in enumerate(l.collisions)}
+        asset_excludes = [(a[len(prefix):], b[len(prefix):]) for a, b in excluded if a.startswith(prefix) and b.startswith(prefix)]
+        bodies = mjcf.add_asset(spec, _with_asset(out, ir), pose=pose, prefix=prefix, fixed=fixed,
+                                collision_policy=(asset_masks, asset_excludes))
+        mounted.update({(name, link): body for link, body in bodies.items()})
+        initial.update({prefix+j: v for j, v in q.items()})
+    for camera, pose, k in _cameras(scene, sampler, out):
+        parent = mounted[tuple(camera.mount)] if camera.mount else spec.worldbody
+        w, h = camera.resolution
+        parent.add_camera(name=camera.name, pos=pose.position, quat=pose.quat, resolution=(w, h),
+                          sensor_size=(w, h), focal_pixel=(k.fx, k.fy), principal_pixel=(k.cx-w/2, h/2-k.cy))
+    if scene.cameras:
+        near = min(c.near for c in scene.cameras)
+        far = max(c.far for c in scene.cameras)
+        model = spec.compile()
+        extent = model.stat.extent or 1.
+        spec.visual.map.znear, spec.visual.map.zfar = near/extent, far/extent
+        if any((c.near, c.far) != (near, far) for c in scene.cameras):
+            out.loss("camera_clipping", "scene", "MJCF shares a scene-wide clipping range", "approximated")
+    for i, light, pose, strength in _lights(scene, sampler):
+        types = {"directional": mj.mjtLightType.mjLIGHT_DIRECTIONAL,
+                 "point": mj.mjtLightType.mjLIGHT_POINT, "spot": mj.mjtLightType.mjLIGHT_SPOT}
+        if light.kind not in types:
+            out.loss("light", str(i), "area light represented by a point light", "approximated")
+        spec.worldbody.add_light(name=f"Light_{i}", type=types.get(light.kind, types["point"]),
+                                 pos=pose.position, dir=rotation(pose.quat) @ (0., 0., -1.),
+                                 castshadow=light.cast_shadows, intensity=strength, diffuse=light.color)
+    if scene.lighting.env_map is not None:
+        out.loss("environment_map", "scene", "portable HDR environment lighting not authored in MJCF")
+    if initial:
+        model = spec.compile()
+        qpos = model.qpos0.copy()
+        for joint, value in initial.items():
+            qpos[model.jnt_qposadr[model.joint(joint).id]] = value
+        spec.add_key(name="initial", qpos=qpos)
+        out.loss("scene_startup", "initial", "non-reference initial positions require selecting MJCF keyframe 'initial'", "approximated")
+    return mjcf.finish(spec, out, "scene.xml")
+
+
+def _usd(scene, out, entities, sampler):
+    from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdPhysics
+    from .exporters import usd
+
+    stage = usd.new_stage(out, "scene.usda")
+    physics = UsdPhysics.Scene.Define(stage, "/World/Physics")
+    g = np.array(scene.physics.gravity)
+    norm = float(np.linalg.norm(g))
+    physics.CreateGravityMagnitudeAttr(norm)
+    physics.CreateGravityDirectionAttr(usd.vector(g/norm if norm else (0, 0, -1)))
+    for backend, options in scene.physics.backends.items():
+        for key in options:
+            out.loss("physics_option", f"{backend}.{key}", "not mapped to standard UsdPhysics")
+    mounted = {}
+    for index, (name, ir, pose, fixed, q, _, _) in enumerate(entities):
+        base = f"/World/E{index}_{token(name)}"
+        paths = usd.add_asset(stage, _with_asset(out, ir), base, pose=pose, fixed=fixed, initial_positions=q)
+        mounted.update({(name, link): path for link, path in paths.items()})
+    for i, (camera, pose, k) in enumerate(_cameras(scene, sampler, out)):
+        parent = mounted[tuple(camera.mount)] if camera.mount else "/World"
+        cam = UsdGeom.Camera.Define(stage, f"{parent}/Camera_{i}_{token(camera.name)}")
+        cam.GetPrim().SetDisplayName(camera.name)
+        usd.transform(cam, pose)
+        w, h = camera.resolution
+        f = 10.
+        cam.CreateFocalLengthAttr(f)
+        cam.CreateHorizontalApertureAttr(w*f/k.fx)
+        cam.CreateVerticalApertureAttr(h*f/k.fy)
+        cam.CreateHorizontalApertureOffsetAttr((w/2-k.cx)*f/k.fx)
+        cam.CreateVerticalApertureOffsetAttr((k.cy-h/2)*f/k.fy)
+        cam.CreateClippingRangeAttr(Gf.Vec2f(camera.near, camera.far))
+    for i, light, pose, strength in _lights(scene, sampler):
+        cls = {"directional": UsdLux.DistantLight, "area": UsdLux.RectLight}.get(light.kind, UsdLux.SphereLight)
+        prim = cls.Define(stage, f"/World/Light_{i}")
+        usd.transform(prim, pose)
+        prim.CreateColorAttr(usd.vector(light.color))
+        prim.CreateIntensityAttr(strength)
+        if light.kind in ("point", "spot"):
+            prim.CreateTreatAsPointAttr(True)
+        if light.kind == "spot":
+            UsdLux.ShapingAPI.Apply(prim.GetPrim()).CreateShapingConeAngleAttr(45.)
+        UsdLux.ShadowAPI.Apply(prim.GetPrim()).CreateShadowEnableAttr(light.cast_shadows)
+    if scene.lighting.env_map is not None:
+        sampled = sampler.values.get("_lighting", {})
+        source = sampler.leaf(scene.lighting.env_map, sampled.get("env_map"))
+        path = out.resource(Path(source).suffix)
+        shutil.copyfile(source, path)
+        dome = UsdLux.DomeLight.Define(stage, "/World/Environment")
+        dome.CreateTextureFileAttr(Sdf.AssetPath("./" + path.relative_to(out.root).as_posix()))
+        dome.CreateTextureFormatAttr("latlong")
+        dome.CreateIntensityAttr(sampler.leaf(scene.lighting.env_map_intensity, sampled.get("env_map_intensity")))
+        theta = sampler.leaf(scene.lighting.env_map_rotation, sampled.get("env_map_rotation"))
+        usd.transform(dome, Pose(quat=(math.cos(theta/2), 0, 0, math.sin(theta/2))))
+    return usd.finish(stage, out, "scene.usda")
+
+
+def _manifest(scene, out, entities, env_id, seed, sampler):
+    target = out.target
+    exporter = get_exporter(target)
+    placements = []
+
+    def register(result):
+        out.files.extend(p for p in result.files if p not in out.files)
+        out.losses.extend(result.loss.entries)
+        out.diagnostics.extend(result.diagnostics)
+        return result.path.relative_to(out.root).as_posix()
+
+    for i, (name, ir, pose, fixed, q, choice, scale) in enumerate(entities):
+        path = register(exporter.export(ir, out.root / "entities" / f"{i}_{token(name)}"))
+        placements.append(dict(name=name, file=path, pose=_codec.encode(pose), fixed=fixed,
+                               initial_joint_positions=q, choice=choice, scale=scale))
+    data = dict(version=1, env_id=int(env_id), seed=seed, control_dt=scene.control_dt,
+                entities=placements, physics=_codec.encode(scene.physics))
+    if target == "ir-json":
+        count = 0
+        def bundle(spec):
+            nonlocal count
+            asset = _asset(spec.asset)
+            count += 1
+            source = register(exporter.export(asset._canonical_ir, out.root / "assets" / str(count)))
+            overrides = asset.with_overrides(spec.overrides).overrides if spec.overrides else asset.overrides
+            return replace(spec, asset=source, **({"overrides": overrides} if hasattr(spec, "overrides") else {}))
+        editable = replace(scene, robots=tuple(map(bundle, scene.robots)), objects=tuple(map(bundle, scene.objects)),
+                           slots=tuple(replace(s, choices=tuple(map(bundle, s.choices))) for s in scene.slots),
+                           deformables=tuple(map(bundle, scene.deformables)))
+        resources = {}
+        from ..scene.dist import Choice, Fixed
+
+        def transfer(ref):
+            if ref in resources:
+                return resources[ref]
+            source = Path(ref)
+            dest = out.resource(source.suffix)
+            shutil.copyfile(source, dest)
+            serialized = dest.relative_to(out.root).as_posix()
+            resources[ref] = serialized
+            return serialized
+
+        env = editable.lighting.env_map
+        if isinstance(env, Choice):
+            env = replace(env, options=tuple(map(transfer, env.options)))
+        elif isinstance(env, Fixed):
+            env = replace(env, value=transfer(env.value))
+        elif env is not None:
+            env = transfer(env)
+        editable = replace(editable, lighting=replace(editable.lighting, env_map=env),
+                           splats=tuple(replace(s, file=transfer(s.file)) for s in editable.splats))
+        data["scene"] = _codec.dump(editable)
+        data["resources"] = resources
+    else:
+        for c, pose, k in _cameras(scene, sampler, out):
+            # Manifest does not define renderer camera and light schemas.
+            out.loss("camera", c.name, "URDF scene manifest is placement-only")
+        if scene.lighting.env_map is not None:
+            out.loss("environment_map", "scene", "URDF scene manifest is placement-only")
+        for i, _ in enumerate(scene.lighting.lights):
+            out.loss("light", str(i), "URDF scene manifest is placement-only")
+    main = out.path("scene.json")
+    main.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
+    return main

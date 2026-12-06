@@ -9,13 +9,53 @@ generated from the IR on first access, through a content-addressed cache.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cached_property
 from pathlib import Path
-from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
+from types import MappingProxyType
+from typing import Iterator, Mapping, Optional, Sequence, Tuple, Union
+import warnings
 
-from .convert import ExportResult, LossReport, Role
+from . import _cache, _codec
+from ._consistency import compare
+from ._patch import merge, patch_ir
+from ._resources import replace_ir
+from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
+                      Role, get_exporter, get_importer)
 from .ir import AssetIR
 from .overrides import AssetOverrides
+
+_BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
+_BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
+_FORMATS = {"xml": "mjcf", "mjcf": "mjcf", "urdf": "urdf+glb", "glb": "gltf", "gltf": "gltf",
+            "usd": "usd", "usda": "usd", "usdc": "usd", "usdz": "usd", "json": "ir-json"}
+
+
+def _discover():
+    from ..plugins import registry
+
+    try:
+        installed = registry.backends()
+        families = registry.families()
+    except NotImplementedError:
+        return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
+    if not installed:
+        return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
+    return tuple(installed), families, {name: value.spec for name, value in installed.items()}
+
+
+def _format(path):
+    suffix = path.suffix.lower()[1:]
+    return _FORMATS.get(suffix, suffix)
+
+
+def _read(path):
+    if _format(path) == "ir-json":
+        from .exporters.ir_json import read
+
+        return read(path)
+    importer = get_importer(path.suffix.lower().lstrip("."))
+    return importer.load(path)
 
 
 @dataclass(frozen=True)
@@ -28,7 +68,25 @@ class ConsistencyReport:
 
 
 class Asset:
-    """A robot or object asset with its canonical IR and optional per-backend files."""
+    """A robot or object asset with its canonical IR and optional per-backend files.
+
+    Use ``Asset(ir)`` for a programmatically authored IR or ``Asset.load`` for files.
+    """
+
+    def __init__(self, ir: AssetIR, *, overrides: Optional[AssetOverrides] = None):
+        self._canonical_ir = ir
+        self._overrides = overrides or AssetOverrides()
+        self._sources = {}
+        self._supplied = False
+        self._canonical = "*"
+        self._strict = True
+        self._body_map = {}
+        self._joint_map = {}
+        self._reports = {}
+        self._imports = {}
+        self._diagnostics = ()
+        self._known, self._families, self._backends = _discover()
+        self._explicit_backends = None
 
     @classmethod
     def load(
@@ -41,97 +99,218 @@ class Asset:
         body_map: Optional[Mapping[str, Mapping[str, str]]] = None,
         overrides: Optional[AssetOverrides] = None,
         name: Optional[str] = None,
+        known_backends: Optional[Sequence[str]] = None,
     ) -> "Asset":
-        """Load an asset.
+        """Load a single canonical file or a mapping of verbatim backend files.
 
-        ``source`` is one file, or a mapping whose keys are ``"*"``, ``"*:<role>"``, a backend name
-        (``"genesis"``), a backend family (``"mujoco"`` covers mujoco / mjx / mjwarp), either with a
-        role suffix (``"genesis:physics"``, ``"blender:render"``). Unknown keys raise, listing the
-        installed backends. ``canonical`` names the key the IR is built from (a mapping without
-        ``"*"`` must name one). Supplied files that disagree with the canonical IR raise unless
-        ``strict=False`` (then they warn and are flagged). ``joint_map`` / ``body_map`` map, per key,
-        that file's names to canonical names when they differ. ``overrides`` patches the imported IR
-        (materials, masses, gains, ...; see ``assets.overrides``); supplied per-backend files get the same
-        overrides applied by their exporters / backends.
+        Keys are a backend, family, or ``*``, optionally suffixed with ``:physics``
+        or ``:render``. ``canonical`` must name a source (defaults to ``*``).
+        Maps are keyed by source key and translate native names to canonical names.
+        In strict mode, uncheckable or inconsistent supplied files are errors.
         """
-        raise NotImplementedError
+        known, families, backends = _discover()
+        if known_backends is not None:
+            known = tuple(known_backends)
+        allowed = set(known) | set(families) | {"*"}
+        supplied = isinstance(source, Mapping)
+        sources = dict(source) if supplied else {"*": source}
+        for key in sources:
+            base, _, role = key.partition(":") if isinstance(key, str) else (None, "", "")
+            if base not in allowed or (base != key and role not in ("physics", "render")):
+                raise ValueError(f"Invalid asset source key {key!r}. Known backends: {', '.join(sorted(known))}; "
+                                 f"families: {', '.join(sorted(families))}; fallback: *; roles: physics, render")
+        if canonical not in sources:
+            raise ValueError(f"Canonical key {canonical!r} not found; select one of: {', '.join(sources)}")
+        sources = {k: Path(p).expanduser().resolve() for k, p in sources.items()}
+        maps = ({k: dict(v) for k, v in (joint_map or {}).items()}, {k: dict(v) for k, v in (body_map or {}).items()})
+        unknown = (maps[0].keys() | maps[1].keys()) - sources.keys()
+        if unknown:
+            raise ValueError(f"Unknown source keys in name maps: {', '.join(sorted(unknown))}")
+        imported = _read(sources[canonical])
+        ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
+        asset = cls(ir, overrides=overrides)
+        asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
+        asset._joint_map, asset._body_map = maps
+        asset._known, asset._families, asset._backends = known, families, backends
+        asset._explicit_backends = known if known_backends is not None else None
+        asset._diagnostics = imported.diagnostics
+        asset._imports[canonical] = imported
+        for key, path in sources.items():
+            if not supplied:
+                break
+            try:
+                result = imported if path == sources[canonical] else _read(path)
+                asset._imports[key] = result
+                problems = compare(ir, result.ir, maps[0].get(key), maps[1].get(key),
+                                   physics=not key.endswith(":render")) if key != canonical or any(key in m for m in maps) else ()
+            except (AssetError, OSError, NotImplementedError) as exc:
+                if isinstance(exc, AssetError) and exc.diagnostics:
+                    detail = "; ".join(str(d) for d in exc.diagnostics)
+                else:
+                    detail = str(exc) or "no importer implemented"
+                problems = (f"could not check supplied asset: {detail}",)
+            asset._reports[key] = ConsistencyReport(key, not problems, problems)
+            if problems:
+                diagnostic = Diagnostic("error" if strict else "warning", "ASSET_INCONSISTENT",
+                                        f"{key}: {'; '.join(problems)}", str(path))
+                if strict:
+                    raise AssetError(f"Asset {ir.name!r} has an inconsistent supplied file", (diagnostic,))
+                asset._diagnostics += (diagnostic,)
+                warnings.warn(str(diagnostic), UserWarning, stacklevel=2)
+        return asset
 
     @property
     def name(self) -> str:
-        raise NotImplementedError
+        return self._canonical_ir.name
+
+    @cached_property
+    def _patched(self):
+        return patch_ir(self._canonical_ir, self._overrides)
 
     @property
     def ir(self) -> AssetIR:
-        """The canonical IR with the build-time overrides applied (built on first access)."""
-        raise NotImplementedError
+        """Canonical IR with build-time overrides applied on first access."""
+        return self._patched[0]
 
     @property
     def overrides(self) -> AssetOverrides:
-        raise NotImplementedError
+        return self._overrides
+
+    @property
+    def diagnostics(self) -> Tuple[Diagnostic, ...]:
+        return (*self._diagnostics, *self._patched[1])
 
     def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None) -> ExportResult:
-        """Write this asset (IR with overrides) as ``target``: "mjcf" (through mjSpec), "urdf+glb", "usd",
-        "gltf", or "ir-json" (lossless: the IR as JSON plus its mesh / texture files). ``role`` restricts it
-        to physics or render content (``None``: both). The result's loss report and diagnostics say what the
-        target couldn't express; nothing is dropped silently."""
-        raise NotImplementedError
+        """Export the canonical IR with build-time overrides (never a hand-tuned source)."""
+        result = get_exporter(target).export(self.ir, Path(out_dir), role=role)
+        return replace(result, diagnostics=(*self.diagnostics, *result.diagnostics))
 
     def with_overrides(self, overrides: AssetOverrides) -> "Asset":
-        """A new Asset sharing the sources, with ``overrides`` merged over the current ones."""
-        raise NotImplementedError
+        """A new asset sharing the same sources and consistency reports."""
+        from copy import copy
+
+        asset = copy(self)
+        asset.__dict__.pop("_patched", None)
+        asset._overrides = merge(self._overrides, overrides)
+        return asset
 
     def to_dict(self) -> dict:
-        """JSON form: the sources (by path), canonical key, maps and overrides."""
-        raise NotImplementedError
+        form = {"name": self.name, "overrides": _codec.dump(self.overrides)}
+        if self._sources:
+            form.update(sources={k: str(p) for k, p in self._sources.items()}, canonical=self._canonical,
+                        strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
+            if self._explicit_backends is not None:
+                form["known_backends"] = list(self._explicit_backends)
+        else:
+            form["ir"] = _codec.dump(self._canonical_ir)
+        return form
 
     @classmethod
     def from_dict(cls, data: dict) -> "Asset":
-        raise NotImplementedError
+        overrides = _codec.load(AssetOverrides, data["overrides"]) if "overrides" in data else None
+        if "ir" in data:
+            return cls(_codec.load(AssetIR, data["ir"]), overrides=overrides)
+        sources = data["sources"]
+        canonical = data.get("canonical", "*")
+        source = sources if data.get("supplied", True) else sources[canonical]
+        return cls.load(source, canonical=canonical, strict=data.get("strict", True), overrides=overrides,
+                        body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),
+                        known_backends=data.get("known_backends"))
 
     @property
     def sources(self) -> Mapping[str, Path]:
-        raise NotImplementedError
+        return MappingProxyType(self._sources)
 
-    def handle(self, backend: str, role: Role) -> "AssetHandle":
-        """The lazy handle a backend receives for one role (resolution order:
-        backend:role, backend, family:role, family, *:role, *, then generated from the IR)."""
-        raise NotImplementedError
+    def handle(self, backend: str, role: Optional[Role]) -> "AssetHandle":
+        """Resolve source in backend, family, and wildcard order, role-specific first at each level."""
+        if role not in (None, "physics", "render"):
+            raise ValueError(f"invalid asset role: {role!r}")
+        names = tuple(dict.fromkeys((backend, *(f for f, members in self._families.items() if backend in members), "*")))
+        selected = next((k for n in names for k in ((f"{n}:{role}", n) if role else (n,))
+                         if k in self._sources), None) if self._supplied else None
+        return AssetHandle(self, backend, role, selected)
 
 
 class AssetHandle:
-    """What a backend gets for one asset and one role. Nothing is exported or converted until asked for."""
+    """Backend/role-specific lookup; no export happens until a file is requested."""
+
+    def __init__(self, asset, backend, role, key):
+        self._asset, self._backend, self._role, self._key = asset, backend, role, key
+        self._results = {}
 
     @property
     def ir(self) -> AssetIR:
-        raise NotImplementedError
+        return self._asset.ir
 
     @property
-    def role(self) -> Role:
-        raise NotImplementedError
+    def role(self) -> Optional[Role]:
+        return self._role
+
+    @property
+    def overrides(self) -> AssetOverrides:
+        """Build/runtime patches for backend code consuming a verbatim supplied file."""
+        return self._asset.overrides
+
+    @property
+    def source_key(self) -> Optional[str]:
+        return self._key
+
+    @property
+    def joint_map(self) -> Mapping[str, str]:
+        return MappingProxyType(self._asset._joint_map.get(self._key, {}))
+
+    @property
+    def body_map(self) -> Mapping[str, str]:
+        return MappingProxyType(self._asset._body_map.get(self._key, {}))
+
+    def _result(self, target, proxy):
+        supplied = self._asset.sources.get(self._key)
+        # Direct plugin-native formats may not have exporters at all.
+        native = _FORMATS.get(target, target)
+        spec = self._asset._backends.get(self._backend)
+        roles = ((getattr(spec, self._role, None),) if self._role else
+                 (getattr(spec, "physics", None), getattr(spec, "render", None)))
+        accepted = {_FORMATS.get(t, t) for r in roles if r for t in r.asset_targets}
+        if supplied and not proxy and native == _format(supplied) and (not accepted or native in accepted):
+            return ExportResult(supplied, (supplied,))
+        exporter = get_exporter(target)
+        key = (exporter.target, proxy)
+        if key not in self._results:
+            ir, diagnostics, import_loss = self.ir, (), LossReport()
+            if supplied:
+                source = self._asset._imports.get(self._key)
+                if source is None:
+                    raise AssetError("Cannot convert an unchecked supplied asset", (Diagnostic(
+                        "error", "ASSET_SOURCE_UNCONVERTIBLE", f"No usable IR for {self._key}", str(supplied)),))
+                if self._key != self._asset._canonical:
+                    from ._rename import rename_ir
+
+                    ir, diagnostics = patch_ir(rename_ir(source.ir, self.joint_map, self.body_map), self.overrides)
+                import_loss = source.loss
+            result = _cache.export_cached(ir, exporter, self.role, proxy)
+            self._results[key] = replace(result, loss=LossReport((*import_loss.entries, *result.loss.entries)),
+                                         diagnostics=(*diagnostics, *result.diagnostics))
+        return self._results[key]
 
     def file(self, target: str) -> Path:
-        """The asset as ``target`` (an exporter target such as "mjcf", "urdf+glb", "usd"): the supplied
-        file for this backend and role if there is one (converted if it's in another format), otherwise
-        exported from the IR for this role, through the cache."""
-        raise NotImplementedError
+        """Use the matching supplied file verbatim, or lazily convert/export through the cache."""
+        return self._result(target, False).path
 
     def proxy(self, target: str) -> Path:
-        """Like ``file`` but with decimated, untextured visuals (for a physics backend's own viewer)."""
-        raise NotImplementedError
+        """Request a separate export with cheap untextured proxy visuals."""
+        return self._result(target, True).path
 
     def loss(self, target: str) -> LossReport:
-        """What the conversion to ``target`` dropped or approximated."""
-        raise NotImplementedError
+        return self._result(target, False).loss
 
     @property
     def supplied(self) -> bool:
-        """Whether this backend / role uses a user-supplied file rather than a generated export."""
-        raise NotImplementedError
+        """Whether resolution selected a supplied source (it may still need conversion)."""
+        return self._key is not None
 
     @property
     def consistency(self) -> Optional[ConsistencyReport]:
-        """The consistency check of the supplied file, if one is used."""
-        raise NotImplementedError
+        return self._asset._reports.get(self._key)
 
 
 class Assets(Mapping[str, AssetHandle]):

@@ -25,5 +25,12 @@ dev = ["pytest"]
 [project.entry-points.pytest11]
 unienv_sim_conformance = "unienv_sim.conformance.pytest_plugin"
 
+[project.entry-points."unienv_sim.asset_exporters"]
+mjcf = "unienv_sim.assets.exporters.mjcf:MJCFExporter"
+"urdf+glb" = "unienv_sim.assets.exporters.urdf:URDFExporter"
+usd = "unienv_sim.assets.exporters.usd:USDExporter"
+gltf = "unienv_sim.assets.exporters.gltf:GLTFExporter"
+ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"
+
 [tool.setuptools.packages.find]
 where = ["src"]
