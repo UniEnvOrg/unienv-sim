@@ -19,6 +19,9 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
     dtype = backend.default_floating_dtype if dtype is None else dtype
 
     def leaf(shape, *, low=-np.inf, high=np.inf, **semantic):
+        if isinstance(low, list):
+            low = backend.asarray(low, dtype=dtype, device=device)
+            high = backend.asarray(high, dtype=dtype, device=device)
         return BoxSpace(backend, low=low, high=high, shape=(num_envs, *shape),
                         dtype=dtype, device=device, metadata=proprio_metadata(**semantic))
 

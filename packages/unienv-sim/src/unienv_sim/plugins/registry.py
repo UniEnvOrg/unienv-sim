@@ -1,18 +1,24 @@
-"""Discovery and resolution of plugins (backends, components, importers, exporters, solvers).
-
-Rules: two packages registering the same backend name is an error naming both distributions; two
-providers of one component (``"<backend>:<Kind>"``) are an error unless the user picks one
-(``impl=`` or ``[components]`` in ``unienv_sim.toml``); a contract mismatch disables what it covers
-(the whole backend for World / Renderer, one component otherwise) with the reason shown;
-``UNIENV_SIM_DISABLE`` lists plugins never to import.
-"""
+"""Lazy plugin discovery and resolution; importing specs never imports a simulator."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib import import_module, metadata
+import os
+from pathlib import Path
 from typing import Any, Mapping, Optional, Tuple
 
-from .spec import BackendSpec
+from packaging.specifiers import SpecifierSet
+from packaging.utils import canonicalize_name
+from packaging.version import Version
+
+from .spec import (BACKENDS_GROUP, COMPONENTS_GROUP, EXPORTERS_GROUP, IMPORTERS_GROUP,
+                   SOLVERS_GROUP, BackendSpec)
+
+# Current contract versions (there is no previous major version yet).
+_CONTRACTS = dict.fromkeys(("World", "Renderer", "Contact", "IMU", "BodyProperties",
+                            "Deformables", "Particles", "VisualMaterials"), "1.0")
+_RUNTIME: dict[str, BackendSpec] = {}
 
 
 @dataclass(frozen=True)
@@ -23,32 +29,185 @@ class BackendStatus:
     reason: str = ""
 
 
+def _distribution(ep):
+    return ep.dist.name if ep.dist is not None else ep.module
+
+
+def _disabled(*names):
+    off = {canonicalize_name(s.strip()) for s in os.environ.get("UNIENV_SIM_DISABLE", "").split(",") if s.strip()}
+    return any(canonicalize_name(name) in off for name in names)
+
+
+def _load(path):
+    module, sep, attr = path.partition(":")
+    if not sep or not attr:
+        raise ValueError(f"Expected 'module:attribute', got {path!r}")
+    value = import_module(module)
+    for part in attr.split("."):
+        value = getattr(value, part)
+    return value
+
+
+def _supports(spec, kind):
+    return spec.contracts.get(kind) is not None and Version(_CONTRACTS[kind]) in SpecifierSet(spec.contracts[kind])
+
+
+def _status(spec, dist):
+    if not (spec.physics or spec.render):
+        return BackendStatus(spec, dist, False, "declares neither a physics nor a render role")
+    for kind, role in (("World", spec.physics), ("Renderer", spec.render)):
+        if role and not _supports(spec, kind):
+            return BackendStatus(spec, dist, False, f"{kind} contract: core {_CONTRACTS[kind]}, "
+                                 f"plugin declares {spec.contracts.get(kind, '<missing>')}")
+    return BackendStatus(spec, dist, True)
+
+
 def backends() -> Mapping[str, BackendStatus]:
-    """Every installed backend (from entry points and ``register``), enabled or not, without importing any simulator."""
-    raise NotImplementedError
+    """Discover installed backend specs, including disabled ones, without importing simulators.
+
+    An entry disabled by environment variable has a name-only spec: even loading
+    the entry point's spec module is forbidden in that case.
+    """
+    providers = {name: ("unregistered", spec) for name, spec in _RUNTIME.items()}
+    for ep in metadata.entry_points(group=BACKENDS_GROUP):
+        dist = _distribution(ep)
+        if ep.name in providers:
+            raise ValueError(f"Backend {ep.name!r} is provided by both {providers[ep.name][0]!r} and {dist!r}")
+        providers[ep.name] = (dist, ep)
+
+    result = {}
+    for name, (dist, entry) in sorted(providers.items()):
+        if _disabled(name, dist):
+            spec = entry if isinstance(entry, BackendSpec) else BackendSpec(name, {})
+            result[name] = BackendStatus(spec, dist, False, "disabled by UNIENV_SIM_DISABLE")
+            continue
+        spec = entry if isinstance(entry, BackendSpec) else entry.load()
+        if not isinstance(spec, BackendSpec) or spec.name != name:
+            raise ValueError(f"{dist!r} entry {name!r} must export a BackendSpec with that name")
+        result[name] = _status(spec, dist)
+    return result
 
 
 def get_backend(name: str) -> BackendSpec:
-    """The enabled backend ``name``; raises with the reason if it is disabled or unknown (listing installed ones)."""
-    raise NotImplementedError
+    """The enabled backend ``name``; raises with reason or lists installed names."""
+    installed = backends()
+    if name not in installed:
+        raise ValueError(f"Unknown backend {name!r}; installed: {', '.join(installed) or '(none)'}")
+    status = installed[name]
+    if not status.enabled:
+        raise ValueError(f"Backend {name!r} is disabled: {status.reason}")
+    return status.spec
 
 
 def register(spec: BackendSpec) -> None:
-    """Register a backend at run time (quick experiments); same checks, marked "unregistered" in listings."""
-    raise NotImplementedError
+    """Register a backend at runtime; same rules as entries, marked 'unregistered'."""
+    if not isinstance(spec, BackendSpec) or not spec.name:
+        raise ValueError("register() requires a named BackendSpec")
+    # Reserve names even for disabled entries and validate before changing the registry.
+    previous = backends().get(spec.name)
+    if previous is not None:
+        raise ValueError(f"Backend {spec.name!r} is provided by both {previous.distribution!r} and 'unregistered'")
+    _status(spec, "unregistered")
+    _RUNTIME[spec.name] = spec
+
+
+def _config_impl(key):
+    path = Path("unienv_sim.toml")
+    if not path.is_file():
+        return None
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        import tomli as tomllib
+    with path.open("rb") as file:
+        return tomllib.load(file).get("components", {}).get(key)
+
+
+def _pick(key, candidates, impl):
+    if impl is not None:
+        candidates = [(dist, load) for dist, load in candidates
+                      if canonicalize_name(dist) == canonicalize_name(impl)]
+    if len(candidates) > 1:
+        raise ValueError(f"Conflicting providers of {key!r}: {', '.join(dist for dist, _ in candidates)}; "
+                         "select a distribution with impl= or unienv_sim.toml [components]")
+    if not candidates:
+        if impl is not None:
+            raise ValueError(f"No enabled provider {impl!r} of {key!r}")
+        return None
+    return candidates[0][1]()
+
+
+def _entries(group, key=None):
+    return [(ep.name, _distribution(ep), ep.load) for ep in metadata.entry_points(group=group)
+            if (key is None or ep.name == key) and not _disabled(ep.name, _distribution(ep))]
+
+
+def _component_providers(status, kind):
+    spec = status.spec
+    return [role.components[kind] for role in (spec.physics, spec.render)
+            if status.enabled and role and kind in role.components]
 
 
 def resolve_component(backend: str, kind: str, impl: Optional[str] = None) -> Any:
-    """The component class for ``kind`` on ``backend``: the backend's own, or a third party's from the
-    ``unienv_sim.components`` group; ``impl`` (a distribution name) picks among several providers."""
-    raise NotImplementedError
+    """Resolve a version-compatible component provider, importing only the selected class."""
+    spec = get_backend(backend)
+    available = backends()
+    status = available[backend]
+    key = f"{backend}:{kind}"
+    candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
+    builtins = _component_providers(status, kind)
+    use_builtin = kind not in _CONTRACTS or _supports(spec, kind)
+    if use_builtin:
+        candidates.extend((status.distribution, lambda path=p: _load(path)) for p in builtins)
+    impl = impl if impl is not None else _config_impl(key)
+    if builtins and not use_builtin and (not candidates or impl == status.distribution):
+        raise ValueError(f"Component {key!r} from {status.distribution!r} disabled: {kind} contract "
+                         f"requires {_CONTRACTS[kind]}; plugin declares {spec.contracts.get(kind, '<missing>')}")
+    result = _pick(key, candidates, impl)
+    if result is None:
+        others = {s.spec.name for s in available.values() if _component_providers(s, kind)
+                  and (kind not in _CONTRACTS or _supports(s.spec, kind))}
+        others.update(name for entry, _, _ in _entries(COMPONENTS_GROUP)
+                      for name, _, k in [entry.partition(":")] if k == kind and name in available
+                      and available[name].enabled)
+        raise ValueError(f"Backend {backend!r} does not provide component {kind!r}; "
+                         f"installed providers: {', '.join(sorted(others)) or '(none)'}")
+    if kind in _CONTRACTS:
+        version = getattr(result, "contract_version", None)
+        if version is None or Version(version).major != Version(_CONTRACTS[kind]).major:
+            raise ValueError(f"Component {key!r} disabled: implementation contract {version!r} "
+                             f"is incompatible with core {_CONTRACTS[kind]}")
+    return result
 
 
-def resolve_override(backend: str, kind: str) -> Optional[Any]:
-    """The backend's native replacement of generic node ``kind``, if any."""
-    raise NotImplementedError
+def resolve_override(backend: str, kind: str, *, impl: Optional[str] = None) -> Optional[Any]:
+    """Native replacement of generic node ``kind``, or None (also with impl='generic')."""
+    spec = get_backend(backend)
+    key = f"{backend}:{kind}"
+    impl = impl if impl is not None else _config_impl(key)
+    if impl == "generic":
+        return None
+    candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
+    if spec.physics and kind in spec.physics.overrides:
+        candidates.append((backends()[backend].distribution, lambda: _load(spec.physics.overrides[kind])))
+    return _pick(key, candidates, impl)
+
+
+def resolve_entry_point(group: str, name: str, *, impl: Optional[str] = None) -> Any:
+    """Load a named importer, exporter or solver through its entry-point group."""
+    if group not in {IMPORTERS_GROUP, EXPORTERS_GROUP, SOLVERS_GROUP}:
+        raise ValueError(f"Not an importer, exporter or solver group: {group!r}")
+    candidates = [(dist, load) for _, dist, load in _entries(group, name)]
+    value = _pick(f"{group}:{name}", candidates, impl)
+    if value is None:
+        raise ValueError(f"No enabled provider of {group}:{name}")
+    return value
 
 
 def families() -> Mapping[str, Tuple[str, ...]]:
-    """Family name -> backends in it (for asset source keys)."""
-    raise NotImplementedError
+    """Family name -> installed backends whose specs declare it."""
+    result: dict[str, list[str]] = {}
+    for name, status in backends().items():
+        for family in status.spec.families:
+            result.setdefault(family, []).append(name)
+    return {family: tuple(names) for family, names in result.items()}
