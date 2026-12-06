@@ -176,8 +176,8 @@ Every format loses something. URDF has no tendons, sites or actuators. MJCF lose
 
 ### On-disk interchange
 
-- **Storage format**: **USD** (UsdPhysics for articulation, joints and collision, UsdPreviewSurface for materials), with visual meshes as **GLB** (glTF PBR materials), plus a small **sidecar** (JSON) for what USD can't say: tendons, explicit joint couplings, actuator models and gains, MuJoCo-specific solver parameters, and deformable rest meshes. Importers warn when an asset that needs its sidecar is loaded without it.
-- **Why USD**: it carries articulation, collision, materials and scene structure in one standard that Isaac and Newton build on and Genesis imports natively (UsdPreviewSurface without baking); closed kinematic chains and collision filtering have UsdPhysics forms, which URDF lacks.
+- **Storage format**: **IR JSON** plus the mesh and texture files it references (GLB visuals with glTF PBR materials). It holds everything the IR holds, so it is lossless: no sidecar, and nothing a file format can't express. Converted libraries, the export cache and `Asset.export(..., "ir-json")` use it.
+- **USD is the main export format**: UsdPhysics for articulation, joints and collision, UsdPreviewSurface for materials, for Isaac, Newton, Omniverse and exchange with other tools; Genesis imports it natively too. What USD can't express (tendons, explicit joint couplings, actuator gains, MuJoCo-specific solver parameters) is listed in the export's loss report.
 - **Generated per backend**: MJCF through `mjSpec` for MuJoCo (no XML string templating, with material layers `orm`, `normal`, `emissive` for the Filament renderer; MuJoCo reads USD only through an experimental plugin), URDF + GLB for Genesis, PyRoki and cuRobo, USD as is for Isaac.
 - Converted outputs live in a **content-addressed cache** keyed by (IR hash, exporter, exporter version).
 
@@ -784,7 +784,7 @@ unienv-sim/
 
 | Decision | Options | Leaning |
 | --- | --- | --- |
-| Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar | Decided: (a), USD + GLB visuals + a JSON sidecar. MuJoCo gets MJCF generated through `mjSpec` (its USD import is an experimental plugin); Genesis, PyRoki and cuRobo get URDF + GLB; Isaac reads the USD. |
+| Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar, (d) IR JSON + mesh files | Decided: (d). The IR round-trips through JSON, so IR JSON plus its mesh / texture files is a lossless store with no sidecar. USD is the main export format (Isaac, Newton, exchange); MuJoCo gets MJCF generated through `mjSpec`; Genesis, PyRoki and cuRobo get URDF + GLB. Any format works as input. |
 | Where SceneSpec lives | New package, or inside UniEnvPy | Decided: the new `unienv-sim` repository; UniEnvPy stays simulator-free. |
 | Repository layout | One repository per backend, or one repository with a package per backend | Decided: one repository, `unienv-sim`, with a package per backend, all registered as plugins and released together. No code moves in from `unienv-genesis`, `unienv-mjwarp` or `unienv-isaacsim` until feature parity: the physics and rendering adaptors for those backends are done in `unienv-sim`. |
 | Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Decided: the backend's built-in controller; PyRoki where there is none and for parity; cuRobo for planning. |
