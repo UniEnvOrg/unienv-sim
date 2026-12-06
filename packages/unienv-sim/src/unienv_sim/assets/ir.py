@@ -245,3 +245,11 @@ class AssetIR:
     def content_hash(self) -> str:
         """Hash of the IR's content (used as part of export cache keys)."""
         raise NotImplementedError
+
+    def to_dict(self) -> dict:
+        """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
+        raise NotImplementedError
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "AssetIR":
+        raise NotImplementedError

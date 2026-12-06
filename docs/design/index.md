@@ -181,6 +181,14 @@ Every format loses something. URDF has no tendons, sites or actuators. MJCF lose
 - **Generated per backend**: MJCF through `mjSpec` for MuJoCo (no XML string templating, with material layers `orm`, `normal`, `emissive` for the Filament renderer; MuJoCo reads USD only through an experimental plugin), URDF + GLB for Genesis, PyRoki and cuRobo, USD as is for Isaac.
 - Converted outputs live in a **content-addressed cache** keyed by (IR hash, exporter, exporter version).
 
+### One asset class: IR plus structured overrides
+
+Importers read every format into the same IR: MJCF (through MuJoCo's own `MjSpec` loader, so defaults and includes resolve exactly as in MuJoCo), URDF, USD and glTF. USD is only what we *write* when we store or exchange assets; any format works as input.
+
+On top of the imported IR, every property can be patched with structured Python objects, like Genesis's surface objects: `AssetOverrides(links={"re:finger_.*": LinkOverride(friction=1.2, material=MaterialOverride(roughness=0.3))}, joints={...}, actuators={...}, geoms={...}, add_frames=[...])`. Targets are addressed by name or `re:` regex; a key matching nothing is a warning (a likely typo). Scalar physical properties may be distributions, sampled per environment like any SceneSpec field and applied through the world's components at the spec's `resample_on` time; structural changes (geometry, frames) are build-time only. Overrides, the IR itself and `Asset` all serialize to and from JSON, so a SceneSpec with its assets and overrides is one JSON document plus the files it references. `RobotSpec` and `ObjectSpec` take `overrides=`.
+
+So there is one uniform asset class: **`Asset` = the IR imported from any format + overrides**, handed to each backend through lazy per-role handles.
+
 ### Asset sources: one file, or one per backend
 
 An asset can be given as a single file, or as a mapping from backend to file. In the mapping form, user-supplied files are **hand-tuned overrides of the generated exports**, used as they are, while one source stays **canonical**: the asset IR is built from it, and it defines the canonical joint and body order, the kinematics that generic nodes, render sync and the IK solvers rely on, and the state space every backend must agree with.
