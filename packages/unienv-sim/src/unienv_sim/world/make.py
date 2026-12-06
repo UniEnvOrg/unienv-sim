@@ -12,6 +12,7 @@ from unienv_interface.utils.control_util import is_integer_multiple
 from ..assets.asset import Asset, Assets
 from ..scene.spec import SceneSpec
 from ..scene.sample import _mask_ids
+from ..state.layout import slot_entity, split_slot_assets
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -140,17 +141,10 @@ def make_world(
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
-    for slot in scene.slots:
-        def schema(ir):
-            # A one-link object uses the slot name as its link label. Multiple
-            # links/joints must share their canonical state layout across choices.
-            bodies = tuple(link.name for link in ir.links) if len(ir.links) != 1 else (slot.name,)
-            return bodies, tuple((j.name, j.type, j.limits) for j in ir.movable_joints)
-
-        first = schema(handles[physics][0][f"{slot.name}/{slot.choices[0].name}"].ir)
-        for obj in slot.choices[1:]:
-            if schema(handles[physics][0][f"{slot.name}/{obj.name}"].ir) != first:
-                raise ValueError(f"Slot {slot.name!r} choice {obj.name!r} changes the canonical body/joint schema")
+    split = split_slot_assets(scene, handles[physics][0])
+    _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
+             *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
+            "scene/state entity")
 
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
@@ -158,7 +152,8 @@ def make_world(
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
     world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     world.backend_name = physics
-    world.capabilities = spec.physics.capabilities
+    if getattr(world, "capabilities", None) != spec.physics.capabilities:
+        world.capabilities = spec.physics.capabilities
     world.slot_modes = {s.name: s.mode or ("native" if world.capabilities.heterogeneous_slots else "park")
                         for s in scene.slots}
     if "park" in world.slot_modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
@@ -167,6 +162,7 @@ def make_world(
             or not is_integer_multiple(scene.control_dt, world.world_timestep)):
         raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
     world.physics_assets, world.visual_assets = handles[physics]
+    world._configure_slot_layouts(split)
     renderers = {}
     if physics in render_specs:
         world.roles = frozenset({"physics", "render"})

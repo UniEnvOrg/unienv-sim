@@ -34,6 +34,7 @@ from ..scene.spec import SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
+from ..state.layout import joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
 from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
@@ -76,6 +77,7 @@ class SimWorld(World, ABC):
         self.slot_modes = {s.name: s.mode or ("native" if caps.heterogeneous_slots else "park")
                            for s in scene.slots}
         self._slots_by_name = {s.name: s for s in scene.slots}
+        self._configure_slot_layouts(frozenset())
         self._scene_values = {}
         self._compiled = False
         self._pending = None
@@ -110,6 +112,15 @@ class SimWorld(World, ABC):
         merge(self._scene_values, sample.values)
         return sample
 
+    def _seed_simulator(self, ids, *, mask, fresh_build=False, explicit_seed=False):
+        if not (fresh_build or explicit_seed):
+            return
+        mode = self.capabilities.seeding
+        if mode == "per_env":
+            self.seed_rng(self.sampler.env_seeds(ids), mask=mask)
+        elif mode == "global" and fresh_build:
+            self.seed_rng(self.sampler.global_seed)
+
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
@@ -121,6 +132,7 @@ class SimWorld(World, ABC):
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
             sample = self._sample("build", seed, self._ids(None))
             self._pending = (True, sample, None)
+            self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
             if self.render_pipeline is not None:
                 self.render_pipeline._build(sample)
@@ -129,6 +141,7 @@ class SimWorld(World, ABC):
                 raise ValueError("This physics backend does not support masked reload")
             sample = self._sample("reload", seed, ids)
             self._pending = (False, sample, mask)
+            self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reload_envs(sample, mask)
         else:
             self._pending = (False, SceneSample("reload", ids, {}), mask)
@@ -163,6 +176,7 @@ class SimWorld(World, ABC):
         ids = self._ids(mask)
         if len(ids):
             sample = self._sample("reset", seed, ids)
+            self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reset_envs(mask=mask)
             self.apply_reset_sample(sample, mask=mask)
             self._write_initial_state(ids, mask)
@@ -183,50 +197,91 @@ class SimWorld(World, ABC):
 
         return SceneSample("build", ids, pack(self._scene_values))
 
+    def _configure_slot_layouts(self, split):
+        self.split_slots = split
+        self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
+                                for s in self.scene.slots if s.name in split for obj in s.choices}
+
     def _write_initial_state(self, ids, mask):
         fields = {}
+        n = len(ids)
 
-        def initial(entity, pose, joints=None, override=None, choices=None, joint_pos=None):
+        def joint_defaults(ir, selected_ids, overrides):
+            slices = joint_slices(ir)
+            unknown = overrides.keys() - slices.keys()
+            if unknown:
+                raise ValueError(f"Unknown initial joints on {ir.name!r}: {sorted(unknown)}")
+            coords = []
+            for j in ir.movable_joints:
+                _, width, _, _ = slices[j.name]
+                m = len(selected_ids)
+                if j.name in overrides:
+                    q = np.asarray(overrides[j.name][selected_ids], dtype=float)
+                    if width == 1 and q.shape == (m,):
+                        q = q[:, None]
+                    if q.shape != (m, width):
+                        raise ValueError(f"Initial {j.name!r} must supply {width} coordinates per row")
+                else:
+                    default = np.asarray(j.default_position, dtype=float)
+                    if width > 1 and default.ndim == 0:
+                        default = (0.,) * (width - 4) + (1., 0., 0., 0.)
+                    q = np.broadcast_to(default, (m, width))
+                if width > 1:
+                    q = q.copy()
+                    norm = np.linalg.norm(q[:, -4:], axis=1, keepdims=True)
+                    if not np.all(np.isfinite(norm) & (norm > 0)):
+                        raise ValueError(f"Initial {j.name!r} quaternion must be finite and nonzero")
+                    q[:, -4:] /= norm
+                coords.append(q)
+            return np.concatenate(coords, axis=1) if coords else np.empty((len(selected_ids), 0))
+
+        def initial(entity, pose, ir=None, q=None, choices=None, active=None):
             space = self.state_space[entity]
-            data = {f.ROOT_POSE: pose, f.ROOT_TWIST: np.zeros((len(ids), 6))}
+            data = {f.ROOT_POSE: pose, f.ROOT_TWIST: np.zeros((n, 6))}
             if choices is not None:
                 data[f.SLOT_CHOICE] = choices
-            if f.JOINT_POS in space.keys():
-                if joints is None:
-                    raise ValueError(f"No canonical initial joints for {entity!r}")
-                overrides = override or {}
-                unknown = overrides.keys() - {j.name for j in joints}
-                if unknown:
-                    raise ValueError(f"Unknown initial joints on {entity!r}: {sorted(unknown)}")
-                q = joint_pos if joint_pos is not None else np.column_stack([
-                    overrides[j.name][ids] if j.name in overrides else np.full(len(ids), j.default_position)
-                    for j in joints
-                ])
-                zeros = np.zeros_like(q)
-                data.update({f.JOINT_POS: q, f.JOINT_VEL: zeros, f.JOINT_TARGET_POS: q,
-                             f.JOINT_TARGET_VEL: zeros, f.JOINT_EFFORT: zeros})
+            if active is not None:
+                data[f.ACTIVE] = active
+            if ir is not None and q is not None:
+                if f.JOINT_POS in space.keys():
+                    data[f.JOINT_POS] = q
+                    data[f.JOINT_VEL] = np.zeros((n, space[f.JOINT_VEL].shape[1]))
+                if ir.actuators:
+                    targets = np.zeros((n, len(ir.actuators)))
+                    slices = joint_slices(ir)
+                    for i, actuator in enumerate(ir.actuators):
+                        start, width, _, _ = slices[actuator.joint]
+                        if actuator.kind == "position" and width == 1:
+                            targets[:, i] = q[:, start]
+                    data.update({f.JOINT_TARGET_POS: targets, f.JOINT_TARGET_VEL: np.zeros_like(targets),
+                                 f.JOINT_EFFORT: np.zeros_like(targets)})
             fields[entity] = {key: self.backend.asarray(value, dtype=space[key].dtype, device=self.device)
                               for key, value in data.items() if key in space.keys()}
 
         for entity in (*self.scene.robots, *self.scene.objects):
             values = self._scene_values[entity.name]
             pose = values["base_pose" if "base_pose" in values else "pose"][ids]
-            initial(entity.name, pose, self.asset_ir(entity.name).movable_joints,
-                    values.get("initial_joint_positions"))
+            ir = self.asset_ir(entity.name)
+            initial(entity.name, pose, ir, joint_defaults(ir, ids, values.get("initial_joint_positions", {})))
 
         for slot in self.scene.slots:
             values = self._scene_values[slot.name]
             indices = values["choice"][ids]
-            local = np.empty((len(ids), 7))
-            joints = self.asset_ir(slot.name).movable_joints
-            q = np.empty((len(ids), len(joints)))
+            split = slot.name in self.split_slots
+            representative = None if split else self.asset_ir(slot.name)
+            local = np.empty((n, 7))
+            q = None if split else joint_defaults(representative, ids, {})
             for i, obj in enumerate(slot.choices):
                 selected = indices == i
-                local[selected] = values["choices"][obj.name]["pose"][ids[selected]]
-                variant = self.asset_ir(f"{slot.name}/{obj.name}")
-                q[selected] = [joint.default_position for joint in variant.movable_joints]
-            pose = compose_pose(values["pose"][ids], local)
-            initial(slot.name, pose, joints=joints, choices=indices, joint_pos=q)
+                local_pose = values["choices"][obj.name]["pose"][ids]
+                local[selected] = local_pose[selected]
+                variant = self.asset_ir(slot_asset_key(slot.name, obj.name))
+                if split:
+                    initial(slot_entity(slot.name, obj.name), compose_pose(values["pose"][ids], local_pose),
+                            variant, joint_defaults(variant, ids, {}), active=selected)
+                else:
+                    q[selected] = joint_defaults(variant, ids[selected], {})
+            initial(slot.name, compose_pose(values["pose"][ids], local), representative, q, choices=indices)
         if fields:
             self.write_state(fields, mask=mask)
 
@@ -256,8 +311,10 @@ class SimWorld(World, ABC):
         shared state schema. Use the qualified name for that variant's geometry.
         """
         if entity in self._slots_by_name:
-            entity = f"{entity}/{self._slots_by_name[entity].choices[0].name}"
-        return self.physics_assets[entity].ir
+            if entity in self.split_slots:
+                raise ValueError(f"Slot {entity!r} is a root alias; use a qualified choice for its IR")
+            entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
+        return self.physics_assets[self._variant_assets.get(entity, entity)].ir
 
     def body_poses(self, entity: str, state: Optional[StateDict] = None):
         """Link poses from an existing snapshot, falling back to batched FK when absent."""
@@ -271,6 +328,8 @@ class SimWorld(World, ABC):
         def fk(ir):
             return body_poses_from_joints(ir, root, joints, backend=self.backend, device=self.device)
 
+        if entity in self.split_slots:
+            return root[:, None, :]
         ir = self.asset_ir(entity)
         if entity not in self.slot_modes:
             return fk(ir)
@@ -279,7 +338,7 @@ class SimWorld(World, ABC):
         poses = fk(ir)
         for i, choice in enumerate(self._slots_by_name[entity].choices[1:], 1):
             match = (values[f.SLOT_CHOICE] == i)[:, None, None]
-            poses = self.backend.where(match, fk(self.asset_ir(f"{entity}/{choice.name}")), poses)
+            poses = self.backend.where(match, fk(self.asset_ir(slot_asset_key(entity, choice.name))), poses)
         return poses
 
     def close(self) -> None:
@@ -287,6 +346,15 @@ class SimWorld(World, ABC):
             self.render_pipeline._close()
 
     # ------------------------------------------------------------ backend hooks
+    def seed_rng(self, seeds: int | np.ndarray, mask: Any = None) -> None:
+        """Seed native randomness before build or an explicitly seeded reset/reload.
+
+        With ``seeding="global"`` this receives one Python int and no mask at
+        build; ordinary or masked resets never touch the global RNG. With ``"per_env"``
+        it receives packed uint64 seeds in mask order in one call. Backends may
+        stage seeds here if their native simulator does not yet exist.
+        """
+
     @abstractmethod
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: FrozenSet[Role]) -> None:
@@ -343,8 +411,8 @@ class SimWorld(World, ABC):
 
     @abstractmethod
     def set_joint_targets(self, entity: str, kind: JointTargetKind, values: Any,
-                          joint_ids: Optional[Sequence[int]] = None, mask: Any = None) -> None:
-        """Set actuator targets; ``joint_ids`` are canonical joint indices (``None``: all movable joints)."""
+                          actuator_ids: Optional[Sequence[int]] = None, mask: Any = None) -> None:
+        """Set targets by canonical actuator IDs (``None``: all actuators of ``kind``)."""
 
     @property
     @abstractmethod

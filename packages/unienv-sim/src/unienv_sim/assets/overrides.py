@@ -96,11 +96,16 @@ class AssetOverrides:
     scale: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        raise NotImplementedError
+        """JSON-safe patch, using the same distribution and geometry tags as SceneSpec."""
+        from ..scene._codec import encode
+
+        return encode(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "AssetOverrides":
-        raise NotImplementedError
+        from ..scene._codec import decode
+
+        return decode(data, cls)
 
 
 def apply_overrides(ir: "AssetIR", overrides: AssetOverrides) -> Tuple["AssetIR", Tuple["Diagnostic", ...]]:  # noqa: F821

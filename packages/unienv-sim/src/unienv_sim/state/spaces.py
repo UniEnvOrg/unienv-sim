@@ -7,14 +7,15 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from . import fields as f
+from .layout import joint_slices, joint_units
 
 
 def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None, dtype=None,
                        body_pose=False, body_twist=False, actuation=True):
     """Build the batched rigid/articulated state space for one asset IR.
 
-    Joint arrays use scalar movable joints in canonical order. ``body_names``
-    identifies the penultimate (link) axis; UniEnv's ``names`` describes the last axis.
+    An IR of None builds just the root pose and twist (useful for a split slot alias).
+    ``body_names`` identifies the penultimate link axis; UniEnv's ``names`` describes the last axis.
     """
     dtype = backend.default_floating_dtype if dtype is None else dtype
 
@@ -28,24 +29,41 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
     pose = dict(frame="world", rotation="quat_wxyz", units=["m"] * 3 + ["1"] * 4)
     twist = dict(frame="world", units=["m/s"] * 3 + ["rad/s"] * 3)
     spaces = {f.ROOT_POSE: leaf((7,), **pose), f.ROOT_TWIST: leaf((6,), **twist)}
-    joints = ir.movable_joints
+    if ir is None:
+        return DictSpace(backend, spaces, device=device)
+    slices = joint_slices(ir)
+    joints = {j.name: j for j in ir.movable_joints}
     if joints:
-        for joint in joints:
-            if joint.type not in {"prismatic", "revolute", "continuous"}:
-                raise ValueError(f"The scalar joint state contract cannot represent {joint.type} joint {joint.name!r}")
-        names = [j.name for j in joints]
-        units = ["m" if j.type == "prismatic" else "rad" for j in joints]
-        velocity = [unit + "/s" for unit in units]
-        effort = ["N" if unit == "m" else "N*m" for unit in units]
-        low = [j.limits.lower if j.limits else -np.inf for j in joints]
-        high = [j.limits.upper if j.limits else np.inf for j in joints]
-        shape = (len(joints),)
-        spaces[f.JOINT_POS] = leaf(shape, low=low, high=high, names=names, units=units)
-        spaces[f.JOINT_VEL] = leaf(shape, names=names, units=velocity)
-        if actuation:
-            spaces[f.JOINT_TARGET_POS] = leaf(shape, low=low, high=high, names=names, units=units)
-            spaces[f.JOINT_TARGET_VEL] = leaf(shape, names=names, units=velocity)
-            spaces[f.JOINT_EFFORT] = leaf(shape, names=names, units=effort)
+        q_units, v_units, low, high = [], [], [], []
+        frames = {}
+        rotations = {}
+        for name, joint in joints.items():
+            _, nq, _, nv = slices[name]
+            q, v, _ = joint_units(joint.type)
+            q_units.extend(q)
+            v_units.extend(v)
+            if nq == 1 and joint.limits is not None:
+                low.append(joint.limits.lower)
+                high.append(joint.limits.upper)
+            else:
+                low.extend([-np.inf] * nq)
+                high.extend([np.inf] * nq)
+            if nv > 1:
+                frames[name] = "child" if nv == 3 else ["parent"] * 3 + ["child"] * 3
+                rotations[name] = "quat_wxyz"
+        semantic = dict(joint_names=list(joints), joint_slices=slices)
+        spaces[f.JOINT_POS] = leaf((len(q_units),), low=low, high=high, units=q_units,
+                                  joint_rotation=rotations or None, **semantic)
+        spaces[f.JOINT_VEL] = leaf((len(v_units),), units=v_units, joint_frames=frames or None, **semantic)
+    if actuation and ir.actuators:
+        names = [a.name for a in ir.actuators]
+        targets = [joint_units(joints[a.joint].type) for a in ir.actuators]
+        semantic = dict(actuator_names=names, actuator_joints=[a.joint for a in ir.actuators],
+                        actuator_kinds=[a.kind for a in ir.actuators], names=names)
+        shape = (len(names),)
+        spaces[f.JOINT_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
+        spaces[f.JOINT_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)
+        spaces[f.JOINT_EFFORT] = leaf(shape, units=[effort for _, _, effort in targets], **semantic)
     names = [link.name for link in ir.links]
     if body_pose:
         spaces[f.BODY_POSE] = leaf((len(names), 7), body_names=names, optional=True, **pose)

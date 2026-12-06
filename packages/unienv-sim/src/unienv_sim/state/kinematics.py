@@ -4,6 +4,8 @@ import numpy as np
 
 from unienv_interface.backends import NumpyComputeBackend
 
+from .layout import joint_slices
+
 
 def _cross(a, b, xp):
     # Unlike some backends' cross product, this broadcasts operands of different ranks.
@@ -34,11 +36,11 @@ def relative_pose(parent, world, xp=NumpyComputeBackend):
 
 
 def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBackend, device=None):
-    """Return (N, B, 7) link poses in canonical order from (N, 7) roots and (N, J) positions.
+    """Return (N, B, 7) link poses from (N, 7) roots and (N, nq) positions.
 
-    Scalar revolute, continuous and prismatic joints and fixed joints are supported.
-    The recorded position of each movable joint is authoritative (including mimic
-    followers). No loop constraints are solved by this tree walk.
+    Spherical positions are unit wxyz quaternions; floating positions are local
+    translation followed by a unit wxyz quaternion. Recorded positions (including
+    mimic followers) are authoritative. This walk does not solve loop constraints.
     """
     xp = backend
     root = xp.asarray(root_pose, device=device)
@@ -46,24 +48,33 @@ def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBack
         root = xp.astype(root, xp.default_floating_dtype)
     if root.ndim != 2 or root.shape[1] != 7:
         raise ValueError("root_pose must have shape (N, 7)")
-    movable = {j.name: i for i, j in enumerate(ir.movable_joints)}
-    if joint_pos is None and not movable:
+    slices = joint_slices(ir)
+    nq = sum(q_len for _, q_len, _, _ in slices.values())
+    if joint_pos is None and not nq:
         joint_pos = xp.zeros((len(root), 0), dtype=root.dtype, device=device)
     q = xp.asarray(joint_pos, dtype=root.dtype, device=device)
-    if q.shape != (len(root), len(movable)):
-        raise ValueError(f"joint_pos must have shape ({len(root)}, {len(movable)})")
+    if q.shape != (len(root), nq):
+        raise ValueError(f"joint_pos must have shape ({len(root)}, {nq})")
 
     poses = {ir.root: root}
     for joint in ir.joints:
         origin = xp.asarray((*joint.origin.position, *joint.origin.quat), dtype=root.dtype, device=device)
         child = compose_pose(poses[joint.parent], origin, xp)
-        if joint.type != "fixed":
+        if joint.type == "floating":
+            start, width, _, _ = slices[joint.name]
+            child = compose_pose(child, q[:, start:start + width], xp)
+        elif joint.type == "spherical":
+            start, width, _, _ = slices[joint.name]
+            motion = xp.concat((xp.zeros_like(child[:, :3]), q[:, start:start + width]), axis=-1)
+            child = compose_pose(child, motion, xp)
+        elif joint.type != "fixed":
             axis = np.asarray(joint.axis, dtype=float)
             norm = np.linalg.norm(axis)
             if not np.isfinite(norm) or norm == 0:
                 raise ValueError(f"Invalid axis for joint {joint.name!r}")
             axis = xp.asarray(axis / norm, dtype=root.dtype, device=device)
-            x = q[:, movable[joint.name]:movable[joint.name] + 1]
+            start = slices[joint.name][0]
+            x = q[:, start:start + 1]
             if joint.type == "prismatic":
                 child = xp.concat((child[:, :3] + _rotate(child[:, 3:], axis * x, xp), child[:, 3:]), axis=-1)
             elif joint.type in {"revolute", "continuous"}:
@@ -71,6 +82,6 @@ def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBack
                 motion = xp.concat((xp.zeros_like(child[:, :3]), xp.cos(h), axis * xp.sin(h)), axis=-1)
                 child = compose_pose(child, motion, xp)
             else:
-                raise ValueError(f"The scalar joint state contract cannot represent {joint.type} joint {joint.name!r}")
+                raise ValueError(f"Unknown joint type {joint.type!r} for {joint.name!r}")
         poses[joint.child] = child
     return xp.stack([poses[link.name] for link in ir.links], axis=1)

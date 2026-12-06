@@ -143,7 +143,7 @@ class RenderPipeline:
                 state = world.state(mask=call_mask)
                 snapshot = {entity: dict(fields) for entity, fields in state.items() if entity != "_native"}
                 for entity, fields in snapshot.items():
-                    if ROOT_POSE in fields and BODY_POSE not in fields:
+                    if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                         fields[BODY_POSE] = world.body_poses(entity, state)
             if separate:
                 renderer.sync(snapshot, mask=call_mask)
