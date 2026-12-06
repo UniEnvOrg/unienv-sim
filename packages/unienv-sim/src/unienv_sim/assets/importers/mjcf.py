@@ -22,9 +22,8 @@ class MJCFImporter:
     formats = ("mjcf", "xml")
     version = "1"
 
-    def load(self, path: Path, *, sidecar: Path | None = None):
+    def load(self, path: Path):
         findings = Findings(path)
-        findings.sidecar(sidecar)
         try:
             import mujoco
         except (ImportError, OSError) as exc:

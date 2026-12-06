@@ -312,11 +312,15 @@ class AssetIR:
 
     def to_dict(self) -> dict:
         """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
-        raise NotImplementedError
+        from ._codec import encode
+
+        return encode(self, AssetIR)
 
     @classmethod
     def from_dict(cls, data: dict) -> "AssetIR":
-        raise NotImplementedError
+        from ._codec import decode
+
+        return decode(data, cls)
 
 
 def _file_hash(path: Path) -> str:

@@ -11,3 +11,5 @@ from .overrides import (MaterialOverride, LinkOverride, GeomOverride, JointOverr
 from .export import SceneTarget, export_scene
 
 from .validate import validate_ir
+
+from .repair import repair_inertia

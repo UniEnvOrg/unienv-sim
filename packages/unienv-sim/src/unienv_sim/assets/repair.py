@@ -1,0 +1,92 @@
+"""Opt-in repair of invalid explicit inertials from collision volumes."""
+
+from dataclasses import replace
+from math import isfinite, pi
+from pathlib import Path
+
+import numpy as np
+
+from .convert import Diagnostic
+from .importers._common import rotation, tensor_components, vec
+from .importers.urdf import mesh_properties, primitive_properties
+from .ir import AssetIR, Ellipsoid, Inertial, Mesh, Plane
+from .validate import _tensor_problem
+
+
+def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
+    """Recompute invalid authored mass properties; leave other links untouched.
+
+    Preserve positive authored mass. Otherwise assume 1000 kg/m³. Geometry is
+    integrated at uniform density, including offsets via the parallel-axis
+    theorem. Disconnected parts are integrated separately, not Boolean-unioned.
+    If any volumetric collision cannot be integrated, leave the invalid value
+    and report why; validation can still reject it.
+    """
+    source = ir.provenance.source_path if ir.provenance else None
+    base = Path(source).parent if source else Path.cwd()
+    diagnostics, links = [], []
+    mesh_cache = {}
+    for link in ir.links:
+        old = link.inertial
+        if old is None or old.source != "file" or (isfinite(old.mass) and old.mass > 0 and not _tensor_problem(old)):
+            links.append(link)
+            continue
+        element = f"link[{link.name!r}]/inertial"
+        try:
+            inertial, hull = inertia_from_collisions(link.collisions, base, mass=old.mass, mesh_cache=mesh_cache)
+        except (ValueError, OSError) as exc:
+            diagnostics.append(Diagnostic("warning", "INERTIA_REPAIR_SKIPPED", str(exc), source,
+                                          element=element, hint="Author an explicit physical mass and inertia or supply a closed collision shape."))
+            links.append(link)
+            continue
+        assumed = ("preserved authored mass" if old.mass > 0 and isfinite(old.mass) else "assumed density 1000 kg/m³")
+        diagnostics.append(Diagnostic("warning", "INERTIA_REPAIRED",
+                                      f"recomputed COM and inertia from collision volumes; {assumed}"
+                                      + ("; used convex hull for non-volume mesh" if hull else ""),
+                                      source, element=element, hint="Supply corrected inertials in the source for reproducible dynamics."))
+        links.append(replace(link, inertial=inertial))
+    return replace(ir, links=tuple(links)), tuple(diagnostics)
+
+
+def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None):
+    """Integrate collision volumes in link coordinates or raise a value error."""
+    parts = []
+    hull = False
+    cache = {} if mesh_cache is None else mesh_cache
+    for geom in collisions:
+        shape = geom.geometry
+        if isinstance(shape, Plane):
+            continue
+        try:
+            if isinstance(shape, Mesh):
+                if shape not in cache:
+                    cache[shape] = mesh_properties(base / shape.path, shape.scale, shape.reference)
+                m, c, I, used_hull = cache[shape]
+                hull |= used_hull
+            elif isinstance(shape, Ellipsoid):
+                a, b, c = shape.radii
+                m = 1000 * (4/3) * pi * a*b*c
+                I = m/5 * np.diag((b*b+c*c, a*a+c*c, a*a+b*b))
+                c = np.zeros(3)
+            else:
+                m, I = primitive_properties(shape)
+                c = np.zeros(3)
+        except Exception as exc:
+            raise ValueError(f"could not integrate collision {geom.name!r}: {exc}") from exc
+        if not (isfinite(m) and m > 0 and np.isfinite(I).all() and np.isfinite(c).all()):
+            raise ValueError(f"collision {geom.name!r} has no usable positive volume")
+        R = rotation(geom.origin.quat)
+        parts.append((m, R @ c + geom.origin.position, R @ I @ R.T))
+    if not parts:
+        raise ValueError("no usable volumetric collision geometry")
+    total = sum(m for m, _, _ in parts)
+    com = sum(m * c for m, c, _ in parts) / total
+    inertia = np.zeros((3, 3))
+    for m, c, I in parts:
+        delta = c - com
+        inertia += I + m * (np.dot(delta, delta) * np.eye(3) - np.outer(delta, delta))
+    actual = mass if mass is not None and isfinite(mass) and mass > 0 else total
+    output = Inertial(actual, vec(com), tensor_components(inertia * (actual / total)), "computed")
+    if not np.isfinite(com).all() or not isfinite(actual) or _tensor_problem(output):
+        raise ValueError("integrated mass properties are not finite and physical")
+    return output, hull
