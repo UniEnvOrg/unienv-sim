@@ -14,6 +14,7 @@ from ..assets.asset import Assets
 from ..scene.sample import SceneSample
 from ..scene.spec import SceneSpec
 from ..state.fields import StateDict
+from ..viz.api import DebugPrimitive
 from .capabilities import RenderCapabilities
 from .sim_world import Role
 
@@ -57,8 +58,13 @@ class Renderer(ABC):
         """Segmentation id -> "entity" or "entity/link"."""
         raise NotImplementedError
 
-    def draw_debug(self, primitives: Sequence[Any], mask: Any = None) -> None:
-        """Only with ``debug_draw_separate_pass``: draw primitives into the pass behind "rgb_debug"."""
+    def draw_debug(self, primitives: Sequence[DebugPrimitive], mask: Any = None) -> None:
+        """Replace the debug pass for the next render (an empty sequence clears it).
+
+        Only called with ``debug_draw_separate_pass`` and a request for ``rgb_debug``.
+        The call mask and the primitive masks refer to global env IDs, even on a
+        split renderer; apply both. Never include these drawings in ``rgb``.
+        """
         raise NotImplementedError
 
     def close(self) -> None:
