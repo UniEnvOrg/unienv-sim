@@ -309,6 +309,7 @@ class AssetIR:
         data = json.dumps(encode(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
+
     def to_dict(self) -> dict:
         """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
         raise NotImplementedError
