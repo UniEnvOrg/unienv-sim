@@ -56,6 +56,8 @@ class Mesh:
     """A mesh file (GLB / OBJ / STL / DAE), resolved relative to the asset."""
     path: str
     scale: Vec3 = (1.0, 1.0, 1.0)
+    #: Optional reference frame in the source mesh; its inverse is applied before scale.
+    reference: Pose = field(default_factory=Pose)
 
 Geometry = Union[Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh]
 
@@ -76,6 +78,10 @@ class PBRMaterial:
     emissive_texture: Optional[str] = None
     alpha_mode: Literal["opaque", "mask", "blend"] = "opaque"
     alpha_cutoff: float = 0.5
+    #: Separate single-channel inputs for sources that have not packed glTF textures.
+    metallic_texture: Optional[str] = None
+    roughness_texture: Optional[str] = None
+    opacity_texture: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -176,6 +182,10 @@ class Actuator:
     gear: float = 1.0
     #: Fixed force gain for effort control, before applying gear.
     effort_gain: float = 1.0
+    #: Multiplier on the native control input for affine servos (before comparing to joint length/velocity).
+    control_scale: float = 1.0
+    #: Constant generalized effort added by the drive, after applying gear.
+    effort_bias: float = 0.0
 
 
 @dataclass(frozen=True)

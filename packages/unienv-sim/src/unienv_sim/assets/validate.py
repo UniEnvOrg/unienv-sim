@@ -115,7 +115,8 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
                 if slug == "visual" and geom.material is not None:
                     m = geom.material
                     for texture in (m.base_color_texture, m.metallic_roughness_texture, m.normal_texture,
-                                    m.occlusion_texture, m.emissive_texture):
+                                    m.occlusion_texture, m.emissive_texture, m.metallic_texture,
+                                    m.roughness_texture, m.opacity_texture):
                         if texture is not None:
                             file_exists(texture, "TEXTURE_NOT_FOUND", element)
                 if slug == "collision":
