@@ -8,6 +8,7 @@ reports what it dropped or approximated, so nothing is lost silently.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
 
@@ -128,7 +129,17 @@ class Exporter(Protocol):
 
 def get_importer(fmt: str) -> Importer:
     """The registered importer for a file format (by extension or name)."""
-    raise NotImplementedError
+    fmt = _format_key(fmt)
+    registry = available_importers()
+    if fmt not in registry:
+        message = f"No asset importer registered for {fmt!r}"
+        raise AssetError(message, (Diagnostic("error", "IMPORTER_NOT_FOUND", message,
+                                              hint=f"Use one of: {', '.join(sorted(registry))}."),))
+    return registry[fmt]
+
+
+def _format_key(fmt: str) -> str:
+    return fmt.strip().lower().lstrip(".")
 
 
 def get_exporter(target: str) -> Exporter:
@@ -145,7 +156,35 @@ def get_exporter(target: str) -> Exporter:
 
 
 def available_importers() -> Mapping[str, Importer]:
-    raise NotImplementedError
+    from .importers.mjcf import MJCFImporter
+    from .importers.urdf import URDFImporter
+
+    registry: dict[str, Importer] = {}
+
+    def register(importer):
+        if not isinstance(importer, Importer) or not importer.formats:
+            raise TypeError("expected an Importer with at least one format")
+        for alias in importer.formats:
+            key = _format_key(alias)
+            previous = registry.get(key)
+            if previous is not None and type(previous) is not type(importer):
+                raise ValueError(f"more than one importer handles {key!r}")
+            registry[key] = importer
+
+    for ep in sorted(entry_points(group="unienv_sim.asset_importers"), key=lambda ep: (ep.name, ep.value)):
+        try:
+            factory = ep.load()
+            register(factory() if callable(factory) else factory)
+        except Exception as exc:
+            raise AssetError("Unable to register asset importer", (
+                Diagnostic("error", "IMPORTER_ENTRY_POINT_ERROR", f"{ep.name}: {exc}",
+                           hint="Check the importer entry point, dependencies, and format aliases."),
+            )) from exc
+    for factory in (URDFImporter, MJCFImporter):
+        importer = factory()
+        for fmt in importer.formats:
+            registry.setdefault(fmt, importer)
+    return dict(sorted(registry.items()))
 
 
 def available_exporters() -> Mapping[str, Exporter]:

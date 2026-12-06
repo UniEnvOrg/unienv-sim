@@ -1,5 +1,5 @@
 from .ir import (
-    Box, Sphere, Capsule, Cylinder, Plane, Mesh, Geometry, PBRMaterial, VisualGeom, ContactParams,
+    Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh, Geometry, PBRMaterial, VisualGeom, ContactParams,
     CollisionGeom, Inertial, Link, JointLimits, JointType, Joint, Frame, Actuator, JointCoupling,
     LoopClosure, Tendon, CollisionFilter, Provenance, AssetIR,
 )
@@ -9,3 +9,5 @@ from .asset import Asset, AssetHandle, Assets, ConsistencyReport
 from .overrides import (MaterialOverride, LinkOverride, GeomOverride, JointOverride, ActuatorOverride,
                         AssetOverrides, apply_overrides)
 from .export import SceneTarget, export_scene
+
+from .validate import validate_ir

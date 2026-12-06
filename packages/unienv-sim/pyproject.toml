@@ -13,14 +13,21 @@ dependencies = [
     # reload_stage2 (1.0.1), FuncWorldBasedWorld (1.0.2); promote_keys is in the next unienv release.
     "unienv>=1.0.2",
     "numpy",
+    "packaging",
+    "tomli; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
 usd = ["usd-core"]                # USD import / export (canonical asset format)
-mesh = ["trimesh", "pygltflib"]   # glTF / GLB visuals, mesh processing
+mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy"]   # glTF / GLB visuals, mesh processing
+mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser"]                   # the universal viewer
 ik = ["pyroki"]                   # portable IK solver
 dev = ["pytest"]
+
+[project.entry-points."unienv_sim.asset_importers"]
+urdf = "unienv_sim.assets.importers.urdf:URDFImporter"
+mjcf = "unienv_sim.assets.importers.mjcf:MJCFImporter"
 
 [project.entry-points.pytest11]
 unienv_sim_conformance = "unienv_sim.conformance.pytest_plugin"
@@ -34,3 +41,7 @@ ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.entry-points."unienv_sim.backends"]
+reference = "unienv_sim._reference.spec:BACKEND"
+reference-camera = "unienv_sim._reference.spec:CAMERA"

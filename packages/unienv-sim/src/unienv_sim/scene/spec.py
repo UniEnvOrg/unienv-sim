@@ -234,8 +234,12 @@ class SceneSpec:
 
     def to_dict(self) -> Dict[str, Any]:
         """Plain JSON-serializable form (distributions and assets included by reference)."""
-        raise NotImplementedError
+        from ._codec import encode
+
+        return encode(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
-        raise NotImplementedError
+        from ._codec import decode
+
+        return decode(data, cls)

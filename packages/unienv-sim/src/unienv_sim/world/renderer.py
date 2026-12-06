@@ -27,6 +27,15 @@ class Renderer(ABC):
     capabilities: RenderCapabilities
     roles: FrozenSet[Role]
 
+    def __init__(self, *, num_envs: int, device: Any = None):
+        """Construction of a separate (render-only) instance; fused instances use SimWorld's constructor."""
+        self.batch_size = num_envs
+        self.device = device
+        self.roles = frozenset({"render"})
+
+    def update_scene(self, sample: SceneSample, mask: Any = None) -> None:
+        """Apply resampled scene settings (e.g. camera poses) without rebuilding a separate renderer."""
+
     @abstractmethod
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: FrozenSet[Role]) -> None:
