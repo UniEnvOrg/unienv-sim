@@ -14,7 +14,7 @@ dependencies = [
     "unienv>=1.0.2",
     "numpy",
     "packaging",
-    "pillow",  # debug text bitmap rasterization
+    "pillow>=10.1",  # debug text bitmap rasterization
     "tomli; python_version < '3.11'",
 ]
 
@@ -23,7 +23,7 @@ usd = ["usd-core"]                # USD import / export (canonical asset format)
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
-overlay = ["warp-lang>=1.10"]     # CUDA debug overlay; NumPy on CPU
+overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki"]                   # portable IK solver
 dev = ["pytest"]
 conformance = ["pytest", "mujoco>=4.0.1,<5"]  # MJCF input for the bundled portable fixtures

@@ -126,3 +126,27 @@ def test_viewer_instanced_grid_positions_and_active_slot_choices():
         np.testing.assert_allclose(arm.batched_positions[:, 0], [.1, 2.2, .3, 2.4])
         np.testing.assert_array_equal(groups["shared", 1][0].batched_scales, [0, 1, 1, 0])
     env.close()
+
+
+def test_viewer_splat_and_active_particles(tmp_path):
+    from unienv_sim import SplatSpec
+
+    ply = tmp_path / "sample.ply"
+    fields = ("x", "y", "z", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3",
+              "f_dc_0", "f_dc_1", "f_dc_2", "opacity")
+    ply.write_text("ply\nformat ascii 1.0\nelement vertex 1\n" +
+                   "".join(f"property float {name}\n" for name in fields) +
+                   "end_header\n0 0 0 -2 -2 -2 1 0 0 0 0 0 0 1\n")
+    scene = SceneSpec(.1, deformables=[DeformableSpec("liquid", "particles", _asset(), max_particles=4)],
+                      splats=[SplatSpec("splat", str(ply))])
+    with Viewer.from_scene(scene, port=0) as viewer:
+        values = {"liquid": {"pos": np.ones((1, 4, 3)), "active": np.array([[True, False, False, True]])}}
+        viewer.update(values, splat_poses={"splat": np.array([[0, 0, .5, 1, 0, 0, 0]])})
+        splat = viewer._splats["splat"][0]
+        assert splat.visible
+        np.testing.assert_array_equal(splat.position, [0, 0, .5])
+        points = viewer._surfaces["liquid"][2][0][1]
+        assert points.points.shape == (2, 3)
+        values["liquid"]["active"][:] = False
+        viewer.update(values)
+        assert points.points.shape == (0, 3)
