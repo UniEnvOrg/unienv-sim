@@ -32,7 +32,7 @@ def _glyphs(text):
     from PIL import Image, ImageDraw, ImageFont
 
     font = ImageFont.load_default()
-    left, top, right, bottom = font.getbbox(text)
+    left, top, right, bottom = ImageDraw.Draw(Image.new("L", (1, 1))).multiline_textbbox((0, 0), text, font=font)
     bitmap = Image.new("L", (max(1, right - left), max(1, bottom - top)))
     ImageDraw.Draw(bitmap).text((-left, -top), text, font=font, fill=255)
     width, height = bitmap.size
@@ -42,11 +42,12 @@ def _glyphs(text):
         for x0, x1 in zip(changes, changes[1:]):
             if row[x0] == 0:
                 continue
-            x0, x1 = x0 - width / 2 - .5, x1 - width / 2 - .5
-            y0 = y - height / 2 - .5
+            opacity = row[x0] / 255
+            x0, x1 = x0 - width // 2 - .5, x1 - width // 2 - .5
+            y0 = y - height // 2 - .5
             a, b, c, d = (x0, y0), (x1, y0), (x1, y0 + 1), (x0, y0 + 1)
             triangles.extend(((a, b, c), (a, c, d)))
-            coverage.extend([row[int(x0 + width / 2 + .5)] / 255] * 2)
+            coverage.extend([opacity] * 2)
     return np.asarray(triangles).reshape(-1, 3, 2), np.asarray(coverage)
 
 
@@ -79,12 +80,33 @@ def _project(camera, poses, primitives, env_ids):
         if not len(wanted):
             continue
         rows = np.searchsorted(env_ids, wanted)
-        packed = [p.env_rows[i] for i in wanted]
+        packed = [p.env_rows[i] for i in wanted] if p.batched else ()
         data = {key: value[packed] if key in p.batched else value[None] if isinstance(value, np.ndarray) else value
                 for key, value in p.data.items()}
+        if not p.batched and len(rows) > 1:
+            # Most fixed cameras have identical sampled poses in all envs. Project
+            # unbatched drawings once for each distinct pose in that camera batch.
+            _, unique, inverse = np.unique(poses[rows], axis=0, return_index=True, return_inverse=True)
+            project_rows = rows[unique]
+            counts = np.bincount(inverse)
+            starts = np.cumsum(counts) - counts
+            ordered_rows = rows[np.argsort(inverse, kind="stable")]
+        else:
+            project_rows = rows
+            counts = starts = ordered_rows = None
+
+        def store_projected(tris, rgba, local_rows):
+            if counts is None or len(project_rows) == len(rows):
+                store(tris, rgba, project_rows[local_rows])
+            elif len(tris):
+                reps = counts[local_rows]
+                take = np.repeat(np.arange(len(tris)), reps)
+                offset = np.arange(len(take)) - np.repeat(np.cumsum(reps) - reps, reps)
+                submit_rows = ordered_rows[np.repeat(starts[local_rows], reps) + offset]
+                store(tris[take], rgba if np.ndim(rgba) == 1 else rgba[take], submit_rows)
         if p.kind == "text":
             glyphs, coverage = _glyphs(data["text"])
-            point = _rotate(quat[rows], data["position"] - poses[rows, :3], NumpyComputeBackend)
+            point = _rotate(quat[project_rows], data["position"] - poses[project_rows, :3], NumpyComputeBackend)
             keep = np.isfinite(point).all(1) & (point[:, 2] >= camera.near) & (point[:, 2] <= camera.far)
             point = pinhole(point[keep])
             tris = np.empty((len(point), len(glyphs), 3, 3))
@@ -92,58 +114,61 @@ def _project(camera, poses, primitives, env_ids):
             tris[..., 2] = point[:, None, None, 2]
             rgba = np.tile(p.color, (len(point) * len(glyphs), 1))
             rgba[:, 3] *= np.tile(coverage, len(point))
-            store(tris.reshape(-1, 3, 3), rgba, np.repeat(rows[keep], len(glyphs)))
+            store_projected(tris.reshape(-1, 3, 3), rgba, np.repeat(np.flatnonzero(keep), len(glyphs)))
             continue
         for tris, rgba in surfaces(p.kind, data, p.color):
-            tris = _rotate(quat[rows, None, None], tris - pos[rows], NumpyComputeBackend)
-            tri_rows = np.repeat(rows, tris.shape[1])
+            tris = _rotate(quat[project_rows, None, None], tris - pos[project_rows], NumpyComputeBackend)
+            tri_rows = np.repeat(np.arange(len(project_rows)), tris.shape[1])
             tris = tris.reshape(-1, 3, 3)
             z = tris[..., 2]
             valid = np.isfinite(tris).all(axis=(1, 2)) & (z >= camera.near).any(1) & (z <= camera.far).any(1)
             inside = ((z >= camera.near) & (z <= camera.far)).all(1)
-            store(pinhole(tris[valid & inside]), rgba, tri_rows[valid & inside])
+            store_projected(pinhole(tris[valid & inside]), rgba, tri_rows[valid & inside])
             clipped, clip_rows = [], []
             for row, tri in zip(tri_rows[valid & ~inside], tris[valid & ~inside]):
                 poly = _clip(_clip(tri, camera.near, True), camera.far, False)
                 clipped.extend(poly[[0, i - 1, i]] for i in range(2, len(poly)))
                 clip_rows.extend([row] * max(0, len(poly) - 2))
             if clipped:
-                store(pinhole(np.asarray(clipped)), rgba, np.asarray(clip_rows))
+                store_projected(pinhole(np.asarray(clipped)), rgba, np.asarray(clip_rows))
     if not all_tris:
         return (np.empty((0, 3, 3), np.float32), np.empty((0, 4), np.float32),
                 np.empty((0, 4), np.int32), np.empty(0, np.int32))
     tris = np.concatenate(all_tris).astype(np.float32)
-    lo = np.maximum(np.ceil(tris[..., :2].min(1)), [0, 0])
-    hi = np.minimum(np.floor(tris[..., :2].max(1)), [w - 1, h - 1])
+    lo = np.maximum(np.ceil(tris[..., :2].min(1) - .25), [0, 0])
+    hi = np.minimum(np.floor(tris[..., :2].max(1) + .25), [w - 1, h - 1])
     visible = (lo <= hi).all(1) & np.isfinite(tris).all(axis=(1, 2))
     bounds = np.concatenate((lo[visible], hi[visible]), axis=1).astype(np.int32)
     return tris[visible], np.concatenate(all_colors).astype(np.float32)[visible], bounds, np.concatenate(all_rows)[visible]
 
 
 def _cpu(rgb, depth, projected):
-    result = rgb.copy()
-    nearest = depth.copy()
     tris, colors, bounds, rows = projected
-    for (a, b, c), color, (x0, y0, x1, y1), env in zip(tris, colors, bounds, rows):
-        # Pixel centers have integer coordinates. Interpolate reciprocal z
-        # so slanted surfaces compare correctly to optical-axis scene depth.
-        ab, ac = b - a, c - a
-        det = ab[0] * ac[1] - ab[1] * ac[0]
-        if det == 0:
-            continue
-        px = np.arange(x0, x1 + 1, dtype=np.float32)[None, :] - a[0]
-        py = np.arange(y0, y1 + 1, dtype=np.float32)[:, None] - a[1]
-        u = (px * ac[1] - py * ac[0]) / det
-        v = (ab[0] * py - ab[1] * px) / det
-        inside = (u >= 0) & (v >= 0) & (u + v <= 1)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            z = 1 / (a[2] + u * ab[2] + v * ac[2])
-        region = np.s_[y0:y1 + 1, x0:x1 + 1]
-        write = inside & (z < nearest[env][region])
-        nearest[env][region][write] = z[write]
-        base = rgb[env][region][write].astype(np.float32)
-        result[env][region][write] = np.floor(base * (1 - color[3]) + color[:3] * (255 * color[3]) + .5)
-    return result
+    total = np.zeros(rgb.shape, dtype=np.uint16)
+    for dx, dy in ((-.25, -.25), (.25, -.25), (-.25, .25), (.25, .25)):
+        image = rgb.copy()
+        nearest = depth.copy()
+        for (a, b, c), color, (x0, y0, x1, y1), env in zip(tris, colors, bounds, rows):
+            # Interpolate reciprocal z so slanted surfaces compare correctly to
+            # optical-axis scene depth. Test all samples against the scene pixel.
+            ab, ac = b - a, c - a
+            det = ab[0] * ac[1] - ab[1] * ac[0]
+            if det == 0:
+                continue
+            px = np.arange(x0, x1 + 1, dtype=np.float32)[None, :] + dx - a[0]
+            py = np.arange(y0, y1 + 1, dtype=np.float32)[:, None] + dy - a[1]
+            u = (px * ac[1] - py * ac[0]) / det
+            v = (ab[0] * py - ab[1] * px) / det
+            inside = (u >= 0) & (v >= 0) & (u + v <= 1)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                z = 1 / (a[2] + u * ab[2] + v * ac[2])
+            region = np.s_[env, y0:y1 + 1, x0:x1 + 1]
+            write = inside & (z < nearest[region])
+            nearest[region][write] = z[write]
+            base = rgb[region][write].astype(np.float32)
+            image[region][write] = np.floor(base * (1 - color[3]) + color[:3] * (255 * color[3]) + .5)
+        total += image
+    return ((total + 2) // 4).astype(np.uint8)
 
 
 def _cuda_device(array):
@@ -156,12 +181,13 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
 
     Poses and images are packed in ``env_ids`` order. Use Warp on the input CUDA
     device (or an explicitly selected CUDA device), and NumPy for CPU images.
-    The nearest debug surface alone blends over the original RGB using its alpha.
+    The nearest debug surface alone blends over the original RGB using its alpha
+    per 2x2 coverage sample. Samples share the original scene pixel's depth.
     """
     xp = get_backend_from_tensor(rgb)
     if not primitives or not len(env_ids):
         return xp.asarray(rgb, copy=True)
-    projected = _project(camera, poses, primitives, env_ids)
+    projected = _project(camera, _numpy(poses), primitives, np.asarray(env_ids))
     if not len(projected[0]):
         return xp.asarray(rgb, copy=True)
     device = device or _cuda_device(rgb) or _cuda_device(depth)
