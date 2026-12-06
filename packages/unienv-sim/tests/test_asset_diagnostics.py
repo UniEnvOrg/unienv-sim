@@ -100,3 +100,86 @@ def test_corpus_timeout_reports_import_stage(tmp_path):
     report = run_corpus((CorpusSource('tiny',str(p)),), workers=1, timeout=.001)
     outcome, = report.outcomes
     assert outcome.failed == 'import' and outcome.diagnostics[0].code == 'CORPUS_TIMEOUT'
+
+
+def test_importer_registry_missing_and_bad_entry_point(monkeypatch):
+    from unienv_sim.assets import convert
+
+    with pytest.raises(AssetError) as exc:
+        get_importer('not-a-format')
+    assert exc.value.diagnostics[0].code == 'IMPORTER_NOT_FOUND'
+
+    class BadEntry:
+        name = 'bad'
+        value = 'does_not_exist:Importer'
+
+        def load(self):
+            raise ImportError('bad package')
+
+    monkeypatch.setattr(convert, 'entry_points', lambda **kw: [BadEntry()])
+    with pytest.raises(AssetError) as exc:
+        get_importer('urdf')
+    assert exc.value.diagnostics[0].code == 'IMPORTER_ENTRY_POINT_ERROR'
+
+
+def test_urdf_wrong_root_and_mesh_format(tmp_path):
+    path = tmp_path/'asset.urdf'
+    path.write_text('<not-a-robot/>')
+    with pytest.raises(AssetError) as exc:
+        get_importer('urdf').load(path)
+    assert exc.value.diagnostics[0].code == 'URDF_ROOT_INVALID'
+    (tmp_path/'present.xyz').write_text('0 0 0')
+    path.write_text('<robot><link name="a"><visual><geometry><mesh filename="present.xyz"/></geometry></visual></link></robot>')
+    with pytest.raises(AssetError) as exc:
+        get_importer('urdf').load(path)
+    assert any(d.code == 'URDF_MESH_FORMAT_UNSUPPORTED' and d.line == 1 for d in exc.value.diagnostics)
+
+
+@pytest.mark.parametrize(('fmt','content','code','dep'), [
+    ('gltf', '{truncated', 'GLTF_READ_ERROR', 'pygltflib'),
+    ('usda', '#usda 1.0\ndef Xform "bad" {', 'USD_READ_ERROR', 'pxr'),
+    ('usda', '''#usda 1.0
+    def Mesh "bad" {
+      point3f[] points = [(0,0,0),(1,0,0),(0,1,0)]
+      int[] faceVertexCounts = [3]
+      int[] faceVertexIndices = [0,1,4]
+    }''', 'USD_MESH_TOPOLOGY_INVALID', 'pxr'),
+])
+def test_structurally_invalid_visual_formats(tmp_path, fmt, content, code, dep):
+    pytest.importorskip(dep)
+    p = tmp_path/f'asset.{fmt}'
+    p.write_text(content)
+    with pytest.raises(AssetError) as exc:
+        get_importer(fmt).load(p)
+    assert any(d.code == code and d.hint for d in exc.value.diagnostics)
+
+
+def test_override_and_repair_warnings_are_actionable():
+    from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides, Inertial, Joint,
+                                   Link, LinkOverride, apply_overrides, repair_inertia)
+
+    ir = AssetIR('demo','a',(Link('a'),Link('b', Inertial(1))), (Joint('j','fixed','a','b'),), deformable_rest='rest.obj')
+    patches = AssetOverrides(links={'a': LinkOverride(mass=1), 're:[': LinkOverride(mass=1)},
+                             actuators={'j': ActuatorOverride(kind='nonsense', kp=1)}, scale=2)
+    out, diagnostics = apply_overrides(ir, patches)
+    assert {d.code for d in diagnostics} == {'OVERRIDE_INVALID_PATTERN', 'OVERRIDE_INERTIAL_INCOMPLETE',
+           'OVERRIDE_ACTUATOR_KIND_INVALID', 'OVERRIDE_ACTUATOR_KIND_REQUIRED', 'OVERRIDE_DEFORMABLE_UNSCALED'}
+    assert all(d.hint for d in diagnostics)
+    assert not out.actuators
+    assert apply_overrides(ir, AssetOverrides(scale=-1))[1][0].code == 'OVERRIDE_INVALID_SCALE'
+    assert repair_inertia(ir)[1][0].code == 'INERTIA_REPAIR_SKIPPED'
+
+
+@pytest.mark.parametrize(('target','fmt'), [('urdf+glb','urdf'), ('usd','usda')])
+def test_static_collision_roundtrip_preserves_authored_massless_link(tmp_path, target, fmt):
+    if fmt == 'usda':
+        pytest.importorskip('pxr')
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Link, get_exporter
+
+    ir = AssetIR('demo','body',(Link('body', collisions=(CollisionGeom('collider', Box((1.,1.,1.))),)),))
+    result = get_exporter(target).export(ir,tmp_path)
+    reimport = get_importer(fmt).load(result.path).ir
+    body = next(l for l in reimport.links if l.name == 'body')
+    assert body.inertial is None
+    assert [(g.name, g.geometry, g.origin) for g in body.collisions] == [("collider", Box((1.,1.,1.)), ir.links[0].collisions[0].origin)]
+    assert not reimport.collision_filter.group_exclusions
