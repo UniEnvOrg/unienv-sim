@@ -69,6 +69,7 @@ class AssetOutcome:
     diagnostic_stages: Tuple[Stage, ...] = ()
     passed_stages: Tuple[Stage, ...] = ()
     stage_seconds: Mapping[Stage, float] = field(default_factory=dict)
+    failed_stages: Tuple[Stage, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -89,13 +90,25 @@ class CorpusReport:
                 inferred = legacy_order[:legacy_order.index(outcome.passed) + 1] if outcome.passed in legacy_order else ("import", "ir-json")
                 for stage in outcome.passed_stages or inferred:
                     count(stage, "passed")
-            if outcome.failed:
-                count(outcome.failed, "failed")
+            for stage in outcome.failed_stages or ((outcome.failed,) if outcome.failed else ()):
+                count(stage, "failed")
             for i, diagnostic in enumerate(outcome.diagnostics):
                 stage = (outcome.diagnostic_stages[i] if i < len(outcome.diagnostic_stages)
                          else outcome.failed or outcome.passed or "import")
                 count(stage, diagnostic.code)
         return counts
+
+    def target_summary(self) -> dict[str, dict[str, dict[str, int]]]:
+        """Stage -> target/role -> attempted statuses (crashes/timeouts are asset-level)."""
+        out: dict[str, dict[str, dict[str, int]]] = {}
+        for outcome in self.outcomes:
+            for stage, d in zip(outcome.diagnostic_stages, outcome.diagnostics):
+                if d.code != "CORPUS_TARGET_RESULT" or not d.element:
+                    continue
+                status = d.message.split()[0]
+                row = out.setdefault(stage, {}).setdefault(d.element, {})
+                row[status] = row.get(status, 0) + 1
+        return out
 
     def compare(self, previous: "CorpusReport") -> Mapping[str, Tuple[str, ...]]:
         """Compare overall outcomes on common assets; list changed failure stages separately."""
@@ -115,7 +128,7 @@ class CorpusReport:
         }
 
     def to_json(self, path: Path) -> None:
-        data = {"version": 1, "summary": self.summary(), "outcomes": [asdict(o) for o in self.outcomes]}
+        data = {"version": 1, "summary": self.summary(), "targets": self.target_summary(), "outcomes": [asdict(o) for o in self.outcomes]}
         Path(path).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     @classmethod
@@ -125,7 +138,8 @@ class CorpusReport:
             raise ValueError("unsupported corpus report version")
         return cls(tuple(AssetOutcome(**{**o, "diagnostics": tuple(Diagnostic(**d) for d in o["diagnostics"]),
                                         "diagnostic_stages": tuple(o.get("diagnostic_stages", ())),
-                                        "passed_stages": tuple(o.get("passed_stages", ()))})
+                                        "passed_stages": tuple(o.get("passed_stages", ())),
+                                        "failed_stages": tuple(o.get("failed_stages", ()))})
                          for o in data["outcomes"]))
 
 
@@ -162,7 +176,7 @@ _STAGE_RUNNERS = {"import": _import, "ir-json": _ir_json, "validate": _validate,
                   "export": run_export, "reimport": run_reimport, "load": run_load}
 
 
-def _worker(path, stages, runners, channel):
+def _worker(path, stages, runners, channel, continue_partial_exports):
     with channel:
         ir = None
         for stage in stages:
@@ -180,8 +194,9 @@ def _worker(path, stages, runners, channel):
                                           hint="Report this asset and exception to the stage maintainer."),)
             diagnostics = tuple(d if d.file else Diagnostic(d.severity, d.code, d.message, str(path),
                                                              d.line, d.element, d.hint) for d in diagnostics)
-            channel.send((stage, ok, diagnostics, monotonic() - started))
-            if not ok:
+            stop = not ok and not (continue_partial_exports and stage in ("export", "reimport") and ir is not None)
+            channel.send((stage, ok, diagnostics, monotonic() - started, stop))
+            if stop:
                 break
 
 
@@ -247,9 +262,12 @@ class _Running:
         self.passed_stages = []
         self.stage_seconds = {}
         self.failed = None
+        self.failed_stages = []
+        self.stopped = False
         self.finished = 0
 
-    def record(self, stage, ok, diagnostics, seconds=None):
+    def record(self, stage, ok, diagnostics, seconds=None, stopped=False):
+        self.stopped = stopped
         if seconds is not None:
             self.stage_seconds[stage] = seconds
         self.diagnostics.extend(diagnostics)
@@ -258,19 +276,22 @@ class _Running:
             self.passed = stage
             self.passed_stages.append(stage)
         else:
-            self.failed = stage
+            self.failed = self.failed or stage
+            self.failed_stages.append(stage)
         self.finished += 1
 
     def outcome(self):
         source, relative, _ = self.job
         return AssetOutcome(source, relative, self.passed, self.failed, tuple(self.diagnostics),
-                            monotonic() - self.started, tuple(self.diagnostic_stages), tuple(self.passed_stages), self.stage_seconds)
+                            monotonic() - self.started, tuple(self.diagnostic_stages), tuple(self.passed_stages), self.stage_seconds, tuple(self.failed_stages))
 
 
 def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("import", "validate"),
                backends: Sequence[str] = (), workers: int = 8, cache_dir: Optional[Path] = None,
                timeout: float = 120.0, stage_functions: Optional[Mapping[Stage, StageRunner]] = None,
-               repair: Optional[Literal["inertia"]] = None, start_method: str = "spawn") -> CorpusReport:
+               repair: Optional[Literal["inertia"]] = None, start_method: str = "spawn",
+               combined_only: bool = False, strict_features: bool = False, continue_partial_exports: bool = False,
+               journal: Optional[Path] = None) -> CorpusReport:
     """Evaluate each file in a fresh process with a wall-clock timeout (seconds).
 
     Use the usual multiprocessing ``if __name__ == '__main__'`` guard in scripts.
@@ -306,6 +327,8 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
         raise ValueError("workers and timeout must be positive, and timeout finite")
     cache = Path(cache_dir) if cache_dir is not None else Path.home() / ".cache/unienv_sim/corpus"
     use_scratch = runners.get("export") is run_export
+    if strict_features and runners.get("reimport") is run_reimport:
+        runners["reimport"] = partial(run_reimport, strict_features=True)
     if use_scratch:
         cache.mkdir(parents=True, exist_ok=True)
     jobs = iter(_assets(sources, cache))
@@ -313,6 +336,7 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
     pending = {}
     outcomes = []
     exhausted = False
+    events = Path(journal).open("w", buffering=1, encoding="utf-8") if journal is not None else None
     try:
         while pending or not exhausted:
             while len(pending) < workers and not exhausted:
@@ -321,9 +345,9 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                     exhausted = True
                     break
                 scratch = TemporaryDirectory(dir=cache, prefix="export-work-") if use_scratch else None
-                local = {**runners, "export": partial(run_export, scratch=Path(scratch.name))} if scratch else runners
+                local = {**runners, "export": partial(run_export, scratch=Path(scratch.name), combined_only=combined_only)} if scratch else runners
                 reader, writer = context.Pipe(duplex=False)
-                process = context.Process(target=_worker, args=(job[2], stages, local, writer))
+                process = context.Process(target=_worker, args=(job[2], stages, local, writer, continue_partial_exports))
                 started = monotonic()
                 try:
                     process.start()
@@ -344,11 +368,11 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                 closed = False
                 if channel in ready:
                     try:
-                        while running.finished < len(stages) and not running.failed and channel.poll():
+                        while running.finished < len(stages) and not running.stopped and channel.poll():
                             running.record(*channel.recv())
                     except (EOFError, OSError):
                         closed = True
-                complete = running.failed or running.finished == len(stages)
+                complete = running.stopped or running.finished == len(stages)
                 expired = monotonic() - running.started >= timeout
                 if not (complete or expired or closed):
                     continue
@@ -374,8 +398,13 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                 del pending[channel]
                 if running.scratch is not None:
                     running.scratch.cleanup()
-                outcomes.append(running.outcome())
+                outcome = running.outcome()
+                outcomes.append(outcome)
+                if events is not None:
+                    events.write(json.dumps(asdict(outcome), separators=(",", ":")) + "\n")
     finally:
+        if events is not None:
+            events.close()
         for running in pending.values():
             if running.process.is_alive():
                 running.process.kill()
@@ -404,6 +433,10 @@ def main(argv=None):
     parser.add_argument("--repair", choices=("inertia",))
     parser.add_argument("--backend", action="append", choices=tuple(NATIVE_TARGETS.values()),
                         help="native loader to run with --through load (repeatable; default: all)")
+    parser.add_argument("--combined-only", action="store_true", help="check all targets but only their combined role")
+    parser.add_argument("--strict-features", action="store_true", help="also compare drive, joint slice, collision and PBR properties")
+    parser.add_argument("--continue-partial-exports", action="store_true", help="reimport successful targets even when other target exports fail")
+    parser.add_argument("--journal", type=Path, help="append each completed asset outcome to a new JSON Lines report")
     parser.add_argument("--start-method", choices=get_all_start_methods(), default="spawn")
     args = parser.parse_args(argv)
     patterns: dict[str, list[str]] = {}
@@ -430,7 +463,9 @@ def main(argv=None):
                        if stage != "ir-json" or args.ir_json or args.through == "ir-json")
         report = run_corpus(sources, stages=stages, workers=args.workers, timeout=args.timeout,
                             cache_dir=args.cache_dir, repair=args.repair, start_method=args.start_method,
-                            backends=args.backend or ())
+                            backends=args.backend or (), combined_only=args.combined_only,
+                            strict_features=args.strict_features, continue_partial_exports=args.continue_partial_exports,
+                            journal=args.journal)
         report.to_json(args.out)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

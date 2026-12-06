@@ -1,23 +1,28 @@
 """Per-asset corpus stages for generated exports and re-import parity."""
 from dataclasses import replace
+from time import monotonic
 
-from ._consistency import compare
+from ._consistency import compare, compare_features
 from .asset import _read
 from .convert import AssetError, Diagnostic, available_exporters
 from .exporters._common import token
 
 
-def run_export(path, ir, *, scratch):
+def run_export(path, ir, *, scratch, combined_only=False):
     results, diagnostics = {}, []
     for index, (target, exporter) in enumerate(available_exporters().items()):
-        roles = (None,) if target == "ir-json" else (None, "physics", "render")
+        roles = (None,) if target == "ir-json" or combined_only else (None, "physics", "render")
         for role in roles:
             label = f"{target}/{role or 'both'}"
+            started = monotonic()
             try:
                 result = exporter.export(ir, scratch / f"{index}_{token(target)}" / (role or "both"), role=role)
-            except AssetError as exc:
-                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {exc}", str(path)))
+            except Exception as exc:
+                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {exc}", str(path),
+                                              element=label, hint="Inspect the target author's diagnostic and source feature."))
+                diagnostics.append(_result(path, label, "failed", started))
                 continue
+            diagnostics.append(_result(path, label, "passed", started))
             results[target, role] = result
             diagnostics.extend(result.diagnostics)
             for entry in result.loss.entries:
@@ -26,64 +31,100 @@ def run_export(path, ir, *, scratch):
     return (ir, results), tuple(diagnostics)
 
 
-def run_reimport(path, state):
+def _result(path, label, status, started):
+    return Diagnostic("info", "CORPUS_TARGET_RESULT", f"{status} {monotonic()-started:.6f}", str(path), element=label,
+                      hint="Status and elapsed seconds for this target/role.")
+
+
+def run_reimport(path, state, *, strict_features=False):
     ir, results = state
     diagnostics = []
     for (target, role), result in results.items():
         label = f"{target}/{role or 'both'}"
-        has_visuals = any(link.visuals for link in ir.links)
-        visual_only = target == "gltf" or (target == "usd" and role == "render")
-        if target == "gltf" and (role == "physics" or not has_visuals):
-            diagnostics.append(Diagnostic("info", "CORPUS_EMPTY_VISUAL_EXPORT", f"{label}: no visuals expected", str(path)))
-            continue
+        started = monotonic()
         try:
-            reloaded = _read(result.path)
-        except AssetError as exc:
-            if any(d.code == "IMPORTER_NOT_FOUND" for d in exc.diagnostics):
-                diagnostics.append(Diagnostic("info", "CORPUS_NO_REIMPORTER",
-                                              f"{label}: export checked, no registered IR reimporter", str(path)))
-            else:
-                diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {exc}", str(path)))
-            continue
-        diagnostics.extend(reloaded.diagnostics)
-        if target == "ir-json":
-            if reloaded.ir != ir:
-                diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", "IR JSON did not preserve IR", str(path)))
-            continue
-        other = reloaded.ir
-        if visual_only:
-            # A baked render target cannot be compared as an articulated physics IR.
-            if has_visuals and not any(link.visuals for link in other.links):
-                diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
-            else:
-                diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
-            continue
-        other, body_map = _normalize_world(ir, other, target)
-        # MJCF does not name fixed tree edges. Map them back by child link.
-        fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
-        joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
-                     if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
-        problems = compare(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
-        lossy = result.loss.entries
-        for problem in problems:
-            # Allow specifically declared losses; other parity differences still fail the asset.
-            kind = ""
-            if "inertia" in problem:
-                kind = "inertia"
-            elif "effort limits" in problem:
-                kind = "joint_effort_limit"
-            elif "velocity limits" in problem:
-                kind = "joint_velocity_limit"
-            elif "position limits" in problem:
-                kind = "joint_limits"
-            expected = any(e.feature == kind and problem.startswith((f"body {e.item}:", f"joint {e.item}:")) for e in lossy)
-            expected |= any(e.feature in ("joint_pivot", "joint_type", "joint") for e in lossy) and (
-                "tree" in problem or "type differs" in problem or "joint" in problem and "limits" not in problem
-                or "body" in problem and "inertia" not in problem
-            )
-            diagnostics.append(Diagnostic("warning" if expected else "error", "CORPUS_PARITY_LOSS" if expected
-                                          else "CORPUS_PARITY_MISMATCH", f"{label}: {problem}", str(path)))
+            ds = _one_reimport(path, ir, target, role, result, label, strict_features)
+        except Exception as exc:
+            ds = [Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {type(exc).__name__}: {exc}", str(path),
+                             element=label, hint="Inspect the generated file and reimport comparison.")]
+        status = ("failed" if any(d.severity == "error" for d in ds) else
+                  "skipped" if any(d.code in {"CORPUS_EMPTY_VISUAL_EXPORT", "CORPUS_NO_REIMPORTER"} for d in ds) else "passed")
+        diagnostics.extend(ds)
+        diagnostics.append(_result(path, label, status, started))
+    if not results:
+        diagnostics.append(Diagnostic("error", "CORPUS_NO_EXPORTS_REIMPORTED", "no successful exports to compare", str(path),
+                                      hint="Inspect this asset's export diagnostics."))
     return state, tuple(diagnostics)
+
+
+def _one_reimport(path, ir, target, role, result, label, strict_features):
+    diagnostics = []
+    has_visuals = any(link.visuals for link in ir.links)
+    visual_only = target == "gltf" or (target == "usd" and role == "render")
+    if target == "gltf" and (role == "physics" or not has_visuals):
+        diagnostics.append(Diagnostic("info", "CORPUS_EMPTY_VISUAL_EXPORT", f"{label}: no visuals expected", str(path)))
+        return diagnostics
+    try:
+        reloaded = _read(result.path)
+    except AssetError as exc:
+        if any(d.code == "IMPORTER_NOT_FOUND" for d in exc.diagnostics):
+            diagnostics.append(Diagnostic("info", "CORPUS_NO_REIMPORTER",
+                                          f"{label}: export checked, no registered IR reimporter", str(path)))
+        else:
+            diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {exc}", str(path)))
+        return diagnostics
+    diagnostics.extend(reloaded.diagnostics)
+    if target == "ir-json":
+        if reloaded.ir != ir:
+            diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", f"{label}: IR JSON did not preserve IR", str(path)))
+        return diagnostics
+    other = reloaded.ir
+    if visual_only:
+        # A baked render target cannot be compared as an articulated physics IR.
+        if has_visuals and not any(link.visuals for link in other.links):
+            diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
+        else:
+            diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
+        return diagnostics
+    other, body_map = _normalize_world(ir, other, target)
+    # MJCF does not name fixed tree edges. Map them back by child link.
+    fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
+    joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
+                 if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
+    problems = compare(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    if strict_features:
+        allowed_kinds = {"joint_layout": ("joint", "joint_type"), "actuator_gains": ("actuator", "actuator_gain"),
+                         "actuator_transmission": ("actuator", "actuator_transmission"),
+                         "collision": ("collision", "mesh_collision"), "collision_filter": ("collision_filter",),
+                         "material": ("material", "texture", "visual")}
+        for feature, item, detail in compare_features(ir, other, joint_map, body_map,
+                                                       physics=role != "render", render=role != "physics"):
+            kinds = (feature, *allowed_kinds.get(feature, ()))
+            declared = any(entry.feature in kinds and (not item or not entry.item or entry.item == item)
+                           for entry in result.loss.entries)
+            diagnostics.append(Diagnostic("warning" if declared else "error",
+                "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH", f"{label}: {feature}: {detail}",
+                str(path), element=item or label, hint="Compare the documented exporter loss with the authored IR."))
+    lossy = result.loss.entries
+    for problem in problems:
+        # Allow specifically declared losses; other parity differences still fail the asset.
+        kind = ""
+        if "inertia" in problem:
+            kind = "inertia"
+        elif "effort limits" in problem:
+            kind = "joint_effort_limit"
+        elif "velocity limits" in problem:
+            kind = "joint_velocity_limit"
+        elif "position limits" in problem:
+            kind = "joint_limits"
+        expected = any(e.feature == kind and problem.startswith((f"body {e.item}:", f"joint {e.item}:")) for e in lossy)
+        expected |= any(e.feature in ("joint_pivot", "joint_type", "joint") for e in lossy) and (
+            "tree" in problem or "type differs" in problem or "joint" in problem and "limits" not in problem
+            or "body" in problem and "inertia" not in problem
+        )
+        diagnostics.append(Diagnostic("warning" if expected else "error", "CORPUS_PARITY_LOSS" if expected
+                                      else "CORPUS_PARITY_MISMATCH", f"{label}: {problem}", str(path)))
+    return diagnostics
 
 
 def _normalize_world(ir, other, target):

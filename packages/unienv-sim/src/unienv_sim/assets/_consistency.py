@@ -91,3 +91,138 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
                     failed_links.add(canonical)
         problems.extend(f"body {name}: forward kinematics differs" for name in sorted(failed_links))
     return tuple(problems)
+
+
+def compare_features(expected, actual, joint_map, body_map, *, physics, render):
+    """Yield (loss feature, authored item, detail) for non-kinematic model parity.
+
+    Group labels need not survive conversion: compare the permitted pair relation.
+    Embedded PBR without an explicit IR override has no portable scalar descriptor.
+    """
+    from collections import defaultdict
+    from dataclasses import fields
+    from functools import lru_cache
+    from hashlib import sha256
+
+    from ._resources import resolve
+
+    def close(a, b):
+        return np.allclose(a, b, rtol=1e-5, atol=1e-7)
+
+    if physics:
+        widths = {"fixed": (0, 0), "spherical": (4, 3), "floating": (7, 6), "planar": (3, 3)}
+
+        def joint_slices(ir, aliases):
+            qpos = qvel = 0
+            result = {}
+            for j in ir.joints:
+                nq, nv = widths.get(j.type, (1, 1))
+                if nq:
+                    result[aliases.get(j.name, j.name)] = (qpos, qpos + nq, qvel, qvel + nv)
+                qpos += nq
+                qvel += nv
+            return result
+
+        sl_a, sl_b = joint_slices(expected, {}), joint_slices(actual, joint_map)
+        for name in sorted(sl_a.keys() & sl_b.keys()):
+            if sl_a[name] != sl_b[name]:
+                yield "joint_layout", name, f"canonical joint slices changed from {sl_a[name]} to {sl_b[name]}"
+
+        def drives(ir, aliases):
+            d = defaultdict(dict)
+            for actuator in ir.actuators:
+                d[aliases.get(actuator.joint, actuator.joint)][actuator.name] = actuator
+            return d
+
+        drives_a, drives_b = drives(expected, {}), drives(actual, joint_map)
+        for joint, group in drives_a.items():
+            candidates = drives_b[joint]
+            for name, a in group.items():
+                b = candidates.get(name)
+                if b is None and len(group) == 1 and len(candidates) == 1:
+                    b = next(iter(candidates.values()))
+                if b is None:
+                    yield "actuator", name, f"actuator on joint {joint!r} missing"
+                    continue
+                if not close((a.kp, a.kd), (b.kp, b.kd)):
+                    yield "actuator_gains", name, f"expected kp/kd {(a.kp, a.kd)}, got {(b.kp, b.kd)}"
+                if a.kind != b.kind:
+                    yield "actuator", name, f"actuator kind {a.kind!r} changed to {b.kind!r}"
+                if a.gear != b.gear or not close((a.control_scale, a.effort_gain, a.effort_bias),
+                                               (b.control_scale, b.effort_gain, b.effort_bias)):
+                    yield "actuator_transmission", name, "actuator gear or control-to-effort mapping changed"
+            if len(candidates) > len(group):
+                yield "actuator", joint, "unexpected additional actuators"
+        for joint in drives_b.keys() - drives_a.keys():
+            if drives_b[joint]:
+                yield "actuator", joint, "unexpected actuator target"
+
+        def collision(ir, aliases):
+            f = ir.collision_filter
+            own = {}
+            for link in ir.links:
+                for g in link.collisions:
+                    own[aliases.get(link.name, link.name), g.name] = frozenset((*g.groups, *(group for group, links in f.groups.items() if link.name in links)))
+            excluded = {frozenset(pair) for pair in f.group_exclusions}
+            pairs = {frozenset(aliases.get(n, n) for n in pair) for pair in f.exclude_pairs}
+            if not f.parent_child_collisions:
+                pairs.update(frozenset((aliases.get(j.parent, j.parent), aliases.get(j.child, j.child)))
+                             for j in ir.joints if j.parent != "world")
+
+            @lru_cache(maxsize=4096)
+            def blocked(a, b):
+                return any(frozenset((x, y)) in excluded for x in a for y in b)
+
+            return own, pairs, blocked
+
+        own, pairs, blocked = collision(expected, {})
+        actual_own, actual_pairs, actual_blocked = collision(actual, body_map)
+        # When geometry labels differ, a topology-based comparison cannot silently assume they correspond.
+        if own.keys() != actual_own.keys():
+            missing = sorted(own.keys() - actual_own.keys())
+            added = sorted(actual_own.keys() - own.keys())
+            yield "collision", "", f"collider correspondence differs: {len(missing)} missing {missing[:3]!r}; {len(added)} new {added[:3]!r}"
+        keys = sorted(own.keys() & actual_own.keys())
+        changed = 0
+        example = None
+        for i, a in enumerate(keys):
+            for b in keys[:i]:
+                if a[0] == b[0]:
+                    continue
+                pair = frozenset((a[0], b[0]))
+                if ((pair in pairs or blocked(own[a], own[b])) !=
+                    (pair in actual_pairs or actual_blocked(actual_own[a], actual_own[b]))):
+                    changed += 1
+                    example = (a, b)
+        if changed:
+            yield "collision_filter", "", f"{changed} matched geom pairs changed contact eligibility; e.g. {example!r}"
+
+    if render:
+        vis = {(body_map.get(l.name, l.name), g.name): g for l in actual.links for g in l.visuals}
+
+        @lru_cache(maxsize=256)
+        def digest(path):
+            try:
+                return sha256(path.read_bytes()).digest()
+            except OSError:
+                return None
+
+        for link in expected.links:
+            for a in link.visuals:
+                material = a.material
+                if material is None:
+                    continue
+                b = vis.get((link.name, a.name))
+                if b is None or b.material is None:
+                    yield "material", a.name, f"explicit material on {link.name}/{a.name} has no matched IR binding"
+                    continue
+                for f in fields(material):
+                    x, y = getattr(material, f.name), getattr(b.material, f.name)
+                    if f.name == "name" or x == y:
+                        continue
+                    if f.name.endswith("_texture"):
+                        identical = x and y and (d := digest(resolve(expected, x))) is not None and d == digest(resolve(actual, y))
+                    else:
+                        identical = (close(x, y) if isinstance(x, (int, float, tuple)) and isinstance(y, type(x)) else False)
+                    if not identical:
+                        yield "material", a.name, f"{link.name}/{a.name}: PBR field {f.name!r} differs"
