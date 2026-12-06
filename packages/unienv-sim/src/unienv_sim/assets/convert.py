@@ -143,8 +143,16 @@ def _format_key(fmt: str) -> str:
 
 
 def get_exporter(target: str) -> Exporter:
-    """The registered exporter for a target."""
-    raise NotImplementedError
+    """The registered exporter for a target (common file extensions are aliases)."""
+    target = target.strip().lower().lstrip(".")
+    target = {"xml": "mjcf", "urdf": "urdf+glb", "urdf-glb": "urdf+glb", "glb": "gltf", "json": "ir-json",
+              "usda": "usd", "usdc": "usd", "usdz": "usd"}.get(target, target)
+    exporters = available_exporters()
+    if target not in exporters:
+        message = f"No asset exporter registered for {target!r}"
+        raise AssetError(message, (Diagnostic("error", "EXPORTER_NOT_FOUND", message,
+                                              hint=f"Use one of: {', '.join(exporters)}."),))
+    return exporters[target]
 
 
 def available_importers() -> Mapping[str, Importer]:
@@ -182,4 +190,29 @@ def available_importers() -> Mapping[str, Importer]:
 
 
 def available_exporters() -> Mapping[str, Exporter]:
-    raise NotImplementedError
+    from importlib.metadata import entry_points
+
+    from .exporters.gltf import GLTFExporter
+    from .exporters.ir_json import IRJSONExporter
+    from .exporters.mjcf import MJCFExporter
+    from .exporters.urdf import URDFExporter
+    from .exporters.usd import USDExporter
+
+    exporters: dict[str, Exporter] = {}
+    for ep in sorted(entry_points(group="unienv_sim.asset_exporters"), key=lambda ep: (ep.name, ep.value)):
+        try:
+            factory = ep.load()
+            exporter = factory() if callable(factory) else factory
+            if not isinstance(exporter, Exporter) or exporter.target != ({"urdf-glb": "urdf+glb"}.get(ep.name, ep.name)):
+                raise TypeError("expected an Exporter with target matching the entry point name")
+            if exporter.target in exporters:
+                raise ValueError(f"more than one exporter handles {exporter.target!r}")
+            exporters[exporter.target] = exporter
+        except Exception as exc:
+            raise AssetError("Unable to register asset exporter", (
+                Diagnostic("error", "EXPORTER_ENTRY_POINT_ERROR", f"{ep.name}: {exc}"),
+            )) from exc
+    for factory in (MJCFExporter, URDFExporter, USDExporter, GLTFExporter, IRJSONExporter):
+        exporter = factory()
+        exporters.setdefault(exporter.target, exporter)
+    return dict(sorted(exporters.items()))

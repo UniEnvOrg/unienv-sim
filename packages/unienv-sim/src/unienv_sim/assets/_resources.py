@@ -1,0 +1,119 @@
+"""Resolve and fingerprint IR resources, including common file-format side references."""
+from __future__ import annotations
+
+from dataclasses import fields, replace
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shlex
+import struct
+from urllib.parse import unquote, urlsplit
+
+from ._export_codec import dump
+from .ir import Mesh
+
+
+def bind(ir, paths):
+    # Portable bundle resolution is storage context, not semantic IR data. Keep original
+    # paths and provenance untouched so a bundle round-trips to an equal IR.
+    object.__setattr__(ir, "_bundle_paths", paths)
+    return ir
+
+
+def replace_ir(ir, **changes):
+    result = replace(ir, **changes)
+    return bind(result, ir._bundle_paths) if hasattr(ir, "_bundle_paths") else result
+
+
+def resolve(ir, ref):
+    if ref in getattr(ir, "_bundle_paths", {}):
+        return ir._bundle_paths[ref]
+    base = Path(ir.provenance.source_path).parent if ir.provenance else Path.cwd()
+    return (base / ref).resolve()
+
+
+def references(ir):
+    paths = {}
+    for link in ir.links:
+        for geom in (*link.visuals, *link.collisions):
+            if isinstance(geom.geometry, Mesh):
+                paths[geom.geometry.path] = None
+            material = getattr(geom, "material", None)
+            if material:
+                for f in fields(material):
+                    if f.name.endswith("_texture") and (ref := getattr(material, f.name)):
+                        paths[ref] = None
+    if ir.deformable_rest:
+        paths[ir.deformable_rest] = None
+    return paths
+
+
+def dependencies(path):
+    """Direct, local side files referred to by glTF, OBJ/MTL and COLLADA."""
+    suffix = path.suffix.lower()
+    if suffix in (".gltf", ".glb"):
+        if suffix == ".gltf":
+            header = json.loads(path.read_text())
+        else:
+            with path.open("rb") as f:
+                magic, version, _ = struct.unpack("<4sII", f.read(12))
+                if magic != b"glTF" or version != 2:
+                    return
+                length, kind = struct.unpack("<II", f.read(8))
+                header = json.loads(f.read(length)) if kind == 0x4E4F534A else {}
+        for item in (*header.get("images", ()), *header.get("buffers", ())):
+            if uri := item.get("uri"):
+                parts = urlsplit(uri)
+                if not parts.scheme and not parts.netloc:
+                    yield unquote(parts.path)
+    elif suffix in (".obj", ".mtl"):
+        with path.open(encoding="utf-8", errors="replace") as f:
+            for line in f:
+                kw, _, value = line.strip().partition(" ")
+                if suffix == ".obj" and kw.lower() == "mtllib" and value:
+                    yield from ([value] if (path.parent / value).is_file() else shlex.split(value))
+                elif suffix == ".mtl" and (kw.lower().startswith("map_") or kw.lower() in ("bump", "disp", "decal", "norm", "refl")):
+                    args = shlex.split(value, comments=True)
+                    if args:
+                        yield args[-1]
+    elif suffix == ".dae":
+        from xml.etree import ElementTree as ET
+
+        for node in ET.parse(path).findall(".//{*}image/{*}init_from"):
+            if node.text and not urlsplit(node.text.strip()).scheme:
+                yield unquote(node.text.strip())
+
+
+def resource_files(path):
+    """Map lexical paths (for portable copying) to the files read there."""
+    path = Path(os.path.abspath(path))
+    todo, visited = [path], {}
+    while todo:
+        item = todo.pop()
+        if item in visited:
+            continue
+        visited[item] = item.resolve()
+        if item.is_file():
+            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
+    return visited
+
+
+def fingerprint(ir):
+    # Hash exact IR data because the lossless export includes provenance. Also hash
+    # side files and bundle-resolved bytes (the shared IR hash may not cover these).
+    h = sha256(json.dumps(dump(ir), sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    for ref in sorted(references(ir)):
+        path = resolve(ir, ref)
+        for relative, file in sorted(resource_files(path).items()):
+            h.update(os.path.relpath(relative, path.parent).encode())
+            try:
+                digest = sha256()
+                with file.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                        digest.update(chunk)
+            except FileNotFoundError:
+                h.update(b"missing\0")
+            else:
+                h.update(digest.digest())
+    return h.hexdigest()

@@ -1,0 +1,64 @@
+"""Shared export bookkeeping; the native libraries are imported only when used."""
+from __future__ import annotations
+
+from pathlib import Path
+import re
+
+from ..convert import AssetError, Diagnostic, ExportResult, LossEntry, LossReport
+
+
+def token(name):
+    return re.sub(r"[^a-zA-Z0-9_]", "_", name)[:60] or "asset"
+
+
+class Output:
+    def __init__(self, ir, out_dir, role, proxy, target):
+        if role not in (None, "physics", "render"):
+            raise ValueError(f"invalid export role: {role!r}")
+        self.ir = ir
+        self.root = Path(out_dir).absolute()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.physics = role != "render"
+        self.visual = role != "physics" or proxy
+        self.proxy = proxy
+        self.target = target
+        self.files = []
+        self.losses = []
+        self.diagnostics = []
+        self.memo = {}
+        if proxy:
+            self.loss("visual_proxy", ir.name, "untextured convex approximations", "approximated")
+        if ir.deformable_rest:
+            self.loss("deformable_rest", ir.name, "rigid asset exporter")
+
+    def path(self, relative):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path not in self.files:
+            self.files.append(path)
+        return path
+
+    def resource(self, suffix):
+        return self.path(f"resources/{len(self.files):05d}{suffix}")
+
+    def loss(self, feature, item, detail, action="dropped"):
+        entry = LossEntry(feature, item, action, detail)
+        if entry not in self.losses:
+            self.losses.append(entry)
+
+    def fail(self, code, message, *, element=None):
+        source = self.ir.provenance.source_path if self.ir.provenance else None
+        return AssetError(f"Unable to export {self.ir.name!r} as {self.target}", (*self.diagnostics,
+                          Diagnostic("error", code, str(message), source, element=element)))
+
+    def result(self, main):
+        return ExportResult(main, (main, *(p for p in self.files if p != main)),
+                            LossReport(tuple(self.losses)), tuple(self.diagnostics))
+
+
+def groups_for(filt, link, geom):
+    return frozenset(geom.groups) | frozenset(g for g, members in filt.groups.items() if link in members)
+
+
+def group_excluded(exclusions, a, b):
+    return any((x in a and y in b) or (y in a and x in b) for x, y in exclusions)

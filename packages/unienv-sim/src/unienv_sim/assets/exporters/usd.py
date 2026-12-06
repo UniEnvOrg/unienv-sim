@@ -1,0 +1,428 @@
+"""USD PreviewSurface and simulator-neutral UsdPhysics export."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from ...scene.spec import Pose
+from .._kinematics import compose, fk, motion, qmul, quaternion, tensor
+from ..convert import AssetError, Diagnostic
+from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ._common import Output, group_excluded, groups_for, token
+from ._mesh import geometry, material, material_color, uv_for, visuals
+
+
+class USDExporter:
+    target = "usd"
+    version = "1"
+
+    def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        out = Output(ir, out_dir, role, proxy_visuals, self.target)
+        try:
+            stage = new_stage(out, "asset.usda")
+            add_asset(stage, out, "/World/Asset")
+            path = finish(stage, out)
+        except AssetError:
+            raise
+        except Exception as exc:
+            raise out.fail("USD_EXPORT", exc) from exc
+        return out.result(path)
+
+
+def new_stage(out, filename):
+    from pxr import Usd, UsdGeom
+
+    path = out.path(filename)
+    # CreateNew refuses an existing registered layer (even on overwrite). An
+    # anonymous stage avoids that and keeps authored asset paths relative.
+    stage = Usd.Stage.CreateInMemory(filename)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    world = UsdGeom.Xform.Define(stage, "/World")
+    stage.SetDefaultPrim(world.GetPrim())
+    return stage
+
+
+def finish(stage, out, filename="asset.usda"):
+    from pxr import Sdf, Usd, UsdPhysics
+
+    path = out.path(filename)
+    if not stage.GetRootLayer().Export(str(path)):
+        raise out.fail("USD_WRITE", path)
+    opened = Usd.Stage.Open(str(path))
+    if not opened or not opened.GetDefaultPrim():
+        raise out.fail("USD_OPEN", "exported stage or default prim cannot be opened")
+    for prim in opened.Traverse():
+        if prim.IsA(UsdPhysics.Joint):
+            joint = UsdPhysics.Joint(prim)
+            for target in (*joint.GetBody0Rel().GetTargets(), *joint.GetBody1Rel().GetTargets()):
+                if not opened.GetPrimAtPath(target):
+                    raise out.fail("USD_JOINT_TARGET", f"{prim.GetPath()} refers to invalid prim {target}")
+        for attr in prim.GetAttributes():
+            if str(attr.GetTypeName()) == "asset":
+                ref = attr.Get()
+                if ref and ref.path and not ref.resolvedPath:
+                    raise out.fail("USD_ASSET_PATH", f"unresolved asset {ref.path} on {attr.GetPath()}")
+    parse = getattr(UsdPhysics, "UsdPhysicsLoadStageFromPrimRange", None)
+    if parse is not None:
+        for paths, descriptions in parse(opened, [Sdf.Path.absoluteRootPath], []).values():
+            for prim_path, description in zip(paths, descriptions):
+                if not description.isValid:
+                    raise out.fail("USD_PHYSICS_INVALID", f"UsdPhysics rejected {prim_path}")
+    out.diagnostics.append(Diagnostic("info", "USD_STAGE_VALIDATED",
+                                      "Reopened stage; checked joint and asset references and available physics validation"))
+    return path
+
+
+def vector(values):
+    from pxr import Gf
+
+    return Gf.Vec3f(*map(float, values))
+
+
+def quat(values):
+    from pxr import Gf
+
+    w, x, y, z = map(float, values)
+    return Gf.Quatf(w, Gf.Vec3f(x, y, z))
+
+
+def transform(prim, pose, scale=None):
+    from pxr import Gf, UsdGeom
+
+    x = UsdGeom.Xformable(prim)
+    x.AddTranslateOp().Set(Gf.Vec3d(*map(float, pose.position)))
+    x.AddOrientOp(UsdGeom.XformOp.PrecisionFloat).Set(quat(pose.quat))
+    if scale is not None:
+        x.AddScaleOp(UsdGeom.XformOp.PrecisionFloat).Set(vector(scale))
+
+
+def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=None):
+    from pxr import UsdGeom, UsdPhysics
+
+    ir = out.ir
+    xf = UsdGeom.Xform.Define(stage, base)
+    transform(xf, pose)
+    by_child = {j.child: j for j in ir.joints}
+    poses = fk(ir, initial_positions)
+    paths, shape_groups = {}, {}
+    # Rigid body xforms are siblings: USD rigid bodies must not nest. Render-only
+    # exports instead author the hierarchy as nested local transforms.
+    articulated = bool(ir.movable_joints) and out.physics
+    joint_paths = base + "/Joints"
+    if out.physics:
+        UsdGeom.Scope.Define(stage, joint_paths)
+        if articulated and not fixed:
+            UsdPhysics.ArticulationRootAPI.Apply(xf.GetPrim())
+    for i, link in enumerate(ir.links):
+        joint = by_child.get(link.name)
+        parent = base if out.physics or joint is None else paths[joint.parent]
+        path = f"{parent}/L{i}_{token(link.name)}"
+        paths[link.name] = path
+        prim = UsdGeom.Xform.Define(stage, path).GetPrim()
+        prim.SetDisplayName(link.name)
+        transform(prim, poses[link.name] if out.physics or not joint else compose(joint.origin, motion(
+            joint, (initial_positions or {}).get(joint.name, None if joint.type == "spherical" else joint.default_position))))
+        if out.physics:
+            if articulated or not fixed:
+                UsdPhysics.RigidBodyAPI.Apply(prim)
+            if link.inertial:
+                inertial = link.inertial
+                mass = UsdPhysics.MassAPI.Apply(prim)
+                principal, axes = np.linalg.eigh(tensor(inertial.inertia))
+                if np.linalg.det(axes) < 0:
+                    axes[:, 0] *= -1
+                mass.CreateMassAttr(inertial.mass)
+                mass.CreateCenterOfMassAttr(vector(inertial.com))
+                mass.CreateDiagonalInertiaAttr(vector(principal))
+                mass.CreatePrincipalAxesAttr(quat(quaternion(axes)))
+            for g, geom in enumerate(link.collisions):
+                geo = collision_geometry(stage, out, f"{path}/C{g}_{token(geom.name)}", geom)
+                shape_groups[geo.GetPath()] = groups_for(ir.collision_filter, link.name, geom)
+        if out.visual:
+            for g, geom in enumerate(link.visuals):
+                for k, mesh in enumerate(visuals(out, geom)):
+                    geo = mesh_prim(stage, f"{path}/V{g}_{k}_{token(geom.name)}", mesh, textured=True)
+                    transform(geo, geom.origin)
+                    bind_material(stage, out, geo, geom, mesh)
+    for i, frame in enumerate(ir.frames):
+        mount = UsdGeom.Xform.Define(stage, f"{paths[frame.link]}/F{i}_{token(frame.name)}")
+        mount.GetPrim().SetDisplayName(frame.name)
+        transform(mount, frame.origin)
+    if not out.physics:
+        for j in ir.movable_joints:
+            out.loss("joint", j.name, "render hierarchy is authored at the requested configuration", "approximated")
+        return paths
+    if articulated and fixed:
+        fixed_joint = UsdPhysics.FixedJoint.Define(stage, joint_paths + "/FixedBase")
+        set_joint(fixed_joint, None, paths[ir.root], pose, Pose(), collision=False)
+        UsdPhysics.ArticulationRootAPI.Apply(fixed_joint.GetPrim())
+    for i, j in enumerate(ir.joints):
+        make_joint(stage, out, f"{joint_paths}/J{i}_{token(j.name)}", paths, j, (initial_positions or {}).get(j.name))
+    for i, closure in enumerate(ir.loop_closures):
+        cls = UsdPhysics.SphericalJoint if closure.kind == "point" else UsdPhysics.FixedJoint
+        joint = cls.Define(stage, f"{joint_paths}/Loop{i}_{token(closure.name)}")
+        joint.CreateExcludeFromArticulationAttr(True)
+        joint.GetPrim().SetDisplayName(closure.name)
+        set_joint(joint, paths[closure.link_a], paths[closure.link_b], closure.anchor_a, closure.anchor_b, collision=True)
+    for t in ir.tendons:
+        out.loss("tendon", t.name, "no standard UsdPhysics tendon")
+    for c in ir.couplings:
+        out.loss("joint_coupling", c.follower, "no standard UsdPhysics joint coupling")
+    collisions(stage, base, ir.collision_filter, paths, shape_groups)
+    return paths
+
+
+def set_joint(joint, a, b, p0, p1, *, collision):
+    if a:
+        joint.CreateBody0Rel().SetTargets([a])
+    joint.CreateBody1Rel().SetTargets([b])
+    joint.CreateLocalPos0Attr(vector(p0.position))
+    joint.CreateLocalPos1Attr(vector(p1.position))
+    joint.CreateLocalRot0Attr(quat(p0.quat))
+    joint.CreateLocalRot1Attr(quat(p1.quat))
+    joint.CreateCollisionEnabledAttr(collision)
+
+
+def make_joint(stage, out, path, paths, j, initial_position=None):
+    from pxr import UsdPhysics as p
+
+    joint_type = {"revolute": p.RevoluteJoint, "continuous": p.RevoluteJoint, "prismatic": p.PrismaticJoint,
+                  "fixed": p.FixedJoint, "spherical": p.SphericalJoint, "floating": p.Joint, "planar": p.Joint}
+    cls = joint_type[j.type]
+    joint = cls.Define(stage, path)
+    joint.GetPrim().SetDisplayName(j.name)
+    pivot = getattr(j, "pivot", (0.,)*3)
+    scalar = j.type in ("revolute", "continuous", "prismatic")
+    angular = j.type != "prismatic"
+    angle_factor = 180 / math.pi if angular else 1.
+    if scalar or j.type in ("spherical", "planar"):
+        # Build like-oriented joint frames whose X axes match the IR's axis.
+        x = np.asarray(j.axis) / np.linalg.norm(j.axis)
+        auxiliary = np.eye(3)[np.argmin(np.abs(x))]
+        y = np.cross(auxiliary, x)
+        y /= np.linalg.norm(y)
+        local = Pose(tuple(pivot), quaternion(np.column_stack((x, y, np.cross(x, y)))))
+        origin = compose(j.origin, motion(j, 0.)) if scalar else j.origin
+        p0, p1 = compose(origin, local), local
+        if j.type != "planar":
+            joint.CreateAxisAttr("X")
+    else:
+        p0, p1 = j.origin, Pose()
+    set_joint(joint, paths[j.parent], paths[j.child], p0, p1, collision=out.ir.collision_filter.parent_child_collisions)
+    if j.type == "planar":
+        for axis in ("transX", "rotY", "rotZ"):
+            limit = p.LimitAPI.Apply(joint.GetPrim(), axis)
+            limit.CreateLowAttr(1.)
+            limit.CreateHighAttr(-1.)  # UsdPhysics: lower > upper locks this axis.
+        out.loss("joint_type", j.name, "planar joint expressed as a generic D6 constraint", "approximated")
+    if j.type == "floating":
+        joint.CreateExcludeFromArticulationAttr(True)
+        out.loss("articulation_membership", j.name, "free joint emitted as a generic unconstrained joint outside the articulation", "approximated")
+    if j.limits:
+        lo, hi = j.limits.lower, j.limits.upper
+        if scalar and j.type != "continuous":
+            if math.isfinite(lo):
+                joint.CreateLowerLimitAttr(float(lo * angle_factor))
+            if math.isfinite(hi):
+                joint.CreateUpperLimitAttr(float(hi * angle_factor))
+        elif j.type == "spherical" and math.isfinite(hi) and lo == 0:
+            joint.CreateConeAngle0LimitAttr(float(hi * angle_factor))
+            joint.CreateConeAngle1LimitAttr(float(hi * angle_factor))
+            out.loss("joint_limits", j.name, "isotropic cone limit does not constrain twist", "approximated")
+        elif math.isfinite(lo) or math.isfinite(hi):
+            out.loss("joint_limits", j.name, "limits unsupported for this joint type")
+        if j.limits.velocity is not None:
+            out.loss("joint_velocity_limit", j.name, "no standard velocity clamp")
+        if j.limits.effort is not None:
+            out.loss("joint_effort_limit", j.name, "no joint-level effort limit; a drive may have a force limit")
+    if j.armature:
+        out.loss("joint_armature", j.name, "no standard UsdPhysics armature")
+    if j.friction:
+        out.loss("joint_friction", j.name, "no standard UsdPhysics joint friction")
+    actuators = [a for a in out.ir.actuators if a.joint == j.name]
+    used = False
+    for a in actuators:
+        if used or not scalar or a.kind == "effort":
+            out.loss("actuator", a.name, "only one scalar position/velocity drive per joint is supported")
+            continue
+        drive = p.DriveAPI.Apply(joint.GetPrim(), "angular" if angular else "linear")
+        drive.CreateTypeAttr("force")
+        if a.kind == "position":
+            drive.CreateTargetPositionAttr(float((j.default_position if initial_position is None else initial_position) * angle_factor))
+            drive.CreateStiffnessAttr(float(a.kp / angle_factor))
+        drive.CreateDampingAttr(float(((a.kd or a.kp) if a.kind == "velocity" else a.kd) / angle_factor))
+        if a.effort_limit is not None:
+            drive.CreateMaxForceAttr(float(a.effort_limit))
+        if a.gear != 1. or a.control_scale != 1. or a.effort_bias:
+            out.loss("actuator_transmission", a.name, "USD stores the physical joint gain, not transmission coordinates or effort bias")
+        if a.velocity_limit is not None or a.ctrl_range is not None:
+            out.loss("actuator_limits", a.name, "USD drive does not clamp control targets or velocity")
+        used = True
+    if j.damping:
+        if scalar and not used:
+            drive = p.DriveAPI.Apply(joint.GetPrim(), "angular" if angular else "linear")
+            drive.CreateDampingAttr(float(j.damping / angle_factor))
+        else:
+            out.loss("joint_damping", j.name, "no independent passive damping on this joint")
+
+
+def mesh_prim(stage, path, data, *, textured=False):
+    from pxr import Sdf, UsdGeom, Vt
+
+    mesh = UsdGeom.Mesh.Define(stage, path)
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(data.vertices, dtype=np.float32)))
+    mesh.CreateExtentAttr(Vt.Vec3fArray.FromNumpy(np.asarray(data.bounds, dtype=np.float32)))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(data.faces), 3, dtype=np.int32)))
+    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.asarray(data.faces, dtype=np.int32).ravel()))
+    if textured:
+        if material(data) is not None:
+            uv = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "vertex")
+            uv.Set(Vt.Vec2fArray.FromNumpy(np.asarray(uv_for(data), dtype=np.float32)))
+        mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(data.vertex_normals, dtype=np.float32)))
+        mesh.SetNormalsInterpolation("vertex")
+        if data.visual.kind == "vertex":
+            rgba = data.visual.vertex_colors.astype(np.float32) / 255
+            mesh.CreateDisplayColorPrimvar("vertex").Set(Vt.Vec3fArray.FromNumpy(rgba[:, :3].copy()))
+            mesh.CreateDisplayOpacityPrimvar("vertex").Set(Vt.FloatArray.FromNumpy(rgba[:, 3].copy()))
+    return mesh
+
+
+def collision_geometry(stage, out, path, geom):
+    from pxr import UsdGeom, UsdPhysics, UsdShade
+
+    shape = geom.geometry
+    scale = None
+    if isinstance(shape, Box):
+        geo = UsdGeom.Cube.Define(stage, path)
+        geo.CreateSizeAttr(1.)
+        scale = shape.size
+    elif isinstance(shape, Sphere):
+        geo = UsdGeom.Sphere.Define(stage, path)
+        geo.CreateRadiusAttr(shape.radius)
+    elif isinstance(shape, (Cylinder, Capsule)):
+        cls = UsdGeom.Cylinder if isinstance(shape, Cylinder) else UsdGeom.Capsule
+        geo = cls.Define(stage, path)
+        geo.CreateRadiusAttr(shape.radius)
+        geo.CreateHeightAttr(shape.length)
+        geo.CreateAxisAttr("Z")
+    else:
+        from trimesh.util import concatenate
+
+        geo = mesh_prim(stage, path, concatenate(geometry(out, shape)))
+        UsdPhysics.MeshCollisionAPI.Apply(geo.GetPrim()).CreateApproximationAttr("none" if isinstance(shape, Plane) else "convexHull")
+        if not isinstance(shape, Plane):
+            out.loss("mesh_collision", geom.name, "represented as a convex hull for dynamic bodies", "approximated")
+    transform(geo, geom.origin, scale)
+    geo.CreateVisibilityAttr("invisible")
+    prim = geo.GetPrim()
+    UsdPhysics.CollisionAPI.Apply(prim)
+    params = geom.contact
+    if params.friction is not None or params.restitution is not None:
+        mat = UsdShade.Material.Define(stage, path + "/PhysicsMaterial")
+        api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
+        if params.friction is not None:
+            api.CreateStaticFrictionAttr(params.friction)
+            api.CreateDynamicFrictionAttr(params.friction)
+        if params.restitution is not None:
+            api.CreateRestitutionAttr(params.restitution)
+        UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, materialPurpose="physics")
+    for backend, values in params.backends.items():
+        for key in values:
+            out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")
+    return geo
+
+
+def collisions(stage, base, filt, links, shapes):
+    from pxr import UsdPhysics
+
+    pairs = {name: set() for name in links}
+    for a, b in filt.exclude_pairs:
+        pairs[a].add(links[b])
+        pairs[b].add(links[a])
+    for link, values in pairs.items():
+        if values:
+            UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(links[link])).CreateFilteredPairsRel().SetTargets(sorted(values))
+    signatures = {}
+    for path, groups in shapes.items():
+        signatures.setdefault(groups, []).append(path)
+    groups = {}
+    for i, (members, paths) in enumerate(signatures.items()):
+        group = UsdPhysics.CollisionGroup.Define(stage, f"{base}/CollisionGroup_{i}")
+        group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets(paths)
+        groups[members] = group
+    for members, group in groups.items():
+        exclude = [other.GetPath() for sig, other in groups.items() if group_excluded(filt.group_exclusions, members, sig)]
+        if exclude:
+            group.CreateFilteredGroupsRel().SetTargets(exclude)
+
+
+def bind_material(stage, out, geo, geom, mesh):
+    from pxr import Gf, Sdf, UsdShade as s
+
+    mat = material(mesh)
+    if mat is None:
+        return
+    types = Sdf.ValueTypeNames
+    path = str(geo.GetPath()) + "/Surface"
+    surface = s.Material.Define(stage, path)
+    shader = s.Shader.Define(stage, path + "/Preview")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    surface.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    s.MaterialBindingAPI.Apply(geo.GetPrim()).Bind(surface)
+    uv = s.Shader.Define(stage, path + "/UV")
+    uv.CreateIdAttr("UsdPrimvarReader_float2")
+    uv.CreateInput("varname", types.Token).Set("st")
+    pbr = geom.material
+    rgba = pbr.base_color if pbr else material_color(mat)
+    metal = mat.metallicFactor if mat.metallicFactor is not None else 1.
+    rough = mat.roughnessFactor if mat.roughnessFactor is not None else 1.
+    emissive = tuple(mat.emissiveFactor) if mat.emissiveFactor is not None else (0.,)*3
+    shader.CreateInput("diffuseColor", types.Color3f).Set(vector(rgba[:3]))
+    shader.CreateInput("metallic", types.Float).Set(metal)
+    shader.CreateInput("roughness", types.Float).Set(rough)
+    shader.CreateInput("emissiveColor", types.Color3f).Set(vector(emissive))
+    mode = (mat.alphaMode or "opaque").lower()
+    if mode != "opaque":
+        shader.CreateInput("opacity", types.Float).Set(float(rgba[3]))
+        if mode == "mask":
+            shader.CreateInput("opacityThreshold", types.Float).Set(float(mat.alphaCutoff if mat.alphaCutoff is not None else .5))
+
+    def texture(name, img, color_space, scale=(1.,)*4, bias=None):
+        tex = s.Shader.Define(stage, path + "/" + name)
+        tex.CreateIdAttr("UsdUVTexture")
+        png = out.resource(".png")
+        img.convert("RGBA" if "A" in img.getbands() else "RGB").save(png)
+        tex.CreateInput("file", types.Asset).Set(Sdf.AssetPath("./" + png.relative_to(out.root).as_posix()))
+        tex.CreateInput("sourceColorSpace", types.Token).Set(color_space)
+        tex.CreateInput("st", types.Float2).ConnectToSource(uv.ConnectableAPI(), "result")
+        tex.CreateInput("scale", types.Float4).Set(Gf.Vec4f(*map(float, scale)))
+        if bias:
+            tex.CreateInput("bias", types.Float4).Set(Gf.Vec4f(*bias))
+        tex.CreateOutput("rgb", types.Float3)
+        for name in ("r", "g", "b", "a"):
+            tex.CreateOutput(name, types.Float)
+        return tex.ConnectableAPI()
+
+    if mat.baseColorTexture is not None:
+        tex = texture("BaseColor", mat.baseColorTexture, "sRGB", rgba)
+        shader.CreateInput("diffuseColor", types.Color3f).ConnectToSource(tex, "rgb")
+        if mode != "opaque" and "A" in mat.baseColorTexture.getbands():
+            shader.CreateInput("opacity", types.Float).ConnectToSource(tex, "a")
+    if mat.metallicRoughnessTexture is not None:
+        tex = texture("MetalRough", mat.metallicRoughnessTexture, "raw", (1., rough, metal, 1.))
+        shader.CreateInput("metallic", types.Float).ConnectToSource(tex, "b")
+        shader.CreateInput("roughness", types.Float).ConnectToSource(tex, "g")
+    if mat.normalTexture is not None:
+        tex = texture("Normal", mat.normalTexture, "raw", (2., 2., 2., 1.), (-1., -1., -1., 0.))
+        shader.CreateInput("normal", types.Normal3f).ConnectToSource(tex, "rgb")
+    if mat.occlusionTexture is not None:
+        tex = texture("Occlusion", mat.occlusionTexture, "raw")
+        shader.CreateInput("occlusion", types.Float).ConnectToSource(tex, "r")
+    if mat.emissiveTexture is not None:
+        tex = texture("Emissive", mat.emissiveTexture, "sRGB", (*emissive, 1.))
+        shader.CreateInput("emissiveColor", types.Color3f).ConnectToSource(tex, "rgb")
+    if mat.doubleSided:
+        geo.CreateDoubleSidedAttr(True)

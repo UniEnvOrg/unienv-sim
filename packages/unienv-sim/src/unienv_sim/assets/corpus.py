@@ -29,10 +29,12 @@ from multiprocessing.connection import wait
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Any, Callable, Literal, Mapping, Optional, Sequence, Tuple
 from xml.etree import ElementTree as ET
 
+from ._corpus_exports import run_export, run_reimport
 from .convert import AssetError, Diagnostic, get_importer
 from .validate import validate_ir
 
@@ -152,7 +154,8 @@ def _validate(path, ir):
 
 
 _STAGE_ORDER = ("import", "ir-json", "validate", "export", "reimport", "load")
-_STAGE_RUNNERS = {"import": _import, "ir-json": _ir_json, "validate": _validate}
+_STAGE_RUNNERS = {"import": _import, "ir-json": _ir_json, "validate": _validate,
+                  "export": run_export, "reimport": run_reimport}
 
 
 def _worker(path, stages, runners, channel):
@@ -230,8 +233,9 @@ def _assets(sources, cache):
 
 
 class _Running:
-    def __init__(self, job, process, channel, started):
+    def __init__(self, job, process, channel, started, scratch=None):
         self.job, self.process, self.channel, self.started = job, process, channel, started
+        self.scratch = scratch
         self.diagnostics = []
         self.diagnostic_stages = []
         self.passed = None
@@ -284,9 +288,14 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
     if backends:
         raise ValueError("bind backend options to the supplied stage functions instead")
     runners = {stage: runners[stage] for stage in stages}
+    if runners.get("reimport") is run_reimport and "export" not in stages:
+        raise ValueError("the built-in reimport stage requires an export stage")
     if workers < 1 or not (0 < timeout < float("inf")):
         raise ValueError("workers and timeout must be positive, and timeout finite")
     cache = Path(cache_dir) if cache_dir is not None else Path.home() / ".cache/unienv_sim/corpus"
+    use_scratch = runners.get("export") is run_export
+    if use_scratch:
+        cache.mkdir(parents=True, exist_ok=True)
     jobs = iter(_assets(sources, cache))
     context = get_context(start_method)
     pending = {}
@@ -299,18 +308,22 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                 if job is None:
                     exhausted = True
                     break
+                scratch = TemporaryDirectory(dir=cache, prefix="export-work-") if use_scratch else None
+                local = {**runners, "export": partial(run_export, scratch=Path(scratch.name))} if scratch else runners
                 reader, writer = context.Pipe(duplex=False)
-                process = context.Process(target=_worker, args=(job[2], stages, runners, writer))
+                process = context.Process(target=_worker, args=(job[2], stages, local, writer))
                 started = monotonic()
                 try:
                     process.start()
                 except BaseException:
                     reader.close()
                     process.close()
+                    if scratch is not None:
+                        scratch.cleanup()
                     raise
                 finally:
                     writer.close()
-                pending[reader] = _Running(job, process, reader, started)
+                pending[reader] = _Running(job, process, reader, started, scratch)
             if not pending:
                 continue
             delay = min(max(0., timeout - (monotonic() - r.started)) for r in pending.values())
@@ -347,6 +360,8 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                 process.close()
                 channel.close()
                 del pending[channel]
+                if running.scratch is not None:
+                    running.scratch.cleanup()
                 outcomes.append(running.outcome())
     finally:
         for running in pending.values():
@@ -355,6 +370,8 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
             running.process.join()
             running.process.close()
             running.channel.close()
+            if running.scratch is not None:
+                running.scratch.cleanup()
     return CorpusReport(tuple(sorted(outcomes, key=lambda o: (o.source, o.path))))
 
 
@@ -369,6 +386,8 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--timeout", type=float, default=120.)
     parser.add_argument("--cache-dir", type=Path)
+    parser.add_argument("--through", choices=_STAGE_ORDER[:-1], default="validate",
+                        help="last corpus stage (default: validate)")
     parser.add_argument("--ir-json", action="store_true", help="check the lossless JSON round trip before validation")
     parser.add_argument("--repair", choices=("inertia",))
     parser.add_argument("--start-method", choices=get_all_start_methods(), default="spawn")
@@ -393,7 +412,8 @@ def main(argv=None):
         if args.start_method == "forkserver":
             # CLI only: no simulator is loaded in the forkserver, just shared Python imports.
             set_forkserver_preload(["unienv_sim.assets"])
-        stages = ("import", "ir-json", "validate") if args.ir_json else ("import", "validate")
+        stages = tuple(stage for stage in _STAGE_ORDER[:_STAGE_ORDER.index(args.through)+1]
+                       if stage != "ir-json" or args.ir_json or args.through == "ir-json")
         report = run_corpus(sources, stages=stages, workers=args.workers, timeout=args.timeout,
                             cache_dir=args.cache_dir, repair=args.repair, start_method=args.start_method)
         report.to_json(args.out)

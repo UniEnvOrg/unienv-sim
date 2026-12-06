@@ -1,0 +1,459 @@
+"""MuJoCo 4 MJCF authored and validated with MjSpec."""
+from __future__ import annotations
+
+import math
+import shutil
+
+import numpy as np
+
+from ...scene.spec import Pose
+from .._kinematics import compose, quaternion, tensor
+from .._resources import resolve
+from ..convert import AssetError
+from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ._common import Output, group_excluded, groups_for
+from ._mesh import geometry, image, material, material_color, visuals
+
+
+class MJCFExporter:
+    target = "mjcf"
+    version = "1"
+
+    def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        out = Output(ir, out_dir, role, proxy_visuals, self.target)
+        try:
+            spec = new_spec(out)
+            add_asset(spec, out)
+            finish(spec, out)
+        except AssetError:
+            raise
+        except Exception as exc:
+            raise out.fail("MJCF_EXPORT", exc) from exc
+        return out.result(out.root / "asset.xml")
+
+
+def new_spec(out):
+    import mujoco as mj
+
+    spec = mj.MjSpec()
+    spec.modelname = out.ir.name
+    spec.compiler.degree = False
+    spec.modelfiledir = str(out.root)
+    # Explicit excludes below implement the IR policy (rather than MuJoCo's
+    # implicit, weld-tree-based parent filtering).
+    spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+    return spec
+
+
+def finish(spec, out, filename="asset.xml"):
+    # Compile with the exact relative filenames that will be serialized.
+    spec.compile()
+    path = out.path(filename)
+    path.write_text(spec.to_xml(), encoding="utf-8")
+    return path
+
+
+def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy=None):
+    import mujoco as mj
+
+    ir = out.ir
+    by_child = {j.child: j for j in ir.joints}
+    links = {link.name: link for link in ir.links}
+    bodies, authored_joints = {}, {}
+    joint_types = {"revolute": mj.mjtJoint.mjJNT_HINGE, "continuous": mj.mjtJoint.mjJNT_HINGE,
+                   "prismatic": mj.mjtJoint.mjJNT_SLIDE, "spherical": mj.mjtJoint.mjJNT_BALL,
+                   "floating": mj.mjtJoint.mjJNT_FREE}
+    root_link = links[ir.root]
+    root_children = [j for j in ir.joints if j.parent == ir.root]
+    synthetic = ir.root == "world" and root_link.inertial is None
+    use_world = synthetic and not prefix and pose == Pose() and fixed
+    flatten_free = synthetic and not fixed and any(j.type == "floating" for j in root_children)
+    if flatten_free:
+        out.loss("root_link", ir.root, "free bodies must be top-level; synthetic root mapped to world", "approximated")
+    for link in ir.links:
+        j = by_child.get(link.name)
+        parent = bodies[j.parent] if j else spec.worldbody
+        frame = j.origin if j else pose
+        if (use_world or flatten_free) and not j:
+            body = spec.worldbody
+        else:
+            if flatten_free and j and j.parent == ir.root:
+                frame = compose(pose, frame)
+            body = parent.add_body(name=prefix + link.name, pos=frame.position, quat=frame.quat)
+        bodies[link.name] = body
+        if out.physics and body != spec.worldbody:
+            if link.inertial:
+                inertial = link.inertial
+                principal, axes = np.linalg.eigh(tensor(inertial.inertia))
+                if np.linalg.det(axes) < 0:
+                    axes[:, 0] *= -1
+                body.mass = inertial.mass
+                body.ipos = inertial.com
+                body.inertia = principal
+                body.iquat = quaternion(axes)
+                body.explicitinertial = True
+            elif not link.collisions and ((j and j.type != "fixed") or (not j and not fixed)):
+                # MuJoCo requires each moving body, including an imported massless
+                # intermediate body, to have positive mass and inertia.
+                body.mass = 1e-8
+                body.inertia = (1e-10,)*3
+                body.explicitinertial = True
+                out.loss("inertia", link.name, "added tiny inertial to compile a massless moving body", "approximated")
+            elif link.collisions:
+                out.loss("inertia", link.name, "computed by MuJoCo from collision shapes", "approximated")
+        if j and j.type != "fixed":
+            if not out.physics:
+                out.loss("joint", j.name, "render MJCF stores the tree at its default pose without dynamic joints", "approximated")
+            elif j.type == "floating" and parent != spec.worldbody:
+                if synthetic and fixed and j.parent == ir.root and prefix:
+                    out.loss("joint", j.name, "scene requested a fixed base")
+                else:
+                    raise out.fail("MJCF_NESTED_FREE_JOINT", "MuJoCo free joints require a top-level body", element=j.name)
+            elif j.type == "planar":
+                normal = np.asarray(j.axis) / np.linalg.norm(j.axis)
+                u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+                u /= np.linalg.norm(u)
+                for label, axis, kind in (("__u", u, "prismatic"), ("__v", np.cross(normal, u), "prismatic"),
+                                          ("", normal, "revolute")):
+                    body.add_joint(name=prefix+j.name+label, type=joint_types[kind], axis=axis,
+                                   pos=getattr(j, "pivot", (0.,)*3), damping=j.damping,
+                                   frictionloss=j.friction, armature=j.armature)
+                out.loss("joint_type", j.name, "planar joint decomposed into three scalar joints", "approximated")
+            else:
+                scalar = j.type in ("revolute", "continuous", "prismatic")
+                kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
+                if j.type != "floating":
+                    kwargs["pos"] = getattr(j, "pivot", (0.,)*3)
+                if j.limits:
+                    lo, hi = j.limits.lower, j.limits.upper
+                    if math.isfinite(lo) and math.isfinite(hi) and j.type in ("revolute", "prismatic", "spherical"):
+                        kwargs.update(limited=True, range=(lo, hi))
+                    elif math.isfinite(lo) or math.isfinite(hi):
+                        out.loss("joint_limits", j.name, "MuJoCo requires finite two-sided limits")
+                    if j.limits.effort is not None and scalar:
+                        kwargs.update(actfrclimited=True, actfrcrange=(-j.limits.effort, j.limits.effort))
+                    if j.limits.velocity is not None:
+                        out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
+                body.add_joint(name=prefix+j.name, type=joint_types[j.type], damping=j.damping,
+                               frictionloss=j.friction, armature=j.armature, **kwargs)
+                authored_joints[j.name] = j
+        elif not j and not fixed and out.physics and body != spec.worldbody:
+            body.add_freejoint(name=prefix + "__base_free")
+
+    masks, excluded = (collision_policy or collision_masks(out)) if out.physics else ({}, ())
+    for link in ir.links:
+        body = bodies[link.name]
+        offset = pose if flatten_free and link.name == ir.root else Pose()
+        if out.physics:
+            for index, geom in enumerate(link.collisions):
+                contype, conaffinity = masks[link.name, index]
+                params = contact_params(out, geom)
+                shape = geom_fields(spec, out, geom.geometry, collision=True)
+                p = compose(offset, geom.origin)
+                body.add_geom(name=f"collision_{len(spec.geoms)}_{geom.name}", pos=p.position,
+                              quat=p.quat, contype=contype, conaffinity=conaffinity, group=3,
+                              rgba=(0., 0., 0., 0.), **shape, **params)
+        if out.visual:
+            for geom in link.visuals:
+                add_visual(spec, body, out, geom, compose(offset, geom.origin))
+    for frame in ir.frames:
+        add_site(bodies[frame.link], prefix + frame.name,
+                 compose(pose, frame.origin) if flatten_free and frame.link == ir.root else frame.origin)
+    if out.physics:
+        for a, b in excluded:
+            if bodies[a] != bodies[b]:
+                spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)
+        add_constraints(spec, out, bodies, authored_joints, prefix,
+                        root_offset=pose if flatten_free else Pose())
+        for actuator in ir.actuators:
+            j = authored_joints.get(actuator.joint)
+            if j is None or j.type not in ("revolute", "continuous", "prismatic"):
+                out.loss("actuator", actuator.name, "only authored scalar joint actuators are supported")
+                continue
+            gear = actuator.gear
+            if not gear:
+                out.loss("actuator", actuator.name, "zero gear transmits no effort")
+                continue
+            kwargs = {}
+            if actuator.ctrl_range is not None:
+                kwargs.update(ctrllimited=True, ctrlrange=actuator.ctrl_range)
+            if actuator.effort_limit is not None:
+                force = actuator.effort_limit / abs(gear)
+                kwargs.update(forcelimited=True, forcerange=(-force, force))
+            a = spec.add_actuator(name=prefix + actuator.name, target=prefix + j.name,
+                                  trntype=mj.mjtTrn.mjTRN_JOINT, gear=(gear, 0., 0., 0., 0., 0.), **kwargs)
+            if actuator.kind == "position":
+                a.set_to_position(kp=actuator.kp / gear**2, kv=actuator.kd / gear**2)
+            elif actuator.kind == "velocity":
+                a.set_to_velocity(kv=(actuator.kd or actuator.kp) / gear**2)
+            else:
+                a.set_to_motor()
+                if actuator.kp or actuator.kd:
+                    out.loss("actuator_gains", actuator.name, "direct motor has no servo gains")
+            if actuator.kind == "effort":
+                if actuator.control_scale != 1.:
+                    out.loss("actuator_control_scale", actuator.name, "control_scale applies to servos only")
+                a.gainprm[0] = actuator.effort_gain
+            else:
+                a.gainprm[0] *= actuator.control_scale
+            if actuator.effort_bias:
+                a.biastype = mj.mjtBias.mjBIAS_AFFINE
+                a.biasprm[0] = actuator.effort_bias / gear
+            if actuator.velocity_limit is not None:
+                # velrange is a limit used by the actuator delay/history machinery,
+                # not a general output joint velocity clamp.
+                out.loss("actuator_velocity_limit", actuator.name, "no physical velocity clamp")
+    return bodies
+
+
+def add_site(body, name, pose):
+    body.add_site(name=name, pos=pose.position, quat=pose.quat, size=[.003, .003, .003])
+
+
+def collision_masks(out):
+    ir = out.ir
+    filt = ir.collision_filter
+    signatures = {(link.name, i): groups_for(filt, link.name, geom)
+                  for link in ir.links for i, geom in enumerate(link.collisions)}
+    unique = tuple(dict.fromkeys(signatures.values()))
+    excluded = {tuple(sorted(pair)) for pair in filt.exclude_pairs}
+    if not filt.parent_child_collisions:
+        excluded.update(tuple(sorted((j.parent, j.child))) for j in ir.joints)
+    if not filt.group_exclusions:
+        return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
+    if len(unique) <= 31:
+        bits = {g: 1 << i for i, g in enumerate(unique)}
+        masks = {g: (bits[g], sum(bits[h] for h in unique if not group_excluded(filt.group_exclusions, g, h)))
+                 for g in unique}
+        return {key: masks[g] for key, g in signatures.items()}, sorted(excluded)
+    from itertools import combinations
+
+    # More distinct memberships than available bits: body pairs are exact only
+    # when every geom pair has the same collision policy.
+    memberships = {}
+    for (link, _), g in signatures.items():
+        memberships.setdefault(link, set()).add(g)
+    for a, b in combinations(memberships, 2):
+        checks = {group_excluded(filt.group_exclusions, x, y) for x in memberships[a] for y in memberships[b]}
+        if checks == {True}:
+            excluded.add(tuple(sorted((a, b))))
+        elif len(checks) > 1 and tuple(sorted((a, b))) not in excluded:
+            out.loss("collision_filter", f"{a}/{b}", "too many mask signatures; mixed geom exclusions not encoded")
+    return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
+
+
+def add_constraints(spec, out, bodies, joints, prefix, root_offset):
+    import mujoco as mj
+
+    used_sites = {site.name for site in spec.sites}
+    for i, closure in enumerate(out.ir.loop_closures):
+        sites = []
+        for side, link, anchor in (("a", closure.link_a, closure.anchor_a), ("b", closure.link_b, closure.anchor_b)):
+            name = prefix + f"__closure_{i}_{side}"
+            while name in used_sites:
+                name += "_"
+            used_sites.add(name)
+            add_site(bodies[link], name, compose(root_offset, anchor) if link == out.ir.root else anchor)
+            sites.append(name)
+        spec.add_equality(name=prefix + closure.name, name1=sites[0], name2=sites[1],
+                          objtype=mj.mjtObj.mjOBJ_SITE,
+                          type=mj.mjtEq.mjEQ_CONNECT if closure.kind == "point" else mj.mjtEq.mjEQ_WELD)
+    for i, c in enumerate(out.ir.couplings):
+        follower = joints.get(c.follower)
+        leader = joints.get(c.leader)
+        if follower is None or (c.leader is not None and leader is None) or any(
+                j.type not in ("revolute", "continuous", "prismatic") for j in (follower, leader) if j):
+            out.loss("joint_coupling", c.follower, "MJCF equalities require scalar joints")
+            continue
+        offset = c.offset - follower.default_position + (c.multiplier * leader.default_position if leader else 0.)
+        name = prefix + f"__coupling_{i}"
+        while spec.equality(name) is not None:
+            name += "_"
+        spec.add_equality(name=name, name1=prefix+c.follower, name2=prefix+c.leader if leader else None,
+                          type=mj.mjtEq.mjEQ_JOINT, objtype=mj.mjtObj.mjOBJ_JOINT,
+                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0.])
+    for t in out.ir.tendons:
+        if not t.joints or any(j not in joints or joints[j].type not in ("revolute", "continuous", "prismatic")
+                               for j, _ in t.joints):
+            out.loss("tendon", t.name, "fixed tendons require scalar joints")
+            continue
+        kwargs = dict(limited=True, range=t.range) if t.range is not None else {}
+        if getattr(t, "spring_length", None) is not None:
+            kwargs["springlength"] = t.spring_length
+        tendon = spec.add_tendon(name=prefix+t.name, stiffness=t.stiffness, damping=t.damping, **kwargs)
+        for j, coefficient in t.joints:
+            tendon.wrap_joint(prefix+j, coefficient)
+
+
+def contact_params(out, geom):
+    native = geom.contact.backends.get("mujoco", {})
+    supported = ("friction", "solref", "solimp", "condim", "margin", "gap", "priority", "solmix", "solreffriction")
+    params = {k: v for k, v in native.items() if k in supported and k != "solreffriction"}
+    for backend, values in geom.contact.backends.items():
+        for k in values:
+            if backend != "mujoco" or k not in params:
+                out.loss("contact_parameter", geom.name, f"{backend}.{k}")
+    if geom.contact.friction is not None:
+        base = params.get("friction", (1., .005, .0001))
+        params["friction"] = (geom.contact.friction, *base[1:])
+    r = geom.contact.restitution
+    if r is not None and "solref" not in params:
+        # Equivalent damping ratio for a spring/damper. MuJoCo contact blending
+        # and impedance mean the observed restitution is not exactly this value.
+        lr = math.log(max(1e-6, min(1., r)))
+        params["solref"] = (.02, max(.001, -lr / math.hypot(math.pi, lr))) if r > 0 else (.02, 1.)
+        out.loss("restitution", geom.name, "mapped to MuJoCo damping ratio", "approximated")
+    elif r is not None:
+        out.loss("restitution", geom.name, "authored solref takes precedence")
+    return params
+
+
+def geom_fields(spec, out, shape, *, collision=False, mesh=None):
+    import mujoco as mj
+
+    G = mj.mjtGeom
+    if mesh is None:
+        if isinstance(shape, Box):
+            return dict(type=G.mjGEOM_BOX, size=np.asarray(shape.size)*.5)
+        if isinstance(shape, Sphere):
+            return dict(type=G.mjGEOM_SPHERE, size=(shape.radius, 0., 0.))
+        if type(shape).__name__ == "Ellipsoid":
+            return dict(type=G.mjGEOM_ELLIPSOID, size=shape.radii)
+        if isinstance(shape, (Capsule, Cylinder)):
+            return dict(type=G.mjGEOM_CAPSULE if isinstance(shape, Capsule) else G.mjGEOM_CYLINDER,
+                        size=(shape.radius, shape.length/2, 0.))
+        if isinstance(shape, Plane):
+            return dict(type=G.mjGEOM_PLANE, size=(*[v/2 for v in shape.size], .1))
+    if collision and isinstance(shape, Mesh):
+        src = resolve(out.ir, shape.path)
+        reference = getattr(shape, "reference", Pose())
+        key = ("mj_collision", src, tuple(shape.scale), reference)
+        if key in out.memo:
+            return out.memo[key]
+        out.loss("mesh_collision", shape.path, "MuJoCo collision uses the mesh convex hull", "approximated")
+        if src.suffix.lower() in (".obj", ".stl", ".msh"):
+            path = out.resource(src.suffix.lower())
+            shutil.copyfile(src, path)
+            kwargs = dict(scale=shape.scale, refpos=reference.position, refquat=reference.quat)
+        else:
+            from trimesh.util import concatenate
+
+            mesh = concatenate(geometry(out, shape))
+            kwargs = {}
+            path = out.resource(".obj")
+            path.write_text(mesh.export(file_type="obj", include_texture=False), encoding="utf-8")
+    else:
+        if mesh is None:
+            from trimesh.util import concatenate
+
+            mesh = concatenate(geometry(out, shape))
+            if collision:
+                out.loss("mesh_collision", type(shape).__name__, "MuJoCo collision uses the mesh convex hull", "approximated")
+        kwargs = {}
+        path = out.resource(".obj")
+        obj = mesh.export(file_type="obj", include_texture=not collision, return_texture=False)
+        # MjSpec binds texture layers independently; the OBJ needs UVs, not MTL references.
+        path.write_text("\n".join(line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))) + "\n",
+                        encoding="utf-8")
+    name = f"mesh_{len(spec.meshes)}"
+    spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
+    result = dict(type=G.mjGEOM_MESH, meshname=name)
+    if collision and isinstance(shape, Mesh):
+        out.memo[key] = result
+    return result
+
+
+def add_visual(spec, body, out, geom, pose):
+    shape = geom.geometry
+    data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" or out.proxy else [None]
+    for mesh in data:
+        if not out.proxy:
+            pbr = material(mesh) if mesh is not None and geom.material is None else None
+            if geom.material is not None or pbr is not None:
+                mat = add_material(spec, out, geom, pbr)
+            else:
+                mat = ""
+                if mesh is not None and mesh.visual.kind in ("vertex", "face"):
+                    out.loss("mesh_colors", geom.name, "MJCF OBJ does not carry vertex/face colors")
+        else:
+            mat = ""
+        body.add_geom(name=f"visual_{len(spec.geoms)}_{geom.name}", pos=pose.position, quat=pose.quat,
+                      contype=0, conaffinity=0, mass=0., material=mat, **geom_fields(spec, out, shape, mesh=mesh))
+
+
+def add_material(spec, out, geom, embedded):
+    import mujoco as mj
+    from PIL import Image
+
+    pbr = geom.material
+    key = ("mj_material", pbr) if pbr else None
+    if key is not None and key in out.memo:
+        return out.memo[key]
+    texture_names = [""] * int(mj.mjtTextureRole.mjNTEXROLE)
+
+    def layer(role, img):
+        if img is None:
+            return
+        path = out.resource(".png")
+        img.convert("RGBA" if role == "RGBA" else "RGB").save(path)
+        name = f"tex_{len(spec.textures)}"
+        spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, file=path.relative_to(out.root).as_posix())
+        texture_names[int(getattr(mj.mjtTextureRole, "mjTEXROLE_" + role))] = name
+
+    def tex(ours, theirs):
+        if pbr is None:
+            return getattr(embedded, theirs, None)
+        ref = getattr(pbr, ours, None)
+        return image(out, ref) if ref else None
+
+    rgba = pbr.base_color if pbr else material_color(embedded)
+    mode = pbr.alpha_mode if pbr else (embedded.alphaMode or "opaque").lower()
+    if mode == "opaque":
+        rgba = (*rgba[:3], 1.)
+    elif mode == "mask":
+        out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
+    base = tex("base_color_texture", "baseColorTexture")
+    layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
+    packed = tex("metallic_roughness_texture", "metallicRoughnessTexture")
+    ao = tex("occlusion_texture", "occlusionTexture")
+    rough = tex("roughness_texture", "_missing")
+    metal = tex("metallic_texture", "_missing")
+    if packed or ao or rough or metal:
+        size = next(img.size for img in (packed, ao, rough, metal) if img is not None)
+        white = Image.new("L", size, 255)
+        if packed:
+            _, green, blue = packed.convert("RGB").split()
+        else:
+            green = blue = white
+
+        def channel(img, fallback):
+            if img is None:
+                return fallback
+            if img.size != size:
+                out.loss("texture_resolution", geom.name, "resampled channel to common ORM dimensions", "approximated")
+            return img.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
+
+        layer("ORM", Image.merge("RGB", (channel(ao, white), channel(rough, green), channel(metal, blue))))
+    layer("NORMAL", tex("normal_texture", "normalTexture"))
+    layer("OPACITY", tex("opacity_texture", "_missing"))
+    emissive = tex("emissive_texture", "emissiveTexture")
+    emissive_factor = pbr.emissive if pbr else embedded.emissiveFactor
+    e = np.asarray(emissive_factor if emissive_factor is not None else (0.,)*3)
+    if emissive is not None:
+        data = np.asarray(emissive.convert("RGB"), dtype=float) / 255
+        linear = np.where(data <= .04045, data/12.92, ((data+.055)/1.055)**2.4) * e
+        srgb = np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)
+        layer("EMISSIVE", Image.fromarray(np.uint8(np.clip(srgb, 0, 1)*255 + .5)))
+    elif np.any(e):
+        srgb = np.where(e <= .0031308, 12.92*e, 1.055*e**(1/2.4)-.055)
+        layer("EMISSIVE", Image.new("RGB", (1, 1), tuple(int(x*255+.5) for x in np.clip(srgb, 0, 1))))
+    name = f"material_{len(spec.materials)}"
+    metallic = pbr.metallic if pbr else embedded.metallicFactor
+    roughness = pbr.roughness if pbr else embedded.roughnessFactor
+    spec.add_material(name=name, rgba=rgba, textures=texture_names,
+                      metallic=metallic if metallic is not None else 1.,
+                      roughness=roughness if roughness is not None else 1.,
+                      emission=float(max(e)))
+    if key is not None:
+        out.memo[key] = name
+    return name
