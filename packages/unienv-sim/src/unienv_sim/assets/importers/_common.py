@@ -19,7 +19,7 @@ class Location:
     file: str | None = None
 
 
-def read_xml(path):
+def read_xml(path, data=None):
     """ElementTree with Expat line numbers; no DTDs or external entity resolution."""
     builder = ET.TreeBuilder()
     parser = expat.ParserCreate()
@@ -44,8 +44,11 @@ def read_xml(path):
     parser.EndElementHandler = end
     parser.CharacterDataHandler = builder.data
     parser.StartDoctypeDeclHandler = doctype
-    with path.open("rb") as file:
-        parser.ParseFile(file)
+    if data is not None:
+        parser.Parse(data, True)
+    else:
+        with path.open("rb") as file:
+            parser.ParseFile(file)
     return builder.close(), locations
 
 

@@ -4,6 +4,7 @@ from collections import defaultdict
 from math import cos, isfinite, pi, sin
 import os
 from pathlib import Path
+import re
 from urllib.parse import unquote
 from xml.parsers.expat import ExpatError
 
@@ -12,8 +13,8 @@ import numpy as np
 from ...scene.spec import Pose
 from ..convert import AssetError
 from ..ir import (AssetIR, Box, Capsule, CollisionGeom, Cylinder, Inertial, Joint, JointCoupling,
-                  JointLimits, Link, Mesh, PBRMaterial, Sphere, VisualGeom)
-from ._common import Findings, Location, name_for, read_xml, rotation, tensor_components, vec
+                  JointLimits, Link, Mesh, PBRMaterial, Plane, Sphere, VisualGeom)
+from ._common import Findings, Location, compose, name_for, read_xml, rotation, tensor_components, vec
 
 
 class _InvalidElement(ValueError):
@@ -34,18 +35,54 @@ class URDFImporter:
             reader.add("error", "URDF_READ_ERROR", str(exc), Location("robot", getattr(exc, "lineno", None)),
                        "Check that the file is readable, well-formed XML and is a URDF robot.")
             reader.check()
+        except Exception as exc:
+            reader.add("error", "URDF_CONVERSION_ERROR", f"{type(exc).__name__}: {exc}", Location("robot"),
+                       "Report this model and diagnostic to the URDF importer maintainer.")
+            reader.check()
+
+
+_XML_DECL = re.compile(rb"""(\xef\xbb\xbf)?([ \t\n\r]*)(<\?xml[ \t\n\r]+version[ \t\n\r]*=[ \t\n\r]*)(['"])([0-9.]+)\4([^?]*\?>)""")
+
+
+def _read_urdf(path):
+    # Narrow repairs for common generator artifacts. No geometry or XML structure is
+    # inferred; the repaired input must still pass the same strict parser.
+    data = path.read_bytes()
+    try:
+        root, locations = read_xml(path, data)
+        return root, locations, []
+    except ExpatError:
+        pass
+    repaired = data.rstrip(b"\x00")
+    changes = ["removed trailing NUL padding"] if repaired != data else []
+    match = _XML_DECL.match(repaired)
+    if match:
+        bom, whitespace, head, quote, version, tail = match.groups()
+        if whitespace:
+            changes.append("moved the XML declaration before leading whitespace")
+        if version == b"0.0":
+            changes.append("interpreted the generator's XML version 0.0 as XML 1.0")
+            version = b"1.0"
+        # Moving the prefix after the declaration preserves the line numbers of elements.
+        repaired = (bom or b"") + head + quote + version + quote + tail + whitespace + repaired[match.end():]
+    root, locations = read_xml(path, repaired)
+    return root, locations, changes
 
 
 class _Reader(Findings):
     def load(self, sidecar):
         self.sidecar(sidecar)
-        root, self.locations = read_xml(self.path)
+        root, self.locations, repairs = _read_urdf(self.path)
+        if repairs:
+            self.add("warning", "URDF_XML_RECOVERED", "; ".join(repairs), Location("robot", 1),
+                     "Regenerate the source as well-formed XML 1.0.")
         if root.tag != "robot":
             self.add("error", "URDF_ROOT_INVALID", f"expected <robot>, found <{root.tag}>", self.locations[root],
                      "Expand xacro or supply a standalone URDF with a robot root.")
             self.check()
         self.materials = {}
         self.mesh_mass = {}
+        self.warned_package_uri = False
         for e in root.findall("material"):
             try:
                 name = self.required(e, "name")
@@ -169,10 +206,19 @@ class _Reader(Findings):
                     (cr*cp*cy+sr*sp*sy, sr*cp*cy-cr*sp*sy, cr*sp*cy+sr*cp*sy, cr*cp*sy-sr*sp*cy))
 
     def reference(self, e, *, mesh):
-        raw = self.required(e, "filename")
+        raw = self.required(e, "filename") if mesh else e.get("filename", "")
+        if not raw.strip():
+            self.loss("TEXTURE_NOT_FOUND", "texture", "empty texture filename; using base color", self.locations[e],
+                      "Remove the empty texture element or give it a valid filename.")
+            return None
         candidates = []
         if raw.startswith("package://"):
-            package, sep, tail = unquote(raw[len("package://"):]).partition("/")
+            value = unquote(raw[len("package://"):])
+            if value.startswith("/") and not self.warned_package_uri:
+                self.add("warning", "URDF_PACKAGE_URI_NORMALIZED", "interpreted package:/// as package://",
+                         self.locations[e], "Use package://package_name/path for package-relative URIs.")
+                self.warned_package_uri = True
+            package, sep, tail = value.lstrip("/").partition("/")
             if package and sep and tail:
                 for parent in self.path.parents:
                     if parent.name == package:
@@ -191,8 +237,11 @@ class _Reader(Findings):
         elif "://" not in raw:
             candidates.append(self.path.parent / raw)
         for candidate in candidates:
-            if candidate.is_file():
-                return os.path.relpath(candidate, self.path.parent)
+            try:
+                if candidate.is_file():
+                    return os.path.relpath(candidate, self.path.parent)
+            except (OSError, ValueError):
+                continue
         hint = ("Place the named ROS package in an ancestor or sibling package directory, or fix the URI."
                 if raw.startswith("package://") else "Restore the file or fix its path relative to this URDF.")
         if mesh:
@@ -223,18 +272,38 @@ class _Reader(Findings):
             return Mesh(path, scale)
         if shape.tag == "box":
             size = self.numbers(shape, "size", 3)
-            if min(size) <= 0:
-                self.invalid(shape, "box extents must be positive")
-            return Box(size)
+            if min(size) < 0:
+                self.invalid(shape, "box extents cannot be negative")
+            return self.degenerate(shape) if not all(size) else Box(size)
         if shape.tag in ("sphere", "cylinder", "capsule"):
             radius = self.scalar(shape, "radius")
             length = 1. if shape.tag == "sphere" else self.scalar(shape, "length")
-            if radius <= 0 or length <= 0:
-                self.invalid(shape, "primitive dimensions must be positive")
+            if radius < 0 or length < 0:
+                self.invalid(shape, "primitive dimensions cannot be negative")
+            if not radius or (not length and shape.tag == "cylinder"):
+                return self.degenerate(shape)
             if shape.tag == "sphere":
                 return Sphere(radius)
             return (Cylinder if shape.tag == "cylinder" else Capsule)(radius, length)
+        if shape.tag == "plane":  # used by Bullet's extended URDF dialect
+            return Plane()
         self.invalid(shape, f"unsupported geometry <{shape.tag}>", code="UNSUPPORTED_ELEMENT")
+
+    def degenerate(self, shape):
+        self.loss("URDF_GEOMETRY_DEGENERATE", "geometry", f"dropped zero-volume <{shape.tag}> primitive",
+                  self.locations[shape], "Remove placeholder geometry or use nonzero dimensions.")
+        return None
+
+    def plane_rotation(self, e):
+        shape = e.find("geometry/plane")
+        normal = np.asarray(self.numbers(shape, "normal", 3, (0., 0., 1.)))
+        scale = np.abs(normal).max()
+        if not scale:
+            self.invalid(shape, "plane normal must be nonzero")
+        normal /= scale
+        normal /= np.linalg.norm(normal)
+        q = np.array((1 + normal[2], -normal[1], normal[0], 0.))
+        return Pose(quat=vec(q / np.linalg.norm(q)) if np.any(q) else (0., 1., 0., 0.))
 
     def link(self, e, name):
         visuals, collisions = [], []
@@ -245,7 +314,11 @@ class _Reader(Findings):
             for index, item in enumerate(elements, 1):
                 try:
                     geom = self.geometry(item)
+                    if geom is None:
+                        continue
                     pose = self.origin(item)
+                    if isinstance(geom, Plane):
+                        pose = compose(pose, self.plane_rotation(item))
                     geom_name = item.get("name")
                     if geom_name in seen:
                         self.add("warning", "URDF_GEOM_RENAMED", f"duplicate {tag} name {geom_name!r}; assigning a unique name",
@@ -261,10 +334,12 @@ class _Reader(Findings):
                     material = None
                     if m is not None:
                         mat_name = m.get("name", "")
-                        if len(m):
-                            material = self.material(m, mat_name)
-                        elif mat_name in self.materials:
+                        if mat_name in self.materials:
                             material = self.materials[mat_name]
+                        elif len(m):
+                            material = self.material(m, mat_name)
+                            if mat_name:
+                                self.materials[mat_name] = material
                         else:
                             self.loss("URDF_MATERIAL_NOT_FOUND", "material", f"unknown material {mat_name!r}; using mesh or default material",
                                       self.locations[m], "Define the material at robot level or provide inline color/texture.")
@@ -282,7 +357,12 @@ class _Reader(Findings):
                 origin = self.origin(inertia)
                 R = rotation(origin.quat)
                 I = R @ [[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]] @ R.T
-                inertial = Inertial(mass, origin.position, tensor_components(I))
+                if mass == 0 and not np.any(I):
+                    self.add("info", "URDF_MASSLESS_INERTIAL", "represented explicit zero mass and tensor as a massless link",
+                             self.locations[inertia], "Omit the inertial block for massless frames.")
+                    inertial = None
+                else:
+                    inertial = Inertial(mass, origin.position, tensor_components(I))
             except _InvalidElement:
                 inertial = None
         return Link(name, inertial, tuple(visuals), tuple(collisions))
@@ -297,9 +377,14 @@ class _Reader(Findings):
         direction = (1., 0., 0.) if axis is None else self.numbers(axis, "xyz", 3, (1., 0., 0.))
         scale = max(map(abs, direction))
         if not scale:
-            self.invalid(axis, "joint axis must be nonzero", code="JOINT_AXIS_INVALID")
-        normalized = np.asarray(direction) / scale
-        direction = vec(normalized / np.linalg.norm(normalized))
+            if kind not in ("fixed", "floating", "spherical"):
+                self.invalid(axis, "joint axis must be nonzero", code="JOINT_AXIS_INVALID")
+            self.add("info", "URDF_UNUSED_AXIS_IGNORED", f"ignored zero axis on {kind} joint", self.locations[axis],
+                     "Omit the axis for joints that do not use it.")
+            direction = (1., 0., 0.)
+        else:
+            normalized = np.asarray(direction) / scale
+            direction = vec(normalized / np.linalg.norm(normalized))
         limit = e.find("limit")
         limits = None
         if limit is not None and kind not in ("fixed", "floating"):
@@ -331,6 +416,8 @@ class _Reader(Findings):
                         self.mesh_mass[shape] = mesh_properties(self.path.parent / shape.path, shape.scale)
                     mass, com, inertia, hull = self.mesh_mass[shape]
                     approximated |= hull
+                elif isinstance(shape, Plane):
+                    continue  # An infinite surface supplies no volume to integrate.
                 else:
                     mass, inertia = primitive_properties(shape)
                     com = (0., 0., 0.)
