@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional, Sequence, Tuple
+from typing import Tuple
 
 from unienv_interface.space import DictSpace
 
-from .fields import Level, StateDict
+from .fields import L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
+from .kinematics import body_poses_from_joints as body_poses_from_joints
 
 
 @dataclass(frozen=True)
@@ -32,16 +33,56 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
     the target with the same shape, dtype and metadata (names, units, frame, rotation). Checked
     before anything is written; mismatches are reported key by key, never guessed.
     """
-    raise NotImplementedError
+    mismatches = []
+    semantics = ("names", "units", "frame", "rotation", "body_names")
+
+    def compare(src, dst, path=()):
+        for name in semantics:
+            a, b = src.metadata.get(name), dst.metadata.get(name)
+            if a != b:
+                mismatches.append(Mismatch(".".join(path), "metadata", f"{name}: {a!r} != {b!r}"))
+        if isinstance(src, DictSpace) and isinstance(dst, DictSpace):
+            for key in src.keys():
+                if (not path and key == NATIVE) or (len(path) == 1 and key in OPTIONAL_FIELDS):
+                    continue
+                if src[key].metadata.get("optional") is True:
+                    continue
+                child = (*path, key)
+                if key in dst.keys():
+                    compare(src[key], dst[key], child)
+                else:
+                    mismatches.append(Mismatch(".".join(child), "missing", "not present in target"))
+        else:
+            key = ".".join(path)
+            if src.shape != dst.shape:
+                mismatches.append(Mismatch(key, "shape", f"{src.shape} != {dst.shape}"))
+            # numpy, PyTorch and JAX spell equivalent dtypes differently.
+            def dtype_name(space):
+                return str(space.dtype).removeprefix("torch.")
+
+            if dtype_name(src) != dtype_name(dst):
+                mismatches.append(Mismatch(key, "dtype", f"{src.dtype} != {dst.dtype}"))
+
+    compare(source, target)
+    return CompatibilityReport(not mismatches, tuple(mismatches))
 
 
 def select(state: StateDict, level: Level = "L1", *, include_native: bool = False) -> StateDict:
-    """The part of ``state`` at ``level`` (L0 or L1), optionally with ``_native``."""
-    raise NotImplementedError
+    """The part of ``state`` at ``level`` (L0 or L1), optionally with ``_native``.
 
-
-def body_poses_from_joints(ir: Any, root_pose: Any, joint_pos: Any) -> Any:
-    """Forward kinematics on the asset IR: (N, B, 7) link poses in canonical body order from the root
-    pose and joint positions. Used when a physics backend doesn't fill ``body_pose`` (e.g. to feed a
-    separate renderer or the viewer)."""
-    raise NotImplementedError
+    Returns a new mapping, sharing the selected arrays with the input.
+    """
+    try:
+        names = {"L0": L0_FIELDS, "L1": L1_FIELDS}[level]
+    except KeyError:
+        raise ValueError(f"Unknown state level {level!r}") from None
+    result = {}
+    for entity, fields in state.items():
+        if entity == NATIVE:
+            if include_native:
+                result[entity] = fields
+            continue
+        subset = {key: value for key, value in fields.items() if key in names}
+        if subset:
+            result[entity] = subset
+    return result
