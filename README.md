@@ -5,4 +5,4 @@ stack across simulators (MuJoCo, MuJoCo Warp, MJX, Genesis, Isaac Sim / Lab, Ble
 [UniEnv](https://github.com/UniEnvOrg/UniEnv)'s World / WorldNode system. Every backend, first-party
 or not, is a plugin package.
 
-Status: design. See [`docs/design/unified-sim-design.html`](docs/design/unified-sim-design.html).
+Status: design. See [`docs/design/index.md`](docs/design/index.md).
