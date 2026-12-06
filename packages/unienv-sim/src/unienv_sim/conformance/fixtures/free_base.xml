@@ -1,0 +1,3 @@
+<mujoco model="free_base">
+  <worldbody><body name="moving" pos="0 0 .6"><freejoint/><geom name="marker" type="box" size=".04 .06 .08" mass="1"/></body></worldbody>
+</mujoco>

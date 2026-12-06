@@ -1,0 +1,86 @@
+"""Measure open-loop L0 drift at matching control ticks; no tolerance gates."""
+
+import numpy as np
+import pytest
+
+from unienv_sim import make_world
+from unienv_sim.plugins import get_backend
+from unienv_sim.state import check_compatible, select
+from unienv_sim.state import fields as f
+
+from .pytest_plugin import requested_backends
+from .scenes import arm_scene, contact_scene, initialize
+
+
+def _drift(reference, candidate, scene, duration):
+    if not (get_backend(reference).physics and get_backend(candidate).physics):
+        return {"unsupported": "drift needs two physics roles"}
+    a = make_world(scene, physics=reference, num_envs=1, seed=91)
+    b = make_world(scene, physics=candidate, num_envs=1, seed=91)
+    try:
+        initialize(a)
+        initialize(b)
+        compatibility = check_compatible(a.state_space, b.state_space)
+        if not compatibility.ok:
+            return {"incompatible": [f"{m.key}: {m.detail}" for m in compatibility.mismatches]}
+        b.write_state(select(a.state()))
+        samples = {}
+
+        def store(name, value):
+            samples.setdefault(name, []).append(np.asarray(value, dtype=float).ravel())
+
+        count = round(duration / scene.control_dt)
+        for i in range(count):
+            for world in (a, b):
+                if scene.robots:
+                    t = (i+1) * scene.control_dt
+                    world.set_actuator_targets("arm", "position", [[.25*np.sin(7*t), .35*np.sin(5*t)]])
+                for _ in range(round(scene.control_dt / world.world_timestep)):
+                    world.step()
+            sa, sb = select(a.state(), "L0"), select(b.state(), "L0")
+            for name, fields in sa.items():
+                aa, bb = fields[f.ROOT_POSE].astype(float), sb[name][f.ROOT_POSE].astype(float)
+                store(f"{name}.root_translation_m", np.linalg.norm(aa[:, :3] - bb[:, :3], axis=-1))
+                qa, qb = aa[:, 3:], bb[:, 3:]
+                qa /= np.linalg.norm(qa, axis=-1, keepdims=True)
+                qb /= np.linalg.norm(qb, axis=-1, keepdims=True)
+                store(f"{name}.root_rotation_rad", 4*np.arctan2(np.minimum(np.linalg.norm(qa-qb, axis=-1),
+                    np.linalg.norm(qa+qb, axis=-1)), np.maximum(np.linalg.norm(qa-qb, axis=-1),
+                    np.linalg.norm(qa+qb, axis=-1))))
+                twist = fields[f.ROOT_TWIST] - sb[name][f.ROOT_TWIST]
+                store(f"{name}.root_linear_velocity_m_s", np.linalg.norm(twist[:, :3], axis=-1))
+                store(f"{name}.root_angular_velocity_rad_s", np.linalg.norm(twist[:, 3:], axis=-1))
+                if f.JOINT_POS in fields:  # the drift arm has scalar revolute joints only
+                    store(f"{name}.joint_position_rad", fields[f.JOINT_POS] - sb[name][f.JOINT_POS])
+                    store(f"{name}.joint_velocity_rad_s", fields[f.JOINT_VEL] - sb[name][f.JOINT_VEL])
+        metrics = {}
+        for name, rows in samples.items():
+            x = np.concatenate(rows)
+            metrics[name] = (dict(rms=float(np.sqrt(np.mean(x*x))), max_abs=float(np.max(np.abs(x))))
+                             if np.isfinite(x).all() else {"error": "nonfinite trajectory"})
+        return {"steps": count, "control_dt_s": scene.control_dt,
+                "physics_dt_s": {reference: a.world_timestep, candidate: b.world_timestep}, "metrics": metrics}
+    finally:
+        a.close()
+        b.close()
+
+
+@pytest.mark.parametrize("scene_name, factory, duration", [("two_link_arm", arm_scene, 1.), ("box_drop", contact_scene, .6)])
+def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_property):
+    names = requested_backends(pytestconfig)
+    baseline = pytestconfig.getoption("--reference-backend")
+    if baseline:
+        pairs = [(baseline, name) for name in names if name != baseline]
+    else:
+        baseline = "mujoco" if "mujoco" in names else names[0]
+        pairs = [(baseline, name) for name in names if name != baseline]
+    if not pairs:
+        pytest.skip("drift requires two backends")
+    results = []
+    for reference, candidate in pairs:
+        try:
+            result = _drift(reference, candidate, factory(), duration)
+        except (ValueError, RuntimeError, NotImplementedError, KeyError) as exc:
+            result = {"error": f"{type(exc).__name__}: {exc}"}
+        results.append({"reference": reference, "candidate": candidate, "scene": scene_name, **result})
+    record_property("drift", results)
