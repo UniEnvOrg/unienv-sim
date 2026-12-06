@@ -384,11 +384,26 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 j, width, _, _ = slices[joint.name]
                 if width == 1 and joint.limits:
                     target[:, j] = np.clip(target[:, j], joint.limits.lower, joint.limits.upper)
+            position_servos = {a.joint for a in ir.actuators if a.kind == "position"}
+            limits = {joint.name: joint.limits for joint in ir.movable_joints if joint.limits is not None}
             for coupling in ir.couplings:
                 follower, n, _, _ = slices[coupling.follower]
+                if n != 1:
+                    continue
+                if coupling.leader is None:
+                    target[:, follower] = coupling.offset
+                    continue
                 leader, m, _, _ = slices[coupling.leader]
-                if n == m == 1:
-                    target[:, follower] = coupling.multiplier * target[:, leader] + coupling.offset
+                if m != 1:
+                    continue
+                # An affine equality does not tell us which side is actuated (e.g. ALOHA).
+                # When only the follower has a position servo, drive the passive side from it.
+                if (coupling.multiplier != 0 and coupling.follower in position_servos
+                        and coupling.leader not in position_servos):
+                    passive = (target[:, follower] - coupling.offset) / coupling.multiplier
+                    bound = limits.get(coupling.leader)
+                    target[:, leader] = np.clip(passive, bound.lower, bound.upper) if bound else passive
+                target[:, follower] = coupling.multiplier * target[:, leader] + coupling.offset
             for j, width, k, _ in slices.values():
                 if width == 1:
                     v[:, k] = (target[:, j] - q[:, j]) / dt
