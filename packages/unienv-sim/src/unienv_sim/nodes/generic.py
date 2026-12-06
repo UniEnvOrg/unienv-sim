@@ -131,7 +131,7 @@ class LinkPoseNode(_GenericNode):
 
     def after_reload(self, *, priority=0, mask=None):
         names = self.world.index[self.entity].body_names
-        frames = ({} if self.entity in self.world.split_slots else
+        frames = ({} if self.entity in self.world.slot_modes else
                   {frame.name: frame for frame in self.world.asset_ir(self.entity).frames})
         ids, local = [], []
         for link in self.links:

@@ -12,5 +12,10 @@ to exercise fused or split roles with authored IR (`MemoryAsset` in
 `unienv_sim._reference.backend`). Run `python -m unienv_sim backends` to inspect
 installed plugin declarations without importing their simulator implementations.
 
+Run `python -m pytest packages/unienv-sim/tests --backend reference` from the
+repository root with the package installed. The backend-parameterized contract
+cases run alongside the core unit tests; they use authored IR in memory while
+file-backed asset loading is under development.
+
 See [`docs/design/index.md`](../../docs/design/index.md) for the design and
 planned simulator adapters.
