@@ -1,4 +1,4 @@
-"""Deterministic in-memory joint integrator and link-origin point renderer (not a simulator)."""
+"""Deterministic in-memory joint integrator and analytic box / link-origin point renderer (not a simulator)."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,10 +9,11 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
 from ..assets.asset import Asset, AssetHandle
-from ..assets.ir import AssetIR
+from ..assets.ir import AssetIR, Box
 from ..scene.sample import _mask_ids
 from ..state import fields as f
-from ..state.kinematics import compose_pose, relative_pose
+from ..state.kinematics import _rotate, compose_pose, relative_pose
+from unienv_interface.backends import NumpyComputeBackend
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
 from ..world import EntityIndex, Renderer, SimWorld
@@ -89,6 +90,8 @@ class _Points:
                 body_assets[entity] = ir
                 for i, link in enumerate(ir.links):
                     self._points.append((entity, i, f"{entity}/{link.name}"))
+        self._boxes = {entity: [tuple(g for g in link.visuals if isinstance(g.geometry, Box))
+                                for link in ir.links] for entity, ir in body_assets.items()}
         for camera in scene.cameras:
             if isinstance(camera.intrinsics, str):
                 raise ValueError("Reference cameras require explicit Intrinsics, not a preset")
@@ -132,7 +135,29 @@ class _Points:
             for label, (entity, index, _) in enumerate(self._points, 1):
                 body = relative_pose(pose, state[entity][f.BODY_POSE][:, index])
                 x, y, z = body[:, :3].T
-                active = state[entity].get(f.ACTIVE, True)
+                active = state[entity].get(f.ACTIVE, np.ones(len(ids), dtype=bool))
+                boxes = self._boxes[entity][index]
+                if boxes:
+                    u, v = np.meshgrid(np.arange(w), np.arange(h))
+                    rays = np.stack(((u - k.cx) / k.fx, (v - k.cy) / k.fy, np.ones((h, w))), axis=-1)
+                    for box in boxes:
+                        offset = np.asarray((*box.origin.position, *box.origin.quat))
+                        geometry = compose_pose(state[entity][f.BODY_POSE][:, index], offset)
+                        local = relative_pose(geometry, pose)
+                        half = np.asarray(box.geometry.size) / 2
+                        for i in np.flatnonzero(active):
+                            origin = local[i, :3]
+                            direction = _rotate(local[i, 3:], rays, NumpyComputeBackend)
+                            parallel = np.abs(direction) < 1e-12
+                            inv = np.divide(1., direction, out=np.zeros_like(direction), where=~parallel)
+                            a, b = (-half - origin) * inv, (half - origin) * inv
+                            entry = np.where(parallel, -np.inf, np.minimum(a, b)).max(axis=-1)
+                            exit = np.where(parallel, np.inf, np.maximum(a, b)).min(axis=-1)
+                            z_hit = np.where(entry >= camera.near, entry, exit)
+                            hit = (entry <= exit) & ~(parallel & (np.abs(origin) > half)).any(axis=-1)
+                            hit &= (z_hit >= camera.near) & (z_hit <= camera.far) & (z_hit < depth[i])
+                            depth[i][hit], seg[i][hit] = z_hit[hit], label
+                    continue
                 for i in np.nonzero(active & (z >= camera.near) & (z <= camera.far))[0]:
                     u = round(k.fx * x[i] / z[i] + k.cx)
                     v = round(k.fy * y[i] / z[i] + k.cy)
