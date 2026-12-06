@@ -1,12 +1,30 @@
 """Canonical generalized-coordinate, actuator and slot layouts."""
 
 
+def joint_widths(joint_type):
+    """Number of generalized position and velocity coordinates for a joint type."""
+    return {
+        "fixed": (0, 0), "floating": (7, 6), "spherical": (4, 3), "planar": (3, 3),
+        "revolute": (1, 1), "continuous": (1, 1), "prismatic": (1, 1),
+    }[joint_type]
+
+
+def joint_reference_position(joint):
+    """Coordinates at which the child frame equals the joint's authored origin."""
+    width, _ = joint_widths(joint.type)
+    if joint.type in ("floating", "spherical"):
+        return (0.,) * (width - 4) + (1., 0., 0., 0.)
+    if width == 1:
+        return (joint.default_position,)
+    return (0.,) * width
+
+
 def joint_slices(ir):
     """Joint name -> (q offset, q width, v offset, v width), in canonical order."""
     q = v = 0
     slices = {}
     for joint in ir.movable_joints:
-        nq, nv = {"spherical": (4, 3), "floating": (7, 6)}.get(joint.type, (1, 1))
+        nq, nv = joint_widths(joint.type)
         slices[joint.name] = (q, nq, v, nv)
         q, v = q + nq, v + nv
     return slices
@@ -20,6 +38,8 @@ def joint_units(joint_type):
         return ["1"] * 4, ["rad/s"] * 3, "1"
     if joint_type == "floating":
         return ["m"] * 3 + ["1"] * 4, ["m/s"] * 3 + ["rad/s"] * 3, "1"
+    if joint_type == "planar":
+        return ["m", "m", "rad"], ["m/s", "m/s", "rad/s"], "1"
     return ["rad"], ["rad/s"], "N*m"
 
 
