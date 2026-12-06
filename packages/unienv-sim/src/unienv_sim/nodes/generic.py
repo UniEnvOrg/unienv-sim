@@ -1,60 +1,332 @@
-"""Generic nodes, written once against the World interface (``state()``, ``write_state``,
-``set_joint_targets``, ``index``) and the render pipeline, so they work on every backend.
-A backend may replace one with a native override held to the same contract.
-
-Spaces are final after ``after_reload`` (when the world has compiled and ``index`` is known).
-"""
+"""Portable observations and joint targets over the SimWorld and render contracts."""
 
 from __future__ import annotations
 
-from typing import Any, Literal, Optional, Sequence
+from abc import ABCMeta
+import re
+from typing import Literal, Optional, Sequence
 
+import numpy as np
+
+from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space.space_utils.metadata_utils import (
+    action_metadata, depth_metadata, image_metadata, metadata, proprio_metadata,
+)
 from unienv_interface.world import WorldNode
 
+from ..state import fields as f
+from ..state.kinematics import compose_pose, relative_pose
 from ..world.sim_world import JointTargetKind, SimWorld
 
 
-class JointStateNode(WorldNode):
-    """Observation: ``joint_position`` and ``joint_velocity`` (N, J) of the selected joints of ``entity``
-    (canonical order; ``joints``: names or regexes, ``None``: all movable joints). Metadata: joint names,
-    units (rad / m)."""
+class _NodeKind(ABCMeta):
+    def __call__(cls, world, *args, impl=None, **kwargs):
+        from ..plugins import resolve_override
+
+        kind = cls.__dict__.get("_override_kind")
+        backend = getattr(world, "backend_name", None)
+        if kind and backend and impl != "generic":
+            override = resolve_override(backend, kind, impl=impl)
+            if override is not None and override is not cls:
+                return override(world, *args, **kwargs)
+        return super().__call__(world, *args, **kwargs)
+
+
+class _GenericNode(WorldNode, metaclass=_NodeKind):
+    after_reload_priorities = {0}
+
+    def __init__(self, world, name):
+        self.world, self.name = world, name
+
+    def _array(self, data, dtype=None):
+        return self.backend.asarray(data, dtype=dtype, device=self.device)
+
+    def _box(self, shape, dtype=None, low=-np.inf, high=np.inf, *, meta):
+        dtype = self.backend.default_floating_dtype if dtype is None else dtype
+        return BoxSpace(self.backend, low=low, high=high, dtype=dtype, device=self.device,
+                        shape=(self.world.batch_size, *shape), metadata=meta)
+
+    def _dict(self, spaces):
+        return DictSpace(self.backend, spaces, device=self.device)
+
+
+def _match(names, selectors):
+    if selectors is None:
+        return tuple(range(len(names)))
+    found = set()
+    for query in ([selectors] if isinstance(selectors, str) else selectors):
+        matches = [names.index(query)] if query in names else [i for i, name in enumerate(names) if re.fullmatch(query, name)]
+        if not matches:
+            raise ValueError(f"No names match {query!r}; available: {', '.join(names)}")
+        found.update(matches)
+    if not found:
+        raise ValueError("No joints selected")
+    return tuple(sorted(found))
+
+
+def _subset_metadata(space, ids):
+    result = dict(space.metadata)
+    for key in ("names", "units"):
+        if isinstance(result.get(key), (list, tuple)):
+            result[key] = [result[key][i] for i in ids]
+    return result
+
+
+class JointStateNode(_GenericNode):
+    """Canonical joint position and velocity observations; names or regexes select joints."""
+
+    _override_kind = "JointState"
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Optional[Sequence[str]] = None):
-        raise NotImplementedError
+        super().__init__(world, name)
+        self.entity, self.joints = entity, joints
+
+    def after_reload(self, *, priority=0, mask=None):
+        entity_space = self.world.state_space[self.entity]
+        ids = _match(self.world.index[self.entity].joint_names, self.joints)
+        self._ids = self._array(ids, self.backend.default_index_dtype)
+        self._fields = {"joint_position": f.JOINT_POS, "joint_velocity": f.JOINT_VEL}
+        spaces = {}
+        for name, field in self._fields.items():
+            src = entity_space[field]
+            spaces[name] = self._box((len(ids),), dtype=src.dtype, low=src.low[..., self._ids],
+                                     high=src.high[..., self._ids], meta=_subset_metadata(src, ids))
+        self.observation_space = self._dict(spaces)
+
+    def get_observation(self):
+        state = self.world.state()[self.entity]
+        return {name: state[field][:, self._ids] for name, field in self._fields.items()}
 
 
-class LinkPoseNode(WorldNode):
-    """Observation: ``position`` (N, L, 3) and ``orientation`` (N, L, 4, wxyz) of links or frames of
-    ``entity`` in ``frame`` ("world" or "base")."""
+class LinkPoseNode(_GenericNode):
+    """Position and wxyz orientation of requested links or IR frames, in world or base coordinates."""
+
+    _override_kind = "LinkPose"
 
     def __init__(self, world: SimWorld, name: str, entity: str, links: Sequence[str],
                  frame: Literal["world", "base"] = "world"):
-        raise NotImplementedError
+        super().__init__(world, name)
+        self.entity = entity
+        self.links = (links,) if isinstance(links, str) else tuple(links)
+        if frame not in {"world", "base"} or not self.links:
+            raise ValueError("Links must be non-empty and frame must be 'world' or 'base'")
+        self.frame = frame
+
+    def after_reload(self, *, priority=0, mask=None):
+        names = self.world.index[self.entity].body_names
+        frames = ({} if self.entity in self.world.slot_modes else
+                  {frame.name: frame for frame in self.world.asset_ir(self.entity).frames})
+        ids, local = [], []
+        for link in self.links:
+            if link in names:
+                ids.append(names.index(link))
+                local.append((0, 0, 0, 1, 0, 0, 0))
+            elif link in frames:
+                frame = frames[link]
+                ids.append(names.index(frame.link))
+                local.append((*frame.origin.position, *frame.origin.quat))
+            else:
+                raise ValueError(f"Entity {self.entity!r} has no link/frame {link!r}")
+        space = self.world.state_space[self.entity]
+        root = space[f.ROOT_POSE]
+        body = space[f.BODY_POSE] if f.BODY_POSE in space.keys() else root
+        self._ids = self._array(ids, self.backend.default_index_dtype)
+        self._local = self._array(local, body.dtype)
+        common = dict(frame=self.frame, body_names=list(self.links))
+        self.observation_space = self._dict({
+            "position": self._box((len(ids), 3), dtype=body.dtype, meta=proprio_metadata(units="m", **common)),
+            "orientation": self._box((len(ids), 4), dtype=body.dtype,
+                                     meta=proprio_metadata(units="1", rotation="quat_wxyz", **common)),
+        })
+
+    def get_observation(self):
+        state = self.world.state()
+        pose = self.world.body_poses(self.entity, state)[:, self._ids]
+        pose = compose_pose(pose, self._local, self.backend)
+        if self.frame == "base":
+            pose = relative_pose(state[self.entity][f.ROOT_POSE][:, None, :], pose, self.backend)
+        return {"position": pose[..., :3], "orientation": pose[..., 3:]}
 
 
-class RootPoseNode(WorldNode):
-    """Observation: ``pose`` (N, 7) and ``twist`` (N, 6) of an entity's root, world frame."""
+class RootPoseNode(_GenericNode):
+    """Observation: pose (N, 7) and twist (N, 6) of the entity's root, in the world frame."""
+
+    _override_kind = "RootPose"
 
     def __init__(self, world: SimWorld, name: str, entity: str):
-        raise NotImplementedError
+        super().__init__(world, name)
+        self.entity = entity
+
+    def after_reload(self, *, priority=0, mask=None):
+        space = self.world.state_space[self.entity]
+        self.observation_space = self._dict({"pose": space[f.ROOT_POSE], "twist": space[f.ROOT_TWIST]})
+
+    def get_observation(self):
+        fields = self.world.state()[self.entity]
+        return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 
-class JointTargetNode(WorldNode):
-    """Action: joint targets (N, J) for the selected joints of ``entity``, applied through
-    ``set_joint_targets``. ``normalized``: actions in [-1, 1] mapped to joint ranges. Action metadata
-    states control="joint", mode="absolute" or "delta", units."""
+class JointTargetNode(_GenericNode):
+    """Joint-target actions. Deltas are relative to current positions/velocities or commanded effort.
+
+    Normalized absolute actions linearly map [-1, 1] to finite target limits;
+    normalized deltas map symmetrically over ± the physical target span.
+    """
+
+    _override_kind = "JointTarget"
+    pre_environment_step_priorities = {0}
+    reset_priorities = {0}
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Optional[Sequence[str]] = None,
                  kind: JointTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
                  normalized: bool = False):
-        raise NotImplementedError
+        super().__init__(world, name)
+        if kind not in {"position", "velocity", "effort"} or mode not in {"absolute", "delta"}:
+            raise ValueError(f"Unknown joint action kind/mode: {kind!r}/{mode!r}")
+        self.entity, self.joints = entity, joints
+        self.kind, self.mode, self.normalized = kind, mode, normalized
+        self.control_timestep = world.scene.control_dt
+        self._action = None
+
+    def after_reload(self, *, priority=0, mask=None):
+        names = self.world.index[self.entity].joint_names
+        self._joint_ids = ids = _match(names, self.joints)
+        if not ids:
+            raise ValueError(f"Entity {self.entity!r} has no movable joints")
+        self._ids = self._array(ids, self.backend.default_index_dtype)
+        ir = self.world.asset_ir(self.entity)
+        space = self.world.state_space[self.entity]
+        self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.JOINT_EFFORT}[self.kind]
+        dtype = (space[self._reference].dtype if self._reference in space.keys() else space[f.JOINT_POS].dtype)
+        low, high = [], []
+        for i in ids:
+            joint = ir.movable_joints[i]
+            limits = joint.limits
+            lo, hi = -np.inf, np.inf
+            if limits:
+                if self.kind == "position":
+                    lo, hi = limits.lower, limits.upper
+                else:
+                    bound = limits.velocity if self.kind == "velocity" else limits.effort
+                    if bound is not None:
+                        lo, hi = -bound, bound
+            for actuator in ir.actuators:
+                if actuator.joint != joint.name or actuator.kind != self.kind:
+                    continue
+                if self.kind != "position":
+                    bound = actuator.velocity_limit if self.kind == "velocity" else actuator.effort_limit
+                    if bound is not None:
+                        lo, hi = max(lo, -bound), min(hi, bound)
+                if actuator.ctrl_range is not None:
+                    lo, hi = max(lo, actuator.ctrl_range[0]), min(hi, actuator.ctrl_range[1])
+            if lo > hi:
+                raise ValueError(f"Conflicting limits for {joint.name!r} {self.kind} targets")
+            low.append(lo)
+            high.append(hi)
+        self._low, self._high = self._array(low, dtype), self._array(high, dtype)
+        if self.mode == "delta":
+            span = [hi - lo for lo, hi in zip(low, high)]
+            low, high = [-x for x in span], span
+        if self.normalized and not np.isfinite([low, high]).all():
+            raise ValueError(f"Normalized {self.kind} actions require finite limits for all selected joints")
+        self._act_low, self._act_high = self._array(low, dtype), self._array(high, dtype)
+        units = {"position": ("m", "rad"), "velocity": ("m/s", "rad/s"),
+                 "effort": ("N", "N*m")}[self.kind]
+        self.action_space = self._box((len(ids),), dtype=dtype,
+                                      low=-1.0 if self.normalized else self._act_low,
+                                      high=1.0 if self.normalized else self._act_high,
+                                      meta=action_metadata(control="joint", mode=self.mode, target=self.kind,
+                                                           names=[names[i] for i in ids], normalized=self.normalized,
+                                                           units=[units[ir.movable_joints[i].type != "prismatic"] for i in ids],
+                                                           range=[low, high] if self.normalized else None))
+        self._action = None
+
+    def reset(self, *, priority=0, seed=None, mask=None, **kwargs):
+        self._action = None
+
+    def set_next_action(self, action):
+        if action is not None:
+            action = self._array(action, self.action_space.dtype)
+            if action.shape != self.action_space.shape:
+                raise ValueError(f"Expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
+        self._action = action
+
+    def pre_environment_step(self, dt, *, priority=0):
+        xp = self.backend
+        action, self._action = self._action, None
+        if action is None:
+            if self.kind == "position":
+                action = self.world.state()[self.entity][f.JOINT_POS][:, self._ids]
+            else:
+                action = xp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.device)
+        else:
+            action = self.action_space.clip(action)
+            if self.normalized:
+                action = self._act_low + (action + 1) * 0.5 * (self._act_high - self._act_low)
+            if self.mode == "delta":
+                base = self.world.state()[self.entity].get(self._reference)
+                if base is None:
+                    raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
+                action = base[:, self._ids] + action
+        self.world.set_joint_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._joint_ids)
 
 
-class CameraNode(WorldNode):
-    """Observation: the outputs of one camera of the SceneSpec (e.g. ``rgb`` (N, H, W, 3) uint8,
-    ``depth`` (N, H, W) float metres, ``seg`` (N, H, W) int), from the render pipeline, which picks the
-    renderer per output (CameraSpec.outputs). Metadata: image / depth metadata, ``source`` (camera name),
-    ``renderer``, intrinsics; ``seg`` carries the id -> name labels. Rendered every ``period`` seconds."""
+class CameraNode(_GenericNode):
+    """Batched camera outputs at the requested period; due cameras are rendered together."""
+
+    after_reload_priorities = {-50}
+    after_reset_priorities = {-50}
+    post_environment_step_priorities = {-50}
 
     def __init__(self, world: SimWorld, name: str, camera: str, outputs: Optional[Sequence[str]] = None):
-        raise NotImplementedError
+        super().__init__(world, name)
+        self.camera = next((spec for spec in world.scene.cameras if spec.name == camera), None)
+        if self.camera is None:
+            raise ValueError(f"No camera {camera!r} in scene")
+        self.outputs = tuple(self.camera.outputs if outputs is None else outputs)
+        if not self.outputs or any(key not in self.camera.outputs for key in self.outputs):
+            raise ValueError(f"Camera {camera!r} does not provide requested outputs {self.outputs}")
+        self.control_timestep = world.scene.control_dt
+        self._period = self.camera.period or self.control_timestep
+        self._elapsed = 0.0
+
+    def after_reload(self, *, priority=0, mask=None):
+        camera = self.camera
+        intrinsics = camera.intrinsics
+        if not isinstance(intrinsics, str):
+            intrinsics = [[intrinsics.fx, 0, intrinsics.cx], [0, intrinsics.fy, intrinsics.cy], [0, 0, 1]]
+        w, h = camera.resolution
+        pipeline = self.world.render_pipeline
+        spaces = {}
+        for key in self.outputs:
+            common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
+                          camera_frame="opencv", **pipeline.output_metadata(camera.name, key))
+            if key in {"rgb", "rgb_debug"}:
+                spaces[key] = self._box((h, w, 3), self.backend.uint8, 0, 255, meta=image_metadata(**common))
+            elif key == "depth":
+                spaces[key] = self._box((h, w), self.backend.float32, 0, np.inf,
+                                        meta=depth_metadata(geometry="visual", **common))
+            elif key == "seg":
+                spaces[key] = self._box((h, w), self.backend.int32, int(np.iinfo(np.int32).min),
+                                        int(np.iinfo(np.int32).max), meta=metadata("segmentation", layout="HW", **common))
+            elif key == "normals":
+                spaces[key] = self._box((h, w, 3), self.backend.float32, -1, 1,
+                                        meta=metadata("normals", layout="HWC", **common))
+            else:
+                raise ValueError(f"No observation schema for camera output {key!r}")
+        self.observation_space = self._dict(spaces)
+        self.after_reset(priority=priority, mask=mask)
+
+    def after_reset(self, *, priority=0, mask=None):
+        if mask is None or len(self.world._ids(mask)) == self.world.batch_size:
+            self._elapsed = 0.0
+        self.world.render_pipeline._schedule(self.camera.name, self.outputs, mask)
+
+    def post_environment_step(self, dt, *, priority=0):
+        self._elapsed += float(dt)
+        if self._elapsed + 1e-9 * self._period >= self._period:
+            self._elapsed = max(0, self._elapsed - self._period)
+            self.world.render_pipeline._schedule(self.camera.name, self.outputs, None)
+
+    def get_observation(self):
+        return self.world.render_pipeline._observation(self.camera.name, self.outputs)

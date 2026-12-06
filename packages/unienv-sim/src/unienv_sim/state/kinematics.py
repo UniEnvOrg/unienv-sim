@@ -5,10 +5,17 @@ import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
 
+def _cross(a, b, xp):
+    # Unlike some backends' cross product, this broadcasts operands of different ranks.
+    ax, ay, az = a[..., 0], a[..., 1], a[..., 2]
+    bx, by, bz = b[..., 0], b[..., 1], b[..., 2]
+    return xp.stack((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), axis=-1)
+
+
 def _rotate(q, v, xp):
     u = q[..., 1:]
-    t = 2 * xp.cross(u, v)
-    return v + q[..., :1] * t + xp.cross(u, t)
+    t = 2 * _cross(u, v, xp)
+    return v + q[..., :1] * t + _cross(u, t, xp)
 
 
 def compose_pose(parent, local, xp=NumpyComputeBackend):
@@ -16,7 +23,7 @@ def compose_pose(parent, local, xp=NumpyComputeBackend):
     a, b = parent[..., 3:], local[..., 3:]
     aw, au, bw, bu = a[..., :1], a[..., 1:], b[..., :1], b[..., 1:]
     w = aw * bw - xp.sum(au * bu, axis=-1, keepdims=True)
-    u = aw * bu + bw * au + xp.cross(au, bu)
+    u = aw * bu + bw * au + _cross(au, bu, xp)
     return xp.concat((parent[..., :3] + _rotate(a, local[..., :3], xp), w, u), axis=-1)
 
 

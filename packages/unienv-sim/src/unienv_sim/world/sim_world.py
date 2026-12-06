@@ -22,13 +22,19 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
+import numpy as np
+
+from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
-from ..scene.sample import SceneSample, SceneSampler
+from ..scene.sample import SceneSample, SceneSampler, _mask_ids
 from ..scene.spec import SceneSpec
+from ..state import fields as f
 from ..state.fields import StateDict
+from ..state.kinematics import body_poses_from_joints, compose_pose
+from ..viz.api import Viz
 from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
 
@@ -54,25 +60,186 @@ class SimWorld(World, ABC):
                  seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None):
         """``options`` are this backend's section of ``scene.physics.backends`` merged with make_world's
         ``options``; unknown keys must raise."""
-        raise NotImplementedError
+        self.scene = scene
+        self.sampler = SceneSampler(scene, num_envs, seed)
+        self.batch_size = num_envs
+        self.device = device
+        self.options = dict(options or {})
+        # Plugins may choose a different backend or an integral physics substep.
+        self.backend = NumpyComputeBackend
+        self.world_timestep = scene.control_dt
+        self.roles = frozenset({"physics"})
+        self.viz = Viz()
+        self.physics_assets = Assets({}, "physics")
+        self.visual_assets = Assets({}, "render")
+        self.slot_modes = {s.name: s.mode or ("native" if self.capabilities.heterogeneous_slots else "park")
+                           for s in scene.slots}
+        self._scene_values = {}
+        self._compiled = False
+        self._pending = None
+
+    def _ids(self, mask):
+        if mask is not None and self.backend.is_backendarray(mask):
+            mask = self.backend.to_numpy(mask)
+        return _mask_ids(mask, self.batch_size)
+
+    def _sample(self, phase, seed, ids):
+        if seed is not None and len(ids):
+            self.sampler._reseed(seed, ids)
+        mask = np.zeros(self.batch_size, dtype=bool)
+        mask[ids] = True
+        sample = self.sampler.sample(phase, mask)
+
+        def merge(full, update):
+            for key, value in update.items():
+                if isinstance(value, Mapping):
+                    merge(full.setdefault(key, {}), value)
+                elif len(ids) == self.batch_size:
+                    full[key] = value.copy()
+                else:
+                    full[key][ids] = value
+
+        merge(self._scene_values, sample.values)
+        return sample
 
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
-        """Full reload: sample the scene ("build" phase) and call ``build``. Masked reload: sample the
-        reload-time fields of the selected envs and call ``reload_envs``."""
-        raise NotImplementedError
+        """Full reload samples all fields and calls build; masked reload calls reload_envs."""
+        full = mask is None or not self._compiled
+        ids = self._ids(mask)
+        if full:
+            self._compiled = False
+            self._scene_values = {}
+            # UniEnv can mask observations on the first reset; the first build still needs all envs.
+            sample = self._sample("build", seed, self._ids(None))
+            self._pending = (True, sample, None)
+            self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
+            if self.render_pipeline is not None:
+                self.render_pipeline._build(sample)
+        elif len(ids):
+            if not self.capabilities.masked_reload:
+                raise ValueError("This physics backend does not support masked reload")
+            sample = self._sample("reload", seed, ids)
+            self._pending = (False, sample, mask)
+            self.reload_envs(sample, mask)
+        else:
+            self._pending = (False, SceneSample("reload", ids, {}), mask)
 
     def reload_stage2(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
-        """Calls ``prepare``; nodes then edit the built, not yet compiled scene."""
-        raise NotImplementedError
+        """Calls prepare before nodes edit the built, not yet compiled scene."""
+        if self._pending is not None:
+            _, sample, effective_mask = self._pending
+            if len(sample.env_ids):
+                self.prepare(mask=effective_mask)
 
     def after_reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
-        """Calls ``compile`` (full reload), then writes the sampled initial state."""
-        raise NotImplementedError
+        """Compile after a full reload, then write the sampled initial state."""
+        if self._pending is None:
+            raise RuntimeError("Call reload() before after_reload()")
+        full, sample, effective_mask = self._pending
+        if full:
+            self.compile()
+            if self.render_pipeline is not None:
+                self.render_pipeline.check()
+        if len(sample.env_ids):
+            self._write_initial_state(sample.env_ids, effective_mask)
+            if not full and self.render_pipeline is not None:
+                self.render_pipeline._update_scene(sample, effective_mask)
+        self._pending = None
+        self._compiled = True
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
-        """Samples the reset-time fields of the selected envs, calls ``reset_envs`` and writes the state."""
-        raise NotImplementedError
+        """Reset selected envs from the retained initial scene and freshly sampled reset fields."""
+        if not self._compiled:
+            raise RuntimeError("Build the world through reload() before calling reset() directly")
+        ids = self._ids(mask)
+        if len(ids):
+            sample = self._sample("reset", seed, ids)
+            self.reset_envs(mask=mask)
+            self.apply_reset_sample(sample, mask=mask)
+            self._write_initial_state(ids, mask)
+            if self.render_pipeline is not None:
+                self.render_pipeline._update_scene(sample, mask)
+
+    def _write_initial_state(self, ids, mask):
+        fields = {}
+
+        def initial(entity, pose, joints=None, override=None, choices=None):
+            space = self.state_space[entity]
+            data = {f.ROOT_POSE: pose, f.ROOT_TWIST: np.zeros((len(ids), 6))}
+            if choices is not None:
+                data[f.SLOT_CHOICE] = choices
+            if f.JOINT_POS in space.keys():
+                if joints is None:
+                    raise ValueError(f"No canonical initial joints for {entity!r}")
+                overrides = override or {}
+                unknown = overrides.keys() - {j.name for j in joints}
+                if unknown:
+                    raise ValueError(f"Unknown initial joints on {entity!r}: {sorted(unknown)}")
+                q = np.column_stack([overrides[j.name][ids] if j.name in overrides
+                                     else np.full(len(ids), j.default_position) for j in joints])
+                zeros = np.zeros_like(q)
+                data.update({f.JOINT_POS: q, f.JOINT_VEL: zeros, f.JOINT_TARGET_POS: q,
+                             f.JOINT_TARGET_VEL: zeros, f.JOINT_EFFORT: zeros})
+            fields[entity] = {key: self.backend.asarray(value, dtype=space[key].dtype, device=self.device)
+                              for key, value in data.items() if key in space.keys()}
+
+        for entity in (*self.scene.robots, *self.scene.objects):
+            values = self._scene_values[entity.name]
+            pose = values["base_pose" if "base_pose" in values else "pose"][ids]
+            initial(entity.name, pose, self.asset_ir(entity.name).movable_joints,
+                    values.get("initial_joint_positions"))
+
+        for slot in self.scene.slots:
+            values = self._scene_values[slot.name]
+            indices = values["choice"][ids]
+            local = np.empty((len(ids), 7))
+            for i, obj in enumerate(slot.choices):
+                selected = indices == i
+                local[selected] = values["choices"][obj.name]["pose"][ids[selected]]
+            pose = compose_pose(values["pose"][ids], local)
+            # The composer admits only rigid one-link choices under the v1 slot schema.
+            initial(slot.name, pose, choices=indices)
+        if fields:
+            self.write_state(fields, mask=mask)
+
+        for slot in self.scene.slots:
+            if self.slot_modes[slot.name] != "park":
+                continue
+            indices = self._scene_values[slot.name]["choice"][ids]
+            for choice in range(len(slot.choices)):
+                inactive = ids[indices != choice]
+                if len(inactive):
+                    selection = np.zeros(self.batch_size, dtype=bool)
+                    selection[inactive] = True
+                    # Per-slot, per-choice offsets keep even otherwise identical geometry apart.
+                    slot_index = list(self.slot_modes).index(slot.name)
+                    pose = np.broadcast_to((1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0),
+                                           (len(inactive), 7))
+                    self.park_slot_choice(slot.name, choice,
+                                          self.backend.asarray(pose, dtype=self.state_space[slot.name][f.ROOT_POSE].dtype,
+                                                               device=self.device),
+                                          self.backend.asarray(selection, device=self.device))
+
+    def asset_ir(self, entity: str):
+        """Canonical IR of an entity, or an explicitly named ``slot/choice`` asset."""
+        return self.physics_assets[entity].ir
+
+    def body_poses(self, entity: str, state: Optional[StateDict] = None):
+        """Link poses from an existing snapshot, falling back to batched FK when absent."""
+        if state is None:
+            state = self.state()
+        values = state[entity]
+        if f.BODY_POSE in values:
+            return values[f.BODY_POSE]
+        if entity in self.slot_modes:  # rigid one-link slot choices
+            return values[f.ROOT_POSE][:, None, :]
+        return body_poses_from_joints(self.asset_ir(entity), values[f.ROOT_POSE], values.get(f.JOINT_POS),
+                                      backend=self.backend, device=self.device)
+
+    def close(self) -> None:
+        if self.render_pipeline is not None:
+            self.render_pipeline._close()
 
     # ------------------------------------------------------------ backend hooks
     @abstractmethod
@@ -90,6 +257,20 @@ class SimWorld(World, ABC):
 
     def reset_envs(self, mask: Any = None) -> None:
         """Clear transient solver state (warm starts, contact caches) of the selected envs."""
+
+    def apply_reset_sample(self, sample: SceneSample, mask: Any = None) -> None:
+        """Apply reset-time non-state overrides (mass, scale, actuator gains, deformable pose, etc.).
+
+        Canonical rigid poses/joints/targets are restored separately by write_state.
+        """
+
+    def park_slot_choice(self, slot: str, choice: int, pose: Any, mask: Any) -> None:
+        """Move, freeze and hide an inactive choice for the selected rows in park mode.
+
+        A write of slot ``choice`` activates/unhides the named variant; builds in park
+        mode must create all variants. The canonical state exposes only the active one.
+        """
+        raise NotImplementedError("This backend has not implemented park-mode slots")
 
     def reload_envs(self, sample: SceneSample, mask: Any) -> None:
         """Rebuild only the selected envs. Only called with the ``masked_reload`` capability."""
@@ -112,7 +293,8 @@ class SimWorld(World, ABC):
 
     @abstractmethod
     def write_state(self, fields: StateDict, mask: Any = None) -> None:
-        """Write any subtree of the state for the selected envs (``fields`` hold their rows in env order)."""
+        """Write a subtree for selected envs (packed rows). A slot choice activates that variant
+        before applying the rest of the slot state. Derived body poses may be recomputed."""
 
     @abstractmethod
     def set_joint_targets(self, entity: str, kind: JointTargetKind, values: Any,
