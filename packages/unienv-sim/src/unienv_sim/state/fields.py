@@ -22,14 +22,19 @@ NATIVE = "_native"
 # ---- rigid bodies and articulations (L0)
 ROOT_POSE = "root_pose"            # (N, 7) position + quat wxyz, world frame
 ROOT_TWIST = "root_twist"          # (N, 6) linear + angular velocity, world frame
-JOINT_POS = "joint_pos"            # (N, J) canonical joint order (movable joints)
-JOINT_VEL = "joint_vel"            # (N, J)
+JOINT_POS = "joint_pos"            # (N, nq) generalized positions, canonical joint order
+JOINT_VEL = "joint_vel"            # (N, nv) generalized velocities
+# Joint widths follow MuJoCo: revolute / continuous / prismatic 1 (q) / 1 (v); spherical 4 (quat wxyz) / 3
+# (angular velocity in the child frame); floating (inside an articulation) 7 / 6. The space metadata carries
+# "joint_names" and "joint_slices" (name -> [q_start, q_len, v_start, v_len]). A floating base is
+# root_pose / root_twist, not a joint.
 BODY_POSE = "body_pose"            # (N, B, 7) optional; computed by forward kinematics if absent
 BODY_TWIST = "body_twist"          # (N, B, 6) optional
 # ---- actuation (L1)
-JOINT_TARGET_POS = "joint_target_pos"   # (N, J)
-JOINT_TARGET_VEL = "joint_target_vel"   # (N, J)
-JOINT_EFFORT = "joint_effort"           # (N, J) commanded effort
+# Targets are per actuator, (N, A), with "actuator_names" (and each actuator's joint) in the metadata.
+JOINT_TARGET_POS = "joint_target_pos"   # (N, A)
+JOINT_TARGET_VEL = "joint_target_vel"   # (N, A)
+JOINT_EFFORT = "joint_effort"           # (N, A) commanded effort
 CONTROLLER = "controller"               # dict: controller-internal state (e.g. IK warm start)
 # ---- deformables (L0)
 VERTEX_POS = "vertex_pos"          # (N, V, 3) world frame
@@ -39,13 +44,18 @@ PARTICLE_POS = "pos"               # (N, P, 3), P = the spec's max_particles
 PARTICLE_VEL = "vel"               # (N, P, 3)
 PARTICLE_ACTIVE = "active"         # (N, P) bool
 # ---- object slots
+# If all choices share one layout (same links / joints, e.g. rigid objects), the slot is one entity holding
+# the active choice's fields plus "choice". Otherwise each choice is its own entity "<slot>.<choice>" with
+# an "active" (N,) bool field, and the slot entity holds only "choice" and the active choice's root_pose /
+# root_twist.
 SLOT_CHOICE = "choice"             # (N,) int: index of the active choice
+ACTIVE = "active"                  # (N,) bool: for per-choice slot entities
 
 Level = Literal["L0", "L1"]
 
 #: Fields per level, for building state spaces and selecting what to transfer.
 L0_FIELDS = (ROOT_POSE, ROOT_TWIST, JOINT_POS, JOINT_VEL, BODY_POSE, BODY_TWIST,
-             VERTEX_POS, VERTEX_VEL, PARTICLE_POS, PARTICLE_VEL, PARTICLE_ACTIVE, SLOT_CHOICE)
+             VERTEX_POS, VERTEX_VEL, PARTICLE_POS, PARTICLE_VEL, PARTICLE_ACTIVE, SLOT_CHOICE, ACTIVE)
 L1_FIELDS = L0_FIELDS + (JOINT_TARGET_POS, JOINT_TARGET_VEL, JOINT_EFFORT, CONTROLLER)
 #: Fields a backend may omit (the core can recompute or skip them).
 OPTIONAL_FIELDS = (BODY_POSE, BODY_TWIST, CONTROLLER)

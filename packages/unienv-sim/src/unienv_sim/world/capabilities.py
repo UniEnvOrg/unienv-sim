@@ -15,6 +15,10 @@ class PhysicsCapabilities:
     #: How environments run in parallel: one only, one process each, or batched in one call.
     parallel_envs: Literal["single", "processes", "batched"] = "batched"
     devices: Tuple[str, ...] = ("cuda",)
+    #: The seeding the simulator itself supports for its internal randomness: "none", "global" (one seed for
+    #: the whole batch) or "per_env". The core seeds it at that granularity and never emulates a finer one
+    #: (no splitting batches, no one-by-one resets), so reproducibility is best effort at no performance cost.
+    seeding: Literal["none", "global", "per_env"] = "global"
     #: Best-effort determinism the backend offers (tests never rely on more):
     #: "none", "per_process" (same results in one process for the same seed), "bitwise".
     deterministic: Literal["none", "per_process", "bitwise"] = "none"

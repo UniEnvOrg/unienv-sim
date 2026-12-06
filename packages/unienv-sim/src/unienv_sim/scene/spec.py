@@ -39,15 +39,6 @@ AssetSource = Union[str, Mapping[str, str], "Asset"]  # noqa: F821  (assets.asse
 
 
 @dataclass
-class ActuatorOverride:
-    """Overrides of the actuator settings the asset declares, per joint name (or regex)."""
-    kp: Optional[Value[float]] = None
-    kd: Optional[Value[float]] = None
-    effort_limit: Optional[float] = None
-    velocity_limit: Optional[float] = None
-
-
-@dataclass
 class RobotSpec:
     """An articulated robot."""
     name: str
@@ -56,7 +47,9 @@ class RobotSpec:
     fixed_base: bool = True
     #: Initial joint positions by joint name; unnamed joints start at the asset's default.
     initial_joint_positions: Mapping[str, Value[float]] = field(default_factory=dict)
-    actuators: Mapping[str, ActuatorOverride] = field(default_factory=dict)
+    #: Patches of the asset (materials, masses, joint damping, actuator gains, added frames, ...);
+    #: see ``assets.overrides.AssetOverrides``. Serialized with the scene.
+    overrides: Optional["AssetOverrides"] = None  # noqa: F821
     resample_on: ResampleOn = "reset"
 
 
@@ -68,10 +61,12 @@ class ObjectSpec:
     pose: Value[Pose] = field(default_factory=Pose)
     fixed: bool = False
     scale: Value[Union[float, Vec3]] = 1.0
-    #: Physical property overrides; ``None`` keeps the asset's value.
+    #: Shorthands for the most common overrides (whole-object mass, friction, restitution);
+    #: ``None`` keeps the asset's value. Anything finer goes in ``overrides``.
     mass: Optional[Value[float]] = None
     friction: Optional[Value[float]] = None
     restitution: Optional[Value[float]] = None
+    overrides: Optional["AssetOverrides"] = None  # noqa: F821
     resample_on: ResampleOn = "reset"
 
 
@@ -239,8 +234,12 @@ class SceneSpec:
 
     def to_dict(self) -> Dict[str, Any]:
         """Plain JSON-serializable form (distributions and assets included by reference)."""
-        raise NotImplementedError
+        from ._codec import encode
+
+        return encode(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
-        raise NotImplementedError
+        from ._codec import decode
+
+        return decode(data, cls)

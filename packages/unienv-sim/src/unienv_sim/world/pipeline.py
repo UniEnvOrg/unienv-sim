@@ -1,25 +1,211 @@
-"""The render pipeline: per camera tick, sync each renderer in use, render each once for all the
-cameras and outputs that need it, composite the debug overlay (depth-tested against the scene depth),
-post-process, and return the camera outputs with per-output metadata naming the renderer used."""
+"""Resolve camera outputs, batch render calls, and sync split renderers only when needed."""
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Sequence
 
+import numpy as np
+
+from unienv_interface.backends import get_backend_from_tensor
+
+from ..state.fields import BODY_POSE, ROOT_POSE
 from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
 
+def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None):
+    """Validate the wiring using specs alone; no simulator import is needed."""
+    routes = {}
+    for camera in scene.cameras:
+        routes[camera.name] = selected = {}
+        for output, selector in camera.outputs.items():
+            if selector == "overlay" and output == "rgb_debug":
+                raise NotImplementedError(f"Camera {camera.name!r}: the rgb_debug overlay is not implemented yet")
+            selector = selector or default
+            if selector is None:
+                raise ValueError(f"Camera {camera.name!r} output {output!r} has no default renderer")
+            # A full backend name takes precedence over a renderer inside a backend.
+            backend, sep, variant = (selector, "", "") if selector in capabilities else selector.partition(".")
+            if backend not in capabilities:
+                raise ValueError(f"Camera {camera.name!r}: unknown renderer {selector!r}")
+            caps = capabilities[backend]
+            if not caps.renderers:
+                raise ValueError(f"Backend {backend!r} declares no renderer variants")
+            variant = variant if sep else caps.renderers[0]
+            if variant not in caps.renderers:
+                raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+            if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
+                raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
+            count = num_envs if backend == fused or split_count is None else split_count
+            if count > 1 and not caps.batched:
+                raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
+            if scene.splats and not caps.splats:
+                raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
+            if scene.deformables and not caps.deformable_surfaces:
+                raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {scene.deformables[0].name!r}")
+            selected[output] = backend, variant
+    return routes
+
+
+
+def _output_spec(camera, output, xp):
+    w, h = camera.resolution
+    if output in {"rgb", "rgb_debug"}:
+        return (h, w, 3), xp.uint8
+    if output == "normals":
+        return (h, w, 3), xp.float32
+    if output == "depth":
+        return (h, w), xp.float32
+    if output == "seg":
+        return (h, w), xp.int32
+    raise ValueError(f"No array schema for camera output {output!r}")
+
+
 class RenderPipeline:
-    def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None):
-        """``renderers``: backend name -> renderer instance (the physics world itself when fused)."""
-        raise NotImplementedError
+    def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
+                 default: Optional[str] = None, capabilities=None, assets=None):
+        """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
+        self.world = world
+        self.renderers = dict(renderers)
+        self.render_mask = render_mask
+        self.default = default if default is not None else next(iter(renderers), None)
+        self.capabilities = (capabilities if capabilities is not None else
+                             {name: getattr(r, "render_capabilities", r.capabilities) for name, r in renderers.items()})
+        self._assets = assets or {}
+        self._cameras = {camera.name: camera for camera in world.scene.cameras}
+        self._pending = {}
+        self._cache = {}
+        self.check()
 
     def check(self) -> None:
-        """At build time: every camera output names a renderer that offers it; renderers mixed on one
-        camera share its camera model and geometry (geometry only one of them has, e.g. splats, is
-        flagged); "rgb_debug" uses a renderer with debug_draw_separate_pass or the overlay."""
-        raise NotImplementedError
+        """Check output support and shared scene/camera requirements for mixed renderers."""
+        fused = next((name for name, renderer in self.renderers.items() if renderer is self.world), None)
+        self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
+                               fused=fused, split_count=len(self.world._ids(self.render_mask)))
+
+    def output_metadata(self, camera: str, output: str):
+        backend, variant = self._routes[camera][output]
+        data = {"renderer": f"{backend}.{variant}"}
+        if self.render_mask is not None and self.renderers[backend] is not self.world:
+            data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
+        if output == "seg":
+            data["labels"] = {str(key): label for key, label in self.renderers[backend].segmentation_labels().items()}
+        return data
+
+    def _build(self, sample):
+        self._cache.clear()
+        self._pending.clear()
+        for name, renderer in self.renderers.items():
+            if renderer is not self.world:
+                physics, visual = self._assets[name]
+                renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
+
+    def _update_scene(self, sample, mask):
+        for renderer in self.renderers.values():
+            if renderer is not self.world:
+                renderer.update_scene(sample, mask=mask)
+
+    def _close(self):
+        for renderer in self.renderers.values():
+            if renderer is not self.world:
+                renderer.close()
+
+    def _render(self, outputs, mask):
+        world = self.world
+        ids = world._ids(mask)
+        split_ids = np.intersect1d(ids, world._ids(self.render_mask), assume_unique=True)
+        split_mask = mask
+        if not np.array_equal(split_ids, ids):
+            split_np = np.zeros(world.batch_size, dtype=bool)
+            split_np[split_ids] = True
+            split_mask = world.backend.asarray(split_np, device=world.device)
+        groups = {}
+        result = {camera: {} for camera in outputs}
+        selected = {}
+        for camera, keys in outputs.items():
+            for output in keys:
+                backend, variant = self._routes[camera][output]
+                groups.setdefault(backend, {}).setdefault(camera, {})[output] = variant
+        snapshot = None
+        for backend, requests in groups.items():
+            renderer = self.renderers[backend]
+            separate = renderer is not world
+            call_mask = split_mask if separate else mask
+            rows = split_ids if separate else ids
+            if not len(rows):
+                for camera, keys in requests.items():
+                    for output in keys:
+                        shape, dtype = _output_spec(self._cameras[camera], output, world.backend)
+                        result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
+                        selected[camera, output] = rows
+                continue
+            if separate and snapshot is None:
+                state = world.state(mask=call_mask)
+                snapshot = {entity: dict(fields) for entity, fields in state.items() if entity != "_native"}
+                for entity, fields in snapshot.items():
+                    if ROOT_POSE in fields and BODY_POSE not in fields:
+                        fields[BODY_POSE] = world.body_poses(entity, state)
+            if separate:
+                renderer.sync(snapshot, mask=call_mask)
+            # Future hook: dispatch separate-pass debug primitives or composite an
+            # overlay against the returned scene depth, without modifying clean rgb.
+            frames = renderer.render(requests, mask=call_mask)
+            for camera, keys in requests.items():
+                for output in keys:
+                    frame = frames[camera][output]
+                    shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                    if frame.shape != (len(rows), *shape):
+                        raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
+                                         f"{camera}.{output}; expected {(len(rows), *shape)}")
+                    result[camera][output] = frame
+                    selected[camera, output] = rows
+        return result, selected
 
     def render(self, cameras: Sequence[str], mask: Any = None) -> RenderOutputs:
-        raise NotImplementedError
+        """Render specified cameras in one call per backend; split outputs honor render_mask."""
+        return self._render({camera: self._routes[camera] for camera in cameras}, mask)[0]
+
+    def schedule(self, camera, outputs, mask=None):
+        """Queue a camera node's due outputs for the next observation read."""
+        ids = self.world._ids(mask)
+        for output in outputs:
+            self._pending.setdefault((camera, output), set()).update(ids)
+
+    def observation(self, camera, outputs):
+        """Flush all due cameras together, then return dense observations for WorldEnv."""
+        if self._pending:
+            pending = self._pending
+            ids = sorted(set().union(*pending.values()))
+            mask = None
+            if len(ids) != self.world.batch_size:
+                npmask = np.zeros(self.world.batch_size, dtype=bool)
+                npmask[ids] = True
+                mask = self.world.backend.asarray(npmask, device=self.world.device)
+            requests = {}
+            for cam, key in pending:
+                requests.setdefault(cam, []).append(key)
+            frames, selected = self._render(requests, mask)
+            xp, device = self.world.backend, self.world.device
+            for item, wanted in pending.items():
+                cam, key = item
+                value = frames[cam][key]
+                if not xp.is_backendarray(value):
+                    # xbarray performs device-aware conversion (DLPack when possible).
+                    value = xp.from_other_backend(get_backend_from_tensor(value), value)
+                _, dtype = _output_spec(self._cameras[cam], key, xp)
+                value = xp.asarray(value, dtype=dtype, device=device)
+                rows = selected[item]
+                cache = self._cache.get(item)
+                if len(rows) == self.world.batch_size and len(wanted) == len(rows):
+                    cache = xp.asarray(value, copy=True)
+                else:
+                    if cache is None:
+                        cache = xp.zeros((self.world.batch_size, *value.shape[1:]), dtype=value.dtype, device=device)
+                    take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
+                    if len(take):
+                        dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)
+                        src = xp.asarray(take, dtype=xp.default_index_dtype, device=device)
+                        cache = xp.at(xp.asarray(cache, copy=True))[dest].set(value[src])
+                self._cache[item] = cache
+            self._pending = {}
+        return {key: self._cache[camera, key] for key in outputs}

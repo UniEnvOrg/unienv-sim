@@ -86,7 +86,7 @@ class ImportResult:
 
 @dataclass(frozen=True)
 class ExportResult:
-    """``path``: the main file the backend loads; ``files``: everything written (meshes, textures, sidecar)."""
+    """``path``: the main file the backend loads; ``files``: everything written (meshes, textures)."""
     path: Path
     files: Tuple[Path, ...]
     loss: LossReport = field(default_factory=LossReport)
@@ -99,8 +99,8 @@ class Importer(Protocol):
     formats: Tuple[str, ...]
     version: str
 
-    def load(self, path: Path, *, sidecar: Optional[Path] = None) -> ImportResult:
-        """Read ``path`` (and its sidecar, if any) into the IR.
+    def load(self, path: Path) -> ImportResult:
+        """Read ``path`` into the IR. (Lossless round trips go through IR JSON, so there is no sidecar.)
 
         Robustness contract: never crash on malformed input with a bare exception. Recoverable problems
         (missing inertia, inverted limits, unknown elements, unreadable textures, degenerate meshes) become

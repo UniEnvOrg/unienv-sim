@@ -1,0 +1,19 @@
+"""Reference role declarations; listing them does not import the implementations."""
+
+from ..plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+
+_WORLD = "unienv_sim._reference.backend:ReferenceWorld"
+_RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"rgb", "depth", "seg"}),
+                             pbr="none", devices=("cpu",))
+BACKEND = BackendSpec(
+    "reference", {"World": ">=1,<2", "Renderer": ">=1,<2"},
+    physics=PhysicsRole(_WORLD, PhysicsCapabilities(devices=("cpu",), deterministic="per_process",
+                                                  masked_reload=True, per_env_collision_toggle=True), ()),
+    render=RenderRole(_WORLD, _RENDER, ()),
+    hosting=Hosting(extras=None),
+)
+CAMERA = BackendSpec(
+    "reference-camera", {"Renderer": ">=1,<2"},
+    render=RenderRole("unienv_sim._reference.backend:ReferenceRenderer", _RENDER, ()),
+    hosting=Hosting(extras=None),
+)

@@ -1,9 +1,9 @@
 """The asset intermediate representation (IR): one simulator-independent model of a robot or object.
 
 Every file format is an import or export target of this IR. The canonical on-disk form
-is USD (UsdPhysics + UsdPreviewSurface) with GLB visual meshes and a JSON sidecar for what
-USD can't express; backends get generated exports (MJCF through mjSpec for MuJoCo,
-URDF + GLB for Genesis / PyRoki / cuRobo, USD for Isaac).
+is the IR itself as JSON (``to_dict`` / ``from_dict``) plus the mesh and texture files it
+references: lossless, with no sidecar. USD is the main export format; backends get generated
+exports (MJCF through mjSpec for MuJoCo, URDF + GLB for Genesis / PyRoki / cuRobo, USD for Isaac).
 
 Canonical order: ``AssetIR.joints`` and ``AssetIR.links`` are in depth-first tree order as
 authored. That order defines joint / body order in the state for every backend.
@@ -308,6 +308,14 @@ class AssetIR:
 
         data = json.dumps(encode(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+    def to_dict(self) -> dict:
+        """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
+        raise NotImplementedError
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "AssetIR":
+        raise NotImplementedError
 
 
 def _file_hash(path: Path) -> str:

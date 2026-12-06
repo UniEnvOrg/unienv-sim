@@ -13,8 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 
-from .convert import LossReport, Role
+from .convert import ExportResult, LossReport, Role
 from .ir import AssetIR
+from .overrides import AssetOverrides
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Asset:
         strict: bool = True,
         joint_map: Optional[Mapping[str, Mapping[str, str]]] = None,
         body_map: Optional[Mapping[str, Mapping[str, str]]] = None,
+        overrides: Optional[AssetOverrides] = None,
         name: Optional[str] = None,
     ) -> "Asset":
         """Load an asset.
@@ -48,7 +50,9 @@ class Asset:
         installed backends. ``canonical`` names the key the IR is built from (a mapping without
         ``"*"`` must name one). Supplied files that disagree with the canonical IR raise unless
         ``strict=False`` (then they warn and are flagged). ``joint_map`` / ``body_map`` map, per key,
-        that file's names to canonical names when they differ.
+        that file's names to canonical names when they differ. ``overrides`` patches the imported IR
+        (materials, masses, gains, ...; see ``assets.overrides``); supplied per-backend files get the same
+        overrides applied by their exporters / backends.
         """
         raise NotImplementedError
 
@@ -58,7 +62,30 @@ class Asset:
 
     @property
     def ir(self) -> AssetIR:
-        """The canonical IR (built on first access)."""
+        """The canonical IR with the build-time overrides applied (built on first access)."""
+        raise NotImplementedError
+
+    @property
+    def overrides(self) -> AssetOverrides:
+        raise NotImplementedError
+
+    def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None) -> ExportResult:
+        """Write this asset (IR with overrides) as ``target``: "mjcf" (through mjSpec), "urdf+glb", "usd",
+        "gltf", or "ir-json" (lossless: the IR as JSON plus its mesh / texture files). ``role`` restricts it
+        to physics or render content (``None``: both). The result's loss report and diagnostics say what the
+        target couldn't express; nothing is dropped silently."""
+        raise NotImplementedError
+
+    def with_overrides(self, overrides: AssetOverrides) -> "Asset":
+        """A new Asset sharing the sources, with ``overrides`` merged over the current ones."""
+        raise NotImplementedError
+
+    def to_dict(self) -> dict:
+        """JSON form: the sources (by path), canonical key, maps and overrides."""
+        raise NotImplementedError
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Asset":
         raise NotImplementedError
 
     @property
