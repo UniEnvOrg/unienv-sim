@@ -85,6 +85,19 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
             diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
         else:
             diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
+            if strict_features:
+                if target == "gltf":
+                    issues = _baked_gltf_materials(ir, result.path)
+                else:
+                    other, aliases = _normalize_world(ir, other, target)
+                    issues = ((item, detail) for _, item, detail in compare_features(
+                        ir, other, {}, aliases, physics=False, render=True))
+                for item, detail in issues:
+                    declared = any(e.feature in ("material", "texture", "visual") and e.item == item for e in result.loss.entries)
+                    diagnostics.append(Diagnostic("warning" if declared else "error",
+                        "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH",
+                        f"{label}: {detail}", str(path), element=item,
+                        hint="Compare the baked PBR data with the source material or record the exporter loss."))
         return diagnostics
     other, body_map = _normalize_world(ir, other, target)
     # MJCF does not name fixed tree edges. Map them back by child link.
@@ -143,3 +156,37 @@ def _normalize_world(ir, other, target):
     # The empty world wrapper is an importer convention, not an extra authored body.
     return replace(other, root=wrapper.child, links=tuple(link for link in other.links if link is not world),
                    joints=tuple(j for j in other.joints if j != wrapper)), ({wrapper.child: ir.root} if wrapper.child != ir.root else {})
+
+
+def _baked_gltf_materials(ir, path):
+    """Check scalar PBR factors and texture-role presence on baked GLB materials.
+
+    This is a set comparison rather than per-face material/UV or pixel parity.
+    Embedded source materials without an IR override do not have scalar fields
+    to compare here.
+    """
+    import numpy as np
+    from pygltflib import GLTF2
+
+    source = [(g.name, g.material) for link in ir.links for g in link.visuals if g.material is not None]
+    if not source:
+        return
+    doc = GLTF2().load(str(path))
+    rows = []
+    for mat in doc.materials:
+        pbr = mat.pbrMetallicRoughness
+        rgba = tuple(pbr.baseColorFactor or (1.,)*4) if pbr else (1.,)*4
+        metallic = float(pbr.metallicFactor) if pbr and pbr.metallicFactor is not None else 1.
+        roughness = float(pbr.roughnessFactor) if pbr and pbr.roughnessFactor is not None else 1.
+        factors = (*rgba, metallic, roughness, *(mat.emissiveFactor or (0.,)*3))
+        roles = (bool(pbr and pbr.baseColorTexture is not None), bool(pbr and pbr.metallicRoughnessTexture is not None),
+                 mat.normalTexture is not None, mat.occlusionTexture is not None, mat.emissiveTexture is not None)
+        rows.append((factors, roles, (mat.alphaMode or "OPAQUE").lower()))
+    for name, mat in source:
+        factors = (*mat.base_color, mat.metallic, mat.roughness, *mat.emissive)
+        roles = (bool(mat.base_color_texture or mat.opacity_texture),
+                 bool(mat.metallic_roughness_texture or mat.metallic_texture or mat.roughness_texture),
+                 bool(mat.normal_texture), bool(mat.occlusion_texture), bool(mat.emissive_texture))
+        if not any(np.allclose(factors, numbers, rtol=1e-5, atol=1/255) and all(not a or b for a, b in zip(roles, maps))
+                   and mode == mat.alpha_mode for numbers, maps, mode in rows):
+            yield name, f"no baked GLB material matches the explicit PBR factors and texture roles of {name!r}"
