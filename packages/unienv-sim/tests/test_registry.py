@@ -1,0 +1,74 @@
+from types import SimpleNamespace
+
+import pytest
+
+from unienv_sim import DeformableSpec, SceneSpec, make_world
+from unienv_sim.plugins import BACKENDS_GROUP, COMPONENTS_GROUP, BackendSpec, PhysicsCapabilities, PhysicsRole
+from unienv_sim.plugins import registry
+
+
+@pytest.fixture
+def entry_points(monkeypatch):
+    entries, loads = {}, []
+    monkeypatch.setattr(registry, "_RUNTIME", {})
+    monkeypatch.delenv("UNIENV_SIM_DISABLE", raising=False)
+    monkeypatch.setattr(registry.metadata, "entry_points", lambda *, group: entries.get(group, ()))
+
+    def add(group, name, distribution, obj):
+        def load():
+            loads.append(distribution)
+            return obj
+        ep = SimpleNamespace(name=name, dist=SimpleNamespace(name=distribution), load=load)
+        entries.setdefault(group, []).append(ep)
+    return add, loads
+
+
+def _spec(name, version=">=1,<2", components=None):
+    return BackendSpec(name, {"World": version, "IMU": ">=2"},
+                       physics=PhysicsRole("not_a_simulator:World", PhysicsCapabilities(), (), components or {}))
+
+
+def test_duplicate_backend_names_identify_both_distributions(entry_points):
+    add, loads = entry_points
+    add(BACKENDS_GROUP, "one", "one-dist", _spec("one"))
+    add(BACKENDS_GROUP, "one", "other-dist", _spec("one"))
+    with pytest.raises(ValueError, match="one-dist.*other-dist"):
+        registry.backends()
+    assert loads == []
+
+
+def test_contract_mismatch_and_env_disable_are_lazy(entry_points, monkeypatch):
+    add, loads = entry_points
+    add(BACKENDS_GROUP, "disabled", "heavy_dist", _spec("disabled"))
+    add(BACKENDS_GROUP, "too_new", "future", _spec("too_new", ">=2"))
+    monkeypatch.setenv("UNIENV_SIM_DISABLE", "heavy-dist")
+    registry.register(_spec("runtime", components={"IMU": "must_not_import:Thing"}))
+    statuses = registry.backends()
+    assert not statuses["disabled"].enabled and "UNIENV_SIM_DISABLE" in statuses["disabled"].reason
+    assert not statuses["too_new"].enabled and "World contract" in statuses["too_new"].reason
+    assert statuses["runtime"].enabled and statuses["runtime"].distribution == "unregistered"
+    with pytest.raises(ValueError, match="IMU contract"):
+        registry.resolve_component("runtime", "IMU")
+    assert "heavy_dist" not in loads
+
+
+def test_component_ambiguity_and_explicit_selection(entry_points, monkeypatch, tmp_path):
+    add, loads = entry_points
+    registry.register(_spec("demo"))
+    monkeypatch.chdir(tmp_path)
+    add(COMPONENTS_GROUP, "demo:Feature", "alpha", str)
+    add(COMPONENTS_GROUP, "demo:Feature", "beta", int)
+    with pytest.raises(ValueError, match="alpha, beta"):
+        registry.resolve_component("demo", "Feature")
+    assert loads == []
+    assert registry.resolve_component("demo", "Feature", impl="beta") is int
+    (tmp_path / "unienv_sim.toml").write_text('[components]\n"demo:Feature" = "alpha"\n')
+    assert registry.resolve_component("demo", "Feature") is str
+
+
+def test_capability_guard_runs_before_implementation_import(entry_points):
+    registry.register(_spec("demo"))
+    scene = SceneSpec(.1, deformables=[DeformableSpec("fabric", "cloth", "not_a_file")])
+    # Both the backend implementation and the asset file are intentionally absent.
+    with pytest.raises(ValueError, match="demo.*cloth.*fabric"):
+        make_world(scene, physics="demo")
