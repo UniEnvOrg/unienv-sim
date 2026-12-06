@@ -16,6 +16,7 @@ from unienv_interface.world import WorldNode
 
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
+from ..world.pipeline import _output_spec
 from ..world.sim_world import JointTargetKind, SimWorld
 
 
@@ -295,22 +296,22 @@ class CameraNode(_GenericNode):
         intrinsics = camera.intrinsics
         if not isinstance(intrinsics, str):
             intrinsics = [[intrinsics.fx, 0, intrinsics.cx], [0, intrinsics.fy, intrinsics.cy], [0, 0, 1]]
-        w, h = camera.resolution
         pipeline = self.world.render_pipeline
         spaces = {}
         for key in self.outputs:
             common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
                           camera_frame="opencv", **pipeline.output_metadata(camera.name, key))
+            shape, dtype = _output_spec(camera, key, self.backend)
             if key in {"rgb", "rgb_debug"}:
-                spaces[key] = self._box((h, w, 3), self.backend.uint8, 0, 255, meta=image_metadata(**common))
+                spaces[key] = self._box(shape, dtype, 0, 255, meta=image_metadata(**common))
             elif key == "depth":
-                spaces[key] = self._box((h, w), self.backend.float32, 0, np.inf,
+                spaces[key] = self._box(shape, dtype, 0, np.inf,
                                         meta=depth_metadata(geometry="visual", **common))
             elif key == "seg":
-                spaces[key] = self._box((h, w), self.backend.int32, int(np.iinfo(np.int32).min),
+                spaces[key] = self._box(shape, dtype, int(np.iinfo(np.int32).min),
                                         int(np.iinfo(np.int32).max), meta=metadata("segmentation", layout="HW", **common))
             elif key == "normals":
-                spaces[key] = self._box((h, w, 3), self.backend.float32, -1, 1,
+                spaces[key] = self._box(shape, dtype, -1, 1,
                                         meta=metadata("normals", layout="HWC", **common))
             else:
                 raise ValueError(f"No observation schema for camera output {key!r}")

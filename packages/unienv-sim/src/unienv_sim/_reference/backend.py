@@ -71,7 +71,12 @@ class _Points:
         slots = {slot.name for slot in scene.slots}
         for entity in scene.entity_names():
             if entity in slots:
-                self._points.append((entity, 0, entity))
+                slot = next(slot for slot in scene.slots if slot.name == entity)
+                ir = visuals[f"{entity}/{slot.choices[0].name}"].ir
+                if len(ir.links) == 1:
+                    self._points.append((entity, 0, entity))
+                else:
+                    self._points.extend((entity, i, f"{entity}/{link.name}") for i, link in enumerate(ir.links))
             else:
                 ir = visuals[entity].ir
                 for i, link in enumerate(ir.links):
@@ -194,7 +199,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
         self._index = {}
         for entity, ir in {**self._irs, **slots}.items():
             joints = tuple(j.name for j in ir.movable_joints)
-            bodies = (entity,) if entity in slots else tuple(link.name for link in ir.links)
+            bodies = (entity,) if entity in slots and len(ir.links) == 1 else tuple(link.name for link in ir.links)
             self._index[entity] = EntityIndex(joints, bodies, tuple(range(len(joints))), tuple(range(len(bodies))))
         self._cached = None
 
@@ -264,6 +269,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             self._visible[entity][ids] = False
             self._visible[entity][ids, choice] = True
             self._variants[entity][ids, choice] = self._fields[entity][f.ROOT_POSE][ids]
+            if self.slot_modes[entity] == "park" and f.SLOT_CHOICE in fields[entity]:
+                for index in range(len(self._slots[entity].choices)):
+                    inactive = ids[choice != index]
+                    self._variants[entity][inactive, index] = self._park_pose(entity, index, len(inactive))
         self._cached = None
 
     def set_joint_targets(self, entity, kind, values, joint_ids=None, mask=None):
@@ -283,10 +292,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def step(self):
         dt = self.world_timestep
-        for entity, ir in self._irs.items():
-            fields = self._fields[entity]
+        for entity, fields in self._fields.items():
             if f.JOINT_POS not in fields:
                 continue
+            ir = self.asset_ir(entity)
             q, v = fields[f.JOINT_POS], fields[f.JOINT_VEL]
             cmd, vel, effort = (fields[f.JOINT_TARGET_POS], fields[f.JOINT_TARGET_VEL], fields[f.JOINT_EFFORT])
             # Position tracks immediately; velocity integrates; effort is a unit-inertia proxy.

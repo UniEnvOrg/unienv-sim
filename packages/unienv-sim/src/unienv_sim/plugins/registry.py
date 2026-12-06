@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Any, Mapping, Optional, Tuple
 
-from packaging.specifiers import SpecifierSet
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
@@ -49,7 +49,10 @@ def _load(path):
 
 
 def _supports(spec, kind):
-    return spec.contracts.get(kind) is not None and Version(_CONTRACTS[kind]) in SpecifierSet(spec.contracts[kind])
+    try:
+        return kind in spec.contracts and Version(_CONTRACTS[kind]) in SpecifierSet(spec.contracts[kind])
+    except InvalidSpecifier:
+        return False
 
 
 def _status(spec, dist):

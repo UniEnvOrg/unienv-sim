@@ -122,7 +122,7 @@ class SceneSampler:
                 sampled["pose"] = leaf(slot.pose)
                 if slot.mode != "reload":
                     sampled["choice"] = np.asarray([choice.sample(rng, 1)[0] for rng in streams])
-            if slot.mode == "reload" and phase == "build":
+            if slot.mode == "reload" and (phase == "build" or (phase == "reload" and mask is None and due(slot))):
                 sampled["choice"] = np.full(len(ids), choice.sample(self._batch_rng, 1)[0])
             choices = {obj.name: read(obj, {"pose", "scale", "mass", "friction", "restitution"})
                        for obj in slot.choices if due(obj)}

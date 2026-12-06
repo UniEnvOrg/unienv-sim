@@ -72,8 +72,10 @@ class SimWorld(World, ABC):
         self.viz = Viz()
         self.physics_assets = Assets({}, "physics")
         self.visual_assets = Assets({}, "render")
-        self.slot_modes = {s.name: s.mode or ("native" if self.capabilities.heterogeneous_slots else "park")
+        caps = getattr(self, "capabilities", PhysicsCapabilities())
+        self.slot_modes = {s.name: s.mode or ("native" if caps.heterogeneous_slots else "park")
                            for s in scene.slots}
+        self._slots_by_name = {s.name: s for s in scene.slots}
         self._scene_values = {}
         self._compiled = False
         self._pending = None
@@ -97,6 +99,12 @@ class SimWorld(World, ABC):
                 elif len(ids) == self.batch_size:
                     full[key] = value.copy()
                 else:
+                    previous = full[key]
+                    if previous.shape[1:] != value.shape[1:]:
+                        raise ValueError(f"Sampled field {key!r} changed shape across resets")
+                    dtype = np.result_type(previous.dtype, value.dtype)
+                    if previous.dtype != dtype:
+                        full[key] = previous.astype(dtype)
                     full[key][ids] = value
 
         merge(self._scene_values, sample.values)
@@ -161,10 +169,24 @@ class SimWorld(World, ABC):
             if self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, mask)
 
+    def sampled_scene(self, mask: Any = None) -> SceneSample:
+        """A concrete snapshot of the current scene, including values retained from earlier phases.
+
+        This is useful to reload_envs implementations that rebuild from scratch even
+        when some fields were not redrawn. Returned NumPy arrays are in env order.
+        """
+        ids = self._ids(mask)
+
+        def pack(tree):
+            return {key: pack(value) if isinstance(value, Mapping) else value[ids]
+                    for key, value in tree.items()}
+
+        return SceneSample("build", ids, pack(self._scene_values))
+
     def _write_initial_state(self, ids, mask):
         fields = {}
 
-        def initial(entity, pose, joints=None, override=None, choices=None):
+        def initial(entity, pose, joints=None, override=None, choices=None, joint_pos=None):
             space = self.state_space[entity]
             data = {f.ROOT_POSE: pose, f.ROOT_TWIST: np.zeros((len(ids), 6))}
             if choices is not None:
@@ -176,8 +198,10 @@ class SimWorld(World, ABC):
                 unknown = overrides.keys() - {j.name for j in joints}
                 if unknown:
                     raise ValueError(f"Unknown initial joints on {entity!r}: {sorted(unknown)}")
-                q = np.column_stack([overrides[j.name][ids] if j.name in overrides
-                                     else np.full(len(ids), j.default_position) for j in joints])
+                q = joint_pos if joint_pos is not None else np.column_stack([
+                    overrides[j.name][ids] if j.name in overrides else np.full(len(ids), j.default_position)
+                    for j in joints
+                ])
                 zeros = np.zeros_like(q)
                 data.update({f.JOINT_POS: q, f.JOINT_VEL: zeros, f.JOINT_TARGET_POS: q,
                              f.JOINT_TARGET_VEL: zeros, f.JOINT_EFFORT: zeros})
@@ -194,12 +218,15 @@ class SimWorld(World, ABC):
             values = self._scene_values[slot.name]
             indices = values["choice"][ids]
             local = np.empty((len(ids), 7))
+            joints = self.asset_ir(slot.name).movable_joints
+            q = np.empty((len(ids), len(joints)))
             for i, obj in enumerate(slot.choices):
                 selected = indices == i
                 local[selected] = values["choices"][obj.name]["pose"][ids[selected]]
+                variant = self.asset_ir(f"{slot.name}/{obj.name}")
+                q[selected] = [joint.default_position for joint in variant.movable_joints]
             pose = compose_pose(values["pose"][ids], local)
-            # The composer admits only rigid one-link choices under the v1 slot schema.
-            initial(slot.name, pose, choices=indices)
+            initial(slot.name, pose, joints=joints, choices=indices, joint_pos=q)
         if fields:
             self.write_state(fields, mask=mask)
 
@@ -212,17 +239,24 @@ class SimWorld(World, ABC):
                 if len(inactive):
                     selection = np.zeros(self.batch_size, dtype=bool)
                     selection[inactive] = True
-                    # Per-slot, per-choice offsets keep even otherwise identical geometry apart.
-                    slot_index = list(self.slot_modes).index(slot.name)
-                    pose = np.broadcast_to((1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0),
-                                           (len(inactive), 7))
-                    self.park_slot_choice(slot.name, choice,
-                                          self.backend.asarray(pose, dtype=self.state_space[slot.name][f.ROOT_POSE].dtype,
-                                                               device=self.device),
+                    self.park_slot_choice(slot.name, choice, self._park_pose(slot.name, choice, len(inactive)),
                                           self.backend.asarray(selection, device=self.device))
 
+    def _park_pose(self, slot, choice, nrows):
+        # Keep choices apart even when collision filtering cannot vary per environment.
+        slot_index = tuple(self.slot_modes).index(slot)
+        pose = (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
+        return self.backend.asarray(np.broadcast_to(pose, (nrows, 7)), device=self.device,
+                                    dtype=self.state_space[slot][f.ROOT_POSE].dtype)
+
     def asset_ir(self, entity: str):
-        """Canonical IR of an entity, or an explicitly named ``slot/choice`` asset."""
+        """Canonical IR of an entity, or an explicitly named ``slot/choice`` asset.
+
+        The unqualified slot name returns the first variant, representative of the
+        shared state schema. Use the qualified name for that variant's geometry.
+        """
+        if entity in self._slots_by_name:
+            entity = f"{entity}/{self._slots_by_name[entity].choices[0].name}"
         return self.physics_assets[entity].ir
 
     def body_poses(self, entity: str, state: Optional[StateDict] = None):
@@ -232,10 +266,21 @@ class SimWorld(World, ABC):
         values = state[entity]
         if f.BODY_POSE in values:
             return values[f.BODY_POSE]
-        if entity in self.slot_modes:  # rigid one-link slot choices
-            return values[f.ROOT_POSE][:, None, :]
-        return body_poses_from_joints(self.asset_ir(entity), values[f.ROOT_POSE], values.get(f.JOINT_POS),
-                                      backend=self.backend, device=self.device)
+        root, joints = values[f.ROOT_POSE], values.get(f.JOINT_POS)
+
+        def fk(ir):
+            return body_poses_from_joints(ir, root, joints, backend=self.backend, device=self.device)
+
+        ir = self.asset_ir(entity)
+        if entity not in self.slot_modes:
+            return fk(ir)
+        if len(ir.links) == 1:
+            return root[:, None, :]
+        poses = fk(ir)
+        for i, choice in enumerate(self._slots_by_name[entity].choices[1:], 1):
+            match = (values[f.SLOT_CHOICE] == i)[:, None, None]
+            poses = self.backend.where(match, fk(self.asset_ir(f"{entity}/{choice.name}")), poses)
+        return poses
 
     def close(self) -> None:
         if self.render_pipeline is not None:

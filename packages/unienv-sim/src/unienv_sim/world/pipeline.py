@@ -13,7 +13,7 @@ from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
 
-def _routes(scene, capabilities, default, num_envs):
+def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None):
     """Validate the wiring using specs alone; no simulator import is needed."""
     routes = {}
     for camera in scene.cameras:
@@ -36,7 +36,8 @@ def _routes(scene, capabilities, default, num_envs):
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
-            if num_envs > 1 and not caps.batched:
+            count = num_envs if backend == fused or split_count is None else split_count
+            if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
             if scene.splats and not caps.splats:
                 raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
@@ -44,6 +45,20 @@ def _routes(scene, capabilities, default, num_envs):
                 raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {scene.deformables[0].name!r}")
             selected[output] = backend, variant
     return routes
+
+
+
+def _output_spec(camera, output, xp):
+    w, h = camera.resolution
+    if output in {"rgb", "rgb_debug"}:
+        return (h, w, 3), xp.uint8
+    if output == "normals":
+        return (h, w, 3), xp.float32
+    if output == "depth":
+        return (h, w), xp.float32
+    if output == "seg":
+        return (h, w), xp.int32
+    raise ValueError(f"No array schema for camera output {output!r}")
 
 
 class RenderPipeline:
@@ -57,18 +72,22 @@ class RenderPipeline:
         self.capabilities = (capabilities if capabilities is not None else
                              {name: getattr(r, "render_capabilities", r.capabilities) for name, r in renderers.items()})
         self._assets = assets or {}
+        self._cameras = {camera.name: camera for camera in world.scene.cameras}
         self._pending = {}
         self._cache = {}
         self.check()
 
     def check(self) -> None:
         """Check output support and shared scene/camera requirements for mixed renderers."""
-        self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size)
-        self.world._ids(self.render_mask)
+        fused = next((name for name, renderer in self.renderers.items() if renderer is self.world), None)
+        self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
+                               fused=fused, split_count=len(self.world._ids(self.render_mask)))
 
     def output_metadata(self, camera: str, output: str):
         backend, variant = self._routes[camera][output]
         data = {"renderer": f"{backend}.{variant}"}
+        if self.render_mask is not None and self.renderers[backend] is not self.world:
+            data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
         if output == "seg":
             data["labels"] = {str(key): label for key, label in self.renderers[backend].segmentation_labels().items()}
         return data
@@ -113,6 +132,13 @@ class RenderPipeline:
             separate = renderer is not world
             call_mask = split_mask if separate else mask
             rows = split_ids if separate else ids
+            if not len(rows):
+                for camera, keys in requests.items():
+                    for output in keys:
+                        shape, dtype = _output_spec(self._cameras[camera], output, world.backend)
+                        result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
+                        selected[camera, output] = rows
+                continue
             if separate and snapshot is None:
                 state = world.state(mask=call_mask)
                 snapshot = {entity: dict(fields) for entity, fields in state.items() if entity != "_native"}
@@ -127,9 +153,10 @@ class RenderPipeline:
             for camera, keys in requests.items():
                 for output in keys:
                     frame = frames[camera][output]
-                    if frame.shape[0] != len(rows):
-                        raise ValueError(f"{backend}.{keys[output]} returned {frame.shape[0]} rows for "
-                                         f"{camera}.{output}; expected {len(rows)}")
+                    shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                    if frame.shape != (len(rows), *shape):
+                        raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
+                                         f"{camera}.{output}; expected {(len(rows), *shape)}")
                     result[camera][output] = frame
                     selected[camera, output] = rows
         return result, selected
@@ -164,12 +191,12 @@ class RenderPipeline:
                 if not xp.is_backendarray(value):
                     # xbarray performs device-aware conversion (DLPack when possible).
                     value = xp.from_other_backend(get_backend_from_tensor(value), value)
-                if device is not None:
-                    value = xp.to_device(value, device)
+                _, dtype = _output_spec(self._cameras[cam], key, xp)
+                value = xp.asarray(value, dtype=dtype, device=device)
                 rows = selected[item]
                 cache = self._cache.get(item)
                 if len(rows) == self.world.batch_size and len(wanted) == len(rows):
-                    cache = value
+                    cache = xp.asarray(value, copy=True)
                 else:
                     if cache is None:
                         cache = xp.zeros((self.world.batch_size, *value.shape[1:]), dtype=value.dtype, device=device)
@@ -177,7 +204,7 @@ class RenderPipeline:
                     if len(take):
                         dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)
                         src = xp.asarray(take, dtype=xp.default_index_dtype, device=device)
-                        cache = xp.at(cache)[dest].set(value[src])
+                        cache = xp.at(xp.asarray(cache, copy=True))[dest].set(value[src])
                 self._cache[item] = cache
             self._pending = {}
         return {key: self._cache[camera, key] for key in outputs}

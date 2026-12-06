@@ -11,6 +11,7 @@ from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
 from ..scene.spec import SceneSpec
+from ..scene.sample import _mask_ids
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -36,12 +37,16 @@ def _assets(assets, backend):
                  for role in ("physics", "render"))
 
 
+def _device_kind(device):
+    return getattr(device, "platform", str(device).split(":")[0])
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
         raise ValueError(f"Backend {spec.name!r} supports only one environment")
     if device is not None:
-        kind = getattr(device, "platform", str(device).split(":")[0])
+        kind = _device_kind(device)
         if kind not in caps.devices:
             raise ValueError(f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}")
     for slot in scene.slots:
@@ -108,10 +113,21 @@ def make_world(
     for name, r in render_specs.items():
         if not r.render:
             raise ValueError(f"Backend {name!r} has no render role")
-        if name == physics and r.render.renderer != spec.physics.world:
-            raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
+        if name == physics:
+            if r.render.renderer != spec.physics.world:
+                raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
+            if device is not None and _device_kind(device) not in r.render.capabilities.devices:
+                raise ValueError(f"Backend {name!r} render role does not support device {device!r}")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
-    _routes(scene, capabilities, default, num_envs)
+    # Until the world exists masks are host data. Device masks are materialized
+    # only for this one setup-time capability check.
+    if render_mask is not None and hasattr(render_mask, "__dlpack__") and not isinstance(render_mask, np.ndarray):
+        from unienv_interface.backends import get_backend_from_tensor
+
+        rows = get_backend_from_tensor(render_mask).to_numpy(render_mask)
+    else:
+        rows = render_mask
+    _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)))
     if physics_host is not None or render_host is not None:
         raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
     if spec.physics.world_type != "world":
@@ -125,11 +141,16 @@ def make_world(
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
     for slot in scene.slots:
-        for obj in slot.choices:
-            ir = handles[physics][0][f"{slot.name}/{obj.name}"].ir
-            if len(ir.links) != 1 or ir.movable_joints:
-                raise ValueError(f"Slot {slot.name!r}: varying articulated/link schemas are not supported; "
-                                 f"choice {obj.name!r} must be a rigid one-link asset")
+        def schema(ir):
+            # A one-link object uses the slot name as its link label. Multiple
+            # links/joints must share their canonical state layout across choices.
+            bodies = tuple(link.name for link in ir.links) if len(ir.links) != 1 else (slot.name,)
+            return bodies, tuple((j.name, j.type, j.limits) for j in ir.movable_joints)
+
+        first = schema(handles[physics][0][f"{slot.name}/{slot.choices[0].name}"].ir)
+        for obj in slot.choices[1:]:
+            if schema(handles[physics][0][f"{slot.name}/{obj.name}"].ir) != first:
+                raise ValueError(f"Slot {slot.name!r} choice {obj.name!r} changes the canonical body/joint schema")
 
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
@@ -142,14 +163,16 @@ def make_world(
                         for s in scene.slots}
     if "park" in world.slot_modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
         raise ValueError(f"Backend {physics!r} does not implement park-mode slots")
-    if world.world_timestep is None or not is_integer_multiple(scene.control_dt, world.world_timestep):
+    if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
+            or not is_integer_multiple(scene.control_dt, world.world_timestep)):
         raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
     world.physics_assets, world.visual_assets = handles[physics]
     renderers = {}
     if physics in render_specs:
         world.roles = frozenset({"physics", "render"})
     for name, r in render_specs.items():
-        renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=device)
+        render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
+        renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
     world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
                                            default=default, capabilities=capabilities, assets=handles)
     return world
@@ -160,19 +183,20 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Option
     from ..nodes.task import TaskNode
 
     nodes = list(nodes)
-    descendants = [n for node in nodes for n in node.get_nodes_by_fn(lambda n: True)]
-    matching = world.roles | frozenset(world.render_pipeline.renderers if world.render_pipeline else ())
+    matching = {getattr(world, "backend_name", None)}
+    if world.render_pipeline is not None:
+        matching.update(world.render_pipeline.renderers)
     accepted = []
     for node in nodes:
         if node.world is not world:
             raise ValueError(f"Node {node.name!r} belongs to a different world")
         compatible = getattr(node, "backends", None)
-        if compatible and not ({world.backend_name} | matching).intersection(compatible):
+        if compatible and not matching.intersection(compatible):
             if getattr(node, "required", True):
                 raise ValueError(f"Node {node.name!r} requires one of {sorted(compatible)}")
             continue
         accepted.append(node)
-    tasks = [task for task in descendants if isinstance(task, TaskNode)]
+    tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
 
