@@ -10,7 +10,6 @@ import shlex
 import struct
 from urllib.parse import unquote, urlsplit
 
-from ._export_codec import dump
 from .ir import Mesh
 
 
@@ -102,7 +101,7 @@ def resource_files(path):
 def fingerprint(ir):
     # Hash exact IR data because the lossless export includes provenance. Also hash
     # side files and bundle-resolved bytes (the shared IR hash may not cover these).
-    h = sha256(json.dumps(dump(ir), sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    h = sha256(json.dumps(ir.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
         for relative, file in sorted(resource_files(path).items()):

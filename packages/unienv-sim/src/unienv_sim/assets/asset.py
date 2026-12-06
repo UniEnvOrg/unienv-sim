@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import Iterator, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
-from . import _cache, _export_codec as _codec
+from . import _cache
 from ._consistency import compare
 from ._patch import merge, patch_ir
 from ._resources import replace_ir
@@ -197,21 +197,21 @@ class Asset:
         return asset
 
     def to_dict(self) -> dict:
-        form = {"name": self.name, "overrides": _codec.dump(self.overrides)}
+        form = {"name": self.name, "overrides": self.overrides.to_dict()}
         if self._sources:
             form.update(sources={k: str(p) for k, p in self._sources.items()}, canonical=self._canonical,
                         strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
             if self._explicit_backends is not None:
                 form["known_backends"] = list(self._explicit_backends)
         else:
-            form["ir"] = _codec.dump(self._canonical_ir)
+            form["ir"] = self._canonical_ir.to_dict()
         return form
 
     @classmethod
     def from_dict(cls, data: dict) -> "Asset":
-        overrides = _codec.load(AssetOverrides, data["overrides"]) if "overrides" in data else None
+        overrides = AssetOverrides.from_dict(data["overrides"]) if "overrides" in data else None
         if "ir" in data:
-            return cls(_codec.load(AssetIR, data["ir"]), overrides=overrides)
+            return cls(AssetIR.from_dict(data["ir"]), overrides=overrides)
         sources = data["sources"]
         canonical = data.get("canonical", "*")
         source = sources if data.get("supplied", True) else sources[canonical]
