@@ -1,0 +1,1 @@
+<mujoco model="contact_floor"><worldbody><geom name="floor" type="plane" size="5 5 .1"/></worldbody></mujoco>

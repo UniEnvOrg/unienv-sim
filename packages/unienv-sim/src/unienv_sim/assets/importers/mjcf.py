@@ -20,7 +20,7 @@ from ._common import Findings, Location, compose, inverse, name_for, read_xml, r
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "1"
+    version = "2"
 
     def load(self, path: Path, *, sidecar: Path | None = None):
         findings = Findings(path)
@@ -104,6 +104,18 @@ class _Reader:
         couplings, loops = self.equalities()
         tendons = self.tendons()
         filt = self.collision_filter()
+        # An isolated free root describes the entity's placement, not an
+        # internal joint. Keep the world link for genuine multi-root scenes,
+        # world geometry/sites, or constraints that refer to it.
+        top = [joint for joint in joints if joint.parent == links[0].name]
+        world = links[0]
+        if (len(top) == 1 and top[0].type == "floating" and not world.visuals and not world.collisions
+                and not any(frame.link == world.name for frame in frames)
+                and not any(world.name in (loop.link_a, loop.link_b) for loop in loops)
+                and not any(top[0].name == joint for tendon in tendons for joint, _ in tendon.joints)):
+            links, joints = links[1:], [joint for joint in joints if joint != top[0]]
+            self.f.add("info", "MJCF_FREE_BASE", "isolated free base is represented by the scene root pose and twist",
+                       Location("mujoco/worldbody"), "Set initial placement with SceneSpec.")
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt,
                      provenance=self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version))

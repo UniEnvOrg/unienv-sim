@@ -1,0 +1,8 @@
+<mujoco model="known_box">
+  <worldbody>
+    <body name="box">
+      <inertial pos="0 0 0" mass="2" diaginertia=".00866666666666667 .00646666666666667 .00433333333333333"/>
+      <geom name="box_shape" type="box" size=".04 .07 .09" rgba=".9 .25 .1 1" friction=".7 .005 .0001"/>
+    </body>
+  </worldbody>
+</mujoco>

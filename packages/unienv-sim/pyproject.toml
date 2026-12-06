@@ -24,6 +24,7 @@ mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser"]                   # the universal viewer
 ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]
 dev = ["pytest"]
+conformance = ["pytest", "mujoco>=4.0.1,<5"]  # MJCF input for the bundled portable fixtures
 
 [project.entry-points."unienv_sim.asset_importers"]
 urdf = "unienv_sim.assets.importers.urdf:URDFImporter"
@@ -54,3 +55,6 @@ reference-camera = "unienv_sim._reference.spec:CAMERA"
 [tool.pytest.ini_options]
 addopts = "-m 'not slow'"
 markers = ["slow: optional corpus/controller tracking sweeps"]
+
+[tool.setuptools.package-data]
+"unienv_sim.conformance" = ["fixtures/*.xml", "fixtures/*.urdf"]

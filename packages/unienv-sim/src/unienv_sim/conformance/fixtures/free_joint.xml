@@ -1,0 +1,9 @@
+<mujoco model="relative_free_part">
+  <worldbody>
+    <body name="anchor"/>
+    <body name="carriage" pos=".1 0 .6" quat=".7071067811865476 0 0 .7071067811865476">
+      <freejoint name="free"/>
+      <geom name="marker" type="box" size=".04 .06 .08" mass="1"/>
+    </body>
+  </worldbody>
+</mujoco>
