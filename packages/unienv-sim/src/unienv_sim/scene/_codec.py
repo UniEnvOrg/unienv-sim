@@ -14,6 +14,7 @@ from .dist import Choice, Dist, Fixed, Normal, Uniform
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
 _UNIONS = (Union, UnionType)
+_MARKERS = ("_float", "_tuple", "_mapping")
 
 
 @lru_cache(maxsize=None)
@@ -59,7 +60,9 @@ def encode(value, annotation=Any):
         if not all(isinstance(k, str) for k in value):
             raise TypeError("Scene document mapping keys must be strings")
         args = get_args(_container(annotation, (Mapping, dict)))
-        return {k: encode(v, args[1] if args else Any) for k, v in value.items()}
+        data = {k: encode(v, args[1] if args else Any) for k, v in value.items()}
+        # Backend extras are arbitrary string-keyed mappings, including marker-like keys.
+        return {"_mapping": data} if len(data) == 1 and any(key in data for key in _MARKERS) else data
     if isinstance(value, (np.ndarray, np.generic)):
         return encode(value.tolist(), annotation)
     if isinstance(value, PurePath):
@@ -69,25 +72,44 @@ def encode(value, annotation=Any):
     if isinstance(value, float):
         if isfinite(value):
             return value
-        if isinf(value) and (annotation is float or float in get_args(annotation)):
+        if isinf(value):
             return {"_float": "inf" if value > 0 else "-inf"}
     if isinstance(value, Sequence):
         seq = _container(annotation, (Sequence, tuple, list))
         args = get_args(seq)
         if args and get_origin(seq) is tuple and args[-1] is not Ellipsis:
             return [encode(v, t) for v, t in zip(value, args, strict=True)]
-        return [encode(v, args[0] if args else Any) for v in value]
+        data = [encode(v, args[0] if args else Any) for v in value]
+        # A tuple in a typed tuple field is inferred on decode; generic Sequence
+        # and opaque fields (including backend dictionaries) require a marker.
+        return {"_tuple": data} if isinstance(value, tuple) and get_origin(seq) is not tuple else data
     raise TypeError(f"Not a JSON scene value: {value!r}")
 
 
 def decode(value, annotation):
-    if value is None or annotation is Any:
+    if value is None:
         return value
     origin, args = get_origin(annotation), get_args(annotation)
-    if isinstance(value, Mapping) and (annotation is float or float in args) and "_float" in value:
-        if value["_float"] not in {"inf", "-inf"}:
-            raise ValueError(f"Unknown special float {value['_float']!r}")
-        return float(value["_float"])
+    if isinstance(value, Mapping):
+        if value.keys() == {"_mapping"}:
+            params = get_args(_container(annotation, (Mapping, dict)))
+            inner = params[1] if params else Any
+            return {k: decode(v, inner) for k, v in value["_mapping"].items()}
+        if value.keys() == {"_tuple"}:
+            seq = value["_tuple"]
+            typed = _container(annotation, (Sequence, tuple, list))
+            decoded = decode(seq, typed)
+            return tuple(decoded)
+        if value.keys() == {"_float"}:
+            if value["_float"] not in {"inf", "-inf"}:
+                raise ValueError(f"Unknown special float {value['_float']!r}")
+            return float(value["_float"])
+    if annotation is Any or annotation is object:
+        if isinstance(value, Mapping):
+            return {k: decode(v, Any) for k, v in value.items()}
+        if isinstance(value, list):
+            return [decode(v, Any) for v in value]
+        return value
     if origin in _UNIONS:
         alternatives = _alternatives(annotation)
         if len(alternatives) > 1 and isinstance(value, Mapping):
@@ -104,11 +126,13 @@ def decode(value, annotation):
                 kind = params.pop("_dist")
                 if kind not in _DISTS:
                     raise ValueError(f"Unknown distribution type {kind!r}")
+                cls = _DISTS[kind]
+                hints = dict(_hints(cls))
                 if kind == "Choice":
-                    params["options"] = [decode(option, inner) for option in params["options"]]
+                    hints["options"] = Sequence[inner]
                 elif kind == "Fixed":
-                    params["value"] = decode(params["value"], inner)
-                return _DISTS[kind](**params)
+                    hints["value"] = inner
+                return cls(**{k: decode(v, hints.get(k, Any)) for k, v in params.items()})
             return decode(value, inner)
         for t in args:
             if ((isinstance(value, Mapping) and (get_origin(t) in (Mapping, dict) or is_dataclass(t)))
