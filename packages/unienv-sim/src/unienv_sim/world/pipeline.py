@@ -165,12 +165,13 @@ class RenderPipeline:
         """Render specified cameras in one call per backend; split outputs honor render_mask."""
         return self._render({camera: self._routes[camera] for camera in cameras}, mask)[0]
 
-    def _schedule(self, camera, outputs, mask):
+    def schedule(self, camera, outputs, mask=None):
+        """Queue a camera node's due outputs for the next observation read."""
         ids = self.world._ids(mask)
         for output in outputs:
             self._pending.setdefault((camera, output), set()).update(ids)
 
-    def _observation(self, camera, outputs):
+    def observation(self, camera, outputs):
         """Flush all due cameras together, then return dense observations for WorldEnv."""
         if self._pending:
             pending = self._pending

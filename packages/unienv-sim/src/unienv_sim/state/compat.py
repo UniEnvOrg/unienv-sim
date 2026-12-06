@@ -30,8 +30,9 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
     """Whether a state described by ``source`` can be written to a world whose state space is ``target``.
 
     The rule: ignoring ``_native`` and optional fields, every key the source carries must exist in
-    the target with the same shape, dtype and metadata (names, units, frame, rotation). Checked
-    before anything is written; mismatches are reported key by key, never guessed.
+    the target with the same shape, dtype and semantic metadata (names, units,
+    frame, rotation, link and slot-choice labels). Descriptive provenance may
+    differ. Mismatches are reported key by key, never guessed.
     """
     mismatches = []
     semantics = ("names", "units", "frame", "rotation", "body_names", "choices")

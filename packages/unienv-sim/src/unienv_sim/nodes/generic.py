@@ -319,15 +319,15 @@ class CameraNode(_GenericNode):
         self.after_reset(priority=priority, mask=mask)
 
     def after_reset(self, *, priority=0, mask=None):
-        if mask is None or len(self.world._ids(mask)) == self.world.batch_size:
+        if mask is None or bool(self.backend.all(self._array(mask))):
             self._elapsed = 0.0
-        self.world.render_pipeline._schedule(self.camera.name, self.outputs, mask)
+        self.world.render_pipeline.schedule(self.camera.name, self.outputs, mask)
 
     def post_environment_step(self, dt, *, priority=0):
         self._elapsed += float(dt)
         if self._elapsed + 1e-9 * self._period >= self._period:
             self._elapsed = max(0, self._elapsed - self._period)
-            self.world.render_pipeline._schedule(self.camera.name, self.outputs, None)
+            self.world.render_pipeline.schedule(self.camera.name, self.outputs, None)
 
     def get_observation(self):
-        return self.world.render_pipeline._observation(self.camera.name, self.outputs)
+        return self.world.render_pipeline.observation(self.camera.name, self.outputs)

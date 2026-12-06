@@ -48,7 +48,7 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
             spaces[f.JOINT_EFFORT] = leaf(shape, names=names, units=effort)
     names = [link.name for link in ir.links]
     if body_pose:
-        spaces[f.BODY_POSE] = leaf((len(names), 7), body_names=names, **pose)
+        spaces[f.BODY_POSE] = leaf((len(names), 7), body_names=names, optional=True, **pose)
     if body_twist:
-        spaces[f.BODY_TWIST] = leaf((len(names), 6), body_names=names, **twist)
+        spaces[f.BODY_TWIST] = leaf((len(names), 6), body_names=names, optional=True, **twist)
     return DictSpace(backend, spaces, device=device)
