@@ -34,6 +34,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             variant = variant if sep else caps.renderers[0]
             if variant not in caps.renderers:
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+            caps = caps.variants.get(variant, caps)
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count

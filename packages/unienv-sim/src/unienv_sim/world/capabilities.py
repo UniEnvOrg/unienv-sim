@@ -4,7 +4,7 @@ before importing the simulator, and the generated support matrix is built from t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import FrozenSet, Literal, Tuple
+from typing import FrozenSet, Literal, Mapping, Tuple
 
 DeformableKind = Literal["rod", "cloth", "volume"]
 ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
@@ -50,3 +50,5 @@ class RenderCapabilities:
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
     devices: Tuple[str, ...] = ("cuda",)
+    #: Optional per-variant capability tables. Omitted variants inherit the backend table.
+    variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim-genesis"
+version = "0.0.1"
+description = "Genesis physics and rendering for UniEnv Sim"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["unienv-sim==0.0.1"]
+
+[project.optional-dependencies]
+sim = ["genesis-world>=1.4.6,<1.6", "unienv-sim[mesh]==0.0.1"]
+batch = ["gs-madrona"]
+nyx = ["gs-nyx-plugin"]
+
+[project.entry-points."unienv_sim.backends"]
+genesis = "unienv_sim_genesis.spec:BACKEND"
+
+[tool.setuptools.packages.find]
+where = ["src"]

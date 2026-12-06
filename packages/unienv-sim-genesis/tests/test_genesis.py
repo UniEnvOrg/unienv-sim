@@ -1,0 +1,148 @@
+"""Regression tests for Genesis-specific translations (one compiled scene)."""
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
+from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, VisualGeom
+from unienv_sim.plugins import resolve_component
+from unienv_sim.state import select
+from unienv_sim.state.kinematics import body_poses_from_joints
+
+
+def test_spec_is_lazy():
+    subprocess.run([sys.executable, "-c", "import sys; from unienv_sim.plugins import get_backend; "
+                    "assert get_backend('genesis').physics.capabilities.seeding == 'global'; "
+                    "assert 'genesis' not in sys.modules"], check=True)
+
+
+def _link(name, size=(.2, .2, .2), mass=.5, *, collision=True):
+    box = Box(size)
+    return Link(name, Inertial(mass, inertia=(.01, .01, .01, 0, 0, 0)),
+                (VisualGeom("v", box),), (CollisionGeom("c", box),) if collision else ())
+
+
+@pytest.fixture(scope="module")
+def built():
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    links = tuple(_link(name, collision=False) for name in ("root", "l1", "l2", "l3", "l4", "tip"))
+    joints = (
+        # Reverse this branch's order relative to the native tree order (links are in their own published order).
+        Joint("tip", "revolute", "l4", "tip", axis=(0, 0, 1), limits=JointLimits(-1, 1)),
+        Joint("extend", "prismatic", "root", "l1", axis=(1, 0, 0), limits=JointLimits(-1, 1)),
+        Joint("ball", "spherical", "l1", "l2", origin=Pose((.3, 0., 0.))),
+        Joint("floating", "floating", "l2", "l3", origin=Pose((.3, 0., 0.))),
+        Joint("plane", "planar", "l3", "l4", origin=Pose((.3, 0., 0.))),
+    )
+    actuators = (Actuator("slide-drive", "extend", "position", kp=150., kd=8., effort_limit=20.),
+                 Actuator("tip-drive", "tip", "velocity", kd=1., effort_limit=4.))
+    arm = Asset(AssetIR("joint_order", "root", links, joints, actuators=actuators))
+    box = Asset(AssetIR("box", "cube", (_link("cube", (.2, .1, .2)),)))
+    box2 = Asset(AssetIR("box2", "cuboid", (_link("cuboid", (.1, .25, .2)),)))
+    floor = Asset(AssetIR("floor", "slab", (_link("slab", (4., 4., .1)),)))
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", arm, base_pose=Pose((1., 0., .8)))],
+        objects=[ObjectSpec("floor", floor, fixed=True, pose=Pose((0., 0., -.05))),
+                 ObjectSpec("box", box, pose=Pose((0., 0., .1), (2**-.5, 0., 2**-.5, 0.)))],
+        slots=[ObjectSlot("slot", [ObjectSpec("a", box), ObjectSpec("b", box2)], p=[1., 0.],
+                          mode="park", pose=Pose((-.6, 0., .1)))],
+        cameras=[CameraSpec("top", (96, 96), Intrinsics(80, 84, 45, 47), pose=Pose((0., 0., 2.), (0., 1., 0., 0.)),
+                            outputs={"rgb": None, "depth": None, "seg": None})])
+    world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=4)
+    contact = resolve_component("genesis", "Contact")(world, "contact", "box", ["cube"])
+    props = resolve_component("genesis", "BodyProperties")(world)
+    env = make_env(world, [contact]); env.reset()
+    yield world, env, contact, props
+    env.close()
+
+
+@pytest.fixture
+def reset(built):
+    built[1].reset()
+    return built
+
+
+def as_np(array):
+    return array.detach().cpu().numpy()
+
+
+def test_native_pd_units_and_actuator_order(reset):
+    w, *_ = reset
+    bind = w._rigids["arm"]
+    i = bind.native.get_joint("extend").dofs_idx_local
+    j = bind.native.get_joint("tip").dofs_idx_local
+    np.testing.assert_allclose(as_np(bind.native.get_dofs_kp(i)), [150.])
+    np.testing.assert_allclose(as_np(bind.native.get_dofs_kv(i)), [8.])
+    mask = np.array([False, True, False])
+    w.set_actuator_targets("arm", "position", [[.04]], actuator_ids=[0], mask=mask)
+    w.set_actuator_targets("arm", "velocity", [[.21]], actuator_ids=[1], mask=mask)
+    w.step()
+    np.testing.assert_allclose(as_np(bind.native.get_dofs_control_force(i)).ravel(), [0, 6., 0], atol=1e-5)
+    np.testing.assert_allclose(as_np(bind.native.get_dofs_control_force(j)).ravel(), [0, .21, 0], atol=1e-5)
+    np.testing.assert_allclose(as_np(w.state()["arm"]["actuator_target_vel"]), [[0, 0], [0, .21], [0, 0]])
+
+
+def test_generalized_coordinates_and_permutation(reset):
+    w, *_ = reset
+    native = w._rigids["arm"].native
+    assert w.index["arm"].joint_names == ("tip", "extend", "ball", "floating", "plane")
+    assert native.get_joint("tip").idx > native.get_joint("extend").idx
+    mask = [False, True, False]
+    q = np.array([[.1, .2, .8, .6, 0, 0, .12, .3, -.2, .6, 0, .8, 0, .35, -.42, .49]])
+    v = np.arange(14).reshape(1, -1) * .01
+    w.write_state({"arm": {"joint_pos": q, "joint_vel": v}}, mask)
+    pose = as_np(w.state(mask=mask)["arm"]["root_pose"])
+    expected = body_poses_from_joints(w.asset_ir("arm"), pose, q)
+    data = w.state(mask=mask)["arm"]
+    np.testing.assert_allclose(as_np(data["joint_pos"]), q, atol=1e-7)
+    np.testing.assert_allclose(as_np(data["joint_vel"]), v, atol=1e-7)
+    np.testing.assert_allclose(as_np(data["body_pose"]), expected, atol=2e-6)
+    packed = select(w.state(mask=mask))
+    w.write_state({"arm": {"joint_pos": np.broadcast_to([0., 0., 1., 0., 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 0., 0.], (1, 16))}}, mask)
+    w.write_state(packed, mask)
+    np.testing.assert_array_equal(as_np(w.state(mask=mask)["arm"]["joint_pos"]), as_np(packed["arm"]["joint_pos"]))
+
+
+def test_parking_switch_and_segmentation(reset):
+    w, *_ = reset
+    mask = [False, True, False]
+    w.write_state({"slot": {"choice": [1], "root_pose": [[-.6, 0, .1, 1, 0, 0, 0]]}}, mask)
+    for _ in range(4):
+        w.step()
+    a, b = (w._rigids[f"slot/{key}"].native for key in ("a", "b"))
+    np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
+    assert as_np(a.get_pos())[1, 2] < -1e5 and (as_np(b.get_pos())[[0, 2], 2] < -1e5).all()
+    np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
+    out = w.render({"top": {"depth": "raster", "seg": "raster"}}, mask)["top"]
+    assert out["seg"].shape == (1, 96, 96)
+    labels = w.segmentation_labels()
+    actual = {labels[i] for i in np.unique(as_np(out["seg"]))}
+    assert {"slot", "box", "floor"} <= actual
+    assert as_np(out["depth"])[0, 47, 45] == pytest.approx(1.8, abs=.03)
+
+
+def test_contact_world_frame_and_mass_scaling(reset):
+    world, env, contact, props = reset
+    mask = [False, True, False]
+    assert np.isnan(as_np(contact.get_observation(mask)["net_force"])).all()
+    body = world._rigids["box"].native
+    inertia = as_np(body.get_links_inertia()).copy()
+    props.set("box", "mass", [[1.0]], mask)
+    np.testing.assert_allclose(as_np(props.get("box", "mass")), [[.5], [1.], [.5]])
+    np.testing.assert_allclose(as_np(body.get_links_inertia())[1], 2 * inertia[1])
+    props.set("box", "friction", [[.37]], mask)
+    np.testing.assert_allclose(as_np(props.get("box", "friction", mask)), [[.37]], atol=1e-7)
+    for _ in range(65):
+        world.step()
+    net = as_np(contact.get_observation()["net_force"])[:, 0]
+    np.testing.assert_allclose(net[:, :2], 0, atol=.1)
+    np.testing.assert_allclose(net[:, 2], [4.905, 9.81, 4.905], rtol=.15)
+    world.write_state({"box": {"root_twist": [[0., 0., 0., .3, -.4, .5]]}}, mask)
+    np.testing.assert_allclose(as_np(world.state(mask=mask)["box"]["root_twist"]), [[0., 0., 0., .3, -.4, .5]], atol=1e-6)
+    assert np.isnan(as_np(contact.get_observation(mask)["net_force"])).all()
+    assert np.isfinite(as_np(contact.get_observation([True, False, True])["net_force"])).all()
+    props.set("box", "mass", [[.5]], mask)
