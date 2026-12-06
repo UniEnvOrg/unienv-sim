@@ -94,3 +94,67 @@ or `--through reimport` to the corpus CLI. The export stage checks combined,
 physics-only and render-only variants (IR JSON once). Reimport compares
 registered targets against the input IR; targets without importers report a
 skip, and native file validation still runs during export.
+
+## End-effector control
+
+```python
+from unienv_sim import make_env
+from unienv_sim.controllers import EEFPoseController
+
+# world was created from a scene with an `arm` entity and position actuators.
+eef = EEFPoseController(world, "eef", "arm", "attachment_site",
+                        mode="delta", frame="base", rotation="axis_angle")
+env = make_env(world, [eef])
+env.reset()
+# With one action node, env.step takes the batched EEF array directly.
+# For one link and no gripper, each row is [dx, dy, dz, rx, ry, rz].
+```
+
+The action shape is `(N, L * (3 + R) + G)` for `L` links/IR frames, `R=3`
+(rotation vector in radians) or `R=4` (wxyz quaternion), and `G` gripper joints.
+Each link's xyz+rotation is contiguous in the requested link order. The
+optional gripper tail is always **absolute joint position** in the requested
+order, even in delta mode. A delta is relative to the measured pose; rotations
+compose on the left in the requested frame without rotating the TCP's position.
+If `joints` is omitted, the controller uses the position-actuated ancestors of
+the links, excluding the gripper joints. It commands the actuators in canonical
+actuator order and intersects position control ranges with joint limits.
+
+The default selects a native node if registered. `solver="portable"` forces
+portable IK; `solver="native"` fails if there is no override. A `Solver`
+instance can also be passed. The portable solver uses PyRoki (install the `ik`
+extra; the dependency is pinned to upstream Git because it is not on PyPI) or
+NumPy DLS if PyRoki is absent. The action metadata records the actual solver.
+The generic node exposes `position_error` (m) and `rotation_error` (rad) at
+commanded q, per link, and `unreachable` per environment (residual above 1 mm
+or 0.01 rad). The flag is a result of the local solve, not a global reachability
+certificate. Portable IK does not compute collision-free motion; it optimizes
+scalar joints and uses current coordinates for passive ancestors, including
+floating bases.
+
+### Backend integration
+
+Register the replacement node under `PhysicsRole.overrides["EEFPoseController"]`
+or under `<backend>:EEFPoseController` in `unienv_sim.components`. The callable
+gets the original constructor arguments with `solver="native"` and must keep
+the action/target contract, including the concrete solver name in metadata.
+For example, a native override may subclass `EEFPoseController` and pass a
+backend-specific `Solver` instance to its base constructor. This reuses frame,
+rotation, gripper and limit handling. For other solvers, the entry-point group
+`unienv_sim.solvers` provides `portable`, `pyroki`, and `numpy-dls` factories.
+
+The generic controller warm start is `state[entity]["controller"][node_name]`,
+a batched array of the last joint solution in canonical controlled joint order.
+It starts from current joints on reset, and the portable solver considers the
+saved candidate alongside current joints. To expose this optional L1 field,
+wrap the backend's state space with `_with_controller_space`, overlay state
+with `_with_controller_state(native_state, mask)` **outside** the native cache,
+and use `_stage_controller_write(fields, mask)` to get the remaining native
+fields and a commit callback. Invoke the callback after the native write
+succeeds. The reference backend implements these three helpers; backends
+without them can run the controller but cannot record/restore its warm start.
+
+Backend authors can use `check_controller_contract` and
+`track_reference_trajectories` from `unienv_sim.conformance.controllers`.
+See [control validation](../../docs/control-validation.md) for timings,
+tracking results, and commands to reproduce them.

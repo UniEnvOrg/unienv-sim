@@ -50,3 +50,7 @@ where = ["src"]
 [project.entry-points."unienv_sim.backends"]
 reference = "unienv_sim._reference.spec:BACKEND"
 reference-camera = "unienv_sim._reference.spec:CAMERA"
+
+[tool.pytest.ini_options]
+addopts = "-m 'not slow'"
+markers = ["slow: optional corpus/controller tracking sweeps"]
