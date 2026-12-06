@@ -87,7 +87,7 @@ class CorpusReport:
         return counts
 
     def compare(self, previous: "CorpusReport") -> Mapping[str, Tuple[str, ...]]:
-        """Compare common assets by the first failed stage. List additions/removals separately."""
+        """Compare overall outcomes on common assets; list changed failure stages separately."""
         now = {(o.source, o.path): o.failed for o in self.outcomes}
         then = {(o.source, o.path): o.failed for o in previous.outcomes}
 
@@ -95,10 +95,10 @@ class CorpusReport:
             return tuple(f"{source}:{path}" for source, path in sorted(items))
 
         common = now.keys() & then.keys()
-        order = (*_STAGE_ORDER, None)
         return {
-            "newly_fail": keys(k for k in common if order.index(now[k]) < order.index(then[k])),
-            "newly_pass": keys(k for k in common if order.index(now[k]) > order.index(then[k])),
+            "newly_fail": keys(k for k in common if now[k] is not None and then[k] is None),
+            "newly_pass": keys(k for k in common if now[k] is None and then[k] is not None),
+            "changed_stage": keys(k for k in common if now[k] and then[k] and now[k] != then[k]),
             "added": keys(now.keys() - then.keys()),
             "removed": keys(then.keys() - now.keys()),
         }

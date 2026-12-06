@@ -148,7 +148,7 @@ class Joint:
     type: JointType
     parent: str
     child: str
-    origin: Pose = field(default_factory=Pose)     # child frame in the parent link frame
+    origin: Pose = field(default_factory=Pose)     # child frame at default_position, in the parent link frame
     axis: Vec3 = (0.0, 0.0, 1.0)
     limits: Optional[JointLimits] = None
     damping: float = 0.0
@@ -217,6 +217,8 @@ class Tendon:
     stiffness: float = 0.0
     damping: float = 0.0
     range: Optional[Tuple[float, float]] = None
+    #: Rest-length interval (a point for an ordinary spring).
+    spring_length: Optional[Tuple[float, float]] = None
 
 
 @dataclass(frozen=True)

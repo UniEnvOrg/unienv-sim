@@ -67,17 +67,17 @@ class _Reader:
         try:
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
             self.model = self.spec.compile()
-        except (ValueError, RuntimeError, OSError) as exc:
+        except Exception as exc:  # Native errors vary with the parser/compiler and OS.
             message = str(exc)
             match = re.search(r"\bElement(?: name)? ['\"]([^'\"]*)['\"]", message)
             line = re.search(r"\bline (\d+)", message)
-            line_no = int(line[1]) or None if line else None
+            line_no = (int(line[1]) or None) if line else None
             name = match[1] if match else ""
             candidates = self.locations.get(name, ())
             located = [item for item in candidates if line_no is None or item.line == line_no]
             loc = located[0] if len(located) == 1 else Location(name or "mujoco", line_no)
             self.f.add("error", "MJCF_COMPILE_ERROR", message, loc,
-                       "Correct the reported MJCF element or dependency and retry with MuJoCo 4.")
+                       "Correct the reported element or dependency and retry with MuJoCo 4. For an include fragment, load its top-level model.")
             self.f.check()
         m = self.model
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
@@ -91,6 +91,7 @@ class _Reader:
         self.body_names_used = set(self.names["body"])
         self.joint_names_used = set(self.names["joint"])
         self.groups = {}
+        self.link_groups = {}
         self.collision_bodies = set()
         self.f.add("info", "MJCF_GEOM_CONVENTION",
                    "nonzero contact masks mark collision geoms; geoms in default-visible groups 0–2 with nonzero alpha "
@@ -196,9 +197,10 @@ class _Reader:
             visuals, collisions = [], []
             for g in geoms[i]:
                 self.current = self.loc("geom", g)
-                self.geom(g, name, visuals, collisions)
+                self.geom(g, visuals, collisions)
             if collisions:
                 self.collision_bodies.add(i)
+                self.link_groups[name] = {g.groups[0] for g in collisions}
             links.append(Link(name, inertial, tuple(visuals), tuple(collisions)))
         return links, joints
 
@@ -219,7 +221,7 @@ class _Reader:
         return Joint(self.names["joint"][i], kind, parent, child, pose, axis, limits, float(m.dof_damping[dof]),
                      float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]))
 
-    def geom(self, i, link, visuals, collisions):
+    def geom(self, i, visuals, collisions):
         m, G = self.model, self.mj.mjtGeom
         name = self.names["geom"][i]
         xyz = vec(m.geom_size[i]); x, y, z = xyz
@@ -251,7 +253,7 @@ class _Reader:
         contact = int(m.geom_contype[i]), int(m.geom_conaffinity[i])
         if any(contact):
             group = f"mjcf:{contact[0]:x}/{contact[1]:x}"
-            self.groups.setdefault(contact, [group, {}])[1][link] = None
+            self.groups.setdefault(contact, group)
             params = ContactParams(float(m.geom_friction[i, 0]), backends={"mujoco": {
                 "friction": vec(m.geom_friction[i]), "solref": vec(m.geom_solref[i]), "solimp": vec(m.geom_solimp[i]),
                 "condim": int(m.geom_condim[i]), "margin": float(m.geom_margin[i]), "gap": float(m.geom_gap[i]),
@@ -320,20 +322,26 @@ class _Reader:
             rgba = vec(m.mat_rgba[i])
             orm = layer(r.mjTEXROLE_ORM)
             opacity = layer(r.mjTEXROLE_OPACITY)
+            metallic = layer(r.mjTEXROLE_METALLIC)
+            emissive = layer(r.mjTEXROLE_EMISSIVE)
             emission = float(m.mat_emission[i])
+            if emissive:
+                self.f.loss("UNSUPPORTED_ELEMENT", "emissive_exposure", "emissive layer alpha (exposure weight) is not represented",
+                            self.loc("material", i), "Use the RGB emissive texture for glTF-style emission.", action="approximated")
             if m.mat_texuniform[i] or not np.allclose(m.mat_texrepeat[i], 1):
                 self.f.loss("UNSUPPORTED_ELEMENT", "texture_transform", "texture tiling is not represented in the IR",
                             self.loc("material", i), "Bake texture tiling into mesh UVs.", action="approximated")
             self.materials[i] = PBRMaterial(
                 name=self.mj.mj_id2name(m, self.mj.mjtObj.mjOBJ_MATERIAL, i) or "", base_color=rgba,
                 base_color_texture=layer(r.mjTEXROLE_RGBA, r.mjTEXROLE_RGB),
-                metallic=max(0., float(m.mat_metallic[i])),
+                metallic=float(m.mat_metallic[i]) if m.mat_metallic[i] >= 0 else (1. if (metallic or orm) else 0.),
                 roughness=float(m.mat_roughness[i]) if m.mat_roughness[i] >= 0 else 1.,
                 metallic_roughness_texture=orm, normal_texture=layer(r.mjTEXROLE_NORMAL),
                 occlusion_texture=layer(r.mjTEXROLE_OCCLUSION) or orm,
-                emissive=tuple(min(1., emission * c) for c in rgba[:3]), emissive_texture=layer(r.mjTEXROLE_EMISSIVE),
+                emissive=(1., 1., 1.) if emissive else tuple(min(1., emission * c) for c in rgba[:3]),
+                emissive_texture=emissive,
                 alpha_mode="blend" if rgba[3] < 1 or opacity or ids[int(r.mjTEXROLE_RGBA)] >= 0 else "opaque",
-                metallic_texture=layer(r.mjTEXROLE_METALLIC), roughness_texture=layer(r.mjTEXROLE_ROUGHNESS),
+                metallic_texture=metallic, roughness_texture=layer(r.mjTEXROLE_ROUGHNESS),
                 opacity_texture=opacity)
         return self.materials[i]
 
@@ -418,20 +426,27 @@ class _Reader:
                 if not self.locations.get(name) or not any("/spatial" in p.element for p in self.locations[name]):
                     self.unsupported("spatial_tendon", "spatial tendon is not represented in the rigid asset IR", self.current)
                 continue
+            if (m.tendon_armature[i] or m.tendon_frictionloss[i] or np.any(m.tendon_stiffnesspoly[i])
+                or np.any(m.tendon_dampingpoly[i])):
+                self.unsupported("tendon_passive_force", "tendon armature, friction or nonlinear forces were not converted",
+                                 self.current)
             out.append(Tendon(name, tuple((self.names["joint"][m.wrap_objid[j]], float(m.wrap_prm[j])) for j in ids),
                               float(m.tendon_stiffness[i]), float(m.tendon_damping[i]),
-                              vec(m.tendon_range[i]) if m.tendon_limited[i] else None))
+                              vec(m.tendon_range[i]) if m.tendon_limited[i] else None,
+                              vec(m.tendon_lengthspring[i])))
         return out
 
     def collision_filter(self):
         m, mj = self.model, self.mj
-        groups = {name: tuple(links) for name, links in self.groups.values()}
+        # A link with mixed signatures must opt in per geom, not inherit all its geoms' groups.
+        groups = {name: tuple(link for link, members in self.link_groups.items() if members == {name})
+                  for name in self.groups.values()}
         # One (mutually exclusive) group per complete mask signature. Independent groups
         # per bit cannot express MuJoCo's OR of the two directed compatibility tests.
         exclusions = []
         for (ta, aa), (tb, ab) in combinations_with_replacement(self.groups, 2):
             if not ((ta & ab) or (tb & aa)) or m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_CONTACT):
-                exclusions.append((self.groups[ta, aa][0], self.groups[tb, ab][0]))
+                exclusions.append((self.groups[ta, aa], self.groups[tb, ab]))
         pairs = {(int(sig) >> 16, int(sig) & 0xffff) for sig in m.exclude_signature}
         parent_collisions = bool(m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT))
         # Fixed descendants inherit the collision behavior of their nearest moving body.
