@@ -15,6 +15,7 @@ _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
 
 def encode(value):
     from ..assets.asset import Asset
+    from ..assets.ir import Geometry
 
     if isinstance(value, Asset):
         return encode(value.sources)
@@ -24,6 +25,9 @@ def encode(value):
         data = {f.name: encode(getattr(value, f.name)) for f in fields(value)}
         if isinstance(value, Dist):
             data["_dist"] = type(value).__name__
+        elif type(value) in get_args(Geometry):
+            # Capsule and cylinder have identical fields, so a shape tag is necessary.
+            data["_geometry"] = type(value).__name__
         return data
     if isinstance(value, Mapping):
         if not all(isinstance(k, str) for k in value):
@@ -44,11 +48,20 @@ def encode(value):
 
 def decode(value, annotation):
     from ..assets.asset import Asset
+    from ..assets.ir import Geometry
+    from ..assets.overrides import AssetOverrides
 
     if value is None or annotation is Any:
         return value
     origin, args = get_origin(annotation), get_args(annotation)
     if origin is Union:
+        geometries = {t.__name__: t for t in args if t in get_args(Geometry)}
+        if geometries and isinstance(value, Mapping):
+            data = dict(value)
+            kind = data.pop("_geometry", None)
+            if kind not in geometries:
+                raise ValueError(f"Expected geometry tag in {sorted(geometries)}, got {kind!r}")
+            return decode(data, geometries[kind])
         dist = next((t for t in args if get_origin(t) is Dist), None)
         if dist is not None:
             inner = get_args(dist)[0]
@@ -70,7 +83,7 @@ def decode(value, annotation):
                 return decode(value, t)
         return value
     if is_dataclass(annotation) and isinstance(value, Mapping):
-        annotations = get_type_hints(annotation, localns={"Asset": Asset})
+        annotations = get_type_hints(annotation, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
         return annotation(**{k: decode(v, annotations[k]) for k, v in value.items()})
     if origin is tuple:
         if len(args) == 2 and args[1] is Ellipsis:

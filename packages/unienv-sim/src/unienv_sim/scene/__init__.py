@@ -1,6 +1,6 @@
 from .dist import Dist, Fixed, Uniform, Normal, Choice, Value, ResampleOn
 from .spec import (
-    Pose, AssetSource, ActuatorOverride, RobotSpec, ObjectSpec, ObjectSlot,
+    Pose, AssetSource, RobotSpec, ObjectSpec, ObjectSlot,
     DeformableRepresentation, DeformableMaterial, Attachment, DeformableSpec,
     CameraOutput, Intrinsics, CameraSpec, LightSpec, Lighting, SplatSpec, PhysicsSpec, SceneSpec,
 )

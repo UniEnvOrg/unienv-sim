@@ -1,17 +1,19 @@
-"""Sampling a SceneSpec's distributions per environment from independent seeded streams."""
+"""Vectorized, counter-based scene sampling, independent of other environments' resets."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, is_dataclass
+from functools import lru_cache
+from hashlib import blake2b
+from math import prod
 from typing import Any, Mapping, Optional
 
 import numpy as np
 
-from .dist import Choice, Dist, ResampleOn
-from .spec import ActuatorOverride, Pose, SceneSpec
+from .dist import Choice, Dist, Fixed, ResampleOn
+from .spec import Pose, SceneSpec
 
 _PHASES = {"build": 0, "reload": 1, "reset": 2}
-_BUILD_ONLY = {"resample_on", "name", "asset", "choices", "p", "mode"}
 
 
 def _mask_ids(mask, num_envs):
@@ -23,13 +25,45 @@ def _mask_ids(mask, num_envs):
     return np.flatnonzero(mask)
 
 
+def _mix(bits):
+    """The SplitMix64 output permutation, with intentional uint64 wraparound."""
+    bits = bits ^ (bits >> np.uint64(30))
+    bits = bits * np.uint64(0xBF58476D1CE4E5B9)
+    bits = bits ^ (bits >> np.uint64(27))
+    bits = bits * np.uint64(0x94D049BB133111EB)
+    return bits ^ (bits >> np.uint64(31))
+
+
+@lru_cache(maxsize=4096)
+def _field_id(path):
+    # The full structured path, not iteration order or Python's randomized hash.
+    return np.uint64(int.from_bytes(blake2b(repr(path).encode(), digest_size=8, person=b"unienv-sim").digest(), "little"))
+
+
+def _key(seed):
+    return np.random.SeedSequence(seed).generate_state(1, dtype=np.uint64)[0]
+
+
+def _uniform01(base, shape=(), lane=0):
+    lanes = np.arange(prod(shape), dtype=np.uint64).reshape(shape)
+    lanes = _mix(lanes ^ _field_id(("lane", lane)))
+    bits = _mix(base.reshape((-1,) + (1,) * len(shape)) ^ lanes)
+    return (bits >> np.uint64(11)).astype(np.float64) * (2.0 ** -53)
+
+
+def _plain(value):
+    return (*value.position, *value.quat) if isinstance(value, Pose) else value
+
+
 @dataclass
 class SceneSample:
     """Values drawn in this phase, for the selected environments in ``env_ids``.
 
     Arrays have a leading selected-env axis. Poses are ``(n, 7)`` (xyz, wxyz).
-    Mappings, e.g. ``initial_joint_positions`` and ``actuators``, retain their
-    keys. Absent overrides (``None``) and static schema fields are not sampled.
+    Mappings, e.g. ``initial_joint_positions``, retain their keys. Sampled
+    override distributions live under ``values[entity]["overrides"]`` preserving
+    the dataclass field names and selectors, e.g. ``["links"]["re:finger.*"]["mass"]``.
+    Fixed/structural asset overrides remain on the spec for asset processing.
     Slots expose ``values[slot]["choice"]`` (integer indices) and nested
     per-choice values under ``values[slot]["choices"][choice.name]``. Lights
     are under ``values["_lighting"]["lights"]`` keyed by stringified index.
@@ -40,7 +74,12 @@ class SceneSample:
 
 
 class SceneSampler:
-    """Draws per-environment values for a SceneSpec from per-environment seeded streams."""
+    """Sample keyed by (seed, env index, episode, field), without per-env generators.
+
+    Reset episodes start at zero and advance only on a reset of that env.
+    Build and reload are separate draw domains, with per-env counters so
+    repeated builds/reloads also resample without advancing reset episodes.
+    """
 
     def __init__(self, scene: SceneSpec, num_envs: int, seed: Optional[int] = None):
         if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
@@ -48,83 +87,111 @@ class SceneSampler:
         self.scene = scene
         self.num_envs = num_envs
         self.seed = seed
-        sequence = np.random.SeedSequence(seed)
-        self._seeds = [int(s.generate_state(1, dtype=np.uint64)[0]) for s in sequence.spawn(num_envs)]
-        self._streams = [np.random.default_rng(s) for s in self._seeds]
-        self._batch_rng = self._batch_stream(sequence)
+        self._world_key = _key(seed)
+        self._seeds = np.full(num_envs, self._world_key, dtype=np.uint64)
+        self._counts = np.zeros((len(_PHASES), num_envs), dtype=np.uint64)
+        self._batch_build = 0
+
+    @property
+    def global_seed(self) -> int:
+        """A single deterministic seed derived from the world seed, for global backends."""
+        return int(_mix(np.asarray([self._world_key ^ _field_id(("simulator", "global"))]))[0])
+
+    def env_seeds(self, env_ids: np.ndarray) -> np.ndarray:
+        """Packed uint64 simulator seeds in the supplied environment order."""
+        ids = np.asarray(env_ids, dtype=np.intp)
+        return _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("simulator", "env"))))
 
     def env_seed(self, env_id: int) -> int:
-        """The seed of one environment's stream (also handed to backends that accept per-env seeds)."""
+        """A seed for one environment (for simulators whose ``seeding`` is ``per_env``)."""
         if not 0 <= env_id < self.num_envs:
             raise IndexError(env_id)
-        return self._seeds[env_id]
-
-    @staticmethod
-    def _batch_stream(sequence):
-        return np.random.default_rng(np.random.SeedSequence(sequence.entropy, spawn_key=(2**32 - 1,)))
+        return int(self.env_seeds([env_id])[0])
 
     def _reseed(self, seed, ids):
-        sequence = np.random.SeedSequence(seed)
-        for i in ids:
-            child = np.random.SeedSequence(sequence.entropy, spawn_key=(int(i),))
-            self._seeds[i] = int(child.generate_state(1, dtype=np.uint64)[0])
-            self._streams[i] = np.random.default_rng(self._seeds[i])
+        key = _key(seed)
+        self._seeds[ids] = key
+        self._counts[:, ids] = 0
         if len(ids) == self.num_envs:
             self.seed = seed
-            self._batch_rng = self._batch_stream(sequence)
+            self._world_key = key
+            self._batch_build = 0
 
     def sample(self, phase: ResampleOn, mask: Optional[np.ndarray] = None) -> SceneSample:
         """Build draws everything; reload also redraws reset fields; reset draws only reset fields."""
         if phase not in _PHASES:
             raise ValueError(f"Unknown sampling phase: {phase!r}")
         ids = _mask_ids(mask, self.num_envs)
-        values = {}
+        result = SceneSample(phase, ids, {})
         if not len(ids):
-            return SceneSample(phase, ids, values)
-        streams = [self._streams[i] for i in ids]
+            return result
+        values = result.values
+        counter = self._counts[_PHASES[phase]]
+        base = _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("env",)))
+                    ^ _mix(counter[ids] ^ _field_id(("episode", phase))))
+        batch_slot_draw = phase == "build" or (phase == "reload" and mask is None)
+        batch_base = None
 
-        def leaf(value):
+        def sample_dist(dist, path, keys=base):
+            field = _mix(keys ^ _field_id(path))
+            return dist.sample_counter(lambda shape=(), lane=0: _uniform01(field, shape, lane), len(keys))
+
+        def leaf(value, path):
             if isinstance(value, Mapping):
-                return {k: leaf(v) for k, v in value.items() if v is not None}
-            if isinstance(value, ActuatorOverride):
-                return read(value)
+                return {k: leaf(v, (*path, k)) for k, v in value.items() if v is not None}
             if isinstance(value, Choice):
-                return np.asarray([plain(value.options[value.sample(rng, 1)[0]]) for rng in streams])
-            if isinstance(value, Dist):
-                return np.asarray([plain(value.sample(rng, 1)[0]) for rng in streams])
-            a = np.asarray(plain(value))
+                options = np.asarray([_plain(option) for option in value.options])
+                return options[sample_dist(value, path)]
+            if isinstance(value, Dist) and not isinstance(value, Fixed):
+                return sample_dist(value, path)
+            a = np.asarray(_plain(value.value if isinstance(value, Fixed) else value))
             return np.broadcast_to(a, (len(ids), *a.shape)).copy()
 
-        def plain(value):
-            return (*value.position, *value.quat) if isinstance(value, Pose) else value
+        def override_draws(value, path):
+            if isinstance(value, Dist):
+                return leaf(value, path)
+            if is_dataclass(value):
+                value = {f.name: getattr(value, f.name) for f in fields(value)}
+            if isinstance(value, Mapping):
+                return {k: v for k, child in value.items()
+                        if (v := override_draws(child, (*path, k))) is not None} or None
+            return None
 
-        def read(spec, keys=None):
-            return {f.name: leaf(getattr(spec, f.name)) for f in fields(spec)
-                    if (f.name in keys if keys is not None else f.name not in _BUILD_ONLY)
-                    and getattr(spec, f.name) is not None}
+        def read(spec, path, keys):
+            data = {key: leaf(value, (*path, key)) for key in keys
+                    if (value := getattr(spec, key)) is not None}
+            overrides = override_draws(getattr(spec, "overrides", None), (*path, "overrides"))
+            if overrides is not None:
+                data["overrides"] = overrides
+            return data
 
         def due(spec):
             return _PHASES[spec.resample_on] >= _PHASES[phase]
 
+        object_fields = ("pose", "scale", "mass", "friction", "restitution")
         for group, keys in (
-            (self.scene.robots, {"base_pose", "initial_joint_positions", "actuators"}),
-            (self.scene.objects, {"pose", "scale", "mass", "friction", "restitution"}),
-            (self.scene.deformables, {"pose"}),
-            (self.scene.cameras, {"pose"}),
+            (self.scene.robots, ("base_pose", "initial_joint_positions")),
+            (self.scene.objects, object_fields),
+            (self.scene.deformables, ("pose",)),
+            (self.scene.cameras, ("pose",)),
         ):
             for spec in group:
                 if due(spec):
-                    values[spec.name] = read(spec, keys)
+                    values[spec.name] = read(spec, (spec.name,), keys)
         for slot in self.scene.slots:
             choice = Choice(range(len(slot.choices)), slot.p)
             sampled = {}
+            path = (slot.name, "choice")
             if due(slot):
-                sampled["pose"] = leaf(slot.pose)
+                sampled["pose"] = leaf(slot.pose, (slot.name, "pose"))
                 if slot.mode != "reload":
-                    sampled["choice"] = np.asarray([choice.sample(rng, 1)[0] for rng in streams])
-            if slot.mode == "reload" and (phase == "build" or (phase == "reload" and mask is None and due(slot))):
-                sampled["choice"] = np.full(len(ids), choice.sample(self._batch_rng, 1)[0])
-            choices = {obj.name: read(obj, {"pose", "scale", "mass", "friction", "restitution"})
+                    sampled["choice"] = sample_dist(choice, path)
+            if slot.mode == "reload" and batch_slot_draw and (phase == "build" or due(slot)):
+                if batch_base is None:
+                    batch_base = _mix(np.array([self._world_key ^ np.uint64(self._batch_build)
+                                                ^ _field_id(("whole batch",))]))
+                sampled["choice"] = np.full(len(ids), sample_dist(choice, path, batch_base)[0])
+            choices = {obj.name: read(obj, (slot.name, "choices", obj.name), object_fields)
                        for obj in slot.choices if due(obj)}
             if choices:
                 sampled["choices"] = choices
@@ -132,9 +199,12 @@ class SceneSampler:
                 values[slot.name] = sampled
         if phase == "build":
             for splat in self.scene.splats:
-                values[splat.name] = read(splat, {"pose"})
-            lighting = read(self.scene.lighting, {"env_map", "env_map_intensity", "env_map_rotation"})
-            lighting["lights"] = {str(i): read(light, {"pose", "color", "intensity"})
+                values[splat.name] = read(splat, (splat.name,), ("pose",))
+            lighting = read(self.scene.lighting, ("_lighting",), ("env_map", "env_map_intensity", "env_map_rotation"))
+            lighting["lights"] = {str(i): read(light, ("_lighting", "lights", str(i)), ("pose", "color", "intensity"))
                                   for i, light in enumerate(self.scene.lighting.lights)}
             values["_lighting"] = lighting
-        return SceneSample(phase, ids, values)
+        counter[ids] += np.uint64(1)
+        if batch_base is not None:
+            self._batch_build += 1
+        return result

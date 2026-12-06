@@ -110,6 +110,15 @@ class SimWorld(World, ABC):
         merge(self._scene_values, sample.values)
         return sample
 
+    def _seed_simulator(self, ids, *, mask, fresh_build=False, explicit_seed=False):
+        if not (fresh_build or explicit_seed):
+            return
+        mode = self.capabilities.seeding
+        if mode == "per_env":
+            self.seed_rng(self.sampler.env_seeds(ids), mask=mask)
+        elif mode == "global" and len(ids) == self.batch_size:
+            self.seed_rng(self.sampler.global_seed)
+
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
@@ -121,6 +130,7 @@ class SimWorld(World, ABC):
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
             sample = self._sample("build", seed, self._ids(None))
             self._pending = (True, sample, None)
+            self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
             if self.render_pipeline is not None:
                 self.render_pipeline._build(sample)
@@ -129,6 +139,7 @@ class SimWorld(World, ABC):
                 raise ValueError("This physics backend does not support masked reload")
             sample = self._sample("reload", seed, ids)
             self._pending = (False, sample, mask)
+            self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reload_envs(sample, mask)
         else:
             self._pending = (False, SceneSample("reload", ids, {}), mask)
@@ -163,6 +174,7 @@ class SimWorld(World, ABC):
         ids = self._ids(mask)
         if len(ids):
             sample = self._sample("reset", seed, ids)
+            self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reset_envs(mask=mask)
             self.apply_reset_sample(sample, mask=mask)
             self._write_initial_state(ids, mask)
@@ -287,6 +299,15 @@ class SimWorld(World, ABC):
             self.render_pipeline._close()
 
     # ------------------------------------------------------------ backend hooks
+    def seed_rng(self, seeds: int | np.ndarray, mask: Any = None) -> None:
+        """Seed native randomness before build or an explicitly seeded reset/reload.
+
+        With ``seeding="global"`` this receives one Python int and no mask;
+        partial reseeds never touch the global simulator RNG. With ``"per_env"``
+        it receives packed uint64 seeds in mask order in one call. Backends may
+        stage seeds here if their native simulator does not yet exist.
+        """
+
     @abstractmethod
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: FrozenSet[Role]) -> None:
