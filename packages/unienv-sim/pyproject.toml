@@ -22,7 +22,7 @@ usd = ["usd-core"]                # USD import / export (canonical asset format)
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser"]                   # the universal viewer
-ik = ["pyroki"]                   # portable IK solver
+ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]
 dev = ["pytest"]
 
 [project.entry-points."unienv_sim.asset_importers"]
@@ -38,6 +38,11 @@ urdf-glb = "unienv_sim.assets.exporters.urdf:URDFExporter"
 usd = "unienv_sim.assets.exporters.usd:USDExporter"
 gltf = "unienv_sim.assets.exporters.gltf:GLTFExporter"
 ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"
+
+[project.entry-points."unienv_sim.solvers"]
+portable = "unienv_sim.controllers.ik:PortableIK"
+pyroki = "unienv_sim.controllers.ik:PyRokiIK"
+numpy-dls = "unienv_sim.controllers.ik:NumpyDampedLeastSquaresIK"
 
 [tool.setuptools.packages.find]
 where = ["src"]
