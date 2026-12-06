@@ -44,7 +44,7 @@
   <!-- World handler -->
   <text x="14" y="256" class="lbl">BACKENDS (PHYSICS AND / OR RENDER ROLE)</text>
   <rect x="14" y="264" width="1012" height="150" class="bx" fill="#e3efe2"/>
-  <text x="34" y="290" class="t">Physics World: build(scene, physics assets) · lifecycle · state() · write_state() · set_joint_targets() · index maps</text>
+  <text x="34" y="290" class="t">Physics World: build(scene, physics assets) · lifecycle · state() · write_state() · set_actuator_targets() · index maps</text>
   <text x="34" y="310" class="t">Renderer: build(scene, visual assets) · sync(state) · render(cameras) → rgb / depth / seg · fused if one backend has both</text>
   <g>
     <rect x="34"  y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="46" y="352" class="t">MuJoCo (CPU)</text><text x="46" y="372" class="s">physics + render</text><text x="46" y="388" class="s">reference · Filament</text>

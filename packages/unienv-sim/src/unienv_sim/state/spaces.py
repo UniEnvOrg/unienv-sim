@@ -38,7 +38,7 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
         frames = {}
         rotations = {}
         for name, joint in joints.items():
-            _, nq, _, nv = slices[name]
+            _, nq, _, _ = slices[name]
             q, v, _ = joint_units(joint.type)
             q_units.extend(q)
             v_units.extend(v)
@@ -48,9 +48,14 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
             else:
                 low.extend([-np.inf] * nq)
                 high.extend([np.inf] * nq)
-            if nv > 1:
-                frames[name] = "child" if nv == 3 else ["parent"] * 3 + ["child"] * 3
+            if joint.type == "spherical":
+                frames[name] = "child"
                 rotations[name] = "quat_wxyz"
+            elif joint.type == "floating":
+                frames[name] = ["parent"] * 3 + ["child"] * 3
+                rotations[name] = "quat_wxyz"
+            elif joint.type == "planar":
+                frames[name] = "joint"
         semantic = dict(joint_names=list(joints), joint_slices=slices)
         spaces[f.JOINT_POS] = leaf((len(q_units),), low=low, high=high, units=q_units,
                                   joint_rotation=rotations or None, **semantic)
@@ -61,9 +66,9 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
         semantic = dict(actuator_names=names, actuator_joints=[a.joint for a in ir.actuators],
                         actuator_kinds=[a.kind for a in ir.actuators], names=names)
         shape = (len(names),)
-        spaces[f.JOINT_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
-        spaces[f.JOINT_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)
-        spaces[f.JOINT_EFFORT] = leaf(shape, units=[effort for _, _, effort in targets], **semantic)
+        spaces[f.ACTUATOR_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
+        spaces[f.ACTUATOR_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)
+        spaces[f.ACTUATOR_EFFORT] = leaf(shape, units=[effort for _, _, effort in targets], **semantic)
     names = [link.name for link in ir.links]
     if body_pose:
         spaces[f.BODY_POSE] = leaf((len(names), 7), body_names=names, optional=True, **pose)

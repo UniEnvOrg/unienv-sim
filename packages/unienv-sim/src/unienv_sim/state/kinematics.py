@@ -4,7 +4,8 @@ import numpy as np
 
 from unienv_interface.backends import NumpyComputeBackend
 
-from .layout import joint_slices
+from ..scene.spec import Pose
+from .layout import joint_reference_position, joint_slices, joint_widths
 
 
 def _cross(a, b, xp):
@@ -35,12 +36,68 @@ def relative_pose(parent, world, xp=NumpyComputeBackend):
     return compose_pose(inv, world, xp)
 
 
+def _unit_axis(joint):
+    axis = np.asarray(joint.axis, dtype=float)
+    norm = np.linalg.norm(axis)
+    if not np.isfinite(norm) or norm == 0:
+        raise ValueError(f"Invalid axis for joint {joint.name!r}")
+    return axis / norm
+
+
+def planar_axes(joint):
+    """Return the reference-frame (x, y, normal) axes of a planar joint.
+
+    Use the coordinate axis least aligned with the normal to construct x;
+    ties use the first such coordinate axis, giving a stable right-handed basis.
+    """
+    normal = _unit_axis(joint)
+    x = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+    x /= np.linalg.norm(x)
+    return x, np.cross(normal, x), normal
+
+
+def _joint_motion(joint, q, xp, device):
+    # q is already batched and on the compute device. Only static IR data uses NumPy.
+    kind = joint.type
+    if kind == "floating":
+        return q
+    if kind == "prismatic":
+        axis = xp.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        translation = (q - joint.default_position) * axis
+        identity = xp.asarray((1., 0., 0., 0.), dtype=q.dtype, device=device)
+        return xp.concat((translation, xp.broadcast_to(identity, (len(q), 4))), axis=-1)
+    if kind == "planar":
+        x, y, normal = (xp.asarray(a, dtype=q.dtype, device=device) for a in planar_axes(joint))
+        translation = q[:, :1] * x + q[:, 1:2] * y
+        half_angle = q[:, 2:3] * .5
+        rotation = xp.concat((xp.cos(half_angle), normal * xp.sin(half_angle)), axis=-1)
+    elif kind in ("revolute", "continuous"):
+        axis = xp.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        half_angle = (q - joint.default_position) * .5
+        translation = xp.zeros((len(q), 3), dtype=q.dtype, device=device)
+        rotation = xp.concat((xp.cos(half_angle), axis * xp.sin(half_angle)), axis=-1)
+    elif kind == "spherical":
+        translation = xp.zeros((len(q), 3), dtype=q.dtype, device=device)
+        rotation = q
+    else:
+        raise ValueError(f"Unknown movable joint type {kind!r} for {joint.name!r}")
+    if any(joint.pivot):
+        pivot = xp.asarray(joint.pivot, dtype=q.dtype, device=device)
+        translation = translation + pivot - _rotate(rotation, pivot, xp)
+    return xp.concat((translation, rotation), axis=-1)
+
+
 def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBackend, device=None):
     """Return (N, B, 7) link poses from (N, 7) roots and (N, nq) positions.
 
-    Spherical positions are unit wxyz quaternions; floating positions are local
-    translation followed by a unit wxyz quaternion. Recorded positions (including
-    mimic followers) are authoritative. This walk does not solve loop constraints.
+    The authored joint origin is the child pose at reference coordinates. Scalar
+    motion uses ``position - default_position``; hinge, spherical and planar
+    rotations are about the child-frame ``pivot``. Planar coordinates
+    are ``(x, y, theta)`` in :func:`planar_axes`. Spherical positions are unit
+    wxyz quaternions and floating positions are local translation followed by
+    a unit wxyz quaternion (a free child transform, without a joint anchor).
+    Geometry-local mesh reference poses are not link transforms. This walk
+    uses the supplied positions, including mimic followers, without solving constraints.
     """
     xp = backend
     root = xp.asarray(root_pose, device=device)
@@ -60,28 +117,45 @@ def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBack
     for joint in ir.joints:
         origin = xp.asarray((*joint.origin.position, *joint.origin.quat), dtype=root.dtype, device=device)
         child = compose_pose(poses[joint.parent], origin, xp)
-        if joint.type == "floating":
+        if joint.type != "fixed":
             start, width, _, _ = slices[joint.name]
-            child = compose_pose(child, q[:, start:start + width], xp)
-        elif joint.type == "spherical":
-            start, width, _, _ = slices[joint.name]
-            motion = xp.concat((xp.zeros_like(child[:, :3]), q[:, start:start + width]), axis=-1)
-            child = compose_pose(child, motion, xp)
-        elif joint.type != "fixed":
-            axis = np.asarray(joint.axis, dtype=float)
-            norm = np.linalg.norm(axis)
-            if not np.isfinite(norm) or norm == 0:
-                raise ValueError(f"Invalid axis for joint {joint.name!r}")
-            axis = xp.asarray(axis / norm, dtype=root.dtype, device=device)
-            start = slices[joint.name][0]
-            x = q[:, start:start + 1]
-            if joint.type == "prismatic":
-                child = xp.concat((child[:, :3] + _rotate(child[:, 3:], axis * x, xp), child[:, 3:]), axis=-1)
-            elif joint.type in {"revolute", "continuous"}:
-                h = x * 0.5
-                motion = xp.concat((xp.zeros_like(child[:, :3]), xp.cos(h), axis * xp.sin(h)), axis=-1)
-                child = compose_pose(child, motion, xp)
-            else:
-                raise ValueError(f"Unknown joint type {joint.type!r} for {joint.name!r}")
+            child = compose_pose(child, _joint_motion(joint, q[:, start:start + width], xp, device), xp)
         poses[joint.child] = child
     return xp.stack([poses[link.name] for link in ir.links], axis=1)
+
+
+def _joint_coordinates(joint, value):
+    if value is None:
+        value = joint_reference_position(joint)
+    if joint.type == "floating" and isinstance(value, Pose):
+        value = (*value.position, *value.quat)
+    q = np.atleast_1d(np.asarray(value, dtype=float))
+    width, _ = joint_widths(joint.type)
+    if q.shape != (width,):
+        raise ValueError(f"Joint {joint.name!r} needs {width} generalized coordinates")
+    return q
+
+
+def _as_pose(row):
+    return Pose(tuple(row[:3]), tuple(row[3:]))
+
+
+def joint_motion_pose(joint, value=None):
+    """Single joint's local motion relative to its origin, as a :class:`Pose`."""
+    if joint.type == "fixed":
+        return Pose()
+    q = _joint_coordinates(joint, value)
+    return _as_pose(_joint_motion(joint, q[None], NumpyComputeBackend, None)[0])
+
+
+def link_pose_map(ir, positions=None, root=Pose()):
+    """Single-configuration adapter for exporters and IR parity checks.
+
+    ``positions`` maps joint names to scalar values, coordinate vectors or
+    floating-joint ``Pose`` objects. Missing joints use their reference coordinates.
+    """
+    positions = positions or {}
+    coordinates = [_joint_coordinates(j, positions.get(j.name)) for j in ir.movable_joints]
+    q = np.concatenate(coordinates)[None] if coordinates else None
+    result = body_poses_from_joints(ir, [(*root.position, *root.quat)], q)
+    return {link.name: _as_pose(row) for link, row in zip(ir.links, result[0])}

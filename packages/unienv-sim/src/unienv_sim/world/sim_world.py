@@ -8,7 +8,7 @@ reset masks and both reload stages. Nothing else writes simulator state.
 Backend authors implement:
 - ``build``: add the scene's entities (not compiled yet). Called on every full reload.
 - ``compile``: compile / start the simulation. Called in after_reload.
-- ``step``, ``state``, ``state_space``, ``write_state``, ``set_joint_targets``, ``index``, ``native``.
+- ``step``, ``state``, ``state_space``, ``write_state``, ``set_actuator_targets``, ``index``, ``native``.
 Optional: ``prepare`` (reload stage 2, e.g. spawn and clone before starting), ``reset_envs``
 (clear transient solver state), ``reload_envs`` (masked reload, with the ``masked_reload`` capability).
 
@@ -34,13 +34,13 @@ from ..scene.spec import SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
-from ..state.layout import joint_slices, slot_asset_key, slot_entity
+from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
 from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
 
 Role = Literal["physics", "render"]
-JointTargetKind = Literal["position", "velocity", "effort"]
+ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 class SimWorld(World, ABC):
@@ -222,11 +222,8 @@ class SimWorld(World, ABC):
                     if q.shape != (m, width):
                         raise ValueError(f"Initial {j.name!r} must supply {width} coordinates per row")
                 else:
-                    default = np.asarray(j.default_position, dtype=float)
-                    if width > 1 and default.ndim == 0:
-                        default = (0.,) * (width - 4) + (1., 0., 0., 0.)
-                    q = np.broadcast_to(default, (m, width))
-                if width > 1:
+                    q = np.broadcast_to(joint_reference_position(j), (m, width))
+                if j.type in ("spherical", "floating"):
                     q = q.copy()
                     norm = np.linalg.norm(q[:, -4:], axis=1, keepdims=True)
                     if not np.all(np.isfinite(norm) & (norm > 0)):
@@ -253,8 +250,8 @@ class SimWorld(World, ABC):
                         start, width, _, _ = slices[actuator.joint]
                         if actuator.kind == "position" and width == 1:
                             targets[:, i] = q[:, start]
-                    data.update({f.JOINT_TARGET_POS: targets, f.JOINT_TARGET_VEL: np.zeros_like(targets),
-                                 f.JOINT_EFFORT: np.zeros_like(targets)})
+                    data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
+                                 f.ACTUATOR_EFFORT: np.zeros_like(targets)})
             fields[entity] = {key: self.backend.asarray(value, dtype=space[key].dtype, device=self.device)
                               for key, value in data.items() if key in space.keys()}
 
@@ -410,7 +407,7 @@ class SimWorld(World, ABC):
         before applying the rest of the slot state. Derived body poses may be recomputed."""
 
     @abstractmethod
-    def set_joint_targets(self, entity: str, kind: JointTargetKind, values: Any,
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: Any,
                           actuator_ids: Optional[Sequence[int]] = None, mask: Any = None) -> None:
         """Set targets by canonical actuator IDs (``None``: all actuators of ``kind``)."""
 

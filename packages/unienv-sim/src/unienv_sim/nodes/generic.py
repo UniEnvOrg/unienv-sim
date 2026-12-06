@@ -18,7 +18,7 @@ from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
 from ..world.pipeline import _output_spec
-from ..world.sim_world import JointTargetKind, SimWorld
+from ..world.sim_world import ActuatorTargetKind, SimWorld
 
 
 class _NodeKind(ABCMeta):
@@ -183,19 +183,19 @@ class RootPoseNode(_GenericNode):
         return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 
-class JointTargetNode(_GenericNode):
+class ActuatorTargetNode(_GenericNode):
     """Joint-target actions. Deltas are relative to current positions/velocities or commanded effort.
 
     Normalized absolute actions linearly map [-1, 1] to finite target limits;
     normalized deltas map symmetrically over ± the physical target span.
     """
 
-    _override_kind = "JointTarget"
+    _override_kind = "ActuatorTarget"
     pre_environment_step_priorities = {0}
     reset_priorities = {0}
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Optional[Sequence[str]] = None,
-                 kind: JointTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
+                 kind: ActuatorTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
                  normalized: bool = False):
         super().__init__(world, name)
         if kind not in {"position", "velocity", "effort"} or mode not in {"absolute", "delta"}:
@@ -214,11 +214,11 @@ class JointTargetNode(_GenericNode):
         if not ids:
             raise ValueError(f"Entity {self.entity!r} has no matching {self.kind} actuators")
         actuator_space = self.world.state_space[self.entity][{
-            "position": f.JOINT_TARGET_POS, "velocity": f.JOINT_TARGET_VEL, "effort": f.JOINT_EFFORT,
+            "position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT,
         }[self.kind]]
-        self._command_field = {"position": f.JOINT_TARGET_POS, "velocity": f.JOINT_TARGET_VEL,
-                               "effort": f.JOINT_EFFORT}[self.kind]
-        self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.JOINT_EFFORT}[self.kind]
+        self._command_field = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL,
+                               "effort": f.ACTUATOR_EFFORT}[self.kind]
+        self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[self.kind]
         self._command_ids = self._array(ids, self.backend.default_index_dtype)
         layout = joint_slices(ir)
         by_name = {j.name: j for j in ir.movable_joints}
@@ -301,7 +301,7 @@ class JointTargetNode(_GenericNode):
                 if base is None:
                     raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
                 action = base[:, self._reference_ids] + action
-        self.world.set_joint_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._actuator_ids)
+        self.world.set_actuator_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._actuator_ids)
 
 
 class CameraNode(_GenericNode):

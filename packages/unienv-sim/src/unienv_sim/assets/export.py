@@ -12,7 +12,8 @@ import numpy as np
 
 from ..scene._codec import encode as encode_scene
 from ..scene.spec import Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
-from ._kinematics import compose, fk, motion, rotation
+from ..state.kinematics import joint_motion_pose, link_pose_map
+from ._kinematics import compose, rotation
 from ._resources import replace_ir
 from ._scale import scale_ir
 from ._scene_sample import OneEnv
@@ -107,7 +108,7 @@ def _object_physics(ir, mass, friction, restitution, out):
         from .exporters._mesh import geometry
 
         ctx = Output(ir, out.root, None, False, out.target)
-        world = fk(ir)
+        world = link_pose_map(ir)
         points = []
         for link in ir.links:
             for g in link.collisions or link.visuals:
@@ -201,7 +202,7 @@ def _mjcf(scene, out, entities, sampler):
         # Re-reference the scalar coordinates at the sampled startup pose. This
         # keeps the absolute limits and equality equations, unlike just changing ref.
         posed_ir = replace_ir(ir, joints=tuple(
-            replace(j, origin=compose(j.origin, motion(j, q[j.name])), default_position=q[j.name]) if j.name in q else j
+            replace(j, origin=compose(j.origin, joint_motion_pose(j, q[j.name])), default_position=q[j.name]) if j.name in q else j
             for j in ir.joints))
         bodies = mjcf.add_asset(spec, _with_asset(out, posed_ir), pose=pose, prefix=prefix, fixed=fixed,
                                 collision_policy=(asset_masks, asset_excludes))

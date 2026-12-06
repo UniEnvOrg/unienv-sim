@@ -1,2 +1,2 @@
-from .generic import JointStateNode, LinkPoseNode, RootPoseNode, JointTargetNode, CameraNode
+from .generic import JointStateNode, LinkPoseNode, RootPoseNode, ActuatorTargetNode, CameraNode
 from .task import TaskSignals, TaskNode

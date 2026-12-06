@@ -25,16 +25,17 @@ ROOT_TWIST = "root_twist"          # (N, 6) linear + angular velocity, world fra
 JOINT_POS = "joint_pos"            # (N, nq) generalized positions, canonical joint order
 JOINT_VEL = "joint_vel"            # (N, nv) generalized velocities
 # Joint widths follow MuJoCo: revolute / continuous / prismatic 1 (q) / 1 (v); spherical 4 (quat wxyz) / 3
-# (angular velocity in the child frame); floating (inside an articulation) 7 / 6. The space metadata carries
+# (angular velocity in the child frame); floating (inside an articulation) 7 / 6; planar (x, y, theta)
+# 3 / 3 in the joint reference frame. The space metadata carries
 # "joint_names" and "joint_slices" (name -> [q_start, q_len, v_start, v_len]). A floating base is
 # root_pose / root_twist, not a joint.
 BODY_POSE = "body_pose"            # (N, B, 7) optional; computed by forward kinematics if absent
 BODY_TWIST = "body_twist"          # (N, B, 6) optional
 # ---- actuation (L1)
 # Targets are per actuator, (N, A), with "actuator_names" (and each actuator's joint) in the metadata.
-JOINT_TARGET_POS = "joint_target_pos"   # (N, A)
-JOINT_TARGET_VEL = "joint_target_vel"   # (N, A)
-JOINT_EFFORT = "joint_effort"           # (N, A) commanded effort
+ACTUATOR_TARGET_POS = "actuator_target_pos"   # (N, A)
+ACTUATOR_TARGET_VEL = "actuator_target_vel"   # (N, A)
+ACTUATOR_EFFORT = "actuator_effort"           # (N, A) commanded effort
 CONTROLLER = "controller"               # dict: controller-internal state (e.g. IK warm start)
 # ---- deformables (L0)
 VERTEX_POS = "vertex_pos"          # (N, V, 3) world frame
@@ -56,6 +57,6 @@ Level = Literal["L0", "L1"]
 #: Fields per level, for building state spaces and selecting what to transfer.
 L0_FIELDS = (ROOT_POSE, ROOT_TWIST, JOINT_POS, JOINT_VEL, BODY_POSE, BODY_TWIST,
              VERTEX_POS, VERTEX_VEL, PARTICLE_POS, PARTICLE_VEL, PARTICLE_ACTIVE, SLOT_CHOICE, ACTIVE)
-L1_FIELDS = L0_FIELDS + (JOINT_TARGET_POS, JOINT_TARGET_VEL, JOINT_EFFORT, CONTROLLER)
+L1_FIELDS = L0_FIELDS + (ACTUATOR_TARGET_POS, ACTUATOR_TARGET_VEL, ACTUATOR_EFFORT, CONTROLLER)
 #: Fields a backend may omit (the core can recompute or skip them).
 OPTIONAL_FIELDS = (BODY_POSE, BODY_TWIST, CONTROLLER)

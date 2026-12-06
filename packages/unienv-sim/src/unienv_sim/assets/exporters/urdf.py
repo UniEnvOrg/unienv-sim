@@ -8,7 +8,8 @@ from xml.etree import ElementTree as ET
 import numpy as np
 
 from ...scene.spec import Pose
-from .._kinematics import compose, motion, rotation
+from ...state.kinematics import joint_motion_pose
+from .._kinematics import compose, rotation
 from ..convert import AssetError
 from ..ir import Box, Cylinder, Mesh, Sphere
 from ._common import Output
@@ -119,7 +120,7 @@ def write(out):
         frame = j.origin
         scalar = kind in ("revolute", "continuous", "prismatic")
         if scalar and j.default_position != 0:
-            frame = compose(frame, motion(j, 0.))
+            frame = compose(frame, joint_motion_pose(j, 0.))
             out.loss("joint_default", j.name, "URDF cannot specify the nonzero startup coordinate")
         limits = j.limits
         if kind == "revolute" and (limits is None or not all(math.isfinite(x) for x in (limits.lower, limits.upper))):
