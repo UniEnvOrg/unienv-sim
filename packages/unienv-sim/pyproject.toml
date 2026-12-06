@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim"
+description = "One scene, state, action and visualization contract across simulators, built on UniEnv"
+readme = "README.md"
+license = "Apache-2.0"
+version = "0.0.1"
+requires-python = ">= 3.10"
+dependencies = [
+    # reload_stage2 (1.0.1), FuncWorldBasedWorld (1.0.2); promote_keys is in the next unienv release.
+    "unienv>=1.0.2",
+    "numpy",
+]
+
+[project.optional-dependencies]
+usd = ["usd-core"]                # USD import / export (canonical asset format)
+mesh = ["trimesh", "pygltflib"]   # glTF / GLB visuals, mesh processing
+viz = ["viser"]                   # the universal viewer
+ik = ["pyroki"]                   # portable IK solver
+dev = ["pytest"]
+
+[project.entry-points.pytest11]
+unienv_sim_conformance = "unienv_sim.conformance.pytest_plugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]

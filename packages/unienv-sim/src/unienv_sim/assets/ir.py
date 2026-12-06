@@ -1,0 +1,247 @@
+"""The asset intermediate representation (IR): one simulator-independent model of a robot or object.
+
+Every file format is an import or export target of this IR. The canonical on-disk form
+is USD (UsdPhysics + UsdPreviewSurface) with GLB visual meshes and a JSON sidecar for what
+USD can't express; backends get generated exports (MJCF through mjSpec for MuJoCo,
+URDF + GLB for Genesis / PyRoki / cuRobo, USD for Isaac).
+
+Canonical order: ``AssetIR.joints`` and ``AssetIR.links`` are in depth-first tree order as
+authored. That order defines joint / body order in the state for every backend.
+All quantities are SI; poses are relative to the parent link (joints) or the link (geoms).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal, Mapping, Optional, Sequence, Tuple, Union
+
+from ..scene.spec import Pose, Vec3
+
+RGBA = Tuple[float, float, float, float]
+
+
+# ---------------------------------------------------------------- geometry
+@dataclass(frozen=True)
+class Box:
+    size: Vec3                     # full extents (m)
+
+@dataclass(frozen=True)
+class Sphere:
+    radius: float
+
+@dataclass(frozen=True)
+class Capsule:
+    radius: float
+    length: float                  # cylinder part, along local z
+
+@dataclass(frozen=True)
+class Cylinder:
+    radius: float
+    length: float                  # along local z
+
+@dataclass(frozen=True)
+class Plane:
+    size: Tuple[float, float] = (0.0, 0.0)   # 0: infinite
+
+@dataclass(frozen=True)
+class Mesh:
+    """A mesh file (GLB / OBJ / STL), resolved relative to the asset."""
+    path: str
+    scale: Vec3 = (1.0, 1.0, 1.0)
+
+Geometry = Union[Box, Sphere, Capsule, Cylinder, Plane, Mesh]
+
+
+# ---------------------------------------------------------------- materials
+@dataclass(frozen=True)
+class PBRMaterial:
+    """glTF metallic-roughness material. Texture paths are resolved relative to the asset."""
+    name: str = ""
+    base_color: RGBA = (1.0, 1.0, 1.0, 1.0)
+    base_color_texture: Optional[str] = None
+    metallic: float = 0.0
+    roughness: float = 1.0
+    metallic_roughness_texture: Optional[str] = None   # glTF packing: G = roughness, B = metallic
+    normal_texture: Optional[str] = None
+    occlusion_texture: Optional[str] = None
+    emissive: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+    emissive_texture: Optional[str] = None
+    alpha_mode: Literal["opaque", "mask", "blend"] = "opaque"
+    alpha_cutoff: float = 0.5
+
+
+@dataclass(frozen=True)
+class VisualGeom:
+    name: str
+    geometry: Geometry
+    origin: Pose = field(default_factory=Pose)
+    #: ``None``: the material embedded in the mesh file (GLB), or a neutral default.
+    material: Optional[PBRMaterial] = None
+
+
+@dataclass(frozen=True)
+class ContactParams:
+    """Per-geom contact parameters; ``None`` keeps the backend default."""
+    friction: Optional[float] = None
+    restitution: Optional[float] = None
+    #: Backend-specific extras, e.g. {"mujoco": {"solref": [...], "condim": 4}}.
+    backends: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CollisionGeom:
+    name: str
+    geometry: Geometry
+    origin: Pose = field(default_factory=Pose)
+    contact: ContactParams = field(default_factory=ContactParams)
+    #: Collision groups this geom belongs to (see CollisionFilter).
+    groups: Tuple[str, ...] = ()
+
+
+# ---------------------------------------------------------------- kinematics and dynamics
+@dataclass(frozen=True)
+class Inertial:
+    mass: float
+    com: Vec3 = (0.0, 0.0, 0.0)
+    #: Inertia tensor about the COM in the link frame: (ixx, iyy, izz, ixy, ixz, iyz).
+    inertia: Tuple[float, float, float, float, float, float] = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    #: Whether it came from the file or was recomputed from collision geometry.
+    source: Literal["file", "computed"] = "file"
+
+
+@dataclass(frozen=True)
+class Link:
+    name: str
+    inertial: Optional[Inertial] = None
+    visuals: Tuple[VisualGeom, ...] = ()
+    collisions: Tuple[CollisionGeom, ...] = ()
+
+
+@dataclass(frozen=True)
+class JointLimits:
+    lower: float
+    upper: float
+    effort: Optional[float] = None
+    velocity: Optional[float] = None
+
+
+JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating"]
+
+
+@dataclass(frozen=True)
+class Joint:
+    name: str
+    type: JointType
+    parent: str
+    child: str
+    origin: Pose = field(default_factory=Pose)     # child frame in the parent link frame
+    axis: Vec3 = (0.0, 0.0, 1.0)
+    limits: Optional[JointLimits] = None
+    damping: float = 0.0
+    friction: float = 0.0
+    armature: float = 0.0
+    default_position: float = 0.0
+
+
+@dataclass(frozen=True)
+class Frame:
+    """A named frame that is not a body (MJCF site, TCP, camera mount, contact pad)."""
+    name: str
+    link: str
+    origin: Pose = field(default_factory=Pose)
+
+
+@dataclass(frozen=True)
+class Actuator:
+    """A joint actuator with physical gains (kp in N*m/rad or N/m, kd in N*m*s/rad or N*s/m)."""
+    name: str
+    joint: str
+    kind: Literal["position", "velocity", "effort"]
+    kp: float = 0.0
+    kd: float = 0.0
+    effort_limit: Optional[float] = None
+    velocity_limit: Optional[float] = None
+    ctrl_range: Optional[Tuple[float, float]] = None
+
+
+@dataclass(frozen=True)
+class JointCoupling:
+    """``follower = multiplier * leader + offset`` (mimic joints, coupled fingers), stated explicitly
+    because importers honour URDF ``<mimic>`` inconsistently."""
+    follower: str
+    leader: str
+    multiplier: float = 1.0
+    offset: float = 0.0
+
+
+@dataclass(frozen=True)
+class LoopClosure:
+    """Closes a kinematic loop (e.g. a four-bar gripper linkage) by constraining two frames to coincide."""
+    name: str
+    link_a: str
+    link_b: str
+    anchor_a: Pose = field(default_factory=Pose)
+    anchor_b: Pose = field(default_factory=Pose)
+    kind: Literal["point", "weld"] = "point"
+
+
+@dataclass(frozen=True)
+class Tendon:
+    """A fixed (joint-space) tendon: ``length = sum(coef * q_joint)``; spatial tendons are backend-specific."""
+    name: str
+    joints: Tuple[Tuple[str, float], ...]
+    stiffness: float = 0.0
+    damping: float = 0.0
+    range: Optional[Tuple[float, float]] = None
+
+
+@dataclass(frozen=True)
+class CollisionFilter:
+    """Explicit collision filtering, translated by each exporter.
+
+    ``groups``: named groups of links; geoms can also join groups directly (``CollisionGeom.groups``).
+    ``group_exclusions``: pairs of groups that never collide. ``exclude_pairs``: link pairs that never
+    collide. Importers convert an asset's own bitmasks (MJCF contype / conaffinity, ``<exclude>``)
+    into these.
+    """
+    groups: Mapping[str, Tuple[str, ...]] = field(default_factory=dict)
+    group_exclusions: Tuple[Tuple[str, str], ...] = ()
+    exclude_pairs: Tuple[Tuple[str, str], ...] = ()
+    #: Whether links connected by a joint collide (most simulators: no).
+    parent_child_collisions: bool = False
+
+
+@dataclass(frozen=True)
+class Provenance:
+    source_path: str
+    source_format: str
+    source_hash: str
+    importer: str
+    importer_version: str
+
+
+@dataclass(frozen=True)
+class AssetIR:
+    """One robot or object. ``root`` is the root link; ``links`` / ``joints`` are in canonical order."""
+    name: str
+    root: str
+    links: Tuple[Link, ...]
+    joints: Tuple[Joint, ...] = ()
+    frames: Tuple[Frame, ...] = ()
+    actuators: Tuple[Actuator, ...] = ()
+    couplings: Tuple[JointCoupling, ...] = ()
+    loop_closures: Tuple[LoopClosure, ...] = ()
+    tendons: Tuple[Tendon, ...] = ()
+    collision_filter: CollisionFilter = field(default_factory=CollisionFilter)
+    #: For deformables: the cached rest mesh (tri / tet) or particle sampling, by path.
+    deformable_rest: Optional[str] = None
+    provenance: Optional[Provenance] = None
+
+    @property
+    def movable_joints(self) -> Tuple[Joint, ...]:
+        """Joints that carry state (everything but ``fixed``), in canonical order."""
+        return tuple(j for j in self.joints if j.type != "fixed")
+
+    def content_hash(self) -> str:
+        """Hash of the IR's content (used as part of export cache keys)."""
+        raise NotImplementedError

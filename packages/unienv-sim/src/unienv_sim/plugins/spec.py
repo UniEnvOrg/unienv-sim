@@ -1,0 +1,64 @@
+"""What a backend plugin declares. The spec module must import nothing heavy (never the simulator),
+so installed backends can be listed and checked without importing them; classes are given as
+``"module:attr"`` strings and resolved only when used."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Mapping, Optional, Tuple
+
+from ..world.capabilities import PhysicsCapabilities, RenderCapabilities
+
+#: Entry-point groups.
+BACKENDS_GROUP = "unienv_sim.backends"
+COMPONENTS_GROUP = "unienv_sim.components"
+IMPORTERS_GROUP = "unienv_sim.asset_importers"
+EXPORTERS_GROUP = "unienv_sim.asset_exporters"
+SOLVERS_GROUP = "unienv_sim.solvers"
+
+
+@dataclass(frozen=True)
+class PhysicsRole:
+    #: The SimWorld subclass, "module:attr". A fused backend's class is also its Renderer.
+    world: str
+    capabilities: PhysicsCapabilities
+    #: Asset exporter targets this role loads, in preference order (e.g. ("mjcf",)).
+    asset_targets: Tuple[str, ...]
+    #: Component kind -> class ("module:attr"), e.g. {"Contact": "...:Contact"}.
+    components: Mapping[str, str] = field(default_factory=dict)
+    #: Generic node kind -> native replacement held to the same contract (e.g. {"LinkPose": ...}).
+    overrides: Mapping[str, str] = field(default_factory=dict)
+    #: "world" or "funcworld" (used statefully through UniEnv's FuncWorldBasedWorld).
+    world_type: str = "world"
+
+
+@dataclass(frozen=True)
+class RenderRole:
+    #: The Renderer subclass, "module:attr" (the same class as PhysicsRole.world when fused).
+    renderer: str
+    capabilities: RenderCapabilities
+    asset_targets: Tuple[str, ...]
+    components: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Hosting:
+    """What hosting the simulator needs (for running it in another environment through remote execution)."""
+    python: str = ">=3.10"
+    #: The package extra that installs the simulator itself (installed only where it is hosted).
+    extras: Optional[str] = "sim"
+    docker: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class BackendSpec:
+    name: str
+    #: Contract name -> supported version range, e.g. {"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"}.
+    contracts: Mapping[str, str]
+    physics: Optional[PhysicsRole] = None
+    render: Optional[RenderRole] = None
+    #: Families the backend belongs to, for asset source keys (e.g. ("mujoco",) for mujoco / mjx / mjwarp).
+    families: Tuple[str, ...] = ()
+    hosting: Hosting = field(default_factory=Hosting)
+    #: Native handle type, documentation only (e.g. "genesis.Scene").
+    native_handle: str = ""

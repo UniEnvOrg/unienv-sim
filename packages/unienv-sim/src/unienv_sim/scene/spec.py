@@ -1,0 +1,246 @@
+"""The simulator-independent scene description.
+
+A ``SceneSpec`` says *what* is in the world: robots, objects, object slots,
+deformables, cameras, lights, environment maps and Gaussian splats, plus physics
+settings. It holds no reward, task or algorithm logic (those are nodes), and it is
+plain data: it serializes to and from JSON / YAML.
+
+Conventions, fixed for every backend (each backend converts to its own):
+- SI units: m, kg, s, rad, N, N*m. Gains are physical (kp in N*m/rad, kd in N*m*s/rad).
+- World frame Z-up, right-handed. Poses are position + quaternion ``wxyz``.
+- Cameras use the OpenCV convention (x right, y down, z forward).
+- Joint and body order inside an entity is the asset's canonical order (see ``assets.ir``).
+- Fields typed ``Value[...]`` may hold a ``Dist``; the core samples them per environment
+  from seeded streams at the time given by the spec's ``resample_on``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
+
+from .dist import Dist, ResampleOn, Value
+
+Vec3 = Tuple[float, float, float]
+QuatWXYZ = Tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class Pose:
+    """A rigid transform: ``position`` (m) and ``quat`` (w, x, y, z) in the parent frame."""
+    position: Vec3 = (0.0, 0.0, 0.0)
+    quat: QuatWXYZ = (1.0, 0.0, 0.0, 0.0)
+
+
+#: Where an asset comes from: one file (``"robots/marvin.usd"``), or a mapping from
+#: ``backend``, ``backend:role``, ``family``, ``family:role``, ``*`` or ``*:role`` to a file
+#: (see ``assets.asset.Asset.load``); or an already loaded ``Asset``.
+AssetSource = Union[str, Mapping[str, str], "Asset"]  # noqa: F821  (assets.asset.Asset)
+
+
+@dataclass
+class ActuatorOverride:
+    """Overrides of the actuator settings the asset declares, per joint name (or regex)."""
+    kp: Optional[Value[float]] = None
+    kd: Optional[Value[float]] = None
+    effort_limit: Optional[float] = None
+    velocity_limit: Optional[float] = None
+
+
+@dataclass
+class RobotSpec:
+    """An articulated robot."""
+    name: str
+    asset: AssetSource
+    base_pose: Value[Pose] = field(default_factory=Pose)
+    fixed_base: bool = True
+    #: Initial joint positions by joint name; unnamed joints start at the asset's default.
+    initial_joint_positions: Mapping[str, Value[float]] = field(default_factory=dict)
+    actuators: Mapping[str, ActuatorOverride] = field(default_factory=dict)
+    resample_on: ResampleOn = "reset"
+
+
+@dataclass
+class ObjectSpec:
+    """A rigid object (free, or fixed in place with ``fixed=True``), or an articulated prop."""
+    name: str
+    asset: AssetSource
+    pose: Value[Pose] = field(default_factory=Pose)
+    fixed: bool = False
+    scale: Value[Union[float, Vec3]] = 1.0
+    #: Physical property overrides; ``None`` keeps the asset's value.
+    mass: Optional[Value[float]] = None
+    friction: Optional[Value[float]] = None
+    restitution: Optional[Value[float]] = None
+    resample_on: ResampleOn = "reset"
+
+
+@dataclass
+class ObjectSlot:
+    """A place in the scene filled by one of several objects, chosen per environment.
+
+    ``mode``:
+    - ``"native"``: the backend's own per-environment assets (Isaac multi-asset spawning,
+      Genesis heterogeneous entities). Requires the ``heterogeneous_slots`` capability.
+    - ``"park"``: every choice is built in every environment; the active one is placed,
+      the others are frozen, parked apart out of reach and hidden from cameras.
+    - ``"reload"``: one choice for all environments per reload (no variety within a batch).
+    - ``None``: ``"native"`` where supported, otherwise ``"park"``.
+
+    In the state, the slot is one entity (the active object's fields) plus ``"choice"``,
+    the index of the active choice per environment.
+    """
+    name: str
+    choices: Sequence[ObjectSpec]
+    p: Optional[Sequence[float]] = None
+    mode: Optional[Literal["native", "park", "reload"]] = None
+    pose: Value[Pose] = field(default_factory=Pose)
+    resample_on: ResampleOn = "reset"
+
+
+DeformableRepresentation = Literal["rod", "cloth", "volume", "particles"]
+
+
+@dataclass
+class DeformableMaterial:
+    """Physical material parameters in SI units; only those relevant to the representation are used.
+
+    ``overrides`` holds per-backend native parameters (e.g. ``{"genesis": {...}}``), including
+    the calibrated overrides produced by the calibration suite.
+    """
+    density: float = 1000.0
+    damping: float = 0.0
+    youngs_modulus: Optional[float] = None       # rods, volumes
+    poisson_ratio: Optional[float] = None        # rods, volumes
+    stretch_stiffness: Optional[float] = None    # cloth (N/m)
+    shear_stiffness: Optional[float] = None      # cloth (N/m)
+    bend_stiffness: Optional[float] = None       # cloth (N*m)
+    thickness: Optional[float] = None            # cloth (m)
+    viscosity: Optional[float] = None            # liquids (Pa*s)
+    surface_tension: Optional[float] = None      # liquids (N/m)
+    friction_angle: Optional[float] = None       # granular (rad)
+    cohesion: Optional[float] = None             # granular (Pa)
+    overrides: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
+class Attachment:
+    """Pins deformable vertices (or particles) to a link of another entity."""
+    vertex_ids: Sequence[int]
+    entity: str
+    link: str
+
+
+@dataclass
+class DeformableSpec:
+    """A deformable body or a particle system. Its rest mesh / particle sampling is generated
+    once by the asset pipeline and cached, so every backend uses the same topology."""
+    name: str
+    representation: DeformableRepresentation
+    asset: AssetSource
+    material: DeformableMaterial = field(default_factory=DeformableMaterial)
+    pose: Value[Pose] = field(default_factory=Pose)
+    #: Particles: the fixed capacity (state arrays are ``(N, max_particles, 3)`` with an ``active`` mask).
+    max_particles: Optional[int] = None
+    attachments: Sequence[Attachment] = ()
+    self_collision: bool = False
+    resample_on: ResampleOn = "reset"
+
+
+#: Camera outputs: ``"rgb"``, ``"depth"`` (metres along the optical axis), ``"seg"`` (labels are
+#: entity / link names), ``"normals"``, ``"rgb_debug"`` (rgb with debug drawing, opt-in).
+CameraOutput = Literal["rgb", "depth", "seg", "normals", "rgb_debug"]
+
+
+@dataclass
+class Intrinsics:
+    """Pinhole intrinsics in pixels."""
+    fx: float
+    fy: float
+    cx: float
+    cy: float
+
+
+@dataclass
+class CameraSpec:
+    """A camera. ``outputs`` maps each output to the renderer that produces it
+    (``"<backend>"`` or ``"<backend>.<renderer>"``, e.g. ``"genesis.nyx"``); ``None`` means the
+    world's default renderer. ``"rgb_debug"`` maps to ``"overlay"`` or a renderer that declares
+    ``debug_draw_separate_pass``.
+    """
+    name: str
+    resolution: Tuple[int, int]                  # (width, height)
+    intrinsics: Union[Intrinsics, str]           # or a preset name, e.g. "zed2i_2.1mm_720p"
+    pose: Value[Pose] = field(default_factory=Pose)
+    #: Attach to a link: the pose is then relative to ``(entity, link)``.
+    mount: Optional[Tuple[str, str]] = None
+    outputs: Mapping[CameraOutput, Optional[str]] = field(default_factory=lambda: {"rgb": None})
+    near: float = 0.01
+    far: float = 100.0
+    #: Render period in seconds (``None``: every control step).
+    period: Optional[float] = None
+    resample_on: ResampleOn = "reset"
+
+
+@dataclass
+class LightSpec:
+    kind: Literal["directional", "point", "spot", "area"]
+    pose: Value[Pose] = field(default_factory=Pose)
+    color: Vec3 = (1.0, 1.0, 1.0)
+    intensity: Value[float] = 1.0
+    cast_shadows: bool = True
+
+
+@dataclass
+class Lighting:
+    """Scene lighting: an optional environment map (image-based lighting where the renderer
+    supports it, a background otherwise) plus explicit lights."""
+    env_map: Optional[Value[str]] = None
+    env_map_intensity: Value[float] = 1.0
+    env_map_rotation: Value[float] = 0.0         # about +Z, rad
+    lights: Sequence[LightSpec] = ()
+
+
+@dataclass
+class SplatSpec:
+    """A Gaussian-splat asset (3DGS ``.ply`` or a USD ParticleField) placed in the scene; render-only."""
+    name: str
+    file: str
+    pose: Value[Pose] = field(default_factory=Pose)
+
+
+@dataclass
+class PhysicsSpec:
+    """Physics settings. ``gravity`` is common to every backend; anything backend-specific goes in
+    ``backends["<name>"]`` (e.g. ``{"mujoco": {"timestep": 0.002, "iterations": 50}}``). A key a
+    backend doesn't know is an error. Each backend picks its own physics timestep and substeps
+    (recorded in metadata); the control period is shared (``SceneSpec.control_dt``)."""
+    gravity: Vec3 = (0.0, 0.0, -9.81)
+    backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
+class SceneSpec:
+    """Everything in the world, independent of the simulator."""
+    control_dt: float
+    robots: Sequence[RobotSpec] = ()
+    objects: Sequence[ObjectSpec] = ()
+    slots: Sequence[ObjectSlot] = ()
+    deformables: Sequence[DeformableSpec] = ()
+    cameras: Sequence[CameraSpec] = ()
+    lighting: Lighting = field(default_factory=Lighting)
+    splats: Sequence[SplatSpec] = ()
+    physics: PhysicsSpec = field(default_factory=PhysicsSpec)
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    def entity_names(self) -> Tuple[str, ...]:
+        """Robots, objects, slots and deformables, in that order; names are unique across all of them."""
+        return tuple(e.name for group in (self.robots, self.objects, self.slots, self.deformables) for e in group)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Plain JSON-serializable form (distributions and assets included by reference)."""
+        raise NotImplementedError
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
+        raise NotImplementedError

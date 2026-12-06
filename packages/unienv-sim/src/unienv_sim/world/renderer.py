@@ -1,0 +1,56 @@
+"""The render role: turns states into camera images.
+
+A renderer takes the same ``build`` call as a physics world (a backend that plays both roles is one
+object, built once), receives states through ``sync`` and renders cameras on request. A backend may
+offer several renderers (``RenderCapabilities.renderers``), addressed as ``"<backend>.<renderer>"``.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import Any, FrozenSet, Mapping, Optional, Sequence
+
+from ..assets.asset import Assets
+from ..scene.sample import SceneSample
+from ..scene.spec import SceneSpec
+from ..state.fields import StateDict
+from .capabilities import RenderCapabilities
+from .sim_world import Role
+
+#: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
+RenderRequests = Mapping[str, Mapping[str, str]]
+#: camera name -> output -> array (n_selected, H, W, C) on the world's backend / device
+RenderOutputs = Mapping[str, Mapping[str, Any]]
+
+
+class Renderer(ABC):
+    capabilities: RenderCapabilities
+    roles: FrozenSet[Role]
+
+    @abstractmethod
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: FrozenSet[Role]) -> None:
+        """Same contract as ``SimWorld.build``. Render-only: place links from the poses ``sync`` gives;
+        visuals are keyed by canonical link name."""
+
+    @abstractmethod
+    def sync(self, state: StateDict, mask: Any = None) -> None:
+        """Take poses (``body_pose``, computed by the core if the physics side doesn't fill it), joint
+        states, deformable vertices and particle surfaces for the selected envs. A fused backend
+        (also the physics world) ignores it."""
+
+    @abstractmethod
+    def render(self, requests: RenderRequests, mask: Any = None) -> RenderOutputs:
+        """Render every requested camera output once, for the selected envs. Depth in metres along the
+        optical axis; segmentation labels map to entity / link names (see ``segmentation_labels``)."""
+
+    def segmentation_labels(self) -> Mapping[int, str]:
+        """Segmentation id -> "entity" or "entity/link"."""
+        raise NotImplementedError
+
+    def draw_debug(self, primitives: Sequence[Any], mask: Any = None) -> None:
+        """Only with ``debug_draw_separate_pass``: draw primitives into the pass behind "rgb_debug"."""
+        raise NotImplementedError
+
+    def close(self) -> None:
+        pass
