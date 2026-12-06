@@ -1,6 +1,7 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
 from dataclasses import dataclass
+from itertools import chain
 
 import numpy as np
 
@@ -26,9 +27,10 @@ class Visual:
     root_name: str
     # (geom ids, canonical body ids), bound after compile
     ids: tuple = ()
+    body_map: dict = None
 
 
-def attach_visual(parent, path, part):
+def attach_visual(parent, path, part, handle):
     spec = native_spec(path)
     if spec.flexes or spec.skins:
         raise ValueError(f"mujoco.gl: flex/skin visuals are unsupported for {part.key!r}")
@@ -42,12 +44,17 @@ def attach_visual(parent, path, part):
         geom.contype = geom.conaffinity = 0
     wrapper = parent.worldbody.add_body(name=prefix + "root")
     parent.attach(spec, prefix=prefix, frame=wrapper.add_frame())
-    return Visual(part, prefix, spec.worldbody.name)
+    body_map = {canonical: source for source, canonical in handle.body_map.items()
+                if spec.body(source) is not None and spec.body(canonical) is None}
+    return Visual(part, prefix, spec.worldbody.name, body_map=body_map)
 
 
 class ClassicGL:
     def _add_cameras_lights(self, scene, sample):
         self._gl = {}
+        self._filament = None
+        self._vis_option = mj.MjvOption()
+        self._vis_option.sitegroup[:] = 0
         self._debug = {}
         self._cameras = {c.name: c for c in scene.cameras}
         self._lights = []
@@ -65,7 +72,7 @@ class ClassicGL:
             w, h = c.resolution
             self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
                                             sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
-                                            principal_pixel=(w/2 - k.cx - .5, k.cy + .5 - h/2))
+                                            principal_pixel=(w/2 - k.cx - .5, h/2 - k.cy - .5))
         if scene.cameras:
             self._spec.visual.global_.offwidth = max(c.resolution[0] for c in scene.cameras)
             self._spec.visual.global_.offheight = max(c.resolution[1] for c in scene.cameras)
@@ -88,12 +95,18 @@ class ClassicGL:
         self._visual_only = []
         visual_by_key = {v.part.key: v for v in self._visuals}
         for part in self._parts.values():
+            if not part.present:
+                continue
             visual = visual_by_key.get(part.key)
             if visual:
                 body_ids = []
                 for link in part.ir.links:
-                    name = visual.prefix + ("root" if link.name == visual.root_name else link.name)
-                    body_ids.append(native_id(m, "body", name))
+                    source = visual.body_map.get(link.name, link.name)
+                    name = visual.prefix + ("root" if source == visual.root_name else source)
+                    if link.name.startswith("__mj_intermediate_"):
+                        body_ids.append(mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, name))
+                    else:
+                        body_ids.append(native_id(m, "body", name))
             else:
                 body_ids = part.index.native_body_ids
             for i, (bid, link) in enumerate(zip(body_ids, part.ir.links)):
@@ -145,8 +158,7 @@ class ClassicGL:
     def _part_poses(self, part, row, data):
         if self._render_only:
             return self._synced[part.entity][f.BODY_POSE][row]
-        ids = list(part.index.native_body_ids)
-        return np.c_[data.xpos[ids], data.xquat[ids]]
+        return part.values[f.BODY_POSE][row]
 
     def _hidden(self, part, row):
         if not part.slot:
@@ -186,27 +198,33 @@ class ClassicGL:
         groups = m.geom_group.copy()
         clip = (m.vis.map.znear, m.vis.map.zfar)
         diffuse = m.light_diffuse.copy()
+        debug_rows = set()
         try:
             for name, outputs in requests.items():
                 c = self._cameras[name]
                 w, h = c.resolution
                 frames = result[name] = {}
                 for key, variant in outputs.items():
-                    if variant != "gl" or key not in self.render_capabilities.outputs:
+                    if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
                         raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
                     channels, dtype = {"depth": ((), np.float32), "seg": ((), np.int32)}.get(key, ((3,), np.uint8))
                     frames[key] = np.empty((len(rows), h, w, *channels), dtype)
                 if not len(rows) or not outputs:
                     continue
-                if (w, h) not in self._gl:
+                classic = {key for key, variant in outputs.items() if variant == "gl"}
+                filament = {key for key, variant in outputs.items() if variant == "filament"}
+                if classic and (w, h) not in self._gl:
                     self._gl[w, h] = mj.Renderer(m, height=h, width=w, max_geom=max(10000, m.ngeom * 2 + 512))
-                renderer = self._gl[w, h]
+                if filament and self._filament is None:
+                    from .filament import Filament
+                    self._filament = Filament(m, self._vis_option)
+                renderer = self._gl.get((w, h))
                 m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
                 for i, row in enumerate(rows):
                     d = self._data[row]
                     m.geom_group[:] = groups
                     for part in self._parts.values():
-                        if not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
+                        if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
                             m.geom_group[part.gids] = 5
                     for visual in self._visuals:
                         if self._hidden(visual.part, row):
@@ -221,24 +239,39 @@ class ClassicGL:
                         light_pose = val["pose"][row]
                         d.light_xpos[lid], d.light_xdir[lid] = light_pose[:3], -rotation(light_pose[3:])[:, 2]
                         m.light_diffuse[lid] = np.asarray(light.color) * val["intensity"][row]
-                    renderer.update_scene(d, camera=cid)
+                    if "rgb_debug" in outputs:
+                        debug_rows.add(row)
+                    if filament:
+                        self._filament.prepare(m, d, self._light_ids, m.light_diffuse[self._light_ids])
+                        # Debug last, so even a failed debug draw cannot taint clean outputs.
+                        for key in sorted(filament, key=lambda k: k == "rgb_debug"):
+                            frames[key][i] = self._filament.render(d, c, pose, cid, key, self._geom_labels,
+                                                                  self._append_debug, row)
+                    if not classic:
+                        continue
+                    renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
                     # Clean outputs must be rendered before the optional debug geometry is added.
-                    if "rgb" in frames:
+                    if "rgb" in classic:
                         renderer.render(out=frames["rgb"][i])
-                    if "depth" in frames:
+                    if "depth" in classic:
                         renderer.enable_depth_rendering()
                         renderer.render(out=frames["depth"][i])
                         renderer.disable_depth_rendering()
                         depth = frames["depth"][i]
-                        depth[depth >= c.far * (1 - 5e-6)] = np.inf
-                    if "seg" in frames:
+                        n, z = np.float32(m.vis.map.znear * m.stat.extent), np.float32(m.vis.map.zfar * m.stat.extent)
+                        # Match the classic renderer's float32 reconstruction at reverse-Z=0.
+                        c0 = np.float32(.5) * ((z+n)/(z-n)) - np.float32(.5)
+                        d0 = z*n / (z-n)
+                        far_pixel = np.float32(np.float64(d0) / c0)
+                        depth[depth >= far_pixel] = np.inf
+                    if "seg" in classic:
                         renderer.enable_segmentation_rendering()
                         native = renderer.render()
                         renderer.disable_segmentation_rendering()
                         geom = native[..., 1] == mj.mjtObj.mjOBJ_GEOM
                         frames["seg"][i].fill(0)
                         frames["seg"][i][geom] = self._geom_labels[native[..., 0][geom]]
-                    if "rgb_debug" in frames:
+                    if "rgb_debug" in classic:
                         self._append_debug(renderer.scene, row)
                         renderer.render(out=frames["rgb_debug"][i])
         finally:
@@ -248,6 +281,8 @@ class ClassicGL:
             for renderer in self._gl.values():
                 renderer.disable_depth_rendering()
                 renderer.disable_segmentation_rendering()
+        if not self._render_only:
+            self.viz.consume(debug_rows)
         return result
 
     def draw_debug(self, primitives, mask=None):
@@ -263,10 +298,14 @@ class ClassicGL:
             mj.mjv_initGeom(g, kind, np.asarray(size, float), np.asarray(pos, float), np.eye(3).ravel(),
                             np.asarray(color, np.float32))
             g.objid, g.segid = -1, -1
+            g.category = mj.mjtCatBit.mjCAT_DECOR
+            g.transparent = int(color[3] < 1)
+            g.castshadow = False
             scene.ngeom += 1
             return g
 
-        for p in self._debug.get(row, ()):
+        overlays = () if self._render_only else self.viz.for_row(row)
+        for p in chain(self._debug.get(row, ()), overlays):
             color = p.get("color", (1, 0, 0, 1))
             kind = p["kind"]
             if kind in ("sphere", "points"):
@@ -274,7 +313,7 @@ class ClassicGL:
                 for x in points:
                     geom(mj.mjtGeom.mjGEOM_SPHERE, [p.get("radius", p.get("size", .005))] * 3, x, color)
             elif kind in ("arrow", "lines", "frame"):
-                shape = mj.mjtGeom.mjGEOM_LINE if kind == "lines" else mj.mjtGeom.mjGEOM_ARROW
+                shape = mj.mjtGeom.mjGEOM_CAPSULE if kind == "lines" else mj.mjtGeom.mjGEOM_ARROW
                 if kind == "frame":
                     pose = np.asarray(p["pose"])
                     segments = [(pose[:3], pose[:3] + axis * p.get("scale", .1), col) for axis, col in
@@ -285,11 +324,15 @@ class ClassicGL:
                 for a, b, col in segments:
                     g = geom(shape, (0, 0, 0), a, col)
                     mj.mjv_connector(g, shape, p.get("width", .005), a, b)
+            elif kind == "text":
+                g = geom(mj.mjtGeom.mjGEOM_LABEL, (0, 0, 0), p["position"], color)
+                g.label = str(p["text"])[:80]
             else:
-                raise ValueError(f"mujoco.gl: unsupported debug primitive {kind!r}")
+                raise ValueError(f"mujoco: unsupported debug primitive {kind!r}")
 
     def _close_gl(self):
         for renderer in getattr(self, "_gl", {}).values():
             renderer.close()
         if hasattr(self, "_gl"):
             self._gl.clear()
+        self._filament = None

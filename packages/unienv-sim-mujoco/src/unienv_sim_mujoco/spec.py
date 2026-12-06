@@ -15,7 +15,7 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         _WORLD,
-        RenderCapabilities(renderers=("gl",), devices=("cpu",), batched=True, pbr="base_color",
+        RenderCapabilities(renderers=("gl", "filament"), devices=("cpu",), batched=True, pbr="base_color",
                            outputs=frozenset({"rgb", "depth", "seg", "rgb_debug"}),
                            debug_draw_separate_pass=True),
         ("mjcf",),

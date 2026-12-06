@@ -35,7 +35,13 @@ class Contact(ContactContract):
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
             bids = [part.index.native_body_ids[j] for j in self._indices]
-            result[i] = world._contacts[row, bids]
+            if not part.present or np.isnan(world._contacts[row]).all():
+                result[i] = np.nan
+            else:
+                result[i] = 0
+                for j, bid in enumerate(bids):
+                    if bid >= 0:
+                        result[i, j] = world._contacts[row, bid]
         return {"net_force": result}
 
 
@@ -57,6 +63,8 @@ class BodyProperties(BodyPropertiesContract):
         for part in parts:
             selected = self.world._choices[entity][rows] == part.choice if len(parts) > 1 else np.ones(len(rows), bool)
             if selected.any():
+                if not part.present:
+                    raise ValueError(f"mujoco: {part.key!r} is not built in the current reload")
                 values[selected] = [_get(self.world._model, bid, prop) for bid in part.index.native_body_ids]
         return values
 
@@ -68,7 +76,7 @@ class BodyProperties(BodyPropertiesContract):
             raise ValueError("mujoco: BodyProperties values must be packed (selected envs, bodies)")
         if not len(rows):
             return
-        if len(rows) != world.batch_size or len(parts) != 1 or np.any(values != values[0]):
+        if len(rows) != world.batch_size or len(parts) != 1 or not parts[0].present or np.any(values != values[0]):
             raise ValueError("mujoco: BodyProperties can only change shared values for all rows on one explicit entity")
         _set(world, list(zip(parts[0].index.native_body_ids, values[0])), prop)
 
@@ -91,7 +99,7 @@ def _assert_geom_property(m, bid, prop):
 
 def _get(m, bid, prop):
     if prop == "mass":
-        return m.body_mass[bid]
+        return m.body_mass[bid] if bid >= 0 else 0.
     if prop not in ("friction", "restitution"):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
     gids = _assert_geom_property(m, bid, prop)
@@ -114,7 +122,7 @@ def _set(world, pairs, prop):
         if not np.isfinite(value) or value < 0:
             raise ValueError(f"mujoco: invalid {prop}: {value}")
         if prop == "mass":
-            old = m.body_mass[bid]
+            old = m.body_mass[bid] if bid >= 0 else 0.
             if value != old:
                 if old <= 0 or value <= 0:
                     raise ValueError("mujoco: cannot add or remove inertial bodies with BodyProperties")
@@ -148,7 +156,7 @@ def _set(world, pairs, prop):
 
 def object_property(world, part, prop, value):
     m = world._model
-    bids = part.index.native_body_ids
+    bids = tuple(bid for bid in part.index.native_body_ids if bid >= 0)
     if prop == "mass":
         total = m.body_mass[list(bids)].sum()
         if total <= 0 or value <= 0:
