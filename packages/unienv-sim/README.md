@@ -14,3 +14,32 @@ installed plugin declarations without importing their simulator implementations.
 
 See [`docs/design/index.md`](../../docs/design/index.md) for the design and
 planned simulator adapters.
+
+## Importing assets
+
+`get_importer("urdf")` and `get_importer("mjcf")` return importers with a
+`load(Path(...))` method. The result has an `ir`, source-located `diagnostics`,
+and a conversion `loss` report. `AssetError.diagnostics` contains the findings
+if import cannot continue. Run `validate_ir(result.ir)` for independent IR
+checks. Install the `mjcf` extra for MuJoCo 4 and the `mesh` extra to compute
+missing URDF inertials from mesh collision geometry.
+
+MJCF uses the compiled world as the root. Collision masks select collision
+geometry; the default-visible geom groups select visuals. A geom can play
+both roles. A zero-mass frame or a synthetic intermediate link has no
+`Inertial` object. File-backed geometry and texture paths are relative to the
+source asset. Unsupported backend-specific elements are reported, not silently
+converted to different constraints or drives.
+
+Run the import/validation corpus from existing directories or explicit files:
+
+```sh
+python -m unienv_sim.assets.corpus \
+  --source menagerie=/path/to/mujoco_menagerie \
+  --source robots=/path/to/robot_descriptions --pattern 'robots=**/*.urdf' \
+  --workers 8 --timeout 120 --out report.json --compare previous.json
+```
+
+Omit `--compare` on the first run. Reports contain per-file outcomes, the
+stage for each diagnostic, and stage totals. Each asset runs in a separate
+process; a timeout or crash is an asset failure, not a runner failure.

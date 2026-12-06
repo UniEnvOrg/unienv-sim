@@ -12,8 +12,11 @@ All quantities are SI; poses are relative to the parent link (joints) or the lin
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Literal, Mapping, Optional, Sequence, Tuple, Union
+import hashlib
+import json
+from dataclasses import dataclass, field, fields, is_dataclass
+from pathlib import Path
+from typing import Literal, Mapping, Optional, Tuple, Union
 
 from ..scene.spec import Pose, Vec3
 
@@ -40,16 +43,23 @@ class Cylinder:
     length: float                  # along local z
 
 @dataclass(frozen=True)
+class Ellipsoid:
+    radii: Vec3
+
+
+@dataclass(frozen=True)
 class Plane:
     size: Tuple[float, float] = (0.0, 0.0)   # 0: infinite
 
 @dataclass(frozen=True)
 class Mesh:
-    """A mesh file (GLB / OBJ / STL), resolved relative to the asset."""
+    """A mesh file (GLB / OBJ / STL / DAE), resolved relative to the asset."""
     path: str
     scale: Vec3 = (1.0, 1.0, 1.0)
+    #: Optional reference frame in the source mesh; its inverse is applied before scale.
+    reference: Pose = field(default_factory=Pose)
 
-Geometry = Union[Box, Sphere, Capsule, Cylinder, Plane, Mesh]
+Geometry = Union[Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh]
 
 
 # ---------------------------------------------------------------- materials
@@ -68,6 +78,10 @@ class PBRMaterial:
     emissive_texture: Optional[str] = None
     alpha_mode: Literal["opaque", "mask", "blend"] = "opaque"
     alpha_cutoff: float = 0.5
+    #: Separate single-channel inputs for sources that have not packed glTF textures.
+    metallic_texture: Optional[str] = None
+    roughness_texture: Optional[str] = None
+    opacity_texture: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -125,7 +139,7 @@ class JointLimits:
     velocity: Optional[float] = None
 
 
-JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating"]
+JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating", "planar"]
 
 
 @dataclass(frozen=True)
@@ -134,13 +148,15 @@ class Joint:
     type: JointType
     parent: str
     child: str
-    origin: Pose = field(default_factory=Pose)     # child frame in the parent link frame
+    origin: Pose = field(default_factory=Pose)     # child frame at default_position, in the parent link frame
     axis: Vec3 = (0.0, 0.0, 1.0)
     limits: Optional[JointLimits] = None
     damping: float = 0.0
     friction: float = 0.0
     armature: float = 0.0
     default_position: float = 0.0
+    #: Pivot in the child frame; motion is about this point, relative to default_position.
+    pivot: Vec3 = (0.0, 0.0, 0.0)
 
 
 @dataclass(frozen=True)
@@ -161,7 +177,15 @@ class Actuator:
     kd: float = 0.0
     effort_limit: Optional[float] = None
     velocity_limit: Optional[float] = None
+    #: Control range in transmission coordinates (gear * joint position/velocity for servos).
     ctrl_range: Optional[Tuple[float, float]] = None
+    gear: float = 1.0
+    #: Fixed force gain for effort control, before applying gear.
+    effort_gain: float = 1.0
+    #: Multiplier on the native control input for affine servos (before comparing to joint length/velocity).
+    control_scale: float = 1.0
+    #: Constant generalized effort added by the drive, after applying gear.
+    effort_bias: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -169,7 +193,7 @@ class JointCoupling:
     """``follower = multiplier * leader + offset`` (mimic joints, coupled fingers), stated explicitly
     because importers honour URDF ``<mimic>`` inconsistently."""
     follower: str
-    leader: str
+    leader: Optional[str]             # None: constrain follower to the constant offset
     multiplier: float = 1.0
     offset: float = 0.0
 
@@ -193,6 +217,8 @@ class Tendon:
     stiffness: float = 0.0
     damping: float = 0.0
     range: Optional[Tuple[float, float]] = None
+    #: Rest-length interval (a point for an ordinary spring).
+    spring_length: Optional[Tuple[float, float]] = None
 
 
 @dataclass(frozen=True)
@@ -243,8 +269,46 @@ class AssetIR:
         return tuple(j for j in self.joints if j.type != "fixed")
 
     def content_hash(self) -> str:
-        """Hash of the IR's content (used as part of export cache keys)."""
-        raise NotImplementedError
+        """SHA-256 of typed IR data and directly referenced file contents, excluding provenance.
+
+        Sequence order is significant; mapping insertion order and source location are not.
+        References are resolved relative to the source file, or cwd for a standalone IR.
+        Unreadable references get a distinct marker; validate before using the IR.
+        """
+        base = Path(self.provenance.source_path).parent if self.provenance else Path.cwd()
+        dependencies: dict[str, Optional[str]] = {}
+
+        def encode(value):
+            if is_dataclass(value):
+                data = {}
+                for f in fields(value):
+                    if isinstance(value, AssetIR) and f.name == "provenance":
+                        continue
+                    item = getattr(value, f.name)
+                    if item and (
+                        (isinstance(value, Mesh) and f.name == "path")
+                        or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))
+                        or (isinstance(value, AssetIR) and f.name == "deformable_rest")
+                    ):
+                        if item not in dependencies:
+                            try:
+                                dependencies[item] = _file_hash(base / item)
+                            except (OSError, ValueError):
+                                dependencies[item] = None
+                        item = [item, dependencies[item]]
+                    data[f.name] = encode(item)
+                return [type(value).__name__, data]
+            if isinstance(value, Mapping):
+                return {k: encode(v) for k, v in value.items()}
+            if isinstance(value, (tuple, list)):
+                return [encode(v) for v in value]
+            if isinstance(value, float):
+                return {"$float": (value + 0.0).hex()}
+            return value
+
+        data = json.dumps(encode(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
 
     def to_dict(self) -> dict:
         """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
@@ -253,3 +317,11 @@ class AssetIR:
     @classmethod
     def from_dict(cls, data: dict) -> "AssetIR":
         raise NotImplementedError
+
+
+def _file_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
