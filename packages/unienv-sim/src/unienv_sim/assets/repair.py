@@ -9,7 +9,7 @@ import numpy as np
 from .convert import Diagnostic
 from .importers._common import rotation, tensor_components, vec
 from .importers.urdf import mesh_properties, primitive_properties
-from .ir import AssetIR, Ellipsoid, Inertial, Mesh, Plane
+from .ir import AssetIR, Ellipsoid, Inertial, Mesh, Plane, TriangleMesh
 from .validate import _tensor_problem
 
 
@@ -63,6 +63,16 @@ def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None):
                     cache[shape] = mesh_properties(base / shape.path, shape.scale, shape.reference)
                 m, c, I, used_hull = cache[shape]
                 hull |= used_hull
+            elif isinstance(shape, TriangleMesh):
+                import trimesh
+
+                mesh = trimesh.Trimesh(vertices=shape.vertices, faces=shape.faces, process=True)
+                mesh.fix_normals(multibody=True)
+                if not mesh.is_volume:
+                    mesh = mesh.convex_hull
+                    hull = True
+                props = mesh.mass_properties
+                m, c, I = props.mass * 1000, props.center_mass, props.inertia * 1000
             elif isinstance(shape, Ellipsoid):
                 a, b, c = shape.radii
                 m = 1000 * (4/3) * pi * a*b*c
