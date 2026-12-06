@@ -45,8 +45,9 @@ class RobotSpec:
     asset: AssetSource
     base_pose: Value[Pose] = field(default_factory=Pose)
     fixed_base: bool = True
-    #: Initial joint positions by joint name; unnamed joints start at the asset's default.
-    initial_joint_positions: Mapping[str, Value[float]] = field(default_factory=dict)
+    #: A scalar or the full generalized position of a named joint (wxyz for spherical joints).
+    #: Unnamed joints start at the asset's default, or the identity for multi-DOF joints.
+    initial_joint_positions: Mapping[str, Value[Union[float, Tuple[float, ...]]]] = field(default_factory=dict)
     #: Patches of the asset (materials, masses, joint damping, actuator gains, added frames, ...);
     #: see ``assets.overrides.AssetOverrides``. Serialized with the scene.
     overrides: Optional["AssetOverrides"] = None  # noqa: F821

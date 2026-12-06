@@ -3,3 +3,4 @@ from .fields import StateDict, Level, NATIVE, L0_FIELDS, L1_FIELDS, OPTIONAL_FIE
 from .compat import Mismatch, CompatibilityReport, check_compatible, select, body_poses_from_joints
 
 from .spaces import entity_state_space
+from .layout import joint_slices

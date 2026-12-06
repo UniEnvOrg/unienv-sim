@@ -45,8 +45,8 @@ def _key(seed):
 
 
 def _uniform01(base, shape=(), lane=0):
-    lanes = np.arange(prod(shape), dtype=np.uint64).reshape(shape)
-    lanes = _mix(lanes ^ _field_id(("lane", lane)))
+    lanes = np.arange(prod(shape), dtype=np.uint64)
+    lanes = _mix(lanes ^ _field_id(("lane", lane))).reshape(shape)
     bits = _mix(base.reshape((-1,) + (1,) * len(shape)) ^ lanes)
     return (bits >> np.uint64(11)).astype(np.float64) * (2.0 ** -53)
 
