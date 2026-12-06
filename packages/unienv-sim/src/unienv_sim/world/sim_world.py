@@ -53,9 +53,9 @@ class SimWorld(World, ABC):
     sampler: SceneSampler
     #: The roles this instance plays in the current pairing ({"physics"} or {"physics", "render"}).
     roles: FrozenSet[Role]
-    #: Set by make_world: the render pipeline cameras go through, and the debug-drawing API.
+    #: Set by make_world: the render pipeline cameras go through.
     render_pipeline: Any = None
-    viz: Any = None
+    viz: Viz
 
     def __init__(self, scene: SceneSpec, *, num_envs: int, device: Any = None,
                  seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None):
@@ -70,7 +70,7 @@ class SimWorld(World, ABC):
         self.backend = NumpyComputeBackend
         self.world_timestep = scene.control_dt
         self.roles = frozenset({"physics"})
-        self.viz = Viz()
+        self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
         self.physics_assets = Assets({}, "physics")
         self.visual_assets = Assets({}, "render")
         caps = getattr(self, "capabilities", PhysicsCapabilities())
@@ -124,6 +124,8 @@ class SimWorld(World, ABC):
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
+        if self.viz.enabled:
+            self.viz.end_frame()
         full = mask is None or not self._compiled
         ids = self._ids(mask)
         if full:
@@ -173,6 +175,8 @@ class SimWorld(World, ABC):
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""
         if not self._compiled:
             raise RuntimeError("Build the world through reload() before calling reset() directly")
+        if self.viz.enabled:
+            self.viz.end_frame()
         ids = self._ids(mask)
         if len(ids):
             sample = self._sample("reset", seed, ids)

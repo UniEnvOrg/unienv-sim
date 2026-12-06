@@ -1,1 +1,1 @@
-from .api import Viz, Color
+from .api import Color, DebugPrimitive, Viz
