@@ -218,7 +218,7 @@ def _assets(sources, cache):
         if root.is_file():
             yield source.name, root.name, root
         elif root.is_dir():
-            patterns = source.patterns or ("**/*.urdf", "**/*.xml", "**/*.mjcf")
+            patterns = source.patterns or ("**/*.urdf", "**/*.xml", "**/*.mjcf", "**/*.usd", "**/*.usda", "**/*.usdc", "**/*.usdz", "**/*.glb", "**/*.gltf")
             for path in sorted({p for pattern in patterns for p in root.glob(pattern) if p.is_file()}):
                 if ".git" in path.relative_to(root).parts:
                     continue

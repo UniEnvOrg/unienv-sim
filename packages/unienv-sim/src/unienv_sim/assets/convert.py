@@ -148,7 +148,9 @@ def get_exporter(target: str) -> Exporter:
 
 
 def available_importers() -> Mapping[str, Importer]:
+    from .importers.gltf import GLTFImporter
     from .importers.mjcf import MJCFImporter
+    from .importers.usd import USDImporter
     from .importers.urdf import URDFImporter
 
     registry: dict[str, Importer] = {}
@@ -172,7 +174,7 @@ def available_importers() -> Mapping[str, Importer]:
                 Diagnostic("error", "IMPORTER_ENTRY_POINT_ERROR", f"{ep.name}: {exc}",
                            hint="Check the importer entry point, dependencies, and format aliases."),
             )) from exc
-    for factory in (URDFImporter, MJCFImporter):
+    for factory in (URDFImporter, MJCFImporter, USDImporter, GLTFImporter):
         importer = factory()
         for fmt in importer.formats:
             registry.setdefault(fmt, importer)

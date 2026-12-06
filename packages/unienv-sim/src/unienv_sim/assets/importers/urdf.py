@@ -474,6 +474,8 @@ def mesh_properties(path, scale, reference=Pose()):
 
     # Scene transforms (including instances) must be applied before computing inertia.
     mesh = trimesh.load_scene(path, process=True).to_mesh()
+    if path.suffix.lower() in (".gltf", ".glb"):
+        mesh.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]))
     if reference != Pose():
         R = rotation(reference.quat).T
         transform = np.eye(4)

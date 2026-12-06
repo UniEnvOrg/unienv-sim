@@ -1,0 +1,658 @@
+"""UsdPhysics and UsdPreviewSurface import through the composed USD stage."""
+
+from collections import defaultdict
+from dataclasses import replace
+from math import atan2, isfinite, pi
+import os
+from pathlib import Path
+
+import numpy as np
+
+from ...scene.spec import Pose
+from ..convert import AssetError
+from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
+                  Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure,
+                  PBRMaterial, Plane, Sphere, TriangleMesh, VisualGeom)
+from ..repair import inertia_from_collisions
+from ._common import Findings, Location, compose, inverse, name_for, rotation, tensor_components, vec
+
+
+class USDImporter:
+    formats = ("usd", "usda", "usdc", "usdz")
+    version = "1"
+
+    def load(self, path: Path):
+        f = Findings(path)
+        try:
+            from pxr import Gf, Usd, UsdGeom, UsdPhysics, UsdShade
+        except ImportError as exc:
+            f.add("error", "USD_DEPENDENCY_UNAVAILABLE", str(exc), None, "Install unienv-sim[usd].")
+            f.check()
+        try:
+            stage = Usd.Stage.Open(str(f.path))
+            if not stage:
+                raise ValueError("could not open the composed stage")
+            return _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade).load(self.version)
+        except AssetError:
+            raise
+        except Exception as exc:
+            f.add("error", "USD_READ_ERROR", f"{type(exc).__name__}: {exc}", Location("/"),
+                  "Check the USD stage and make sure all referenced layers and assets are available.")
+            f.check()
+
+
+def _loc(prim):
+    stack = prim.GetPrimStack()
+    path = stack[0].layer.realPath if stack else None
+    return Location(str(prim.GetPath()), file=path or None)
+
+
+def _name(prim):
+    return prim.GetDisplayName() or prim.GetName()
+
+
+def _gfquat(q):
+    return (float(q.GetReal()), *vec(q.GetImaginary()))
+
+
+def _unit(q):
+    return vec(q / np.linalg.norm(q)) if np.linalg.norm(q) else (1., 0., 0., 0.)
+
+
+def _orthogonal(m):
+    a, _, b = np.linalg.svd(m)
+    if np.linalg.det(a @ b) < 0:
+        a[:, -1] *= -1
+    return a @ b
+
+
+class _Reader:
+    def __init__(self, f, stage, Gf, Usd, g, p, s):
+        self.f, self.stage, self.Gf, self.g, self.p, self.s = f, stage, Gf, g, p, s
+        self.prims = list(stage.Traverse(Usd.TraverseInstanceProxies()))
+        self.m = float(g.GetStageMetersPerUnit(stage))
+        self.kg = float(p.GetStageKilogramsPerUnit(stage))
+        if not (isfinite(self.m) and isfinite(self.kg) and self.m > 0 and self.kg > 0):
+            raise ValueError("USD stage units must be finite and positive")
+        self.to_si = np.eye(4)
+        self.to_si[:3, :3] *= self.m
+        if g.GetStageUpAxis(stage) == g.Tokens.y:
+            self.to_si[:3, :3] = self.m * np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
+        self.transforms = g.XformCache(Usd.TimeCode.Default())
+        self.link_names = {stage.GetPseudoRoot().GetPath(): "world"}
+        self.world = next(iter(self.link_names))
+        self.frames = {self.world: np.eye(4)}
+        self.native = {}
+        self.geom_owners = {}
+        self.used_geo_names = defaultdict(set)
+        self.visuals, self.collisions = defaultdict(list), defaultdict(list)
+        self.geom_contacts = {}
+        self.articulations = set()
+
+    def loss(self, prim, feature, message, *, action="dropped"):
+        self.f.loss("UNSUPPORTED_ELEMENT", feature, message, _loc(prim),
+                    "Use a supported UsdPhysics/UsdPreviewSurface representation or the original USD stage.", action=action)
+
+    def affine(self, prim):
+        return self.to_si @ np.asarray(self.transforms.GetLocalToWorldTransform(prim)).T
+
+    def pose(self, affine):
+        affine = np.asarray(affine, dtype=float)
+        rigid = np.eye(4)
+        rigid[:3, :3] = _orthogonal(affine[:3, :3])
+        native = self.Gf.Matrix4d(*map(float, rigid.T.flatten())).ExtractRotationQuat()
+        return Pose(vec(affine[:3, 3]), _gfquat(native))
+
+    def add_link(self, prim, names):
+        path = prim.GetPath()
+        if path in self.link_names:
+            return
+        self.link_names[path] = name_for(_name(prim), names)
+        affine = self.affine(prim)
+        self.native[path] = affine
+        frame = np.eye(4)
+        frame[:3, :3] = _orthogonal(affine[:3, :3])
+        frame[:3, 3] = affine[:3, 3]
+        self.frames[path] = frame
+
+    def owner(self, path):
+        while path not in self.link_names:
+            path = path.GetParentPath()
+        return path
+
+    def load(self, version):
+        p, g = self.p, self.g
+        names = {"world"}
+        for prim in self.prims:
+            path = prim.GetPath()
+            if prim.HasAPI(p.ArticulationRootAPI):
+                self.articulations.add(path)
+            if prim.HasAPI(p.RigidBodyAPI) or prim.HasAPI(p.MassAPI):
+                if prim.IsA(g.Xformable) and not prim.IsA(p.Joint):
+                    if not prim.IsA(g.Gprim) or prim.HasAPI(p.RigidBodyAPI):
+                        self.add_link(prim, names)
+        # A fixed link can be a joint endpoint without a rigid-body schema.
+        for prim in self.prims:
+            if prim.IsA(p.Joint):
+                j = p.Joint(prim)
+                for path in (*j.GetBody0Rel().GetTargets(), *j.GetBody1Rel().GetTargets()):
+                    target = self.stage.GetPrimAtPath(path)
+                    if target and target.IsA(g.Xformable) and path not in self.link_names:
+                        self.add_link(target, names)
+        for prim in self.prims:
+            if prim.IsA(g.Gprim):
+                self.geom(prim)
+        joints, drives, loops, excludes = self.joints()
+        filt, geom_groups = self.filter(excludes)
+        by_parent = defaultdict(list)
+        for joint in joints:
+            by_parent[joint.parent].append(joint)
+        by_name = {name: path for path, name in self.link_names.items()}
+        links, ordered, stack = [], [], [("world", None)]
+        seen = set()
+        while stack:
+            name, j = stack.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            path = by_name[name]
+            if j is not None:
+                ordered.append(j)
+            collisions = tuple(replace(geom, groups=tuple(geom_groups.get(prim_path, ())))
+                               for prim_path, geom in self.collisions[path])
+            inertial = self.inertial(path, collisions) if path != self.world else None
+            links.append(Link(name, inertial, tuple(self.visuals[path]), collisions))
+            stack.extend((c.child, c) for c in reversed(by_parent[name]))
+        self.f.check()
+        if len(links) != len(self.link_names):
+            self.f.add("error", "TREE_DISCONNECTED", f"unreachable links: {sorted(by_name.keys() - seen)}", Location("/"),
+                       "Provide a directed tree joining articulations to a root.")
+        self.f.check()
+        frames = self.site_frames()
+        model = self.stage.GetDefaultPrim()
+        model_name = _name(model) if model else self.f.path.stem
+        return self.f.result(AssetIR(model_name, "world", tuple(links), tuple(ordered), frames, tuple(drives),
+                                    loop_closures=tuple(loops), collision_filter=filt,
+                                    provenance=self.f.provenance("usd", "usd", version)))
+
+    def site_frames(self):
+        names = set()
+        frames = []
+        for prim in self.prims:
+            path = prim.GetPath()
+            # Non-body named Xforms inside a rigid link are useful authored mount frames.
+            if prim.IsA(self.g.Xform) and path not in self.link_names and self.owner(path) != self.world:
+                owner = self.owner(path)
+                local = np.linalg.solve(self.frames[owner], self.affine(prim))
+                frames.append(Frame(name_for(_name(prim), names), self.link_names[owner], self.pose(local)))
+        return tuple(frames)
+
+    def inertial(self, path, collisions):
+        p = self.p
+        prim = self.stage.GetPrimAtPath(path)
+        if not prim.HasAPI(p.MassAPI):
+            return None
+        api = p.MassAPI(prim)
+        mass = float(api.GetMassAttr().Get() or 0.) * self.kg
+        raw = api.GetDiagonalInertiaAttr().Get()
+        if mass <= 0 and not api.GetMassAttr().HasAuthoredValueOpinion() and not api.GetDensityAttr().HasAuthoredValueOpinion():
+            return None
+        if api.GetDiagonalInertiaAttr().HasAuthoredValueOpinion() and raw is not None:
+            center = api.GetCenterOfMassAttr().Get()
+            com = vec(self.local_linear(path) @ center) if center is not None and np.isfinite(center).all() else (0.,)*3
+            R = rotation(_unit(_gfquat(api.GetPrincipalAxesAttr().Get())))
+            I = (R * (np.asarray(raw) * self.kg * self.m**2)) @ R.T
+            if mass == 0 and not np.any(I):
+                return None
+            return Inertial(mass, com, tensor_components(I))
+        density = float(api.GetDensityAttr().Get() or 0.) * self.kg / self.m**3
+        try:
+            inertial, _ = inertia_from_collisions(collisions, self.f.path.parent, mass=mass)
+            if mass <= 0 and density > 0:
+                factor = density / 1000
+                inertial = replace(inertial, mass=inertial.mass * factor, inertia=tuple(i * factor for i in inertial.inertia))
+        except ValueError as exc:
+            self.loss(prim, "usd_inertia", f"no explicit inertia and {exc}; link left massless")
+            return None
+        self.f.add("warning", "USD_INERTIA_COMPUTED", "computed inertia from collision volumes because no diagonal tensor was authored",
+                   _loc(prim), "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.")
+        return inertial
+
+    def local_linear(self, path):
+        if path == self.world:
+            return self.to_si[:3, :3]
+        return self.frames[path][:3, :3].T @ self.native[path][:3, :3]
+
+    def geom(self, prim):
+        p, g = self.p, self.g
+        path = prim.GetPath()
+        owner = self.owner(path)
+        local = np.linalg.solve(self.frames[owner], self.affine(prim))
+        basis = _orthogonal(local[:3, :3])
+        residual = basis.T @ local[:3, :3]
+        pose = self.pose(local)
+        shape = self.geometry(prim, residual)
+        if shape is None:
+            return
+        name = name_for(_name(prim), self.used_geo_names[owner])
+        visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
+                   and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
+        if visible:
+            self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim)))
+        if prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
+            approx = None
+            if prim.HasAPI(p.MeshCollisionAPI):
+                token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())
+                approx = {"convexHull": "convex_hull", "convexDecomposition": "convex_decomposition"}.get(token)
+                if token not in ("none", "convexHull", "convexDecomposition"):
+                    self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}", action="approximated")
+            bound, _ = self.s.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
+            contact = ContactParams()
+            if bound and bound.GetPrim().HasAPI(p.MaterialAPI):
+                api = p.MaterialAPI(bound.GetPrim())
+                static = float(api.GetStaticFrictionAttr().Get())
+                dynamic = float(api.GetDynamicFrictionAttr().Get())
+                contact = ContactParams(dynamic, float(api.GetRestitutionAttr().Get()), {"usd": {"static_friction": static}})
+            self.geom_owners[path] = owner
+            self.collisions[owner].append((path, CollisionGeom(name, shape, pose, contact, mesh_approximation=approx)))
+
+    def geometry(self, prim, linear):
+        g = self.g
+        if prim.IsA(g.Mesh):
+            return self.triangle_mesh(prim, linear)
+        if not np.allclose(linear, np.diag(np.diag(linear)), atol=1e-10):
+            self.loss(prim, "usd_primitive_transform", "sheared primitive cannot be represented in the rigid IR")
+            return None
+        x, y, z = np.abs(np.diag(linear))
+        if min(x, y, z) <= 0:
+            self.loss(prim, "usd_primitive_transform", "zero-scale primitive was omitted")
+            return None
+        if prim.IsA(g.Cube):
+            extent = float(g.Cube(prim).GetSizeAttr().Get())
+            return Box(vec(np.array([x, y, z]) * extent))
+        if prim.IsA(g.Sphere):
+            r = float(g.Sphere(prim).GetRadiusAttr().Get())
+            return Sphere(r*x) if np.allclose((x, y, z), x) else Ellipsoid((r*x, r*y, r*z))
+        if prim.IsA(g.Capsule) or prim.IsA(g.Cylinder):
+            schema = g.Capsule if prim.IsA(g.Capsule) else g.Cylinder
+            api = schema(prim)
+            axis = str(api.GetAxisAttr().Get())
+            r, h = float(api.GetRadiusAttr().Get()), float(api.GetHeightAttr().Get())
+            if axis == "Z" and np.isclose(x, y) and (schema is g.Cylinder or np.isclose(x, z)):
+                return (Capsule if schema is g.Capsule else Cylinder)(r*x, h*z)
+            # Non-Z or nonuniform transforms: keep the surface by tessellating.
+            try:
+                import trimesh
+
+                mesh = (trimesh.creation.capsule(radius=r, height=h) if schema is g.Capsule
+                        else trimesh.creation.cylinder(radius=r, height=h))
+                center = (mesh.bounds[0] + mesh.bounds[1]) / 2
+                rotation_ = {"X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0)),
+                             "Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)), "Z": np.eye(3)}[axis]
+                vertices = (mesh.vertices - center) @ np.asarray(rotation_).T @ linear.T
+                faces = mesh.faces[:, ::-1] if np.linalg.det(linear) < 0 else mesh.faces
+                self.loss(prim, "usd_primitive_transform", "analytic primitive tessellated to preserve its transform", action="approximated")
+                return TriangleMesh(tuple(map(vec, vertices)), tuple(tuple(map(int, f)) for f in faces))
+            except ImportError:
+                self.loss(prim, "usd_primitive_transform", "transformed primitive needs the mesh extra to tessellate")
+                return None
+        self.loss(prim, "usd_geometry", f"unsupported USD geometry type {prim.GetTypeName()!s}")
+        return None
+
+    def triangle_mesh(self, prim, linear):
+        g = self.g
+        mesh = g.Mesh(prim)
+        points = mesh.GetPointsAttr().Get()
+        counts = mesh.GetFaceVertexCountsAttr().Get()
+        indices = mesh.GetFaceVertexIndicesAttr().Get()
+        if points is None or counts is None or indices is None or len(points) == 0:
+            self.loss(prim, "usd_mesh", "missing mesh points or face topology")
+            return None
+        if sum(counts) != len(indices) or any(i < 0 or i >= len(points) for i in indices):
+            self.f.add("error", "USD_MESH_TOPOLOGY_INVALID", "face counts or indices do not match mesh points", _loc(prim),
+                       "Correct faceVertexCounts and faceVertexIndices on the USD mesh.")
+            return None
+        if mesh.GetSubdivisionSchemeAttr().Get() != g.Tokens.none:
+            self.loss(prim, "usd_subdivision", "using the coarse mesh cage without subdivision", action="approximated")
+        verts = np.asarray(points) @ linear.T
+        faces, corners, face_ids = [], [], []
+        offset = 0
+        holes = set(mesh.GetHoleIndicesAttr().Get() or [])
+        flip = (mesh.GetOrientationAttr().Get() == g.Tokens.leftHanded) != (np.linalg.det(linear) < 0)
+        for face, n in enumerate(counts):
+            start, offset = offset, offset + n
+            if face in holes or n < 3:
+                continue
+            polygon = list(indices[start:offset])
+            triangles = _triangles(verts[polygon])
+            if triangles is None:
+                self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted")
+                continue
+            for tri in triangles:
+                tri = tri[::-1] if flip else tri
+                faces.append(tuple(polygon[i] for i in tri))
+                corners.append(tuple(start+i for i in tri))
+                face_ids.append(face)
+        if not faces:
+            self.loss(prim, "usd_mesh", "no usable mesh triangles")
+            return None
+
+        def interpolate(values, mode):
+            if values is None or len(values) == 0:
+                return ()
+            seq = {"faceVarying": corners, "vertex": faces, "varying": faces,
+                   "uniform": [(i,)*3 for i in face_ids], "constant": [(0,)*3 for _ in faces]}.get(str(mode))
+            if seq is None or any(i >= len(values) for tri in seq for i in tri):
+                self.loss(prim, "usd_mesh_attributes", f"invalid {mode} mesh attribute; using geometry without it")
+                return ()
+            return tuple(tuple(vec(values[i]) for i in tri) for tri in seq)
+
+        st = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("st")
+        texcoords = interpolate(st.ComputeFlattened(), st.GetInterpolation()) if st else ()
+        normals = mesh.GetNormalsAttr().Get()
+        if normals is not None and len(normals) and abs(np.linalg.det(linear)) > 1e-15:
+            normals = np.asarray(normals) @ np.linalg.inv(linear)
+            lens = np.linalg.norm(normals, axis=1, keepdims=True)
+            normals = interpolate(normals / np.where(lens > 0, lens, 1), mesh.GetNormalsInterpolation())
+        else:
+            normals = ()
+        if self.s.MaterialBindingAPI(prim).GetMaterialBindSubsets():
+            self.loss(prim, "usd_material_subsets", "per-face material subsets not converted; using prim material")
+        return TriangleMesh(tuple(map(vec, verts)), tuple(faces), normals, texcoords)
+
+    def material(self, prim):
+        g, s = self.g, self.s
+        colors = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("displayColor")
+        display = colors.ComputeFlattened() if colors else None
+        fallback = vec(display[0]) if display is not None and len(display) else None
+        opacity = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("displayOpacity")
+        alphas = opacity.ComputeFlattened() if opacity else None
+        alpha = float(alphas[0]) if alphas is not None and len(alphas) else 1.
+        if display is not None and len(display) > 1 and not np.allclose(display, display[0]):
+            self.loss(prim, "usd_display_color", "varying displayColor reduced to first value", action="approximated")
+        mat, _ = s.MaterialBindingAPI(prim).ComputeBoundMaterial()
+        shader = mat.ComputeSurfaceSource()[0] if mat else None
+        if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
+            mdl = mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset"))
+            if mdl:
+                self.f.loss("USD_MDL_UNSUPPORTED", "mdl_material", "MDL surface needs Omniverse Kit; using displayColor when available",
+                            _loc(mat.GetPrim()), "Bake MDL to UsdPreviewSurface textures or author displayColor.")
+            elif mat:
+                self.loss(mat.GetPrim(), "usd_shader", "unsupported surface shader; using displayColor when available")
+            return PBRMaterial(base_color=(*fallback, alpha), alpha_mode="blend" if alpha < 1 else "opaque") if fallback else None
+
+        def value(attr, default):
+            i = shader.GetInput(attr)
+            if i:
+                v = i.Get()
+                if v is not None:
+                    return v
+            return default
+
+        def texture(attr):
+            i = shader.GetInput(attr)
+            source = i.GetConnectedSource() if i else None
+            if not source:
+                return None, None, None
+            connectable, output, _ = source
+            node = s.Shader(connectable.GetPrim())
+            if not node or node.GetIdAttr().Get() != "UsdUVTexture":
+                self.loss(shader.GetPrim(), "usd_texture", f"{attr} is not connected to a UsdUVTexture")
+                return None, None, None
+            file_input = node.GetInput("file")
+            asset = file_input.Get() if file_input else None
+            if not asset or not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
+                self.f.loss("TEXTURE_NOT_FOUND", "texture", f"{attr} texture has no accessible local file; using scalar/color input",
+                            _loc(node.GetPrim()), "Resolve external paths and unpack packaged textures when importing USDZ.")
+                return None, None, None
+            scale_input = node.GetInput("scale")
+            scale = scale_input.Get() if scale_input else None
+            return os.path.relpath(asset.resolvedPath, self.f.path.parent), str(output), scale
+
+        base, _, rgb_scale = texture("diffuseColor")
+        rough, rough_out, rough_scale = texture("roughness")
+        metal, metal_out, metal_scale = texture("metallic")
+        normal, _, _ = texture("normal")
+        occlusion, _, _ = texture("occlusion")
+        emission, _, emission_scale = texture("emissiveColor")
+        opacity_path, _, opacity_scale = texture("opacity")
+        threshold = float(value("opacityThreshold", 0.))
+        alpha = float(opacity_scale[3]) if opacity_path and opacity_scale is not None else float(value("opacity", 1.))
+        rgba = (*vec(rgb_scale[:3] if rgb_scale is not None else value("diffuseColor", (1.,)*3)), alpha)
+        packed = metal if metal and metal == rough and (rough_out, metal_out) == ("g", "b") else None
+        return PBRMaterial(name=_name(mat.GetPrim()), base_color=rgba, base_color_texture=base,
+                           metallic=float(metal_scale[2] if metal_scale is not None and metal_out == "b" else value("metallic", 1. if metal else 0.)),
+                           roughness=float(rough_scale[1] if rough_scale is not None and rough_out == "g" else value("roughness", 1.)),
+                           metallic_roughness_texture=packed, normal_texture=normal, occlusion_texture=occlusion,
+                           emissive=vec(emission_scale[:3] if emission_scale is not None else value("emissiveColor", (1.,)*3 if emission else (0.,)*3)),
+                           emissive_texture=emission, alpha_mode="mask" if threshold else ("blend" if alpha < 1 or opacity_path else "opaque"),
+                           alpha_cutoff=threshold or .5, metallic_texture=metal if not packed else None,
+                           roughness_texture=rough if not packed else None, opacity_texture=opacity_path)
+
+    def endpoint(self, prim, rel):
+        paths = rel.GetTargets()
+        if not paths:
+            return self.world
+        if len(paths) != 1 or paths[0] not in self.link_names:
+            self.f.add("error", "UNKNOWN_REFERENCE", f"invalid body target(s) {list(map(str, paths))}", _loc(prim),
+                       "Point the joint relationship to one existing rigid-link prim.")
+            return None
+        return paths[0]
+
+    def anchor(self, api, endpoint, index):
+        pos = (api.GetLocalPos0Attr() if index == 0 else api.GetLocalPos1Attr()).Get()
+        quat = (api.GetLocalRot0Attr() if index == 0 else api.GetLocalRot1Attr()).Get()
+        q = _unit(_gfquat(quat))
+        if endpoint == self.world:
+            q = self.pose(self.to_si @ _matrix(Pose(quat=q))).quat
+        return Pose(vec(self.local_linear(endpoint) @ pos), q)
+
+    def joints(self):
+        p = self.p
+        joints, drives, loops = [], [], []
+        excludes, incoming = set(), set()
+        names, existing = set(), {}
+        for prim in self.prims:
+            if not prim.IsA(p.Joint):
+                continue
+            api = p.Joint(prim)
+            if not api.GetJointEnabledAttr().Get():
+                self.loss(prim, "usd_disabled_joint", "disabled joint omitted")
+                continue
+            a = self.endpoint(prim, api.GetBody0Rel())
+            b = self.endpoint(prim, api.GetBody1Rel())
+            if a is None or b is None:
+                continue
+            if a == b:
+                self.f.add("error", "TREE_ROOT_INVALID", "joint has the same body on both ends", _loc(prim),
+                           "Use distinct body relationships or remove the redundant joint.")
+                continue
+            pa, pb = self.anchor(api, a, 0), self.anchor(api, b, 1)
+            reversed_ = b == self.world
+            if reversed_:
+                a, b, pa, pb = b, a, pb, pa
+            parent, child = self.link_names[a], self.link_names[b]
+            name = name_for(_name(prim), names)
+            if not api.GetCollisionEnabledAttr().Get():
+                excludes.add(tuple(sorted((parent, child))))
+            cls, kind = next(((cls, kind) for cls, kind in ((p.FixedJoint, "fixed"), (p.RevoluteJoint, "revolute"),
+                              (p.PrismaticJoint, "prismatic"), (p.SphericalJoint, "spherical"))
+                              if prim.IsA(cls)), (None, "floating"))
+            excluded = bool(api.GetExcludeFromArticulationAttr().Get())
+            if excluded and kind in ("fixed", "spherical"):
+                loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point"))
+                continue
+            if cls is None and (str(prim.GetTypeName()) != "PhysicsJoint" or any(str(label).startswith(("PhysicsLimitAPI:", "PhysicsDriveAPI:")) for label in prim.GetAppliedSchemas())):
+                self.loss(prim, "usd_joint", f"unsupported joint {prim.GetTypeName()!s}; approximated as unconstrained motion", action="approximated")
+            if child in incoming or _cycle(existing, parent, child):
+                if kind in ("fixed", "spherical"):
+                    loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point"))
+                else:
+                    self.loss(prim, "usd_joint_loop", "non-tree joint cannot be expressed as a rigid IR loop")
+                continue
+            origin = self.pose(np.linalg.solve(self.frames[a], self.frames[b]))
+            axis, limits, ref = (0., 0., 1.), None, 0.
+            if kind in ("prismatic", "revolute", "spherical"):
+                typed = cls(prim)
+                coordinate = np.eye(3)["XYZ".index(str(typed.GetAxisAttr().Get()))]
+                axis = vec(rotation(pb.quat) @ coordinate)
+                deviation = compose(inverse(pa), compose(origin, pb))
+                if kind == "prismatic":
+                    ref = float(np.dot(deviation.position, coordinate))
+                elif kind == "revolute":
+                    ref = 2 * atan2(float(np.dot(deviation.quat[1:], coordinate)), deviation.quat[0])
+                    ref = (ref + pi) % (2*pi) - pi
+                units = self.m if kind == "prismatic" else pi / 180
+                if kind in ("prismatic", "revolute"):
+                    lo, hi = float(typed.GetLowerLimitAttr().Get()), float(typed.GetUpperLimitAttr().Get())
+                    if reversed_:
+                        lo, hi = -hi, -lo
+                    if lo > hi:
+                        self.loss(prim, "usd_joint_limits", "inverted limit range interpreted as disabled", action="approximated")
+                    elif lo != -float("inf") or hi != float("inf"):
+                        limits = JointLimits(lo*units, hi*units)
+                    if kind == "revolute" and limits is None:
+                        kind = "continuous"
+                    drive = self.drive(prim, name, kind == "prismatic", units, reversed_)
+                    if drive:
+                        drives.append(drive)
+                elif any(attr.HasAuthoredValueOpinion() and attr.Get() >= 0 for attr in
+                         (typed.GetConeAngle0LimitAttr(), typed.GetConeAngle1LimitAttr())):
+                    self.loss(prim, "usd_spherical_limits", "spherical cone angles are not representable as a scalar joint range")
+            joints.append(Joint(name, kind, parent, child, origin, axis, limits, default_position=ref, pivot=pb.position))
+            incoming.add(child)
+            existing[child] = parent
+        for path, name in self.link_names.items():
+            if path == self.world or name in incoming:
+                continue
+            prim = self.stage.GetPrimAtPath(path)
+            owner = self.owner(path.GetParentPath())
+            parent = self.link_names[owner]
+            api = p.RigidBodyAPI(prim)
+            floating = prim.HasAPI(p.RigidBodyAPI) and api.GetRigidBodyEnabledAttr().Get() and not api.GetKinematicEnabledAttr().Get()
+            joints.append(Joint(name_for(f"__usd_{name}", names), "floating" if floating else "fixed", parent, name,
+                                self.pose(np.linalg.solve(self.frames[owner], self.frames[path]))))
+        return joints, drives, loops, excludes
+
+    def drive(self, prim, name, linear, units, reversed_):
+        p = self.p
+        drive = p.DriveAPI.Get(prim, "linear" if linear else "angular")
+        if not drive:
+            return None
+        if drive.GetTypeAttr().Get() == "acceleration":
+            self.loss(prim, "usd_drive", "acceleration drive needs effective dynamics and cannot be a physical force gain")
+            return None
+        effort_scale = self.kg * (self.m if linear else self.m**2)
+        raw_kp, raw_kd = float(drive.GetStiffnessAttr().Get()), float(drive.GetDampingAttr().Get())
+        force = float(drive.GetMaxForceAttr().Get()) * effort_scale
+        bias = effort_scale * (raw_kp*float(drive.GetTargetPositionAttr().Get()) + raw_kd*float(drive.GetTargetVelocityAttr().Get()))
+        return Actuator(name, name, "position" if raw_kp else ("velocity" if raw_kd else "effort"),
+                        raw_kp*effort_scale/units, raw_kd*effort_scale/units, force if isfinite(force) else None,
+                        effort_bias=-bias if reversed_ else bias)
+
+    def filter(self, excludes):
+        p = self.p
+        groups = {}
+        members = defaultdict(list)
+        exclusions = set()
+        paths = {prim.GetPath(): prim for prim in self.prims if prim.IsA(p.CollisionGroup)}
+        used_names = set()
+        names = {path: name_for(_name(prim), used_names) for path, prim in paths.items()}
+        for path, prim in paths.items():
+            api = p.CollisionGroup(prim)
+            name = names[path]
+            groups[name] = ()  # Membership is per geom, not implicitly inherited by siblings.
+            query = api.GetCollidersCollectionAPI().ComputeMembershipQuery()
+            for geom in self.geom_owners:
+                if query.IsPathIncluded(geom):
+                    members[geom].append(name)
+            if api.GetInvertFilteredGroupsAttr().Get() or api.GetMergeGroupNameAttr().Get():
+                self.loss(prim, "usd_collision_group", "inverted or merged collision-group semantics were not applied")
+            else:
+                for target in api.GetFilteredGroupsRel().GetTargets():
+                    if target in names:
+                        exclusions.add(tuple(sorted((name, names[target]))))
+        singleton = {}
+
+        def group(path):
+            if path in singleton:
+                return singleton[path]
+            if path in self.link_names:
+                name = name_for(f"usd:{self.link_names[path]}", used_names)
+                groups[name] = (self.link_names[path],)
+            else:
+                geoms = [g for g in self.geom_owners if g.HasPrefix(path)]
+                if not geoms:
+                    return None
+                name = name_for(f"usd:{path}", used_names)
+                groups[name] = ()
+                for geom in geoms:
+                    members[geom].append(name)
+            singleton[path] = name
+            return name
+
+        for prim in self.prims:
+            if prim.HasAPI(p.FilteredPairsAPI):
+                path = prim.GetPath()
+                for target in p.FilteredPairsAPI(prim).GetFilteredPairsRel().GetTargets():
+                    if path in self.link_names and target in self.link_names:
+                        excludes.add(tuple(sorted((self.link_names[path], self.link_names[target]))))
+                    else:
+                        a, b = group(path), group(target)
+                        if a and b:
+                            exclusions.add(tuple(sorted((a, b))))
+                        else:
+                            self.loss(prim, "usd_filtered_pair", f"filtered pair targets no imported collider: {target}")
+        return CollisionFilter(groups, tuple(sorted(exclusions)), tuple(sorted(excludes)), True), members
+
+
+def _matrix(pose):
+    matrix = np.eye(4)
+    matrix[:3, :3] = rotation(pose.quat)
+    matrix[:3, 3] = pose.position
+    return matrix
+
+
+def _cycle(existing, parent, child):
+    while parent in existing:
+        if parent == child:
+            return True
+        parent = existing[parent]
+    return parent == child
+
+
+def _triangles(points):
+    """Ear-clip a simple polygon in its dominant plane, retaining corner indices."""
+    n = len(points)
+    if n == 3:
+        return [(0, 1, 2)]
+    normal = np.cross(points, np.roll(points, -1, axis=0)).sum(axis=0)
+    drop = int(np.argmax(np.abs(normal)))
+    if normal[drop] == 0:
+        return None
+    poly = np.delete(points, drop, axis=1)
+    sign = np.sign(normal[drop]) * (-1 if drop == 1 else 1)
+    eps = (np.ptp(poly, axis=0).max() ** 2) * 1e-14
+
+    def cross(a, b, c):
+        x, y = poly[b] - poly[a]
+        u, v = poly[c] - poly[a]
+        return sign * (x*v-y*u)
+
+    pending = list(range(n))
+    faces = []
+    while len(pending) > 3:
+        for i, b in enumerate(pending):
+            a, c = pending[i-1], pending[(i+1) % len(pending)]
+            if cross(a, b, c) <= eps:
+                continue
+            if any(min(cross(a, b, x), cross(b, c, x), cross(c, a, x)) >= -eps
+                   for x in pending if x not in (a, b, c)):
+                continue
+            faces.append((a, b, c))
+            del pending[i]
+            break
+        else:
+            return None
+    faces.append(tuple(pending))
+    return faces
