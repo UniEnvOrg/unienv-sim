@@ -1,5 +1,6 @@
 """Static visual GLB, placed at the asset's default joint configuration."""
-from .._kinematics import compose, fk, matrix
+from ...state.kinematics import link_pose_map
+from .._kinematics import compose, matrix
 from ..convert import AssetError
 from ._common import Output
 from ._mesh import Y_TO_Z, glb_bytes, visuals
@@ -15,7 +16,7 @@ class GLTFExporter:
             import trimesh
 
             scene = trimesh.Scene()
-            poses = fk(ir)
+            poses = link_pose_map(ir)
             for link in ir.links:
                 if out.visual:
                     for geom in link.visuals:

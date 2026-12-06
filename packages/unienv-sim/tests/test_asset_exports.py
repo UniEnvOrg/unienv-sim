@@ -14,7 +14,8 @@ from unienv_sim.assets import (
     LoopClosure, Mesh, PBRMaterial, Provenance, Tendon, VisualGeom, get_exporter, export_scene,
 )
 from unienv_sim.assets._cache import export_cached
-from unienv_sim.assets._kinematics import fk, rotation
+from unienv_sim.assets._kinematics import rotation
+from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim.assets._rename import rename_ir
 from unienv_sim.assets.convert import ExportResult, available_exporters
 from unienv_sim.assets.corpus import CorpusSource, run_corpus
@@ -91,10 +92,30 @@ def test_mjcf_roundtrip(arm, tmp_path):
         for name, val in q.items():
             data.qpos[model.joint(name).qposadr[0]] = val
         mj.mj_kinematics(model, data)
-        for name, pose in fk(arm, q).items():
+        for name, pose in link_pose_map(arm, q).items():
             np.testing.assert_allclose(data.body(name).xpos, pose.position, atol=1e-10)
             np.testing.assert_allclose(data.body(name).xmat.reshape(3, 3), rotation(pose.quat), atol=1e-10)
     assert "restitution" in result.loss.features()
+
+
+def test_mjcf_planar_decomposition_matches_core_fk(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    platform = Link("platform", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)))
+    ir = AssetIR("planar", "base", (Link("base"), platform), (
+        Joint("plane", "planar", "base", "platform", origin=Pose((.1, .2, .3)),
+              axis=(1., 2., 3.), pivot=(.1, 0., -.1)),
+    ))
+    result = Asset(ir).export("mjcf", tmp_path / "planar")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    data = mj.MjData(model)
+    for q in ((0., 0., 0.), (.15, -.4, .8), (-.2, .3, -.5)):
+        for name, value in zip(("plane__u", "plane__v", "plane"), q):
+            data.qpos[model.joint(name).qposadr[0]] = value
+        mj.mj_kinematics(model, data)
+        pose = link_pose_map(ir, {"plane": q})["platform"]
+        # The oblique axes are rounded when MjSpec writes them as XML.
+        np.testing.assert_allclose(data.body("platform").xpos, pose.position, atol=1e-6)
+        np.testing.assert_allclose(data.body("platform").xmat.reshape(3, 3), rotation(pose.quat), atol=1e-6)
 
 
 def test_roles_and_proxy(arm, tmp_path, monkeypatch):

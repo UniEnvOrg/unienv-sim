@@ -6,7 +6,8 @@ import math
 import numpy as np
 
 from ...scene.spec import Pose
-from .._kinematics import compose, fk, motion, qmul, quaternion, tensor
+from ...state.kinematics import joint_motion_pose, link_pose_map
+from .._kinematics import compose, inverse, qmul, quaternion, tensor
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 from ._common import Output, group_excluded, groups_for, token
@@ -105,7 +106,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
     xf = UsdGeom.Xform.Define(stage, base)
     transform(xf, pose)
     by_child = {j.child: j for j in ir.joints}
-    poses = fk(ir, initial_positions)
+    poses = link_pose_map(ir, initial_positions)
     paths, shape_groups = {}, {}
     # Rigid body xforms are siblings: USD rigid bodies must not nest. Render-only
     # exports instead author the hierarchy as nested local transforms.
@@ -122,8 +123,10 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         paths[link.name] = path
         prim = UsdGeom.Xform.Define(stage, path).GetPrim()
         prim.SetDisplayName(link.name)
-        transform(prim, poses[link.name] if out.physics or not joint else compose(joint.origin, motion(
-            joint, (initial_positions or {}).get(joint.name, None if joint.type == "spherical" else joint.default_position))))
+        link_pose = poses[link.name]
+        if not out.physics and joint is not None:
+            link_pose = compose(inverse(poses[joint.parent]), link_pose)
+        transform(prim, link_pose)
         if out.physics:
             if articulated or not fixed:
                 UsdPhysics.RigidBodyAPI.Apply(prim)
@@ -204,7 +207,7 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
         y = np.cross(auxiliary, x)
         y /= np.linalg.norm(y)
         local = Pose(tuple(pivot), quaternion(np.column_stack((x, y, np.cross(x, y)))))
-        origin = compose(j.origin, motion(j, 0.)) if scalar else j.origin
+        origin = compose(j.origin, joint_motion_pose(j, 0.)) if scalar else j.origin
         p0, p1 = compose(origin, local), local
         if j.type != "planar":
             joint.CreateAxisAttr("X")
