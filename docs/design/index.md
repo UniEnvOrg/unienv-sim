@@ -189,6 +189,8 @@ On top of the imported IR, every property can be patched with structured Python 
 
 So there is one uniform asset class: **`Asset` = the IR imported from any format + overrides**, handed to each backend through lazy per-role handles.
 
+Exporting is first-class too, not only an internal step for backends: `asset.export(target, out_dir)` writes an asset as MJCF (through `mjSpec`), URDF + GLB, USD, glTF, or `ir-json` (lossless: the IR as JSON plus its files), and `export_scene(scene, target, out_dir, env_id=0)` writes a whole scene as one file a tool opens directly, e.g. one MJCF for MuJoCo's viewer or a USD stage for Isaac Sim / Omniverse / Blender (URDF has no scenes, so it gets one URDF per entity plus a placement manifest). Every export returns its loss report and diagnostics.
+
 ### Asset sources: one file, or one per backend
 
 An asset can be given as a single file, or as a mapping from backend to file. In the mapping form, user-supplied files are **hand-tuned overrides of the generated exports**, used as they are, while one source stays **canonical**: the asset IR is built from it, and it defines the canonical joint and body order, the kinematics that generic nodes, render sync and the IK solvers rely on, and the state space every backend must agree with.

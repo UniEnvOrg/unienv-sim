@@ -8,3 +8,4 @@ from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, AssetEr
 from .asset import Asset, AssetHandle, Assets, ConsistencyReport
 from .overrides import (MaterialOverride, LinkOverride, GeomOverride, JointOverride, ActuatorOverride,
                         AssetOverrides, apply_overrides)
+from .export import SceneTarget, export_scene

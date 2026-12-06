@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 
-from .convert import LossReport, Role
+from .convert import ExportResult, LossReport, Role
 from .ir import AssetIR
 from .overrides import AssetOverrides
 
@@ -67,6 +67,13 @@ class Asset:
 
     @property
     def overrides(self) -> AssetOverrides:
+        raise NotImplementedError
+
+    def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None) -> ExportResult:
+        """Write this asset (IR with overrides) as ``target``: "mjcf" (through mjSpec), "urdf+glb", "usd",
+        "gltf", or "ir-json" (lossless: the IR as JSON plus its mesh / texture files). ``role`` restricts it
+        to physics or render content (``None``: both). The result's loss report and diagnostics say what the
+        target couldn't express; nothing is dropped silently."""
         raise NotImplementedError
 
     def with_overrides(self, overrides: AssetOverrides) -> "Asset":
