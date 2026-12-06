@@ -34,7 +34,7 @@ from ..scene.spec import SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
-from ..state.layout import joint_slices, slot_asset_key, slot_entity
+from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
 from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
@@ -222,11 +222,8 @@ class SimWorld(World, ABC):
                     if q.shape != (m, width):
                         raise ValueError(f"Initial {j.name!r} must supply {width} coordinates per row")
                 else:
-                    default = np.asarray(j.default_position, dtype=float)
-                    if width > 1 and default.ndim == 0:
-                        default = (0.,) * (width - 4) + (1., 0., 0., 0.)
-                    q = np.broadcast_to(default, (m, width))
-                if width > 1:
+                    q = np.broadcast_to(joint_reference_position(j), (m, width))
+                if j.type in ("spherical", "floating"):
                     q = q.copy()
                     norm = np.linalg.norm(q[:, -4:], axis=1, keepdims=True)
                     if not np.all(np.isfinite(norm) & (norm > 0)):

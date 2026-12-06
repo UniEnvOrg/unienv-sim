@@ -25,7 +25,8 @@ ROOT_TWIST = "root_twist"          # (N, 6) linear + angular velocity, world fra
 JOINT_POS = "joint_pos"            # (N, nq) generalized positions, canonical joint order
 JOINT_VEL = "joint_vel"            # (N, nv) generalized velocities
 # Joint widths follow MuJoCo: revolute / continuous / prismatic 1 (q) / 1 (v); spherical 4 (quat wxyz) / 3
-# (angular velocity in the child frame); floating (inside an articulation) 7 / 6. The space metadata carries
+# (angular velocity in the child frame); floating (inside an articulation) 7 / 6; planar (x, y, theta)
+# 3 / 3 in the joint reference frame. The space metadata carries
 # "joint_names" and "joint_slices" (name -> [q_start, q_len, v_start, v_len]). A floating base is
 # root_pose / root_twist, not a joint.
 BODY_POSE = "body_pose"            # (N, B, 7) optional; computed by forward kinematics if absent

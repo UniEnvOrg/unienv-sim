@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ._kinematics import fk, rotation
+from ..state.kinematics import link_pose_map
+from ._kinematics import rotation
 
 
 def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, samples=5):
@@ -83,8 +84,8 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
                     lo = lo if np.isfinite(lo) else min(j.default_position, hi) - 1
                     hi = hi if np.isfinite(hi) else max(j.default_position, lo) + 1
                     q[j.name] = rng.uniform(lo, hi) if lo < hi else lo
-            a = fk(expected, q)
-            b = fk(actual, {joints[k].name: v for k, v in q.items()})
+            a = link_pose_map(expected, q)
+            b = link_pose_map(actual, {joints[k].name: v for k, v in q.items()})
             for canonical, native in links.items():
                 if not close(a[canonical].position, b[native.name].position) or not close(
                         rotation(a[canonical].quat), rotation(b[native.name].quat)):

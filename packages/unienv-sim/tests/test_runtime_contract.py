@@ -98,3 +98,22 @@ def test_state_action_and_render_contract(sim_backend, pairing, asset_from_ir):
     np.testing.assert_array_equal(other.state()["arm"]["actuator_target_pos"], saved["arm"]["actuator_target_pos"])
     env.close()
     other_env.close()
+
+
+def test_planar_initial_coordinates_through_world_and_nodes(sim_backend, asset_from_ir):
+    ir = AssetIR("planar", "base", (Link("base"), Link("platform")), (
+        Joint("plane", "planar", "base", "platform"),
+    ))
+    asset = asset_from_ir(ir)
+    scene = SceneSpec(.1, robots=[RobotSpec("default", asset), RobotSpec("explicit", asset,
+                                  initial_joint_positions={"plane": Fixed((2., 3., np.pi / 2))})])
+    world = make_world(scene, physics=sim_backend, num_envs=2)
+    env = make_env(world, [JointStateNode(world, "q", "explicit"),
+                           LinkPoseNode(world, "link", "explicit", ["platform"])])
+    try:
+        _, obs, _ = env.reset()
+        np.testing.assert_array_equal(world.state()["default"]["joint_pos"], np.zeros((2, 3)))
+        np.testing.assert_allclose(obs["q"]["joint_position"], [[2, 3, np.pi / 2]] * 2)
+        np.testing.assert_allclose(obs["link"]["position"], [[[-3, 2, 0]]] * 2, atol=1e-7)
+    finally:
+        env.close()

@@ -1,11 +1,5 @@
-"""Export pose math and FK fallback for pivots, references and non-scalar joints.
-
-The shared state FK handles the scalar zero-reference subset. Full-IR FK stays
-here until that implementation supports the importer's additional joint data.
-"""
+"""Export-only pose, matrix and inertia conversion helpers."""
 from __future__ import annotations
-
-import math
 
 import numpy as np
 
@@ -51,58 +45,6 @@ def matrix(pose):
     result = np.eye(4)
     result[:3, :3] = rotation(pose.quat)
     result[:3, 3] = pose.position
-    return result
-
-
-def motion(joint, value):
-    if joint.type == "floating":
-        return value if isinstance(value, Pose) else Pose()
-    if joint.type == "fixed":
-        return Pose()
-    if joint.type == "planar":
-        if not isinstance(value, (tuple, list, np.ndarray)):
-            return Pose()
-        normal = np.asarray(joint.axis) / np.linalg.norm(joint.axis)
-        u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
-        u /= np.linalg.norm(u)
-        a, b, theta = value
-        quat = (math.cos(theta/2), *(normal * math.sin(theta/2)))
-        pivot = np.asarray(getattr(joint, "pivot", (0, 0, 0)))
-        return Pose(tuple(a*u + b*np.cross(normal, u) + pivot - rotation(quat) @ pivot), quat)
-    if joint.type == "spherical":
-        q = value if value is not None else Pose().quat
-    else:
-        axis = np.asarray(joint.axis) / np.linalg.norm(joint.axis)
-        delta = value - joint.default_position
-        if joint.type == "prismatic":
-            return Pose(tuple(axis * delta))
-        q = (math.cos(delta/2), *(axis * math.sin(delta/2)))
-    p = np.asarray(getattr(joint, "pivot", (0, 0, 0)))
-    return Pose(tuple(p - rotation(q) @ p), q)
-
-
-def fk(ir, positions=None, root=Pose()):
-    positions = positions or {}
-    joints = ir.movable_joints
-    if all(j.type != "planar" and not j.default_position and not any(getattr(j, "pivot", ())) for j in joints):
-        from ..state.kinematics import body_poses_from_joints
-
-        q = []
-        for j in joints:
-            if j.type == "floating":
-                pose = positions.get(j.name, Pose())
-                q.extend((*pose.position, *pose.quat))
-            elif j.type == "spherical":
-                q.extend(positions.get(j.name, Pose().quat))
-            else:
-                q.append(positions.get(j.name, 0.))
-        rows = body_poses_from_joints(ir, np.asarray([(*root.position, *root.quat)], dtype=float),
-                                     np.asarray([q], dtype=float))[0]
-        return {l.name: Pose(tuple(row[:3]), tuple(row[3:])) for l, row in zip(ir.links, rows)}
-    result = {ir.root: root}
-    for j in ir.joints:
-        value = positions.get(j.name, None if j.type == "spherical" else j.default_position)
-        result[j.child] = compose(compose(result[j.parent], j.origin), motion(j, value))
     return result
 
 

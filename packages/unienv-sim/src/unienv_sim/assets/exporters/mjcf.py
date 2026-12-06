@@ -7,6 +7,7 @@ import shutil
 import numpy as np
 
 from ...scene.spec import Pose
+from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
 from .._resources import resolve
 from ..convert import AssetError
@@ -110,10 +111,8 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 else:
                     raise out.fail("MJCF_NESTED_FREE_JOINT", "MuJoCo free joints require a top-level body", element=j.name)
             elif j.type == "planar":
-                normal = np.asarray(j.axis) / np.linalg.norm(j.axis)
-                u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
-                u /= np.linalg.norm(u)
-                for label, axis, kind in (("__u", u, "prismatic"), ("__v", np.cross(normal, u), "prismatic"),
+                u, v, normal = planar_axes(j)
+                for label, axis, kind in (("__u", u, "prismatic"), ("__v", v, "prismatic"),
                                           ("", normal, "revolute")):
                     body.add_joint(name=prefix+j.name+label, type=joint_types[kind], axis=axis,
                                    pos=getattr(j, "pivot", (0.,)*3), damping=j.damping,
