@@ -22,6 +22,8 @@ def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
     If any volumetric collision cannot be integrated, leave the invalid value
     and report why; validation can still reject it.
     """
+    from ._resources import replace_ir, resolve
+
     source = ir.provenance.source_path if ir.provenance else None
     base = Path(source).parent if source else Path.cwd()
     diagnostics, links = [], []
@@ -33,7 +35,7 @@ def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
             continue
         element = f"link[{link.name!r}]/inertial"
         try:
-            inertial, hull = inertia_from_collisions(link.collisions, base, mass=old.mass, mesh_cache=mesh_cache)
+            inertial, hull = inertia_from_collisions(link.collisions, base, mass=old.mass, mesh_cache=mesh_cache, resource=lambda ref: resolve(ir, ref))
         except (ValueError, OSError) as exc:
             diagnostics.append(Diagnostic("warning", "INERTIA_REPAIR_SKIPPED", str(exc), source,
                                           element=element, hint="Author an explicit physical mass and inertia or supply a closed collision shape."))
@@ -45,10 +47,10 @@ def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
                                       + ("; used convex hull for non-volume mesh" if hull else ""),
                                       source, element=element, hint="Supply corrected inertials in the source for reproducible dynamics."))
         links.append(replace(link, inertial=inertial))
-    return replace(ir, links=tuple(links)), tuple(diagnostics)
+    return replace_ir(ir, links=tuple(links)), tuple(diagnostics)
 
 
-def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None):
+def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None, resource=None):
     """Integrate collision volumes in link coordinates or raise a value error."""
     parts = []
     hull = False
@@ -60,7 +62,8 @@ def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None):
         try:
             if isinstance(shape, Mesh):
                 if shape not in cache:
-                    cache[shape] = mesh_properties(base / shape.path, shape.scale, shape.reference)
+                    path = resource(shape.path) if resource is not None else base / shape.path
+                    cache[shape] = mesh_properties(path, shape.scale, shape.reference)
                 m, c, I, used_hull = cache[shape]
                 hull |= used_hull
             elif isinstance(shape, TriangleMesh):

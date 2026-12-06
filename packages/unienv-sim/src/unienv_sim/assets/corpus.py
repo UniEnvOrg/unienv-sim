@@ -35,7 +35,8 @@ from typing import Any, Callable, Literal, Mapping, Optional, Sequence, Tuple
 from xml.etree import ElementTree as ET
 
 from ._corpus_exports import run_export, run_reimport
-from .convert import AssetError, Diagnostic, get_importer
+from .asset import _read
+from .convert import AssetError, Diagnostic
 from .validate import validate_ir
 
 Stage = Literal["import", "ir-json", "validate", "export", "reimport", "load"]
@@ -126,7 +127,7 @@ class CorpusReport:
 
 
 def _import(path, ir, *, repair=None):
-    result = get_importer(path.suffix).load(path)
+    result = _read(path)
     if repair == "inertia":
         from .repair import repair_inertia
 
@@ -221,7 +222,7 @@ def _assets(sources, cache):
         if root.is_file():
             yield source.name, root.name, root
         elif root.is_dir():
-            patterns = source.patterns or ("**/*.urdf", "**/*.xml", "**/*.mjcf", "**/*.usd", "**/*.usda", "**/*.usdc", "**/*.usdz", "**/*.glb", "**/*.gltf")
+            patterns = source.patterns or ("**/*.urdf", "**/*.xml", "**/*.mjcf", "**/*.usd", "**/*.usda", "**/*.usdc", "**/*.usdz", "**/*.glb", "**/*.gltf", "**/*.ir.json")
             for path in sorted({p for pattern in patterns for p in root.glob(pattern) if p.is_file()}):
                 if ".git" in path.relative_to(root).parts:
                     continue

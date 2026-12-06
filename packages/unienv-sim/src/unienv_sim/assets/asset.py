@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
-from typing import Iterator, Mapping, Optional, Sequence, Tuple, Union
+from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
 from . import _cache
@@ -87,6 +87,7 @@ class Asset:
         self._reports = {}
         self._imports = {}
         self._diagnostics = ()
+        self._repair = None
         self._known, self._families, self._backends = _discover()
         self._explicit_backends = None
 
@@ -102,6 +103,7 @@ class Asset:
         overrides: Optional[AssetOverrides] = None,
         name: Optional[str] = None,
         known_backends: Optional[Sequence[str]] = None,
+        repair: Optional[Literal["inertia"]] = None,
     ) -> "Asset":
         """Load a single canonical file or a mapping of verbatim backend files.
 
@@ -109,7 +111,11 @@ class Asset:
         or ``:render``. ``canonical`` must name a source (defaults to ``*``).
         Maps are keyed by source key and translate native names to canonical names.
         In strict mode, uncheckable or inconsistent supplied files are errors.
+        ``repair="inertia"`` opts the canonical IR into collision-based repair.
+        Hand-tuned supplied files are compared as authored and not rewritten.
         """
+        if repair not in (None, "inertia"):
+            raise ValueError(f"Unknown asset repair option {repair!r}")
         known, families, backends = _discover()
         if known_backends is not None:
             known = tuple(known_backends)
@@ -130,12 +136,18 @@ class Asset:
             raise ValueError(f"Unknown source keys in name maps: {', '.join(sorted(unknown))}")
         imported = _read(sources[canonical])
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
-        asset = cls(ir, overrides=overrides)
+        canonical_ir, repairs = ir, ()
+        if repair == "inertia":
+            from .repair import repair_inertia
+
+            canonical_ir, repairs = repair_inertia(ir)
+        asset = cls(canonical_ir, overrides=overrides)
+        asset._repair = repair
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._joint_map, asset._body_map = maps
         asset._known, asset._families, asset._backends = known, families, backends
         asset._explicit_backends = known if known_backends is not None else None
-        asset._diagnostics = imported.diagnostics
+        asset._diagnostics = (*imported.diagnostics, *repairs)
         asset._imports[canonical] = imported
         for key, path in sources.items():
             if not supplied:
@@ -201,6 +213,8 @@ class Asset:
         if self._sources:
             form.update(sources={k: str(p) for k, p in self._sources.items()}, canonical=self._canonical,
                         strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
+            if self._repair is not None:
+                form["repair"] = self._repair
             if self._explicit_backends is not None:
                 form["known_backends"] = list(self._explicit_backends)
         else:
@@ -217,7 +231,7 @@ class Asset:
         source = sources if data.get("supplied", True) else sources[canonical]
         return cls.load(source, canonical=canonical, strict=data.get("strict", True), overrides=overrides,
                         body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),
-                        known_backends=data.get("known_backends"))
+                        known_backends=data.get("known_backends"), repair=data.get("repair"))
 
     @property
     def sources(self) -> Mapping[str, Path]:

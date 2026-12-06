@@ -81,7 +81,8 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
 
     def file_exists(path, code, element):
         try:
-            exists = (base / path).is_file()
+            bound = getattr(ir, "_bundle_paths", {}).get(path)
+            exists = (bound if bound is not None else base / path).is_file()
         except (OSError, ValueError):
             exists = False
         if not exists:

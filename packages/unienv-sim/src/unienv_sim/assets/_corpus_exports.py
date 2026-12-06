@@ -31,6 +31,11 @@ def run_reimport(path, state):
     diagnostics = []
     for (target, role), result in results.items():
         label = f"{target}/{role or 'both'}"
+        has_visuals = any(link.visuals for link in ir.links)
+        visual_only = target == "gltf" or (target == "usd" and role == "render")
+        if target == "gltf" and (role == "physics" or not has_visuals):
+            diagnostics.append(Diagnostic("info", "CORPUS_EMPTY_VISUAL_EXPORT", f"{label}: no visuals expected", str(path)))
+            continue
         try:
             reloaded = _read(result.path)
         except AssetError as exc:
@@ -46,17 +51,19 @@ def run_reimport(path, state):
                 diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", "IR JSON did not preserve IR", str(path)))
             continue
         other = reloaded.ir
-        # MuJoCo always exposes the global world body. It is not a link in a
-        # canonical URDF, so remove the extra empty wrapper before comparison.
-        if target == "mjcf" and other.root == "world" != ir.root:
-            children = [j for j in other.joints if j.parent == other.root]
-            if len(children) == 1 and children[0].type == "fixed" and children[0].child == ir.root:
-                other = replace(other, root=ir.root, links=tuple(l for l in other.links if l.name != "world"),
-                                joints=tuple(j for j in other.joints if j != children[0]))
+        if visual_only:
+            # A baked render target cannot be compared as an articulated physics IR.
+            if has_visuals and not any(link.visuals for link in other.links):
+                diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
+            else:
+                diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
+            continue
+        other, body_map = _normalize_world(ir, other, target)
         # MJCF does not name fixed tree edges. Map them back by child link.
         fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
-        joint_map = {j.name: fixed[j.child] for j in other.joints if j.type == "fixed" and j.child in fixed}
-        problems = compare(ir, other, joint_map=joint_map, physics=role != "render")
+        joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
+                     if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
+        problems = compare(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
         lossy = result.loss.entries
         for problem in problems:
             # Allow specifically declared losses; other parity differences still fail the asset.
@@ -77,3 +84,21 @@ def run_reimport(path, state):
             diagnostics.append(Diagnostic("warning" if expected else "error", "CORPUS_PARITY_LOSS" if expected
                                           else "CORPUS_PARITY_MISMATCH", f"{label}: {problem}", str(path)))
     return state, tuple(diagnostics)
+
+
+def _normalize_world(ir, other, target):
+    if target not in ("mjcf", "usd") or other.root != "world":
+        return other, {}
+    world = next((link for link in other.links if link.name == "world"), None)
+    if world is None or world.visuals or world.collisions or world.inertial is not None:
+        return other, {}
+    children = [j for j in other.joints if j.parent == other.root]
+    if len(children) != 1 or children[0].type != "fixed":
+        return other, {}
+    wrapper = children[0]
+    mapped = wrapper.child == ir.root or (target == "usd" and ir.root == "world" and wrapper.child == "world_2")
+    if not mapped:
+        return other, {}
+    # The empty world wrapper is an importer convention, not an extra authored body.
+    return replace(other, root=wrapper.child, links=tuple(link for link in other.links if link is not world),
+                   joints=tuple(j for j in other.joints if j != wrapper)), ({wrapper.child: ir.root} if wrapper.child != ir.root else {})

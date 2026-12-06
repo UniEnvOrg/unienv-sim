@@ -32,6 +32,10 @@ class USDImporter:
             stage = Usd.Stage.Open(str(f.path))
             if not stage:
                 raise ValueError("could not open the composed stage")
+            for error in stage.GetCompositionErrors():
+                f.add("error", "USD_COMPOSITION_ERROR", str(error), Location("/"),
+                      "Resolve the referenced layers and prim paths before importing this USD stage.")
+            f.check()
             return _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade).load(self.version)
         except AssetError:
             raise
@@ -78,7 +82,12 @@ class _Reader:
         self.to_si[:3, :3] *= self.m
         if g.GetStageUpAxis(stage) == g.Tokens.y:
             self.to_si[:3, :3] = self.m * np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
-        self.transforms = g.XformCache(Usd.TimeCode.Default())
+        self.time = Usd.TimeCode.Default()
+        if stage.HasAuthoredTimeCodeRange():
+            self.time = Usd.TimeCode(stage.GetStartTimeCode())
+            f.loss("UNSUPPORTED_ELEMENT", "usd_animation", "using a rigid snapshot at the stage start time", Location("/"),
+                   "Bake the desired configuration as a static stage for portable import.", action="approximated")
+        self.transforms = g.XformCache(self.time)
         self.link_names = {stage.GetPseudoRoot().GetPath(): "world"}
         self.world = next(iter(self.link_names))
         self.frames = {self.world: np.eye(4)}
@@ -131,6 +140,9 @@ class _Reader:
                 if prim.IsA(g.Xformable) and not prim.IsA(p.Joint):
                     if not prim.IsA(g.Gprim) or prim.HasAPI(p.RigidBodyAPI):
                         self.add_link(prim, names)
+        if self.articulations:
+            self.f.add("info", "USD_ARTICULATION_ROOTS", f"resolved {len(self.articulations)} USD articulation root declaration(s)",
+                       Location(str(sorted(self.articulations)[0])), "IR groups the stage's rigid links under a single world root.")
         # A fixed link can be a joint endpoint without a rigid-body schema.
         for prim in self.prims:
             if prim.IsA(p.Joint):
@@ -302,9 +314,9 @@ class _Reader:
     def triangle_mesh(self, prim, linear):
         g = self.g
         mesh = g.Mesh(prim)
-        points = mesh.GetPointsAttr().Get()
-        counts = mesh.GetFaceVertexCountsAttr().Get()
-        indices = mesh.GetFaceVertexIndicesAttr().Get()
+        points = mesh.GetPointsAttr().Get(self.time)
+        counts = mesh.GetFaceVertexCountsAttr().Get(self.time)
+        indices = mesh.GetFaceVertexIndicesAttr().Get(self.time)
         if points is None or counts is None or indices is None or len(points) == 0:
             self.loss(prim, "usd_mesh", "missing mesh points or face topology")
             return None
@@ -348,8 +360,8 @@ class _Reader:
             return tuple(tuple(vec(values[i]) for i in tri) for tri in seq)
 
         st = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("st")
-        texcoords = interpolate(st.ComputeFlattened(), st.GetInterpolation()) if st else ()
-        normals = mesh.GetNormalsAttr().Get()
+        texcoords = interpolate(st.ComputeFlattened(self.time), st.GetInterpolation()) if st else ()
+        normals = mesh.GetNormalsAttr().Get(self.time)
         if normals is not None and len(normals) and abs(np.linalg.det(linear)) > 1e-15:
             normals = np.asarray(normals) @ np.linalg.inv(linear)
             lens = np.linalg.norm(normals, axis=1, keepdims=True)
