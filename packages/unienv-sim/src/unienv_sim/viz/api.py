@@ -17,7 +17,7 @@ Color = Tuple[float, float, float, float]
 class Viz:
     @property
     def enabled(self) -> bool:
-        raise NotImplementedError
+        return False
 
     def arrow(self, start: Any, end: Any, *, color: Color = (1, 0, 0, 1), width: float = 0.005,
               mask: Any = None, persistent: bool = False, name: Optional[str] = None) -> None: ...
