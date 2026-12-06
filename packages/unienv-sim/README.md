@@ -114,3 +114,34 @@ of checking all three roles. Use `--through load` (optionally with repeated
 `--backend mujoco`, `--backend usd` or `--backend genesis`) to open generated
 models in native MuJoCo, check the USD stage with pxr, or build a Genesis CPU
 scene. Genesis requires its optional runtime and is best run on a subset.
+
+## Backend conformance
+
+Install `unienv-sim[conformance]` and the backend you want to test, then run:
+
+```sh
+pytest --pyargs unienv_sim.conformance --backend reference --report reference.json
+MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
+MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,reference --report drift.json
+```
+
+The report includes core/plugin versions, capabilities, test outcomes and skip
+reasons. With two names, the kit compares L0 trajectories from the same L1
+start and actuator commands at matching control ticks; MuJoCo is the default
+anchor when present. Use `--reference-backend NAME` to select the anchor
+explicitly. Drift RMS and maximum errors are **reported, not gated**. The
+`reference` backend is a kinematic contract test double, not another physical
+engine: discrepancies such as the reference box not falling are expected.
+
+Bundled project-authored fixtures include an actuated two-link arm, a box
+with known mass and inertia, a tendon/coupled finger, a closed loop, plus
+fixtures for generalized coordinates and contacts. The optional FR3 is not
+vendored (its directory is about 57 MB); clone
+[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) and
+point `Asset.load` at `franka_fr3/fr3.xml`. Retain that asset's Apache-2.0
+`LICENSE` if redistributing it. To test PBR assets outside the bundled suite,
+download a CC0 mug model with its full maps from
+[Poly Haven's model library](https://polyhaven.com/models). No third-party
+meshes are required for the kit. The kit distinguishes unclaimed capabilities
+from advertised extensions that have no bundled probe; the latter are reported
+as unverified skips, not passing results.

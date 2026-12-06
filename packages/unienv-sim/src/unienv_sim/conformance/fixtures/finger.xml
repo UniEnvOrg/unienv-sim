@@ -1,0 +1,16 @@
+<mujoco model="coupled_finger">
+  <compiler angle="radian"/>
+  <worldbody>
+    <body name="left" pos="-.14 0 0">
+      <joint name="driver" type="slide" axis="1 0 0" range="-.03 .08"/>
+      <geom name="left_pad" type="box" size=".02 .02 .06" mass=".1"/>
+    </body>
+    <body name="right" pos=".14 0 0">
+      <joint name="follower" type="slide" axis="-1 0 0" range="-.03 .08"/>
+      <geom name="right_pad" type="box" size=".02 .02 .06" mass=".1"/>
+    </body>
+  </worldbody>
+  <tendon><fixed name="finger_tendon"><joint joint="driver" coef="1"/><joint joint="follower" coef="-1"/></fixed></tendon>
+  <equality><joint name="mirror" joint1="follower" joint2="driver" polycoef="0 1 0 0 0"/></equality>
+  <actuator><position name="close" joint="driver" kp="150" kv="4"/></actuator>
+</mujoco>
