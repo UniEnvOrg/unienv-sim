@@ -1,0 +1,92 @@
+import json
+import os
+
+import pytest
+
+from unienv_sim.assets import (
+    ActuatorOverride, AssetIR, AssetOverrides, Box, CollisionFilter, CollisionGeom, ContactParams, Frame,
+    GeomOverride, Inertial, Joint, JointCoupling, JointLimits, JointOverride, Link, LinkOverride, MaterialOverride,
+    Mesh, VisualGeom, apply_overrides, repair_inertia, validate_ir,
+)
+from unienv_sim.assets.corpus import CorpusReport, CorpusSource, run_corpus
+from unienv_sim.scene.dist import Choice, Uniform
+from unienv_sim.scene.spec import Pose
+
+
+def test_overrides_precedence_scaling_and_distributions():
+    ir = AssetIR("demo", "base", (Link("base"), Link("finger", Inertial(1, (1., 0., 0.), (1., 1., 1., 0., 0., 0.)),
+        (VisualGeom("paint", Box((1., 2., 3.))),), (CollisionGeom("shape", Box((1., 2., 3.))),))),
+        (Joint("slide", "prismatic", "base", "finger", limits=JointLimits(0, 1)),))
+    patch = AssetOverrides(links={"re:fin.*": LinkOverride(friction=.8, mass=Uniform(1, 3)),
+                                  "finger": LinkOverride(mass=2, material=MaterialOverride(roughness=.3,
+                                      base_color=Choice(((1., 0., 0., 1.), (0., 1., 0., 1.)))))},
+        geoms={"finger/shape": GeomOverride(friction=.4), "missing": GeomOverride(enabled=False)},
+        joints={"slide": JointOverride(default_position=.2)},
+        actuators={"slide": ActuatorOverride(kind="position", kp=3)},
+        add_frames=(Frame("tip", "finger", Pose((1., 0., 0.))),), scale=2)
+    assert AssetOverrides.from_dict(json.loads(json.dumps(patch.to_dict()))) == patch
+    out, diagnostics = apply_overrides(ir, patch)
+    assert [d.code for d in diagnostics] == ["OVERRIDE_NO_MATCH"]
+    link = out.links[1]
+    assert link.inertial.mass == 2 and link.inertial.inertia[:3] == (8., 8., 8.)
+    assert link.inertial.com == (2., 0., 0.)
+    assert link.visuals[0].geometry.size == (2., 4., 6.)
+    assert link.visuals[0].material.roughness == .3 and link.visuals[0].material.base_color == (1.,)*4
+    assert link.collisions[0].contact.friction == .4
+    assert out.joints[0].limits.upper == 2 and out.joints[0].origin.position == pytest.approx((0., 0., .2))
+    assert out.actuators[0].kp == 3 and out.frames[0].name == "tip"
+    assert ir.links[1].inertial.mass == 1
+
+
+def test_dynamic_only_override_preserves_source():
+    ir = AssetIR("demo", "base", (Link("base", Inertial(1, inertia=(1,1,1,0,0,0))),))
+    changed, diagnostics = apply_overrides(ir, AssetOverrides(links={"base": LinkOverride(mass=Uniform(1, 2))}))
+    assert changed == ir and not diagnostics
+
+
+def test_validation_and_opt_in_inertia_repair():
+    material = ContactParams(backends={"test": {"v": (1, [2, (3,)]), "escape": {"_tuple": [4]}, "inf": float("inf")}})
+    origin = Pose((1., 2., 3.))
+    ir = AssetIR("demo", "a", (Link("a", Inertial(2, inertia=(1, 1, 3, 0, 0, 0)),
+                 (VisualGeom("missing", Mesh("no.obj")),), (CollisionGeom("cube", Box((1., 1., 1.)), origin, material),)),
+                 Link("disconnected")), couplings=(JointCoupling("missing", None),),
+                 collision_filter=CollisionFilter(exclude_pairs=(("a", "unknown"),)))
+    assert AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False))) == ir
+    assert {d.code for d in validate_ir(ir)} == {
+        "TREE_ROOT_INVALID", "TREE_DISCONNECTED", "INERTIA_TRIANGLE_VIOLATION", "MESH_NOT_FOUND", "UNKNOWN_REFERENCE"}
+    result, diagnostics = repair_inertia(ir)
+    assert [d.code for d in diagnostics] == ["INERTIA_REPAIRED"]
+    repaired = result.links[0].inertial
+    assert repaired.source == "computed" and repaired.mass == 2 and repaired.com == origin.position
+    assert repaired.inertia == pytest.approx((1/3, 1/3, 1/3, 0., 0., 0.))
+    assert ir.links[0].inertial.inertia[2] == 3
+
+
+def _probe_export(path, ir):
+    assert isinstance(ir, AssetIR)
+    if path.stem == "crash":
+        os._exit(17)
+    return (ir, path.suffix), ()
+
+
+def _probe_reimport(path, state):
+    assert state[0].root == "root" and state[1] == path.suffix
+    return state[0], ()
+
+
+def test_corpus_json_stage_and_custom_workers(tmp_path):
+    for name in ("crash", "good"):
+        (tmp_path / f"{name}.urdf").write_text('<robot name="demo"><link name="root"/></robot>')
+    (tmp_path / "broken.urdf").write_text('<robot>')
+    report = run_corpus((CorpusSource("tiny", str(tmp_path)),), workers=1,
+                        stages=("import", "ir-json", "validate", "export", "reimport"),
+                        stage_functions={"export": _probe_export, "reimport": _probe_reimport})
+    assert [(o.passed, o.failed) for o in report.outcomes] == [(None, "import"), ("validate", "export"), ("reimport", None)]
+    counts = report.summary()
+    assert counts["import"]["URDF_READ_ERROR"] == 1
+    assert counts["ir-json"]["passed"] == 2
+    assert counts["export"]["CORPUS_WORKER_CRASH"] == 1
+    assert counts["reimport"]["passed"] == 1
+    output = tmp_path / "report.json"
+    report.to_json(output)
+    assert CorpusReport.from_json(output) == report
