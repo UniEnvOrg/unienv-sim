@@ -18,12 +18,11 @@ import warnings
 
 from . import _cache
 from ._consistency import compare
-from ._patch import merge, patch_ir
-from ._resources import replace_ir
+from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
 from .ir import AssetIR
-from .overrides import AssetOverrides
+from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
@@ -176,7 +175,12 @@ class Asset:
 
     @cached_property
     def _patched(self):
-        return patch_ir(self._canonical_ir, self._overrides)
+        if self._overrides == AssetOverrides():
+            return self._canonical_ir, ()
+        patched, diagnostics = apply_overrides(self._canonical_ir, self._overrides)
+        if hasattr(self._canonical_ir, "_bundle_paths"):
+            bind(patched, self._canonical_ir._bundle_paths)
+        return patched, diagnostics
 
     @property
     def ir(self) -> AssetIR:
@@ -202,7 +206,7 @@ class Asset:
 
         asset = copy(self)
         asset.__dict__.pop("_patched", None)
-        asset._overrides = merge(self._overrides, overrides)
+        asset._overrides = merge_overrides(self._overrides, overrides)
         return asset
 
     def to_dict(self) -> dict:
