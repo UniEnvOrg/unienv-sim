@@ -34,11 +34,8 @@ _FORMATS = {"xml": "mjcf", "mjcf": "mjcf", "urdf": "urdf+glb", "glb": "gltf", "g
 def _discover():
     from ..plugins import registry
 
-    try:
-        installed = registry.backends()
-        families = registry.families()
-    except NotImplementedError:
-        return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
+    installed = registry.backends()
+    families = registry.families()
     if not installed:
         return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
     families = {name: tuple(dict.fromkeys((*_BUILTIN_FAMILIES.get(name, ()), *families.get(name, ()))))
@@ -157,11 +154,11 @@ class Asset:
                 asset._imports[key] = result
                 problems = compare(ir, result.ir, maps[0].get(key), maps[1].get(key),
                                    physics=not key.endswith(":render")) if key != canonical or any(key in m for m in maps) else ()
-            except (AssetError, OSError, NotImplementedError) as exc:
+            except (AssetError, OSError) as exc:
                 if isinstance(exc, AssetError) and exc.diagnostics:
                     detail = "; ".join(str(d) for d in exc.diagnostics)
                 else:
-                    detail = str(exc) or "no importer implemented"
+                    detail = str(exc) or "asset could not be read"
                 problems = (f"could not check supplied asset: {detail}",)
             asset._reports[key] = ConsistencyReport(key, not problems, problems)
             if problems:
