@@ -56,7 +56,10 @@ Google Robot, Stretch, TidyBot, Go2, G1, Talos). Go2, G1 and Talos used dynamic
 roots. Stretch's generated export is rejected by MuJoCo with a too-small mesh
 volume; use the supplied MJCF (`Asset.load({"*": path})`) for that model. A
 uniformly spaced, sorted sample of 240 of the 1,030 MuJoCo Scanned Objects MJCF
-models passed with supplied files. These are load/step smokes, not exhaustive
+models passed with supplied files, as did two 16-object scenes using different
+assets in one model. Projection, depth, segmentation and debug-pass tests also
+passed with Filament forced to Mesa llvmpipe software Vulkan. These are
+load/step and render contract checks, not exhaustive
 asset parity or controller-stability claims.
 
 Local serial benchmark, batch calls/s (aggregate env-steps/s), with kinematics
