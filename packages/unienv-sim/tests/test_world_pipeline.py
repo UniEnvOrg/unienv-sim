@@ -55,7 +55,7 @@ class EmptyWorld(SimWorld):
     def write_state(self, fields, mask=None):
         assert fields == {}
 
-    def set_joint_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         raise AssertionError("no actuators")
 
 

@@ -342,10 +342,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                     self._variants[name][inactive, i] = self._park_pose(name, i, len(inactive))
         self._cached = None
 
-    def set_joint_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)
         ir = self.asset_ir(entity)
-        key = {"position": f.JOINT_TARGET_POS, "velocity": f.JOINT_TARGET_VEL, "effort": f.JOINT_EFFORT}[kind]
+        key = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}[kind]
         actuator_ids = ([i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else
                         list(actuator_ids))
         slices = joint_slices(ir)
@@ -373,11 +373,11 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 if width != 1:
                     continue
                 if a.kind == "position":
-                    target[:, j] = fields[f.JOINT_TARGET_POS][ids, i]
+                    target[:, j] = fields[f.ACTUATOR_TARGET_POS][ids, i]
                 elif a.kind == "velocity":
-                    target[:, j] += dt * fields[f.JOINT_TARGET_VEL][ids, i]
+                    target[:, j] += dt * fields[f.ACTUATOR_TARGET_VEL][ids, i]
                 elif a.kind == "effort":
-                    target[:, j] += dt * (v[:, k] + dt * fields[f.JOINT_EFFORT][ids, i])
+                    target[:, j] += dt * (v[:, k] + dt * fields[f.ACTUATOR_EFFORT][ids, i])
             for joint in ir.movable_joints:
                 j, width, _, _ = slices[joint.name]
                 if width == 1 and joint.limits:

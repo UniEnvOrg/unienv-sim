@@ -36,20 +36,20 @@ def test_generalized_layout_actuation_and_compatibility():
     assert a["joint_vel"].shape == (2, 10)
     assert a["joint_pos"].metadata["joint_slices"] == {"ball": [0, 4, 0, 3], "free": [4, 7, 3, 6], "slide": [11, 1, 9, 1]}
     assert a["joint_vel"].metadata["joint_frames"]["ball"] == "child"
-    assert a["joint_target_pos"].shape == (2, 2)
-    assert a["joint_target_pos"].metadata["actuator_names"] == ("speed", "position")
-    assert a["joint_target_pos"].metadata["actuator_joints"] == ("slide", "slide")
+    assert a["actuator_target_pos"].shape == (2, 2)
+    assert a["actuator_target_pos"].metadata["actuator_names"] == ("speed", "position")
+    assert a["actuator_target_pos"].metadata["actuator_joints"] == ("slide", "slide")
     top = DictSpace(a.backend, {"arm": a, "_native": a})
     assert check_compatible(top, DictSpace(b.backend, {"arm": b})).ok
     different = entity_state_space(replace(ir, actuators=tuple(reversed(ir.actuators))), 2)
     bad = check_compatible(top, DictSpace(b.backend, {"arm": different}))
-    assert not bad.ok and any(m.key == "arm.joint_effort" and m.kind == "metadata" for m in bad.mismatches)
+    assert not bad.ok and any(m.key == "arm.actuator_effort" and m.kind == "metadata" for m in bad.mismatches)
     missing = check_compatible(top, DictSpace(b.backend, {}))
     assert [(m.key, m.kind) for m in missing.mismatches] == [("arm", "missing")]
 
 
 def test_select_keeps_slot_membership_in_l0():
     a = np.zeros(1)
-    state = {"slot.arm": {"active": a, "joint_effort": a}, "_native": {"array": a}}
+    state = {"slot.arm": {"active": a, "actuator_effort": a}, "_native": {"array": a}}
     assert select(state, "L0") == {"slot.arm": {"active": a}}
     assert select(state, include_native=True) == state

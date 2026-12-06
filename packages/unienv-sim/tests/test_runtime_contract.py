@@ -6,7 +6,7 @@ from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
 from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.assets import Actuator, AssetIR, Joint, JointLimits, Link
-from unienv_sim.nodes import CameraNode, JointStateNode, JointTargetNode, LinkPoseNode, RootPoseNode, TaskNode, TaskSignals
+from unienv_sim.nodes import CameraNode, JointStateNode, ActuatorTargetNode, LinkPoseNode, RootPoseNode, TaskNode, TaskSignals
 from unienv_sim.plugins import get_backend
 from unienv_sim.state import check_compatible, select
 
@@ -42,7 +42,7 @@ def test_state_action_and_render_contract(sim_backend, pairing, asset_from_ir):
     world = make_world(scene, physics=sim_backend, render=renderer, num_envs=3, seed=11)
     env = make_env(world, [JointStateNode(world, "joints", "arm"),
                            JointStateNode(world, "only_ball", "arm", joints=["ball"]),
-                           JointTargetNode(world, "act", "arm", joints=["slide"], normalized=True),
+                           ActuatorTargetNode(world, "act", "arm", joints=["slide"], normalized=True),
                            LinkPoseNode(world, "tip", "arm", links=["tip"]),
                            RootPoseNode(world, "slot", "variant"),
                            CameraNode(world, "front", "front"),
@@ -95,6 +95,6 @@ def test_state_action_and_render_contract(sim_backend, pairing, asset_from_ir):
     assert check_compatible(world.state_space, other.state_space).ok
     other.write_state(saved)
     np.testing.assert_array_equal(other.state()["variant"]["choice"], saved["variant"]["choice"])
-    np.testing.assert_array_equal(other.state()["arm"]["joint_target_pos"], saved["arm"]["joint_target_pos"])
+    np.testing.assert_array_equal(other.state()["arm"]["actuator_target_pos"], saved["arm"]["actuator_target_pos"])
     env.close()
     other_env.close()
