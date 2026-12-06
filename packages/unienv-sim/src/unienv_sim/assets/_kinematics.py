@@ -84,16 +84,21 @@ def motion(joint, value):
 def fk(ir, positions=None, root=Pose()):
     positions = positions or {}
     joints = ir.movable_joints
-    if all(j.type in ("prismatic", "continuous", "revolute") and not j.default_position
-           and not any(getattr(j, "pivot", ())) for j in joints):
-        try:
-            from ..state.kinematics import body_poses_from_joints
-        except ImportError:
-            pass
-        else:
-            rows = body_poses_from_joints(ir, np.asarray([(*root.position, *root.quat)], dtype=float),
-                                         np.asarray([[positions.get(j.name, 0.) for j in joints]], dtype=float))[0]
-            return {l.name: Pose(tuple(row[:3]), tuple(row[3:])) for l, row in zip(ir.links, rows)}
+    if all(j.type != "planar" and not j.default_position and not any(getattr(j, "pivot", ())) for j in joints):
+        from ..state.kinematics import body_poses_from_joints
+
+        q = []
+        for j in joints:
+            if j.type == "floating":
+                pose = positions.get(j.name, Pose())
+                q.extend((*pose.position, *pose.quat))
+            elif j.type == "spherical":
+                q.extend(positions.get(j.name, Pose().quat))
+            else:
+                q.append(positions.get(j.name, 0.))
+        rows = body_poses_from_joints(ir, np.asarray([(*root.position, *root.quat)], dtype=float),
+                                     np.asarray([q], dtype=float))[0]
+        return {l.name: Pose(tuple(row[:3]), tuple(row[3:])) for l, row in zip(ir.links, rows)}
     result = {ir.root: root}
     for j in ir.joints:
         value = positions.get(j.name, None if j.type == "spherical" else j.default_position)

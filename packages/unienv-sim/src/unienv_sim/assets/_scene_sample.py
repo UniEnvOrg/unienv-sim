@@ -1,4 +1,4 @@
-"""Use the core sampler when present; small one-env fallback for the interface-only tree."""
+"""Adapt one environment from the core sampler to concrete export values."""
 from dataclasses import fields, is_dataclass, replace
 from collections.abc import Mapping
 
@@ -17,10 +17,7 @@ class OneEnv:
         self._rng = np.random.default_rng(seq)
         mask = np.zeros(env_id+1, dtype=bool)
         mask[-1] = True
-        try:
-            self.values = SceneSampler(scene, env_id+1, seed=seed).sample("build", mask).values
-        except NotImplementedError:
-            self.values = {}
+        self.values = SceneSampler(scene, env_id+1, seed=seed).sample("build", mask).values
 
     def leaf(self, value, sampled=None):
         if isinstance(value, Dist):
@@ -46,6 +43,4 @@ class OneEnv:
         return v if isinstance(v, Pose) else Pose(tuple(v[:3]), tuple(v[3:]))
 
     def choice(self, slot):
-        if (choice := self.values.get(slot.name, {}).get("choice")) is not None:
-            return int(choice[0])
-        return int(self._rng.choice(len(slot.choices), p=slot.p))
+        return int(self.values[slot.name]["choice"][0])

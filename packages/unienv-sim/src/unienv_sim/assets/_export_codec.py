@@ -1,9 +1,16 @@
-"""Private tagged JSON stand-in until the shared IR/override/scene serializers land."""
+"""Bridge to shared serialization, with a lossless IR fallback for untyped fields.
+
+The scene codec on main has no type annotation for values in native contact
+parameter dictionaries. It may turn tuples there into lists, or refuse untyped
+infinities. Retain the tagged IR codec until the shared asset codec covers these.
+"""
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass
 from collections.abc import Mapping
 from pathlib import Path
+
+import numpy as np
 
 
 def encode(value):
@@ -15,6 +22,8 @@ def encode(value):
         return {"$tuple": [encode(x) for x in value]}
     if isinstance(value, list):
         return [encode(x) for x in value]
+    if isinstance(value, (np.ndarray, np.generic)):
+        return encode(value.tolist())
     if isinstance(value, Path):
         return {"$path": str(value)}
     if isinstance(value, float) and not (-float("inf") < value < float("inf")):
@@ -47,10 +56,17 @@ def decode(value):
 
 
 def dump(value):
-    try:
+    from .ir import AssetIR
+
+    if not isinstance(value, AssetIR):
         return value.to_dict()
-    except (AttributeError, NotImplementedError):
-        return encode(value)
+    try:
+        data = value.to_dict()
+        if AssetIR.from_dict(data) == value:
+            return data
+    except (TypeError, ValueError):
+        pass
+    return encode(value)
 
 
 def load(cls, payload):

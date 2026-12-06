@@ -351,7 +351,10 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
                 out.loss("mesh_collision", type(shape).__name__, "MuJoCo collision uses the mesh convex hull", "approximated")
         kwargs = {}
         path = out.resource(".obj")
-        path.write_text(mesh.export(file_type="obj", include_texture=not collision, return_texture=False), encoding="utf-8")
+        obj = mesh.export(file_type="obj", include_texture=not collision, return_texture=False)
+        # MjSpec binds texture layers independently; the OBJ needs UVs, not MTL references.
+        path.write_text("\n".join(line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))) + "\n",
+                        encoding="utf-8")
     name = f"mesh_{len(spec.meshes)}"
     spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
     result = dict(type=G.mjGEOM_MESH, meshname=name)

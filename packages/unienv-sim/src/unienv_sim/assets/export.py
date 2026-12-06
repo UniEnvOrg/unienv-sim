@@ -10,8 +10,8 @@ from typing import Literal, Optional, Union
 
 import numpy as np
 
+from ..scene._codec import encode as encode_scene
 from ..scene.spec import Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
-from . import _export_codec as _codec
 from ._kinematics import compose, fk, motion, rotation
 from ._resources import replace_ir
 from ._scale import scale_ir
@@ -311,7 +311,7 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
         placements.append(dict(name=name, file=path, pose=dict(position=pose.position, quat=pose.quat), fixed=fixed,
                                initial_joint_positions=q, choice=choice, scale=scale))
     data = dict(version=1, env_id=int(env_id), seed=seed, control_dt=scene.control_dt,
-                entities=placements, physics=_codec.encode(scene.physics))
+                entities=placements, physics=encode_scene(scene.physics))
     if target == "ir-json":
         from .exporters.ir_json import IRJSONExporter
         from ..scene.dist import Choice, Fixed
@@ -373,7 +373,7 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
             env = transfer(env)
         editable = replace(editable, lighting=replace(editable.lighting, env_map=env),
                            splats=tuple(replace(s, file=transfer(s.file)) for s in editable.splats))
-        data["scene"] = _codec.dump(editable)
+        data["scene"] = editable.to_dict()
         data["resources"] = resources
     else:
         for c, pose, k in _cameras(scene, sampler, out):

@@ -306,3 +306,24 @@ def test_corpus_stages(tmp_path):
     results = run_corpus([CorpusSource("fixture", str(path))], workers=1, cache_dir=tmp_path / "cache",
                          stages=("import", "validate", "export", "reimport"))
     assert results.outcomes[0].passed == "reimport", results.outcomes[0]
+
+
+def test_cache_tracks_resource_bytes(textured_box, tmp_path):
+    from PIL import Image
+
+    exporter = get_exporter("ir-json")
+    first = export_cached(textured_box, exporter, None, False, tmp_path / "cache")
+    Image.new("RGB", (2, 2), (200, 30, 30)).save(tmp_path / "rgb.png")
+    second = export_cached(textured_box, exporter, None, False, tmp_path / "cache")
+    assert first.path != second.path
+    assert Asset.load(first.path).ir == Asset.load(second.path).ir == textured_box
+
+
+def test_ir_json_preserves_native_contact_tuple(arm, tmp_path):
+    from dataclasses import replace
+
+    link = arm.links[1]
+    geom = replace(link.collisions[0], contact=ContactParams(backends={"mujoco": {"solref": (.03, 1.)}}))
+    ir = replace(arm, links=(arm.links[0], replace(link, collisions=(geom,)), arm.links[2]))
+    result = Asset(ir).export("ir-json", tmp_path)
+    assert Asset.load(result.path).ir == ir
