@@ -58,6 +58,8 @@ class Mesh:
     scale: Vec3 = (1.0, 1.0, 1.0)
     #: Optional reference frame in the source mesh; its inverse is applied before scale.
     reference: Pose = field(default_factory=Pose)
+    #: MuJoCo mesh inertia integration mode when authored; independent of the collision approximation.
+    inertia_mode: Optional[Literal["convex", "exact", "legacy", "shell"]] = None
 
 @dataclass(frozen=True)
 class TriangleMesh:

@@ -303,7 +303,10 @@ class _Reader:
                 ref = Pose()
                 if spec is not None:
                     ref = Pose(vec(spec.refpos), vec(spec.refquat / np.linalg.norm(spec.refquat)))
-                self.geometry[i] = Mesh(path, vec(m.mesh_scale[i]), ref)
+                # Open CAD parts may intentionally request surface integration.
+                # MuJoCo's asset compiler uses it even for zero-mass visuals.
+                mode = spec.inertia.name.removeprefix("mjMESH_INERTIA_").lower() if spec is not None else None
+                self.geometry[i] = Mesh(path, vec(m.mesh_scale[i]), ref, mode)
         return self.geometry[i]
 
     def texture(self, i):
