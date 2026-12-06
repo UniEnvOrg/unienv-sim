@@ -1,12 +1,15 @@
 """Portable bounded pose IK: JAX/PyRoki, with a dependency-free NumPy implementation."""
 
+from dataclasses import replace
 from importlib.util import find_spec
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from ..state.kinematics import body_poses_from_joints, compose_pose
-from ._ik_model import IDENTITY, IKModel
+from unienv_interface.backends import NumpyComputeBackend
+
+from ..state.kinematics import _joint_motion, body_poses_from_joints, compose_pose
+from ._ik_model import IDENTITY, SCALAR, IKModel
 
 
 def _residual(actual, target, xp, rotation_weight):
@@ -82,7 +85,7 @@ class _BoundedIK:
                 joint_pos = np.asarray(joint_pos)[mask]
         if len(q) == 0:
             return q.copy()
-        fixed = (np.broadcast_to(model.default, (len(q), len(model.names))) if joint_pos is None else
+        fixed = (np.broadcast_to(model.default, (len(q), len(model.default))) if joint_pos is None else
                  np.asarray(joint_pos)[:, model.full_ids])
         dtype = np.result_type(q.dtype, np.float32)
         q = np.clip(q, model.lo, model.hi).astype(dtype, copy=False)
@@ -158,23 +161,34 @@ class PyRokiIK(_BoundedIK):
         from ..assets.exporters.urdf import URDFExporter
 
         model = self.model
+        # Generalized uncommanded coordinates (e.g. a free pelvis) are supplied as live
+        # per-row joint transforms. Only scalar coordinates are optimized by the controller.
+        self._frozen = tuple(j for j in model.ir.movable_joints if j.type not in SCALAR)
+        fixed_names = {j.name for j in self._frozen}
+        urdf_ir = replace(model.ir, joints=tuple(replace(j, type="fixed") if j.name in fixed_names else j
+                                                 for j in model.ir.joints))
         with TemporaryDirectory(prefix="unienv-sim-ik-") as folder:
-            exported = URDFExporter().export(model.ir, folder)
+            exported = URDFExporter().export(urdf_ir, folder, role="physics")
             urdf = URDF.load(exported.path, load_meshes=False)
             # The exporter preserves canonical coordinates, including nonzero references and pivots.
-            robot = pyroki.Robot.from_urdf(urdf, np.zeros(len(model.names)))
-        order = jnp.asarray([model.names.index(name) for name in robot.joints.actuated_names])
+            robot = pyroki.Robot.from_urdf(urdf, np.zeros(len(urdf.actuated_joints)))
+        order = jnp.asarray([model.slices[name][0] for name in robot.joints.actuated_names])
+        frozen_ids = jnp.asarray([robot.joints.names.index(j.name) for j in self._frozen], dtype=jnp.int32)
         selected = jnp.asarray(model.selected)
         ids = jnp.asarray([robot.links.names.index(name) for name in model.bodies])
         offsets = jnp.asarray(model.offsets[:, [3, 4, 5, 6, 0, 1, 2]])
 
-        def solve_one(target, q, fixed, saved):
+        def solve_one(target, q, fixed, saved, frozen_transforms):
+            active_robot = robot
+            if len(frozen_ids):
+                origins = robot.joints.parent_transforms.at[frozen_ids].set(frozen_transforms)
+                active_robot = replace(robot, joints=replace(robot.joints, parent_transforms=origins))
             lo = jnp.asarray(model.lo, dtype=q.dtype)
             hi = jnp.asarray(model.hi, dtype=q.dtype)
 
             def residual(q):
                 full = fixed.at[selected].set(q)[order]
-                base = robot.forward_kinematics(full, unroll_fk=True)[ids]
+                base = active_robot.forward_kinematics(full, unroll_fk=True)[ids]
                 tcp = (jaxlie.SE3(base) @ jaxlie.SE3(offsets.astype(q.dtype))).wxyz_xyz
                 actual = tcp[:, jnp.array([4, 5, 6, 0, 1, 2, 3])]
                 r = _residual(actual, target, jnp, self.rotation_weight).reshape(-1)
@@ -206,7 +220,14 @@ class PyRokiIK(_BoundedIK):
         self._compiled = jax.jit(jax.vmap(solve_one))
 
     def _solve(self, target, q, fixed, saved):
-        return np.asarray(self._compiled(target, q, fixed, saved), dtype=q.dtype)
+        transforms = []
+        for j in self._frozen:
+            start, width, _, _ = self.model.slices[j.name]
+            motion = _joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
+            origin = np.asarray((*j.origin.position, *j.origin.quat), dtype=q.dtype)
+            transforms.append(compose_pose(origin, motion)[:, [3, 4, 5, 6, 0, 1, 2]])
+        frozen = np.stack(transforms, axis=1) if transforms else np.empty((len(q), 0, 7), dtype=q.dtype)
+        return np.asarray(self._compiled(target, q, fixed, saved, frozen), dtype=q.dtype)
 
 
 class PortableIK:

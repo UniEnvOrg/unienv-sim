@@ -252,7 +252,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -264,7 +264,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._cached
+            return self._with_controller_state(self._cached)
         rows = slice(None) if mask is None else self._ids(mask)
         result = {}
         for entity, fields in self._fields.items():
@@ -273,9 +273,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 value.flags.writeable = False
         if mask is None:
             self._cached = result
-        return result
+        return self._with_controller_state(result, mask)
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
         ids = self._ids(mask)
         writes = {}
         slots = set()
@@ -341,6 +342,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                     inactive = ids[choice != i]
                     self._variants[name][inactive, i] = self._park_pose(name, i, len(inactive))
         self._cached = None
+        commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)

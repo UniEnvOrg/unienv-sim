@@ -6,7 +6,7 @@ import numpy as np
 
 from ..assets.ir import AssetIR, JointLimits, Link
 from ..state.kinematics import _unit_axis
-from ..state.layout import joint_slices
+from ..state.layout import joint_reference_position, joint_slices
 
 
 SCALAR = frozenset({"revolute", "continuous", "prismatic"})
@@ -59,24 +59,26 @@ class IKModel:
         ancestors, bodies, offsets = link_paths(ir, links)
         chain = tuple(j for j in ir.joints if j.name in ancestors)
         moving = {j.name for j in chain if j.type != "fixed"}
-        if not joints or len(set(joints)) != len(joints) or not set(joints) <= moving:
-            raise ValueError("IK joints must be distinct movable ancestors of the target links")
-        if any(j.type not in SCALAR | {"fixed"} for j in chain):
-            raise ValueError("Portable IK only supports scalar movable joints on target paths")
+        scalar = {j.name for j in chain if j.type in SCALAR}
+        if not joints or len(set(joints)) != len(joints) or not set(joints) <= scalar:
+            raise ValueError("IK joints must be distinct scalar movable ancestors of the target links")
         if any(c.follower in moving or c.leader in joints for c in ir.couplings):
             raise ValueError("Portable IK does not enforce joint couplings on controlled paths")
-        if ir.loop_closures:
-            raise ValueError("Portable IK does not enforce loop closures")
+        for loop in ir.loop_closures:
+            a, _, _ = link_paths(ir, (loop.link_a,))
+            b, _, _ = link_paths(ir, (loop.link_b,))
+            if moving & (a ^ b):
+                raise ValueError(f"Portable IK does not enforce loop closure {loop.name!r} on a target path")
         joint_limits = position_limits(ir, joints)
         chain = tuple(replace(j, axis=tuple(_unit_axis(j)), limits=joint_limits.get(j.name, j.limits))
                       if j.type in SCALAR else j for j in chain)
         self.ir = AssetIR(ir.name, ir.root, (Link(ir.root), *(Link(j.child) for j in chain)), chain)
         self.bodies, self.offsets = bodies, np.asarray(offsets)
         slices = joint_slices(ir)
-        self.full_ids = [slices[j.name][0] for j in self.ir.movable_joints]
+        self.slices = joint_slices(self.ir)
+        self.full_ids = [i for j in self.ir.movable_joints for i in range(slices[j.name][0], sum(slices[j.name][:2]))]
         self.full_width = sum(s[1] for s in slices.values())
-        self.names = tuple(j.name for j in self.ir.movable_joints)
-        self.selected = [self.names.index(name) for name in joints]
-        self.default = np.array([j.default_position for j in self.ir.movable_joints])
+        self.selected = [self.slices[name][0] for name in joints]
+        self.default = np.array([v for j in self.ir.movable_joints for v in joint_reference_position(j)])
         self.lo, self.hi = [np.array([getattr(joint_limits[j], bound) for j in joints])
                             for bound in ("lower", "upper")]
