@@ -299,6 +299,12 @@ Which parts of the dictionary travel between backends:
 | **L1 actuation** | L0 plus actuator targets, gripper latches and controller internal state (e.g. IK warm start). | ✅ yes | Resuming control mid-episode on another backend. |
 | **L2 native** | Everything under `_native.<backend>`: MuJoCo `mjData` warm starts and activations, PhysX buffers, Genesis solver state, MPM deformation gradients and plastic state. | ❌ no, same backend only | Exact save / restore and deterministic branching (e.g. tree search). |
 
+### Joint widths and slots
+
+- **Joints follow MuJoCo's generalized coordinates**: `joint_pos` is (N, nq), `joint_vel` is (N, nv). Revolute, continuous and prismatic joints take 1 / 1, spherical joints 4 (quaternion wxyz) / 3, floating joints inside an articulation 7 / 6. The space metadata carries `joint_names` and `joint_slices` (name -> q start, q length, v start, v length). A floating base is `root_pose` / `root_twist`, not a joint.
+- **Targets are per actuator**: `joint_target_pos` / `joint_target_vel` / `joint_effort` are (N, A), with actuator names and their joints in the metadata.
+- **Slots**: if all choices share one layout (e.g. rigid objects), the slot is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` mask, and the slot entity holds only `choice` and the active choice's root pose and twist.
+
 ### The compatibility rule
 
 A state recorded on backend A can be written to backend B when, ignoring `_native` and fields marked optional, **every key A's state carries exists in B's `state_space` with the same shape and metadata** (names, units, frame, rotation). It is a space comparison, checked before anything is written: a mismatch is reported key by key ("`arm.joint_pos`: 22 joints on A, 20 on B"), never guessed. Optional fields that B fills but A lacks are recomputed by B (e.g. `body_pose` from the joint state).
