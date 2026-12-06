@@ -8,8 +8,9 @@ import numpy as np
 
 from unienv_interface.backends import get_backend_from_tensor
 
-from ..state.fields import BODY_POSE, ROOT_POSE
+from ..state.fields import BODY_POSE, ROOT_POSE, SLOT_CHOICE
 from ..state.kinematics import compose_pose
+from ..state.layout import slot_asset_key
 from ..viz.api import _numpy
 from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
@@ -139,18 +140,33 @@ class RenderPipeline:
         if camera.mount is None:
             return pose
         entity, name = camera.mount
-        ir = world.asset_ir(entity)
-        links = [link.name for link in ir.links]
-        frame = None if name in links else next((item for item in ir.frames if item.name == name), None)
-        if name not in links and frame is None:
-            raise ValueError(f"Camera {camera.name!r}: no mount link or frame {name!r} in {entity!r}")
         mask = np.zeros(world.batch_size, dtype=bool)
         mask[ids] = True
         state = world.state(mask=world.backend.asarray(mask, device=world.device))
-        parent = _numpy(world.body_poses(entity, state))[:, links.index(frame.link if frame else name)]
-        if frame:
-            parent = compose_pose(parent, _numpy(frame.origin))
-        return compose_pose(parent, pose)
+        bodies = _numpy(world.body_poses(entity, state))
+
+        def mounted_pose(ir, bodies, local):
+            links = [link.name for link in ir.links]
+            frame = next((item for item in ir.frames if item.name == name), None)
+            if name not in links and frame is None:
+                raise ValueError(f"Camera {camera.name!r}: no mount link or frame {name!r} in {entity!r}")
+            parent = bodies[:, links.index(frame.link if frame is not None else name)]
+            if frame is not None:
+                parent = compose_pose(parent, _numpy(frame.origin))
+            return compose_pose(parent, local)
+
+        # A shared-layout slot can still have different camera mount offsets
+        # in different assets, even when the canonical body layout is identical.
+        if entity in world.slot_modes and entity not in world.split_slots:
+            choices = _numpy(state[entity][SLOT_CHOICE])
+            result = np.empty_like(pose)
+            for i, choice in enumerate(world._slots_by_name[entity].choices):
+                active = choices == i
+                if active.any():
+                    ir = world.asset_ir(slot_asset_key(entity, choice.name))
+                    result[active] = mounted_pose(ir, bodies[active], pose[active])
+            return result
+        return mounted_pose(world.asset_ir(entity), bodies, pose)
 
     def _render(self, outputs, mask):
         world = self.world
