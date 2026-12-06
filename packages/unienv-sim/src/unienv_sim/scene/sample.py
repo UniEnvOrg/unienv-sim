@@ -28,10 +28,11 @@ def _mask_ids(mask, num_envs):
 def _mix(bits):
     """The SplitMix64 output permutation, with intentional uint64 wraparound."""
     bits = bits ^ (bits >> np.uint64(30))
-    bits = bits * np.uint64(0xBF58476D1CE4E5B9)
-    bits = bits ^ (bits >> np.uint64(27))
-    bits = bits * np.uint64(0x94D049BB133111EB)
-    return bits ^ (bits >> np.uint64(31))
+    bits *= np.uint64(0xBF58476D1CE4E5B9)
+    bits ^= bits >> np.uint64(27)
+    bits *= np.uint64(0x94D049BB133111EB)
+    bits ^= bits >> np.uint64(31)
+    return bits
 
 
 @lru_cache(maxsize=4096)
@@ -45,9 +46,12 @@ def _key(seed):
 
 
 def _uniform01(base, shape=(), lane=0):
-    lanes = np.arange(prod(shape), dtype=np.uint64)
-    lanes = _mix(lanes ^ _field_id(("lane", lane))).reshape(shape)
-    bits = _mix(base.reshape((-1,) + (1,) * len(shape)) ^ lanes)
+    key = _field_id(("lane", lane))
+    if not shape:
+        bits = _mix(base ^ key)
+    else:
+        lanes = _mix(np.arange(prod(shape), dtype=np.uint64) ^ key).reshape(shape)
+        bits = _mix(base.reshape((-1,) + (1,) * len(shape)) ^ lanes)
     return (bits >> np.uint64(11)).astype(np.float64) * (2.0 ** -53)
 
 
@@ -133,7 +137,8 @@ class SceneSampler:
         batch_base = None
 
         def sample_dist(dist, path, keys=base):
-            field = _mix(keys ^ _field_id(path))
+            # _uniform01 mixes the field, lane and element keys together once.
+            field = keys ^ _field_id(path)
             return dist.sample_counter(lambda shape=(), lane=0: _uniform01(field, shape, lane), len(keys))
 
         def leaf(value, path):
