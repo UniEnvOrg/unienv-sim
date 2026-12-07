@@ -1,0 +1,352 @@
+"""Device-resident MJX state and pure operations on a single compiled topology."""
+from typing import NamedTuple
+
+import jax
+import jax.numpy as jnp
+from mujoco import mjx
+import numpy as np
+
+from unienv_interface.backends.jax import JaxComputeBackend
+from unienv_interface.world import FuncWorld
+from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
+from unienv_sim.state.layout import joint_slices
+
+TARGET_FIELDS = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
+
+
+class MjxState(NamedTuple):
+    data: mjx.Data
+    parameters: dict[str, jax.Array]
+    contact_valid: jax.Array
+    inactive: dict[str, dict[str, jax.Array]]
+
+
+def select_rows(old, new, mask):
+    return jnp.where(mask.reshape((len(mask),) + (1,) * (old.ndim - 1)), new, old)
+
+
+def _unit(q):
+    scale = jnp.max(jnp.abs(q), axis=-1, keepdims=True)
+    q = q / jnp.where(scale > 0, scale, 1.)
+    norm = jnp.linalg.norm(q, axis=-1, keepdims=True)
+    return q / jnp.where(norm > 0, norm, 1.)
+
+
+class MjxFuncWorld(FuncWorld):
+    """Pure physics for one built scene. Get it from ``world.func_world`` after build.
+
+    Masks and values are full-batch in this API so shapes remain static under JIT.
+    Scene sampling and changes of topology are host operations, outside this class.
+    """
+
+    backend = JaxComputeBackend
+
+    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps):
+        self.model, self.state_space, self.device = model, space, device
+        self.host_template = host
+        self.entities, self.aliases, self.slot_choice = entities, aliases, choice
+        self.batch_size = next(iter(parameters.values())).shape[0]
+        self.world_subtimestep = float(host.opt.timestep)
+        self.world_timestep = self.world_subtimestep * substeps
+        self.substeps = substeps
+        self._mocap_bodies = np.flatnonzero(host.body_mocapid >= 0)
+        self._mocap_ids = host.body_mocapid[self._mocap_bodies].copy()
+        self._acts = tuple((p, k, np.array([(i, aid, scale) for i, (aid, scale) in enumerate(p.control)
+                                           if p.ir.actuators[i].kind == k]).reshape(-1, 3))
+                           for p in entities.values() if p.present for k in TARGET_FIELDS)
+        self._body_dofs = np.flatnonzero(host.body_dofnum[host.body_weldid] > 0)
+        self._simple_bodies = np.flatnonzero(host.body_simple == 2)
+        self._simple_joints = np.flatnonzero(host.body_simple[host.jnt_bodyid] == 2)
+        self._dof_groups = tuple((int(i), width) for i, jt in zip(host.jnt_dofadr, host.jnt_type)
+                                 for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
+        self._template = mjx.make_data(host, device=device, impl="jax")
+        data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
+        inactive = {name: {k: jax.device_put(jnp.zeros(leaf.shape, leaf.dtype), device)
+                           for k in space[name].keys() for leaf in (space[name][k],) if k not in (f.BODY_POSE, f.ACTIVE)}
+                    for name, p in entities.items() if not p.present}
+        self._initial = MjxState(data, parameters, jax.device_put(np.zeros(self.batch_size, bool), device), inactive)
+        # Compile per topology, not per call. When traced inside a larger policy these
+        # calls are still JAX primitives and can be optimized with the enclosing scan.
+        self._advance = jax.jit(self._advance)
+        self._write = jax.jit(self._write)
+        self._read = jax.jit(self._read, static_argnames=("keys",))
+        self._contacts = jax.jit(jax.vmap(self._net_contact))
+        self._update_constants = jax.jit(jax.vmap(self._constants))
+        self._reset = jax.jit(self._reset)
+        self._set_targets = jax.jit(self._set_targets, static_argnames=("entity", "kind", "actuator_ids"))
+
+    def asset_ir(self, name):
+        return self.entities[self.aliases.get(name, name)].ir
+
+    def _mask(self, mask):
+        if mask is None:
+            return None
+        mask = jnp.asarray(mask)
+        if mask.shape != (self.batch_size,) or mask.dtype != jnp.bool_:
+            raise ValueError(f"mjx: expected boolean mask of shape ({self.batch_size},), got {mask.shape} {mask.dtype}")
+        return mask
+
+    def initial(self, *, seed=None):
+        return self._initial
+
+    def step(self, state):
+        return self._advance(state), self.world_timestep
+
+    def _advance(self, state):
+        def tick(_, data):
+            return jax.vmap(lambda params, d: mjx.step(self._row_model(d, params), d))(state.parameters, data)
+        data = jax.lax.fori_loop(0, self.substeps, tick, state.data)
+        return state._replace(data=data, contact_valid=jnp.ones_like(state.contact_valid))
+
+    def _reset(self, state, template, mask):
+        return jax.tree.map(lambda a, b: select_rows(a, b, mask), state, template)
+
+    def reset(self, state, *, seed=None, mask=None, template=None):
+        # A normal reset retains runtime model properties. When supplying a
+        # resampled template (e.g. from a reset curriculum), use its model leaves.
+        if template is None:
+            template = self._initial._replace(parameters=state.parameters)
+        return template if mask is None else self._reset(state, template, self._mask(mask))
+
+    def reload(self, state, *, seed=None, mask=None, template=None):
+        template = self._initial if template is None else template
+        return template if mask is None or state is None else self._reset(state, template, self._mask(mask))
+
+    def state(self, state, *, fields=None):
+        """Read all canonical fields, or a static tuple of (entity, field) pairs."""
+        keys = tuple((name, k) for name in self.state_space.keys() for k in self.state_space[name].keys()) if fields is None else fields
+        return self._read(state, keys)
+
+    def _read(self, state, keys):
+        d = state.data
+        poses = None
+        if any(k == f.BODY_POSE and self.entities[self.aliases.get(n, n)].present for n, k in keys):
+            x, q = jax.vmap(lambda row: self._kinematics(row))(d)
+            poses = jnp.concatenate((x, q), axis=-1)
+        out = {}
+        for name, k in keys:
+            entity = self.aliases.get(name, name)
+            p = self.entities[entity]
+            if k == f.SLOT_CHOICE:
+                value = jnp.full((self.batch_size,), self.slot_choice[name], jnp.int32)
+            elif k == f.ACTIVE:
+                value = jnp.full((self.batch_size,), p.present, bool)
+            elif k == f.BODY_POSE:
+                bids = np.asarray(p.index.native_body_ids)
+                if not p.present or np.any(bids < 0):
+                    qpos = self._read_field(state, entity, p, f.JOINT_POS) if p.ir.movable_joints else None
+                    value = body_poses_from_joints(p.ir, self._read_field(state, entity, p, f.ROOT_POSE), qpos,
+                                                  backend=self.backend, device=self.device)
+                    if p.present:
+                        value = jnp.where((bids >= 0)[None, :, None], poses[:, np.maximum(bids, 0)], value)
+                else:
+                    value = poses[:, bids]
+            else:
+                value = self._read_field(state, entity, p, k)
+            out.setdefault(name, {})[k] = value
+        return out
+
+    def _row_model(self, data, params=None):
+        model = self.model if params is None else self.model.replace(**params)
+        if len(self._mocap_bodies):
+            # MJX 4.0.1 patches mocap poses after traversing the tree. Seed
+            # world-child mocap transforms before that traversal as well, so
+            # all descendants (including colliders and joint axes) follow.
+            bids, mids = self._mocap_bodies, self._mocap_ids
+            model = model.replace(body_pos=model.body_pos.at[bids].set(data.mocap_pos[mids]),
+                                  body_quat=model.body_quat.at[bids].set(data.mocap_quat[mids]))
+        return model
+
+    def _kinematics(self, data):
+        data = mjx.kinematics(self._row_model(data), data)
+        return data.xpos, data.xquat
+
+    def _root(self, d, p):
+        if p.fixed:
+            return jnp.concatenate((d.mocap_pos[:, p.mocap], d.mocap_quat[:, p.mocap]), axis=-1)
+        return d.qpos[:, p.qroot:p.qroot + 7]
+
+    def _read_field(self, state, name, p, k):
+        if not p.present:
+            return state.inactive[name][k]
+        d = state.data
+        if k == f.ROOT_POSE:
+            return self._root(d, p)
+        if k == f.ROOT_TWIST:
+            if p.fixed:
+                return jnp.zeros((self.batch_size, 6), dtype=d.qvel.dtype)
+            v = d.qvel[:, p.vroot:p.vroot + 6]
+            return jnp.concatenate((v[:, :3], _rotate(self._root(d, p)[:, 3:], v[:, 3:], jnp)), axis=-1)
+        if k == f.JOINT_POS:
+            return d.qpos[:, p.q]
+        if k == f.JOINT_VEL:
+            return d.qvel[:, p.v]
+        targets = jnp.zeros((self.batch_size, len(p.control)), dtype=d.ctrl.dtype)
+        for part, kind, mapping in self._acts:
+            if part is p and TARGET_FIELDS[kind] == k and len(mapping):
+                i, aid = mapping[:, :2].astype(np.int32).T
+                targets = targets.at[:, i].set(d.ctrl[:, aid] / mapping[:, 2])
+        return targets
+
+    def write_state(self, state, fields, mask=None):
+        """Pure canonical write. Inputs must be finite and valid for the state space.
+
+        Structural fields (choice, active) and derived body poses are read-only.
+        Fixed-root twists must be zero. Use the stateful facade for checked I/O.
+        """
+        if self.aliases:
+            fields = dict(fields)
+            for name, entity in self.aliases.items():
+                if name in fields:
+                    fields[entity] = {**fields.get(entity, {}), **fields.pop(name)}
+        return self._write(state, fields, self._mask(mask))
+
+    def _write(self, state, fields, mask):
+        d = state.data
+        inactive = dict(state.inactive)
+        dirty = False
+
+        def put(a, idx, value):
+            if mask is not None:
+                value = select_rows(a[:, idx], value, mask)
+            return a.at[:, idx].set(value)
+
+        for name, fields in fields.items():
+            entity = self.aliases.get(name, name)
+            p = self.entities[entity]
+            changes = {k: v for k, v in fields.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}
+            if not p.present:
+                if f.ROOT_POSE in changes:
+                    q = changes[f.ROOT_POSE]
+                    changes[f.ROOT_POSE] = q.at[:, 3:].set(_unit(q[:, 3:]))
+                inactive[entity] = dict(inactive[entity])
+                for k, v in changes.items():
+                    inactive[entity][k] = v if mask is None else select_rows(inactive[entity][k], v, mask)
+                continue
+            dirty |= bool(changes)
+            if f.ROOT_POSE in changes:
+                pose = changes[f.ROOT_POSE]
+                quat = _unit(pose[:, 3:])
+                if p.fixed:
+                    d = d.replace(mocap_pos=put(d.mocap_pos, p.mocap, pose[:, :3]),
+                                  mocap_quat=put(d.mocap_quat, p.mocap, quat))
+                else:
+                    # Retain the canonical *world* twist across orientation-only writes.
+                    world_w = _rotate(self._root(d, p)[:, 3:], d.qvel[:, p.vroot+3:p.vroot+6], jnp)
+                    local_w = _rotate(quat * jnp.array([1, -1, -1, -1]), world_w, jnp)
+                    d = d.replace(qpos=put(d.qpos, slice(p.qroot, p.qroot+7), jnp.concatenate((pose[:, :3], quat), -1)),
+                                  qvel=put(d.qvel, slice(p.vroot+3, p.vroot+6), local_w))
+            if f.ROOT_TWIST in changes and not p.fixed:
+                twist = changes[f.ROOT_TWIST]
+                local = _rotate(self._root(d, p)[:, 3:] * jnp.array([1, -1, -1, -1]), twist[:, 3:], jnp)
+                d = d.replace(qvel=put(d.qvel, slice(p.vroot, p.vroot+6), jnp.concatenate((twist[:, :3], local), -1)))
+            if f.JOINT_POS in changes:
+                q = changes[f.JOINT_POS]
+                for start, width, _, _ in joint_slices(p.ir).values():
+                    if width in (4, 7):
+                        coords = slice(start+width-4, start+width)
+                        q = q.at[:, coords].set(_unit(q[:, coords]))
+                d = d.replace(qpos=put(d.qpos, p.q, q))
+            if f.JOINT_VEL in changes:
+                d = d.replace(qvel=put(d.qvel, p.v, changes[f.JOINT_VEL]))
+            for part, kind, mapping in self._acts:
+                key = TARGET_FIELDS[kind]
+                if part is p and key in changes and len(mapping):
+                    i, aid = mapping[:, :2].astype(np.int32).T
+                    d = d.replace(ctrl=put(d.ctrl, aid, changes[key][:, i] * mapping[:, 2]))
+        if dirty:
+            d = d.replace(qacc_warmstart=put(d.qacc_warmstart, slice(None), jnp.zeros_like(d.qacc_warmstart)))
+        valid = state.contact_valid
+        if dirty:
+            valid = jnp.zeros_like(valid) if mask is None else valid & ~mask
+        return MjxState(d, state.parameters, valid, inactive)
+
+    def actuator_indices(self, entity, kind, actuator_ids):
+        p = self.entities[self.aliases.get(entity, entity)]
+        allowed = tuple(i for i, a in enumerate(p.ir.actuators) if a.kind == kind)
+        ids = allowed if actuator_ids is None else tuple(actuator_ids)
+        if len(set(ids)) != len(ids) or any(not isinstance(i, (int, np.integer)) or i not in allowed for i in ids):
+            raise ValueError(f"mjx: incompatible {kind} actuator IDs for {entity!r}: {ids}")
+        return p, np.asarray(ids, dtype=np.int32)
+
+    def set_actuator_targets(self, state, entity, kind, values, actuator_ids=None, mask=None):
+        if kind not in TARGET_FIELDS:
+            raise ValueError(f"mjx: unknown actuator kind {kind!r}")
+        _, ids = self.actuator_indices(entity, kind, actuator_ids)
+        values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
+        if values.shape != (self.batch_size, len(ids)):
+            raise ValueError(f"mjx: expected actuator targets of shape {(self.batch_size, len(ids))}")
+        mask = self._mask(mask)
+        return self._set_targets(state, entity, kind, values, tuple(ids), mask) if len(ids) else state
+
+    def _set_targets(self, state, entity, kind, values, actuator_ids, mask):
+        p, ids = self.actuator_indices(entity, kind, actuator_ids)
+        if not p.present:
+            targets = state.inactive[p.entity][TARGET_FIELDS[kind]]
+            return self.write_state(state, {entity: {TARGET_FIELDS[kind]: targets.at[:, ids].set(values)}}, mask)
+        aid, scale = np.asarray([p.control[i] for i in ids]).T
+        aid = aid.astype(np.int32)
+        ctrl = state.data.ctrl
+        values = values * scale
+        if mask is not None:
+            values = select_rows(ctrl[:, aid], values, mask)
+        return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))
+
+    def _net_contact(self, d):
+        contacts = d._impl.contact  # MJX 4.0.1 JAX DataImpl, not the Warp representation
+        result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
+        if not len(contacts.dim):
+            return result
+        for dim in np.unique(contacts.dim):
+            ids = np.flatnonzero((contacts.dim == dim) & (contacts.efc_address >= 0))
+            if not len(ids):
+                continue
+            width = (max(1, 2*(dim-1)) if self.model.opt.cone == mjx.ConeType.PYRAMIDAL else dim)
+            force = d._impl.efc_force[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+            if width == 1:
+                force = jnp.pad(force, ((0, 0), (0, 2)))
+            elif self.model.opt.cone == mjx.ConeType.PYRAMIDAL:
+                friction = contacts.friction[ids, :2]
+                force = jnp.concatenate((force.sum(-1, keepdims=True), (force[:, :4:2] - force[:, 1:4:2]) * friction), -1)
+            world = jnp.einsum("ni,nij->nj", force[:, :3], contacts.frame[ids])
+            b1, b2 = jnp.asarray(self.model.geom_bodyid)[contacts.geom[ids]].T
+            result = result.at[b1].add(-world).at[b2].add(world)
+        return result
+
+    def _constants(self, params):
+        """Reference inverse weights after inertia changes, as in MuJoCo's mj_setConst."""
+        m = self.model.replace(**params)
+        mass = m.body_mass
+        subtree = mass
+        for i in range(m.nbody - 1, 0, -1):
+            subtree = subtree.at[m.body_parentid[i]].add(subtree[i])
+        params = {**params, "body_subtreemass": subtree}
+        if not m.nv:
+            return params
+        d = mjx.com_pos(m, mjx.kinematics(m, self._template.replace(qpos=m.qpos0)))
+        if m.ntendon:
+            d = mjx.tendon(m, d)
+        d = mjx.crb(m, d)
+        mat = mjx.full_m(m, d)
+        inv = jnp.linalg.inv(mat)
+        dof = jnp.diag(inv)
+        for start, groups in self._dof_groups:
+            for n in groups:
+                dof = dof.at[start:start+n].set(dof[start:start+n].mean())
+                start += n
+        ids = self._body_dofs
+        jacp, jacr = jax.vmap(lambda pt, i: mjx.jac(m, d, pt, i))(d.xipos[ids], ids)
+        def mean_weight(jac):
+            return jnp.einsum("bik,ij,bjk->b", jac, inv, jac) / 3
+        weights = jnp.stack((mean_weight(jacp), mean_weight(jacr)), axis=-1)
+        body = jnp.zeros_like(m.body_invweight0).at[ids].set(weights)
+        simple_bodies = self._simple_bodies
+        body = body.at[simple_bodies, 0].set(1 / mass[simple_bodies]).at[simple_bodies, 1].set(0.)
+        joints = self._simple_joints
+        dof = dof.at[m.jnt_dofadr[joints]].set(1 / mass[m.jnt_bodyid[joints]])
+        params.update(body_invweight0=body, dof_invweight0=dof)
+        if m.ntendon:
+            jac = d._impl.ten_J
+            params["tendon_invweight0"] = jnp.einsum("bi,ij,bj->b", jac, inv, jac)
+        return params
