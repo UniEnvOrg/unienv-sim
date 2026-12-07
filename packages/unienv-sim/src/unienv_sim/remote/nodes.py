@@ -114,6 +114,7 @@ class HostNodes:
 
     def __init__(self, spec, world, declarations, roles):
         self.world, self.nodes = world, {}
+        self._state_readers = set()
         for doc in declarations:
             declaration = HostNode(**doc)
             name, role = declaration.name, declaration.role
@@ -131,6 +132,8 @@ class HostNodes:
             if role == "render" and not callable(getattr(node, "after_build", None)):
                 raise TypeError(f"Hosted render provider {declaration.provider!r} needs after_build()")
             self.nodes[name] = node
+            if generic and declaration.provider in {'joint_state', 'link_pose', 'root_pose'}:
+                self._state_readers.add(name)
 
     def phase(self, stage, **kwargs):
         if "mask" in kwargs and kwargs["mask"] is not None:
@@ -167,7 +170,19 @@ class HostNodes:
         return {name: (node.action_space, node.observation_space) for name, node in self.nodes.items()}
 
     def observations(self):
-        return {name: node.get_observation() for name, node in self.nodes.items() if node.observation_space is not None}
+        result, state = {}, None
+        for name, node in self.nodes.items():
+            if node.observation_space is None:
+                continue
+            if name in self._state_readers:
+                if state is None:
+                    state = self.world.state()
+                result[name] = node._observation_from_state(state)
+            else:
+                result[name] = node.get_observation()
+                # Custom providers are not assumed to be pure state readers.
+                state = None
+        return result
 
     def build_render(self):
         # Blender tracks native datablocks created here so reload/close releases them.

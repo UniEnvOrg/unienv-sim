@@ -135,8 +135,10 @@ class JointStateNode(_GenericNode):
         self.observation_space = self._dict(spaces)
 
     def get_observation(self):
-        state = self.world.state()[self.entity]
-        return {name: state[field][:, self._ids[name]] for name, field in self._fields.items()}
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state):
+        return {name: state[self.entity][field][:, self._ids[name]] for name, field in self._fields.items()}
 
 
 class LinkPoseNode(_GenericNode):
@@ -181,7 +183,9 @@ class LinkPoseNode(_GenericNode):
         })
 
     def get_observation(self):
-        state = self.world.state()
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state):
         pose = self.world.body_poses(self.entity, state)[:, self._ids]
         pose = compose_pose(pose, self._local, self.backend)
         if self.frame == "base":
@@ -203,7 +207,10 @@ class RootPoseNode(_GenericNode):
         self.observation_space = self._dict({"pose": space[f.ROOT_POSE], "twist": space[f.ROOT_TWIST]})
 
     def get_observation(self):
-        fields = self.world.state()[self.entity]
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state):
+        fields = state[self.entity]
         return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 

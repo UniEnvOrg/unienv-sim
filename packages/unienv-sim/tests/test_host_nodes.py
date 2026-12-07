@@ -103,3 +103,31 @@ def test_checkpoint_restart_rebinds_hosted_nodes():
         np.testing.assert_allclose(env.step(np.full((2, 2), .3))[0]['joint_position'][:, 1], .3)
     finally:
         env.close()
+
+
+def test_host_observers_share_state_only_within_one_pure_read_group():
+    from types import SimpleNamespace
+    from unienv_sim.remote.nodes import HostNodes
+
+    calls = []
+
+    def snapshot():
+        epoch = len(calls)
+        calls.append('state')
+        return epoch
+
+    def pure():
+        return SimpleNamespace(observation_space=True, _observation_from_state=lambda state: state)
+
+    def custom():
+        calls.append('custom')
+        return 'own reading'
+
+    nodes = HostNodes.__new__(HostNodes)
+    nodes.world = SimpleNamespace(state=snapshot)
+    nodes.nodes = dict(q=pure(), poses=pure(), custom=SimpleNamespace(observation_space=True, get_observation=custom),
+                       root=pure())
+    nodes._state_readers = {'q', 'poses', 'root'}
+    assert nodes.observations() == {'q': 0, 'poses': 0, 'custom': 'own reading', 'root': 2}
+    assert calls == ['state', 'custom', 'state']
+    assert nodes.observations()['q'] == 3
