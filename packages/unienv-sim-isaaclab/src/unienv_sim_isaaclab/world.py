@@ -19,6 +19,7 @@ from unienv_sim.world.index import EntityIndex
 from . import _native_options
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
+from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
 from ._scale import ScaledAsset, scaled, scene_scales
 from .spec import KIT, NEWTON
 
@@ -30,15 +31,6 @@ _REGEX = _ENV.format("[^/]+")
 @lru_cache(maxsize=256)
 def _index_tensor(device, indices):
     return torch.tensor(indices, device=device, dtype=torch.long)
-
-
-def _validate_device_checks(checks):
-    if checks:
-        flags = torch.stack([flag for flag, _ in checks]).tolist()
-        for failed, (_, message) in zip(flags, checks, strict=True):
-            if failed:
-                raise ValueError(message)
-
 
 
 class IsaacWorld(SimWorld, Renderer):
@@ -478,120 +470,20 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cache is None:
             rows = self._rows(None)
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
-            for name, choices in self._choices.items():
-                space = self._space[name]
-                alias = {field: self._zeros(*space[field].shape) for field in space.keys() if field != f.SLOT_CHOICE}
-                for i, obj in enumerate(self._slots_by_name[name].choices):
-                    key = slot_asset_key(name, obj.name)
-                    active = choices == i
-                    bind = self._rigids.get(key)
-                    fields = bind.read(rows) if bind is not None else self._unloaded.get(key)
-                    if fields is not None:
-                        for field in alias:
-                            where = active.reshape((len(rows),) + (1,) * (alias[field].ndim - 1))
-                            alias[field] = torch.where(where, fields[field], alias[field])
-                        if name in self.split_slots:
-                            self._cache[slot_entity(name, obj.name)] = {**fields, f.ACTIVE: active}
-                self._cache[name] = {**alias, f.SLOT_CHOICE: choices.clone()}
+            pack_slots(self, rows, self._cache)
         if mask is None:
             return self._with_controller_state(self._cache)
         rows = self._rows(mask)
         return self._with_controller_state({name: {key: value[rows] for key, value in data.items()}
                                             for name, data in self._cache.items()}, mask)
 
-    def _checked_state(self, fields, rows, checks):
-        updates = {}
-        for name, data in fields.items():
-            space = self._space[name]
-            patch = updates[name] = {}
-            for key, value in data.items():
-                if key in f.OPTIONAL_FIELDS:
-                    continue
-                leaf = space[key]
-                # For CPU replay/initial-state arrays, validate without moving
-                # scalar checks to CUDA and back. GPU inputs share one fence.
-                host = isinstance(value, np.ndarray) or (isinstance(value, torch.Tensor) and value.device.type == "cpu")
-                array = torch.as_tensor(value) if host else self.backend.asarray(value, device=self.device)
-
-                def require(failed, message):
-                    if host:
-                        if failed:
-                            raise ValueError(message)
-                    else:
-                        checks.append((failed, message))
-
-                message = f"Invalid shape or nonfinite state for {name}.{key}"
-                if array.shape != (len(rows), *leaf.shape[1:]):
-                    raise ValueError(message)
-                require(~torch.isfinite(array).all(), message)
-                if key == f.ACTIVE and array.dtype != torch.bool:
-                    raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE:
-                    require(((array != array.to(torch.int32)) | (array < 0) |
-                             (array >= len(self._slots_by_name[name].choices))).any(),
-                            f"Invalid slot choice for {name!r}")
-                if (key == f.ROOT_TWIST and name not in self._choices and name not in self._variant_names
-                        and self._rigids[name].fixed):
-                    require(array.to(leaf.dtype).any(), f"Cannot set nonzero twist on fixed entity {name!r}")
-                array = array.to(dtype=leaf.dtype, copy=True)
-                norms = [slice(3, 7)] if key == f.ROOT_POSE else []
-                if key == f.JOINT_POS:
-                    norms.extend(slice(p+n-4, p+n) for p, n, _, _ in joint_slices(self.asset_ir(name)).values() if n in (4, 7))
-                for coords in norms:
-                    length = array[:, coords].norm(dim=-1, keepdim=True)
-                    require((length == 0).any(), f"Zero quaternion for {name}.{key}")
-                    if host:
-                        # Keep arithmetic on the device (including normalization)
-                        # to match the canonical write path for both input types.
-                        continue
-                    array[:, coords] /= length
-                if host:
-                    array = array.to(self.device)
-                    for coords in norms:
-                        array[:, coords] /= array[:, coords].norm(dim=-1, keepdim=True)
-                patch[key] = array
-        return updates
-
     def write_state(self, fields, mask=None):
         fields, commit = self._stage_controller_write(fields, mask)
         rows = self._rows(mask)
         checks = []
-        updates = self._checked_state(fields, rows, checks)
-        _validate_device_checks(checks)
-        changes, actions = {}, []
-        for name, patch in updates.items():
-            if name not in self._choices and name not in self._variant_names:
-                actions.append((name, rows, patch, None))
-        for name, slot in self._slots_by_name.items():
-            variants = [updates.get(slot_entity(name, obj.name), {}) for obj in slot.choices]
-            if name not in updates and not any(variants):
-                continue
-            alias = updates.get(name, {})
-            chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
-            assigned = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
-            for i, fields in enumerate(variants):
-                active = fields.get(f.ACTIVE)
-                if active is not None:
-                    if (assigned & active & (chosen != i)).any():
-                        raise ValueError(f"Conflicting active choices in slot {name!r}")
-                    chosen[active] = i
-                    assigned |= active
-            if self.slot_modes[name] == "reload" and (chosen != self._choices[name][rows]).any():
-                raise ValueError(f"Slot {name!r} requires a full reload to change choice")
-            changes[name] = chosen
-            for i, (obj, fields) in enumerate(zip(slot.choices, variants, strict=True)):
-                active = chosen == i
-                if f.ACTIVE in fields and not torch.equal(active, fields[f.ACTIVE]):
-                    raise ValueError(f"Slot {name!r} needs exactly one active choice per environment")
-                key = slot_asset_key(name, obj.name)
-                actual = {k: v for k, v in fields.items() if k != f.ACTIVE}
-                packed = {k: v[active] for k, v in alias.items() if k != f.SLOT_CHOICE}
-                if obj.fixed:
-                    for patch in (actual, packed):
-                        if f.ROOT_TWIST in patch and patch[f.ROOT_TWIST].any():
-                            raise ValueError(f"Cannot set nonzero twist on fixed entity {key!r}")
-                actions.append((key, rows, actual, active))
-                actions.append((key, rows[active], packed, None))
+        updates = checked_state(self, fields, rows, checks)
+        validate_device_checks(checks)
+        changes, actions = plan_slot_writes(self, rows, updates)
         if len(rows) and updates:
             self._cache = None
             if self._cameras:
