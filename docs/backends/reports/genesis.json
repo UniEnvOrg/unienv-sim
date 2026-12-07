@@ -313,7 +313,9 @@
             "urdf+glb"
           ],
           "components": {},
-          "graphics_setup": "unienv_sim_genesis._graphics:setup"
+          "graphics_setup": "unienv_sim_genesis._graphics:setup",
+          "standalone_renderer": null,
+          "native_asset_features": []
         },
         "families": [],
         "hosting": {
@@ -325,20 +327,68 @@
         "purpose": "simulator"
       },
       "counts": {
-        "passed": 43,
+        "passed": 44,
         "skipped": 5
       }
     }
   },
   "counts": {
-    "passed": 54,
+    "passed": 55,
     "skipped": 7
   },
   "results": [
     {
+      "id": "test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[genesis]",
+      "outcome": "passed",
+      "seconds": 10.95245129801333,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": "*",
+          "selection": {
+            "option": "authored",
+            "priority": 10,
+            "reason": "highest priority without fallback",
+            "fallbacks": [],
+            "consumer": "genesis:physics",
+            "role": "physics",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "<test asset>/authored.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "<test asset>/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2"
+            },
+            "source": {
+              "source_path": "<test asset>/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2"
+            },
+            "fallback_items": [],
+            "considered": [
+              {
+                "option": "authored",
+                "path": "<test asset>/authored.urdf",
+                "fallback_items": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "test_capabilities.py::test_tendon_and_coupling[genesis]",
       "outcome": "passed",
-      "seconds": 33.55360805304372,
+      "seconds": 3.2671455060190056,
       "backend": "genesis",
       "assets": [
         {
@@ -352,7 +402,7 @@
     {
       "id": "test_capabilities.py::test_declared_extensions_have_probes[genesis]",
       "outcome": "skipped",
-      "seconds": 0.02993573501589708,
+      "seconds": 0.016745992965297773,
       "backend": "genesis",
       "message": "('unienv_sim/conformance/test_capabilities.py', 47, 'Skipped: declared, no fixture probe in this kit yet: override:EEFPoseController, pbr:full')",
       "skip_reason": "declared, no fixture probe in this kit yet: override:EEFPoseController, pbr:full"
@@ -360,7 +410,7 @@
     {
       "id": "test_capabilities.py::test_loop_closure[genesis]",
       "outcome": "passed",
-      "seconds": 13.581909683998674,
+      "seconds": 2.1901981300034095,
       "backend": "genesis",
       "assets": [
         {
@@ -374,7 +424,7 @@
     {
       "id": "test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.8557068719819654,
+      "seconds": 1.5856097970099654,
       "backend": "genesis",
       "assets": [
         {
@@ -388,7 +438,7 @@
     {
       "id": "test_components.py::test_body_properties[genesis]",
       "outcome": "passed",
-      "seconds": 3.0216242189635523,
+      "seconds": 1.183157782012131,
       "backend": "genesis",
       "assets": [
         {
@@ -402,7 +452,7 @@
     {
       "id": "test_controllers.py::test_eef_action_contract[genesis]",
       "outcome": "passed",
-      "seconds": 14.177178981975885,
+      "seconds": 9.296809928957373,
       "backend": "genesis",
       "controller": {
         "action_contract": [
@@ -476,7 +526,7 @@
     {
       "id": "test_controllers.py::test_eef_tracks_reference_paths[genesis]",
       "outcome": "passed",
-      "seconds": 16.710347504995298,
+      "seconds": 19.880455982027343,
       "backend": "genesis",
       "controller": {
         "tracks_reference_paths": {
@@ -485,21 +535,21 @@
             "max_position_m": 0.0020232221577316523,
             "rms_rotation_rad": 2.497602658024789e-08,
             "max_rotation_rad": 6.940632601981633e-08,
-            "mean_step_ms": 30.363694624793425
+            "mean_step_ms": 31.02085255613929
           },
           "line": {
             "rms_position_m": 0.00030689130653627217,
             "max_position_m": 0.0003926685021724552,
             "rms_rotation_rad": 1.74525904839129e-09,
             "max_rotation_rad": 2.706393997797818e-09,
-            "mean_step_ms": 26.426302037543792
+            "mean_step_ms": 37.73660942533752
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 7.977792847668752e-05,
             "max_rotation_rad": 8.469820022583008e-05,
-            "mean_step_ms": 26.85767062503146
+            "mean_step_ms": 32.731765199605434
           }
         }
       },
@@ -515,7 +565,7 @@
     {
       "id": "test_controllers.py::test_eef_optional_l1_replay[genesis]",
       "outcome": "passed",
-      "seconds": 2.7739413710078225,
+      "seconds": 1.5121640529832803,
       "backend": "genesis",
       "assets": [
         {
@@ -529,21 +579,21 @@
     {
       "id": "test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.016677228006301448,
+      "seconds": 0.01741364802001044,
       "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.019236807012930512,
+      "seconds": 0.016818316973512992,
       "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_lighting.py::test_card_photometry[genesis]",
       "outcome": "passed",
-      "seconds": 27.541902997007128,
+      "seconds": 22.32808624501922,
       "backend": "genesis",
       "brightness": {
         "genesis.raster": {
@@ -607,7 +657,7 @@
     {
       "id": "test_lighting.py::test_spot_axis_and_cone[genesis]",
       "outcome": "passed",
-      "seconds": 15.834041819995036,
+      "seconds": 14.237194922025083,
       "backend": "genesis",
       "assets": [
         {
@@ -627,7 +677,7 @@
     {
       "id": "test_lighting.py::test_ranked_rigs_variants_and_pins[genesis]",
       "outcome": "passed",
-      "seconds": 9.263813056022627,
+      "seconds": 10.13932580902474,
       "backend": "genesis",
       "lighting": {
         "genesis.raster": {
@@ -694,13 +744,13 @@
     {
       "id": "test_lighting.py::test_per_env_blocking_item[genesis]",
       "outcome": "passed",
-      "seconds": 0.06404407499940135,
+      "seconds": 0.06323718797648326,
       "backend": "genesis"
     },
     {
       "id": "test_lighting.py::test_per_env_sampled_light_reaches_native_rows[genesis]",
       "outcome": "skipped",
-      "seconds": 0.018785947031574324,
+      "seconds": 0.01834353804588318,
       "backend": "genesis",
       "message": "('unienv_sim/conformance/test_lighting.py', 195, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
@@ -708,7 +758,7 @@
     {
       "id": "test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[genesis]",
       "outcome": "passed",
-      "seconds": 3.1804033119406085,
+      "seconds": 1.3577875860210042,
       "backend": "genesis",
       "assets": [
         {
@@ -722,7 +772,7 @@
     {
       "id": "test_overrides.py::test_sampled_drive_and_joint_dynamics[genesis]",
       "outcome": "passed",
-      "seconds": 9.438212975015631,
+      "seconds": 2.0227278170350473,
       "backend": "genesis",
       "assets": [
         {
@@ -736,7 +786,7 @@
     {
       "id": "test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[genesis]",
       "outcome": "passed",
-      "seconds": 3.6938609390344936,
+      "seconds": 2.136339898017468,
       "backend": "genesis",
       "assets": [
         {
@@ -750,7 +800,7 @@
     {
       "id": "test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[genesis]",
       "outcome": "passed",
-      "seconds": 1.4246604779618792,
+      "seconds": 1.290125789004378,
       "backend": "genesis",
       "assets": [
         {
@@ -764,7 +814,7 @@
     {
       "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[genesis]",
       "outcome": "passed",
-      "seconds": 1.5277050219592638,
+      "seconds": 1.292298047017539,
       "backend": "genesis",
       "assets": [
         {
@@ -778,7 +828,7 @@
     {
       "id": "test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[genesis]",
       "outcome": "passed",
-      "seconds": 1.205514695000602,
+      "seconds": 1.2184502659947611,
       "backend": "genesis",
       "assets": [
         {
@@ -792,7 +842,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.raster/opengl-egl/gpu:opengl]",
       "outcome": "passed",
-      "seconds": 9.397244463994866,
+      "seconds": 2.896872518991586,
       "backend": "genesis",
       "render_devices": [
         {
@@ -844,7 +894,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.batch/madrona/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 8.811937547958223,
+      "seconds": 6.856778621993726,
       "backend": "genesis",
       "render_devices": [
         {
@@ -896,7 +946,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.nyx/nyx/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 4.896246055955999,
+      "seconds": 6.513579872000264,
       "backend": "genesis",
       "render_devices": [
         {
@@ -948,15 +998,15 @@
     {
       "id": "test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
       "outcome": "skipped",
-      "seconds": 0.01769944399711676,
+      "seconds": 0.04139842698350549,
       "backend": "genesis",
-      "message": "('unienv_sim/conformance/test_render.py', 147, 'Skipped: separate debug pass not declared')",
+      "message": "('unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
     },
     {
       "id": "test_render.py::test_depth_tested_debug_overlay[genesis]",
       "outcome": "passed",
-      "seconds": 4.873144470038824,
+      "seconds": 5.131918021972524,
       "backend": "genesis",
       "assets": [
         {
@@ -976,15 +1026,15 @@
     {
       "id": "test_render.py::test_geometric_normals[genesis]",
       "outcome": "skipped",
-      "seconds": 0.018567272054497153,
+      "seconds": 0.018542272999184206,
       "backend": "genesis",
-      "message": "('unienv_sim/conformance/test_render.py', 211, 'Skipped: camera-space normals not advertised')",
+      "message": "('unienv_sim/conformance/test_render.py', 220, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
     },
     {
       "id": "test_render.py::test_env_map_illuminates_geometry[genesis]",
       "outcome": "passed",
-      "seconds": 4.1571142169996165,
+      "seconds": 3.233455945010064,
       "backend": "genesis",
       "assets": [
         {
@@ -1004,15 +1054,15 @@
     {
       "id": "test_render.py::test_debug_arrow_projection[genesis-native]",
       "outcome": "skipped",
-      "seconds": 0.01748004599357955,
+      "seconds": 0.02236044203164056,
       "backend": "genesis",
-      "message": "('unienv_sim/conformance/test_render.py', 278, 'Skipped: no renderer supports the native debug pass')",
+      "message": "('unienv_sim/conformance/test_render.py', 287, 'Skipped: no renderer supports the native debug pass')",
       "skip_reason": "no renderer supports the native debug pass"
     },
     {
       "id": "test_render.py::test_debug_arrow_projection[genesis-overlay]",
       "outcome": "passed",
-      "seconds": 5.605669092037715,
+      "seconds": 4.085932908958057,
       "backend": "genesis",
       "assets": [
         {
@@ -1032,7 +1082,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[genesis-default]",
       "outcome": "passed",
-      "seconds": 8.773886644979939,
+      "seconds": 8.814855585951591,
       "backend": "genesis",
       "assets": [
         {
@@ -1052,7 +1102,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[genesis-split]",
       "outcome": "passed",
-      "seconds": 8.636338523036102,
+      "seconds": 9.991434297000524,
       "backend": "genesis",
       "assets": [
         {
@@ -1066,7 +1116,7 @@
     {
       "id": "test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 3.937142659968231,
+      "seconds": 4.665522820985643,
       "assets": [
         {
           "asset": "known_box",
@@ -1079,63 +1129,63 @@
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.001345907017821446
+      "seconds": 0.001362041017273441
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.001045330980559811
+      "seconds": 0.0010217689850833267
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0010064200032502413
+      "seconds": 0.0010024769871961325
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0009827949688769877
+      "seconds": 0.0009975439752452075
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0009902649908326566
+      "seconds": 0.0009802039712667465
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0012072589888703078
+      "seconds": 0.0011738290486391634
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0009778709791135043
+      "seconds": 0.0009755950304679573
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0009650829888414592
+      "seconds": 0.0009953610133379698
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0009649419516790658
+      "seconds": 0.0010003169882111251
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0009730000165291131
+      "seconds": 0.0009795819933060557
     },
     {
       "id": "test_render.py::test_gaussian_splats[genesis]",
       "outcome": "passed",
-      "seconds": 1.7200232359755319,
+      "seconds": 2.0181739610270597,
       "backend": "genesis"
     },
     {
       "id": "test_runtime_render.py::test_runtime_camera_projection[genesis-fused]",
       "outcome": "passed",
-      "seconds": 7.288823986018542,
+      "seconds": 7.899080214003334,
       "backend": "genesis",
       "assets": [
         {
@@ -1155,7 +1205,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_camera_projection[genesis-split]",
       "outcome": "passed",
-      "seconds": 7.13086241405108,
+      "seconds": 8.465672806982184,
       "backend": "genesis",
       "assets": [
         {
@@ -1169,7 +1219,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[genesis-fused]",
       "outcome": "passed",
-      "seconds": 11.209379428997636,
+      "seconds": 11.798936369974399,
       "backend": "genesis",
       "runtime_brightness": {
         "raster": {
@@ -1236,7 +1286,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[genesis-split]",
       "outcome": "passed",
-      "seconds": 9.974593982973602,
+      "seconds": 9.376378782006213,
       "backend": "genesis",
       "runtime_brightness": {
         "raster": {
@@ -1297,7 +1347,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_dome_tint[genesis]",
       "outcome": "passed",
-      "seconds": 6.140160651993938,
+      "seconds": 4.288632242998574,
       "backend": "genesis",
       "assets": [
         {
@@ -1317,7 +1367,7 @@
     {
       "id": "test_scale.py::test_uniform_object_scale_collision_and_mass[genesis]",
       "outcome": "passed",
-      "seconds": 2.66145241598133,
+      "seconds": 1.8792940760031343,
       "backend": "genesis",
       "assets": [
         {
@@ -1331,7 +1381,7 @@
     {
       "id": "test_scale.py::test_scaled_object_rendered_size[genesis]",
       "outcome": "passed",
-      "seconds": 4.40736886303057,
+      "seconds": 3.8864119999925606,
       "backend": "genesis",
       "assets": [
         {
@@ -1351,13 +1401,13 @@
     {
       "id": "test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
       "outcome": "passed",
-      "seconds": 0.04967554402537644,
+      "seconds": 0.049833987024612725,
       "backend": "genesis"
     },
     {
       "id": "test_world.py::test_generic_nodes_and_slots[genesis-fused]",
       "outcome": "passed",
-      "seconds": 5.314047453983221,
+      "seconds": 5.712926214997424,
       "backend": "genesis",
       "assets": [
         {
@@ -1389,7 +1439,7 @@
     {
       "id": "test_world.py::test_generic_nodes_and_slots[genesis-split]",
       "outcome": "passed",
-      "seconds": 4.579638034017989,
+      "seconds": 4.54705728898989,
       "backend": "genesis",
       "assets": [
         {
@@ -1409,7 +1459,7 @@
     {
       "id": "test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.20127241499722,
+      "seconds": 1.2588787540153135,
       "backend": "genesis",
       "assets": [
         {
@@ -1423,7 +1473,7 @@
     {
       "id": "test_world.py::test_state_transfer_and_reload_stages[genesis]",
       "outcome": "passed",
-      "seconds": 3.1261911259789485,
+      "seconds": 3.0015887260087766,
       "backend": "genesis",
       "assets": [
         {
@@ -1437,7 +1487,7 @@
     {
       "id": "test_world.py::test_masked_seed_and_determinism[genesis]",
       "outcome": "passed",
-      "seconds": 2.137291467981413,
+      "seconds": 1.9998555819620378,
       "backend": "genesis",
       "assets": [
         {
@@ -1451,7 +1501,7 @@
     {
       "id": "test_world.py::test_planar_initial_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.2812564340420067,
+      "seconds": 1.1530578400124796,
       "backend": "genesis",
       "assets": [
         {
@@ -1465,7 +1515,7 @@
     {
       "id": "test_world.py::test_floating_root_and_internal_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.3116249529412016,
+      "seconds": 1.2074503950134385,
       "backend": "genesis",
       "assets": [
         {
@@ -1485,7 +1535,7 @@
     {
       "id": "test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
       "outcome": "passed",
-      "seconds": 2.410554036992835,
+      "seconds": 2.1869066189974546,
       "backend": "genesis",
       "assets": [
         {
@@ -1499,7 +1549,7 @@
     {
       "id": "test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[genesis]",
       "outcome": "passed",
-      "seconds": 2.1514141539519187,
+      "seconds": 1.724015410989523,
       "backend": "genesis",
       "assets": [
         {

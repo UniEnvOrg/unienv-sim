@@ -8,6 +8,8 @@ Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CU
 
 For example, `make_world(..., render="blender", render_host=HostConfig(env="unienv-sim-blender"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})` selects OptiX on the host. The default is the first available verified path; select `"cpu"` explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.
 
+CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and `VK_DRIVER_FILES` pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.
+
 ## Camera outputs
 
 Calibrated cameras accept OpenCV intrinsics `(fx, fy, cx, cy)`, including off-center principal points and unequal focal lengths. RGB is `uint8` sRGB; visual depth is `float32` metres along the optical axis, with +∞ for misses. Normals are world-space Blender render-pass normals rotated into the OpenCV camera frame; smoothing and material normal maps can affect the pass. Segmentation uses Blender's Cryptomatte object IDs and the canonical link/visual identity stored in the asset export. It supplies `seg_visual`, `seg_link` and `seg_entity`; the core derives `seg_class`. Pixel labels use the leading Cryptomatte contributor at 50% coverage or greater, not a blended ID.

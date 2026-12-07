@@ -103,7 +103,9 @@
           },
           "asset_targets": [],
           "components": {},
-          "graphics_setup": null
+          "graphics_setup": null,
+          "standalone_renderer": "unienv_sim._reference.backend:ReferenceRenderer",
+          "native_asset_features": []
         },
         "families": [],
         "hosting": {
@@ -115,20 +117,26 @@
         "purpose": "testing"
       },
       "counts": {
-        "skipped": 25,
-        "passed": 22
+        "passed": 23,
+        "skipped": 25
       }
     }
   },
   "counts": {
-    "skipped": 27,
-    "passed": 33
+    "passed": 34,
+    "skipped": 27
   },
   "results": [
     {
+      "id": "unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[reference]",
+      "outcome": "passed",
+      "seconds": 0.11404568201396614,
+      "backend": "reference"
+    },
+    {
       "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[reference]",
       "outcome": "skipped",
-      "seconds": 0.016525297018233687,
+      "seconds": 0.021159920986974612,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_capabilities.py', 14, 'Skipped: tendons not claimed')",
       "skip_reason": "tendons not claimed"
@@ -136,13 +144,13 @@
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[reference]",
       "outcome": "passed",
-      "seconds": 0.016093853977508843,
+      "seconds": 0.018186097062425688,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[reference]",
       "outcome": "skipped",
-      "seconds": 0.015505830000620335,
+      "seconds": 0.01778581301914528,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_capabilities.py', 52, 'Skipped: loop closures not claimed')",
       "skip_reason": "loop closures not claimed"
@@ -150,7 +158,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[reference]",
       "outcome": "skipped",
-      "seconds": 0.015446250006789342,
+      "seconds": 0.018867478996980935,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_components.py', 15, 'Skipped: Contact not claimed')",
       "skip_reason": "Contact not claimed"
@@ -158,7 +166,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_body_properties[reference]",
       "outcome": "skipped",
-      "seconds": 0.015963958983775228,
+      "seconds": 0.017794698040233925,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_components.py', 48, 'Skipped: BodyProperties not claimed')",
       "skip_reason": "BodyProperties not claimed"
@@ -166,7 +174,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[reference]",
       "outcome": "passed",
-      "seconds": 0.6982877160189673,
+      "seconds": 0.7010938710009214,
       "backend": "reference",
       "controller": {
         "action_contract": [
@@ -232,7 +240,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[reference]",
       "outcome": "passed",
-      "seconds": 3.8834066419804003,
+      "seconds": 3.5022634549823124,
       "backend": "reference",
       "controller": {
         "tracks_reference_paths": {
@@ -241,21 +249,21 @@
             "max_position_m": 0.0,
             "rms_rotation_rad": 0.0,
             "max_rotation_rad": 0.0,
-            "mean_step_ms": 7.275417162236408
+            "mean_step_ms": 6.292348768693046
           },
           "line": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 0.0,
             "max_rotation_rad": 0.0,
-            "mean_step_ms": 6.7892179624323035
+            "mean_step_ms": 6.087957200179517
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 5.698936433873314e-09,
             "max_rotation_rad": 1.4901161193847656e-08,
-            "mean_step_ms": 6.623738025155035
+            "mean_step_ms": 6.272829087538412
           }
         }
       }
@@ -263,44 +271,44 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[reference]",
       "outcome": "passed",
-      "seconds": 0.09531759601668455,
+      "seconds": 0.10871620499528944,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.017763093987014145,
-      "message": "('unienv_sim/conformance/test_drift.py', 82, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.017850015981821343,
+      "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.01705202998709865,
-      "message": "('unienv_sim/conformance/test_drift.py', 82, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.017755609995219857,
+      "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "unienv_sim/conformance/test_lighting.py::test_card_photometry[reference]",
       "outcome": "skipped",
-      "seconds": 0.01736563100712374,
+      "seconds": 0.01796975202159956,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_lighting.py', 61, 'Skipped: no native distant or point lights')",
+      "message": "('unienv_sim/conformance/test_lighting.py', 66, 'Skipped: no native distant or point lights')",
       "skip_reason": "no native distant or point lights",
       "brightness": {}
     },
     {
       "id": "unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[reference]",
       "outcome": "skipped",
-      "seconds": 0.017653993010753766,
+      "seconds": 0.01821909999125637,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_lighting.py', 93, 'Skipped: no native spot lights')",
+      "message": "('unienv_sim/conformance/test_lighting.py', 98, 'Skipped: no native spot lights')",
       "skip_reason": "no native spot lights"
     },
     {
       "id": "unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[reference]",
       "outcome": "passed",
-      "seconds": 0.1874494220246561,
+      "seconds": 0.2040112970280461,
       "backend": "reference",
       "lighting": {
         "reference.points": {
@@ -345,21 +353,21 @@
     {
       "id": "unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[reference]",
       "outcome": "passed",
-      "seconds": 0.048134326993022114,
+      "seconds": 0.05965485202614218,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[reference]",
       "outcome": "skipped",
-      "seconds": 0.02124269903288223,
+      "seconds": 0.015989954030374065,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_lighting.py', 190, 'Skipped: renderer lights are shared or absent')",
+      "message": "('unienv_sim/conformance/test_lighting.py', 195, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
     },
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[reference]",
       "outcome": "skipped",
-      "seconds": 0.019914317992515862,
+      "seconds": 0.01596511504612863,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_overrides.py', 24, 'Skipped: link.mass override not declared')",
       "skip_reason": "link.mass override not declared"
@@ -367,7 +375,7 @@
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[reference]",
       "outcome": "skipped",
-      "seconds": 0.018149461975554004,
+      "seconds": 0.015853836986934766,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_overrides.py', 58, 'Skipped: probe requires actuator.kd, actuator.kp, joint.armature, joint.damping, joint.friction')",
       "skip_reason": "probe requires actuator.kd, actuator.kp, joint.armature, joint.damping, joint.friction"
@@ -375,13 +383,13 @@
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[reference]",
       "outcome": "passed",
-      "seconds": 0.07058058798429556,
+      "seconds": 0.06214054100564681,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[reference]",
       "outcome": "skipped",
-      "seconds": 0.01863355399109423,
+      "seconds": 0.017734238994307816,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_overrides.py', 115, 'Skipped: probe requires actuator.ctrl_range, actuator.effort_limit, link.com, link.inertia')",
       "skip_reason": "probe requires actuator.ctrl_range, actuator.effort_limit, link.com, link.inertia"
@@ -389,7 +397,7 @@
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[reference]",
       "outcome": "skipped",
-      "seconds": 0.017575733974808827,
+      "seconds": 0.017562203021952882,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_overrides.py', 146, 'Skipped: link.friction override not declared')",
       "skip_reason": "link.friction override not declared"
@@ -397,7 +405,7 @@
     {
       "id": "unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[reference]",
       "outcome": "skipped",
-      "seconds": 0.0171011270431336,
+      "seconds": 0.01741004499490373,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
@@ -405,7 +413,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[reference.points/numpy/cpu]",
       "outcome": "passed",
-      "seconds": 0.16251587599981576,
+      "seconds": 0.18198589500389062,
       "backend": "reference",
       "render_devices": [
         {
@@ -439,7 +447,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[reference.flat/numpy/cpu]",
       "outcome": "passed",
-      "seconds": 0.1326165309874341,
+      "seconds": 0.1732013389992062,
       "backend": "reference",
       "render_devices": [
         {
@@ -473,126 +481,126 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[reference]",
       "outcome": "skipped",
-      "seconds": 0.02047859100275673,
+      "seconds": 0.024909905972890556,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_render.py', 142, 'Skipped: separate debug pass not declared')",
+      "message": "('unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[reference]",
       "outcome": "passed",
-      "seconds": 0.2180484460259322,
+      "seconds": 0.19816083199111745,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[reference]",
       "outcome": "skipped",
-      "seconds": 0.03250244300579652,
+      "seconds": 0.025985419983044267,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_render.py', 206, 'Skipped: camera-space normals not advertised')",
+      "message": "('unienv_sim/conformance/test_render.py', 220, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[reference]",
       "outcome": "skipped",
-      "seconds": 0.14610723502119072,
+      "seconds": 0.026068854000186548,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_render.py', 234, 'Skipped: image-based lighting not advertised')",
+      "message": "('unienv_sim/conformance/test_render.py', 248, 'Skipped: image-based lighting not advertised')",
       "skip_reason": "image-based lighting not advertised"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[reference-native]",
       "outcome": "skipped",
-      "seconds": 0.0286228209733963,
+      "seconds": 0.024090693041216582,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_render.py', 273, 'Skipped: no renderer supports the native debug pass')",
+      "message": "('unienv_sim/conformance/test_render.py', 287, 'Skipped: no renderer supports the native debug pass')",
       "skip_reason": "no renderer supports the native debug pass"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[reference-overlay]",
       "outcome": "passed",
-      "seconds": 0.2653405430028215,
+      "seconds": 0.23989717601216398,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[reference-default]",
       "outcome": "passed",
-      "seconds": 0.5610820790170692,
+      "seconds": 0.5200358489819337,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[reference-split]",
       "outcome": "passed",
-      "seconds": 0.5332598150125705,
+      "seconds": 0.5210203010065015,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 0.16437512001721188
+      "seconds": 0.1534044269938022
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.001982777990633622
+      "seconds": 0.0022890640248078853
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0016820410382933915
+      "seconds": 0.0010445720108691603
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0016506669926457107
+      "seconds": 0.0010429980175103992
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0017158650152850896
+      "seconds": 0.0010306140466127545
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0019939610210713
+      "seconds": 0.0013444960059132427
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0015816119848750532
+      "seconds": 0.0010186059807892889
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0008832869934849441
+      "seconds": 0.00098767300369218
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0008747579995542765
+      "seconds": 0.0009863580344244838
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0008625130285508931
+      "seconds": 0.0009877779812086374
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0008653509721625596
+      "seconds": 0.0010072459990624338
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_gaussian_splats[reference]",
       "outcome": "skipped",
-      "seconds": 0.020649767015129328,
+      "seconds": 0.020951460988726467,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_render.py', 461, 'Skipped: Gaussian splats not claimed')",
+      "message": "('unienv_sim/conformance/test_render.py', 475, 'Skipped: Gaussian splats not claimed')",
       "skip_reason": "Gaussian splats not claimed"
     },
     {
       "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[reference-fused]",
       "outcome": "skipped",
-      "seconds": 0.01703238597838208,
+      "seconds": 0.017676588002359495,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_runtime_render.py', 29, 'Skipped: requires a renderer that draws the test mesh')",
       "skip_reason": "requires a renderer that draws the test mesh"
@@ -600,7 +608,7 @@
     {
       "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[reference-split]",
       "outcome": "skipped",
-      "seconds": 0.018193266965681687,
+      "seconds": 0.017763576033758,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_runtime_render.py', 29, 'Skipped: requires a renderer that draws the test mesh')",
       "skip_reason": "requires a renderer that draws the test mesh"
@@ -608,31 +616,31 @@
     {
       "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[reference-fused]",
       "outcome": "skipped",
-      "seconds": 0.03293002498685382,
+      "seconds": 0.03648549097124487,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_runtime_render.py', 89, 'Skipped: no native distant lights')",
+      "message": "('unienv_sim/conformance/test_runtime_render.py', 91, 'Skipped: no native distant lights')",
       "skip_reason": "no native distant lights"
     },
     {
       "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[reference-split]",
       "outcome": "skipped",
-      "seconds": 0.03552337997825816,
+      "seconds": 0.037194647011347115,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_runtime_render.py', 89, 'Skipped: no native distant lights')",
+      "message": "('unienv_sim/conformance/test_runtime_render.py', 91, 'Skipped: no native distant lights')",
       "skip_reason": "no native distant lights"
     },
     {
       "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[reference]",
       "outcome": "skipped",
-      "seconds": 0.03358340502018109,
+      "seconds": 0.2552052400133107,
       "backend": "reference",
-      "message": "('unienv_sim/conformance/test_runtime_render.py', 145, 'Skipped: no uniform dome')",
+      "message": "('unienv_sim/conformance/test_runtime_render.py', 149, 'Skipped: no uniform dome')",
       "skip_reason": "no uniform dome"
     },
     {
       "id": "unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[reference]",
       "outcome": "skipped",
-      "seconds": 0.03310454500024207,
+      "seconds": 0.03108307596994564,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_scale.py', 16, 'Skipped: requires contact dynamics, not a testing backend')",
       "skip_reason": "requires contact dynamics, not a testing backend"
@@ -640,7 +648,7 @@
     {
       "id": "unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[reference]",
       "outcome": "skipped",
-      "seconds": 0.033591636980418116,
+      "seconds": 0.03024854400428012,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_scale.py', 48, 'Skipped: requires a simulator renderer')",
       "skip_reason": "requires a simulator renderer"
@@ -648,61 +656,61 @@
     {
       "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[reference]",
       "outcome": "passed",
-      "seconds": 0.04963859901181422,
+      "seconds": 0.049348420958267525,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[reference-fused]",
       "outcome": "passed",
-      "seconds": 0.40526032296475023,
+      "seconds": 0.6537835489725694,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[reference-split]",
       "outcome": "passed",
-      "seconds": 0.4316181149915792,
+      "seconds": 0.2689974120003171,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[reference]",
       "outcome": "passed",
-      "seconds": 0.0969300719734747,
+      "seconds": 0.09417664297507145,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[reference]",
       "outcome": "passed",
-      "seconds": 0.0873378109827172,
+      "seconds": 0.09929787399596535,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[reference]",
       "outcome": "passed",
-      "seconds": 0.11633490800159052,
+      "seconds": 0.11191177100408822,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[reference]",
       "outcome": "passed",
-      "seconds": 0.12990921299206093,
+      "seconds": 0.1451666360371746,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[reference]",
       "outcome": "passed",
-      "seconds": 0.17452169503667392,
+      "seconds": 0.1288501050148625,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[reference]",
       "outcome": "passed",
-      "seconds": 0.054161414998816326,
+      "seconds": 0.058809192007174715,
       "backend": "reference"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[reference]",
       "outcome": "skipped",
-      "seconds": 0.029656247003003955,
+      "seconds": 0.0334633809980005,
       "backend": "reference",
       "message": "('unienv_sim/conformance/test_world.py', 268, 'Skipped: requires contact dynamics, not a testing backend')",
       "skip_reason": "requires contact dynamics, not a testing backend"
