@@ -6,10 +6,25 @@ from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 
+from unienv_sim.world._build_report import register_deformable_rule
+
 from ._parity import physics_transport
 
 register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport, newton=False))
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
+
+
+for backend in ("isaaclab", "isaaclab-newton"):
+    for kind in ("cloth", "volume"):
+        register_deformable_rule(backend, kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
+
+register_deformable_rule("isaaclab", "rod", "deformable.rod.unsupported", "PhysX has no cable asset")
+register_deformable_rule("isaaclab-newton", "rod", "deformable.rod.unsupported",
+                         "CableObject requires one open unwelded curve, exposes segment rather than nodal state, "
+                         "and does not expose cable damping")
+register_deformable_rule("isaaclab", "cloth", "deformable.material.membrane", "PhysX surface material")
+register_deformable_rule("isaaclab-newton", "volume", "deformable.material.lame", "Newton VBD tetrahedral elasticity")
+register_deformable_rule("isaaclab-newton", "cloth", "deformable.material.vbd_cloth", "tri_ke/tri_ka membrane and edge_ke bend")
 
 
 PYTHON_VERSION = (3, 12)
@@ -28,9 +43,12 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
     return BackendSpec(
-        name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
+        name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
+            deformables=frozenset({"volume", "cloth"}), deformable_self_collision=frozenset() if rtx else frozenset({"cloth"}),
+            deformable_attachments=frozenset({"volume", "cloth"}) if rtx else frozenset(),
+            deformable_fixed_attachment_motion=frozenset(),
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -45,6 +63,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                                          OverridePath.ACTUATOR_KP, OverridePath.ACTUATOR_KD,
                                          OverridePath.ACTUATOR_EFFORT_LIMIT, OverridePath.ACTUATOR_CTRL_RANGE}),
         ), ("usd",), {
+            "Deformables": "unienv_sim.components.contracts:Deformables",
             "Contact": "unienv_sim_isaaclab.components:Contact",
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",
         }, overrides={
@@ -56,7 +75,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
-        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
+        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=rtx, material_channels=channels, lighting=lighting,
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}

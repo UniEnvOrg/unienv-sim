@@ -78,6 +78,8 @@ def test_deformable_l0_round_trip(create_world, sim_backend, physics, kind):
 def test_deformable_attachment_follows_link(create_world, physics, kind):
     if kind not in physics.capabilities.deformable_attachments:
         pytest.skip(f"{kind} attachments not declared")
+    if kind not in physics.capabilities.deformable_fixed_attachment_motion:
+        pytest.skip(f"{kind} cannot follow a fixed mount after a pose write")
     mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((-.3, 0, 1.)))
     d = DeformableSpec("soft", kind, MESHES[kind], pose=Pose((0, 0, 1.)),
                        attachments=[Attachment([0], "mount", "box")],
@@ -100,9 +102,10 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     from unienv_sim.plugins import get_backend
 
     spec = get_backend(sim_backend)
-    if pairing == "split" and not ("mujoco" in spec.families and spec.render
-                                   and "raytrace" in spec.render.capabilities.renderers):
-        pytest.skip("split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer")
+    if pairing == "split" and not (sim_backend == "isaaclab" or
+                                  ("mujoco" in spec.families and spec.render
+                                   and "raytrace" in spec.render.capabilities.renderers)):
+        pytest.skip("split mesh probe uses CPU MuJoCo physics and a supported external renderer")
     role = get_backend(sim_backend).render
     if role is None or not role.capabilities.deformable_surfaces and not any(
             v.deformable_surfaces for v in role.capabilities.variants.values()):
@@ -149,15 +152,17 @@ def test_deformable_cloth_collides_with_rigid_support(create_world, physics):
     if "cloth" not in physics.capabilities.deformables:
         pytest.skip("cloth not declared")
     mount = ObjectSpec("support", asset("box.urdf"), fixed=True, pose=Pose((0., 0., .4)), scale=5.)
-    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .75)),
+    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .95)),
                            material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
     world = create_world(SceneSpec(.004, objects=[mount], deformables=[sheet]), num_envs=2)
     initialize(world)
     world.write_state({"support": {f.ROOT_POSE: [[.7, 0., .4, 1., 0., 0., 0.]]}}, mask=np.array([True, False]))
-    for _ in range(round(.38 / world.world_timestep)):
+    for _ in range(round(.40 / world.world_timestep)):
         world.step()
     height = host(world.state()["sheet"][f.VERTEX_POS])[..., 2]
     assert np.isfinite(height).all()
+    print(f"cloth without/with support: maximum unsupported height {height[0].max():.6f} m, "
+          f"minimum supported height {height[1].min():.6f} m")
     assert height[0].max() < .35
     assert height[1].min() > .54
 

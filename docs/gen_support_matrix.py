@@ -64,6 +64,7 @@ PHYSICS_ROWS = {
     "native_batch_checkpoint": "Native whole-batch checkpoint",
     "deformables": "Deformables",
     "deformable_attachments": "Deformable attachments",
+    "deformable_fixed_attachment_motion": "Attachments on teleported fixed mounts",
     "deformable_self_collision": "Deformable self-collision",
     "deformable_one_way": "One-way deformable coupling",
     "particles": "Particles",

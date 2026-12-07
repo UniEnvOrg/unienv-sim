@@ -53,6 +53,13 @@ def observe(world, cfg):
     name = world.backend_name
     check_versions(get_backend(name))
     group = "physx" if world.uses_kit else "solver"
+    if not world.uses_kit and world.scene.deformables:
+        publish(world, "physics", {"solver_family": "vbd", "vbd": {
+            "iterations": cfg.solver_cfg.iterations,
+            "particle_enable_self_contact": cfg.solver_cfg.particle_enable_self_contact,
+            "rigid_compliant_alm": cfg.solver_cfg.rigid_compliant_alm,
+        }})
+        return
     target = cfg if world.uses_kit else cfg.solver_cfg
     _, groups = schema_fields(get_backend(name), "physics")
     publish(world, "physics", {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})

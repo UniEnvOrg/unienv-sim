@@ -897,3 +897,156 @@ def test_native_isaac_solver_rejects_missing_gripper_command_without_loading_kit
     with pytest.raises(TypeError, match="require a packed gripper_command"):
         solver.solve(None, None)
     assert solver.solve(None, np.zeros((1, 2)), mask=[False]).shape == (0, 2)
+
+
+@pytest.mark.gpu
+def test_deformable_gripper_reaction(isaac_backend, isaac_world):
+    """Two prismatic fingers squeeze a solid; the solid also resists the drive."""
+    from unienv_sim import Asset, DeformableMaterial, DeformableSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, VolumeGrid
+    from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, Link
+    from unienv_sim.conformance.scenes import host, initialize
+
+    fingers = ("left", "right")
+    pad = Box((.025, .18, .18))
+    links = (Link("base"), *(Link(n, Inertial(.1, inertia=(.001, .001, .001, 0, 0, 0)),
+                                   collisions=(CollisionGeom("pad", pad),)) for n in fingers))
+    joints = tuple(Joint(n, "prismatic", "base", n, Pose((s * .105, 0, .4)), axis=(-s, 0., 0.))
+                   for n, s in zip(fingers, (-1, 1), strict=True))
+    actuators = tuple(Actuator(n, n, "position", kp=220., kd=6.) for n in fingers)
+    robot = RobotSpec("hand", Asset(AssetIR("gripper", "base", links, joints, actuators=actuators)))
+    block = DeformableSpec("block", "volume", VolumeGrid((.14, .12, .12), (3, 3, 3)),
+                           material=DeformableMaterial(youngs_modulus=1e4, damping=.003), pose=Pose((0, 0, .4)))
+    world = isaac_world(SceneSpec(.005, robots=[robot], deformables=[block], physics=PhysicsSpec(gravity=(0, 0, 0))),
+                        physics=isaac_backend, num_envs=2)
+    initialize(world)
+    block_state = host(world.state()["block"]["vertex_pos"]).copy()
+    world.write_state({"block": {"vertex_pos": block_state[:1] + [0, 1, 0]}}, mask=[True, False])
+    world.write_state({"hand": {"actuator_target_pos": [[.063, .063], [.063, .063]]}})
+    for _ in range(round(.25 / world.world_timestep)):
+        world.step()
+    packet = world.state()
+    widths = np.ptp(host(packet["block"]["vertex_pos"])[..., 0], axis=1)
+    closure = host(packet["hand"]["joint_pos"]).sum(axis=1)
+    print(f"gripper width unloaded/loaded={widths.tolist()}, closure={closure.tolist()}")
+    np.testing.assert_allclose(widths[0], .14, atol=.003)
+    assert widths[1] < widths[0] - .001
+    assert closure[0] > .08
+    assert closure[1] < closure[0] - .004
+
+
+@pytest.mark.parametrize("backend,reason", [("isaaclab", "no cable asset"),
+                                           ("isaaclab-newton", "segment rather than nodal state")])
+def test_deformable_rod_refusal(backend, reason):
+    from unienv_sim import DeformableSpec, Rod, SceneSpec, make_world
+    from unienv_sim.errors import UnsupportedError
+
+    with pytest.raises(UnsupportedError, match=reason) as result:
+        make_world(SceneSpec(.01, deformables=[DeformableSpec("rod", "rod", Rod(.1, 4))]),
+                   physics=backend).freeze_scene()
+    assert result.value.items[0].feature == "deformable.solver"
+    assert result.value.items[0].category == "refused"
+
+
+def test_deformable_material_parameters():
+    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, VolumeGrid
+    from unienv_sim_isaaclab._deformables import material_parameters
+
+    solid = DeformableSpec("s", "volume", VolumeGrid((.1, .1, .1), (2, 2, 2)),
+                           material=DeformableMaterial(youngs_modulus=20000, poisson_ratio=.25,
+                                                       overrides={"isaaclab-newton": {"k_damp": .03}}))
+    params = material_parameters("isaaclab-newton", solid)
+    assert (params["k_mu"], params["k_lambda"], params["k_damp"]) == (8000, 8000, .03)
+    cloth = DeformableSpec("s", "cloth", ClothGrid((.1, .1), (2, 2)),
+                           material=DeformableMaterial(stretch_stiffness=20, shear_stiffness=8, thickness=.001))
+    params = material_parameters("isaaclab", cloth)
+    assert params["youngs_modulus"] == 20000 and params["poissons_ratio"] == .25
+    newton = material_parameters("isaaclab-newton", cloth)
+    assert (newton["density"], newton["tri_ke"], newton["tri_ka"]) == (1., 8., 20.)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_deformable_attachment_to_articulated_link(kind, isaac_backend, isaac_world):
+    from unienv_sim import Asset, Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, VolumeGrid
+    from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, Link
+    from unienv_sim.conformance.scenes import host, initialize
+
+    mass = Inertial(.2, inertia=(.002, .002, .002, 0, 0, 0))
+    box = CollisionGeom("pad", Box((.04, .04, .04)))
+    rail = Joint("slide", "prismatic", "base", "tip", Pose((-.3, 0, 1)), axis=(0, 1, 0))
+    ir = AssetIR("mount", "base", (Link("base", mass), Link("tip", mass, collisions=(box,))), (rail,),
+                 actuators=(Actuator("drive", "slide", "position", kp=1000., kd=25.),))
+    mount = RobotSpec("mount", Asset(ir))
+    grid = ClothGrid((.2, .2), (3, 3)) if kind == "cloth" else VolumeGrid((.2, .2, .16), (2, 2, 2))
+    soft = DeformableSpec("soft", kind, grid, pose=Pose((0, 0, 1)), attachments=[Attachment([0], "mount", "tip")])
+    world = isaac_world(SceneSpec(.005, robots=[mount], deformables=[soft], physics=PhysicsSpec(gravity=(0, 0, 0))),
+                        physics=isaac_backend, num_envs=2)
+    initialize(world)
+    before = host(world.state()["soft"]["vertex_pos"]).copy()
+    world.write_state({"mount": {"actuator_target_pos": [[.035]]}}, mask=[False, True])
+    for _ in range(60):
+        world.step()
+    packet = world.state()
+    displacement = host(packet["soft"]["vertex_pos"])[:, 0, 1] - before[:, 0, 1]
+    joint = host(packet["mount"]["joint_pos"])[:, 0]
+    print(f"{kind} attachment: measured tip {joint}, vertex {displacement}")
+    assert joint[1] > .025
+    np.testing.assert_allclose(displacement, joint, atol=.003)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_deformable_fixed_attachment_pose_refused(isaac_backend, isaac_world):
+    from unienv_sim import Attachment, ClothGrid, DeformableSpec, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+    from unienv_sim.errors import UnsupportedError
+
+    d = DeformableSpec("soft", "cloth", ClothGrid((.2, .2), (3, 3)), pose=Pose((0., 0., 1.)),
+                       attachments=[Attachment([0], "mount", "box")])
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((-.3, 0., 1.)))
+    world = isaac_world(SceneSpec(.01, objects=[mount], deformables=[d]), physics=isaac_backend)
+    initialize(world)
+    old = host(world.state()["mount"]["root_pose"]).copy()
+    with pytest.raises(UnsupportedError, match="cannot move fixed attachment mount") as result:
+        world.write_state({"mount": {"root_pose": [[-.3, .03, 1., 1., 0., 0., 0.]]}})
+    assert result.value.items[0].feature == "deformable.attachments"
+    np.testing.assert_array_equal(host(world.state()["mount"]["root_pose"]), old)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_deformable_rtx_volume_boundary(isaac_backend, isaac_world):
+    from unienv_sim import CameraSpec, DeformableSpec, Intrinsics, Pose, SceneSpec, VolumeGrid
+    from unienv_sim.conformance.render_probes import check_cloth_pixel, offset_cloth
+    from unienv_sim.conformance.scenes import initialize
+
+    solid = DeformableSpec("solid", "volume", VolumeGrid((.2, .2, .12), (3, 3, 3)), pose=Pose((0., 0., 1.)))
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30),
+                        outputs={"rgb": None, "depth": None, "seg_visual": None})
+    world = isaac_world(SceneSpec(.01, deformables=[solid], cameras=[camera]), physics=isaac_backend, num_envs=2)
+    initialize(world)
+    offset_cloth(world, "solid", [False, True], .4)
+    images = world.render_pipeline.render(["cam"])["cam"]
+    check_cloth_pixel(world.render_pipeline, "cam", images, "solid", row=1,
+                      pixel=(57, 30), depth=.94, atol=.015, background=(32, 30))
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_deformable_cloth_ignores_other_clone_support(isaac_backend, isaac_world):
+    from unienv_sim import ClothGrid, DeformableSpec, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    support = ObjectSpec("support", asset("box.urdf"), fixed=True, pose=Pose((0., 0., .4)), scale=5.)
+    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .95)))
+    world = isaac_world(SceneSpec(.004, objects=[support], deformables=[sheet]), physics=isaac_backend, num_envs=2)
+    initialize(world)
+    points = host(world.state()["sheet"]["vertex_pos"]).copy()
+    # Native origins put env 1 +4 m in X. Move the first sheet directly
+    # over the other clone's support, and remove that clone's own sheet.
+    points += np.array([[[4, 0, 0]], [[0, 1, 0]]])
+    world.write_state({"sheet": {"vertex_pos": points}})
+    for _ in range(100):
+        world.step()
+    assert host(world.state()["sheet"]["vertex_pos"])[0, :, 2].max() < .35

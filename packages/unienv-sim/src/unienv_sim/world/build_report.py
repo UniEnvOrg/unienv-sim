@@ -58,6 +58,16 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.attachment.pbd", "deformable.attachment", "mapped", "bind particle slots to a rigid link"),
     ParityRule("deformable.attachment.mpm", "deformable.attachment", "approximated", "bind particle slots with damped springs"),
     ParityRule("deformable.material.pbd", "deformable.material", "approximated", "map to PBD edge and bend compliance"),
+    ParityRule("deformable.state.canonical", "deformable.state", "exact", "transfer canonical nodal state"),
+    ParityRule("deformable.rod.unsupported", "deformable.solver", "refused", "reject non-transferable rod representation"),
+    ParityRule("deformable.material.lame", "deformable.material", "mapped", "convert E and nu to Lamé moduli"),
+    ParityRule("deformable.material.membrane", "deformable.material", "mapped", "map integrated surface stiffness"),
+    ParityRule("deformable.material.vbd_cloth", "deformable.material", "approximated", "substitute VBD membrane and area terms"),
+    ParityRule("deformable.material.unsupported", "deformable.material", "refused", "reject unsupported material"),
+    ParityRule("deformable.self_collision.unsupported", "deformable.self_collision", "refused", "reject unsupported self-contact"),
+    ParityRule("deformable.attachment.unsupported", "deformable.attachments", "refused", "reject unsupported attachment"),
+    ParityRule("deformable.topology.unsupported", "deformable.rest", "refused", "reject incompatible native topology"),
+    ParityRule("deformable.rigid_coupling.unsupported", "deformable.rigid_coupling", "refused", "reject unsupported solver coupling"),
     ParityRule("deformable.unsupported", "deformable.solver", "refused", "reject deformable"),
 ))
 OVERRIDE_RULES = ParityRules("override", (

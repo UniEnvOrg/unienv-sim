@@ -3,7 +3,7 @@ import math
 
 from unienv_sim.world.build_report import output_id
 
-from ._drives import physical_speed_cap
+from ._drives import bound, physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
 
@@ -34,13 +34,21 @@ def physics_decisions(world):
             subject = f"{entity}/joint/{joint.name}"
             for field in ("armature", "friction", "damping"):
                 if getattr(joint, field) or joint.name in dynamics[field]:
-                    if field == "damping" and joint.name in bind.drive_damped:
+                    if field == "damping" and world.uses_vbd:
+                        yield item("vbd_damping", subject, "F = -damping × velocity sampled at the start of the VBD tick")
+                    elif field == "damping" and joint.name in bind.drive_damped:
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
+        if world.uses_vbd:
+            caps = {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
+                    if draw.scope == "actuator" and draw.field == "effort_limit"}
+            for _, a, _, j in bind.explicit:
+                if a.kind != "effort" and (a.name in caps or math.isfinite(bound(a.effort_limit, getattr(j.limits, "effort", None)))):
+                    yield item("vbd_effort_cap", f"{entity}/actuator/{a.name}", "VBD does not consume native drive force caps")
         for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",

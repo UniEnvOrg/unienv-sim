@@ -191,7 +191,13 @@ def cache_calibration(document, generate):
     return CalibrationResult(**{**data, "cases": tuple(data["cases"])})
 
 
+def calibration_versions(backend):
+    if backend == "isaaclab-newton":
+        return simulator_versions("isaaclab", extra_packages=("newton", "warp-lang", "mujoco-warp"))
+    return simulator_versions(backend)
+
+
 def calibration_inputs(backend, reference, cases, material, parameters):
     return {"suite": 3, "backend": backend, "reference": reference,
-            "versions": {b: simulator_versions(b) for b in {backend, reference}},
+            "versions": {b: calibration_versions(b) for b in {backend, reference}},
             "cases": list(cases), "material": asdict(material), "parameters": parameters}

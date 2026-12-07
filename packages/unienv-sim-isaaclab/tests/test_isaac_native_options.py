@@ -57,3 +57,14 @@ def test_newton_disabled_sensors_conflict_before_solver_launch(kind, monkeypatch
             world.reload()
     finally:
         world.close()
+
+
+def test_mjwarp_options_do_not_apply_to_deformable_scene():
+    from unienv_sim import ClothGrid, DeformableSpec
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._deformables import newton_config
+
+    cloth = DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)))
+    with pytest.raises(UnsupportedError, match="requires unified VBD") as refused:
+        newton_config([cloth], {"solver": {"integrator": "implicitfast"}})
+    assert refused.value.items[0].feature == "deformable.rigid_coupling"

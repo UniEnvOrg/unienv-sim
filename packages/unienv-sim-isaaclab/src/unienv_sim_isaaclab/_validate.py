@@ -89,13 +89,58 @@ def _validate_draw_targets(scene, assets, backend):
                     refuse(backend, "physics.isaac.override_target.unsupported", f"entity/{name}/{draw.target}/{draw.scope}.{draw.field}", f"{backend}: cannot sample link.{draw.field} on a welded assembly {name!r}")
 
 
+def _validate_deformables(scene, assets, backend):
+    from ._deformables import material_parameters, newton_contact_settings, refuse as refuse_deformable
+
+    from unienv_sim.assets.runtime_overrides import bind_overrides
+
+    if not scene.deformables:
+        return
+    if backend == "isaaclab-newton":
+        newton_contact_settings(scene.deformables)
+        names = [item.name for item in (*scene.robots, *scene.objects)]
+        names.extend(f"{slot.name}/{obj.name}" for slot in scene.slots for obj in slot.choices)
+        for name in names:
+            handle = assets[name]
+            ir = handle.ir
+            if ir.couplings or ir.tendons or ir.loop_closures:
+                refuse_deformable(backend, scene.deformables[0], "rigid_coupling",
+                                  f"requires VBD-compatible joints: {name!r} asks for a mimic, tendon or loop")
+            if (any(j.armature or j.friction for j in ir.movable_joints)
+                    or any(d.field in {"armature", "friction", "damping"} and d.scope == "joint"
+                           for d in bind_overrides(ir, handle.overrides, name))):
+                refuse_deformable(backend, scene.deformables[0], "rigid_coupling",
+                                  f"VBD cannot preserve joint armature, friction or sampled damping on {name!r}")
+    robots = {r.name for r in scene.robots}
+    rigid = {item.name: item for item in (*scene.objects, *scene.robots)}
+
+    def sampled(value):
+        return isinstance(value, Dist) and not isinstance(value, Fixed)
+
+    for spec in scene.deformables:
+        material_parameters(backend, spec)
+        for attachment in spec.attachments:
+            target = rigid[attachment.entity]
+            pose = target.base_pose if attachment.entity in robots else target.pose
+            handle = assets[attachment.entity]
+            if (sampled(pose) or sampled(spec.pose) or getattr(target, "initial_joint_positions", {})
+                    or any(d.field == "default_position" for d in bind_overrides(handle.ir, handle.overrides, attachment.entity))
+                    or any(j.default_position for j in handle.ir.movable_joints)):
+                refuse_deformable(backend, spec, "attachment",
+                                  "needs a fixed bind pose and zero authored initial joint positions")
+            if not handle.ir.movable_joints and attachment.link != handle.ir.root:
+                refuse_deformable(backend, spec, "attachment", "cannot attach to a welded-away non-root rigid link")
+
+
 def kit_scene(scene, assets):
+    _validate_deformables(scene, assets, "isaaclab")
     _validate_joints(assets, "isaaclab")
     _validate_tendons(assets, "isaaclab")
     _validate_draw_targets(scene, assets, "isaaclab")
 
 
 def newton_scene(scene, assets):
+    _validate_deformables(scene, assets, "isaaclab-newton")
     _validate_joints(assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")
     _validate_draw_targets(scene, assets, "isaaclab-newton")

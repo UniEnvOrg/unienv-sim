@@ -56,6 +56,9 @@ class PhysicsCapabilities:
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Features are representation-specific, including the "particles" representation.
     deformable_attachments: FrozenSet[str] = frozenset()
+    #: Representations whose pins follow a fixed rigid mount after a root-pose write.
+    #: None inherits deformable_attachments. This does not describe driven joints.
+    deformable_fixed_attachment_motion: Optional[FrozenSet[str]] = None
     deformable_self_collision: FrozenSet[str] = frozenset()
     deformable_one_way: FrozenSet[str] = frozenset()
     #: Runtime body-property edits may differ per environment.
@@ -88,6 +91,11 @@ class PhysicsCapabilities:
             kinds = getattr(self, name)
             if kinds is not None:
                 object.__setattr__(self, name, frozenset(kinds))
+        motion = self.deformable_fixed_attachment_motion
+        if motion is None:
+            object.__setattr__(self, "deformable_fixed_attachment_motion", self.deformable_attachments)
+        elif motion - self.deformable_attachments:
+            raise ValueError("Fixed attachment motion requires attachment support")
         claimed = self.deformables | ({"particles"} if self.particles else set())
         for name in ("deformable_attachments", "deformable_self_collision", "deformable_one_way"):
             if unknown := getattr(self, name) - claimed:

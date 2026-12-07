@@ -155,8 +155,10 @@ def trace(backend, case, material, *, device=None, timestep=None, platen_mass=.7
 
 
 def calibrate(backend, cases, material, parameters, *, reference=None, max_evaluations=16,
-              device=None, reference_device=None):
+              device=None, reference_device=None, reference_trace=None, reference_versions=None):
     """Fit nominal fixtures; validate volume responses at two held-out loads/heights."""
+    if reference_trace is None:
+        reference_trace = trace
     cases = tuple(cases)
     refs = {REFERENCES[k] for k in cases}
     if not cases or (reference is None and len(refs) != 1):
@@ -171,12 +173,17 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
                 "reference_device": None if reference_device is None else str(reference_device),
                 "held_out": held_out}
 
+    if reference_versions is not None:
+        document["versions"][reference] = tuple(reference_versions)
+
     def generate():
         def patch(values):
             return replace(material, overrides={**material.overrides,
                            backend: {**material.overrides.get(backend, {}), **values}})
 
-        targets = {case: trace(reference, case, material, device=reference_device) for case in cases}
+        targets = {case: reference_trace(reference, case, material, device=reference_device) for case in cases}
+        held_targets = {label: reference_trace(reference, case, material, device=reference_device, **cfg)
+                        for label, (case, cfg) in held_out.items()}
 
         def measure(values):
             return {case: trace(backend, case, patch(values), device=device) for case in cases}
@@ -187,7 +194,7 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
         baseline = patch({key: limits[0] for key, limits in parameters.items()})
         fitted = patch(fit.overrides)
         for label, (case, cfg) in held_out.items():
-            target = trace(reference, case, material, device=reference_device, **cfg)
+            target = held_targets[label]
             held_base[label] = channel_relative_rmse(trace(backend, case, baseline, device=device, **cfg), target)
             held_fit[label] = channel_relative_rmse(trace(backend, case, fitted, device=device, **cfg), target)
         return replace(fit, validation_channel_relative_rmse=held_fit, baseline_validation_channel_relative_rmse=held_base)

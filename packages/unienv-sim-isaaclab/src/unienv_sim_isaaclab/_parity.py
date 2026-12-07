@@ -9,6 +9,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.armature", "joint.armature", "mapped", "set native DOF armature"),
     ParityRule("physics.isaac.friction", "joint.friction", "mapped", "set native absolute DOF friction"),
     ParityRule("physics.isaac.damping", "joint.damping", "mapped", "set native passive viscous damping"),
+    ParityRule("physics.isaac.vbd_effort_cap", "actuator.effort_limit", "approximated", "clip a per-tick portable drive"),
+    ParityRule("physics.isaac.vbd_damping", "joint.damping", "approximated", "apply passive damping as explicit per-tick effort"),
     ParityRule("physics.isaac.drive_damping", "joint.damping", "exact", "sum with uncapped zero-velocity position drive damping"),
     ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
     ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),

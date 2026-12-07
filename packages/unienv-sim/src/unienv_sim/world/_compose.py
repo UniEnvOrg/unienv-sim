@@ -24,6 +24,7 @@ from .build_report import (
     OUTPUT_RULES,
     WORLD_RULES,
     BuildReport,
+    deformable_adapter_decisions,
     output_id,
 )
 from .native_elements import plan_native
@@ -77,6 +78,11 @@ def _physics_checks(scene, spec, num_envs, device):
             if entity.particle_kind not in caps.particles:
                 refuse_deformable(entity, f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
         elif kind not in caps.deformables:
+            decisions = tuple(item for item in deformable_adapter_decisions(
+                spec.name, kind, f"deformable/{entity.name}", subject=entity.name,
+                consumer=f"{spec.name}:physics", role="physics") if item.category == "refused")
+            if decisions:
+                raise UnsupportedError(f"{spec.name}: {entity.name}: {decisions[0].detail}", items=decisions)
             refuse_deformable(entity, f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
         for enabled, feature in ((entity.attachments, "attachments"), (entity.self_collision, "self_collision"),
                                  (entity.coupling == "one_way", "one_way")):
