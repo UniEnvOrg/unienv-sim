@@ -11,7 +11,7 @@ from genesis.utils import geom as gu
 from unienv_sim.assets.ir import Plane
 from unienv_sim.state.kinematics import planar_axes
 
-from .._assets import restore_glb_materials
+from .._glb import restore_glb_materials
 from .contact import apply_contact, plane_info
 from .couplings import tendon_couplings
 

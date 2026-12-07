@@ -25,7 +25,8 @@ from unienv_sim.world import EntityIndex, Renderer, SimWorld
 from unienv_sim.world.backdrop import BACKDROP
 
 from . import _native_options
-from ._assets import physics_file, restore_glb_materials, visual_files
+from ._assets import physics_file, visual_files
+from ._glb import restore_glb_materials
 from ._segmentation import source_visuals
 from ._logging import initialize
 from ._render import Cameras
