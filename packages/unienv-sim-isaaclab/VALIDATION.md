@@ -332,33 +332,38 @@ The combined full-suite peak was 10,243,484 KiB / 6,779 MiB for Kit and
 remain distinct from this pass.
 
 The comparison is against `eb2e9e6` (main before the performance commits).
-All times are warm synchronized medians on the same host; each cell is a
-separate process, not a measurement of exclusive GPU kernel time. The control
-step includes four 5 ms physics ticks, target dispatch and joint observation.
-The 256-row timing fixture is one two-DOF arm per row.
+Ranges below are warm synchronized per-process medians in an A/B/B/A run; the
+IMU row is a separate paired run. These are wall times, not GPU kernel times.
+The control step includes four 5 ms physics ticks, target dispatch, and a
+joint observation. The 256-row fixture is one two-DOF arm per row.
 
 | Newton path | Before (ms) | After (ms) |
 |---|---:|---:|
-| 256-row control step | 2.276 | 1.691 |
-| Native-lifecycle `world.step`, one tick | 0.324 | 0.328 |
-| Cold canonical state | 0.238 | 0.149 |
-| Full / half-row write | 1.251 / 1.530 | 0.803 / 0.984 |
-| Set finite position targets | 1.013 | 0.361 |
-| Half-row reset | 2.951 | 2.483 |
-| Differential IK, 12 iterations | 63.703 | 54.446 |
+| 256-row control step | 2.25–2.30 | 1.67–1.68 |
+| Native-lifecycle `world.step`, one tick | 0.323–0.328 | 0.324–0.326 |
+| Cold canonical state | 0.234–0.246 | 0.142–0.151 |
+| Full write | 0.773–0.803 | 0.768–0.793 |
+| Half-row write | 0.830–0.868 | 0.864–0.893 |
+| Set finite position targets | 0.583–0.619 | 0.345–0.353 |
+| Half-row reset | 2.87–3.63 | 2.31–2.38 |
+| Differential IK, 12 iterations | 63.00–67.79 | 50.04–54.19 |
 | 64-row native IMU read, no step | 4.151 | 1.127 |
-| 16-row hosted control, 6 → 1 RPC | 6.907 | 6.165 |
-| Synchronous 16-row recording control step | 18.659 | 20.821 |
+| 16-row hosted control, 6 → 1 RPC | 7.71–8.21 | 4.83–5.25 |
+| Synchronous recording, 1 selected row of 16 | 3.29–3.64 | 3.66–3.70 |
+| Synchronous dense recording, 16 rows | 17.64–35.69 | 22.18–22.40 |
 
-The full-write timings varied more than the other samples. A single synchronous
-CUDA validity check remains for public device inputs, so invalid arrays raise
-before mutation without poisoning the CUDA context. No solver substeps or
-engine code are changed. Recording transfers only selected state rows and
-requested observation fields; synchronous per-episode HDF5 writes still dominate
-this 16-row fixture. GPU recording-pack and background-writer prototypes
-measured 21.18 and 22.54 ms respectively and were removed. Sparse recording now
-avoids transferring state for unrecorded rows, but this is not a synchronous
-full-batch throughput win.
+An independent A/B run measured 9.80–9.95 → 4.36–6.49 ms hosted, and
+18.0–19.1 → 16.6–17.6 ms for dense recording. Neither a write-state gain
+nor a recording regression reproduced. Sparse recording transfers only
+selected state rows and requested observation fields; the sparse and dense
+row data agree across masked reset. These timings do not show a recording
+throughput gain; synchronous per-episode HDF5 writes still dominate the dense
+fixture. GPU packing and background-writer prototypes were removed.
+
+A synchronous CUDA validity check remains for public device inputs, so invalid
+arrays raise before mutation without poisoning the CUDA context. No solver
+substeps or engine code are changed. Native IMU orientation uses the solver's
+quaternion sign; `q` and `-q` represent the same orientation.
 A 16-row Warp camera ablation
 measured 3.80 → 2.15 ms without the redundant static pose upload, with identical
 pixels and depth changing correctly as geometry moved. Split RTX stages all
@@ -367,8 +372,10 @@ transform because Fabric's frame view does not propagate root writes into
 referenced geometry. A 16-row split RTX edit-to-image probe (64×64, RGB,
 depth and visual IDs) measured 28.36 → 19.37 ms. Its sampled center depth was
 identical before/after; the masked mounted-camera test separately verifies
-that edits reach the expected pixels. The upstream-only USD view candidate
-is independent of this repository.
+that edits reach the expected pixels. The split writer caches at most 8,192
+USD op pairs. USD object-change notices invalidate external op-order edits
+and re-composed prims; tests compare authored roots and child world transforms.
+The upstream-only USD view candidate is independent of this repository.
 
 With a planning-only `JointLimits.planning_velocity` of 2 m/s, Newton built
 without a physical cap and the hosted cuRobo 0.9 planner returned valid
@@ -404,6 +411,19 @@ A single 64×64 camera per row (RGB, depth, visual ID) raised the 64-row peaks t
 at first draw was only ~2.8 / 11.8 MiB respectively; that counter does not
 measure render products, USD, PhysX pinned streams, or Warp solver buffers.
 
+For split RTX, the process ran local Kit rendering with reference physics,
+five visual transforms per row, one full-batch pose upload, then one masked
+16×16 RGB/depth/ID draw. This measures stage/cache scale, not a full camera atlas.
+
+| Envs | Peak RSS before / after (KiB) | Peak GPU before / after (MiB) | Cached pairs after |
+|---:|---:|---:|---:|
+| 1,024 | 8,582,068 / 8,616,760 | 5,913 / 5,753 | 5,120 / 5,120 |
+| 2,048 | 8,855,340 / 8,818,484 | 5,782 / 6,198 | 8,192 / 10,240 |
+
+The capped cache does not drive the process peak; the opposite-signed RSS
+changes in the two runs were each under 0.5%. At 2,048 rows 2,048 op pairs were
+resolved on demand rather than retained.
+
 An ablation of the public PhysX capacities lowered 64-row memory to
 7,393,348 KiB / 3,750 MiB. The same deliberately aggressive capacities lowered
 256 rows to 7,458,520 KiB / 3,846 MiB but **failed**: PhysX explicitly warned
@@ -431,6 +451,7 @@ run rather than comparing device totals in a shared server. Example:
 ```sh
 systemd-run --user --scope -p MemoryMax=24000000000 -p MemorySwapMax=0 \
   /usr/bin/time -v python "$pkg/examples/memory_probe.py" isaaclab 256
+# For split-renderer stage/cache scaling, use: isaaclab 2048 --split-rtx
 # In another terminal, monitor the process and enforce the device budget:
 nvidia-smi --query-compute-apps=gpu_uuid,pid,used_gpu_memory --format=csv -lms 350
 ```
