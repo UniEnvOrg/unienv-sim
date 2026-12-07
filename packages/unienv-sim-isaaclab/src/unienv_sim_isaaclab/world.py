@@ -16,6 +16,7 @@ from unienv_sim.world import Renderer, SimWorld
 
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
+from ._scale import scaled, scene_scales
 from .spec import KIT, NEWTON
 
 _ENV = "/World/envs/env_{}"
@@ -39,6 +40,7 @@ class IsaacWorld(SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             self.options = {}
         else:
+            scene_scales(scene, self.backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
         unknown = self.options.keys() - {"timestep", "env_spacing"}
@@ -138,6 +140,8 @@ class IsaacWorld(SimWorld, Renderer):
         from ._cameras import Cameras
 
         self.scene, self.roles = scene, roles
+        self._scales = scene_scales(scene, self.backend_name)
+        self._built_asset_irs = {}
         self._entries, self._rigids, self._slots, self._visuals = {}, {}, {}, {}
         self._contact_paths = {}
         self._build_sample = sample
@@ -164,7 +168,11 @@ class IsaacWorld(SimWorld, Renderer):
                 self._cameras.author_lights()
             if "physics" in roles:
                 for i, (name, spec, values) in enumerate(self._entities(scene, sample)):
-                    self._spawn_physics(i, name, spec, values, physics_assets[name], visual_assets[name] if self._cameras else None)
+                    scale = self._scales.get(name, 1.)
+                    handle = scaled(physics_assets[name], scale, name)
+                    visual = scaled(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
+                    self._built_asset_irs[name] = handle.ir
+                    self._spawn_physics(i, name, spec, values, handle, visual)
             else:
                 self._spawn_visuals(scene, visual_assets)
                 self.prepare()
@@ -184,8 +192,6 @@ class IsaacWorld(SimWorld, Renderer):
         for joint in ir.movable_joints:
             if joint.type == "floating" or (joint.type == "planar" and self.physx):
                 raise NotImplementedError(f"Isaac Lab does not bind internal {joint.type} joint {joint.name!r}")
-        if "scale" in values and not np.all(values["scale"] == 1):
-            raise NotImplementedError("Isaac Lab object scale overrides are not implemented")
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
@@ -244,7 +250,7 @@ class IsaacWorld(SimWorld, Renderer):
         if scene.slots:
             raise NotImplementedError("Isaac Lab split rendering does not support object slots yet")
         for i, spec in enumerate((*scene.robots, *scene.objects)):
-            handle = assets[spec.name]
+            handle = scaled(assets[spec.name], self._scales.get(spec.name, 1.), spec.name)
             self._visual_irs[spec.name] = handle.ir
             label = partial(self._cameras.label_visual, spec.name)
             for j, link in enumerate(handle.ir.links):
@@ -460,6 +466,9 @@ class IsaacWorld(SimWorld, Renderer):
 
         body_properties = BodyProperties(self)
         rows = self._rows(mask)
+        requested = scene_scales(self.scene, self.backend_name)
+        if requested != self._scales:
+            raise ValueError(f"{self.backend_name}: changing ObjectSpec.scale requires a full reload")
         for name, bind in self._rigids.items():
             asset_key = name
             fields = sample.values.get(name, {})
@@ -483,7 +492,7 @@ class IsaacWorld(SimWorld, Renderer):
                 if override.scope != "link" or override.field != "mass" or bind.native is None:
                     raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
                 body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
-                values = self._array(checked_draw(override, values, name))[:, None]
+                values = self._array(checked_draw(override, values, name))[:, None] * self._scales.get(asset_key, 1.)**3
                 body_properties._set_mass(bind.native, (body,), rows, values, scale_inertia=override.scale_inertia)
         self.update_scene(sample, mask)
 
