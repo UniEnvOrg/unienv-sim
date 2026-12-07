@@ -36,6 +36,16 @@ def configure(*, physx, options=None):
     return NewtonCfg(solver_cfg=solver)
 
 
+def validate_newton_sensors(options, native_plan):
+    if not options.get("solver", {}).get("disable_sensors"):
+        return
+    for element, _, role, _, _ in native_plan:
+        if (role == "physics" and element.recordable and element.kind == "sensor"
+                and element.data.get("type") in {"imu", "joint_wrench"}):
+            raise ValueError(f"isaaclab-newton: solver.disable_sensors conflicts with native "
+                             f"{element.data['type']} element {element.name!r}")
+
+
 def observe(world, cfg):
     name = world.backend_name
     check_versions(get_backend(name))

@@ -65,6 +65,10 @@ class PhysicsCapabilities:
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()
+    #: Detailed forms where a provider distinguishes them from the legacy tendons flag.
+    fixed_tendon_features: FrozenSet[Literal["spring", "damping", "limits", "rest_point", "rest_interval"]] = frozenset()
+    #: Supported equality couplings. Does not imply support for passive tendons.
+    mimic_forms: FrozenSet[Literal["affine_scalar", "constant"]] = frozenset()
 
     def __post_init__(self):
         from typing import get_args

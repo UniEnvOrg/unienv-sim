@@ -69,7 +69,7 @@
       },
       "disable_sensors": {
         "default": false,
-        "description": "Whether to disable MuJoCo Warp's internal sensor computation.\n\nThis must be ``True`` when :attr:`NewtonCfg.deterministic_mode` requests a\ndeterminism guarantee. Isaac Lab sensors use Newton state directly and do\nnot depend on MuJoCo Warp's internal sensor data.",
+        "description": "Whether to disable MuJoCo Warp internal sensor computation. Must be false for native IMU and joint wrench sensors, which require solver-computed acceleration and interaction wrench, respectively.",
         "needs_rebuild": true,
         "type": "boolean"
       },
@@ -181,8 +181,10 @@
       },
       "update_data_interval": {
         "default": 1,
-        "description": "Frequency (in simulation steps) at which to update the MuJoCo Data object from the Newton state.\n\nIf 0, Data is never updated after initialization.",
-        "minimum": 0,
+        "description": "UniEnv requires per-step synchronization so indexed state writes are visible to MuJoCo Warp on the next step.",
+        "enum": [
+          1
+        ],
         "needs_rebuild": true,
         "type": "integer"
       },

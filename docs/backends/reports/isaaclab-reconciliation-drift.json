@@ -1,0 +1,916 @@
+{
+  "schema_version": 1,
+  "core_version": "0.0.1",
+  "exit_code": 0,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "numpy": "2.5.5",
+    "unienv": "1.0.2",
+    "mujoco": "3.12.0"
+  },
+  "backends": {
+    "isaaclab": {
+      "distribution": "unienv-sim-isaaclab",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "isaaclab",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_isaaclab.world:KitWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cuda"
+            ],
+            "seeding": "none",
+            "deterministic": "none",
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
+            "masked_reload": false,
+            "native_checkpoint": false,
+            "body_pose_in_state": false,
+            "per_env_collision_toggle": false,
+            "loop_closures": true,
+            "tendons": true,
+            "actuator_kinds": [
+              "effort",
+              "position",
+              "velocity"
+            ],
+            "loop_closure_kinds": null,
+            "tendon_kinds": null,
+            "deformables": [],
+            "particles": [],
+            "deformable_attachments": [],
+            "deformable_self_collision": [],
+            "deformable_one_way": [],
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.inertia",
+              "link.mass"
+            ],
+            "worlds_per_process": 1,
+            "unsupported_internal_joints": [
+              "floating",
+              "planar"
+            ],
+            "derived_sensors": [
+              "IMU",
+              "Range"
+            ],
+            "fixed_tendon_features": [
+              "damping",
+              "rest_point",
+              "spring"
+            ],
+            "mimic_forms": [
+              "affine_scalar"
+            ]
+          },
+          "asset_targets": [
+            "usd"
+          ],
+          "components": {
+            "Contact": "unienv_sim_isaaclab.components:Contact",
+            "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties"
+          },
+          "overrides": {
+            "IMU": "unienv_sim_isaaclab.sensors:IMU",
+            "ForceTorque": "unienv_sim_isaaclab.sensors:ForceTorque",
+            "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController"
+          },
+          "world_type": "world",
+          "hosted_components": [],
+          "host_nodes": {},
+          "validate_scene": "unienv_sim_isaaclab._validate:kit_scene"
+        },
+        "render": {
+          "renderer": "unienv_sim_isaaclab.world:KitWorld",
+          "capabilities": {
+            "renderers": [
+              "rtx"
+            ],
+            "outputs": [
+              "depth",
+              "rgb",
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
+            ],
+            "batched": true,
+            "pbr": "scalar",
+            "lighting": {
+              "lights": [
+                "disk",
+                "distant",
+                "point",
+                "rect",
+                "spot"
+              ],
+              "max_lights": null,
+              "shadows": true,
+              "soft_shadows": true,
+              "background": [
+                "color"
+              ],
+              "dome": [
+                "texture",
+                "uniform"
+              ],
+              "per_env": [],
+              "shadow_lights": null,
+              "dome_background_coupled": true,
+              "texture_dome_shadows": "always",
+              "uniform_dome_shadows": "toggle",
+              "spot_profile": "cosine_power",
+              "shared_shadow_switch": false
+            },
+            "splats": false,
+            "depth_normals": false,
+            "deformable_surfaces": false,
+            "particle_surfaces": false,
+            "debug_draw_separate_pass": false,
+            "output_devices": [
+              "cuda"
+            ],
+            "graphics": [
+              {
+                "api": "rtx",
+                "devices": [
+                  "nvidia:rtx"
+                ],
+                "verified": [
+                  "nvidia:rtx"
+                ]
+              }
+            ],
+            "variants": {},
+            "material_channels": [
+              "base_color",
+              "base_color_texture",
+              "emissive",
+              "emissive_texture",
+              "metallic",
+              "roughness"
+            ],
+            "splat_outputs": null,
+            "classic_material": false,
+            "resolve_authored_materials": false,
+            "material_alpha_test": false,
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ],
+            "backdrop_mesh": false,
+            "backdrop_splats": [],
+            "splat_segmentation": false,
+            "rigid_segmentation_with_splats": true
+          },
+          "asset_targets": [
+            "usd"
+          ],
+          "components": {},
+          "graphics_setup": "unienv_sim.world.graphics:configure_cuda_graphics",
+          "standalone_renderer": null,
+          "native_asset_features": [
+            "mdl_material"
+          ],
+          "native_elements": {},
+          "host_nodes": {}
+        },
+        "families": [
+          "isaac"
+        ],
+        "hosting": {
+          "python": "==3.12.*",
+          "extras": "kit",
+          "docker": null
+        },
+        "native_handle": "isaaclab.sim.SimulationContext (stage and physics manager)",
+        "purpose": "simulator",
+        "prepare_assets": "unienv_sim_isaaclab._runtime:prepare_kit_assets",
+        "verified_with": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0",
+          "warp-lang": "1.17.0"
+        },
+        "native_options_schema": "unienv_sim_isaaclab:native_options_isaaclab.json"
+      },
+      "counts": {
+        "passed": 2
+      }
+    },
+    "mujoco": {
+      "distribution": "unienv-sim-mujoco",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "mujoco",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "VisualMaterials": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2",
+          "Deformables": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cpu"
+            ],
+            "seeding": "none",
+            "deterministic": "bitwise",
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
+            "masked_reload": true,
+            "native_checkpoint": true,
+            "body_pose_in_state": true,
+            "per_env_collision_toggle": true,
+            "loop_closures": true,
+            "tendons": true,
+            "actuator_kinds": [
+              "effort",
+              "position",
+              "velocity"
+            ],
+            "loop_closure_kinds": [
+              "point",
+              "weld"
+            ],
+            "tendon_kinds": [
+              "fixed"
+            ],
+            "deformables": [
+              "cloth",
+              "rod",
+              "volume"
+            ],
+            "particles": [],
+            "deformable_attachments": [
+              "cloth",
+              "rod",
+              "volume"
+            ],
+            "deformable_self_collision": [
+              "cloth"
+            ],
+            "deformable_one_way": [],
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "geom.friction",
+              "geom.restitution",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass",
+              "link.restitution"
+            ],
+            "worlds_per_process": null,
+            "unsupported_internal_joints": [],
+            "derived_sensors": [
+              "ForceTorque",
+              "IMU",
+              "JointTorque",
+              "Range",
+              "Tactile"
+            ],
+            "fixed_tendon_features": [],
+            "mimic_forms": []
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {
+            "Contact": "unienv_sim_mujoco.components:Contact",
+            "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
+            "Deformables": "unienv_sim.components.contracts:Deformables"
+          },
+          "overrides": {
+            "IMU": "unienv_sim_mujoco.sensors:IMU",
+            "ForceTorque": "unienv_sim_mujoco.sensors:ForceTorque",
+            "JointTorque": "unienv_sim_mujoco.sensors:JointTorque",
+            "Range": "unienv_sim_mujoco.sensors:Range"
+          },
+          "world_type": "world",
+          "hosted_components": [
+            "BodyProperties",
+            "Contact"
+          ],
+          "host_nodes": {
+            "solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"
+          },
+          "validate_scene": null
+        },
+        "render": {
+          "renderer": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "renderers": [
+              "gl",
+              "filament"
+            ],
+            "outputs": [
+              "depth",
+              "normals",
+              "rgb",
+              "rgb_debug",
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
+            ],
+            "batched": true,
+            "pbr": "base_color",
+            "lighting": {
+              "lights": [
+                "distant",
+                "point",
+                "spot"
+              ],
+              "max_lights": 7,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color",
+                "texture"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [
+                "background",
+                "dome",
+                "lights"
+              ],
+              "shadow_lights": [
+                "distant",
+                "spot"
+              ],
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle",
+              "uniform_dome_shadows": "toggle",
+              "spot_profile": "cosine_power",
+              "shared_shadow_switch": false
+            },
+            "splats": false,
+            "depth_normals": false,
+            "deformable_surfaces": true,
+            "particle_surfaces": false,
+            "debug_draw_separate_pass": true,
+            "output_devices": [
+              "cpu"
+            ],
+            "graphics": [],
+            "variants": {
+              "gl": {
+                "renderers": [
+                  "gl"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "rgb_debug",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "base_color",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 7,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": [
+                    "distant",
+                    "spot"
+                  ],
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle",
+                  "uniform_dome_shadows": "toggle",
+                  "spot_profile": "cosine_power",
+                  "shared_shadow_switch": false
+                },
+                "splats": false,
+                "depth_normals": false,
+                "deformable_surfaces": true,
+                "particle_surfaces": false,
+                "debug_draw_separate_pass": true,
+                "output_devices": [
+                  "cpu"
+                ],
+                "graphics": [
+                  {
+                    "api": "opengl-egl",
+                    "devices": [
+                      "gpu:opengl"
+                    ],
+                    "verified": [
+                      "gpu:opengl"
+                    ]
+                  },
+                  {
+                    "api": "opengl-osmesa",
+                    "devices": [
+                      "cpu"
+                    ],
+                    "verified": [
+                      "cpu"
+                    ]
+                  }
+                ],
+                "variants": {},
+                "material_channels": [
+                  "base_color",
+                  "base_color_texture"
+                ],
+                "splat_outputs": null,
+                "classic_material": true,
+                "resolve_authored_materials": false,
+                "material_alpha_test": false,
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ],
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false,
+                "rigid_segmentation_with_splats": true
+              },
+              "filament": {
+                "renderers": [
+                  "filament"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "rgb_debug",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "scalar",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 4,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "texture",
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "never",
+                  "uniform_dome_shadows": "toggle",
+                  "spot_profile": "cosine_power",
+                  "shared_shadow_switch": false
+                },
+                "splats": false,
+                "depth_normals": false,
+                "deformable_surfaces": true,
+                "particle_surfaces": false,
+                "debug_draw_separate_pass": true,
+                "output_devices": [
+                  "cpu"
+                ],
+                "graphics": [
+                  {
+                    "api": "vulkan",
+                    "devices": [
+                      "gpu:vulkan",
+                      "cpu"
+                    ],
+                    "verified": [
+                      "gpu:vulkan",
+                      "cpu"
+                    ]
+                  }
+                ],
+                "variants": {},
+                "material_channels": [
+                  "base_color",
+                  "base_color_texture",
+                  "emissive",
+                  "emissive_texture",
+                  "metallic",
+                  "metallic_roughness_texture",
+                  "normal_texture",
+                  "occlusion_texture",
+                  "roughness"
+                ],
+                "splat_outputs": null,
+                "classic_material": false,
+                "resolve_authored_materials": false,
+                "material_alpha_test": false,
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ],
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false,
+                "rigid_segmentation_with_splats": true
+              }
+            },
+            "material_channels": [
+              "base_color",
+              "base_color_texture"
+            ],
+            "splat_outputs": null,
+            "classic_material": false,
+            "resolve_authored_materials": false,
+            "material_alpha_test": false,
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ],
+            "backdrop_mesh": true,
+            "backdrop_splats": [],
+            "splat_segmentation": false,
+            "rigid_segmentation_with_splats": true
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {
+            "VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"
+          },
+          "graphics_setup": "unienv_sim_mujoco._graphics:setup",
+          "standalone_renderer": null,
+          "native_asset_features": [],
+          "native_elements": {},
+          "host_nodes": {}
+        },
+        "families": [
+          "mujoco"
+        ],
+        "hosting": {
+          "python": ">=3.10",
+          "extras": "sim",
+          "docker": null
+        },
+        "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+        "purpose": "simulator",
+        "prepare_assets": null,
+        "verified_with": {
+          "mujoco": "4.0.1"
+        },
+        "native_options_schema": "unienv_sim_mujoco:native_options_mujoco.json"
+      },
+      "counts": {}
+    }
+  },
+  "counts": {
+    "passed": 4
+  },
+  "results": [
+    {
+      "id": "src/unienv_sim/conformance/test_actuation.py::test_velocity_target_tracks_analytic_response[isaaclab]",
+      "outcome": "passed",
+      "seconds": 33.42600495100487,
+      "backend": "isaaclab",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "src/unienv_sim/conformance/test_actuation.py::test_l1_replay_multiple_drives_per_joint[isaaclab]",
+      "outcome": "passed",
+      "seconds": 2.839150329993572,
+      "backend": "isaaclab",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "outcome": "passed",
+      "seconds": 8.771090102003654,
+      "drift": [
+        {
+          "anchor": "mujoco",
+          "anchor_subprocess": true,
+          "candidate": "isaaclab",
+          "scene": "two_link_arm",
+          "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+          "steps": 50,
+          "control_dt_s": 0.02,
+          "physics_dt_s": {
+            "mujoco": 0.002,
+            "isaaclab": 0.005
+          },
+          "metrics": {
+            "arm.root_translation_m": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_rotation_rad": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_linear_velocity_m_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_angular_velocity_rad_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.joint_position_rad": {
+              "rms": 0.0010301069425625684,
+              "max_abs": 0.002040758728981018
+            },
+            "arm.joint_velocity_rad_s": {
+              "rms": 0.007544205163650222,
+              "max_abs": 0.01693117618560791
+            }
+          }
+        }
+      ],
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "outcome": "passed",
+      "seconds": 7.575543975981418,
+      "drift": [
+        {
+          "anchor": "mujoco",
+          "anchor_subprocess": true,
+          "candidate": "isaaclab",
+          "scene": "box_drop",
+          "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+          "steps": 30,
+          "control_dt_s": 0.02,
+          "physics_dt_s": {
+            "mujoco": 0.002,
+            "isaaclab": 0.005
+          },
+          "metrics": {
+            "floor.root_translation_m": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "floor.root_rotation_rad": {
+              "rms": 2.4556165726721014e-08,
+              "max_abs": 2.4556165726721014e-08
+            },
+            "floor.root_linear_velocity_m_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "floor.root_angular_velocity_rad_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "box.root_translation_m": {
+              "rms": 0.0014051296903108588,
+              "max_abs": 0.004977047596685196
+            },
+            "box.root_rotation_rad": {
+              "rms": 1.9632228478008464e-06,
+              "max_abs": 8.287239554334562e-06
+            },
+            "box.root_linear_velocity_m_s": {
+              "rms": 0.04784078182794235,
+              "max_abs": 0.22002141177654266
+            },
+            "box.root_angular_velocity_rad_s": {
+              "rms": 0.002604560038341088,
+              "max_abs": 0.0028119441121816635
+            }
+          }
+        }
+      ],
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    }
+  ],
+  "drift": [
+    {
+      "anchor": "mujoco",
+      "anchor_subprocess": true,
+      "candidate": "isaaclab",
+      "scene": "two_link_arm",
+      "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+      "steps": 50,
+      "control_dt_s": 0.02,
+      "physics_dt_s": {
+        "mujoco": 0.002,
+        "isaaclab": 0.005
+      },
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0010301069425625684,
+          "max_abs": 0.002040758728981018
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.007544205163650222,
+          "max_abs": 0.01693117618560791
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "anchor_subprocess": true,
+      "candidate": "isaaclab",
+      "scene": "box_drop",
+      "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+      "steps": 30,
+      "control_dt_s": 0.02,
+      "physics_dt_s": {
+        "mujoco": 0.002,
+        "isaaclab": 0.005
+      },
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 2.4556165726721014e-08,
+          "max_abs": 2.4556165726721014e-08
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.0014051296903108588,
+          "max_abs": 0.004977047596685196
+        },
+        "box.root_rotation_rad": {
+          "rms": 1.9632228478008464e-06,
+          "max_abs": 8.287239554334562e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.04784078182794235,
+          "max_abs": 0.22002141177654266
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 0.002604560038341088,
+          "max_abs": 0.0028119441121816635
+        }
+      }
+    }
+  ],
+  "collection_errors": [],
+  "discovery_error": null,
+  "graphics_paths": [],
+  "lighting_brightness_ratios": {}
+}

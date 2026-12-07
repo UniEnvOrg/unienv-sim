@@ -102,6 +102,7 @@ class IsaacWorld(SimWorld, Renderer):
         finally:
             self._rigids = {}
             self._visuals = {}
+            self._splats = {}
             self._native_assets = {}
             self._native_sensors.clear()
             self._cameras = None
@@ -131,6 +132,8 @@ class IsaacWorld(SimWorld, Renderer):
                 yield slot_asset_key(slot.name, spec.name), spec, options
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        if not self.kit and "physics" in roles:
+            _native_options.validate_newton_sensors(self.options, self._native_plan)
         self._drop()
         # A split RTX renderer is USD-only. MJWarp cannot initialize an
         # empty physics model, so the render-only context uses Kit's manager.
@@ -154,6 +157,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._splats = {}
+        self._splat_poses = {}
         self._visual_irs = {}
         self._fixed_visual_paths = {}
         self._sync_state = None
@@ -177,6 +182,18 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.Xform.Define(stage, _ENV0)
             if self._cameras and self._cameras.configs:
                 self._cameras.author_lights()
+            if not self.kit and self._cameras and self._cameras.splats:
+                from isaaclab.assets import RigidObjectCfg
+                from ._splats import author
+
+                for i, spec in enumerate(scene.splats):
+                    pose = sample.values[spec.name]["pose"]
+                    if not np.isfinite(pose).all() or (np.linalg.norm(pose[:, 3:], axis=1) <= 0.).any():
+                        raise ValueError(f"Newton Warp splat {spec.name!r} needs a finite pose and nonzero quaternion")
+                    suffix = f"/UniEnvSplat{i}"
+                    author(self._sim.stage, _ENV0 + suffix, spec, pose[0])
+                    self._splat_poses[spec.name] = self._array(pose).clone()
+                    self._splats[spec.name] = RigidObjectCfg(prim_path=_REGEX + suffix, spawn=None)
             if "physics" in roles:
                 for i, (name, spec, values) in enumerate(self._entities(scene, sample)):
                     scale = self._scales.get(name, 1.)
@@ -206,7 +223,9 @@ class IsaacWorld(SimWorld, Renderer):
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
-        _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx)
+        _, links, joints = spawn_physics(
+            self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx,
+            overrides=self._override_plans.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             owner = name.split("/", 1)[0]
@@ -303,7 +322,7 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
         from isaaclab.utils import instantiate
 
-        cfgs = [e[0] for e in self._entries.values()] + list(self._visuals.values())
+        cfgs = [e[0] for e in self._entries.values()] + list(self._visuals.values()) + list(self._splats.values())
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))
@@ -313,6 +332,7 @@ class IsaacWorld(SimWorld, Renderer):
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
         self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items()}
         self._visuals = {} if self.kit else {key: instantiate(cfg) for key, cfg in self._visuals.items()}
+        self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
             self._cameras.instantiate()
         # Clone the authored env tree for USD-backed sensors and the RTX stage.
@@ -340,6 +360,7 @@ class IsaacWorld(SimWorld, Renderer):
         # Build-scoped native contributions have now registered their Newton sites.
         replicate(self._clone_plan)
         self._sim.reset()
+        self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
             return
         spaces, self._index = {}, {}
@@ -347,7 +368,35 @@ class IsaacWorld(SimWorld, Renderer):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
 
         for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
-            bind = self._rigids[name] = Binding(self, ir, self._native_assets[name], fixed, poses, joints, bodies)
+            bind = self._rigids[name] = Binding(
+                self, ir, self._native_assets[name], fixed, poses, joints, bodies,
+                overrides=self._override_plans.get(name, ()))
+            damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
+                            if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
+            handle = self.physics_assets.get(name)
+            if bind.drive_damped and handle is not None and handle.supplied:
+                # A supplied USD may already author native viscous friction.
+                # Clear that channel for a damping value owned by the drive.
+                authored = {j.name for j in ir.movable_joints if j.damping}
+                authored.update(d.target for d in self._override_plans.get(name, ())
+                                if d.scope == "joint" and d.field == "damping")
+                damping_dofs.extend((bind.joints[j.name][0], 0.) for j in ir.movable_joints
+                                    if j.name in bind.drive_damped and j.name in authored)
+            if damping_dofs:
+                indices, values = zip(*damping_dofs, strict=True)
+                damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
+                bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
+                    joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
+            if self.physx:
+                dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
+                if dofs:
+                    # PhysX's legacy scalar USD friction input is dimensionless.
+                    # The tensor view's static/dynamic columns are absolute N or N*m.
+                    indices, values = zip(*dofs, strict=True)
+                    friction = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
+                    bind.native.write_joint_friction_coefficient_to_sim_index(
+                        joint_friction_coeff=friction, joint_dynamic_friction_coeff=friction,
+                        joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
                 self._index[name], spaces[name] = bind.index, schema(ir)
         for slot in self.scene.slots:
@@ -668,7 +717,7 @@ class IsaacWorld(SimWorld, Renderer):
         return resolve(ir, poses[packed], link)
 
     def apply_reset_sample(self, sample, mask=None):
-        from unienv_sim.assets.runtime_overrides import checked_draw
+        from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
         from .components import BodyProperties
 
         body_properties = BodyProperties(self)
@@ -684,7 +733,7 @@ class IsaacWorld(SimWorld, Renderer):
             else:
                 fields = sample.values.get(name, {})
             for prop in ("mass", "friction", "restitution"):
-                if prop not in fields:
+                if prop not in fields or (prop == "restitution" and not self.physx):
                     continue
                 value = self._array(fields[prop])[:, None]
                 if prop == "mass":
@@ -696,16 +745,70 @@ class IsaacWorld(SimWorld, Renderer):
             for override, values in self.sampled_overrides(sample, asset_key):
                 if override.field == "default_position":
                     continue  # SimWorld writes sampled generalized coordinates.
-                if override.scope != "link" or override.field != "mass" or bind.welded_static:
-                    raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
-                body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
-                values = self._array(checked_draw(override, values, name))[:, None] * self._scales.get(asset_key, 1.)**3
-                body_properties._set_mass(bind.native, (body,), rows, values, scale_inertia=override.scale_inertia)
+                values = checked_draw(override, values, name)
+                if override.scope == "link" and not bind.welded_static:
+                    body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
+                    ids = self._ids_tensor((body,))
+                    scale = self._scales.get(asset_key, 1.)
+                    if override.field == "mass":
+                        body_properties._set_mass(bind.native, (body,), rows, self._array(values * scale**3)[:, None],
+                                                  scale_inertia=override.scale_inertia)
+                        continue
+                    if override.field == "com":
+                        coms = self._array(values * scale)[:, None, :]
+                        if self.physx:
+                            pose = bind.native.data.body_com_pose_b.torch[rows[:, None], ids].clone()
+                            pose[..., :3] = coms
+                            coms = pose
+                        bind.native.set_coms_index(coms=coms.contiguous(), body_ids=ids, env_ids=rows)
+                        continue
+                    if override.field == "inertia":
+                        inertia = self._array(inertia_tensor(values).reshape(-1, 1, 9) * scale**5)
+                        bind.native.set_inertias_index(inertias=inertia.contiguous(), body_ids=ids, env_ids=rows)
+                        continue
+                if override.scope == "actuator" and override.field in {"kp", "kd", "effort_limit", "ctrl_range"}:
+                    draws = self._array(values)
+                    if override.field == "ctrl_range":
+                        joint = bind.joint_specs[override.target]
+                        if joint.type == "prismatic" and all(a.kind != "effort" for a in bind.ir.actuators
+                                                            if a.joint == joint.name):
+                            draws = draws * self._scales.get(asset_key, 1.)
+                    bind.set_actuator_draw(override.target, override.field, rows, draws)
+                    continue
+                if override.scope == "joint" and override.field in {"armature", "friction", "damping"}:
+                    joint, = bind.joints[override.target]
+                    ids = self._ids_tensor((joint,))
+                    draws = self._array(values)[:, None]
+                    if override.field == "armature":
+                        bind.native.write_joint_armature_to_sim_index(armature=draws, joint_ids=ids, env_ids=rows)
+                    elif override.field == "damping":
+                        if override.target in bind.drive_damped:
+                            bind.native.write_joint_damping_to_sim_index(
+                                damping=draws + bind.servo[override.target].kd, joint_ids=ids, env_ids=rows)
+                        else:
+                            bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
+                                joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
+                    else:
+                        extra = {"joint_dynamic_friction_coeff": draws} if self.physx else {}
+                        bind.native.write_joint_friction_coefficient_to_sim_index(
+                            joint_friction_coeff=draws, joint_ids=ids, env_ids=rows, **extra)
+                    continue
+                raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
         self.update_scene(sample, mask)
+
+    def _update_splats(self, sample, rows):
+        for key, native in self._splats.items():
+            if key in sample.values:
+                self._splat_poses[key][rows] = self._array(sample.values[key]["pose"])
+                pose = self._splat_poses[key][rows]
+                packed = torch.cat((pose[:, :3] + self._origins[rows], xyzw(pose[:, 3:])), dim=1)
+                native.write_root_link_pose_to_sim_index(root_pose=packed.contiguous(), env_ids=rows)
 
     def update_scene(self, sample, mask=None):
         if self._cameras:
-            self._cameras.update(sample, self._rows(mask))
+            rows = self._rows(mask)
+            self._update_splats(sample, rows)
+            self._cameras.update(sample, rows)
 
     def update_render_lighting(self, sample):
         if self._cameras:
@@ -713,6 +816,51 @@ class IsaacWorld(SimWorld, Renderer):
 
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
+
+    def build_report(self):
+        from dataclasses import asdict
+        from unienv_sim.scene.alternatives import FallbackItem
+
+        report = super().build_report()
+        decisions = []
+
+        def add(feature, subject, action, category="mapped", *, role="physics", detail=""):
+            item = FallbackItem(feature, subject, action, detail)
+            decisions.append({**asdict(item), "category": category, "role": role,
+                              "rule_id": f"isaac.{feature}.{category}", "subject_id": subject,
+                              "consumer": self.backend_name})
+
+        for name, bind in self._rigids.items():
+            scale = self._scales.get(name, 1.)
+            if scale != 1.:
+                add("asset.uniform_scale", name, "bake scaled SI values into cached USD", "exact")
+            sampled_damping = {draw.target for draw in self._override_plans.get(name, ())
+                               if draw.scope == "joint" and draw.field == "damping"}
+            for joint in bind.ir.movable_joints:
+                subject = f"{name}/{joint.name}"
+                if joint.armature:
+                    add("joint.armature", subject, "native DOF armature")
+                if joint.friction:
+                    add("joint.friction", subject, "native absolute DOF friction")
+                if joint.damping or joint.name in sampled_damping:
+                    if joint.name in bind.drive_damped:
+                        add("joint.damping", subject, "sum with uncapped zero-velocity position drive damping",
+                            "exact", detail="equivalent SI force law, solved implicitly by PhysX")
+                    else:
+                        add("joint.damping", subject, "native passive viscous damping")
+                if (self.physx and joint.limits is not None and joint.limits.velocity is not None
+                        and math.isfinite(joint.limits.velocity)):
+                    add("joint.velocity_limit", subject, "native physical velocity cap")
+            for draw in self._override_plans.get(name, ()):
+                if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
+                    add(f"actuator.{draw.field}", f"{name}/{draw.target}", "apply per-row explicit portable servo",
+                        detail="per-substep SI effort on the portable servo law, not an implicit OEM drive")
+        for name in self._splats:
+            add("splat.rgb", name, "composite native Warp Gaussian hit pixels", role="render",
+                detail="degree-zero spherical harmonics, RGB only")
+        if decisions:
+            report["isaac_parity"] = decisions
+        return report
 
     def output_metadata(self, camera, output, renderer):
         from unienv_sim.world.graphics import cuda_metadata

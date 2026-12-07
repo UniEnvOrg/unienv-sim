@@ -42,6 +42,10 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
+        if prop == "restitution" and not self.world.physx:
+            from ._validate import NEWTON_RESTITUTION
+
+            raise NotImplementedError(NEWTON_RESTITUTION)
         key = self.world._variant_names.get(entity, entity)
         bind = self.world._rigids.get(key)
         if prop not in {"mass", "friction", "restitution"} or bind is None:
@@ -67,8 +71,7 @@ class BodyProperties(BodyPropertiesContract):
             channels = (0, 1) if prop == "friction" else (2,)
         else:
             model = self.world.native.physics_manager.get_model()
-            attribute = {"friction": "shape_material_mu", "restitution": "shape_material_restitution"}[prop]
-            data = wp.to_torch(view.get_attribute(attribute, model)[:, 0])[..., None]
+            data = wp.to_torch(view.get_attribute("shape_material_mu", model)[:, 0])[..., None]
             groups = [view.body_shapes[i] for i in body_ids]
             channels = (0,)
         return data, groups, channels
@@ -100,6 +103,10 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
+        if prop == "restitution" and not w.physx:
+            from ._validate import NEWTON_RESTITUTION
+
+            raise NotImplementedError(NEWTON_RESTITUTION)
         rows = w._rows(mask)
         values = w._array(values).contiguous()
         if entity in w._choices:

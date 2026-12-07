@@ -312,3 +312,465 @@ def test_recordable_native_wrench_and_ray_caster():
             np.testing.assert_allclose(host(ray.data.ray_distances.torch)[:, 0], [2., 3.], atol=.01)
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("source", ["object", "distribution", "geometry", "runtime"])
+def test_newton_restitution_refuses_without_a_simulator(source):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from unienv_sim import Asset, ObjectSpec, SceneSpec, Uniform, make_world
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim_isaaclab.components import BodyProperties
+
+    if source == "runtime":
+        # No initialized world, indexing or conversion is needed for refusal.
+        with pytest.raises(NotImplementedError, match="isaaclab-newton.*restitution"):
+            BodyProperties(SimpleNamespace(physx=False)).set("box", "restitution", [[.8]])
+        return
+    box = asset("box.urdf")
+    if source == "geometry":
+        link = box.ir.links[0]
+        geom = link.collisions[0]
+        box = Asset(replace(box.ir, links=(replace(link, collisions=(
+            replace(geom, contact=replace(geom.contact, restitution=.8)),)),)))
+    authored = {"geometry": None, "object": .8, "distribution": Uniform(0., .8)}[source]
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", box, restitution=authored)]),
+                       physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
+        world.freeze_scene()
+
+
+def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
+    from unienv_sim import Asset, Pose
+    from unienv_sim.assets.ir import Actuator, AssetIR, CollisionGeom, Inertial, Joint, JointLimits, Link, Sphere
+
+    inertia = Inertial(1., inertia=(1., 1., 1., 0., 0., 0.))
+    links = (Link("base", inertia, collisions=(CollisionGeom("base", Sphere(.05)),)),
+             Link("load", inertia, collisions=(CollisionGeom("load", Sphere(.05)),)))
+    joint = Joint("joint", joint_type, "base", "load", Pose((0, 0, .3)), axis=(1., 0., 0.),
+                  limits=JointLimits(-1., 1., velocity=speed), friction=friction, armature=armature)
+    return Asset(AssetIR(name, "base", links, (joint,), actuators=(Actuator("motor", "joint", "effort"),),
+                         tendons=tendons))
+
+
+def test_newton_rejects_physical_speed_limit_at_freeze():
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+
+    a = _scalar_joint_asset("limited", "prismatic", speed=.1)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="isaaclab-newton.*physical joint.velocity_limit.*limited/joint"):
+        world.freeze_scene()
+
+
+@pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
+def test_scalar_joint_dynamics_in_si(joint_type):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    params = {"bare": {}, "inertial": {"armature": 1.}, "friction": {"friction": 2.}}
+    if backend == "isaaclab":
+        params["limit"] = {"speed": .1}
+    objects = [ObjectSpec(name, _scalar_joint_asset(name, joint_type, **props), Pose((i, 0, .5)), fixed=True)
+               for i, (name, props) in enumerate(params.items())]
+    world = make_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        world.set_actuator_targets("friction", "effort", [[1.], [-1.]])
+        for _ in range(12):
+            world.step()
+        np.testing.assert_allclose(host(world.state()["friction"]["joint_vel"]), 0., atol=.014)
+        world.write_state({"friction": {"joint_pos": [[0.], [0.]], "joint_vel": [[0.], [0.]]}})
+        for name in params:
+            world.set_actuator_targets(name, "effort", [[4.], [-4.]])
+        for _ in range(12):
+            world.step()
+        state = world.state()
+        for name, expected in (("bare", .24), ("inertial", .12), ("friction", .12), ("limit", .1)):
+            if name in params:
+                np.testing.assert_allclose(host(state[name]["joint_vel"])[:, 0], [expected, -expected], atol=.02,
+                                           err_msg=f"{backend} {joint_type} {name}")
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize(("config", "error"), [
+    ({"stiffness": 20., "spring_length": (0., .1)}, "interval of spring rest lengths"),
+    ({"range": (-.3, .3)}, "fixed tendon limits"),
+])
+def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+
+    a = _scalar_joint_asset("slider", "prismatic", tendons=(Tendon("spring", (("joint", 1.),), **config),))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("slider", a, fixed=True)]), physics="isaaclab")
+    with pytest.raises(ValueError, match=f"isaaclab: slider/spring.*{error}"):
+        world.freeze_scene()
+
+
+@pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
+def test_passive_tendon_force_damping_and_limit(joint_type):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    variants = {"spring": {"stiffness": 20., "spring_length": (.1, .1)},
+                "damper": {"damping": 2.5}, "bare": {}}
+    if backend == "isaaclab-newton":
+        variants["limit"] = {"range": (-.3, .3)}
+        variants["dead_zone"] = {"stiffness": 20., "spring_length": (-.1, .1)}
+    objects = []
+    for i, (name, cfg) in enumerate(variants.items()):
+        tendons = (Tendon(name, (("joint", 2.),), **cfg),) if cfg else ()
+        objects.append(ObjectSpec(name, _scalar_joint_asset(name, joint_type, tendons=tendons),
+                                  Pose((i, 0, .5)), fixed=True))
+    world = make_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        state = {"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}}
+        if "dead_zone" in variants:
+            state["dead_zone"] = {"joint_pos": [[.02], [-.2]]}
+        world.write_state(state)
+        for _ in range(8):
+            world.step()
+        state = world.state()
+        # Stiffness 20 along a tendon with gearing 2 and initially +/- .3
+        # length error gives +/-12 N or N*m at each (unit-inertia) DOF.
+        np.testing.assert_allclose(host(state["spring"]["joint_vel"])[:, 0], [-.47, .47], atol=.075)
+        # Tendon damping transforms with gearing squared; both rows decay.
+        np.testing.assert_allclose(host(state["damper"]["joint_vel"])[:, 0], [.67, -.67], atol=.09)
+        if "limit" in variants:
+            # One row is inside the length interval; the other sees the same
+            # .3 length error as the point-rest spring, with opposite sign.
+            np.testing.assert_allclose(host(state["dead_zone"]["joint_vel"])[:, 0], [0., .47], atol=.075)
+            assert abs(float(host(state["dead_zone"]["joint_vel"])[0, 0])) < 1e-4
+            for name in ("bare", "limit"):
+                world.set_actuator_targets(name, "effort", [[3.], [-3.]])
+            for _ in range(125):
+                world.step()
+            state = world.state()
+            np.testing.assert_allclose(host(state["limit"]["joint_pos"])[:, 0], [.15, -.15], atol=.035)
+            assert (np.abs(host(state["bare"]["joint_pos"])) > .4).all()
+    finally:
+        world.close()
+
+
+def test_inherited_usd_material_outside_visual_subtree_keeps_shader(tmp_path):
+
+    # Isolate pxr in its own subprocess; importing standalone USD into the Kit
+    # test process before AppLauncher would use the wrong native ABI.
+    code = """
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
+from unienv_sim.assets.ir import AssetIR, Link
+from unienv_sim_isaaclab._usd import attach_visuals
+
+file = sys.argv[1]
+src = Usd.Stage.CreateNew(file)
+UsdGeom.SetStageUpAxis(src, "Z")
+UsdGeom.SetStageMetersPerUnit(src, 1.)
+root = UsdGeom.Xform.Define(src, "/Model").GetPrim()
+src.SetDefaultPrim(root)
+body = UsdGeom.Xform.Define(src, "/Model/body").GetPrim()
+shape = UsdGeom.Cube.Define(src, "/Model/body/shape").GetPrim()
+mat = UsdShade.Material.Define(src, "/Model/Looks/MDL")
+shader = UsdShade.Shader.Define(src, "/Model/Looks/MDL/Shader")
+shader.SetSourceAsset(Sdf.AssetPath("OmniPBR.mdl"), "mdl")
+mat.CreateSurfaceOutput("mdl").ConnectToSource(shader.CreateOutput("out", Sdf.ValueTypeNames.Token))
+UsdShade.MaterialBindingAPI.Apply(body).Bind(mat)
+src.GetRootLayer().Save()
+dst = Usd.Stage.CreateInMemory()
+parent = UsdGeom.Xform.Define(dst, "/Render/body").GetPrim()
+handle = SimpleNamespace(ir=AssetIR("sample", "body", (Link("body"),)), body_map={}, file=lambda target: file)
+attach_visuals(dst, handle, {"body": parent})
+shape = dst.GetPrimAtPath("/Render/body/Visual_0")
+material, _ = UsdShade.MaterialBindingAPI(shape).ComputeBoundMaterial()
+assert material
+connected = material.GetSurfaceOutput("mdl").GetConnectedSource()
+assert connected and UsdShade.Shader(connected[0].GetPrim()).GetSourceAsset("mdl").path == "OmniPBR.mdl"
+"""
+    # Use the Kit USD runtime only if its interpreter does not expose standalone
+    # pxr; the supported Newton test environment always does.
+    if subprocess.run([sys.executable, "-c", "from pxr import Usd"], capture_output=True).returncode:
+        pytest.skip("standalone USD unavailable in this interpreter")
+    subprocess.run([sys.executable, "-c", code, str(tmp_path / "native.usda")], check=True)
+
+
+def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires Newton/Warp")
+    from unienv_sim import CameraSpec, DistantLight, Intrinsics, Lighting, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")],
+                      cameras=[CameraSpec("camera", (32, 32), Intrinsics(32., 32., 16., 16.),
+                                          pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={"rgb": None})],
+                      lighting=Lighting(dome=None, lights=[DistantLight("sun", illuminance=450., angle=0.,
+                                                                        cast_shadows=False)]))
+    world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        before = host(pipe.render(["camera"])["camera"]["rgb"]).copy()
+        pipe.set_light("sun", illuminance=900., mask=[False, True])
+        after = host(pipe.render(["camera"])["camera"]["rgb"])
+        np.testing.assert_array_equal(after[0], before[0])
+        assert after[1, 15:17, 15:17].mean() > before[1, 15:17, 15:17].mean() + 20
+    finally:
+        world.close()
+
+
+def test_masked_inertial_and_scalar_joint_draws_change_acceleration():
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+    from unienv_sim.assets.overrides import AssetOverrides, JointOverride, LinkOverride
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    ir = _scalar_joint_asset("pendulum", "revolute").ir
+    asset = Asset(replace(ir, joints=(replace(ir.joints[0], axis=(0, 1, 0)),)))
+    patches = {
+        "com": AssetOverrides(links={"load": LinkOverride(com=Uniform((.04, 0., 0.), (.12, 0., 0.)))}),
+        "inertia": AssetOverrides(links={"load": LinkOverride(inertia=Uniform(
+            (.2, .2, .2, 0., .03, 0.), (.6, .6, .6, 0., .03, 0.)))}),
+        "armature": AssetOverrides(joints={"joint": JointOverride(armature=Uniform(1., 4.))}),
+        "friction": AssetOverrides(joints={"joint": JointOverride(friction=Uniform(.5, 1.4))}),
+    }
+    objects = [ObjectSpec(name, asset, Pose((i, 0., .7)), fixed=True, overrides=patch)
+               for i, (name, patch) in enumerate(patches.items())]
+    world = make_world(SceneSpec(.005, objects=objects), physics=backend, num_envs=3, seed=29)
+    try:
+        initialize(world)
+        dt = world.world_timestep
+
+        def check(mask):
+            sample = world.sampled_scene(mask).values
+            for name in patches:
+                section, key = ("links", "load") if name in {"com", "inertia"} else ("joints", "joint")
+                draw = sample[name]["overrides"][section][key][name]
+                if name == "com":
+                    expected = 9.81 * draw[:, 0] / (1. + draw[:, 0]**2)
+                elif name == "inertia":
+                    expected = 3. / draw[:, 1]
+                elif name == "armature":
+                    expected = 3. / (1. + draw)
+                else:
+                    expected = 3. - draw
+                np.testing.assert_allclose(host(world.state(mask=mask)[name]["joint_vel"])[:, 0],
+                                           expected * dt, rtol=.055, atol=1e-5, err_msg=name)
+
+        for name in patches.keys() - {"com"}:
+            world.set_actuator_targets(name, "effort", [[3.]] * 3)
+        world.step()
+        check(None)
+        mask = np.array([True, False, True])
+        control = host(world.state(mask=~mask)["friction"]["joint_vel"]).copy()
+        before_draws = {name: data["overrides"] for name, data in world.sampled_scene(~mask).values.items()
+                        if name in patches}
+        world.reset(mask=mask)
+        np.testing.assert_array_equal(host(world.state(mask=~mask)["friction"]["joint_vel"]), control)
+        for name in patches.keys() - {"com"}:
+            world.set_actuator_targets(name, "effort", [[3.]] * 2, mask=mask)
+        world.step()
+        check(mask)
+        for name, data in before_draws.items():
+            section, key = ("links", "load") if name in {"com", "inertia"} else ("joints", "joint")
+            np.testing.assert_array_equal(world.sampled_scene(~mask).values[name]["overrides"][section][key][name],
+                                          data[section][key][name])
+        np.testing.assert_allclose(host(world.state(mask=~mask)["friction"]["joint_vel"]), 2. * control, rtol=.05)
+    finally:
+        world.close()
+
+
+def test_rtx_ranked_mdl_and_preview_emissive_reach_pixels(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab":
+        pytest.skip("requires Kit/RTX")
+    from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics, Lighting, ObjectSpec,
+                            Pose, SceneSpec, make_world)
+    from unienv_sim.assets import AssetOverrides, GeomOverride, PBRMaterial
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_isaaclab._runtime import prepare_kit_assets
+
+    prepare_kit_assets()
+    from pxr import Gf, Sdf, Usd, UsdShade
+
+    canonical = tmp_path / "card.urdf"
+    canonical.write_text('''<robot name="panel"><link name="base">
+      <visual name="panel"><geometry><box size=".5 .5 .05"/></geometry></visual>
+      <collision name="solid"><geometry><box size=".5 .5 .05"/></geometry></collision>
+    </link></robot>''')
+    model = Asset.load(canonical)
+    native = model.export("usd", tmp_path / "native", role="render").path
+    src = Usd.Stage.Open(str(native))
+    root = src.GetDefaultPrim()
+    body = next(p for p in src.Traverse() if p.GetCustomDataByKey("unienvSimLink"))
+    material = UsdShade.Material.Define(src, root.GetPath().AppendPath("Looks/Builtin"))
+    shader = UsdShade.Shader.Define(src, material.GetPath().AppendChild("Shader"))
+    shader.SetSourceAsset(Sdf.AssetPath("OmniEmissive.mdl"), "mdl")
+    shader.SetSourceAssetSubIdentifier("OmniEmissive", "mdl")
+    shader.CreateInput("emissive_color", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(.02, .9, .02))
+    material.CreateSurfaceOutput("mdl").ConnectToSource(shader.CreateOutput("out", Sdf.ValueTypeNames.Token))
+    UsdShade.MaterialBindingAPI.Apply(body).Bind(material, bindingStrength=UsdShade.Tokens.strongerThanDescendants)
+    src.GetRootLayer().Save()
+    model = Asset.load({"*": canonical, "isaaclab:render": Alternatives(
+        Alternative(10, native, "mdl"), Alternative(0, canonical, "portable"))})
+
+    red = PBRMaterial(base_color=(0., 0., 0., 1.), emissive=(.75, .01, .01))
+    opaque = PBRMaterial(base_color=(0., 0., .5, 1.))
+    patch = AssetOverrides(geoms={"base/panel": GeomOverride(material=Alternatives(
+        Alternative(10, red, "emissive"), Alternative(0, opaque, "dark")))})
+    objects = [ObjectSpec("native", model, Pose((0., 0., 1.5)), fixed=True),
+               ObjectSpec("preview", canonical, Pose((1., 0., 1.5)), overrides=patch, fixed=True),
+               ObjectSpec("control", canonical, Pose((2., 0., 1.5)), fixed=True)]
+    names = [obj.name for obj in objects]
+    cameras = [CameraSpec(f"cam_{name}", (32, 32), Intrinsics(25, 25, 16, 16), pose=Pose((float(i), 0., 0.)),
+                          outputs={"rgb": "isaaclab.rtx"}) for i, name in enumerate(names)]
+    world = make_world(SceneSpec(.02, objects=objects, cameras=cameras, lighting=Lighting(dome=None)),
+                       physics="isaaclab", render="isaaclab")
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        rendered = pipe.render([camera.name for camera in cameras])
+        centers = {name: host(rendered[f"cam_{name}"]["rgb"])[0, 14:18, 14:18].mean((0, 1)) for name in names}
+        source = pipe.output_metadata("cam_native", "rgb")["asset_sources"]["native"]
+        assert source["option"] == "mdl" and not source["fallback_items"], source
+        preview = pipe.output_metadata("cam_preview", "rgb")["materials"]["preview"]["base/panel"]
+        assert preview["option"] == "emissive" and not preview["fallback_items"], preview
+        assert centers["native"][1] > 30 + max(centers["native"][0], centers["native"][2]), centers
+        assert centers["preview"][0] > 30 + max(centers["preview"][1], centers["preview"][2]), centers
+        assert centers["control"].max() <= 3., centers
+    finally:
+        world.close()
+
+
+def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires Newton/Warp")
+    from unienv_sim import CameraSpec, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, SplatSpec, Uniform, make_world
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_isaaclab._splats import _export_ply
+
+    ply = tmp_path / "emission.ply"
+    columns = "x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3".split()
+    with ply.open("wb") as stream:
+        stream.write(("ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
+                      + "".join(f"property float {key}\n" for key in columns) + "end_header\n").encode())
+        np.asarray([[0., 0., 0., 0., 0., 0., 1.77, -1.77, -1.77, 8., -1.8, -1.8, -2.5, 1., 0., 0., 0.]],
+                   dtype="<f4").tofile(stream)
+    card = tmp_path / "occ.urdf"
+    card.write_text('''<robot name="occluder"><link name="base"><visual><geometry><box size=".16 .16 .05"/>
+        </geometry></visual><collision><geometry><box size=".16 .16 .05"/></geometry></collision></link></robot>''')
+    camera = CameraSpec("camera", (64, 64), Intrinsics(80., 80., 32., 32.), outputs={"rgb": None})
+    spec = SceneSpec(.02, objects=[ObjectSpec("block", card, pose=Pose((0., 0., 1.5)), fixed=True)],
+                     cameras=[camera], lighting=Lighting(dome=None),
+                     splats=[SplatSpec("cloud", str(ply), Uniform(Pose((-.06, 0., 2.)), Pose((.06, 0., 2.))))])
+    world = make_world(spec, physics="isaaclab-newton", num_envs=2, seed=11)
+    try:
+        initialize(world)
+        path = _export_ply(ply)
+        assert path.stat().st_mtime_ns == _export_ply(ply).stat().st_mtime_ns
+        rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+        assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
+        assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
+        assert any(item["feature"] == "splat.rgb" and item["category"] == "mapped"
+                   for item in world.build_report()["isaac_parity"])
+    finally:
+        world.close()
+    camera.outputs["depth"] = None
+    with pytest.raises(ValueError, match="'depth' is not available with Gaussian splats"):
+        make_world(spec, physics="isaaclab-newton", num_envs=2).freeze_scene()
+
+
+def test_newton_refuses_native_usd_restitution_at_freeze(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires standalone USD in the Newton process")
+    from pxr import Usd, UsdPhysics, UsdShade
+    from unienv_sim import Asset, ObjectSpec, SceneSpec, make_world
+
+    canonical = tmp_path / "box.urdf"
+    canonical.write_text('''<robot name="box"><link name="box"><collision>
+        <geometry><box size=".2 .2 .2"/></geometry></collision></link></robot>''')
+    path = Asset.load(canonical).export("usd", tmp_path, role="physics").path
+    stage = Usd.Stage.Open(str(path))
+    collider = next(prim for prim in stage.Traverse() if prim.HasAPI(UsdPhysics.CollisionAPI))
+    material = UsdShade.Material.Define(stage, stage.GetDefaultPrim().GetPath().AppendChild("PhysMaterial"))
+    UsdPhysics.MaterialAPI.Apply(material.GetPrim()).CreateRestitutionAttr(.65)
+    UsdShade.MaterialBindingAPI.Apply(collider).Bind(material, materialPurpose="physics")
+    stage.GetRootLayer().Save()
+    # Use the unmodified USD as the canonical physics source so its wrapper
+    # and body names match regardless of the portable importer's conventions.
+    before = tmp_path / "canonical.usda"
+    restitution = UsdPhysics.MaterialAPI(material.GetPrim()).GetRestitutionAttr()
+    restitution.Clear()
+    stage.GetRootLayer().Export(str(before))
+    restitution.Set(.65)
+    stage.GetRootLayer().Save()
+    model = Asset.load({"*": before, "isaaclab-newton:physics": path})
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("native", model)]), physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="MuJoCo Warp solver does not consume rigid restitution.*PhysMaterial"):
+        world.freeze_scene()
+
+
+def test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in():
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab":
+        pytest.skip("requires PhysX")
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+    from unienv_sim.assets.overrides import AssetOverrides, JointOverride
+    from unienv_sim.conformance.scenes import host, initialize
+
+    template = _scalar_joint_asset("damper", "prismatic").ir
+    joint = template.joints[0]
+    actuator = template.actuators[0]
+    unlimited = Asset(replace(template, joints=(replace(joint, damping=3.),),
+                              actuators=(replace(actuator, kind="position", kp=10., kd=2.),)))
+    capped = Asset(replace(unlimited.ir, actuators=(replace(unlimited.ir.actuators[0], effort_limit=.4),)))
+    velocity = Asset(replace(unlimited.ir, actuators=(replace(actuator, kind="velocity", kd=2.),)))
+    sampled = Asset(replace(unlimited.ir, joints=(replace(joint, damping=0.),)))
+    patch = AssetOverrides(joints={"joint": JointOverride(damping=Uniform(1., 5.))})
+    objects = [ObjectSpec(key, model, Pose((i, 0., .7)), fixed=True, overrides=patch if key == "sampled" else None)
+               for i, (key, model) in enumerate((("unlimited", unlimited), ("capped", capped),
+                                                 ("velocity", velocity), ("sampled", sampled)))]
+    world = make_world(SceneSpec(.005, objects=objects), physics="isaaclab", num_envs=2, seed=23)
+    try:
+        initialize(world)
+        dt = world.world_timestep
+        world.write_state({"unlimited": {"joint_vel": [[1.], [-1.]]},
+                           "capped": {"joint_pos": [[.5], [-.5]], "joint_vel": [[1.], [-1.]]},
+                           "sampled": {"joint_vel": [[1.], [-1.]]}})
+        world.set_actuator_targets("velocity", "velocity", [[1.], [-1.]])
+        world.step()
+        state = world.state()
+        sign = np.array([1., -1.])
+        np.testing.assert_allclose(host(state["unlimited"]["joint_vel"])[:, 0], sign/(1. + 5.*dt), atol=.002)
+        # Passive damping must act in addition to the saturated servo effort.
+        np.testing.assert_allclose(host(state["capped"]["joint_vel"])[:, 0], sign*(1. - 3.4*dt), atol=.002)
+        # At rest the damping coefficient cannot contribute to the requested target force.
+        np.testing.assert_allclose(host(state["velocity"]["joint_vel"])[:, 0], sign*2.*dt, atol=.001)
+
+        def draw():
+            return world.sampled_scene().values["sampled"]["overrides"]["joints"]["joint"]["damping"]
+
+        initial = draw().copy()
+        np.testing.assert_allclose(host(state["sampled"]["joint_vel"])[:, 0], sign/(1. + (2. + initial)*dt), atol=.002)
+        world.reset(mask=[True, False])
+        refreshed = draw()
+        assert refreshed[0] != initial[0] and refreshed[1] == initial[1]
+        world.write_state({"sampled": {"joint_vel": [[1.], [-1.]]}})
+        world.step()
+        np.testing.assert_allclose(host(world.state()["sampled"]["joint_vel"])[:, 0],
+                                   sign/(1. + (2. + refreshed)*dt), atol=.002)
+    finally:
+        world.close()
