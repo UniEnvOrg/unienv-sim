@@ -1,0 +1,222 @@
+"""Portable L0 state, reset isolation, and rigid link attachments."""
+import numpy as np
+import pytest
+
+from unienv_sim import (Attachment, ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec,
+                        ParticleBlock, PhysicsSpec, Pose, Rod, SceneSpec, VolumeGrid)
+from unienv_sim.assets import initial_deformable_state
+from unienv_sim.state import fields as f
+
+from .scenes import asset, assert_close, assert_equal, host, initialize
+
+
+MESHES = {"rod": Rod(.22, 5), "cloth": ClothGrid((.22, .19), (4, 3)),
+          "volume": VolumeGrid((.22, .19, .17), (2, 2, 2))}
+
+
+@pytest.mark.parametrize("kind", tuple(MESHES) + ("liquid", "granular", "snow", "elastoplastic"))
+def test_deformable_l0_round_trip(create_world, sim_backend, physics, kind):
+    caps = physics.capabilities
+    mesh = kind in MESHES
+    if kind not in (caps.deformables if mesh else caps.particles):
+        pytest.skip(f"{kind} not declared")
+    shape = MESHES[kind] if mesh else ParticleBlock((.20, .18, .16))
+    d = DeformableSpec("soft", kind if mesh else "particles", shape, pose=Pose((.3, -.4, 1.)),
+                       material=DeformableMaterial(radius=.007, thickness=.004, youngs_modulus=1e4),
+                       **({} if mesh else dict(particle_kind=kind, max_particles=12, initial_particles=8)))
+    world = create_world(SceneSpec(.01, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[d]), num_envs=2)
+    initialize(world)
+    expected = initial_deformable_state(d, world.rest_geometry("soft"), host(world.sampled_scene().values["soft"]["pose"]))
+    key = f.VERTEX_POS if mesh else f.PARTICLE_POS
+    vel = f.VERTEX_VEL if mesh else f.PARTICLE_VEL
+    orig = world.state()["soft"]
+    assert orig.keys() == expected.keys() == world.state_space["soft"].keys()
+    for field, value in orig.items():
+        assert host(value).shape == world.state_space["soft"][field].shape
+        assert_close(value, expected[field], rtol=0, atol=2e-5)
+    mask = np.array([False, True])
+    moved = {key: expected[key][1:].copy(), vel: expected[vel][1:].copy()}
+    active = slice(None) if mesh else np.flatnonzero(expected[f.PARTICLE_ACTIVE][1])
+    moved[key][:, active] += [.1, -.05, .09]
+    moved[vel][:, active] = [.03, .02, -.01]
+    if not mesh:
+        moved[f.PARTICLE_ACTIVE] = expected[f.PARTICLE_ACTIVE][1:].copy()
+        moved[f.PARTICLE_ACTIVE][0, 1] = False
+        moved[f.PARTICLE_ACTIVE][0, -1] = True
+        moved[key][0, -1] = [.4, -.5, 1.1]
+        moved[vel][0, -1] = [.03, .02, -.01]
+    from unienv_sim.plugins import resolve_component
+
+    component_kind = "Deformables" if mesh else "Particles"
+    assert component_kind in physics.components, f"{kind} needs the {component_kind} component"
+    component = resolve_component(sim_backend, component_kind)(world, "soft_state")
+    if mesh:
+        assert component.rest_geometry("soft").signature == world.rest_geometry("soft").signature
+    component.set("soft", moved, mask=mask)
+    selected = component.get("soft", mask=mask)
+    assert selected.keys() == moved.keys()
+    for field in moved:
+        if mesh or field == f.PARTICLE_ACTIVE:
+            assert_close(selected[field], moved[field], atol=2e-5, rtol=0)
+    got = world.state()["soft"]
+    for field, value in moved.items():
+        assert_close(host(got[field])[:1], expected[field][:1], atol=2e-5, rtol=0)
+        if mesh or field == f.PARTICLE_ACTIVE:
+            assert_close(host(got[field])[1:], value, atol=2e-5, rtol=0)
+        else:
+            assert_close(host(got[field])[1:][moved[f.PARTICLE_ACTIVE]], value[moved[f.PARTICLE_ACTIVE]], atol=2e-5, rtol=0)
+    world.reset(mask=~mask)
+    for field in moved:
+        assert_equal(host(world.state()["soft"][field])[1:], host(got[field])[1:])
+    world.reset(mask=mask)
+    for field, value in expected.items():
+        assert_close(world.state()["soft"][field], value, atol=2e-5, rtol=0)
+
+
+@pytest.mark.parametrize("kind", tuple(MESHES))
+def test_deformable_attachment_follows_link(create_world, physics, kind):
+    if kind not in physics.capabilities.deformable_attachments:
+        pytest.skip(f"{kind} attachments not declared")
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((-.3, 0, 1.)))
+    d = DeformableSpec("soft", kind, MESHES[kind], pose=Pose((0, 0, 1.)),
+                       attachments=[Attachment([0], "mount", "box")],
+                       material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
+    world = create_world(SceneSpec(.01, objects=[mount], deformables=[d]), num_envs=2)
+    initialize(world)
+    before = host(world.state()["soft"][f.VERTEX_POS]).copy()
+    mask = np.array([False, True])
+    world.write_state({"mount": {f.ROOT_POSE: [[-.3, .03, 1., 1., 0., 0., 0.]]}}, mask=mask)
+    for _ in range(round(.12 / world.world_timestep)):
+        world.step()
+    after = host(world.state()["soft"][f.VERTEX_POS])
+    assert np.isfinite(after).all()
+    assert_close(after[:, 0] - before[:, 0], [[0., 0., 0.], [0., .03, 0.]], rtol=0, atol=.006)
+
+
+def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
+    from unienv_sim import CameraSpec, Intrinsics, make_world
+    from unienv_sim.plugins import get_backend
+
+    role = get_backend(sim_backend).render
+    if role is None or not role.capabilities.deformable_surfaces and not any(
+            v.deformable_surfaces for v in role.capabilities.variants.values()):
+        pytest.skip("deformable surface rendering not declared")
+    if "cloth" not in physics.capabilities.deformables:
+        pytest.skip("requires cloth physics to probe rendering")
+    d = DeformableSpec("soft", "cloth", ClothGrid((.5, .5), (4, 4)), pose=Pose((0., 0., 1.)), semantic="cloth")
+    caps = role.capabilities
+    variants = [v for v in caps.renderers if caps.variants.get(v, caps).deformable_surfaces
+                and {"rgb", "depth", "seg_visual"} <= caps.variants.get(v, caps).outputs]
+    if not variants:
+        pytest.skip("needs RGB, depth and visual IDs from a deformable-surface renderer")
+    cams = [CameraSpec(v, (64, 60), Intrinsics(60, 60, 32, 30),
+                       outputs=dict.fromkeys(("rgb", "depth", "seg_visual", "seg_entity", "seg_class"), f"{sim_backend}.{v}"))
+            for v in variants if {"seg_class", "seg_entity"} <= caps.variants.get(v, caps).outputs]
+    if not cams:
+        pytest.skip("needs visual and derived segmentation levels")
+    world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), physics=sim_backend, num_envs=2)
+    try:
+        initialize(world)
+        mask = np.array([False, True])
+        positions = host(world.state(mask)["soft"][f.VERTEX_POS]).copy()
+        positions[..., 0] += .40
+        world.write_state({"soft": {f.VERTEX_POS: positions}}, mask=mask)
+        frames = world.render_pipeline.render([c.name for c in cams])
+        for name, im in frames.items():
+            for level, label in (("visual", "soft/surface/surface"), ("entity", "soft"), ("class", "cloth")):
+                seg = host(im[f"seg_{level}"])
+                labels = world.render_pipeline.segmentation_labels(name, level)
+                assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
+                assert seg[1, 30, 32] == 0
+            assert 0.97 < host(im["depth"])[1, 30, 55] < 1.03
+            assert np.isinf(host(im["depth"])[1, 30, 32])
+    finally:
+        world.close()
+
+
+def test_deformable_cloth_collides_with_rigid_support(create_world, physics):
+    if "cloth" not in physics.capabilities.deformables:
+        pytest.skip("cloth not declared")
+    mount = ObjectSpec("support", asset("box.urdf"), fixed=True, pose=Pose((0., 0., .4)), scale=5.)
+    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .75)),
+                           material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
+    world = create_world(SceneSpec(.004, objects=[mount], deformables=[sheet]), num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"support": {f.ROOT_POSE: [[.7, 0., .4, 1., 0., 0., 0.]]}}, mask=np.array([True, False]))
+        for _ in range(round(.38 / world.world_timestep)):
+            world.step()
+        height = host(world.state()["sheet"][f.VERTEX_POS])[..., 2]
+        assert np.isfinite(height).all()
+        assert height[0].max() < .35
+        assert height[1].min() > .54
+    finally:
+        world.close()
+
+
+def test_deformable_rod_cantilever_bends_without_stretching(create_world, physics):
+    if "rod" not in physics.capabilities.deformable_attachments:
+        pytest.skip("rod attachments not declared")
+    from .deformable_cases import calibration_scene, material_for
+
+    scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
+    world = create_world(scene)
+    try:
+        initialize(world)
+        rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
+        for _ in range(round(.2/world.world_timestep)):
+            world.step()
+        bent = host(world.state()["sample"][f.VERTEX_POS])
+        assert np.isfinite(bent).all()
+        np.testing.assert_array_less(bent[:, -1, 2], rest[:, -1, 2] - .005)
+        rest_length = np.linalg.norm(np.diff(rest, axis=1), axis=-1)
+        length = np.linalg.norm(np.diff(bent, axis=1), axis=-1)
+        # The cantilever has axial constraints in flex and should not grow into
+        # a falling chain even on a solver with compliant pin constraints.
+        assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
+    finally:
+        world.close()
+
+
+def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path):
+    if "cloth" not in physics.capabilities.deformable_self_collision:
+        pytest.skip("cloth self-collision not declared")
+    first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
+    second = first + [.01, .01, .006]
+    path = tmp_path / "two_layers.npz"
+    np.savez(path, vertices=np.concatenate((first, second)), elements=[[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]])
+    separation = []
+    for enabled in (False, True):
+        sheet = DeformableSpec("sheet", "cloth", path, self_collision=enabled,
+                               material=DeformableMaterial(radius=.008, thickness=.002))
+        world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]))
+        try:
+            initialize(world)
+            for _ in range(round(.03/world.world_timestep)):
+                world.step()
+            z = host(world.state()["sheet"][f.VERTEX_POS])[0, :, 2]
+            separation.append(z[4:].mean() - z[:4].mean())
+        finally:
+            world.close()
+    assert separation[1] > separation[0] + .001
+
+
+def test_deformable_volume_relaxes_after_compression(create_world, physics):
+    if "volume" not in physics.capabilities.deformables:
+        pytest.skip("volume not declared")
+    block = DeformableSpec("block", "volume", VolumeGrid((.12, .12, .12), (2, 2, 2)),
+                           material=DeformableMaterial(youngs_modulus=1e4, damping=.003))
+    scene = SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[block])
+    world = create_world(scene)
+    try:
+        initialize(world)
+        compressed = host(world.state()["block"][f.VERTEX_POS]).copy()
+        compressed[..., 2] *= .85
+        world.write_state({"block": {f.VERTEX_POS: compressed}})
+        for _ in range(round(.02/world.world_timestep)):
+            world.step()
+        points = host(world.state()["block"][f.VERTEX_POS])
+        assert np.isfinite(points).all()
+        assert np.all(np.ptp(points[..., 2], axis=1) > np.ptp(compressed[..., 2], axis=1) + .004)
+    finally:
+        world.close()

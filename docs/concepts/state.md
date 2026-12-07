@@ -98,3 +98,8 @@ True
 ```
 
 The elbow of this arm starts at 0.15 rad, the MJCF joint's reference position. MuJoCo fills `body_pose` (its `body_pose_in_state` capability); the reference backend does not, and the rule ignores the optional field in both directions. [Recording and Replay](../guides/recording.md) uses the same rule to replay a MuJoCo recording on another backend.
+
+Deformable mesh state uses world-space `vertex_pos` and `vertex_vel` of shape `(N, V, 3)`.
+Particle systems use `pos` and `vel` of shape `(N, P, 3)` and an `active` mask of shape `(N, P)`.
+`P` is the fixed capacity; inactive entries must not be compacted. State compatibility checks the canonical
+rest geometry and particle family as well as shapes and dtypes. See [Deformables and particles](../design/index.md#deform).

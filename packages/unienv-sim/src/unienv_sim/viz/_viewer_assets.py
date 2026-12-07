@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 
 from ..assets._kinematics import inverse, matrix
-from ..assets._resources import resolve
 from ..assets.exporters._mesh import Y_TO_Z, glb_bytes
 from ..state.kinematics import link_pose_map
 
@@ -35,34 +34,6 @@ def link_glbs(handle):
         by_link[link].add_geometry(scene.geometry[geom], node_name=node, geom_name=geom,
                                    transform=unpose[link] @ transform)
     return {i: glb_bytes(by_link[link.name]) for i, link in enumerate(ir.links) if link.name in by_link}
-
-
-def rest_topology(handle):
-    """Read faces in authored vertex order (or exterior faces of a tetrahedral mesh)."""
-    import trimesh
-
-    ir = handle.ir
-    if ir.deformable_rest is None:
-        return None
-    path = resolve(ir, ir.deformable_rest)
-    if path.suffix.lower() == ".npz":
-        with np.load(path, allow_pickle=False) as data:
-            if "faces" in data or "triangles" in data:
-                faces = data["faces" if "faces" in data else "triangles"]
-            elif "tets" in data:
-                tets = data["tets"]
-                faces = tets[:, [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]].reshape(-1, 3)
-                _, first, counts = np.unique(np.sort(faces, axis=1), axis=0, return_index=True, return_counts=True)
-                faces = faces[first[counts == 1]]
-            else:
-                return None
-    else:
-        mesh = trimesh.load(path, force="mesh", process=False)
-        faces = mesh.faces
-    faces = np.asarray(faces)
-    if faces.ndim != 2 or faces.shape[1] != 3 or faces.dtype.kind not in "iu" or np.any(faces < 0):
-        raise ValueError(f"Invalid rest surface triangles for {ir.name!r} in {path}")
-    return faces.astype(np.uint32)
 
 
 def gaussian_splats(file):

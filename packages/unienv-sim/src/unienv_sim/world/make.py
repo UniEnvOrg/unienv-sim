@@ -40,16 +40,21 @@ def _key(name, what):
 
 
 def _sources(scene):
-    entities = (*scene.robots, *scene.objects, *scene.deformables)
+    from ..assets.deformables import prepare_deformable_asset, validate_deformable
+
+    entities = (*scene.robots, *scene.objects)
     refs = [(s.name, s) for s in entities]
     for slot in scene.slots:
         refs.extend((f"{slot.name}/{obj.name}", obj) for obj in slot.choices)
-    _unique([name for name, _ in refs] + [s.name for s in scene.slots], "asset entity")
+    _unique([name for name, _ in refs] + [s.name for s in (*scene.slots, *scene.deformables)], "asset entity")
     assets = {}
     for name, entity in refs:
         asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
         patch = getattr(entity, "overrides", None)
         assets[name] = asset.with_overrides(patch) if patch is not None else asset
+    for deformable in scene.deformables:
+        assets[deformable.name] = asset = prepare_deformable_asset(deformable)
+        validate_deformable(deformable, asset.ir, assets, {e.name for e in entities})
     return assets
 
 
@@ -96,11 +101,19 @@ def _physics_checks(scene, spec, num_envs, device):
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
         _unique([c.name for c in slot.choices], f"{slot.name} choice")
     for entity in scene.deformables:
-        if entity.representation == "particles":
-            if not caps.particles:
-                raise ValueError(f"Backend {spec.name!r}: particles needed by {entity.name!r}")
-        elif entity.representation not in caps.deformables:
-            raise ValueError(f"Backend {spec.name!r}: {entity.representation} deformables needed by {entity.name!r}")
+        from ..assets.deformables import validate_deformable_spec
+
+        validate_deformable_spec(entity)
+        kind = entity.representation
+        if kind == "particles":
+            if entity.particle_kind not in caps.particles:
+                raise ValueError(f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
+        elif kind not in caps.deformables:
+            raise ValueError(f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
+        for enabled, feature in ((entity.attachments, "attachments"), (entity.self_collision, "self_collision"),
+                                 (entity.coupling == "one_way", "one_way")):
+            if enabled and kind not in getattr(caps, f"deformable_{feature}"):
+                raise ValueError(f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
 
 
 

@@ -248,6 +248,9 @@ class RemoteSimWorld(_Remote, SimWorld):
     def seed_rng(self, seeds, mask=None):
         self._call("seed_rng", seeds, mask=mask)
 
+    def bind_deformable_attachments(self, mask=None):
+        self._call("bind_deformable_attachments", mask=mask)
+
     def reset_envs(self, mask=None):
         self._state_cache = self._sensor_cache = None
         self._call("reset_envs", mask=mask)

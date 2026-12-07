@@ -3,7 +3,7 @@
 import numpy as np
 
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from . import fields as f
@@ -75,3 +75,18 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
     if body_twist:
         spaces[f.BODY_TWIST] = leaf((len(names), 6), body_names=names, optional=True, **twist)
     return DictSpace(backend, spaces, device=device)
+
+
+def deformable_state_space(spec, rest, num_envs, *, backend=NumpyComputeBackend, device=None, dtype=None):
+    """Canonical deformable L0 schema; particles retain the specified capacity."""
+    dtype = backend.default_floating_dtype if dtype is None else dtype
+    particles = spec.representation == "particles"
+    shape = (num_envs, spec.max_particles if particles else len(rest.vertices), 3)
+    names = (f.PARTICLE_POS, f.PARTICLE_VEL) if particles else (f.VERTEX_POS, f.VERTEX_VEL)
+    leaves = {key: BoxSpace(backend, low=-np.inf, high=np.inf, shape=shape, dtype=dtype, device=device,
+                            metadata=proprio_metadata(frame="world", names=["x", "y", "z"], units=[unit]*3))
+              for key, unit in zip(names, ("m", "m/s"))}
+    if particles:
+        leaves[f.PARTICLE_ACTIVE] = BinarySpace(backend, shape=shape[:2], device=device)
+    return DictSpace(backend, leaves, device=device, metadata=proprio_metadata(
+        rest_geometry=rest.signature, representation=spec.representation, particle_kind=spec.particle_kind if particles else None))
