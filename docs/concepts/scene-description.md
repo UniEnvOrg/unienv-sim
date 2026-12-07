@@ -163,3 +163,26 @@ backdrop poses are refused. A pinned but refused option is an error. Inspect
 `world.render_pipeline.backdrop_report()` or output metadata `backdrop` for
 the selected option and the parity rung and reason for any refused options.
 `includes_splats` identifies outputs that see a splat backdrop.
+
+### Tetrahedral rest geometry from surfaces
+
+For a deformable `volume`, a closed, consistently oriented triangle surface
+with an interior star center can be tetrahedralized exactly without an external
+program. For other closed manifold surfaces, install the optional
+[fTetWild](https://github.com/wildmeshing/fTetWild) CLI (MPL-2.0) and point
+`UNIENV_SIM_FTETWILD` to it (or put `FloatTetwild_bin` on `PATH`). An explicitly
+provided tetrahedral NPZ remains supported without fTetWild.
+
+Use a seeded build of fTetWild. For example, with upstream revision `8118f81`
+and its Geogram dependency, build without TetGen (`LIBIGL_WITH_TETGEN=OFF`)
+with TBB enabled (`FLOAT_TETWILD_ENABLE_TBB=ON`). In the Geogram dependency's
+`src/lib/geogram/basic/algorithm.h`, replace the `std::random_device rng;`
+and `std::mt19937 urng(rng());` in `GEO::random_shuffle` with
+`std::mt19937 urng(0);` before building. UniEnv also uses one thread and
+supplies a fixed insertion order. The driver refuses a result if two runs
+produce different canonical connectivity or coordinates.
+
+Cached results are keyed by source content, topology settings, and the external
+binary digest. UniEnv rejects non-manifold or inconsistently wound input with
+repair guidance and checks the generated boundary and solid volume before
+caching; it does not silently fill holes or reinterpret open surfaces.
