@@ -178,12 +178,17 @@ def _mujoco(world, entity):
 
     index = world.index[entity]
     m = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    # A compound native joint stack has a virtual canonical frame (body ID
+    # -1) for each intermediate coordinate. Do not index the last native
+    # body via NumPy's negative-index convention or count its colliders twice.
     bodies = {n: body(m.body_mass[i], m.body_ipos[i], m.body_inertia[i], m.body_iquat[i])
-              for n, i in zip(index.body_names, index.native_body_ids)}
+              for n, i in zip(index.body_names, index.native_body_ids) if i >= 0}
     joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]
               for n, i in zip(index.joint_names, index.native_joint_ids)}
     geoms, names, cids, geom_owner = {}, {}, {}, {}
     for n, bid in zip(index.body_names, index.native_body_ids):
+        if bid < 0:
+            continue
         gids = range(m.body_geomadr[bid], m.body_geomadr[bid] + m.body_geomnum[bid])
         geom_owner.update(dict.fromkeys(gids, n))
         # The canonical MJCF importer uses contact masks for the portable
