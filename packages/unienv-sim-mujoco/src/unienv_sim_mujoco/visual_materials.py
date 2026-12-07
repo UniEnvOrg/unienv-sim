@@ -16,6 +16,8 @@ class VisualMaterials(VisualMaterialsContract):
     separately. The renderer is local; this is not a simulation or replay field.
     """
 
+    backend_name = "mujoco"
+
     def __init__(self, world, name, *, variant=None):
         self.world, self.name, self.variant = world, name, variant
 
@@ -23,14 +25,14 @@ class VisualMaterials(VisualMaterialsContract):
         pipeline = self.world.render_pipeline
         if pipeline is None or not self.world._compiled:
             raise ValueError("VisualMaterials needs a built render role")
-        variant = self.variant or ("raytrace" if self.world.backend_name == "mjwarp" else None)
-        if variant is None:
-            variants = {r[1] for routes in pipeline._routes.values() for r in routes.values()
-                        if r is not None and r[0] == self.world.backend_name}
-            if len(variants) != 1:
-                raise ValueError("VisualMaterials needs a renderer variant when rendering is mixed")
+        variants = {r[1] for routes in pipeline._routes.values() for r in routes.values()
+                    if r is not None and r[0] == self.backend_name}
+        variant = self.variant
+        if variant is None and len(variants) == 1:
             variant = next(iter(variants))
-        renderer = pipeline._renderer_for((self.world.backend_name, variant))
+        if variant not in variants:
+            raise ValueError(f"VisualMaterials needs a routed {self.backend_name!r} renderer variant from {sorted(variants)}")
+        renderer = pipeline._renderer_for((self.backend_name, variant))
         if not hasattr(renderer, "_set_visual_base_color"):
             raise ValueError("VisualMaterials requires a local MuJoCo-family renderer")
         return renderer, variant

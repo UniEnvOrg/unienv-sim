@@ -359,7 +359,7 @@ class CameraNode(_GenericNode):
         spaces = {}
         for key in self.outputs:
             common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
-                          camera_frame="opencv", **pipeline.output_metadata(camera.name, key))
+                          camera_frame="opencv", **pipeline.output_metadata(camera.name, key, include_runtime=False))
             shape, dtype = _output_spec(camera, key, self.backend)
             if key in {"rgb", "rgb_debug"}:
                 spaces[key] = self._box(shape, dtype, 0, 255, meta=image_metadata(**common))

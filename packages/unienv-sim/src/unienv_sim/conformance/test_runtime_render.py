@@ -219,7 +219,7 @@ def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
             pipe = world.render_pipeline
             pipe.set_light("l0", mask=[False, True], illuminance=1e4, angle=30)
             pipe.render(["cam"], mask=[False, True])
-            unedited, edited = pipe.output_metadata("cam", "rgb")["lighting"]["dispositions"]
+            unedited, edited = pipe.output_metadata("cam", "rgb")["lighting_dispositions"]
             assert unedited["env_ids"] == [0] and edited["env_ids"] == [1]
             first = next(light for light in edited["applied"]["lights"] if light["name"] == "l0")
             assert (first["illuminance"], first["angle"]) == (1e4, 0.)
@@ -229,6 +229,6 @@ def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
                 for row, name in ((unedited, "l0"), (edited, "l1")):
                     item, = (item for item in row["fallbacks"] if item["feature"] == "light.count")
                     assert item["subject"] == f"light {name!r}" and item["category"] == "dropped"
-            assert pipe.output_metadata("cam", "rgb", mask=[False, True])["lighting"]["dispositions"] == [edited]
+            assert pipe.output_metadata("cam", "rgb", mask=[False, True])["lighting_dispositions"] == [edited]
         finally:
             world.close()

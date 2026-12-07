@@ -136,10 +136,32 @@ rollout graph.
   `actuator.velocity_limit` clamp. Body friction/restitution are scalar contact
   coefficients, not edits to explicit contact pairs; `Contact` reports net
   forces, not a portable point list.
-- No fluid/flex, native sensor or IK integration, or renderer. Native MJCF
+- No fluid/flex, native high-level IK integration or renderer. Native MJCF
   support is bounded by the pinned JAX implementation and its contact and
   model features. CUDA and representative CPU paths were tested; ROCm was not.
 - Core scene sampling and topology creation are hosted Python operations.
   The functional mask changes leaves within a built topology; it does not draw
   from an implicit RNG. Reverse-mode support is limited by MJX's dynamic
   constraint-solver loop, and no cross-device determinism is promised.
+
+
+## Stateful versus pure JAX parity
+
+The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Its real split CameraNode
+case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
+The CUDA figures above are historical, not the hardware used for this run.
+
+| Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
+| --- | --- | --- |
+| Physics and row-local parameter edits | Host scene sampling and reset/reload; 15 independent override probes | `MjxState` contains immutable batched solver data, parameters and contact state; numeric update/reset templates fit `jit` and `scan` |
+| Checkpoint / branch | Opt-in `_native.mjx`, same live compilation, full or packed masked restore | Retain immutable `MjxState`; no conversion and no host copies |
+| Control | Portable position, velocity and effort, generic controller stack | Joint-target nodes with fixed-shape staged commands and boolean row mask |
+| Sensors | IMU, force/torque, joint torque, range; derived tactile | `FuncSensorNode` reads the four precompiled native sensor contracts under `jit`/`scan`; no portable functional sensor contribution or derived tactile node |
+| Camera, hosting, recording | Split rendering and hosted facade; portable L0/L1 recording | These services, structural rebuilds, and distribution sampling stay on the host |
+
+Full-batch shapes, static actuator indices and static native sensor channel
+addresses are required throughout a trace. Rebind after a structural compile;
+retain or supply a resolved reset/reload template for seeded variations. There
+is no cross-device bitwise promise or general reverse-mode guarantee through
+contact solves. `packages/unienv-sim-mjx/tests` exercises the functional cases.

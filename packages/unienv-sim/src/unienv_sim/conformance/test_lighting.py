@@ -216,7 +216,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
             try:
                 rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
                 measurements.append(float(rgb[0, 30:35, 30:35].mean()))
-                report, = world.render_pipeline.output_metadata("camera", "rgb")["lighting"]["dispositions"]
+                report, = world.render_pipeline.output_metadata("camera", "rgb")["lighting_dispositions"]
                 assert report["applied"]["lights"][0]["cast_shadows"] is enabled
             finally:
                 world.close()
@@ -249,7 +249,7 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
             pipe = world.render_pipeline
             pipe.set_dome(mask=[False, True], rotation=np.pi/2, intensity=20.)
             pipe.render(["camera"])
-            first, second = pipe.output_metadata("camera", "rgb")["lighting"]["dispositions"]
+            first, second = pipe.output_metadata("camera", "rgb")["lighting_dispositions"]
             for row, rotation, level in ((first, 0., 12.), (second, np.pi/2, 20.)):
                 item, = (x for x in row["fallbacks"] if x["feature"] == "dome.texture")
                 assert item["category"] == "baked" and item["action"] == "ambient+key"

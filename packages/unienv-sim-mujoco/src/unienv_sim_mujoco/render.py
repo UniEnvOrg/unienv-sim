@@ -234,7 +234,9 @@ class ClassicGL:
         self._renderer(renderer, self._cameras[camera])
         metadata = dict(self._render_metadata[renderer])
         if output == "normals":
-            metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
+            metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera",
+                            fallbacks=[{"category": "approximated", "feature": "output.normals", "subject": camera,
+                                        "action": "reconstruct camera-facing normals from optical depth"}])
         return metadata
 
     def _activate_lights(self, data, variant, row):

@@ -37,7 +37,7 @@ BACKEND = BackendSpec(
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splats=True, backdrop_mesh=True,
                            backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True),
-        ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
+        ("mjcf",), components={"VisualMaterials": "unienv_sim_mjwarp.render:VisualMaterials"},
         graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),

@@ -9,7 +9,7 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco.visual_materials import explicit_rgba
+from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials, explicit_rgba
 from unienv_sim_mujoco._scene import bind_backdrop_ids
 from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
@@ -482,3 +482,7 @@ class RayRenderer:
             dr += w*h
             rr += w*h if "rgb" in keys else 0
             sr += w*h if seg else 0
+
+
+class VisualMaterials(_VisualMaterials):
+    backend_name = "mjwarp"

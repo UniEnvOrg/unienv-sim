@@ -193,8 +193,8 @@ class RenderPipeline(RuntimeRenderControl):
                     if items := hook():
                         report.setdefault(target, []).extend(items)
                 visited.add((route, id(renderer)))
-                if self._depth_normals(camera, output):
-                    report.setdefault(target, []).extend(self.output_metadata(camera, output)["fallbacks"])
+                if output == "normals" and (items := self.output_metadata(camera, output).get("fallbacks")):
+                    report.setdefault(target, []).extend(items)
         return report
 
     def lighting_report(self):
@@ -263,12 +263,12 @@ class RenderPipeline(RuntimeRenderControl):
                 sources.update(dict.fromkeys(keys, f"seg_{source}"))
         return plans
 
-    def output_metadata(self, camera: str, output: str, mask=None):
+    def output_metadata(self, camera: str, output: str, mask=None, *, include_runtime=True):
         """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
         if route is None:
-            rgb = self.output_metadata(camera, "rgb", mask=mask)
-            data = {k: v for k, v in rgb.items() if k in {"lighting", "backdrop"} or k.startswith("render_")}
+            rgb = self.output_metadata(camera, "rgb", mask=mask, include_runtime=include_runtime)
+            data = {k: v for k, v in rgb.items() if k in {"lighting", "lighting_dispositions", "backdrop"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
@@ -289,13 +289,20 @@ class RenderPipeline(RuntimeRenderControl):
             if output in {"rgb", "rgb_debug"}:
                 plan = self._lighting[backend][variant]
                 data["lighting"] = plan.selection.to_metadata()
-                if self.world._compiled:
+                if include_runtime and self.world._compiled:
                     rows = self.world._ids(mask)
                     if instance is not self.world:
                         rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
-                    selected_mask = np.zeros(self.world.batch_size, bool)
-                    selected_mask[rows] = True
-                    data["lighting"]["dispositions"] = plan.dispositions(self.world.sampled_scene(selected_mask))
+                    from ..scene.sample import SceneSample
+
+                    def pack(tree):
+                        return {key: pack(value) if isinstance(value, Mapping) else value[rows]
+                                for key, value in tree.items()}
+
+                    values = self.world._scene_values["_lighting"]["options"]
+                    key = str(plan.selection.index)
+                    sample = SceneSample("build", rows, {"_lighting": {"options": {key: pack(values[key])}}})
+                    data["lighting_dispositions"] = plan.dispositions(sample)
         asset_route = route if route is not None else self._routes[camera]["rgb"]
         assets = self.asset_report().get(".".join(asset_route))
         if assets:
