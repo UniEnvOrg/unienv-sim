@@ -1,0 +1,1432 @@
+{
+  "backend": "blender",
+  "render": {
+    "cycles": {
+      "adaptive_min_samples": {
+        "default": 0,
+        "description": "Minimum AA samples for adaptive sampling, to discover noisy features before stopping sampling. Zero for automatic setting based on noise threshold",
+        "maximum": 4096,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "adaptive_threshold": {
+        "default": 0.009999999776482582,
+        "description": "Noise level step to stop sampling at, lower values reduce noise at the cost of render time. Zero for automatic setting based on number of AA samples",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "ao_bounces": {
+        "default": 1,
+        "description": "After this number of light bounces, use approximate global illumination. 0 disables this feature",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ao_bounces_render": {
+        "default": 1,
+        "description": "After this number of light bounces, use approximate global illumination. 0 disables this feature",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "auto_scrambling_distance": {
+        "default": false,
+        "description": "Automatically reduce the randomization between pixels to improve GPU rendering performance, at the cost of possible rendering artifacts",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "bake_type": {
+        "default": "COMBINED",
+        "description": "Type of pass to bake",
+        "enum": [
+          "COMBINED",
+          "AO",
+          "SHADOW",
+          "POSITION",
+          "NORMAL",
+          "UV",
+          "ROUGHNESS",
+          "EMIT",
+          "ENVIRONMENT",
+          "DIFFUSE",
+          "GLOSSY",
+          "TRANSMISSION"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "blur_glossy": {
+        "default": 1.0,
+        "description": "Adaptively blur glossy shaders and image textures after blurry bounces, to reduce noise and improve texture cache efficiency at the cost of accuracy. Lower this value to render caustics",
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "camera_cull_margin": {
+        "default": 0.10000000149011612,
+        "description": "Margin for the camera space culling",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "caustics_reflective": {
+        "default": true,
+        "description": "Use reflective caustics, resulting in a brighter image (more noise but added realism)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "caustics_refractive": {
+        "default": true,
+        "description": "Use refractive caustics, resulting in a brighter image (more noise but added realism)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_bvh_layout": {
+        "default": "EMBREE",
+        "description": "BVH Layout",
+        "enum": [
+          "BVH2",
+          "EMBREE"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "debug_bvh_time_steps": {
+        "default": 0,
+        "description": "Split BVH primitives by this number of time steps to speed up render time in cost of memory",
+        "maximum": 16,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "debug_bvh_type": {
+        "default": "DYNAMIC_BVH",
+        "description": "Choose between faster updates, or faster render",
+        "enum": [
+          "DYNAMIC_BVH",
+          "STATIC_BVH"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "debug_texture_cache_preserve_unused": {
+        "default": 0,
+        "description": "Preserve unused texture cache data, up to this amount of memory",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "debug_use_compact_bvh": {
+        "default": false,
+        "description": "Use compact BVH structure (uses less ram but renders slower)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_cpu_avx2": {
+        "default": true,
+        "description": "AVX2",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_cpu_sse42": {
+        "default": true,
+        "description": "SSE42",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_cuda_adaptive_compile": {
+        "default": false,
+        "description": "Compile the Cycles GPU kernel with only the feature set required for the current scene",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_hair_bvh": {
+        "default": true,
+        "description": "Use special type BVH optimized for curves (uses more ram but renders faster)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_hip_adaptive_compile": {
+        "default": false,
+        "description": "Compile the Cycles GPU kernel with only the feature set required for the current scene",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_metal_adaptive_compile": {
+        "default": false,
+        "description": "Compile the Cycles GPU kernel with only the feature set required for the current scene",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_optix_debug": {
+        "default": false,
+        "description": "Load OptiX module in debug mode: lower logging verbosity level, enable validations, and lower optimization level",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_spatial_splits": {
+        "default": false,
+        "description": "Use BVH spatial splits: longer builder time, faster render",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "debug_use_texture_cache_eviction": {
+        "default": true,
+        "description": "Evict unused tiles from the texture cache to free up memory",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "denoiser": {
+        "default": "OPENIMAGEDENOISE",
+        "description": "Denoise the image with the selected denoiser. For denoising the image after rendering",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "denoising_input_passes": {
+        "default": "RGB_ALBEDO_NORMAL",
+        "description": "Passes used by the denoiser to distinguish noise from shader and geometry detail",
+        "enum": [
+          "RGB",
+          "RGB_ALBEDO",
+          "RGB_ALBEDO_NORMAL"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "denoising_prefilter": {
+        "default": "ACCURATE",
+        "description": "Prefilter noisy guiding (albedo and normal) passes to improve denoising quality when using OpenImageDenoise",
+        "enum": [
+          "NONE",
+          "FAST",
+          "ACCURATE"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "denoising_quality": {
+        "default": "HIGH",
+        "description": "Overall denoising quality when using OpenImageDenoise",
+        "enum": [
+          "HIGH",
+          "BALANCED",
+          "FAST"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "denoising_use_gpu": {
+        "default": false,
+        "description": "Perform denoising on GPU devices configured in the system tab in the user preferences. This is significantly faster than on CPU, but requires additional GPU memory. When large scenes need more GPU memory, this option can be disabled",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "device": {
+        "default": "CPU",
+        "description": "Device to use for rendering",
+        "enum": [
+          "CPU",
+          "GPU"
+        ],
+        "needs_rebuild": true,
+        "reserved": "Select the rendering hardware with make_world(render_options=...).",
+        "type": "string"
+      },
+      "dicing_camera": {
+        "description": "Camera to use as reference point when subdividing geometry, useful to avoid crawling artifacts in animations when the scene camera is moving",
+        "needs_rebuild": true,
+        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+      },
+      "dicing_rate": {
+        "default": 1.0,
+        "description": "Multiplier for per object adaptive subdivision size",
+        "maximum": 1000.0,
+        "minimum": 0.10000000149011612,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "diffuse_bounces": {
+        "default": 4,
+        "description": "Maximum number of diffuse reflection bounces, bounded by total maximum",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "direct_light_sampling_type": {
+        "default": "MULTIPLE_IMPORTANCE_SAMPLING",
+        "description": "The type of strategy used for sampling direct light contributions",
+        "enum": [
+          "MULTIPLE_IMPORTANCE_SAMPLING",
+          "FORWARD_PATH_TRACING",
+          "NEXT_EVENT_ESTIMATION"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "distance_cull_margin": {
+        "default": 50.0,
+        "description": "Cull objects which are further away from camera than this distance",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "fast_gi_method": {
+        "default": "REPLACE",
+        "description": "Fast GI approximation method",
+        "enum": [
+          "REPLACE",
+          "ADD"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "film_exposure": {
+        "default": 1.0,
+        "description": "Image brightness scale",
+        "maximum": 4294967296.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "film_transparent_glass": {
+        "default": false,
+        "description": "Render transmissive surfaces as transparent, for compositing glass over another background",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "film_transparent_roughness": {
+        "default": 0.10000000149011612,
+        "description": "For transparent transmission, keep surfaces with roughness above the threshold opaque",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "filter_width": {
+        "default": 1.5,
+        "description": "Pixel filter width",
+        "maximum": 10.0,
+        "minimum": 0.009999999776482582,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "glossy_bounces": {
+        "default": 4,
+        "description": "Maximum number of glossy reflection bounces, bounded by total maximum",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "guiding_directional_sampling_type": {
+        "default": "RIS",
+        "description": "Type of the directional sampling used for guiding",
+        "enum": [
+          "MIS",
+          "RIS",
+          "ROUGHNESS"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "guiding_distribution_type": {
+        "default": "PARALLAX_AWARE_VMM",
+        "description": "Type of representation for the guiding distribution",
+        "enum": [
+          "PARALLAX_AWARE_VMM",
+          "DIRECTIONAL_QUAD_TREE",
+          "VMM"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "guiding_roughness_threshold": {
+        "default": 0.05000000074505806,
+        "description": "The minimal roughness value of a material to apply guiding",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "guiding_training_samples": {
+        "default": 128,
+        "description": "The maximum number of samples used for training path guiding. Higher samples lead to more accurate guiding, however may also unnecessarily slow down rendering once guiding is accurate enough. A value of 0 will continue training until the last sample",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "light_sampling_threshold": {
+        "default": 0.009999999776482582,
+        "description": "Probabilistically terminate light samples when the light contribution is below this threshold (more noise but faster rendering). Zero disables the test and never ignores lights",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "max_bounces": {
+        "default": 12,
+        "description": "Total maximum number of bounces",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_subdivisions": {
+        "default": 12,
+        "description": "Stop subdividing when this level is reached even if the dicing rate would produce finer tessellation",
+        "maximum": 16,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "min_light_bounces": {
+        "default": 0,
+        "description": "Minimum number of light bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like curves and volumes",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "min_transparent_bounces": {
+        "default": 0,
+        "description": "Minimum number of transparent bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like curves and volumes",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "name": {
+        "default": "",
+        "description": "Unique name used in the code and scripting",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "offscreen_dicing_scale": {
+        "default": 4.0,
+        "description": "Multiplier for dicing rate of geometry outside of the camera view. The dicing rate of objects is gradually increased the further they are outside the camera view. Lower values provide higher quality reflections and shadows for off screen objects, while higher values use less memory",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 1.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "pixel_filter_type": {
+        "default": "BLACKMAN_HARRIS",
+        "description": "Pixel filter type",
+        "enum": [
+          "BOX",
+          "GAUSSIAN",
+          "BLACKMAN_HARRIS"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_adaptive_min_samples": {
+        "default": 0,
+        "description": "Minimum AA samples for adaptive sampling, to discover noisy features before stopping sampling. Zero for automatic setting based on noise threshold, for viewport renders",
+        "maximum": 4096,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "preview_adaptive_threshold": {
+        "default": 0.10000000149011612,
+        "description": "Noise level step to stop sampling at, lower values reduce noise at the cost of render time. Zero for automatic setting based on number of AA samples, for viewport renders",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "preview_denoiser": {
+        "default": "AUTO",
+        "description": "Denoise the image after each preview update with the selected denoiser",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_denoising_input_passes": {
+        "default": "RGB_ALBEDO",
+        "description": "Passes used by the denoiser to distinguish noise from shader and geometry detail",
+        "enum": [
+          "RGB",
+          "RGB_ALBEDO",
+          "RGB_ALBEDO_NORMAL"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_denoising_prefilter": {
+        "default": "FAST",
+        "description": "Prefilter noisy guiding (albedo and normal) passes to improve denoising quality when using OpenImageDenoise",
+        "enum": [
+          "NONE",
+          "FAST",
+          "ACCURATE"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_denoising_quality": {
+        "default": "BALANCED",
+        "description": "Overall denoising quality when using OpenImageDenoise",
+        "enum": [
+          "HIGH",
+          "BALANCED",
+          "FAST"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_denoising_start_sample": {
+        "default": 1,
+        "description": "Sample to start denoising the preview at",
+        "maximum": 16777216,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "preview_denoising_upscale_quality": {
+        "default": "BALANCED",
+        "description": "Overall upscale factor and denoising quality when using DLSS",
+        "enum": [
+          "NONE",
+          "QUALITY",
+          "BALANCED",
+          "PERFORMANCE",
+          "ULTRA_PERFORMANCE"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "preview_denoising_use_gpu": {
+        "default": true,
+        "description": "Perform denoising on GPU devices configured in the system tab in the user preferences. This is significantly faster than on CPU, but requires additional GPU memory. When large scenes need more GPU memory, this option can be disabled",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "preview_dicing_rate": {
+        "default": 8.0,
+        "description": "Multiplier for per object adaptive subdivision size in the viewport",
+        "maximum": 1000.0,
+        "minimum": 0.10000000149011612,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "preview_pause": {
+        "default": false,
+        "description": "Deprecated, this has no effect anymore. Use RegionView3D.pause_render instead",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "preview_samples": {
+        "default": 1024,
+        "description": "Number of samples to render in the viewport, unlimited if 0",
+        "maximum": 16777216,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "preview_scrambling_distance": {
+        "default": false,
+        "description": "Uses the Scrambling Distance value for the viewport. Faster but may flicker",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "rolling_shutter_duration": {
+        "default": 0.10000000149011612,
+        "description": "Scanline \"exposure\" time for the rolling shutter effect",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "rolling_shutter_type": {
+        "default": "NONE",
+        "description": "Type of rolling shutter effect matching CMOS-based cameras",
+        "enum": [
+          "NONE",
+          "TOP"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "sample_clamp_direct": {
+        "default": 0.0,
+        "description": "If non-zero, the maximum value for a direct sample, higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy",
+        "maximum": 100000000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "sample_clamp_indirect": {
+        "default": 10.0,
+        "description": "If non-zero, the maximum value for an indirect sample, higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy",
+        "maximum": 100000000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "sample_offset": {
+        "default": 0,
+        "description": "0-based index of sample to start rendering from",
+        "maximum": 16777216,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "sample_subset_length": {
+        "default": 2048,
+        "description": "The number of samples to render in this subset",
+        "maximum": 16777216,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "samples": {
+        "default": 4096,
+        "description": "Number of samples to render for each pixel",
+        "maximum": 16777216,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "sampling_pattern": {
+        "default": "AUTOMATIC",
+        "description": "Random sampling pattern used by the integrator",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "scrambling_distance": {
+        "default": 1.0,
+        "description": "Reduce randomization between pixels to improve GPU rendering performance, at the cost of possible rendering artifacts if set too low",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "seed": {
+        "default": 0,
+        "description": "Seed value for integrator to get different noise patterns",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "shading_system": {
+        "default": false,
+        "description": "Use Open Shading Language",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "surface_guiding_probability": {
+        "default": 0.5,
+        "description": "The probability of guiding a direction on a surface",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "texture_limit": {
+        "default": "OFF",
+        "description": "Limit texture size used by viewport rendering",
+        "enum": [
+          "OFF",
+          "128",
+          "256",
+          "512",
+          "1024",
+          "2048",
+          "4096",
+          "8192"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "texture_limit_render": {
+        "default": "OFF",
+        "description": "Limit texture size used by final rendering",
+        "enum": [
+          "OFF",
+          "128",
+          "256",
+          "512",
+          "1024",
+          "2048",
+          "4096",
+          "8192"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "texture_resolution": {
+        "default": 1.0,
+        "description": "Scale factor for texture resolution used by viewport rendering",
+        "maximum": 1.0,
+        "minimum": 9.999999747378752e-06,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "texture_resolution_render": {
+        "default": 1.0,
+        "description": "Scale factor for texture resolution used by final rendering",
+        "maximum": 1.0,
+        "minimum": 9.999999747378752e-06,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "tile_size": {
+        "default": 2048,
+        "description": "Render high resolution images in tiles of this size, to reduce memory usage. Tiles are cached to disk while rendering to save memory",
+        "maximum": 8192,
+        "minimum": 8,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "time_limit": {
+        "default": 0.0,
+        "description": "Limit the render time (excluding synchronization time). Zero disables the limit",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "transmission_bounces": {
+        "default": 12,
+        "description": "Maximum number of transmission bounces, bounded by total maximum",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "transparent_max_bounces": {
+        "default": 8,
+        "description": "Maximum number of transparent bounces. This is independent of maximum number of other bounces",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "use_adaptive_sampling": {
+        "default": true,
+        "description": "Automatically reduce the number of samples per pixel based on estimated noise level",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_animated_seed": {
+        "default": false,
+        "description": "Use different seed values (and hence noise patterns) at different frames",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_auto_tile": {
+        "default": true,
+        "description": "Deprecated, tiling is always enabled",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_camera_cull": {
+        "default": false,
+        "description": "Allow objects to be culled based on the camera frustum",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_denoising": {
+        "default": true,
+        "description": "Denoise the rendered image",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_deterministic_guiding": {
+        "default": true,
+        "description": "Makes path guiding deterministic which means renderings will be reproducible with the same pixel values every time. This feature slows down training",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_distance_cull": {
+        "default": false,
+        "description": "Allow objects to be culled based on the distance from camera",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_fast_gi": {
+        "default": false,
+        "description": "Approximate diffuse indirect light with background tinted ambient occlusion. This provides fast alternative to full global illumination, for interactive viewport rendering or final renders with reduced quality",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_guiding": {
+        "default": false,
+        "description": "Use path guiding for sampling paths. Path guiding incrementally learns the light distribution of the scene and guides path into directions with high direct and indirect light contributions",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_guiding_direct_light": {
+        "default": true,
+        "description": "Consider the contribution of directly visible light sources during guiding",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_guiding_mis_weights": {
+        "default": true,
+        "description": "Use the MIS weight to weight the contribution of directly visible light sources during guiding",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_layer_samples": {
+        "default": "USE",
+        "description": "How to use per view layer sample settings",
+        "enum": [
+          "USE",
+          "BOUNDED",
+          "IGNORE"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "use_light_tree": {
+        "default": true,
+        "description": "Sample multiple lights more efficiently based on estimated contribution at every shading point",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_pixel_jitter": {
+        "default": false,
+        "description": "Use Pixel Jitter",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_preview_adaptive_sampling": {
+        "default": true,
+        "description": "Automatically reduce the number of samples per pixel based on estimated noise level, for viewport renders",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_preview_denoising": {
+        "default": false,
+        "description": "Denoise the image in the 3D viewport",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_sample_subset": {
+        "default": false,
+        "description": "Render a subset of the specified max samples. Typically used for distributed rendering across multiple devices",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_surface_guiding": {
+        "default": true,
+        "description": "Use guiding when sampling directions on a surface",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_volume_guiding": {
+        "default": true,
+        "description": "Use guiding when sampling directions inside a volume",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "volume_biased": {
+        "default": false,
+        "description": "Default volume rendering uses null scattering, which is unbiased and has less artifacts, but could be noisier. Biased option uses ray marching, with controls for steps size and max steps",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "volume_bounces": {
+        "default": 0,
+        "description": "Maximum number of volumetric scattering events",
+        "maximum": 1024,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "volume_guiding_probability": {
+        "default": 0.5,
+        "description": "The probability of guiding a direction inside a volume",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volume_max_steps": {
+        "default": 1024,
+        "description": "Maximum number of steps through the volume before giving up, to avoid extremely long render times with big objects or small step sizes",
+        "maximum": 65536,
+        "minimum": 2,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "volume_preview_step_rate": {
+        "default": 1.0,
+        "description": "Globally adjust detail for volume rendering, on top of automatically estimated step size. Higher values reduce render time, lower values render with more detail",
+        "maximum": 100.0,
+        "minimum": 0.009999999776482582,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volume_step_rate": {
+        "default": 1.0,
+        "description": "Globally adjust detail for volume rendering, on top of automatically estimated step size. Higher values reduce render time, lower values render with more detail",
+        "maximum": 100.0,
+        "minimum": 0.009999999776482582,
+        "needs_rebuild": true,
+        "type": "number"
+      }
+    },
+    "eevee": {
+      "bokeh_max_size": {
+        "default": 100.0,
+        "description": "Max size of the bokeh shape for the depth of field (lower is faster)",
+        "maximum": 2000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "bokeh_neighbor_max": {
+        "default": 10.0,
+        "description": "Maximum brightness to consider when rejecting bokeh sprites based on neighborhood (lower is faster)",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "bokeh_overblur": {
+        "default": 5.0,
+        "description": "Apply blur to each jittered sample to reduce under-sampling artifacts",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "bokeh_threshold": {
+        "default": 1.0,
+        "description": "Brightness threshold for using sprite base depth of field",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "clamp_surface_direct": {
+        "default": 0.0,
+        "description": "If non-zero, the maximum value for lights contribution on a surface. Higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy. Used by light objects.",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "clamp_surface_indirect": {
+        "default": 10.0,
+        "description": "If non-zero, the maximum value for indirect lighting on surface. Higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy. Used by ray-tracing and light-probes.",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "clamp_volume_direct": {
+        "default": 0.0,
+        "description": "If non-zero, the maximum value for lights contribution in volumes. Higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy. Used by light objects.",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "clamp_volume_indirect": {
+        "default": 0.0,
+        "description": "If non-zero, the maximum value for indirect lighting in volumes. Higher values will be scaled down to avoid too much noise and slow convergence at the cost of accuracy. Used by light-probes.",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "direct_light_intensity": {
+        "default": 1.0,
+        "description": "Scale the contribution of direct lighting",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "fast_gi_bias": {
+        "default": 0.05000000074505806,
+        "description": "Bias the shading normal to reduce self intersection artifacts",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "fast_gi_distance": {
+        "default": 0.0,
+        "description": "If non-zero, the maximum distance at which other surfaces will contribute to the fast GI approximation",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "fast_gi_method": {
+        "default": "GLOBAL_ILLUMINATION",
+        "description": "Fast GI approximation method",
+        "enum": [
+          "AMBIENT_OCCLUSION_ONLY",
+          "GLOBAL_ILLUMINATION"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "fast_gi_quality": {
+        "default": 0.25,
+        "description": "Precision of the fast GI ray marching",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "fast_gi_ray_count": {
+        "default": 2,
+        "description": "Amount of GI ray to trace for each pixel",
+        "maximum": 16,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "fast_gi_resolution": {
+        "default": "2",
+        "description": "Control the quality of the fast GI lighting. Higher resolution uses more memory.",
+        "enum": [
+          "1",
+          "2",
+          "4",
+          "8",
+          "16"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "fast_gi_step_count": {
+        "default": 8,
+        "description": "Amount of screen sample per GI ray",
+        "maximum": 64,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "fast_gi_thickness_near": {
+        "default": 0.10000000149011612,
+        "description": "Geometric thickness of the surfaces when computing fast GI and ambient occlusion. Reduces light leaking and missing contact occlusion.",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "gi_cubemap_resolution": {
+        "default": "512",
+        "description": "Size of every cubemaps",
+        "enum": [
+          "128",
+          "256",
+          "512",
+          "1024",
+          "2048",
+          "4096"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "gi_diffuse_bounces": {
+        "default": 3,
+        "description": "Number of times the light is reinjected inside light grids, 0 disable indirect diffuse light",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gi_glossy_clamp": {
+        "default": 0.0,
+        "description": "Clamp pixel intensity to reduce noise inside glossy reflections from reflection cubemaps (0 to disable)",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "gi_irradiance_pool_size": {
+        "default": "16",
+        "description": "Size of the irradiance pool, a bigger pool size allows for more irradiance grid in the scene but might not fit into GPU memory and decrease performance",
+        "enum": [
+          "16",
+          "32",
+          "64",
+          "128",
+          "256",
+          "512",
+          "1024"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "gi_visibility_resolution": {
+        "default": "32",
+        "description": "Size of the shadow map applied to each irradiance sample",
+        "enum": [
+          "8",
+          "16",
+          "32",
+          "64"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "indirect_light_intensity": {
+        "default": 1.0,
+        "description": "Scale the contribution of indirect lighting",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "light_threshold": {
+        "default": 0.009999999776482582,
+        "description": "Minimum light intensity for a light to contribute to the lighting",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "motion_blur_depth_scale": {
+        "default": 100.0,
+        "description": "Lower values will reduce background bleeding onto foreground elements",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "motion_blur_max": {
+        "default": 32,
+        "description": "Maximum blur distance a pixel can spread over",
+        "maximum": 2048,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "motion_blur_steps": {
+        "default": 1,
+        "description": "Controls accuracy of motion blur, more steps means longer render time",
+        "maximum": 2147483647,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "overscan_size": {
+        "default": 3.0,
+        "description": "Percentage of render size to add as overscan to the internal render buffers",
+        "maximum": 50.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "ray_tracing_method": {
+        "default": "SCREEN",
+        "description": "Select the tracing method used to find scene-ray intersections",
+        "enum": [
+          "PROBE",
+          "SCREEN"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "ray_tracing_options": {
+        "description": "EEVEE settings for tracing reflections",
+        "needs_rebuild": true,
+        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+      },
+      "shadow_pool_size": {
+        "default": "512",
+        "description": "Size of the shadow pool, a bigger pool size allows for more shadows in the scene but might not fit into GPU memory",
+        "enum": [
+          "16",
+          "32",
+          "64",
+          "128",
+          "256",
+          "512",
+          "1024",
+          "1536",
+          "2048"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "shadow_ray_count": {
+        "default": 1,
+        "description": "Amount of shadow ray to trace for each light",
+        "maximum": 4,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "shadow_resolution_scale": {
+        "default": 1.0,
+        "description": "Resolution percentage of shadow maps",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "shadow_step_count": {
+        "default": 6,
+        "description": "Amount of shadow map sample per shadow ray",
+        "maximum": 16,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "taa_render_samples": {
+        "default": 64,
+        "description": "Number of samples per pixel for rendering",
+        "maximum": 2147483647,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "taa_samples": {
+        "default": 16,
+        "description": "Number of samples, unlimited if 0",
+        "maximum": 2147483647,
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "time_limit": {
+        "default": 0.0,
+        "description": "Limit the render time. Zero disables the limit.",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "use_bokeh_jittered": {
+        "default": false,
+        "description": "Jitter camera position to create accurate blurring using render samples (only for final render)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_fast_gi": {
+        "default": true,
+        "description": "Use faster global illumination technique for high roughness surfaces",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_overscan": {
+        "default": false,
+        "description": "Internally render past the image border to avoid screen-space effects disappearing",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_raytracing": {
+        "default": false,
+        "description": "Enable the ray-tracing module",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_shadow_jitter_viewport": {
+        "default": false,
+        "description": "Enable jittered shadows on the viewport. (Jittered shadows are always enabled for final renders).",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_shadows": {
+        "default": true,
+        "description": "Enable shadow casting from lights",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_taa_reprojection": {
+        "default": true,
+        "description": "Denoise image using temporal reprojection (can leave some ghosting)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_volume_custom_range": {
+        "default": false,
+        "description": "Enable custom start and end clip distances for volume computation",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_volumetric_shadows": {
+        "default": false,
+        "description": "Cast shadows from volumetric materials onto volumetric materials (Very expensive)",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "volumetric_end": {
+        "default": 100.0,
+        "description": "End distance of the volumetric effect",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 9.999999974752427e-07,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volumetric_light_clamp": {
+        "default": 0.0,
+        "description": "Maximum light contribution, reducing noise",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volumetric_ray_depth": {
+        "default": 16,
+        "description": "Maximum surface intersection count used by the accurate volume intersection method. Will create artifact if it is exceeded. Higher count increases VRAM usage.",
+        "maximum": 16,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "volumetric_sample_distribution": {
+        "default": 0.800000011920929,
+        "description": "Distribute more samples closer to the camera",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volumetric_samples": {
+        "default": 64,
+        "description": "Number of steps to compute volumetric effects. Higher step count increase VRAM usage and quality.",
+        "maximum": 256,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "volumetric_shadow_samples": {
+        "default": 16,
+        "description": "Number of samples to compute volumetric shadowing",
+        "maximum": 128,
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "volumetric_start": {
+        "default": 0.10000000149011612,
+        "description": "Start distance of the volumetric effect",
+        "maximum": 3.4028234663852886e+38,
+        "minimum": 9.999999974752427e-07,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "volumetric_tile_size": {
+        "default": "8",
+        "description": "Control the quality of the volumetric effects. Higher resolution uses more memory.",
+        "enum": [
+          "1",
+          "2",
+          "4",
+          "8",
+          "16"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      }
+    },
+    "view": {
+      "curve_mapping": {
+        "description": "Color curve mapping applied before display transform",
+        "needs_rebuild": true,
+        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+      },
+      "exposure": {
+        "default": 0.0,
+        "description": "Exposure (stops) applied before display transform, multiplying by 2^exposure",
+        "maximum": 32.0,
+        "minimum": -32.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "gamma": {
+        "default": 1.0,
+        "description": "Additional gamma encoding after display transform, for output with custom gamma",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "is_hdr": {
+        "description": "The display and view transform supports high dynamic range colors",
+        "needs_rebuild": true,
+        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+      },
+      "look": {
+        "default": "None",
+        "description": "Additional transform applied before view transform for artistic needs",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "support_emulation": {
+        "description": "The display and view transform supports automatic emulation for another display device, using the display color spaces mechanism in OpenColorIO v2 configurations",
+        "needs_rebuild": true,
+        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+      },
+      "use_curve_mapping": {
+        "default": false,
+        "description": "Use RGB curved for pre-display transformation",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_white_balance": {
+        "default": false,
+        "description": "Perform chromatic adaption from a different white point",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "view_transform": {
+        "default": "AgX",
+        "description": "View used when converting image to a display space",
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "white_balance_temperature": {
+        "default": 6500.0,
+        "description": "Color temperature of the scene's white point",
+        "maximum": 100000.0,
+        "minimum": 1800.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "white_balance_tint": {
+        "default": 10.0,
+        "description": "Color tint of the scene's white point (the default of 10 matches daylight)",
+        "maximum": 500.0,
+        "minimum": -500.0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "white_balance_whitepoint": {
+        "default": [
+          0.9993047714233398,
+          1.0003489255905151,
+          0.9985780119895935
+        ],
+        "description": "The color which gets mapped to white (automatically converted to/from temperature and tint)",
+        "items": {
+          "maximum": 3.4028234663852886e+38,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      }
+    }
+  },
+  "schema_version": 1,
+  "versions": {
+    "bpy": "5.3.0"
+  }
+}

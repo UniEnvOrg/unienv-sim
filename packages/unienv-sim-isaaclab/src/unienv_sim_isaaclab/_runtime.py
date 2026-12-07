@@ -27,7 +27,7 @@ def prepare_newton_assets(*, device=None):
     import newton_usd_schemas  # noqa: F401
 
 
-def launch(*, kit, physx, device):
+def launch(*, kit, physx, device, options=None):
     global _mode
     if sys.version_info[:2] != (3, 12):
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
@@ -39,14 +39,9 @@ def launch(*, kit, physx, device):
         raise RuntimeError("Isaac Lab 3 allows only one live SimulationContext per process; close the existing world first")
     if (_mode is not None and _mode != (kit, device)) or (not kit and has_kit()):
         raise RuntimeError("Kit and kit-less Isaac Lab (or multiple Isaac devices) require separate processes")
-    if physx:
-        from isaaclab_physx.physics import PhysxCfg
+    from ._native_options import configure
 
-        physics = PhysxCfg()
-    else:
-        from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
-
-        physics = NewtonCfg(solver_cfg=MJWarpSolverCfg(integrator="implicitfast"))
+    physics = configure(physx=physx, options=options)
     if _mode is None:
         if kit and not has_kit() and "pxr.Tf" in sys.modules:
             raise RuntimeError("Standalone USD is already loaded. Start Kit with prepare_kit_assets() before loading USD, "
