@@ -49,6 +49,8 @@ Split renderers receive only rows selected by the intersection of `render_mask` 
 
 Runtime camera, light, and dome edits use the same pipeline API as local rendering. The pipeline sends dirty edits before the next relevant render; `render_state()` and `write_render_state()` read and restore the task process’s canonical render state.
 
-For conformance on a backend with a one-world-per-process restriction, add `--drift-anchor mujoco --anchor-subprocess` to the normal pytest invocation. This hosts only the anchor, using the interpreter of the test process unless you configure hosting for your own task separately.
+For conformance on a backend with a one-world-per-process restriction, add `--drift-anchor mujoco --anchor-subprocess` to the normal pytest invocation. This hosts only the anchor, using the interpreter of the test process. Add
+`--anchor-python /path/to/anchor-env/bin/python` when the anchor and candidate
+need conflicting simulator versions.
 
 See the [runnable Blender example](../backends/blender.md#example) for an end-to-end pairing.
