@@ -161,7 +161,8 @@ def test_fixed_robot_teleport_survives_step():
 
 
 def test_newton_planar_native_kinematics():
-    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if backend not in {"isaaclab-newton", "isaaclab-newton-rtx"}:
         pytest.skip("Newton/MJWarp D6 planar path")
     from unienv_sim import Asset, Fixed, Pose, RobotSpec, SceneSpec, make_world
     from unienv_sim.assets import AssetIR, Inertial, Joint, Link
@@ -172,7 +173,7 @@ def test_newton_planar_native_kinematics():
                  (Joint("plane", "planar", "base", "child", axis=(.6, 0., .8), pivot=(.03, .02, .1)),))
     scene = SceneSpec(.02, robots=[RobotSpec("robot", Asset(ir), base_pose=Pose((0, 0, 1)),
                                             initial_joint_positions={"plane": Fixed((.07, .13, .6))})])
-    world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+    world = make_world(scene, physics=backend, num_envs=2)
     try:
         initialize(world)
         world.write_state({"robot": {"joint_vel": [[.12, -.3, .2]]}}, mask=[True, False])
@@ -214,8 +215,39 @@ def test_masked_fixed_plane_and_welded_support(kind, offset, height):
         world.write_state({"support": {"root_pose": [[0., 0., .4, 1., 0., 0., 0.]]}}, mask=[False, True])
         if kind == "weld":
             np.testing.assert_allclose(host(world.body_poses("support"))[:, 1, :3], [[offset, 0., 0.], [offset, 0., .4]])
-        for _ in range(75):
+        for _ in range(160):
             world.step()
         np.testing.assert_allclose(host(world.state()["drop"]["root_pose"])[:, 2], [height, height + .4], atol=.02)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_masked_slot_switch_changes_segmentation(split):
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    scene = SceneSpec(.02, slots=[ObjectSlot("slot", [
+        ObjectSpec("front", box, fixed=True, pose=Pose((0., 0., 1.5))),
+        ObjectSpec("back", box, fixed=True, pose=Pose((0., 0., 2.))),
+    ], mode="park", p=[1, 0])], cameras=[CameraSpec("view", (48, 48), Intrinsics(52., 52., 24., 24.),
+                                                   outputs={"seg_visual": None, "depth": None})])
+    world = make_world(scene, physics="reference" if split else backend, render=backend, num_envs=2)
+    try:
+        initialize(world)
+        pipeline = world.render_pipeline
+        before = pipeline.render(["view"])["view"]
+        world.write_state({"slot": {"choice": [1]}}, mask=[False, True])
+        after = pipeline.render(["view"])["view"]
+        # Validate the restored fixed variant immediately, without stepping.
+        np.testing.assert_allclose(host(before["depth"])[:, 24, 24], [1.41, 1.41], atol=.02)
+        np.testing.assert_allclose(host(after["depth"])[:, 24, 24], [1.41, 1.91], atol=.02)
+        ids = host(after["seg_visual"])[:, 24, 24]
+        table = pipeline.segmentation_labels("view", "visual")
+        assert table[ids[0]].startswith("slot.front/") and table[ids[1]].startswith("slot.back/"), table
     finally:
         world.close()

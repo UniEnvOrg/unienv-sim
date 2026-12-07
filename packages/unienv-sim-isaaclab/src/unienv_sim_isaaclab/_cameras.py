@@ -27,7 +27,9 @@ def _label_type(level):
 
 def author_lights(stage, rig):
     """Shared native Kit rig. Scene EV sets the gain relative to the default EV9."""
-    exposure = 2 ** (9 - rig.exposure_ev100)
+    # Match the camera's linear EV9 grey-card response; only the scene EV
+    # changes this reference gain. Use the same exposure for native UsdLux types.
+    exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
     if rig.dome is not None:
         dome_cfg = rig.dome
         dome = UsdLux.DomeLight.Define(stage, "/World/UniEnvDome")
@@ -100,8 +102,16 @@ def camera_config(spec, path, outputs, kit, seg_level):
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
-        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=True, semantic_filter=predicate,
-                                       global_settings=IsaacRtxRendererGlobalSettingsCfg(ambient_light_intensity=0.))
+        # Temporal AA blends the previous camera pose into the next sensor
+        # frame. A linear tone curve also preserves light ratios before sRGB.
+        renderer = IsaacRtxRendererCfg(
+            colorize_semantic_segmentation=True, semantic_filter=predicate,
+            global_settings=IsaacRtxRendererGlobalSettingsCfg(
+                ambient_light_intensity=0., antialiasing_mode="Off",
+                carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
+                               "/rtx/post/tonemap/enableSrgbToGamma": True},
+            ),
+        )
     else:
         from isaaclab_newton.renderers import NewtonWarpRendererCfg
 

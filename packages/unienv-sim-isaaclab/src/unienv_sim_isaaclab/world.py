@@ -311,6 +311,8 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _compile(self):
         self._sim.reset()
+        if "physics" not in self.roles:
+            return
         spaces, self._index = {}, {}
         def schema(ir):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
