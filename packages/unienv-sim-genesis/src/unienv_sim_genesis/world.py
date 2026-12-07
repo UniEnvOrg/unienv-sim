@@ -1,7 +1,6 @@
 """Genesis scene lifecycle and UniEnv state routing."""
 from contextlib import nullcontext
 from dataclasses import replace
-from operator import index as integer_index
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import math
@@ -11,17 +10,14 @@ import numpy as np
 import torch
 
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.assets._scale import scale_ir
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints, mounted_camera_pose
+from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
-from unienv_sim.state.spaces import deformable_state_space, entity_state_space
-from unienv_sim.world import EntityIndex, Renderer, SimWorld
+from unienv_sim.world import Renderer, SimWorld
 
 from . import _native_options
 from ._assets import physics_file
@@ -32,6 +28,7 @@ from ._upstream import is_initialized, reset_masked
 from ._render import Cameras
 from ._rng import preserve_rng, snapshot_rng
 from ._rigid import Rigid, TARGETS
+from ._state import StatePacking
 from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
 from ._report import WorldReports
 from ._render_only import RenderOnly
@@ -72,7 +69,7 @@ def _apply_object_restitution(ir, value):
         replace(geom, contact=replace(geom.contact, restitution=value)) for geom in link.collisions)) for link in ir.links))
 
 
-class GenesisWorld(WorldReports, RenderOnly, SimWorld, Renderer):
+class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
     """Genesis lifecycle and the fused physics/render facade.
 
     Binding and role helpers share the package-internal row/array conversions,
@@ -371,254 +368,6 @@ class GenesisWorld(WorldReports, RenderOnly, SimWorld, Renderer):
             self._parking.bind(self)
         if self._cameras:
             self._cameras.finalize(self._scene)
-
-    def _schemas(self):
-        xp = self.backend
-
-        def schema(ir):
-            return entity_state_space(ir, self.batch_size, backend=xp, device=self.device, dtype=gs.tc_float,
-                                      body_pose=ir is not None)
-
-        spaces, index = {}, {}
-        for entity in (*self.scene.robots, *self.scene.objects):
-            bind = self._rigids[entity.name]
-            spaces[entity.name], index[entity.name] = schema(bind.ir), bind.index
-        for slot in self.scene.slots:
-            name = slot.name
-            split = name in self.split_slots
-            representative = self.asset_ir(slot_asset_key(name, slot.choices[0].name))
-            spaces[name] = schema(None if split else representative)
-            spaces[name][f.SLOT_CHOICE] = BoxSpace(xp, low=0, high=len(slot.choices) - 1, shape=(self.batch_size,),
-                dtype=torch.int32, device=self.device, metadata=metadata("slot_choice", choices=[c.name for c in slot.choices]))
-            index[name] = EntityIndex((), (name,), (), ())
-            for i, obj in enumerate(slot.choices):
-                key = slot_asset_key(name, obj.name)
-                bind = self._rigids.get(key)
-                if split:
-                    sub = slot_entity(name, obj.name)
-                    spaces[sub] = schema(self.asset_ir(key))
-                    spaces[sub][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), device=self.device, metadata=metadata("active"))
-                    if bind is not None:
-                        index[sub] = bind.index
-                    else:
-                        ir = self.asset_ir(key)
-                        index[sub] = EntityIndex(tuple(j.name for j in ir.movable_joints), tuple(l.name for l in ir.links), (), ())
-                        self._unloaded[sub] = {field: self._zeros(spaces[sub][field].shape) for field in spaces[sub].keys()
-                                               if field not in (f.ACTIVE, f.BODY_POSE)}
-                elif bind is not None and (i == 0 or not index[name].native_body_ids):
-                    index[name] = bind.index
-            if not split and f.JOINT_POS in spaces[name].keys():
-                variants = [schema(self.asset_ir(slot_asset_key(name, obj.name)))[f.JOINT_POS] for obj in slot.choices]
-                base = variants[0]
-                spaces[name][f.JOINT_POS] = BoxSpace(xp, low=torch.stack([s.low for s in variants]).amin(0),
-                    high=torch.stack([s.high for s in variants]).amax(0), shape=base.shape, dtype=base.dtype,
-                    device=self.device, metadata=base.metadata)
-        for name, bind in self._soft.items():
-            spaces[name] = deformable_state_space(bind.spec, bind.rest, self.batch_size, backend=xp,
-                                                  device=self.device, dtype=gs.tc_float)
-            index[name] = EntityIndex((), ("surface",), (), ())
-        return DictSpace(xp, spaces, device=self.device), index
-
-    def _bindings(self, entity, rows):
-        """Yield physical variants and their packed-row selector in canonical row order."""
-        if entity in self._slots_by_name:
-            for i, obj in enumerate(self._slots_by_name[entity].choices):
-                bind = self._rigids.get(slot_asset_key(entity, obj.name))
-                if bind is not None:
-                    yield bind, self._choices[entity][rows] == i
-        else:
-            key = self._owner[entity][1] if entity in self._owner else entity
-            bind = self._rigids.get(key)
-            if bind is None:
-                raise ValueError(f"Genesis entity {entity!r} is not loaded")
-            yield bind, torch.ones(len(rows), dtype=torch.bool, device=self.device)
-
-    def state(self, mask=None, *, include_native=False):
-        if self._cache is None:
-            rows = self._rows(None)
-            state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
-            for name, slot in self._slots_by_name.items():
-                space = self._space[name]
-                alias = {field: self._zeros(space[field].shape) for field in space.keys() if field != f.SLOT_CHOICE}
-                for i, choice in enumerate(slot.choices):
-                    key = slot_asset_key(name, choice.name)
-                    active = self._choices[name] == i
-                    bind = self._rigids.get(key)
-                    if bind is not None:
-                        fields = bind.read(None)
-                        for field in alias:
-                            alias[field][active] = fields[field][active]
-                    elif name in self.split_slots:
-                        sub = slot_entity(name, choice.name)
-                        fields = {key: value.clone() for key, value in self._unloaded[sub].items()}
-                        fields[f.BODY_POSE] = body_poses_from_joints(self.asset_ir(sub), fields[f.ROOT_POSE],
-                            fields.get(f.JOINT_POS), backend=self.backend, device=self.device)
-                    if name in self.split_slots:
-                        state[slot_entity(name, choice.name)] = {**fields, f.ACTIVE: active}
-                state[name] = {**alias, f.SLOT_CHOICE: self._choices[name].clone()}
-            state.update({name: bind.read(rows) for name, bind in self._soft.items()})
-            self._cache = state
-        rows = self._rows(mask)
-        packed = self._cache if mask is None else {
-            entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
-        state = self._with_controller_state(packed, mask)
-        if include_native and self._scene.sim.mpm_solver.is_active:
-            from ._soft import read_mpm_native
-
-            return {**state, f.NATIVE: {"genesis": {"mpm": read_mpm_native(self._scene, rows)}}}
-        return state
-
-    def _checked(self, fields, rows):
-        checked = {}
-        for name, data in fields.items():
-            space = self._space[name]
-            out = checked[name] = {}
-            for key, value in data.items():
-                if key in (f.BODY_POSE, f.BODY_TWIST):
-                    continue  # derived
-                leaf = space[key]
-                value = self.backend.asarray(value, device=self.device)
-                if tuple(value.shape) != (len(rows), *leaf.shape[1:]):
-                    raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
-                if key == f.ACTIVE and value.dtype != torch.bool:
-                    raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | (value < 0) | (value >= len(self._slots_by_name[name].choices))).any():
-                    raise ValueError(f"Invalid Genesis slot choice for {name!r}")
-                if name in self._soft and not torch.isfinite(value).all():
-                    raise ValueError(f"Non-finite Genesis state for {name}.{key}")
-                if (key == f.ROOT_POSE and self._parking.bounds is not None and
-                        not bool((value[:, :3].abs() < _PARK_ENVELOPE).all())):
-                    raise ValueError(f"Genesis park root {name!r} leaves the {_PARK_ENVELOPE:g} m safety envelope; use reload")
-                out[key] = value.to(leaf.dtype)
-        return checked
-
-    def write_state(self, fields, mask=None):
-        write_native = None
-        if f.NATIVE in fields:
-            from ._soft import stage_mpm_native
-
-            native = fields[f.NATIVE]
-            if set(native) != {"genesis"} or set(native["genesis"]) != {"mpm"}:
-                raise ValueError("genesis: expected an MPM _native payload")
-            write_native = stage_mpm_native(self._scene, self._rows(mask), native["genesis"]["mpm"])
-            fields = {key: value for key, value in fields.items() if key != f.NATIVE}
-        fields, commit_controller = self._stage_controller_write(fields, mask)
-        rows = self._rows(mask)
-        updates = self._checked(fields, rows)
-        for name in self._soft.keys() & updates.keys():
-            self._soft[name].validate_write(rows, updates[name])
-        if not len(rows) or not updates:
-            if write_native:
-                write_native()
-            commit_controller()
-            return
-        changes = {}
-        for name, slot in self._slots_by_name.items():
-            if name not in updates and not any(slot_entity(name, o.name) in updates for o in slot.choices):
-                continue
-            alias = updates.get(name, {})
-            chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
-            explicit = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
-            for i, obj in enumerate(slot.choices):
-                active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
-                if active is not None:
-                    if torch.any(active & explicit & (chosen != i)):
-                        raise ValueError(f"Conflicting active choices for {name!r}")
-                    chosen[active] = i
-                    explicit |= active
-            for i, obj in enumerate(slot.choices):
-                active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
-                if active is not None and not torch.equal(active, chosen == i):
-                    raise ValueError(f"Genesis slot {name!r} needs exactly one active choice per environment")
-            if self.slot_modes[name] == "reload" and not torch.equal(chosen, self._choices[name][rows]):
-                raise ValueError(f"Genesis slot {name!r} requires a full reload to change choices")
-            changes[name] = chosen
-        # Validate all roots before writing anything. A slot alias targets only
-        # the newly selected variant, whereas a qualified write targets that
-        # variant directly, even when it is currently parked.
-        fixed_twists = []
-        for name, data in updates.items():
-            twist = data.get(f.ROOT_TWIST)
-            if twist is None:
-                continue
-            if name in self._slots_by_name:
-                for i, obj in enumerate(self._slots_by_name[name].choices):
-                    if obj.fixed:
-                        fixed_twists.append((name, twist[changes[name] == i]))
-            elif name in self._owner:
-                slot_name, asset_key = self._owner[name]
-                if any(obj.fixed and slot_asset_key(slot_name, obj.name) == asset_key
-                       for obj in self._slots_by_name[slot_name].choices):
-                    fixed_twists.append((name, twist))
-            elif name in self._rigids and not len(self._rigids[name].root_dofs):
-                fixed_twists.append((name, twist))
-        if fixed_twists:
-            invalid = torch.stack([(twist != 0).any() for _, twist in fixed_twists])
-            if invalid.any():
-                name = fixed_twists[int(invalid.to(torch.int32).argmax())][0]
-                raise ValueError(f"Genesis: cannot set nonzero twist on fixed root {name!r}")
-        for name, data in updates.items():
-            if name not in self._slots_by_name and name not in self._owner:
-                if name in self._rigids:
-                    self._rigids[name].write(None if mask is None else rows, data)
-                elif name in self._soft:
-                    self._soft[name].write(rows, data)
-                elif f.ACTIVE not in data or torch.any(data[f.ACTIVE]):
-                    raise ValueError(f"Genesis entity {name!r} is not loaded")
-        for name, chosen in changes.items():
-            self._choices[name][rows] = chosen
-            self._parking.invalidate(name)
-            alias = updates.get(name, {})
-            for i, obj in enumerate(self._slots_by_name[name].choices):
-                bind = self._rigids.get(slot_asset_key(name, obj.name))
-                sub = slot_entity(name, obj.name)
-                actual = {k: v for k, v in updates.get(sub, {}).items() if k != f.ACTIVE}
-                if bind is None:
-                    for field, value in actual.items():
-                        self._unloaded[sub][field][rows] = value
-                    continue
-                active = chosen == i
-                bind.unpark(rows)
-                bind.write(rows, actual)
-                bind.write(rows[active], {k: v[active] for k, v in alias.items() if k != f.SLOT_CHOICE})
-                if self.slot_modes[name] == "park":
-                    self._park(bind, name, i, rows[~active], capture=True)
-        if write_native:
-            write_native()
-        self._state_changed(rows, updates=updates)
-        commit_controller()
-
-    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        key = TARGETS[kind]
-        rows = self._rows(mask)
-        ir = self.asset_ir(entity)
-        ids = [integer_index(i) for i in actuator_ids] if actuator_ids is not None else [i for i, a in enumerate(ir.actuators) if a.kind == kind]
-        if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
-            raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
-        values = self._array(values)
-        if values.shape != (len(rows), len(ids)):
-            raise ValueError(f"Invalid packed actuator target shape: {tuple(values.shape)}")
-        if not ids or not len(rows):
-            return
-        plan_key = (entity, kind, tuple(ids))
-        columns = self._target_columns.get(plan_key)
-        if columns is None:
-            columns = self._target_columns[plan_key] = torch.tensor(ids, device=self.device)
-        if entity in self._rigids and mask is None:
-            bind = self._rigids[entity]
-            bind.targets[key][:, columns] = values
-            bind.apply_targets(None, kind=kind)
-            self._cache = None
-            return
-        for binding, selected in self._bindings(entity, rows):
-            chosen = rows[selected]
-            if not len(chosen):
-                continue
-            binding.targets[key][chosen[:, None], columns] = values[selected]
-            if binding.saved is not None:
-                binding.saved[key][chosen[:, None], columns] = values[selected]
-            binding.apply_targets(chosen, kind=kind)
-        self._cache = None
 
     def _park_pose(self, slot, choice, nrows):
         p = super()._park_pose(slot, choice, nrows).clone()
