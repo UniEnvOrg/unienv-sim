@@ -55,7 +55,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS:
-                if scene.splats and caps.splats and not caps.segmentation_with_splats:
+                if scene.splats and caps.splats and not caps.splat_segmentation:
                     raise ValueError(f"Renderer {backend}.{variant}: camera {camera.name!r} requests segmentation "
                                      "in a scene with Gaussian splats; this variant cannot label splats. "
                                      "Select a separate rigid-only segmentation renderer or remove the output.")
@@ -120,7 +120,7 @@ _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **d
 class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
-                 routed_renderers=None, extra_render_assets=None):
+                 routed_renderers=None, extra_render_assets=None, backdrops=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
@@ -132,13 +132,16 @@ class RenderPipeline(RuntimeRenderControl):
         self._asset_variants = asset_variants or {}
         self._routed_renderers = routed_renderers or {}
         self._extra_render_assets = extra_render_assets or {}
+        self._backdrops = backdrops or {}
         self._cameras = {camera.name: camera for camera in world.scene.cameras}
         self._pending = {}
         self._cache = {}
         self.check()
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
                                                 (assets for variants in self._asset_variants.values()
-                                                 for assets in variants.values()))
+                                                 for assets in variants.values()),
+                                                backdrops=tuple(plan.handle for variants in self._backdrops.values()
+                                                                for plan in variants.values() if plan.handle is not None))
                               if any(self._seg_sources.values()) else None)
         self._seg_lookups = {}
         if lighting is None:
@@ -205,6 +208,11 @@ class RenderPipeline(RuntimeRenderControl):
                                          if getattr(handle, "provenance", None) is not None}
                 for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
 
+    def backdrop_report(self):
+        """Resolved backdrop and refused higher-priority choices by renderer variant."""
+        return {f"{backend}.{variant}": plan.to_metadata()
+                for backend, variants in self._backdrops.items() for variant, plan in variants.items()}
+
     def material_report(self):
         """Renderer variant → entity → geometry → material choice and fallback metadata."""
         return {f"{backend}.{variant}": {entity: handle.material_report for entity, handle in assets.items()
@@ -260,7 +268,7 @@ class RenderPipeline(RuntimeRenderControl):
         route = self._routes[camera][output]
         if route is None:
             rgb = self.output_metadata(camera, "rgb")
-            data = {k: v for k, v in rgb.items() if k == "lighting" or k.startswith("render_")}
+            data = {k: v for k, v in rgb.items() if k in {"lighting", "backdrop"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
@@ -274,6 +282,10 @@ class RenderPipeline(RuntimeRenderControl):
                 data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
                 data.setdefault("fallbacks", []).append({"category": "approximated", "feature": "output.normals",
                     "subject": camera, "action": "reconstruct camera-facing normals from optical depth"})
+            if plan := self._backdrops.get(backend, {}).get(variant):
+                data["backdrop"] = plan.to_metadata()
+                if data["backdrop"]["kind"] == "splat":
+                    data["includes_splats"] = True
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
         asset_route = route if route is not None else self._routes[camera]["rgb"]
@@ -286,11 +298,10 @@ class RenderPipeline(RuntimeRenderControl):
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
         split = any(self.renderers[key[0]] is not self.world for key in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
-        if self.world.scene.splats:
-            if route is not None:
-                data.setdefault("includes_splats", _variant_caps(self.capabilities, route).splats)
-            else:
-                data["includes_splats"] = self.output_metadata(camera, "rgb")["includes_splats"]
+        if route is None and "includes_splats" in rgb:
+            data["includes_splats"] = rgb["includes_splats"]
+        if self.world.scene.splats and route is not None:
+            data.setdefault("includes_splats", _variant_caps(self.capabilities, route).splats)
         if output in SEG_OUTPUTS:
             data["segmentation_level"] = output[4:]
             data["labels"] = self.segmentation_labels(camera, output[4:])

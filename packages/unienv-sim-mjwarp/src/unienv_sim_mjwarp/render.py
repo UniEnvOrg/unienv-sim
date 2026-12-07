@@ -9,6 +9,7 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+from unienv_sim_mujoco._scene import bind_backdrop_ids
 from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from unienv_sim.scene.spec import SpotLight
@@ -56,7 +57,7 @@ class RayRenderer:
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
-        if self.scene.splats:
+        if self.scene.splats or getattr(self, "_backdrop_geometry", {}).get("splat"):
             raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
                              "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the segmentation output "
                              "or render a scene without splats.")
@@ -96,7 +97,8 @@ class RayRenderer:
             texture = skybox_pixels(rig.background, rig.exposure_ev100, size=size, classic_axes=True)
             self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                    width=size, height=6*size, nchannel=3, data=texture.ravel())
-        self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample)
+        backdrop = getattr(self, "_backdrop_geometry", {}).get("splat")
+        self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
 
     def _prepare_render_model(self):
@@ -113,6 +115,7 @@ class RayRenderer:
         visual_by_key = {v.part.key: v for v in self._visuals}
         self._host_render_geoms = []
         self._geom_labels_host = palettes(self, m.ngeom)
+        bind_backdrop_ids(self, m, self._geom_labels_host)
         for p in self._parts.values():
             if not p.present:
                 continue

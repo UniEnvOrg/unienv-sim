@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from .mesh_options import MeshImport
+
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Tuple, Union
@@ -104,6 +106,14 @@ class PBRMaterial:
     roughness_texture: Optional[str] = None
     opacity_texture: Optional[str] = None
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Explicit opt-in for meaning-changing bakes; currently only emissive.
+    bake: Mapping[Literal["emissive"], bool] = field(default_factory=dict, hash=False)
+    #: Derived MuJoCo classic specular, shininess and reflectance (unitless).
+    classic: Optional[Tuple[float, float, float]] = None
+
+    def __post_init__(self):
+        if self.bake.keys() - {"emissive"} or any(type(value) is not bool for value in self.bake.values()):
+            raise ValueError("PBRMaterial.bake accepts only {'emissive': bool}")
 
 
 @dataclass(frozen=True)
@@ -134,7 +144,7 @@ class CollisionGeom:
     #: Collision groups this geom belongs to (see CollisionFilter).
     groups: Tuple[str, ...] = ()
     #: Mesh collision representation requested by the source or importer.
-    mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition"]] = None
+    mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition", "mesh"]] = None
     source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
@@ -278,6 +288,7 @@ class Provenance:
     source_hash: str
     importer: str
     importer_version: str
+    mesh: Optional[MeshImport] = None
 
 
 @dataclass(frozen=True)

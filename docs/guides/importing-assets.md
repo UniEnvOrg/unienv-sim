@@ -17,6 +17,22 @@ result.loss          # LossReport: what the conversion dropped or approximated
 | MJCF | `get_importer("mjcf")` | The `mjcf` extra (MuJoCo 4). The model is compiled by MuJoCo's own `MjSpec` loader, so defaults, includes and asset paths resolve exactly as in MuJoCo. |
 | USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics and UsdPreviewSurface from the composed stage. |
 | glTF / GLB | `get_importer("gltf")` | The `mesh` extra. The default scene becomes one rigid, file-backed asset. |
+| OBJ, STL, PLY, DAE, OFF | `get_importer("obj")` etc. | The `mesh` extra. Imports one rigid link; pass `mesh=MeshImport(...)` for units, up axis, collision and mass settings. |
+
+```python
+from unienv_sim import Asset, MeshImport
+
+mug = Asset.load("mug.obj", mesh=MeshImport(up="y", unit=0.001, mass=0.3))
+```
+
+The default collision is a convex hull. Install `unienv-sim[mesh-decomposition]`
+for `collision="convex_decomposition"`. For static authored triangle collision,
+use `collision="mesh"` with `ObjectSpec(fixed=True)`; a backend may still require
+a convex representation. `collision="none"` makes an asset without contacts.
+Inertia is integrated over a closed solid, with a reported convex-hull fallback
+if the surface is open. See [loose meshes](../design/index.md#loose-meshes-as-assets)
+for the format and cache details. A splat PLY belongs in `SplatSpec`, not `Asset.load`.
+
 
 How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no `Inertial`. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.
 

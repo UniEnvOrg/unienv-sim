@@ -97,9 +97,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + self.options["integrator"].upper()]
                 except KeyError as exc:
                     raise ValueError(f"mujoco: unknown integrator {self.options['integrator']!r}") from exc
-        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
+        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco")
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco",
+            backdrop_geometry=getattr(self, "_backdrop_geometry", None))
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if self._flexes and not self._render_only:
             configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))

@@ -387,6 +387,32 @@ class SplatSpec:
     pose: Value[Pose] = field(default_factory=Pose)
 
 
+@dataclass(frozen=True)
+class SplatBackdrop:
+    """A Gaussian-splat scene used as a visual-only backdrop."""
+    splat: SplatSpec
+
+
+@dataclass(frozen=True)
+class MeshBackdrop:
+    """A render-only asset placed at a fixed pose, outside the physics tree."""
+    asset: AssetSource
+    pose: Value[Pose] = field(default_factory=Pose)
+
+
+@dataclass(frozen=True)
+class HDRIBackdrop:
+    """Replace the visible sky without changing scene illumination."""
+    background: Background
+
+    def __post_init__(self):
+        if self.background.texture is None:
+            raise ValueError("HDRIBackdrop requires a textured Background")
+
+
+Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
+
+
 @dataclass
 class PhysicsSpec:
     """Physics settings. ``gravity`` is common to every backend; anything backend-specific goes in
@@ -413,6 +439,7 @@ class SceneSpec:
 
     native_elements: Sequence[NativeElement] = ()
     owners: Mapping[str, str] = field(default_factory=dict)
+    backdrop: Optional[Alternatives[Optional[Backdrop]]] = None
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""

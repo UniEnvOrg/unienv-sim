@@ -159,8 +159,6 @@ class RenderCapabilities:
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
     lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
-    #: Segmentation may be unavailable in a splat scene even when both features work separately.
-    segmentation_with_splats: bool = True
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
@@ -175,8 +173,18 @@ class RenderCapabilities:
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
     #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
+    #: Legacy specular/shininess/reflectance shading instead of PBR factors.
+    classic_material: bool = False
+    #: Renderer preserves a binary texture mask (not merely alpha blending).
+    material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
+    #: Can attach a static render-only mesh with a dedicated core segmentation ID.
+    backdrop_mesh: bool = False
+    #: Splat files accepted for backdrops; ordinary scene splats retain their own contract.
+    backdrop_splats: FrozenSet[str] = frozenset()
+    #: Whether a splat backdrop and segmentation can be rendered by one variant.
+    splat_segmentation: bool = False
 
     def __post_init__(self):
         if len({g.api for g in self.graphics}) != len(self.graphics):
