@@ -13,12 +13,12 @@ from .._kinematics import compose, rotation
 from ..convert import AssetError
 from ..ir import Box, Cylinder, Mesh, Sphere
 from ._common import Output
-from ._mesh import geometry, visual_glb
+from ._mesh import collision_mesh, visual_glb
 
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "4"
+    version = "5"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -79,10 +79,8 @@ def write(out):
                 elif isinstance(shape, Cylinder):
                     ET.SubElement(g, "cylinder", radius=str(shape.radius), length=str(shape.length))
                 else:
-                    from trimesh.util import concatenate
-
                     path = out.resource(".obj")
-                    mesh = concatenate(geometry(out, shape))
+                    mesh = collision_mesh(out, shape)
                     path.write_text(mesh.export(file_type="obj", include_texture=False), encoding="utf-8")
                     ET.SubElement(g, "mesh", filename=path.relative_to(out.root).as_posix())
                     if not isinstance(shape, Mesh):

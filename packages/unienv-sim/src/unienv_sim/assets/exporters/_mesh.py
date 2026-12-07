@@ -31,8 +31,11 @@ def geometry(out, shape):
                 meshes = []
                 for node in scene.graph.nodes_geometry:
                     placement, name = scene.graph[node]
-                    mesh = scene.geometry[name].copy()
+                    mesh = scene.geometry[name]
                     if isinstance(mesh, t.Trimesh) and len(mesh.faces):
+                        # Transforms mutate only geometry. Avoid copying image
+                        # buffers for every instance/primitive in a large scene.
+                        mesh = _copy_mesh(mesh)
                         if isinstance(mesh.visual, t.visual.texture.TextureVisuals) and isinstance(
                             mesh.visual.material, t.visual.material.MultiMaterial
                         ) and mesh.visual.face_materials is not None:
@@ -56,7 +59,7 @@ def geometry(out, shape):
             except Exception as exc:
                 raise out.fail("MESH_CONVERSION", "could not decode mesh triangles", element=shape.path, file=str(source),
                                native=native_exception("trimesh", exc)) from exc
-        return [mesh.copy() for mesh in out.memo[key]]
+        return [_copy_mesh(mesh) for mesh in out.memo[key]]
     if type(shape).__name__ == "TriangleMesh":  # Inline geometry from newer importers.
         vertices = np.asarray(shape.vertices)
         faces = np.asarray(shape.faces, dtype=int)
@@ -85,6 +88,33 @@ def geometry(out, shape):
     else:
         raise out.fail("UNSUPPORTED_GEOMETRY", repr(shape))
     return [mesh]
+
+
+def _copy_mesh(mesh):
+    """Copy UVs and geometry while sharing read-only source material images."""
+    from trimesh import Trimesh
+    from trimesh.visual import TextureVisuals
+
+    if not isinstance(mesh.visual, TextureVisuals):
+        return mesh.copy()
+    v = mesh.visual
+    uv = v.uv.copy() if v.uv is not None else None
+    faces = v.face_materials.copy() if v.face_materials is not None else None
+    normals = mesh._cache.cache.get("vertex_normals")
+    return Trimesh(vertices=mesh.vertices.copy(), faces=mesh.faces.copy(),
+                   vertex_normals=normals.copy() if normals is not None else None,
+                   visual=TextureVisuals(uv=uv, material=v.material, face_materials=faces),
+                   metadata=mesh.metadata.copy(), process=False)
+
+
+def collision_mesh(out, shape):
+    """Concatenate positions/faces without constructing a discarded texture atlas."""
+    import trimesh
+
+    meshes = geometry(out, shape)
+    for mesh in meshes:
+        mesh.visual = trimesh.visual.ColorVisuals()
+    return trimesh.util.concatenate(meshes)
 
 
 def _load_msh(t, source):

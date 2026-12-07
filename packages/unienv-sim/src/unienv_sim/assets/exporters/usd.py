@@ -11,12 +11,12 @@ from .._kinematics import compose, inverse, qmul, quaternion, tensor
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 from ._common import Output, group_excluded, groups_for, token
-from ._mesh import geometry, material, material_color, uv_for, visuals
+from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 
 class USDExporter:
     target = "usd"
-    version = "3"
+    version = "4"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -333,9 +333,7 @@ def collision_geometry(stage, out, path, geom):
         geo.CreateHeightAttr(shape.length)
         geo.CreateAxisAttr("Z")
     else:
-        from trimesh.util import concatenate
-
-        geo = mesh_prim(stage, path, concatenate(geometry(out, shape)))
+        geo = mesh_prim(stage, path, collision_mesh(out, shape))
         requested = {"convex_hull": "convexHull", "convex_decomposition": "convexDecomposition"}.get(geom.mesh_approximation)
         approx = "none" if isinstance(shape, Plane) else requested or "convexHull"
         UsdPhysics.MeshCollisionAPI.Apply(geo.GetPrim()).CreateApproximationAttr(approx)
@@ -420,8 +418,7 @@ def bind_material(stage, out, geo, geom, mesh):
     def texture(name, img, color_space, scale=(1.,)*4, bias=None):
         tex = s.Shader.Define(stage, path + "/" + name)
         tex.CreateIdAttr("UsdUVTexture")
-        png = out.resource(".png")
-        img.convert("RGBA" if "A" in img.getbands() else "RGB").save(png)
+        png = out.png(img, "RGBA" if "A" in img.getbands() else "RGB")
         tex.CreateInput("file", types.Asset).Set(Sdf.AssetPath("./" + png.relative_to(out.root).as_posix()))
         tex.CreateInput("sourceColorSpace", types.Token).Set(color_space)
         tex.CreateInput("st", types.Float2).ConnectToSource(uv.ConnectableAPI(), "result")

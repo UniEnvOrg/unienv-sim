@@ -135,6 +135,7 @@ class _Reader:
                        native=reason)
             self.f.check()
         m = self.model
+        self.paths = m.paths
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
                            for kind, attr in (("body", "bodies"), ("joint", "joints"), ("geom", "geoms"),
                                               ("site", "sites"), ("actuator", "actuators"), ("mesh", "meshes"),
@@ -398,7 +399,7 @@ class _Reader:
     def model_path(self, address):
         if address < 0:
             return None
-        path = Path(os.fsdecode(self.model.paths[address:].split(b"\0", 1)[0]))
+        path = Path(os.fsdecode(self.paths[address:self.paths.index(b"\0", address)]))
         if not path.is_absolute():
             path = self.f.path.parent / path
         return os.path.relpath(path, self.f.path.parent)

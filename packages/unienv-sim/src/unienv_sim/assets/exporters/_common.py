@@ -1,6 +1,7 @@
 """Shared export bookkeeping; the native libraries are imported only when used."""
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 import re
 
@@ -47,6 +48,17 @@ class Output:
 
     def resource(self, suffix):
         return self.path(f"resources/{len(self.files):05d}{suffix}")
+
+    def png(self, image, mode):
+        """Reuse identical pixels within an export, independent of shader slots."""
+        img = image.convert(mode)
+        key = ("png", mode, img.size, sha256(img.tobytes()).digest())
+        path = self.memo.get(key)
+        if path is None:
+            path = self.resource(".png")
+            img.save(path, compress_level=1)
+            self.memo[key] = path
+        return path
 
     def loss(self, feature, item, detail, action="dropped"):
         entry = LossEntry(feature, item, action, detail)

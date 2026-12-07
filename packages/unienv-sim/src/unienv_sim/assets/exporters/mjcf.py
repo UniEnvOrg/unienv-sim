@@ -18,7 +18,7 @@ from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 from ._common import Output, group_excluded, groups_for
-from ._mesh import geometry, image, material, material_color, visuals
+from ._mesh import collision_mesh, geometry, image, material, material_color, visuals
 
 
 class MJCFExporter:
@@ -449,9 +449,7 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None):
                 return _mesh_fields(spec, out, path, mode, kwargs, key=key, item=item, collision=True, shape=shape)
 
     if mesh is None:
-        from trimesh.util import concatenate
-
-        mesh = concatenate(geometry(out, shape))
+        mesh = collision_mesh(out, shape)
     return _converted_mesh_fields(spec, out, mesh, mode, key=key, item=item, collision=collision, shape=shape)
 
 
@@ -529,9 +527,7 @@ def _repair_native_collision(spec, out, exc, repaired):
         mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_SHELL
         detail = "used shell rather than volume integration for a collision mesh with insufficient enclosed volume"
     elif "coplanar vertices" in message or "at least 4 vertices required" in message:
-        from trimesh.util import concatenate
-
-        hull, detail = _solid_collision_mesh(concatenate(geometry(out, shape)))
+        hull, detail = _solid_collision_mesh(collision_mesh(out, shape))
         if detail is None:
             return False
         path = out.resource(".msh")
@@ -661,10 +657,13 @@ def add_material(spec, out, geom, embedded):
     def layer(role, img):
         if img is None:
             return
-        path = out.resource(".png")
-        img.convert("RGBA" if role == "RGBA" else "RGB").save(path)
-        name = f"tex_{_next_index(spec, out, 'textures')}"
-        spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, file=path.relative_to(out.root).as_posix())
+        path = out.png(img, "RGBA" if role == "RGBA" else "RGB")
+        key = ("mj_texture", path)
+        name = out.memo.get(key)
+        if name is None:
+            name = f"tex_{_next_index(spec, out, 'textures')}"
+            spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, file=path.relative_to(out.root).as_posix())
+            out.memo[key] = name
         texture_names[int(getattr(mj.mjtTextureRole, "mjTEXROLE_" + role))] = name
 
     def tex(ours, theirs):
