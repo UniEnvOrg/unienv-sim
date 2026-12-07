@@ -14,9 +14,10 @@ import textwrap
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
+from _repo import backend_entries, native_option_snapshots
+
 from unienv_sim.world.native_options import json_value
 
-ROOT = Path(__file__).resolve().parents[1]
 # Legacy adapter controls are not simulator properties. Declare the existing
 # names so misspelled flat keys also fail before importing a backend.
 _ADAPTER_KEYS = {
@@ -26,7 +27,6 @@ _ADAPTER_KEYS = {
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
             'compilation_cache_dir'),
     'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level'),
-    'isaaclab': ('timestep', 'env_spacing'), 'isaaclab-newton': ('timestep', 'env_spacing'),
 }
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
                   'pbd': 'PBDOptions', 'fem': 'FEMOptions', 'coupler': 'LegacyCouplerOptions'}
@@ -178,13 +178,7 @@ def typed(annotation):
     return {'unsupported': 'This native field is not a portable scalar or container.'}
 
 
-def isaac_options(name):
-    if name == 'isaaclab':
-        from isaaclab_physx.physics import PhysxCfg as cls
-        group, version_names = 'physx', ['isaaclab', 'isaacsim']
-    else:
-        from isaaclab_newton.physics import MJWarpSolverCfg as cls
-        group, version_names = 'solver', ['isaaclab', 'newton']
+def dataclass_fields(cls, label):
     config = cls()
     hints = {}
     for base in reversed(cls.__mro__):
@@ -193,46 +187,12 @@ def isaac_options(name):
                 hints[key] = eval(annotation, vars(sys.modules[base.__module__])) if isinstance(annotation, str) else annotation
             except NameError:  # Native handles imported only under TYPE_CHECKING.
                 hints[key] = Any
-    fields, docs = {}, _docs(cls)
+    docs = _docs(cls)
     for f in dataclasses.fields(config):
         key = f.name
         row = typed(hints.get(key, Any))
-        row.update(default=json_value(getattr(config, key)), description=docs.get(key, f'Isaac Lab {cls.__name__}.{key}.'))
-        if key in {'class_type', 'device', 'solver_type'} and not (group == 'physx' and key == 'solver_type'):
-            row['reserved'] = 'Backend owns the simulator implementation and device.'
-        if group == 'physx':
-            if key == 'solver_type':
-                row['aliases'] = {'pgs': 0, 'tgs': 1}
-            if key == 'enable_ccd':
-                row['unsupported'] = 'Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only.'
-            if key.endswith('_iteration_count'):
-                row.update(minimum=0 if 'velocity' in key else 1, maximum=255)
-            if key.startswith('gpu_'):
-                row['minimum'] = 1
-        if group == 'solver':
-            if key == 'integrator':
-                row.update(enum=['euler', 'rk4', 'implicitfast'], default='implicitfast')
-            if key == 'solver':
-                row['enum'] = ['cg', 'newton']
-            if key == 'cone':
-                row['enum'] = ['pyramidal', 'elliptic']
-            if key in {'njmax', 'iterations', 'ls_iterations', 'ccd_iterations'}:
-                row['minimum'] = 0
-            if key == 'update_data_interval':
-                row.update(enum=[1], description='UniEnv requires per-step synchronization so indexed state writes '
-                           'are visible to MuJoCo Warp on the next step.')
-            if key == 'disable_sensors':
-                row['description'] = ('Whether to disable MuJoCo Warp internal sensor computation. '
-                                      'Must be false for native IMU and joint wrench sensors, which require '
-                                      'solver-computed acceleration and interaction wrench, respectively.')
-            if key == 'impratio':
-                row['exclusiveMinimum'] = 0
-            if key == 'ls_parallel':
-                row['unsupported'] = 'Isaac Lab deprecates this field and ignores True.'
-            if key in {'use_mujoco_cpu', 'default_actuator_gear', 'actuator_gears', 'save_to_mjcf'}:
-                row['reserved'] = 'Managed simulator device, actuator transmission or filesystem output.'
-        fields[key] = row
-    return version_names, {'physics': {group: fields}}
+        row.update(default=json_value(getattr(config, key)), description=docs.get(key, f'{label} {cls.__name__}.{key}.'))
+        yield key, row
 
 
 def blender_options():
@@ -273,12 +233,18 @@ def blender_options():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('backend', choices=('mujoco', 'mjwarp', 'mjx', 'genesis', 'isaaclab', 'isaaclab-newton', 'blender'))
+    snapshots = {path.stem.removeprefix("native_options_"): path for path in native_option_snapshots()}
+    entries = {name: target for name, target, _, _ in backend_entries()}
+    parser.add_argument('backend', choices=sorted(snapshots.keys() & entries.keys()))
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     name = args.backend
-    if name.startswith('isaaclab'):
-        versions, roles = isaac_options(name)
+    adapter_keys = _ADAPTER_KEYS.get(name)
+    if entries[name].partition(":")[0] == "unienv_sim_isaaclab.spec":
+        from unienv_sim_isaaclab._native_options import ADAPTER_KEYS, describe_native_options
+
+        versions, roles = describe_native_options(name, dataclass_fields)
+        adapter_keys = ADAPTER_KEYS
     elif name == 'genesis':
         versions, roles = genesis_options()
     elif name == 'blender':
@@ -289,11 +255,10 @@ def main():
         for fields in groups.values():
             for row in fields.values():
                 row['needs_rebuild'] = True
-    package = name.removesuffix('-newton')
-    path = args.output or ROOT / f'packages/unienv-sim-{package}/src/unienv_sim_{package}/native_options_{name}.json'
+    path = args.output or snapshots[name]
     schema = {'schema_version': 1, 'backend': name, 'versions': {v: metadata.version(v) for v in versions}, **roles}
     if 'physics' in roles:
-        schema['physics_adapter_keys'] = sorted(_ADAPTER_KEYS[name])
+        schema['physics_adapter_keys'] = sorted(adapter_keys)
     path.write_text(json.dumps(schema, indent=2, allow_nan=False, sort_keys=True) + '\n', encoding='utf-8')
     print(f'{name}: {sum(len(f) for gs in roles.values() for f in gs.values())} fields, {path.stat().st_size:,} bytes')
 

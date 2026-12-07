@@ -50,7 +50,7 @@ class IsaacWorld(SimWorld, Renderer):
             scene_scales(scene, self.backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
-        unknown = self.options.keys() - {"timestep", "env_spacing", "physx" if self.uses_kit else "solver"}
+        unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = float(self.options.get("timestep", scene.control_dt / math.ceil(scene.control_dt / .005) if scene else .005))
