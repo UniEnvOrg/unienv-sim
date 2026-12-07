@@ -12,8 +12,8 @@ from unienv_sim.assets.importers._common import compose
 from unienv_sim.assets.ir import Plane
 from unienv_sim.state.kinematics import planar_axes
 
-from ._drives import bound, drive_plan, physx_drive_damping
-from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, physical_speed_cap, refuse
+from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
+from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons
 from ._usd_joints import joint_axis
 
@@ -301,7 +301,7 @@ def validate_newton_usd(source, asset):
                         or (attr.GetName().startswith("physxJointAxis:") and
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                        refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+                        refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
         if not p.HasAPI(UsdPhysics.CollisionAPI):
             continue
         material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -309,7 +309,7 @@ def validate_newton_usd(source, asset):
         if api:
             attr = api.GetRestitutionAttr()
             if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def _prepare_asset_prim(stage, base, handle, pose, newton):
@@ -385,7 +385,7 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
             if p.HasAPI(UsdPhysics.DriveAPI, axis):
                 p.RemoveAPI(UsdPhysics.DriveAPI, axis)
         j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
-        if j is not None and j.type in ("revolute", "continuous", "prismatic"):
+        if j is not None and j.type in SCALAR_DOF:
             a = servos.get(j.name)
             angular = j.type != "prismatic"
             factor = math.pi / 180 if angular else 1.

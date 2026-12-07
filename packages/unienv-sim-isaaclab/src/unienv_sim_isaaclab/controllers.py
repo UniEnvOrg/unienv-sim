@@ -2,12 +2,13 @@
 import torch
 
 from unienv_sim.controllers import EEFPoseController
-from unienv_sim.controllers._ik_model import IDENTITY, SCALAR, IKModel, link_paths
+from unienv_sim.controllers._ik_model import IDENTITY, IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices
 
 from ._binding import xyzw
+from ._drives import SCALAR_DOF
 
 
 class IsaacDifferentialIK:
@@ -37,7 +38,7 @@ class IsaacDifferentialIK:
         # all links is evaluated together at each Newton iteration; the walk
         # then only composes parent and local transforms.
         self._fk = None
-        if all(j.type in SCALAR or j.type == "fixed" for j in model.ir.joints):
+        if all(j.type in SCALAR_DOF or j.type == "fixed" for j in model.ir.joints):
             all_joints = model.ir.joints
             origins = self.world._array([(*j.origin.position, *j.origin.quat) for j in all_joints])
             if model.full_width:
@@ -45,7 +46,7 @@ class IsaacDifferentialIK:
                             self.world._ids_tensor(tuple(model.slices[j.name][0] if j.name in model.slices else 0
                                                          for j in all_joints)),
                             self.world._array([j.default_position for j in all_joints]),
-                            self.world._array([j.axis if j.type in SCALAR else (0., 0., 0.) for j in all_joints]),
+                            self.world._array([j.axis if j.type in SCALAR_DOF else (0., 0., 0.) for j in all_joints]),
                             self.world._array([j.pivot if j.type in ("revolute", "continuous") else (0., 0., 0.)
                                                for j in all_joints]),
                             self.world._array([j.type == "prismatic" for j in all_joints], torch.bool)[:, None],

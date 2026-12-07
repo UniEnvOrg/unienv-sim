@@ -18,9 +18,10 @@ from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
+from ._drives import SCALAR_DOF
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
-from ._runtime import launch
+from ._runtime import cuda_device, launch
 from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
@@ -40,10 +41,7 @@ class IsaacWorld(SimWorld, Renderer):
         self.backend_name = self.spec.name
         self.capabilities = self.spec.physics.capabilities
         self.render_capabilities = self.spec.render.capabilities
-        device = torch.device(device or "cuda:0")
-        if device.type != "cuda":
-            raise ValueError("Isaac Lab plugin requires CUDA")
-        device = str(device if device.index is not None else torch.device("cuda:0"))
+        device = cuda_device(device)
         if scene is None:
             Renderer.__init__(self, num_envs=num_envs, device=device)
             self.options = {}
@@ -282,7 +280,7 @@ class IsaacWorld(SimWorld, Renderer):
             attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
         defaults = {}
         for j in ir.movable_joints:
-            if j.type not in {"revolute", "prismatic", "continuous"} or j.limits is None:
+            if j.type not in SCALAR_DOF or j.limits is None:
                 continue
             lo, hi = j.limits.lower, j.limits.upper
             # USD degree conversion and then PhysX float32 can narrow bounds by
@@ -291,7 +289,7 @@ class IsaacWorld(SimWorld, Renderer):
             defaults[joints[j.name]] = max(lo + margin, min(j.default_position, hi - margin))
         # USD Physics dispatch maps the PD gains above. Armature is an
         # independent generalized inertia and cannot be recovered from them.
-        scalar = [j for j in ir.movable_joints if j.type in {"revolute", "prismatic", "continuous"}]
+        scalar = [j for j in ir.movable_joints if j.type in SCALAR_DOF]
         armature = {joints[j.name]: j.armature for j in scalar if j.armature}
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.

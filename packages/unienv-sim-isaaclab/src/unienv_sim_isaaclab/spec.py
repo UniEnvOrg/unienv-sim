@@ -12,6 +12,9 @@ register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
 
+PYTHON_VERSION = (3, 12)
+
+
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, dome=frozenset({"uniform", "texture"}),
                             dome_background_coupled=True, texture_dome_shadows="always")
@@ -27,7 +30,7 @@ def _backend(name, world, extra, renderer, lighting):
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
-        families=("isaac",), hosting=Hosting(python="==3.12.*", extras=extra),
+        families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendons=True, loop_closures=True,

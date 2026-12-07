@@ -30,3 +30,8 @@ def physx_drive_damping(ir, servos, overrides):
     return {j.name for j in ir.movable_joints if (a := servos.get(j.name)) is not None
             and j.type in SCALAR_DOF and a.kind == "position"
             and j.name not in capped and bound(a.effort_limit, getattr(j.limits, "effort", None)) == math.inf}
+
+
+def physical_speed_cap(joint):
+    value = joint.limits.velocity if joint.limits is not None else None
+    return value if value is not None and value != math.inf else None

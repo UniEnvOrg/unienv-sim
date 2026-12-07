@@ -3,6 +3,7 @@ import math
 
 from unienv_sim.world._build_report import output_id
 
+from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
 
@@ -32,8 +33,8 @@ def physics_decisions(world):
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
-            if (world.uses_kit and joint.limits is not None and joint.limits.velocity is not None
-                    and math.isfinite(joint.limits.velocity)):
+            speed = physical_speed_cap(joint)
+            if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
         for draw in world._override_plans.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:

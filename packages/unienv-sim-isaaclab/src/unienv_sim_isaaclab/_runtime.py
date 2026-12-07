@@ -3,6 +3,8 @@ import atexit
 from contextlib import ExitStack
 import sys
 
+from .spec import PYTHON_VERSION
+
 _stack = ExitStack()
 _mode = None
 
@@ -11,14 +13,19 @@ def _shutdown():
     _stack.close()
 
 
-def prepare_kit_assets(*, device=None):
-    """Start Kit before local USD imports can load the standalone USD ABI."""
+def cuda_device(device=None):
+    """Normalize the explicit CUDA device before launching either runtime."""
     import torch
 
     selected = torch.device(device or "cuda:0")
     if selected.type != "cuda":
         raise ValueError("Isaac Lab plugin requires CUDA")
-    launch(uses_kit=True, device=str(selected if selected.index is not None else torch.device("cuda:0")))
+    return str(selected if selected.index is not None else torch.device("cuda:0"))
+
+
+def prepare_kit_assets(*, device=None):
+    """Start Kit before local USD imports can load the standalone USD ABI."""
+    launch(uses_kit=True, device=cuda_device(device))
 
 
 def prepare_newton_assets(*, device=None):
@@ -29,7 +36,7 @@ def prepare_newton_assets(*, device=None):
 
 def launch(*, uses_kit, device, options=None):
     global _mode
-    if sys.version_info[:2] != (3, 12):
+    if sys.version_info[:2] != PYTHON_VERSION:
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
     from isaaclab.app import launch_simulation
     from isaaclab.sim import SimulationCfg, SimulationContext
