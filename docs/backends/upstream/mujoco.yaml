@@ -53,6 +53,7 @@
   reason: Native equality constraints have diagonal regularization. RBY1's finger-drive delta was 0.01117 m/s at 2 ms; the canonical hard-equality model predicted 0.01731 m/s and the same canonical dynamics with measured equality impedance predicted 0.01118 m/s.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: Exact affine constraints are available, or the portable contract describes native solver regularization.
+  probe: null
 - feature: performance.mjs_texture_constructor
   rung: exact
   fallback: Construct the texture without data, then set its public data property from bytes.
