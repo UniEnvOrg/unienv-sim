@@ -12,6 +12,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
 
+from ..scene.alternatives import ParityCategory
 from .ir import AssetIR, SourceLocation
 
 Role = Literal["physics", "render"]
@@ -24,6 +25,13 @@ class LossEntry:
     item: str                       # the element concerned, e.g. "finger_coupling"
     action: Literal["dropped", "approximated"]
     detail: str = ""                # e.g. "converted to a mimic joint (linear)"
+    category: Optional[ParityCategory] = None
+
+    def __post_init__(self):
+        if self.category is None:
+            from ._loss_policy import category
+
+            object.__setattr__(self, "category", category(self.feature, self.action))
 
 
 @dataclass(frozen=True)

@@ -246,6 +246,6 @@ def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[Fa
         i, items = eligible[0]
         reason = "highest priority; every option needs fallbacks"
     else:
-        i, items = min(eligible, key=lambda entry: (len(fallbacks(entry[1])), -alts.options[entry[0]].priority))
+        i, items = min(eligible, key=lambda entry: (len({item.subject for item in fallbacks(entry[1])}), -alts.options[entry[0]].priority))
         reason = "fewest fallbacks; every option needs some"
     return Selection(consumer, i, alts.options[i], items, reason, tuple(considered))

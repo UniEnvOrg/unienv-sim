@@ -408,7 +408,7 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
                     continue
                 for f in fields(material):
                     x, y = getattr(material, f.name), getattr(other_material, f.name)
-                    if f.name in ("name", "source"):
+                    if f.name in ("name", "source", "bake"):
                         continue
                     tolerance = "exact"
                     if f.name.endswith("_texture"):

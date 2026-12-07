@@ -147,7 +147,7 @@ class MeshImporter:
         if not surface.is_watertight or not surface.is_winding_consistent or not np.isfinite(surface.volume) or surface.volume == 0:
             hull = _convex_hull(surface)
             solid = hull
-            f.loss('MESH_INERTIA_CONVEX_HULL' if hull is not None else 'MESH_INERTIA_NO_VOLUME', 'inertia',
+            f.loss('MESH_INERTIA_CONVEX_HULL' if hull is not None else 'MESH_INERTIA_NO_VOLUME', 'derived_inertia',
                    'integrated inertia over the convex hull of a non-watertight or unoriented surface' if hull is not None
                    else 'the surface and its convex hull have no closed volume; no inertia was inferred', loc,
                    'Supply a closed, oriented mesh for exact volume integration. A non-solid mesh without inertia must be fixed.',

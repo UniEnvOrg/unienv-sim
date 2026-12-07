@@ -9,7 +9,8 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 _CYCLES = RenderCapabilities(
     renderers=("cycles", "eevee"), output_devices=("cpu",),
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
-                       ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, material_channels=MATERIAL_CHANNELS,
+                       ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, material_channels=MATERIAL_CHANNELS - {"metallic_texture", "roughness_texture", "opacity_texture"},
+                       material_alpha_test=True,
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
     deformable_surfaces=True, backdrop_mesh=True, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),

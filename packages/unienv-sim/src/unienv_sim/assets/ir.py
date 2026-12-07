@@ -106,6 +106,14 @@ class PBRMaterial:
     roughness_texture: Optional[str] = None
     opacity_texture: Optional[str] = None
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Explicit opt-in for meaning-changing bakes; currently only emissive.
+    bake: Mapping[Literal["emissive"], bool] = field(default_factory=dict, hash=False)
+    #: Derived MuJoCo classic specular, shininess and reflectance (unitless).
+    classic: Optional[Tuple[float, float, float]] = None
+
+    def __post_init__(self):
+        if self.bake.keys() - {"emissive"} or any(type(value) is not bool for value in self.bake.values()):
+            raise ValueError("PBRMaterial.bake accepts only {'emissive': bool}")
 
 
 @dataclass(frozen=True)

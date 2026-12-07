@@ -432,7 +432,9 @@ class AssetHandle:
             spec = asset._backends.get(backend)
             if spec and spec.render and any(replacements(asset.overrides)):
                 caps = spec.render.capabilities
-                self._material_resolver = MaterialResolver(keys[0], keys, caps.variants.get(variant, caps).material_channels)
+                caps = caps.variants.get(variant, caps)
+                self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
+                                                           classic=caps.classic_material, alpha_test=caps.material_alpha_test)
 
     @property
     def material_report(self):

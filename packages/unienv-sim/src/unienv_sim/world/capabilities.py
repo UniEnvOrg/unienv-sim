@@ -165,6 +165,10 @@ class RenderCapabilities:
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
     #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
+    #: Legacy specular/shininess/reflectance shading instead of PBR factors.
+    classic_material: bool = False
+    #: Renderer preserves a binary texture mask (not merely alpha blending).
+    material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
     #: Can attach a static render-only mesh with a dedicated core segmentation ID.
