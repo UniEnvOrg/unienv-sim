@@ -20,6 +20,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_asse
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
+from . import _native_options
 from ._assets import physics_file, restore_glb_materials, visual_files
 from ._segmentation import source_visuals
 from ._logging import initialize
@@ -57,7 +58,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._soft = {}
         self._soft_scene = None
         self._index = {}
-        supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level", "pbd", "fem", "mpm", "sph"}
+        supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level", "pbd", "fem", "mpm", "sph", "sim", "coupler"}
         if self.options.keys() - supported:
             raise ValueError(f"Unknown Genesis options: {sorted(self.options.keys() - supported)}")
         if scene is not None:
@@ -158,17 +159,11 @@ class GenesisWorld(SimWorld, Renderer):
 
             soft = SoftScene(self, sample, "physics" in roles)
             args.update(soft.options)
-        dt = self.world_timestep if "physics" in roles else scene.control_dt
-        rigid_opts = {"enable_neutral_collision": True, "enable_adjacent_collision": True, **self.options.get("rigid", {})}
-        reserved = {"batch_links_info", "batch_dofs_info", "dt", "gravity"}
-        if rigid_opts.keys() & reserved:
-            raise ValueError(f"Managed Genesis rigid options: {sorted(rigid_opts.keys() & reserved)}")
-        self._scene = gs.Scene(show_viewer=False, sim_options=gs.options.SimOptions(
-            dt=dt, substeps=self._substeps if "physics" in roles else 1, gravity=tuple(scene.physics.gravity)),
-            rigid_options=gs.options.RigidOptions(batch_links_info=True, batch_dofs_info=any(
-                b.scope in {"joint", "actuator"} and b.field != "default_position"
-                for plan in getattr(self, "_override_plans", {}).values() for b in plan), **rigid_opts), **args)
-        if "physics" in roles:
+        physics = "physics" in roles
+        args = _native_options.scene_options(self, scene, physics, gs, args, soft)
+        self._scene = gs.Scene(show_viewer=False, **args)
+        if physics:
+            _native_options.observe(self)
             from ._native import add_plane
 
             for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):

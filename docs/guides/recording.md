@@ -61,3 +61,6 @@ No RGB streams are stored unless requested. `RecordingNode(..., video=("front",)
 ```
 
 Run `python examples/recording.py` for the reference backend. Add `--video --lerobot` for export, or `--renderer blender.cycles --render-python /path/to/blender-environment/bin/python` for render-only hosted Blender.
+
+The episode records the [native options](native-options.md) observed at build
+in both the frozen scene metadata and its separate build report.

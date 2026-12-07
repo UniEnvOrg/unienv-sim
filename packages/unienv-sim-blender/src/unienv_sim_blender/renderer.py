@@ -24,6 +24,7 @@ from unienv_sim.world._native_elements import apply_native, bind_native
 from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sample_texture
 from unienv_sim.world.lighting import light_kind, radiance_gain
 
+from . import _native_options
 from .cryptomatte import object_hash
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .particles import make_particle_surface
@@ -162,6 +163,7 @@ class BlenderRenderer(Renderer):
             s.cycles.use_denoising = True
             s.cycles.denoiser = 'OPENIMAGEDENOISE'
         s.eevee.taa_render_samples = self._eevee_samples
+        _native_options.apply(self, s)
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
         self._previous_rig = None
         self._ir = {key: h.ir for key, h in physics_assets.items()}
@@ -536,6 +538,7 @@ class BlenderRenderer(Renderer):
 
     def _passes(self, variant, outputs):
         s = self._scene
+        _native_options.bind_view(self, s, variant)
         if s.render.engine != _ENGINE[variant]:
             s.render.engine = _ENGINE[variant]
         key = variant, frozenset(outputs)
@@ -582,7 +585,7 @@ class BlenderRenderer(Renderer):
         X, Y = np.broadcast_arrays((x-k.cx)/k.fx, (y-k.cy)/k.fy)
         return np.stack((X, Y, np.ones_like(X)), axis=-1).astype(np.float32)
 
-    def _rgb(self, channels, camera, rotation, rig, out):
+    def _rgb(self, channels, camera, rotation, rig, out, variant):
         rgb = np.stack([channels[f'rgb.{c}'].pixels for c in 'RGB'], axis=-1)
         b = rig.background
         if b is not None:
@@ -594,7 +597,35 @@ class BlenderRenderer(Renderer):
                 rays = self._rays(camera) @ rotation.T
                 color = sample_texture(linear_texture(b.texture, b.layout), rays, b.rotation, b.layout)
             rgb += (1 - alpha[..., None]) * (intensity * color)
-        out[:] = np.rint(linear_to_srgb(np.clip(rgb, 0., 1.)) * 255.)
+        if getattr(self, '_requested_render_options', {}).get(variant, {}).get('view'):
+            # Multilayer OpenEXR is scene-linear regardless of Blender's view
+            # settings. Apply them with Blender's own OCIO transform after
+            # compositing the portable background, then return display RGB.
+            self._display_rgb(rgb, camera.resolution, out)
+        else:
+            out[:] = np.rint(linear_to_srgb(np.clip(rgb, 0., 1.)) * 255.)
+
+    def _display_rgb(self, linear, resolution, out):
+        from PIL import Image
+
+        bpy, scene = self._bpy, self._scene
+        width, height = resolution
+        image = bpy.data.images.new('UniEnv View Transform', width, height, alpha=True, float_buffer=True)
+        settings = scene.render.image_settings
+        old_format, old_depth, old_mode = settings.file_format, settings.color_depth, settings.color_mode
+        path = self._scratch / 'view-transform.png'
+        try:
+            rgba = np.ones((height, width, 4), dtype=np.float32)
+            rgba[..., :3] = linear[::-1]
+            image.pixels.foreach_set(rgba.ravel())
+            settings.file_format, settings.color_depth, settings.color_mode = 'PNG', '8', 'RGB'
+            image.save_render(str(path), scene=scene)
+            with Image.open(path) as rendered:
+                out[:] = np.asarray(rendered.convert('RGB'))
+        finally:
+            settings.file_format, settings.color_depth, settings.color_mode = old_format, old_depth, old_mode
+            bpy.data.images.remove(image)
+            path.unlink(missing_ok=True)
 
     def _segmentation(self, part, output, dest):
         raw = part.channels['seg.r'].pixels.view(np.uint32)
@@ -641,7 +672,7 @@ class BlenderRenderer(Renderer):
                 name = part.header['name']
                 channels = part.channels
                 if name == 'rgb':
-                    self._rgb(channels, camera, rotation, rig, buffers['rgb'][i])
+                    self._rgb(channels, camera, rotation, rig, buffers['rgb'][i], variant)
                 elif name == 'depth':
                     z = channels['depth.V'].pixels
                     buffers['depth'][i] = np.where((z >= camera.near) & (z <= camera.far), z, np.inf)

@@ -13,6 +13,7 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
@@ -25,12 +26,13 @@ from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
 from .lighting import resolve
+from .native_options import render_groups as resolve_native_render, resolve as resolve_native_options, validate_sections
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
 
 def _unique(names, what):
-    if any(not name or name in {"_lighting", "_physics", "_native", BACKDROP} for name in names):
+    if any(not name or name in {"_lighting", "_physics", "_native", "_render", BACKDROP} for name in names):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
@@ -401,6 +403,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         raise ValueError("render_options must map backend names to renderer options")
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    native_physics, legacy_physics, physics_sections = resolve_native_options(
+        spec, "physics", scene.physics.backends, overrides=options)
+    validate_sections("render", scene.render.backends)
+    native_render, render_sections = {}, {}
+    for name, rs in render_specs.items():
+        requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
+        native_render.update({(name, variant): values for variant, values in requested.items()})
+        render_sections.update({(name, variant): row for variant, row in dispositions.items()})
     assets = _sources(scene)
     from ..assets.materials import replacements, validate_replacement
 
@@ -518,7 +528,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
 
-    merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
+    merged = {**legacy_physics, **native_physics}
     roles = frozenset() if playback_modes is not None else frozenset(
         {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
@@ -535,9 +545,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                sensor_choices=sensor_choices)
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
+        if roles:
+            world._upstream_versions = version_report(spec, getattr(world, "_target_versions", None))
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
+        world._recorded_option_overrides = options
+        world._physics_option_sections = physics_sections
+        world._render_option_sections = render_sections
         if getattr(world, "capabilities", None) != spec.physics.capabilities:
             world.capabilities = spec.physics.capabilities
         world.slot_modes = world.sampler.slot_modes = modes
@@ -567,12 +582,15 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                     renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=output_device,
                                               render_options=instance_options[name, i], graphics_variants=active)
                 if renderer is not world:
+                    if i == 0:
+                        world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
                     renderer.backend_name = name
                     renderer._native_plan = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
                     renderer._native_report = {item[0].name: native_report[item[0].name] for item in renderer._native_plan}
                 if host is None:
                     renderer.graphics_paths = paths[name, i]
                 renderer.render_options = instance_options[name, i]
+                renderer._requested_render_options = {v: native_render[name, v] for v in active}
                 renderer._backdrop_geometry = {key: value for key, value in instance_backdrop(
                     backdrop_plans.get(name, {}).get(group[0]) if group else None).items() if key != "background"}
                 if not i:

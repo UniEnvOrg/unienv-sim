@@ -27,8 +27,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Builds carry the authoritative lighting plan and separately negotiated backdrop.
-_WIRE = 11
+# Builds include installed host node declarations; step carries their actions and readings.
+_WIRE = 12
 
 
 class MainThread:
@@ -147,6 +147,8 @@ class Endpoint(DataTransformation):
                 self.nodes.observations() if self.nodes is not None else None)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
+        if op == "native_options":
+            return getattr(self.obj, "_native_effective", {})
         if self.components is not None and op in _COMPONENTS:
             return getattr(self.components, op)(*args, **kw)
         if op == "describe" and "physics" in self.roles:
@@ -206,6 +208,10 @@ class Endpoint(DataTransformation):
         self.obj = obj = factory(num_envs=num_envs, device=device)
         self.roles = obj.roles = roles
         obj.graphics_paths, obj.render_options = graphics, render_options or {}
+        if variants:
+            from ..world.native_options import render_groups
+
+            obj._requested_render_options, _ = render_groups(spec, scene.render.backends, variants)
         if "physics" in roles:
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
@@ -214,7 +220,7 @@ class Endpoint(DataTransformation):
         from ..assets._cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
+                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
     def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
         obj, spec = self.obj, self.spec

@@ -157,7 +157,7 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 | Per-env variation | Supported `Value` fields may be distributions (`Uniform`, `Choice`, ...) sampled per env. A `resample_on` setting says when: build, reload, or reset. | Maps to Isaac's prestartup / startup / reset events and to Genesis heterogeneous entities. |
 | Seeding | All scene randomization (poses, masses, materials, slot choices) is drawn by the core from per-env seeded streams, never by a backend. | One seed gives the same sampled scene on every backend. |
 | Timesteps | The control rate is shared; each backend picks its physics `dt` and substeps (MuJoCo might use 2 ms, PhysX 1/120 s), recorded in metadata. | Matching `dt` exactly would force every backend onto its worst-case step. |
-| Backend overrides | `physics.common` holds what every backend understands (dt, gravity, substeps). `physics.mujoco`, `physics.physx`, `physics.genesis`, ... hold the rest. An unknown key for the active backend is an error. | Avoids RoboVerse's matrix where most parameters work only on Isaac. |
+| Backend overrides | `PhysicsSpec.gravity` and `SceneSpec.control_dt` are portable. `PhysicsSpec.backends` and `RenderSpec.backends` hold native option groups selected by backend or family. Invalid or unsupported fields for a matched role are errors. | Allows native tuning without pretending that solver controls are portable. |
 
 ### Rigid object scale
 
@@ -323,6 +323,18 @@ Gradients are baked to a linear lat-long texture and color temperature becomes l
 For exposure `EV`, saturation radiance is `S = 1.2 × 2^EV` nits. A grey Lambertian surface of albedo `ρ` under `E` lux has linear pixel value `ρ E / (π S)`, before clamping and display encoding. Isotropic point candela is `lumens / (4π)` and irradiance at distance `r` is `candela / r²` times the angle cosine. A spot divides lumens by the integral of its axis-normalized cosine-power cone; the 90° cosine hemisphere has effective solid angle `π`. A uniform dome of radiance `L` contributes `πL` lux; a background texel contributes `L/S` directly. PBR renderers with their own Lambertian factor receive irradiance over `S` (or physical units and camera EV); the other renderers use the full `1/(πS)` scale. Madrona's softened inverse square differs within roughly 1 cm, and native spot edge profiles differ. The conformance kit checks the 0.5-albedo 1000-lux target in an sRGB center patch (±12 levels out of 255, allowing BRDF differences, quantization, and Nyx noise) and reports measured/analytic and pairwise renderer ratios.
 
 <a id="assets"></a>
+
+### Native backend options
+
+Option groups follow native APIs (`option`, `rigid`, `physx`, `solver`, `cycles`,
+etc.). Keys use asset source precedence and merge per field. Core-owned
+settings such as the derived timestep, shared gravity and clone/batch layout
+are reserved. Each plugin ships an introspected, versioned schema so the scene
+can reject invalid fields before loading simulators. The native adapter
+rechecks the requested values at build. Hosting transmits plain option data
+and returns effective native values and unapplied sections in the build report.
+A recorded scene preserves the authored settings and the observed result. See
+[Native Simulator Options](../guides/native-options.md).
 
 ## 4. Asset pipeline and conversion
 

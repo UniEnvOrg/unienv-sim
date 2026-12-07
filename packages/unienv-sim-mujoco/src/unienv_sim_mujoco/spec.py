@@ -48,5 +48,7 @@ BACKEND = BackendSpec(
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
         ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
+    native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+    verified_with={"mujoco": "4.0.1"},
 )
