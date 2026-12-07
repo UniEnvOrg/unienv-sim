@@ -142,7 +142,7 @@
     and targets and RigidContactView contact getters, but no contact-history or warm-start setters.
     The [Omniverse tensor API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/latest/extensions/runtime/source/omni.physics.tensors/docs/api/python.html),
     [PhysX GitHub releases](https://github.com/NVIDIA-Omniverse/PhysX/releases), and
-    [Isaac Sim release notes](https://docs.isaacsim.omniverse.nvidia.com/6.0.0/overview/release_notes.html)
+    [Isaac Sim release notes](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/overview/release_notes.html)
     document no public tensor checkpoint. In the fresh-process contact probe, L1 restored bitwise but a recorded 19.62 N
     contact sample was unavailable until step, and subsequent linear velocity differed by up to 2.06e-6 m/s.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}

@@ -88,6 +88,20 @@ Renderer-only worlds, reference physics, and hosted physics do not expose L2. Re
 native state raises `UnsupportedError` with a `world.native.state` decision. See the
 [recording guide](../guides/recording.md#native-only-recording-and-two-pass-rendering) for persistent L2.
 
+### Capture and restore cost
+
+`python scripts/benchmark_native_state.py BACKEND` runs a box/floor contact scene with an actuated arm.
+These are median warm end-to-end calls, in microseconds per **batch** (32 environments, three runs of
+250 steps; CPU for MuJoCo, RTX PRO 6000 Blackwell Max-Q for the GPU backends). Bytes are per environment
+per frame, before storage compression. Timings exclude compilation and I/O. See the [raw samples](../backends/data/native-state.json).
+
+| Backend | Step + `state()` (µs) | Step + `native_state()` (µs) | Native restore + `state()` (µs) | Portable / native bytes |
+| --- | ---: | ---: | ---: | ---: |
+| mujoco | 833.80 | 2281.23 | 1119.88 | 364 / 2,498 |
+| mjwarp | 674.15 | 475.94 | 1233.34 | 364 / 1,493 |
+| mjx | 3291.49 | 3419.44 | 5349.01 | 364 / 18,410 |
+| isaaclab-newton | 913.79 | 1073.52 | 2095.71 | 196 / 2,557 |
+
 ## Masks
 
 Environment selection is a boolean mask of shape `(num_envs,)`, as in UniEnv's masked `reset`. `write_state`, `set_actuator_targets` and `state` take an optional `mask`; values for a mask hold only the selected rows, in env order, and `state(mask=...)` returns only those rows.

@@ -573,7 +573,7 @@ Which parts of the dictionary travel between backends:
 | --- | --- | --- | --- |
 | **L0 kinematic** | Per entity: root pose and twist; joint positions and velocities; deformable vertex positions and velocities; particle positions, velocities and the active mask. | ✅ yes, exactly | Replay to another backend, rendering in Blender, visualization, dataset storage. |
 | **L1 actuation** | L0 plus actuator targets, gripper latches and controller internal state (e.g. IK warm start). | ✅ yes | Resuming control mid-episode on another backend. |
-| **L2 native** | Everything under `_native.<backend>`: MuJoCo `mjData` warm starts and activations, PhysX buffers, Genesis solver state, MPM deformation gradients and plastic state. | ❌ no, same backend only | Exact save / restore and deterministic branching (e.g. tree search). |
+| **L2 native** | Everything under `_native.<backend>`: integration state (e.g. MuJoCo warm starts and activations), runtime parameters and core controller state. | ❌ no, matching backend and compiled model only | Native replay; exact restore where verified, approximate otherwise. |
 
 ### Joint widths and slots
 
