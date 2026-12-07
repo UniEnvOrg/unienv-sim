@@ -1,5 +1,4 @@
 """Genesis-specific tests not covered by the portable L0 probes."""
-import os
 
 import numpy as np
 import pytest
@@ -10,11 +9,6 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields as f
 
 
-def _device():
-    pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
-    return os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
-
 
 def _particle(solver, *, radius=.025):
     return DeformableSpec("soft", "particles", ParticleBlock((.14, .14, .14)),
@@ -23,10 +17,10 @@ def _particle(solver, *, radius=.025):
 
 
 @pytest.mark.parametrize("model", ["pbd", "mpm"])
-def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model):
+def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model, genesis_device):
     torch = pytest.importorskip("torch")
     d = _particle(model)
-    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=_device(), num_envs=2)
+    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=genesis_device, num_envs=2)
     mask = np.array([True, False])
     try:
         initialize(world)
@@ -50,10 +44,10 @@ def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model):
         world.close()
 
 
-def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched():
+def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched(genesis_device):
     torch = pytest.importorskip("torch")
     d = _particle("mpm")
-    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=_device(), num_envs=2)
+    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=genesis_device, num_envs=2)
     mask = np.array([False, True])
     try:
         initialize(world)
@@ -76,16 +70,12 @@ def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched():
 
 
 @pytest.mark.parametrize("model", ["cloth", "volume", "sph", "mpm", "pbd"])
-@pytest.mark.parametrize("variant", ["raster", "nyx"])
-def test_deformable_render_honors_live_state(model, variant):
+@pytest.mark.parametrize("variant", ["raster", pytest.param("nyx", marks=[pytest.mark.gpu, pytest.mark.nyx])])
+def test_deformable_render_honors_live_state(model, variant, genesis_device):
     torch = pytest.importorskip("torch")
-    device = _device()
-    if variant == "nyx":
-        if device == "cpu":
-            pytest.skip("Nyx requires CUDA")
-        pytest.importorskip("gs_nyx_plugin.nyx_camera_options")
-        if model == "pbd":
-            pytest.skip("Nyx does not reconstruct PBD liquid")
+    device = genesis_device
+    if variant == "nyx" and model == "pbd":
+        pytest.skip("Nyx does not reconstruct PBD liquid")
     if model == "cloth":
         d = DeformableSpec("soft", model, ClothGrid((.28, .28), (4, 4)), pose=Pose((0., 0., 1.)))
     elif model == "volume":
@@ -120,9 +110,9 @@ def test_deformable_render_honors_live_state(model, variant):
         world.close()
 
 
-def test_split_genesis_raster_uses_canonical_volume_state():
+def test_split_genesis_raster_uses_canonical_volume_state(genesis_device):
     torch = pytest.importorskip("torch")
-    if torch.cuda.is_available() and os.getenv("UNIENV_GENESIS_TEST_DEVICE") != "cpu":
+    if genesis_device != "cpu":
         pytest.skip("Run the CPU split test in a CPU Genesis process")
     d = DeformableSpec("soft", "volume", VolumeGrid((.20, .20, .20), (2, 2, 2)), pose=Pose((0., 0., 1.)))
     cam = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"seg_visual": "genesis.raster"})
@@ -144,9 +134,9 @@ def test_split_genesis_raster_uses_canonical_volume_state():
         world.close()
 
 
-def test_mpm_rejects_out_of_grid_activation_before_writing():
+def test_mpm_rejects_out_of_grid_activation_before_writing(genesis_device):
     torch = pytest.importorskip("torch")
-    world = make_world(SceneSpec(.002, deformables=[_particle("mpm")]), physics="genesis", device=_device())
+    world = make_world(SceneSpec(.002, deformables=[_particle("mpm")]), physics="genesis", device=genesis_device)
     try:
         initialize(world)
         start = world.state()["soft"]
@@ -163,10 +153,10 @@ def test_mpm_rejects_out_of_grid_activation_before_writing():
         world.close()
 
 
-def test_authored_sph_dam_break_spreads():
+def test_authored_sph_dam_break_spreads(genesis_device):
     from unienv_sim.conformance.deformable_cases import material_for, trace
 
-    front = trace("genesis", "dam_break", material_for("dam_break"), device=_device())[:, 0]
+    front = trace("genesis", "dam_break", material_for("dam_break"), device=genesis_device)[:, 0]
     assert np.isfinite(front).all()
     assert front[-1] > .35  # metres, not just a few particles falling vertically
 
@@ -203,8 +193,8 @@ def test_build_particle_bounds_match_materialized_state(dtype):
     ('pbd', {}, [6] * 3, .0625),
     ('pbd', {'pbd': {'hash_grid_res': (.27, .39, .57)}}, [5, 7, 10], .0625),
 ])
-def test_hash_grid_is_bounded_and_reported(model, options, cells, cell_size):
-    world = make_world(SceneSpec(.002, deformables=[_particle(model)]), physics='genesis', device=_device(),
+def test_hash_grid_is_bounded_and_reported(model, options, cells, cell_size, genesis_device):
+    world = make_world(SceneSpec(.002, deformables=[_particle(model)]), physics='genesis', device=genesis_device,
                        num_envs=2, options=options)
     try:
         initialize(world)

@@ -35,13 +35,12 @@ def _spz_v2(path, positions):
                                    + fixed + bytes([254] * n) + colors + scales + bytes([128] * 3 * n)))
 
 
+@pytest.mark.gpu
+@pytest.mark.nyx
 @pytest.mark.parametrize("as_backdrop", [False, True])
 def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop):
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
-    if not torch.cuda.is_available():
-        pytest.skip("Nyx requires CUDA")
-    pytest.importorskip("gs_nyx_plugin.nyx_camera_options")
     path = tmp_path / "three.spz"
     points = np.array([[.3, .04, .0], [-.1, -.26, .12], [-.17, .26, -.16]])
     _spz_v2(path, points)

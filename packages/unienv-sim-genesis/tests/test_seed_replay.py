@@ -56,10 +56,11 @@ def _rollout(device, seed):
         world.close()
 
 
-def test_global_seed_replays_in_fresh_processes():
+@pytest.mark.slow
+def test_global_seed_replays_in_fresh_processes(genesis_device):
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    device = genesis_device
     env = {**os.environ, "QD_RANDOM_SEED": "0"}
 
     def run(seed):
