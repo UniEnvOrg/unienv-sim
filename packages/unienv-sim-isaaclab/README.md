@@ -149,10 +149,12 @@ requires unit `directions` and a positive `max_range`; Kit additionally needs
 an explicit static `mesh_prim_path`, whereas Newton queries its scene BVH.
 The IMU and range accept optional `position` and `quat` offsets in the link
 frame (`wxyz`). These are process-local handles, recreated on full reload.
-The raw wrench is not shipped as a portable `ForceTorqueNode` (which must
-also handle cuts in collapsed welds). Portable `JointTorqueNode` and
-`TactileNode` are not declared: commanded/estimated effort and net body force
-are not solver actuator torque and taxel pressures.
+Both stacks provide `ForceTorqueNode` for a non-root articulated cut. It
+expresses the incoming parent-on-child wrench about the sensor origin and in
+the sensor frame. Collapsed welds are refused. Newton provides a native
+`JointTorqueNode` for implicit servos, from the solver’s `qfrc_actuator`;
+explicit efforts use a different native channel. PhysX joint torque and tactile
+are not declared.
 
 ## Split physics and hosted Isaac RTX
 
@@ -199,20 +201,26 @@ See the project's remote hosting guide for transport and asset-sharing requireme
 - PhysX cannot expose the translational axes of internal D6 joints in reduced
   coordinates. Newton binds internal planar joints; it does not expose
   internal floating joints with the portable quaternion and child-frame
-  angular velocity. Both backends support floating entity roots, scalar
-  affine mimic and point/weld loop closures. Passive spring/limited tendons,
-  deformables, particles, L2 native snapshots and simulator-internal seeding
-  are not advertised.
+  angular velocity. Both stacks map scalar armature and absolute joint friction,
+  support affine scalar mimic and point/weld loop closures, and implement fixed
+  tendon springs and damping. Newton additionally supports fixed-tendon limits
+  and rest intervals. PhysX refuses those tendon forms and requires connected
+  tendon axes. Newton/MJWarp refuses nonzero restitution and physical joint
+  speed caps before build (actuator target clamps are separate). Deformables,
+  particles, L2 native snapshots and solver seeding are not advertised.
 - `Contact` reports net world-frame forces; `BodyProperties` operates on
   native rigid bodies. Mass edits scale inertia, except where a separate
-  static inertia override explicitly takes precedence. Sampled overrides are
-  limited to `link.mass` and `joint.default_position`; not all native USD
-  or runtime properties have a portable mapping. Body-level coefficient reads
+  inertia override explicitly takes precedence. Sampled overrides include
+  `link.mass`, `link.com`, `link.inertia`, `joint.default_position`, `joint.armature`,
+  `joint.friction`, `joint.damping`, `actuator.kp`, `actuator.kd`, `actuator.effort_limit`,
+  and `actuator.ctrl_range`. Sampled gains use explicit portable servo efforts
+  rather than rebuilding gain-dependent native drive topology. Body-level coefficient reads
   average the bound shapes when the authored values differ.
-- Cameras support masked runtime pose writes. Light/dome controls are shared
-  across the batch; a partial mask or per-env values are rejected. RTX maps to
-  UsdLux lights and
-  uses a shared photographic calibration, not a radiometric guarantee. Warp
+- Cameras support masked runtime pose writes. Warp supports row-local lights,
+  dome and background; RTX lights are shared and reject row-local edits. RTX
+  maps to UsdLux using a photographic calibration, not a radiometric guarantee.
+  RTX preserves native USD material bindings, including inherited MDL, and
+  supports preview-surface base color, scalar metallic/roughness and emissive. Warp
   uses native albedo, depth and normal rays with a calibrated Lambertian RGB
   pass; it does not claim cast shadows, local lights, or environment-texture
   illumination. The core reports substitutions when selecting a lighting rig.

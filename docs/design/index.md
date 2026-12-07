@@ -294,7 +294,8 @@ Each renderer variant declares `LightingCapabilities`. The table records the ada
 | Genesis raster | distant, point | 4 in pyrender JIT | no per-light control | uniform | color | — |
 | Genesis batch (Madrona) | distant, point, spot | no fixed limit | direct lights | — | — | — |
 | Genesis Nyx | distant, point, spot | no fixed limit | direct lights; dome occlusion always on | uniform, texture (visible sky) | — | — |
-| Isaac (UsdLux; prospective) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
+| Isaac Lab RTX (UsdLux) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
+| Isaac Lab Newton Warp | distant | local lights → distant | no cast shadows | uniform | solid color | lights, dome, background |
 | Blender (prospective) | sun, point, spot, area | — | — | uniform, texture | World | — |
 
 Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
@@ -388,7 +389,7 @@ Asset.load({
 | --- | --- | --- | --- |
 | MuJoCo CPU / MJX / MJWarp | MJCF via `mjSpec` (OBJ / STL meshes + PNG texture layers) | ✅ Filament: full layers | MJWarp's batch renderer uses base color plus one texture (Phong shading), so it ignores the other layers. |
 | Genesis | **URDF + GLB visuals** (or USD PreviewSurface) | ✅ full (rasterizer) | Genesis's MJCF importer keeps base color only, so never hand Genesis an MJCF when looks matter. Nyx still uses only scalar roughness / metallic. |
-| Isaac Sim / Lab | USD (UsdPhysics + UsdPreviewSurface) | ✅ full (RTX) | Joints with no limit or drive, generic D6 joints, and mimic joints need the PhysX schema mapping. |
+| Isaac Lab (PhysX / Newton) | USD (UsdPhysics + UsdPreviewSurface; native MDL on RTX) | RTX: base color, metallic/roughness scalars and emissive; Warp: base color | Scalar joint dynamics map to the native DOFs. Newton/MJWarp refuses nonzero restitution and physical joint speed caps; PhysX refuses fixed-tendon limits/rest intervals. |
 | Blender | glTF / GLB, or USD import | ✅ full (Principled BSDF) | Kinematic only: driven by poses from a physics world. |
 | PyRoki / cuRobo | URDF (+ sphere YAML for cuRobo) | ❌ not needed | Generated from the same IR, so kinematics match the simulator by construction. |
 
@@ -788,19 +789,19 @@ Every physics backend implements the World interface, so every physics backend g
 | World type | World | FuncWorld (+ stateful adapter) | World | World | World | ❌ n/a |
 | Parallel envs | 🟡 processes | ✅ vmap | ✅ GPU | ✅ GPU | ✅ GPU | ❌ n/a |
 | Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
-| Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | not shipped | n/a |
-| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
-| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
-| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | 🟡 Newton MPM, experimental | ❌ n/a |
-| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
+| Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | `park`, `reload` | n/a |
+| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | Mass, COM, inertia; joint default position, armature, friction, damping; actuator kp/kd, effort and control range | n/a |
+| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD / FEM / MPM | Not exposed (PhysX and Newton have upstream solvers) | ❌ n/a |
+| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | Not exposed (upstream Newton MPM) | ❌ n/a |
+| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | NVIDIA CUDA only | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
-| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
-| Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
-| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
-| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | host arrays |
-| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
+| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | RTX: base color, scalar metallic/roughness, emissive (and native MDL); Warp: base color | ✅ full |
+| Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | RTX: native dome; Warp: uniform ambient, no texture lighting | ✅ world HDRI |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | Not exposed (NuRec and Warp support upstream) | 🟡 add-ons (unverified) |
+| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | CUDA arrays | host arrays |
+| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
 **MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and autodiff where supported by the upstream solver. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
@@ -853,7 +854,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 | MJX | `Contact`, `BodyProperties`; no render role (pair with MJWarp's or any renderer) | functional nodes for the pure-JAX path; the stateful path uses the generic nodes through the adapter |
 | MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
 | Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `VisualMaterials`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
-| Isaac Sim / Lab | renderers RTX tiled, Newton; `Contact`, `BodyProperties`, `VisualMaterials`, `Deformables` | `LinkPose`, `JointState` |
+| Isaac Lab PhysX / Newton | `Contact`, `BodyProperties` (Newton refuses restitution); renderers RTX tiled / Warp | IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos |
 | Blender | renderers Cycles / EEVEE; `VisualMaterials`; render role only | n/a (no physics World) |
 
 <a id="process"></a>

@@ -177,7 +177,7 @@ def _kinematic_planes(root):
         UsdGeom.Cube(prim).CreateSizeAttr(1.)
 
 
-def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
+def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
     source, asset = open_asset(handle)
     if newton and handle.supplied:
         # A verbatim USD can carry native material opinions absent from the
@@ -224,7 +224,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
         else:
             UsdPhysics.ArticulationRootAPI.Apply(root)
         joints, joint_prims = {}, {}
-        servos = drive_plan(handle.ir)
+        servos = drive_plan(handle.ir, overrides)
         for p in prims:
             if not p.IsA(UsdPhysics.Joint):
                 continue
@@ -249,7 +249,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
                 drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
                 drive.CreateTypeAttr("force")
                 drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
-                drive.CreateDampingAttr((j.damping + (a.kd if a else 0.)) * factor)
+                drive.CreateDampingAttr((a.kd if a else 0.) * factor)
                 drive.CreateTargetPositionAttr(0.)
                 drive.CreateTargetVelocityAttr(0.)
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))

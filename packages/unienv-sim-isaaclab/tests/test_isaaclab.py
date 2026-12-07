@@ -424,6 +424,7 @@ def test_passive_tendon_force_damping_and_limit(joint_type):
                 "damper": {"damping": 2.5}, "bare": {}}
     if backend == "isaaclab-newton":
         variants["limit"] = {"range": (-.3, .3)}
+        variants["dead_zone"] = {"stiffness": 20., "spring_length": (-.1, .1)}
     objects = []
     for i, (name, cfg) in enumerate(variants.items()):
         tendons = (Tendon(name, (("joint", 2.),), **cfg),) if cfg else ()
@@ -432,7 +433,10 @@ def test_passive_tendon_force_damping_and_limit(joint_type):
     world = make_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
     try:
         initialize(world)
-        world.write_state({"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}})
+        state = {"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}}
+        if "dead_zone" in variants:
+            state["dead_zone"] = {"joint_pos": [[.02], [-.2]]}
+        world.write_state(state)
         for _ in range(8):
             world.step()
         state = world.state()
@@ -442,6 +446,10 @@ def test_passive_tendon_force_damping_and_limit(joint_type):
         # Tendon damping transforms with gearing squared; both rows decay.
         np.testing.assert_allclose(host(state["damper"]["joint_vel"])[:, 0], [.67, -.67], atol=.09)
         if "limit" in variants:
+            # One row is inside the length interval; the other sees the same
+            # .3 length error as the point-rest spring, with opposite sign.
+            np.testing.assert_allclose(host(state["dead_zone"]["joint_vel"])[:, 0], [0., .47], atol=.075)
+            assert abs(float(host(state["dead_zone"]["joint_vel"])[0, 0])) < 1e-4
             for name in ("bare", "limit"):
                 world.set_actuator_targets(name, "effort", [[3.], [-3.]])
             for _ in range(125):

@@ -30,7 +30,9 @@ def _backend(name, world, extra, renderer, lighting):
             unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else {"floating"}),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.LINK_COM, OverridePath.LINK_INERTIA,
                                          OverridePath.JOINT_DEFAULT_POSITION, OverridePath.JOINT_ARMATURE,
-                                         OverridePath.JOINT_FRICTION}),
+                                         OverridePath.JOINT_FRICTION, OverridePath.JOINT_DAMPING,
+                                         OverridePath.ACTUATOR_KP, OverridePath.ACTUATOR_KD,
+                                         OverridePath.ACTUATOR_EFFORT_LIMIT, OverridePath.ACTUATOR_CTRL_RANGE}),
         ), ("usd",), {
             "Contact": "unienv_sim_isaaclab.components:Contact",
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",

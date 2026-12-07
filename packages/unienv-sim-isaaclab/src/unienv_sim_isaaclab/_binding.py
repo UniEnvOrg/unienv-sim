@@ -32,10 +32,13 @@ def quaternion(v):
     return torch.cat((torch.cos(angle / 2), (.5 * torch.sinc(angle / (2 * math.pi))) * v), dim=-1)
 
 
-def drive_plan(ir):
+def drive_plan(ir, overrides=()):
     """Use implicit drives for ordinary servo joints; keep independent limits for compound drives."""
     count = Counter(a.joint for a in ir.actuators)
-    return {a.joint: a for a in ir.actuators if count[a.joint] == 1 and a.kind != "effort"
+    # Newton chooses gain-dependent target topology at model compile. An
+    # explicit portable servo allows draws to cross zero without a rebuild.
+    explicit = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field in {"kp", "kd"}}
+    return {a.joint: a for a in ir.actuators if a.joint not in explicit and count[a.joint] == 1 and a.kind != "effort"
             and (a.kind != "velocity" or not a.kp) and not a.effort_bias}
 
 
@@ -43,18 +46,18 @@ def bound(*limits):
     return min((x for x in limits if x is not None), default=float("inf"))
 
 
-def command(a, value, joint):
+def command(a, value, joint, ctrl_range):
     if a.kind == "velocity":
         limit = bound(a.velocity_limit, getattr(joint.limits, "velocity", None))
         value = value.clamp(-limit, limit)
     ratio = a.gear * a.effort_gain if a.kind == "effort" else (a.control_scale / a.gear if a.gear else 0.)
     if ratio == 0:
         return torch.zeros_like(value)
-    return (value / ratio).clamp(*a.ctrl_range) * ratio if a.ctrl_range is not None else value
+    return (value / ratio).clamp(*ctrl_range) * ratio if ctrl_range is not None else value
 
 
 class Binding:
-    def __init__(self, world, ir, native, fixed, pose, joints, bodies):
+    def __init__(self, world, ir, native, fixed, pose, joints, bodies, *, overrides=()):
         self.w, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
@@ -75,11 +78,12 @@ class Binding:
         ids = tuple(order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
-        self.servo = drive_plan(ir)
+        self.servo = drive_plan(ir, overrides)
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                            for i, a in enumerate(ir.actuators) if a.joint in self.servo)
+        self._actuator_draws = {}
         self.saved = None
         self.parked = None
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
@@ -153,11 +157,37 @@ class Binding:
         if self.targets.keys() & patch.keys():
             self.update_targets(rows)
 
+    def set_actuator_draw(self, name, field, rows, values):
+        entries = [(i, a, dof, j) for i, a, dof, j in (*self.servos, *self.explicit) if a.joint == name]
+        for i, a, dof, j in entries:
+            if field == "effort_limit" and name in self.servo:
+                self.native.write_joint_effort_limit_to_sim_index(
+                    limits=values.clamp_max(bound(getattr(j.limits, "effort", None)))[:, None],
+                    joint_ids=self.w._ids_tensor((dof,)), env_ids=rows)
+                continue
+            key = (i, field)
+            if key not in self._actuator_draws:
+                default = getattr(a, field)
+                if default is None:
+                    default = (-float("inf"), float("inf")) if field == "ctrl_range" else float("inf")
+                self._actuator_draws[key] = self.w._array(default).expand(self.w.batch_size, *values.shape[1:]).clone()
+            self._actuator_draws[key][rows] = values
+
+    def _ctrl_range(self, i, a, rows):
+        bounds = self._actuator_draws.get((i, "ctrl_range"))
+        return tuple(bounds[rows].unbind(-1)) if bounds is not None else a.ctrl_range
+
+    def _effort_limit(self, i, a, j):
+        draw = self._actuator_draws.get((i, "effort_limit"))
+        cap = getattr(j.limits, "effort", None)
+        return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
+
     def update_targets(self, rows):
         for kind in ("position", "velocity"):
             batch = [(i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind]
             if batch:
-                value = torch.stack([command(a, self.targets[TARGET[kind]][rows, i], j) for i, a, _, j in batch], -1)
+                value = torch.stack([command(a, self.targets[TARGET[kind]][rows, i], j, self._ctrl_range(i, a, rows))
+                                     for i, a, _, j in batch], -1)
                 getattr(self.native.actuators.target_command, f"set_{kind}_index")(
                     value=value, joint_ids=self.w._ids_tensor([dof for _, _, dof, _ in batch]), env_ids=rows)
 
@@ -168,12 +198,14 @@ class Binding:
             q, v = self.native.data.joint_pos.torch, self.native.data.joint_vel.torch
             efforts = torch.zeros_like(v)
             for i, a, dof, j in self.explicit:
-                u = command(a, self.targets[TARGET[a.kind]][:, i], j)
+                u = command(a, self.targets[TARGET[a.kind]][:, i], j, self._ctrl_range(i, a, slice(None)))
+                kp = self._actuator_draws.get((i, "kp"), a.kp)
+                kd = self._actuator_draws.get((i, "kd"), a.kd)
                 if a.kind == "position":
-                    u = a.kp * (u - q[:, dof]) - a.kd * v[:, dof]
+                    u = kp * (u - q[:, dof]) - kd * v[:, dof]
                 elif a.kind == "velocity":
-                    u = a.kd * (u - v[:, dof]) - a.kp * q[:, dof]
-                limit = bound(a.effort_limit, getattr(j.limits, "effort", None))
+                    u = kd * (u - v[:, dof]) - kp * q[:, dof]
+                limit = self._effort_limit(i, a, j)
                 efforts[:, dof] += (u + a.effort_bias).clamp(-limit, limit)
             for _, _, dof, j in self.explicit:
                 limit = bound(getattr(j.limits, "effort", None))

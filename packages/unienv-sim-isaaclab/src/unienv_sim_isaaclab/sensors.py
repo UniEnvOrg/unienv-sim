@@ -117,16 +117,17 @@ class NewtonJointTorque(JointTorqueNode):
         self._element = self._add_native("joint_effort", {"type": "joint_effort", "entity": self.entity})
 
     def _validate(self, scene, assets):
+        from unienv_sim.assets.runtime_overrides import bind_overrides
         from ._binding import drive_plan
 
         super()._validate(scene, assets)
-        ir = assets[self.entity].ir
-        drives = drive_plan(ir)
-        damping = {j.name: j.damping for j in ir.movable_joints}
+        asset = assets[self.entity]
+        ir = asset.ir
+        drives = drive_plan(ir, bind_overrides(ir, asset.overrides, self.entity))
         for joint in self._names:
-            if joint not in drives or damping[joint]:
+            if joint not in drives:
                 raise ValueError(f"isaaclab-newton: joint effort on {self.entity}/{joint} requires a single native "
-                                 "servo without passive damping; explicit forces are not qfrc_actuator")
+                                 "servo; explicit forces are not qfrc_actuator")
 
     def after_reload(self, **kwargs):
         import warp as wp

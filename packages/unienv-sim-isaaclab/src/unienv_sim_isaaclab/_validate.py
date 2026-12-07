@@ -31,10 +31,10 @@ def _validate_joints(assets, backend):
         for joint in asset.ir.movable_joints:
             label = f"{name}/{joint.name}"
             speed = physical_speed_cap(joint)
-            for field, value in (("armature", joint.armature), ("friction", joint.friction), ("velocity_limit", speed)):
+            for field, value in (("damping", joint.damping), ("armature", joint.armature), ("friction", joint.friction), ("velocity_limit", speed)):
                 if value is not None and (not math.isfinite(value) or value < 0.):
                     raise ValueError(f"{backend}: {label} {field} must be finite and nonnegative")
-            if (joint.armature or joint.friction or speed is not None) and joint.type not in SCALAR_DOF:
+            if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_DOF:
                 raise ValueError(f"{backend}: {label} joint dynamics mapping requires a scalar joint")
             if speed is not None and backend == "isaaclab-newton":
                 raise ValueError(f"{NEWTON_SPEED_CAP}: {label}; actuator target clamps are independent")
@@ -87,9 +87,10 @@ def _validate_draw_targets(scene, assets, backend):
         ir = asset.ir
         joints = {j.name: j for j in ir.movable_joints}
         for draw in bind_overrides(ir, asset.overrides, name):
-            if draw.scope == "joint" and draw.field in {"armature", "friction"}:
+            if ((draw.scope == "joint" and draw.field in {"armature", "friction", "damping"})
+                    or (draw.scope == "actuator" and draw.field in {"kp", "kd", "effort_limit", "ctrl_range"})):
                 if joints[draw.target].type not in SCALAR_DOF:
-                    raise ValueError(f"{backend}: sampled joint.{draw.field} needs a scalar joint on {name}/{draw.target}")
+                    raise ValueError(f"{backend}: sampled {draw.scope}.{draw.field} needs a scalar joint on {name}/{draw.target}")
             if draw.scope == "link" and draw.field in {"mass", "com", "inertia"}:
                 if fixed.get(name) and len(ir.links) > 1 and not joints:
                     raise ValueError(f"{backend}: cannot sample link.{draw.field} on a welded assembly {name!r}")

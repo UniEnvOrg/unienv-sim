@@ -202,7 +202,9 @@ class IsaacWorld(SimWorld, Renderer):
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
-        _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx)
+        _, links, joints = spawn_physics(
+            self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx,
+            overrides=self._override_plans.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             owner = name.split("/", 1)[0]
@@ -335,7 +337,16 @@ class IsaacWorld(SimWorld, Renderer):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
 
         for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
-            bind = self._rigids[name] = Binding(self, ir, self._native_assets[name], fixed, poses, joints, bodies)
+            bind = self._rigids[name] = Binding(
+                self, ir, self._native_assets[name], fixed, poses, joints, bodies,
+                overrides=self._override_plans.get(name, ()))
+            damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
+                            if j.damping and len(bind.joints[j.name]) == 1]
+            if damping_dofs:
+                indices, values = zip(*damping_dofs, strict=True)
+                damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
+                bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
+                    joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
             if self.physx:
                 dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
                 if dofs:
@@ -715,12 +726,24 @@ class IsaacWorld(SimWorld, Renderer):
                         inertia = self._array(inertia_tensor(values).reshape(-1, 1, 9) * scale**5)
                         bind.native.set_inertias_index(inertias=inertia.contiguous(), body_ids=ids, env_ids=rows)
                         continue
-                if override.scope == "joint" and override.field in {"armature", "friction"}:
+                if override.scope == "actuator" and override.field in {"kp", "kd", "effort_limit", "ctrl_range"}:
+                    draws = self._array(values)
+                    if override.field == "ctrl_range":
+                        joint = bind.joint_specs[override.target]
+                        if joint.type == "prismatic" and all(a.kind != "effort" for a in bind.ir.actuators
+                                                            if a.joint == joint.name):
+                            draws = draws * self._scales.get(asset_key, 1.)
+                    bind.set_actuator_draw(override.target, override.field, rows, draws)
+                    continue
+                if override.scope == "joint" and override.field in {"armature", "friction", "damping"}:
                     joint, = bind.joints[override.target]
                     ids = self._ids_tensor((joint,))
                     draws = self._array(values)[:, None]
                     if override.field == "armature":
                         bind.native.write_joint_armature_to_sim_index(armature=draws, joint_ids=ids, env_ids=rows)
+                    elif override.field == "damping":
+                        bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
+                            joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
                     else:
                         extra = {"joint_dynamic_friction_coeff": draws} if self.physx else {}
                         bind.native.write_joint_friction_coefficient_to_sim_index(
