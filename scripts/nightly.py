@@ -1,0 +1,588 @@
+#!/usr/bin/env python3
+"""Run UniEnv Sim verification serially, in the selected simulator interpreters."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from decimal import Decimal
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_ENVS = {
+    "mujoco": "unienv-sim-mujoco", "mjwarp": "unienv-sim-mjwarp", "mjx": "unienv-sim-mjx",
+    "genesis": "unienv-sim-genesis", "isaaclab": "unienv-sim-isaac",
+    "isaaclab-newton": "unienv-sim-newton", "blender": "unienv-sim-blender",
+}
+# Pairings actually in use. Fused and reference-split paths are covered by the
+# renderer's own kit. Each entry here involves a different real physics engine.
+DEFAULT_PAIRS = (
+    ("mujoco", "blender.cycles"), ("mujoco", "blender.eevee"), ("mujoco", "isaaclab.rtx"),
+    ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
+    ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
+)
+DRIFT_CANDIDATES = set(DEFAULT_ENVS) - {"mujoco", "blender"}
+DRIFT_SCENES = {"two_link_arm", "box_drop"}
+FLOORS = {"m": 1e-6, "rad": 1e-6, "m_s": 1e-5, "rad_s": 1e-5}
+SMOKE_TESTS = "test_ranked_sources or test_projection_metric_depth_and_labels or test_report_only_drift"
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path, value):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def metric_floor(metric, floors):
+    for unit in sorted(floors, key=len, reverse=True):
+        if metric.endswith("_" + unit):
+            return floors[unit]
+    raise ValueError(f"No numerical floor declared for the units of {metric!r}")
+
+
+def finite_nonnegative(value):
+    return type(value) in (float, int) and math.isfinite(value) and value >= 0
+
+
+def drift_index(rows, floors):
+    """Strictly validate pair/scene identities, units, and metrics before checking them."""
+    result = {}
+    for row in rows:
+        key = tuple(row[field] for field in ("anchor", "candidate", "scene"))
+        if key in result:
+            raise ValueError(f"Duplicate drift result: {'/'.join(key)}")
+        metrics = row.get("metrics")
+        if not isinstance(metrics, dict) or not metrics:
+            raise ValueError(f"{'/'.join(key)}: {row.get('error') or row.get('incompatible') or row.get('unsupported') or 'no metrics'}")
+        for name, stats in metrics.items():
+            metric_floor(name, floors)
+            if not isinstance(stats, dict) or stats.keys() != {"rms", "max_abs"} or not all(finite_nonnegative(v) for v in stats.values()):
+                raise ValueError(f"{'/'.join(key)}: invalid metric {name!r}: {stats!r}")
+        result[key] = metrics
+    return result
+
+
+def read_baseline(path):
+    data = load_json(path)
+    if data.get("schema_version") != 1 or not isinstance(data.get("reference"), str) or not data["reference"]:
+        raise ValueError(f"{path}: expected baseline version 1 and a reference label")
+    floors = data["floors"]
+    if floors.keys() != FLOORS.keys() or not all(finite_nonnegative(v) and v > 0 for v in floors.values()):
+        raise ValueError(f"{path}: expected positive numerical floors for {', '.join(FLOORS)}")
+    return data, drift_index(data["drift"], floors)
+
+
+def check_drift(candidate, rows, baseline, floors):
+    observed = drift_index(rows, floors)
+    expected = {("mujoco", candidate, scene) for scene in DRIFT_SCENES}
+    if observed.keys() != expected:
+        raise ValueError(f"expected {sorted(expected)}; got {sorted(observed)}")
+    regressions, pending = [], []
+    for key, metrics in sorted(observed.items()):
+        before = baseline.get(key, {})
+        if missing := before.keys() - metrics.keys():
+            raise ValueError(f"{'/'.join(key)}: baseline metrics missing from run: {', '.join(sorted(missing))}")
+        for metric, stats in sorted(metrics.items()):
+            floor = metric_floor(metric, floors)
+            for stat, value in sorted(stats.items()):
+                label = "/".join((*key, metric, stat))
+                if metric not in before:
+                    pending.append(label)
+                    continue
+                previous = before[metric][stat]
+                # Decimal(str()) makes exactly +10% count, despite binary
+                # rounding. Values below the absolute floor never fail, even
+                # when the baseline is zero. Exactly the floor is measurable.
+                limit = max(Decimal(str(previous)) * Decimal("1.10"), Decimal(str(floor)))
+                if Decimal(str(value)) >= limit:
+                    regressions.append({"metric": label, "baseline": previous, "current": value,
+                                        "threshold": float(limit), "floor": floor})
+    return {"status": "regressed" if regressions else "pending" if pending else "passed",
+            "regressions": regressions, "unbaselined": pending}
+
+
+def classify(suite, drift, followups):
+    """Evaluate evidence, never a declared/manual tier."""
+    if suite["status"] != "passed" or drift["status"] in {"failed", "regressed"} or any(
+            job["status"] == "failed" for job in followups):
+        return "experimental"
+    if any(not row.get("reason") for row in suite["skips"]):
+        return "experimental"
+    # Role-inapplicable drift is bookkeeping; the separate drift job decides
+    # physics coverage. Every other documented skip keeps the tier best effort.
+    skips = [r for r in suite["skips"] if "test_report_only_drift[" not in r["test"]]
+    if skips or drift["status"] not in {"passed", "not_applicable"} or not followups or any(
+            job["status"] != "passed" for job in followups):
+        return "best effort"
+    return "verified"
+
+
+def cpu_times():
+    cols = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:9]]
+    return sum(cols), cols[3] + cols[4]
+
+
+def idle_window(timeout, interval, max_cpu):
+    """Like the Genesis supervisor: require both ends of a quiet CPU/GPU window."""
+    start = time.monotonic()
+    deadline = start + timeout
+
+    def gpu():
+        args = ["nvidia-smi", "-i", "0", "--format=csv,noheader,nounits"]
+        processes = subprocess.check_output([*args, "--query-compute-apps=pid"], text=True, timeout=10).strip()
+        util = subprocess.check_output([*args, "--query-gpu=utilization.gpu"], text=True, timeout=10).strip()
+        return not processes and int(util) <= 5
+
+    while time.monotonic() + interval <= deadline:
+        a, b = cpu_times()
+        quiet = gpu()
+        time.sleep(interval)
+        c, d = cpu_times()
+        if quiet and gpu() and c > a and 1. - (d - b) / (c - a) <= max_cpu:
+            return time.monotonic() - start
+    raise TimeoutError(f"no idle window on GPU 0 within {timeout:g}s")
+
+
+@contextmanager
+def exclusive_run(path):
+    """One verifier on this host, regardless of the output directory."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"another nightly holds {path}") from exc
+        yield
+
+
+def terminate(proc):
+    # RPC hosts can start new sessions; the parent-stdin monitor in the host
+    # shuts them down if pytest/the pairing worker is terminated here.
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=10)
+    except ProcessLookupError:
+        pass
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+
+
+def execute(label, command, cwd, env, args, *, gpu=False):
+    log = cwd / f"{label}.log"
+    job = {"name": label, "status": "failed", "seconds": 0., "wait_seconds": 0., "log": log.name,
+           "command": list(map(str, command))}
+    wait_start = time.monotonic()
+    try:
+        if gpu and not args.no_idle_wait:
+            job["wait_seconds"] = round(idle_window(args.idle_timeout, args.idle_window, args.max_cpu), 3)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        job.update(reason=f"idle guard: {exc}", wait_seconds=round(time.monotonic() - wait_start, 3))
+        log.write_text(job["reason"] + "\n", encoding="utf-8")
+        return job
+    start = time.monotonic()
+    try:
+        with log.open("w", encoding="utf-8") as f:
+            proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT,
+                                    start_new_session=True, stdin=subprocess.DEVNULL)
+            try:
+                code = proc.wait(timeout=args.job_timeout)
+            except BaseException:
+                terminate(proc)
+                raise
+        job["returncode"] = code
+        if code:
+            job["reason"] = f"exit {code}"
+        else:
+            job["status"] = "passed"
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        job["reason"] = str(exc)
+    finally:
+        job["seconds"] = round(time.monotonic() - start, 3)
+    return job
+
+
+def source_overlay(directory):
+    """Use this checkout and its entry points without writing to any runtime env.
+
+    importlib.metadata deduplicates distributions by normalized name, choosing
+    the first on sys.path. Include all entry-point groups so an older editable
+    install cannot silently supply obsolete native handlers.
+    """
+    directory.mkdir()
+    sources = []
+    for manifest in sorted((ROOT / "packages").glob("*/pyproject.toml")):
+        project = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]
+        name, version = project["name"], project["version"]
+        dist = directory / f"{name.replace('-', '_')}-{version}.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8")
+        (dist / "entry_points.txt").write_text("\n".join(
+            f"[{group}]\n" + "\n".join(f"{k} = {v}" for k, v in entries.items()) + "\n"
+            for group, entries in project.get("entry-points", {}).items()), encoding="utf-8")
+        sources.append(manifest.parent / "src")
+    return [directory, *sources]
+
+
+def conformance_report(backend, report_path, job, *, require_gpu=False):
+    job["skips"] = []
+    report = None
+    try:
+        report = load_json(report_path)
+        if not isinstance(report, dict) or report.get("schema_version") != 1:
+            raise ValueError("unrecognized conformance report schema")
+        results = report["results"]
+        counts = dict(Counter(row["outcome"] for row in results))
+        if report["counts"] != counts:
+            raise ValueError("report counts do not match collected results")
+        job["counts"] = counts
+        job["skips"] = [{"test": row["id"], "reason": row.get("skip_reason")} for row in results
+                        if row["outcome"] == "skipped"]
+        if any(not r["reason"] for r in job["skips"]):
+            raise ValueError("one or more skips have no diagnostic reason")
+        spec = report["backends"][backend]
+        if not spec["enabled"]:
+            raise ValueError("backend not enabled")
+        if (report["exit_code"] or report["collection_errors"] or report["discovery_error"]
+                or not counts.get("passed") or counts.keys() - {"passed", "skipped"}):
+            raise ValueError(f"conformance report failed: {counts} (pytest exit {report['exit_code']})")
+        role = spec["spec"].get("render")
+        if role:
+            cap = role["capabilities"]
+            expected = {f"{backend}.{v}" for v in cap["renderers"]}
+            exercised = {row["renderer"] for row in report.get("graphics_paths", []) if row.get("outcome") == "passed"}
+            if missing := expected - exercised:
+                raise ValueError(f"no passing projection for {', '.join(sorted(missing))}")
+            if require_gpu and not any(row.get("render_device") not in (None, "cpu") and row.get("outcome") == "passed"
+                                       for row in report.get("graphics_paths", [])):
+                raise ValueError("no GPU drawing path passed")
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        # A blocked/timed-out child may not have written a report at all.
+        # Preserve the actionable process failure instead of an ENOENT.
+        reason = job.get("reason") if report is None else None
+        job.update(status="failed", reason=reason or str(exc))
+    return report if isinstance(report, dict) and report.get("schema_version") == 1 else None
+
+
+def full_specs(directory, cpu_python, env):
+    out = subprocess.check_output([cpu_python, "-c", """
+import json
+from unienv_sim.plugins import backends
+print(json.dumps({name: {"physics": bool(s.spec.physics), "renderers": list(s.spec.render.capabilities.renderers) if s.spec.render else []}
+                  for name, s in backends().items() if s.enabled and s.spec.purpose == "simulator"}))
+"""], cwd=directory, env=env, text=True, timeout=30)
+    return json.loads(out)
+
+
+def archived_report(report, backend, job):
+    if report is None:
+        report = {"schema_version": 1, "exit_code": 1, "counts": job.get("counts", {}), "backends": {},
+                  "results": [], "drift": [], "collection_errors": [{"message": job.get("reason", "no report")}]}
+    # Strip user checkout/home paths from published records; the private run
+    # directory retains complete environments, traceback and commands.
+    text = json.dumps(report, allow_nan=False).replace(str(ROOT) + "/", "")
+    text = re.sub(r"/home/[^/\s\"']+", "~", text)
+    clean = json.loads(text)
+    clean["nightly"] = {"backend": backend, "timestamp": job["timestamp"], "source_commit": job["source_commit"],
+                        "status": job["status"], "tier": job["tier"], "drift": job["drift"]["status"],
+                        "checks": job["checks"]}
+    return clean
+
+
+def markdown(summary):
+    lines = [f"# UniEnv Sim verification — {summary['started']}", "",
+             f"**{summary['status'].upper()}** · {summary['mode']} · `{summary['source_commit']}` · baseline `{summary['baseline']}`", "",
+             "| Backend | Conformance | Pass / skip / fail | Drift | Support tier | Time (s) | Idle wait (s) |",
+             "|---|---|---:|---|---|---:|---:|"]
+    for backend, row in summary["backends"].items():
+        c = row.get("counts", {})
+        lines.append(f"| {backend} | [{row['status']}]({row['log']}) | {c.get('passed', 0)} / {c.get('skipped', 0)} / "
+                     f"{c.get('failed', 0)} | {row['drift']['status']} | {row['tier']} | {row['seconds']:.1f} | {row['wait_seconds']:.1f} |")
+    lines.extend(("", "## Asset parity and pairings", ""))
+    for job in (*summary["assets"], *summary["pairings"]):
+        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s)")
+    lines.extend(("", "## Drift regressions", ""))
+    lines.extend(f"- `{r['metric']}`: {r['baseline']:.6g} → {r['current']:.6g} (gate {r['threshold']:.6g})"
+                 for r in summary["regressions"])
+    if not summary["regressions"]:
+        lines.append("None.")
+    pending = [(name, len(row["drift"]["unbaselined"])) for name, row in summary["backends"].items() if row["drift"]["unbaselined"]]
+    if pending:
+        lines.extend(("", "## Unbaselined drift", "", *(f"- {name}: {count} statistics measured but not gated" for name, count in pending)))
+    if summary["failures"]:
+        lines.extend(("", "## Other failures", "", *(f"- {text}" for text in summary["failures"])))
+    lines.append("")
+    return "\n".join(lines)
+
+
+def interpreter(value, prefix):
+    path = Path(value).expanduser()
+    if path.is_absolute() or "/" in value:
+        return path.absolute()  # Do not resolve a virtualenv's Python symlink.
+    return prefix / "envs" / value / "bin" / "python"
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "build/nightly")
+    parser.add_argument("--reports-dir", type=Path, default=ROOT / "docs/backends/reports")
+    parser.add_argument("--baseline", type=Path, default=ROOT / "baselines/drift.json")
+    parser.add_argument("--uni-env-source", type=Path, default=ROOT.parent / "UniEnvPy",
+                        help="compatible UniEnv source checkout, if present (otherwise use installed UniEnv)")
+    parser.add_argument("--mamba-root", type=Path, default=Path(os.environ.get("MAMBA_ROOT_PREFIX", Path.home() / "micromamba")))
+    parser.add_argument("--python", action="append", default=[], metavar="BACKEND=PATH_OR_ENV",
+                        help="override a simulator interpreter (repeatable)")
+    parser.add_argument("--backend", action="append", choices=DEFAULT_ENVS, help="run only these backends; no publication")
+    parser.add_argument("--pair", action="append", metavar="PHYSICS=RENDERER.VARIANT",
+                        help="additional in-use pairing to validate (repeatable)")
+    parser.add_argument("--asset-package", action="append", type=Path, default=[], help="extra hosted manifest or tree")
+    parser.add_argument("--corpus-source", action="append", type=Path, default=[], help="extra local corpus source")
+    parser.add_argument("--dry-run", action="store_true", help="run selected smoke tests, gather timings, never publish")
+    parser.add_argument("--plan", action="store_true", help="show resolved interpreters and pairings; start no simulators")
+    parser.add_argument("--no-publish", action="store_true", help="keep reports in the dated output directory only")
+    parser.add_argument("--no-idle-wait", action="store_true", help="operator-only override for a dedicated idle host")
+    parser.add_argument("--idle-timeout", type=float, default=1800., help="maximum wait before each GPU job (seconds)")
+    parser.add_argument("--idle-window", type=float, default=5., help="quiet sampling window (seconds)")
+    parser.add_argument("--max-cpu", type=float, default=.035, help="idle-window host CPU usage fraction")
+    parser.add_argument("--job-timeout", type=float, default=2400., help="per-command cap (seconds)")
+    parser.add_argument("--lock", type=Path, default=Path.home() / ".cache/unienv_sim/nightly-gpu0.lock")
+    args = parser.parse_args(argv)
+    if not (0 < args.idle_window <= args.idle_timeout < math.inf and 0 <= args.max_cpu <= 1
+            and 0 < args.job_timeout < math.inf):
+        parser.error("invalid idle/CPU/job timeout configuration")
+    sources = dict(DEFAULT_ENVS)
+    for spec in args.python:
+        backend, sep, value = spec.partition("=")
+        if not sep or backend not in sources or not value:
+            parser.error(f"invalid --python {spec!r}; expected BACKEND=PATH_OR_ENV")
+        sources[backend] = value
+    args.interpreters = {k: interpreter(v, args.mamba_root.expanduser().absolute()) for k, v in sources.items()}
+    pairs = list(DEFAULT_PAIRS)
+    for spec in args.pair or ():
+        physics, sep, renderer = spec.partition("=")
+        match = re.fullmatch(r"([a-z][a-z0-9-]*)\.([a-z][a-z0-9_-]*)", renderer)
+        if not sep or physics not in DEFAULT_ENVS or not match or match[1] not in DEFAULT_ENVS or physics == match[1]:
+            parser.error(f"invalid --pair {spec!r}")
+        pairs.append((physics, renderer))
+    args.pairs = tuple(dict.fromkeys(pairs))
+    return args
+
+
+def job_environment(directory, args):
+    paths = source_overlay(directory / "checkout-metadata")
+    if (args.uni_env_source / "unienv_interface").is_dir():
+        paths.insert(0, args.uni_env_source.absolute())
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
+               PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="0", CUDA_DEVICE_ORDER="PCI_BUS_ID",
+               XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
+               PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
+               UNIENV_BLENDER_THREADS="2",
+               WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(Path.home() / ".cache/unienv_sim/nightly-warp")))
+    env.pop("PYTEST_ADDOPTS", None)
+    env.pop("UNIENV_SIM_DISABLE", None)
+    return env
+
+
+def make_hosted_fixture(directory):
+    fixture = directory / "hosted-fixture"
+    fixture.mkdir()
+    source = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf"
+    shutil.copyfile(source, fixture / "box.urdf")
+    write_json(fixture / "manifest.json", {"version": 1, "canonical": "*", "licenses": {"*": "Apache-2.0"},
+        "sources": {"*": "box.urdf", "mujoco:physics": {"options": [
+            {"name": "checked", "priority": 10, "file": "box.urdf"},
+            {"name": "fallback", "priority": 0, "file": "box.urdf"}]}}})
+    return fixture
+
+
+def run_assets(directory, python, env, args):
+    packages = [make_hosted_fixture(directory)]
+    if any((ROOT / "assets").rglob("manifest.json")):
+        packages.append(ROOT / "assets")
+    packages.extend(p.absolute() for p in args.asset_package)
+    jobs = []
+    for i, package in enumerate(packages):
+        name = f"asset-parity-{i}"
+        output = directory / (name + ".json")
+        job = execute(name, [python, "-m", "unienv_sim", "assets", "parity", package, "--out", output,
+                             "--workers", "1"], directory, env, args)
+        job.update(report=output.name)
+        jobs.append(job)
+    # Check export/re-import of an offline subset and load the generated
+    # MJCF and USD with their native readers in the CPU interpreter.
+    name = "asset-corpus"
+    output = directory / (name + ".json")
+    fixture = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
+    command = [python, "-m", "unienv_sim.assets.corpus", "--out", output, "--workers", "1", "--through", "load",
+               "--backend", "mujoco", "--backend", "usd", "--combined-only", "--source", f"bundled={fixture}",
+               "--pattern", "bundled=box.urdf", "--pattern", "bundled=arm.xml", "--pattern", "bundled=free_base.xml"]
+    for i, path in enumerate(args.corpus_source):
+        command.extend(("--source", f"extra{i}={path.absolute()}"))
+    job = execute(name, command, directory, env, args)
+    job.update(report=output.name)
+    jobs.append(job)
+    for job in jobs:
+        if job["status"] != "passed":
+            continue
+        try:
+            rows = load_json(directory / job["report"])["outcomes"]
+            if not rows or any(row["failed"] for row in rows):
+                raise ValueError(f"{sum(bool(r['failed']) for r in rows)} failed of {len(rows)} assets")
+            job["assets"] = len(rows)
+        except (KeyError, OSError, ValueError, TypeError) as exc:
+            job.update(status="failed", reason=str(exc))
+    return jobs
+
+
+def run(args, directory):
+    started = now()
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+    config, baseline = read_baseline(args.baseline)
+    env = job_environment(directory, args)
+    interpreters = args.interpreters
+    cpu_python = interpreters["mujoco"]
+    selected = tuple(dict.fromkeys(args.backend or DEFAULT_ENVS))
+    full = not args.backend and not args.dry_run
+    specs = full_specs(directory, cpu_python, env)
+    if full and specs.keys() != interpreters.keys():
+        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
+    outside = specs.keys() - interpreters.keys()
+    if outside:
+        raise ValueError(f"Nightly has no interpreter mapping for {sorted(outside)}")
+
+    (directory / "unienv_sim.toml").write_text(f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
+                                               "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+    # Blender's conformance driver uses the CPU interpreter and starts the 3.13
+    # renderer via RPC. Both parent and host see the same checkout overlay.
+    suites, raw = {}, {}
+    for name in selected:
+        report = directory / f"{name}.json"
+        python = cpu_python if name == "blender" else interpreters[name]
+        command = [python, "-m", "pytest", "-p", "unienv_sim.conformance.pytest_plugin", "--pyargs",
+                   "unienv_sim.conformance", "--backend", name, "--report", report, "-q", "-p", "no:cacheprovider"]
+        if name in DRIFT_CANDIDATES:
+            command += ["--drift-anchor", "mujoco", "--anchor-subprocess", "--anchor-python", cpu_python]
+        if args.dry_run:
+            command += ["-k", SMOKE_TESTS]
+        runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
+        job = execute(name, command, directory, runtime_env, args, gpu=True)
+        job.update(timestamp=now(), source_commit=source, report=report.name)
+        raw[name] = conformance_report(name, report, job, require_gpu=name != "mujoco")
+        drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
+        if name in DRIFT_CANDIDATES:
+            try:
+                drift = check_drift(name, (raw[name] or {}).get("drift", []), baseline, config["floors"])
+            except (KeyError, TypeError, ValueError) as exc:
+                drift.update(status="failed", reason=str(exc))
+        job["drift"] = drift
+        suites[name] = job
+
+    assets = run_assets(directory, cpu_python, env, args)
+    pairings = []
+    for physics, renderer in args.pairs:
+        backend, _, variant = renderer.partition(".")
+        if physics not in selected or backend not in selected:
+            continue
+        if not specs[physics]["physics"] or variant not in specs[backend]["renderers"]:
+            raise ValueError(f"Invalid physics/render pairing {physics}+{renderer}")
+        label = f"pair-{physics}+{renderer}"
+        path = directory / f"{label}.json"
+        job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
+                              "--renderer-python", interpreters[backend], "--report", path], directory,
+                      {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=True)
+        job.update(physics=physics, renderer=renderer, report=path.name)
+        if job["status"] == "passed":
+            try:
+                evidence = load_json(path)
+                if evidence["status"] != "passed" or evidence["physics"] != physics or evidence["renderer"] != renderer:
+                    raise ValueError("missing passing evidence for this pairing")
+                job["deformable"] = evidence["deformable"]["status"]
+            except (KeyError, OSError, TypeError, ValueError) as exc:
+                job.update(status="failed", reason=str(exc))
+        pairings.append(job)
+
+    failures, regressions = [], []
+    for name, job in suites.items():
+        relationships = [p for p in pairings if p["physics"] == name or p["renderer"].partition(".")[0] == name]
+        checks = [*assets, *relationships]
+        job["checks"] = {p["name"]: p["status"] for p in checks}
+        job["tier"] = classify(job, job["drift"], checks) if full else "not evaluated (partial run)"
+        if job["status"] != "passed":
+            failures.append(f"{name}: {job.get('reason', job['status'])}")
+        if job["drift"]["status"] == "failed":
+            failures.append(f"{name} drift: {job['drift']['reason']}")
+        regressions.extend(job["drift"]["regressions"])
+    for job in (*assets, *pairings):
+        if job["status"] != "passed":
+            failures.append(f"{job['name']}: {job.get('reason', job['status'])}")
+    summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
+               "status": "failed" if failures or regressions else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
+               "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
+               "regressions": regressions, "failures": failures}
+    write_json(directory / "summary.json", summary)
+    (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
+    if full and not args.no_publish:
+        args.reports_dir.mkdir(parents=True, exist_ok=True)
+        for name, job in suites.items():
+            write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
+        write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "timestamp": started, "pairs": [
+            {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
+    labels = [short_reason(r["metric"]) for r in regressions]
+    problems = [short_reason(row.splitlines()[0]) for row in failures]
+    print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
+          f"{len(pairings)} pairings; regressions: {', '.join(labels) or 'none'}; failures: {'; '.join(problems) or 'none'}; "
+          f"{directory / 'summary.md'}")
+    return int(summary["status"] != "passed")
+
+
+def short_reason(text):
+    return " ".join(text.split())[:240]
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.plan:
+        print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
+                          "backends": args.backend or list(DEFAULT_ENVS), "pairings": args.pairs}, indent=2))
+        return 0
+    directory = None
+    try:
+        with exclusive_run(args.lock):
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%S.%fZ")
+            directory = (args.output_dir / stamp).absolute()
+            directory.mkdir(parents=True)
+            return run(args, directory)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        detail = short_reason(str(exc) or type(exc).__name__)
+        if directory is not None:
+            write_json(directory / "summary.json", {"schema_version": 1, "status": "failed", "time": now(), "reason": detail})
+            (directory / "summary.md").write_text(f"# UniEnv Sim verification\n\n**FAILED:** {detail}\n", encoding="utf-8")
+        print(f"FAILED nightly: {detail}; regressions: not evaluated")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

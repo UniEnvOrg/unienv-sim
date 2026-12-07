@@ -300,6 +300,20 @@ class Cameras:
                 raster.make_uncurrent()
                 if restore is not None:
                     restore()
+            if self.world._soft and self.world.batch_size > 1:
+                # 1.4.6 sizes env_active by the largest instanced primitive.
+                # An all-soft scene has one uninstanced primitive per env and
+                # would index a one-column array at env 1. Repair per scene.
+                jit = scene.visualizer.context.jit
+                original = jit.set_primitive
+
+                def set_primitive(jit, *args):
+                    original(*args)
+                    width = len(jit.envs_offset) - jit.env_active.shape[1]
+                    if width > 0:
+                        jit.env_active = np.pad(jit.env_active, ((0, 0), (0, width)), constant_values=True)
+
+                jit.set_primitive = MethodType(set_primitive, jit)
             # Genesis's shader decodes both base color factors and texture
             # texels as sRGB; factors supplied by URDF/glTF are already linear.
             materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}
@@ -329,6 +343,13 @@ class Cameras:
                 context.remove_node(raster._camera_nodes[camera.uid])
                 raster._camera_nodes[camera.uid] = context.add_node(
                     IntrinsicsCamera(intr.fx, intr.fy, intr.cx, intr.cy, camera.near, camera.far))
+        if "nyx" in self.variants and any(not b.mesh for b in self.world._soft.values()):
+            from ._soft import update_nyx_recon
+
+            camera = next(cam for (_, variant), cam in self._native.items() if variant == "nyx")
+            renderer = camera._shared_metadata.renderer
+            renderer._unienv_recon_warned = set()
+            renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
         self.segmentation.finalize(scene.visualizer)
 
     def update(self, sample, rows):
@@ -428,6 +449,13 @@ class Cameras:
             value = value.masked_fill(value == float(_clear_depth(spec.near, spec.far)), float("inf"))
         if key in SEG_OUTPUTS:
             value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
+        if key == "depth" and variant == "raster":
+            # The GL clear value 1 linearizes to far (with float32 roundoff).
+            spec = self.cameras[name]
+            far = np.float32(spec.far)
+            near = np.float32(spec.near)
+            clear = (np.float32(2) * near * far) / ((far + near) - (far - near))
+            value = torch.where((value >= min(far, clear) - abs(clear) * 1e-6) | (value <= 0), torch.inf, value)
         return value.to(dtype)
 
     def render(self, requests, rows):

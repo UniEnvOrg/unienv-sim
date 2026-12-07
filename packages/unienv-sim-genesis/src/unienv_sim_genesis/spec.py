@@ -11,6 +11,10 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
                               slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
+                              deformables=frozenset({"cloth", "volume"}),
+                              particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
+                              deformable_self_collision=frozenset({"cloth"}),
+                              deformable_attachments=frozenset({"cloth", "volume"}),
                               loop_closures=True, tendons=True, body_properties_per_env=True,
                               per_env_overrides=frozenset(p.value for p in (
                                   P.LINK_MASS, P.LINK_COM, P.LINK_INERTIA, P.LINK_FRICTION,
@@ -18,6 +22,7 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
                                   P.ACTUATOR_KP, P.ACTUATOR_KD, P.ACTUATOR_EFFORT_LIMIT, P.ACTUATOR_VELOCITY_LIMIT,
                                   P.ACTUATOR_CTRL_RANGE)))
 RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), material_channels=SCALAR_CHANNELS | {"metallic_roughness_texture", "normal_texture", "occlusion_texture", "emissive", "emissive_texture"},
+    deformable_surfaces=True, particle_surfaces=True,
     graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
@@ -27,11 +32,14 @@ BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), mater
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
 NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
     graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True,
+    deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
 BACKEND = BackendSpec(
-    "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties")},
+    "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {
+        "Deformables": "unienv_sim.components.contracts:Deformables",
+        "Particles": "unienv_sim.components.contracts:Particles",
         "Contact": "unienv_sim_genesis.components:Contact",
         "BodyProperties": "unienv_sim_genesis.components:BodyProperties",
     }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",

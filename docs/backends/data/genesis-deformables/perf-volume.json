@@ -1,0 +1,39 @@
+{
+  "backend": "genesis",
+  "fixture": "2x2x2 (8 vertices) FEM or flex volume",
+  "conditions": "zero gravity; no rigid obstacles, renderer or CPU copies",
+  "steps": 75,
+  "repetitions": 3,
+  "results": [
+    {
+      "environments": 1,
+      "batch_steps_s": 3670.995224084319,
+      "env_steps_s": 3670.995224084319,
+      "step_us": 272.4056935403496,
+      "step_and_state_us": 461.98052004911005,
+      "incremental_state_us": 190.2193599380553,
+      "state_host_dispatch_us": 156.30348081079623,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    },
+    {
+      "environments": 64,
+      "batch_steps_s": 3582.473681296411,
+      "env_steps_s": 229278.3156029703,
+      "step_us": 279.1367331519723,
+      "step_and_state_us": 570.0385066059728,
+      "incremental_state_us": 244.60461339913311,
+      "state_host_dispatch_us": 186.48754611300924,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    },
+    {
+      "environments": 1024,
+      "batch_steps_s": 3703.591592552544,
+      "env_steps_s": 3792477.790773805,
+      "step_us": 270.0081731503209,
+      "step_and_state_us": 460.64774661014474,
+      "incremental_state_us": 192.0676002434144,
+      "state_host_dispatch_us": 154.6059048268944,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    }
+  ]
+}

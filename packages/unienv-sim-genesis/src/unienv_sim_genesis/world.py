@@ -20,7 +20,7 @@ from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints, mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
-from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from ._assets import physics_file, restore_glb_materials, visual_files
@@ -72,8 +72,10 @@ class GenesisWorld(SimWorld, Renderer):
         self._wrench_sensors = {}
         self._rigids = {}
         self._visuals = {}
+        self._soft = {}
+        self._soft_scene = None
         self._index = {}
-        supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level"}
+        supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level", "pbd", "fem", "mpm", "sph"}
         if self.options.keys() - supported:
             raise ValueError(f"Unknown Genesis options: {sorted(self.options.keys() - supported)}")
         if scene is not None:
@@ -131,6 +133,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._scene = None
         self._rigids.clear()
         self._visuals.clear()
+        self._soft.clear()
+        self._soft_scene = None
         self._cameras = None
         self._cache = None
         self._contact_snapshot = None
@@ -184,6 +188,12 @@ class GenesisWorld(SimWorld, Renderer):
         if "render" in roles:
             self._cameras = Cameras(self, scene, sample)
         args = self._cameras.scene_kwargs() if self._cameras else {}
+        soft = None
+        if scene.deformables:
+            from ._soft import SoftScene
+
+            soft = SoftScene(self, sample, "physics" in roles)
+            args.update(soft.options)
         dt = self.world_timestep if "physics" in roles else scene.control_dt
         rigid_opts = {"enable_neutral_collision": True, "enable_adjacent_collision": True, **self.options.get("rigid", {})}
         reserved = {"batch_links_info", "batch_dofs_info", "dt", "gravity"}
@@ -227,6 +237,10 @@ class GenesisWorld(SimWorld, Renderer):
                         self._cameras.segmentation.bind(native, key, link, source)
         else:
             self._build_visual_only(sample, folder)
+        if soft:
+            soft.add(self._scene, self._cameras if self._cameras and self._cameras.variants else None)
+            self._soft = soft.bindings
+        self._soft_scene = soft
         if self._cameras:
             self._cameras.add(self._scene)
         if "physics" not in roles:
@@ -285,6 +299,8 @@ class GenesisWorld(SimWorld, Renderer):
 
     def compile(self):
         self._scene.build(n_envs=self.batch_size)
+        if self._soft_scene:
+            self._soft_scene.finish(self._scene)
         self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
@@ -333,6 +349,10 @@ class GenesisWorld(SimWorld, Renderer):
                 spaces[name][f.JOINT_POS] = BoxSpace(xp, low=torch.stack([s.low for s in variants]).amin(0),
                     high=torch.stack([s.high for s in variants]).amax(0), shape=base.shape, dtype=base.dtype,
                     device=self.device, metadata=base.metadata)
+        for name, bind in self._soft.items():
+            spaces[name] = deformable_state_space(bind.spec, bind.rest, self.batch_size, backend=xp,
+                                                  device=self.device, dtype=gs.tc_float)
+            index[name] = EntityIndex((), ("surface",), (), ())
         return DictSpace(xp, spaces, device=self.device), index
 
     def _bindings(self, entity, rows):
@@ -349,7 +369,7 @@ class GenesisWorld(SimWorld, Renderer):
                 raise ValueError(f"Genesis entity {entity!r} is not loaded")
             yield bind, torch.ones(len(rows), dtype=torch.bool, device=self.device)
 
-    def state(self, mask=None):
+    def state(self, mask=None, *, include_native=False):
         if self._cache is None:
             rows = self._rows(None)
             state = {name: bind.read(rows) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
@@ -372,12 +392,17 @@ class GenesisWorld(SimWorld, Renderer):
                     if name in self.split_slots:
                         state[slot_entity(name, choice.name)] = {**fields, f.ACTIVE: active}
                 state[name] = {**alias, f.SLOT_CHOICE: self._choices[name].clone()}
+            state.update({name: bind.read(rows) for name, bind in self._soft.items()})
             self._cache = state
-        if mask is None:
-            return self._with_controller_state(self._cache)
         rows = self._rows(mask)
-        native = {entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
-        return self._with_controller_state(native, mask)
+        packed = self._cache if mask is None else {
+            entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
+        state = self._with_controller_state(packed, mask)
+        if include_native and self._scene.sim.mpm_solver.is_active:
+            from ._soft import read_mpm_native
+
+            return {**state, f.NATIVE: {"genesis": {"mpm": read_mpm_native(self._scene, rows)}}}
+        return state
 
     def _checked(self, fields, rows):
         checked = {}
@@ -395,14 +420,29 @@ class GenesisWorld(SimWorld, Renderer):
                     raise ValueError(f"{name}.active must be boolean")
                 if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | (value < 0) | (value >= len(self._slots_by_name[name].choices))).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
+                if name in self._soft and not torch.isfinite(value).all():
+                    raise ValueError(f"Non-finite Genesis state for {name}.{key}")
                 out[key] = value.to(leaf.dtype)
         return checked
 
     def write_state(self, fields, mask=None):
+        write_native = None
+        if f.NATIVE in fields:
+            from ._soft import stage_mpm_native
+
+            native = fields[f.NATIVE]
+            if set(native) != {"genesis"} or set(native["genesis"]) != {"mpm"}:
+                raise ValueError("genesis: expected an MPM _native payload")
+            write_native = stage_mpm_native(self._scene, self._rows(mask), native["genesis"]["mpm"])
+            fields = {key: value for key, value in fields.items() if key != f.NATIVE}
         fields, commit_controller = self._stage_controller_write(fields, mask)
         rows = self._rows(mask)
         updates = self._checked(fields, rows)
+        for name in self._soft.keys() & updates.keys():
+            self._soft[name].validate_write(rows, updates[name])
         if not len(rows) or not updates:
+            if write_native:
+                write_native()
             commit_controller()
             return
         changes = {}
@@ -454,6 +494,8 @@ class GenesisWorld(SimWorld, Renderer):
             if name not in self._slots_by_name and name not in self._owner:
                 if name in self._rigids:
                     self._rigids[name].write(rows, data)
+                elif name in self._soft:
+                    self._soft[name].write(rows, data)
                 elif f.ACTIVE not in data or torch.any(data[f.ACTIVE]):
                     raise ValueError(f"Genesis entity {name!r} is not loaded")
         for name, chosen in changes.items():
@@ -473,6 +515,8 @@ class GenesisWorld(SimWorld, Renderer):
                 bind.write(rows[active], {k: v[active] for k, v in alias.items() if k != f.SLOT_CHOICE})
                 if self.slot_modes[name] == "park":
                     self._park(bind, name, i, rows[~active], capture=True)
+        if write_native:
+            write_native()
         self._valid_contacts[rows] = False
         self._cache = None
         commit_controller()
@@ -516,12 +560,35 @@ class GenesisWorld(SimWorld, Renderer):
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
         if len(rows):
-            self._scene.reset(envs_idx=rows if mask is not None else None)
+            if self._soft and len(rows) < self.batch_size:
+                from ._soft import reset_masked
+
+                reset_masked(self._scene, rows)
+            else:
+                self._scene.reset(envs_idx=rows if mask is not None else None)
             for bind in self._rigids.values():
                 if bind.last_parked is not None:
                     bind.last_parked[rows] = False
             self._valid_contacts[rows] = False
             self._cache = None
+
+    def build_report(self):
+        report = super().build_report()
+        for name, bind in self._soft.items():
+            row = report["deformables"][name]
+            row.update(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,
+                       coupler="legacy", coupling="two_way")
+            if bind.model == "pbd" and bind.mesh:
+                row["fallbacks"].append(dict(feature="deformable.material", subject=name,
+                    action="PBD edge and bending compliance", category="approximated", changes_meaning=False,
+                    detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"))
+        return report
+
+    def bind_deformable_attachments(self, mask=None):
+        rows = self._rows(mask)
+        if len(rows):
+            for bind in self._soft.values():
+                bind.attach(rows, self._rigids)
 
     def apply_reset_sample(self, sample, mask=None):
         rows = self._rows(mask)
@@ -584,7 +651,10 @@ class GenesisWorld(SimWorld, Renderer):
 
         # Each visible link is an independent kinematic root; sync consumes canonical link
         # poses instead of trying to run the other simulator's articulation in Genesis.
+        deformables = {spec.name for spec in self.scene.deformables}
         for i, (key, handle) in enumerate(self.visual_assets.items()):
+            if key in deformables:
+                continue
             owner = next((slot.name for slot in self.scene.slots if any(slot_asset_key(slot.name, obj.name) == key
                          for obj in slot.choices)), None)
             values = sample.values[key] if owner is None else sample.values[owner]["choices"][key.split("/", 1)[1]]
@@ -616,6 +686,13 @@ class GenesisWorld(SimWorld, Renderer):
                                      for key, value in data.items() if key in {f.BODY_POSE, f.ROOT_POSE, f.SLOT_CHOICE}}
                             for entity, data in state.items() if f.ROOT_POSE in data}
         self._sync_rows = rows
+        for key, bind in self._soft.items():
+            if key in state:
+                data = {k: self._array(v, torch.bool if k == f.PARTICLE_ACTIVE else None)
+                        for k, v in state[key].items()}
+                # Split rendering does not advance the copy's solver, so the
+                # rendering extent need not lie in its integration domain.
+                bind.write(rows, data)
         for key, (owner, parts, names) in self._visuals.items():
             entity = key
             visible = torch.ones(len(rows), dtype=torch.bool, device=self.device)
