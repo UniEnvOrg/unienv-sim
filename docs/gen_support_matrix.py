@@ -23,7 +23,7 @@ import mkdocs_gen_files
 REPORTS = Path("docs/backends/reports")
 OUT = Path("backends/support-matrix.md")
 PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md"}
+         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -83,17 +83,22 @@ def registered_specs():
 
 
 def load_reports():
-    """Backend -> its single-backend report; plus the drift report, if present."""
-    single, drift = {}, None
+    """Backend conformance reports and per-scene drift from all report files."""
+    single, pairs = {}, {}
     for path in sorted(REPORTS.glob("*.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
         report["file"] = path.name
-        names = list(report.get("backends", {}))
+        backends = report.get("backends", {})
+        # A --drift-anchor appears in the metadata without executing that
+        # backend's tests. Don't let it hide the candidate's conformance result.
+        names = [name for name, entry in backends.items() if entry.get("counts")] or list(backends)
         if len(names) == 1:
             single[names[0]] = report
-        elif report.get("drift"):
-            drift = report
-    return single, drift
+        for raw in report.get("drift", ()):
+            pair = {("anchor" if k == "reference" else k): v for k, v in raw.items()}
+            key = (pair.get("anchor"), pair.get("candidate"), pair.get("scene"))
+            pairs[key] = dict(pair, file=path.name)
+    return single, list(pairs.values())
 
 
 def cell(value):
@@ -246,11 +251,11 @@ for name in names + testing:
 
 if drift:
     w("## Drift between backends\n\n")
-    w(f"From [`{drift['file']}`](reports/{drift['file']}): the same L1 start and the same actuator commands at "
-      "matching control ticks on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
+    sources = ", ".join(f"[`{name}`](reports/{name})" for name in sorted({p["file"] for p in drift}))
+    w(f"From {sources}: the same L1 start and the same actuator commands at matching control ticks "
+      "on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
     rows = []
-    for pair in drift["drift"]:
-        pair = {("anchor" if k == "reference" else k): v for k, v in pair.items()}  # reports before the rename
+    for pair in drift:
         if pair.get("anchor") in testing or pair.get("candidate") in testing:
             continue
         steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
