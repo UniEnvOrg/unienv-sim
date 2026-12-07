@@ -13,12 +13,15 @@ joint types, added frames) are build-time only.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, replace
+from math import cos, isfinite, sin
+import re
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
-from ..scene.dist import Value
+from ..scene.dist import Dist, Value
 from ..scene.spec import Pose, Vec3
-from .ir import CollisionFilter, Frame, Geometry, JointLimits, PBRMaterial
+from .convert import Diagnostic
+from .ir import Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, JointLimits, PBRMaterial
 
 
 @dataclass
@@ -34,6 +37,9 @@ class MaterialOverride:
     occlusion_texture: Optional[Value[str]] = None
     emissive: Optional[Value[Tuple[float, float, float]]] = None
     emissive_texture: Optional[Value[str]] = None
+    metallic_texture: Optional[Value[str]] = None
+    roughness_texture: Optional[Value[str]] = None
+    opacity_texture: Optional[Value[str]] = None
 
 
 @dataclass
@@ -108,8 +114,221 @@ class AssetOverrides:
         return decode(data, cls)
 
 
-def apply_overrides(ir: "AssetIR", overrides: AssetOverrides) -> Tuple["AssetIR", Tuple["Diagnostic", ...]]:  # noqa: F821
-    """Apply the build-time part of ``overrides`` to ``ir`` (a new IR; the input is unchanged).
-    Distribution-valued fields are left for the core's per-environment sampling. A key that matches
-    nothing is a warning diagnostic (a likely typo), never silent."""
-    raise NotImplementedError
+def _static(patch, *exclude):
+    return {f.name: value for f in fields(patch)
+            if f.name not in exclude and (value := getattr(patch, f.name)) is not None and not isinstance(value, Dist)}
+
+
+def _material(material, patch):
+    values = _static(patch)
+    return replace(material or PBRMaterial(), **values) if values else material
+
+
+def _patterns(mapping, targets, namespace, warn):
+    by_name = {name: [] for name in targets}
+    # Broader rules run first; exact names win, independent of JSON key order.
+    for key in sorted(mapping, key=lambda key: (not key.startswith("re:"), key)):
+        if key.startswith("re:"):
+            try:
+                pattern = re.compile(key[3:])
+            except re.error as exc:
+                warn("OVERRIDE_INVALID_PATTERN", f"invalid regex {key!r}: {exc}", namespace, key,
+                     "Use a valid regular expression or an exact name.")
+                continue
+            matched = [name for name in by_name if pattern.fullmatch(name)]
+        else:
+            matched = [key] if key in by_name else []
+        if not matched:
+            warn("OVERRIDE_NO_MATCH", f"override {key!r} matched nothing", namespace, key,
+                 "Use an existing name or a regex that fully matches at least one name.")
+        for name in matched:
+            by_name[name].append(mapping[key])
+    return by_name
+
+
+def apply_overrides(ir: AssetIR, overrides: AssetOverrides) -> Tuple[AssetIR, Tuple[Diagnostic, ...]]:
+    """Apply static patches without mutating the imported IR or authored overrides.
+
+    Whole-asset scaling runs first; patch values are then in the scaled asset's
+    units. Regex rules use full matches and run in lexical order, then exact
+    keys. Geometry rules override link-wide visual/contact defaults. Dynamic
+    fields stay unapplied for the core's per-environment sampler.
+    """
+    from .importers._common import name_for
+
+    diagnostics = []
+    path = ir.provenance.source_path if ir.provenance else None
+
+    def warn(code, message, namespace, name, hint):
+        diagnostics.append(Diagnostic("warning", code, message, path,
+                                      element=f"overrides/{namespace}[{name!r}]", hint=hint))
+
+    scale = overrides.scale
+    if scale is not None and scale != 1:
+        if not isfinite(scale) or scale <= 0:
+            warn("OVERRIDE_INVALID_SCALE", "uniform scale must be finite and positive; kept authored scale",
+                 "scale", scale, "Specify a positive scale factor.")
+        else:
+            from ._scale import scale_ir
+
+            ir = scale_ir(ir, scale)
+            if ir.deformable_rest:
+                warn("OVERRIDE_DEFORMABLE_UNSCALED", "external deformable rest file is unchanged", "scale", scale,
+                     "Scale the external rest asset explicitly.")
+    link_rules = _patterns(overrides.links, (l.name for l in ir.links), "links", warn)
+    joint_rules = _patterns(overrides.joints, (j.name for j in ir.joints), "joints", warn)
+    drive_rules = _patterns(overrides.actuators, (j.name for j in ir.joints), "actuators", warn)
+    geom_rules = _patterns(overrides.geoms, (f"{l.name}/{g.name}" for l in ir.links
+                                            for g in (*l.visuals, *l.collisions)), "geoms", warn)
+    links = []
+    for link in ir.links:
+        old = link.inertial
+        inertial_patch = {}
+        contact = {}
+        material = []
+        for patch in link_rules[link.name]:
+            static = _static(patch, "material", "restitution", "friction")
+            inertial_patch.update(static)
+            contact.update({k: v for k, v in _static(patch).items() if k in ("friction", "restitution")})
+            if patch.material is not None:
+                material.append(patch.material)
+        if inertial_patch:
+            if old is None and not {"mass", "inertia"} <= inertial_patch.keys():
+                warn("OVERRIDE_INERTIAL_INCOMPLETE", "cannot patch a massless link without both mass and inertia",
+                     "links", link.name, "Supply both mass and a physical inertia tensor.")
+            elif old is None:
+                old = Inertial(**inertial_patch)
+            else:
+                if "mass" in inertial_patch and "inertia" not in inertial_patch and old.mass > 0:
+                    inertial_patch["inertia"] = tuple(v * inertial_patch["mass"] / old.mass for v in old.inertia)
+                old = replace(old, **inertial_patch)
+        visuals, collisions = [], []
+        for kind, geoms, out in (("visual", link.visuals, visuals), ("collision", link.collisions, collisions)):
+            for geom in geoms:
+                key = f"{link.name}/{geom.name}"
+                props = {}
+                local_contact = dict(contact)
+                enabled = True
+                if kind == "visual":
+                    props["material"] = geom.material
+                    for patch in material:
+                        props["material"] = _material(props["material"], patch)
+                for patch in geom_rules[key]:
+                    values = _static(patch, "material", "enabled", "friction", "restitution", "groups")
+                    props.update(values)
+                    if patch.enabled is not None:
+                        enabled = patch.enabled
+                    if kind == "visual" and patch.material is not None:
+                        props["material"] = _material(props["material"], patch.material)
+                    if kind == "collision":
+                        if patch.groups is not None:
+                            props["groups"] = patch.groups
+                        local_contact.update({k: v for k, v in _static(patch).items() if k in ("friction", "restitution")})
+                if enabled:
+                    if kind == "collision" and local_contact:
+                        props["contact"] = replace(geom.contact, **local_contact)
+                    out.append(replace(geom, **props))
+        links.append(replace(link, inertial=old, visuals=tuple(visuals), collisions=tuple(collisions)))
+    joints = []
+    for joint in ir.joints:
+        props = {}
+        for patch in joint_rules[joint.name]:
+            props.update(_static(patch))
+        if "default_position" in props:
+            props["origin"] = _reference_pose(joint, props["default_position"])
+        joints.append(replace(joint, **props))
+    drives = []
+    names = {a.name for a in ir.actuators}
+    existing = {a.joint for a in ir.actuators}
+
+    def drive_values(name):
+        values = {}
+        for patch in drive_rules.get(name, ()):
+            values.update(_static(patch))
+        if "kind" in values and values["kind"] not in ("position", "velocity", "effort"):
+            warn("OVERRIDE_ACTUATOR_KIND_INVALID", f"unknown actuator kind {values.pop('kind')!r}",
+                 "actuators", name, "Choose position, velocity, or effort.")
+        return values
+
+    drive_patches = {name: drive_values(name) for name in drive_rules}
+    for drive in ir.actuators:
+        drives.append(replace(drive, **drive_patches.get(drive.joint, {})))
+    for name, values in drive_patches.items():
+        if name in existing or not values:
+            continue
+        if "kind" not in values:
+            warn("OVERRIDE_ACTUATOR_KIND_REQUIRED", "joint has no actuator to patch", "actuators", name,
+                 "Specify kind when creating an actuator.")
+            continue
+        drives.append(Actuator(name_for(name, names), name, **values))
+
+    filt = ir.collision_filter
+    patch = overrides.collision_filter
+    if patch is not None:
+        groups = dict(filt.groups)
+        for name, members in patch.groups.items():
+            groups[name] = tuple(dict.fromkeys((*groups.get(name, ()), *members)))
+        filt = CollisionFilter(groups, _pairs(filt.group_exclusions, patch.group_exclusions),
+                               _pairs(filt.exclude_pairs, patch.exclude_pairs),
+                               filt.parent_child_collisions or patch.parent_child_collisions)
+    return replace(ir, links=tuple(links), joints=tuple(joints), actuators=tuple(drives),
+                   frames=(*ir.frames, *overrides.add_frames), collision_filter=filt), tuple(diagnostics)
+
+
+def _pairs(before, after):
+    return tuple(dict.fromkeys(tuple(sorted(pair)) for pair in (*before, *after)))
+
+
+def _reference_pose(joint, q):
+    import numpy as np
+
+    from .importers._common import compose, rotation, vec
+
+    axis = np.asarray(joint.axis)
+    length = np.linalg.norm(axis)
+    if not isfinite(length) or not length:
+        return joint.origin
+    axis = axis / length
+    delta = q - joint.default_position
+    if joint.type == "prismatic":
+        return compose(joint.origin, Pose(vec(axis * delta)))
+    if joint.type in ("revolute", "continuous"):
+        quat = (cos(delta/2), *vec(axis * sin(delta/2)))
+        move = vec(joint.pivot - rotation(quat) @ joint.pivot)
+        return compose(joint.origin, Pose(move, quat))
+    return joint.origin
+
+
+def _merge_filter(base, patch):
+    if patch is None:
+        return base
+    groups = dict(base.groups)
+    for key, members in patch.groups.items():
+        groups[key] = tuple(dict.fromkeys((*groups.get(key, ()), *members)))
+    return CollisionFilter(groups, tuple(dict.fromkeys((*base.group_exclusions, *patch.group_exclusions))),
+                           tuple(dict.fromkeys((*base.exclude_pairs, *patch.exclude_pairs))), patch.parent_child_collisions)
+
+
+def merge_overrides(base: AssetOverrides, patch: AssetOverrides) -> AssetOverrides:
+    """Overlay an authored patch document without evaluating distributions."""
+    def mapped(a, b):
+        result = dict(a)
+        for key, value in b.items():
+            if key in result:
+                changes = {f.name: getattr(value, f.name) for f in fields(value) if getattr(value, f.name) is not None}
+                if "material" in changes and result[key].material is not None:
+                    current = result[key].material
+                    material = changes["material"]
+                    changes["material"] = replace(current, **{f.name: getattr(material, f.name) for f in fields(material)
+                                                               if getattr(material, f.name) is not None})
+                value = replace(result[key], **changes)
+            result[key] = value
+        return result
+
+    cf = (_merge_filter(base.collision_filter, patch.collision_filter) if base.collision_filter is not None
+          else patch.collision_filter)
+    frames = {f.name: f for f in (*base.add_frames, *patch.add_frames)}
+    return AssetOverrides(*(mapped(getattr(base, name), getattr(patch, name))
+                            for name in ("links", "geoms", "joints", "actuators")),
+                          add_frames=tuple(frames.values()), collision_filter=cf,
+                          scale=patch.scale if patch.scale is not None else base.scale)

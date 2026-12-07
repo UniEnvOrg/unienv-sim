@@ -10,7 +10,8 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim._mujoco_scene import attach_entities, mj, validate_scale
+from unienv_sim_mujoco._scene import attach_entities
+from unienv_sim_mujoco.model import mj
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import joint_slices, split_slot_assets

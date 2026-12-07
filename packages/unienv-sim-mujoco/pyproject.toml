@@ -12,7 +12,7 @@ requires-python = ">=3.10"
 dependencies = ["unienv-sim==0.0.1"]
 
 [project.optional-dependencies]
-sim = ["mujoco>=4.0.1,<5"]
+sim = ["mujoco>=4.0.1,<5", "Pillow>=9"]
 
 [project.entry-points."unienv_sim.backends"]
 mujoco = "unienv_sim_mujoco.spec:BACKEND"

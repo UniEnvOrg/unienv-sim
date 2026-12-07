@@ -3,8 +3,6 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-
-from unienv_sim.viz.api import _numpy
 from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
 from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env
@@ -15,23 +13,19 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import joint_slices
 
-from ._arrays import assert_allclose, assert_array_equal, host_array
-from .scenes import arm_scene, asset, initialize
-
-def assert_array_equal(a, b, **kwargs):
-    np.testing.assert_array_equal(host_array(a), host_array(b), **kwargs)
+from .scenes import arm_scene, asset, assert_close, assert_equal, host, initialize
 
 
 def assert_state(actual, expected, atol=1e-6):
     for entity, fields in expected.items():
         for key, value in fields.items():
-            assert_allclose(actual[entity][key], value, rtol=0, atol=atol, err_msg=f"{entity}.{key}")
+            assert_close(actual[entity][key], value, rtol=0, atol=atol, err_msg=f"{entity}.{key}")
 
 
 class Reach(TaskNode):
     def evaluate(self, state):
         success = state["arm"][f.JOINT_POS][:, -1] > .2
-        return TaskSignals(self.world.backend.astype(success, self.world.backend.float32), success & False, success)
+        return TaskSignals(self.backend.astype(success, self.backend.float32), success & False, success)
 
 
 def _scene(cameras=()):
@@ -80,13 +74,13 @@ def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
         world.write_state({"variant.arm": {f.ACTIVE: np.array([True])}}, mask)
         state = world.state()
         assert state["variant"]["choice"].tolist() == [0, 1, 0]
-        assert_array_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
-        targets = np.array([[.4], [-1.], [.2]], dtype=np.float32)
-        _, reward, terminated, truncated, info = env.step(world.backend.asarray(targets, device=world.device))
-        assert_allclose(world.state()["arm"][f.ACTUATOR_TARGET_POS][:, 1], [.7, 0, .6])
-        assert_array_equal(host_array(reward).astype(bool), info["success"])
+        assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
+        targets = world.backend.asarray([[.4], [-1.], [.2]], dtype=world.backend.float32, device=world.device)
+        _, reward, terminated, truncated, info = env.step(targets)
+        assert_close(world.state()["arm"][f.ACTUATOR_TARGET_POS][:, 1], [.7, 0, .6])
+        assert_equal(host(reward).astype(bool), info["success"])
         assert not terminated.any() and not truncated.any()
-        _, _, _, truncated, _ = env.step(world.backend.asarray(targets, device=world.device))
+        _, _, _, truncated, _ = env.step(targets)
         assert truncated.all()
         saved, packed = select(world.state()), select(world.state(mask=mask))
         world.write_state({"arm": {f.JOINT_POS: np.array([[1, 0, 0, 0, .7]])}}, mask=mask)
@@ -94,7 +88,7 @@ def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
         assert_state(world.state(), saved)
         _, reset_obs, _ = env.reset(mask=mask, seed=31)
         assert reset_obs["joints"]["joint_position"].shape == (1, 5)
-        assert_array_equal(world.state()["arm"][f.JOINT_POS][~mask], saved["arm"][f.JOINT_POS][~mask])
+        assert_equal(world.state()["arm"][f.JOINT_POS][~mask], saved["arm"][f.JOINT_POS][~mask])
     finally:
         env.close()
 
@@ -112,12 +106,11 @@ def test_canonical_order_fk_and_actuator_mask(create_world, physics):
     world.write_state({"arm": {f.JOINT_POS: q}}, mask)
     world.set_actuator_targets("arm", "position", [[.52], [-.8]], actuator_ids=[0], mask=mask)
     state = world.state()
-    assert_allclose(state["arm"][f.ACTUATOR_TARGET_POS], [[.52, 0], [.15, 0], [-.8, 0]])
-    assert_allclose(state["arm"][f.JOINT_POS][mask], q)
-    assert_allclose(state["arm"][f.JOINT_POS][~mask], [[0, .15]])
-    expected = body_poses_from_joints(ir, state["arm"][f.ROOT_POSE], state["arm"][f.JOINT_POS],
-                                      backend=world.backend, device=world.device)
-    assert_allclose(world.body_poses("arm"), expected, atol=1e-6)
+    assert_close(state["arm"][f.ACTUATOR_TARGET_POS], [[.52, 0], [.15, 0], [-.8, 0]])
+    assert_close(state["arm"][f.JOINT_POS][mask], q)
+    assert_close(state["arm"][f.JOINT_POS][~mask], [[0, .15]])
+    expected = body_poses_from_joints(ir, host(state["arm"][f.ROOT_POSE]), host(state["arm"][f.JOINT_POS]))
+    assert_close(world.body_poses("arm"), expected, atol=1e-6)
     if physics.capabilities.body_pose_in_state:
         assert f.BODY_POSE in state["arm"]
     empty = np.zeros(3, bool)
@@ -144,7 +137,7 @@ def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
     assert events == ["build", "prepare"]
     world.after_reload()
     assert events == ["build", "prepare", "compile", "write_state"]
-    original = host_array(world.state()["arm"][f.JOINT_POS]).copy()
+    original = host(world.state()["arm"][f.JOINT_POS]).copy()
     mask = np.array([False, True, False])
     world.write_state({"arm": {f.JOINT_POS: [[.4, .6]]}}, mask)
     other = initialize(create_world(scene, num_envs=3))
@@ -158,14 +151,14 @@ def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
         world.reload_stage2(mask=mask)
         world.after_reload(mask=mask)
         assert events == ["reload_envs", "prepare", "write_state"]
-        assert_array_equal(world.state()["arm"][f.JOINT_POS], original)
+        assert_equal(world.state()["arm"][f.JOINT_POS], original)
     else:
         with pytest.raises((ValueError, NotImplementedError), match="(?i)masked|mask"):
             world.reload(mask=mask)
     events.clear()
     initialize(world, seed=7)
     assert events == ["build", "prepare", "compile", "write_state"]
-    assert_array_equal(world.state()["arm"][f.JOINT_POS], original)
+    assert_equal(world.state()["arm"][f.JOINT_POS], original)
 
 
 def test_masked_seed_and_determinism(create_world, physics):
@@ -189,13 +182,13 @@ def test_masked_seed_and_determinism(create_world, physics):
     mask = np.array([False, True, True])
     a.reset(seed=99, mask=mask)
     b.reset(seed=99)
-    assert_array_equal(a.state()["arm"][f.JOINT_POS][mask], b.state()["arm"][f.JOINT_POS][mask])
-    assert_array_equal(a.state()["arm"][f.JOINT_POS][~mask], initial["arm"][f.JOINT_POS][~mask])
+    assert_equal(a.state()["arm"][f.JOINT_POS][mask], b.state()["arm"][f.JOINT_POS][mask])
+    assert_equal(a.state()["arm"][f.JOINT_POS][~mask], initial["arm"][f.JOINT_POS][~mask])
     count = {"none": (0, 0), "global": (1, 1), "per_env": (2, 2)}
     assert tuple(len(calls[id(w)]) for w in (a, b)) == count[physics.capabilities.seeding]
     if physics.capabilities.seeding == "per_env":
         seeds_a, seeds_b = [calls[id(w)][-1][0][0] for w in (a, b)]
-        assert_array_equal(seeds_a, seeds_b[mask])
+        assert_equal(seeds_a, seeds_b[mask])
     if physics.capabilities.deterministic != "none":
         for world in (a, b):
             world.reset(seed=15)
@@ -220,9 +213,9 @@ def test_planar_initial_coordinates(create_world, physics):
     env = make_env(world, [JointStateNode(world, "q", "explicit"), LinkPoseNode(world, "link", "explicit", ["platform"])])
     try:
         _, obs, _ = env.reset()
-        assert_array_equal(world.state()["default"][f.JOINT_POS], np.zeros((2, 3)))
-        assert_allclose(obs["q"]["joint_position"], [[.2, .3, np.pi / 2]] * 2)
-        assert_allclose(obs["link"]["position"], [[[-.3, .2, 0]]] * 2, atol=1e-7)
+        assert_equal(world.state()["default"][f.JOINT_POS], np.zeros((2, 3)))
+        assert_close(obs["q"]["joint_position"], [[.2, .3, np.pi / 2]] * 2)
+        assert_close(obs["link"]["position"], [[[-.3, .2, 0]]] * 2, atol=1e-7)
     finally:
         env.close()
 
@@ -244,9 +237,8 @@ def test_floating_root_and_internal_coordinates(create_world, physics):
     w.write_state(update, mask=mask)
     assert_state(w.state(mask=mask), update)
     snapshot = w.state()
-    expected = body_poses_from_joints(internal.ir, snapshot["internal"][f.ROOT_POSE], snapshot["internal"][f.JOINT_POS],
-                                      backend=w.backend, device=w.device)
-    assert_allclose(w.body_poses("internal"), expected, atol=1e-6)
+    expected = body_poses_from_joints(internal.ir, host(snapshot["internal"][f.ROOT_POSE]), host(snapshot["internal"][f.JOINT_POS]))
+    assert_close(w.body_poses("internal"), expected, atol=1e-6)
 
 
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):
@@ -263,4 +255,4 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     slot.p = [1, 0]
     initialize(w)
     assert w.state()["slot"]["choice"].tolist() == [0, 0, 0]
-    assert_allclose(w.state()["slot"]["root_pose"][:, 2], 1)
+    assert_close(w.state()["slot"]["root_pose"][:, 2], 1)

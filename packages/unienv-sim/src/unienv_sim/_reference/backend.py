@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from unienv_interface.backends import get_backend_from_tensor
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
@@ -16,7 +17,6 @@ from ..state.kinematics import _rotate, compose_pose, relative_pose
 from unienv_interface.backends import NumpyComputeBackend
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
-from ..viz.api import _numpy
 from ..world import EntityIndex, Renderer, SimWorld
 from .spec import BACKEND, CAMERA
 
@@ -172,6 +172,12 @@ class _Points:
         return result
 
 
+def _host(value):
+    if value is None or not hasattr(value, "__dlpack__") or isinstance(value, np.ndarray):
+        return value
+    return get_backend_from_tensor(value).to_numpy(value)
+
+
 class ReferenceRenderer(_Points, Renderer):
     capabilities = CAMERA.render.capabilities
 
@@ -184,12 +190,11 @@ class ReferenceRenderer(_Points, Renderer):
 
     def sync(self, state, mask=None):
         self.sync_calls += 1
-        self.snapshot = {name: {k: _numpy(v) for k, v in fields.items() if k != f.CONTROLLER}
-                         for name, fields in state.items()}
-        self._synced_ids = _mask_ids(mask, self.batch_size)
+        self.snapshot = {entity: {key: _host(value) for key, value in data.items()} for entity, data in state.items()}
+        self._synced_ids = _mask_ids(_host(mask), self.batch_size)
 
     def render(self, requests, mask=None):
-        ids = _mask_ids(mask, self.batch_size)
+        ids = _mask_ids(_host(mask), self.batch_size)
         if not np.array_equal(ids, self._synced_ids):
             raise ValueError("Reference renderer needs a synced snapshot for the requested envs")
         return self._render_points(self.snapshot, requests, ids)

@@ -8,7 +8,7 @@ BACKEND = BackendSpec(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         PhysicsCapabilities(devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
                             body_pose_in_state=True, loop_closures=True, tendons=True,
-                            body_properties_per_env=frozenset({"mass", "friction", "restitution"})),
+                            body_properties_per_env=True),
         ("mjcf",),
         components={kind: f"unienv_sim_mjwarp.components:{kind}" for kind in ("Contact", "BodyProperties")},
         overrides={kind: f"unienv_sim_mjwarp.nodes:{kind}" for kind in ("LinkPose", "JointState")},

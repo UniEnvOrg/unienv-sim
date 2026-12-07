@@ -9,7 +9,7 @@ description = "Batched CUDA MuJoCo Warp physics and ray-traced cameras for UniEn
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["unienv-sim==0.0.1"]
+dependencies = ["unienv-sim==0.0.1", "unienv-sim-mujoco==0.0.1"]
 
 [project.optional-dependencies]
 sim = ["mujoco>=4.0.1,<4.1", "mujoco-warp==4.0.1", "warp-lang>=1.19,<1.21", "torch>=2.7", "pillow>=10", "plyfile>=1.0"]

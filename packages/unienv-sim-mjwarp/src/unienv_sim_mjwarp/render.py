@@ -7,7 +7,7 @@ import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
-from unienv_sim._mujoco_scene import mj, native_id
+from unienv_sim_mujoco.model import mj, native_id
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, compose_pose
 

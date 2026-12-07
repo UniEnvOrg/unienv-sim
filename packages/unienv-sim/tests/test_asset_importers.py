@@ -1,0 +1,150 @@
+import json
+import math
+from pathlib import Path
+import struct
+
+import pytest
+
+from unienv_sim.assets import AssetError, AssetIR, Mesh, TriangleMesh, get_importer, validate_ir
+
+
+FIXTURES = Path(__file__).parent / "fixtures/assets"
+
+
+def test_urdf_tree_mimic_mass_and_package_path():
+    path = FIXTURES / "fixture_pkg/robot.urdf"
+    result = get_importer("urdf").load(path)
+    ir = result.ir
+    assert [link.name for link in ir.links] == ["base", "slider", "finger"]
+    assert [joint.name for joint in ir.joints] == ["slide", "finger_joint"]
+    mimic, = ir.couplings
+    assert (mimic.follower, mimic.leader, mimic.multiplier, mimic.offset) == ("finger_joint", "slide", -1, .1)
+    link = ir.links[1]
+    assert link.inertial.mass == pytest.approx(6)
+    assert link.inertial.com == (1., 0., 0.)
+    assert link.inertial.source == "computed"
+    assert link.visuals[0].geometry == Mesh("meshes/marker.obj")
+    assert link.visuals[0].material.base_color == (1., 0., 0., 1.)
+    assert {d.code for d in result.diagnostics} == {"URDF_MISSING_INERTIAL", "URDF_EXTENSION_IGNORED"}
+    assert not validate_ir(ir)
+
+
+def test_mjcf_multiple_joints_actuators_masks_exclude_and_json():
+    pytest.importorskip("mujoco")
+    result = get_importer(".XML").load(FIXTURES / "multijoint.xml")
+    ir = result.ir
+    assert any(d.code == "MJCF_MULTI_JOINT_BODY" and d.line == 6 for d in result.diagnostics)
+    assert ir.links[1].inertial is None
+    arm = ir.links[2]
+    assert arm.name == "arm" and len(arm.visuals) == 1 and len(arm.collisions) == 2
+    hinge = ir.joints[0]
+    assert hinge.pivot == (0.1, 0., 0.)
+    assert hinge.default_position == pytest.approx(math.radians(10))
+    assert hinge.limits.upper == pytest.approx(math.pi / 2)
+    assert hinge.damping == .2
+    assert ir.actuators[0].kp == 20 and ir.actuators[0].kd == 8
+    assert ir.couplings[0].offset == pytest.approx(.1 + math.radians(10))
+    assert ir.tendons[0].spring_length == (.15, .15)
+    assert ("arm", "other") in ir.collision_filter.exclude_pairs
+    matrix = {frozenset(pair) for pair in ir.collision_filter.group_exclusions}
+    assert frozenset(("mjcf:4/0", "mjcf:0/4")) not in matrix
+    assert frozenset(("mjcf:4/0", "mjcf:2/0")) in matrix
+    assert all("arm" not in members for members in ir.collision_filter.groups.values())
+    assert AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False))) == ir
+    assert not validate_ir(ir)
+
+
+@pytest.mark.parametrize(("suffix", "body", "code", "line"), [
+    ("urdf", '<robot>\n<link name="a">\n</robot>', "URDF_READ_ERROR", 3),
+    ("urdf", '<robot>\n<link name="a"><visual><geometry><mesh filename="absent.obj"/></geometry></visual></link>\n</robot>',
+     "MESH_NOT_FOUND", 2),
+    ("xml", '<mujoco>\n<worldbody><geom name="bad" size="0"/></worldbody>\n</mujoco>', "MJCF_COMPILE_ERROR", 2),
+])
+def test_bad_assets_report_source_and_line(tmp_path, suffix, body, code, line):
+    if suffix == "xml":
+        pytest.importorskip("mujoco")
+    path = tmp_path / f"broken.{suffix}"
+    path.write_text(body)
+    with pytest.raises(AssetError) as exc:
+        get_importer(suffix).load(path)
+    diag = next(d for d in exc.value.diagnostics if d.code == code)
+    assert diag.file == str(path) and diag.line == line and diag.element and diag.hint
+
+
+def test_gltf_rigid_mesh_and_pbr(tmp_path):
+    pytest.importorskip("pygltflib")
+    path = tmp_path / "triangle.gltf"
+    (tmp_path / "vertices.bin").write_bytes(struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0))
+    path.write_text(json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0}], "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+        "buffers": [{"uri": "vertices.bin", "byteLength": 36}], "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+        "materials": [{"name": "metal", "pbrMetallicRoughness": {"baseColorFactor": [.2, .3, .4, 1],
+                                                                 "metallicFactor": .7, "roughnessFactor": .5}}]}))
+    link, = get_importer("gltf").load(path).ir.links
+    geom, = link.visuals
+    assert geom.material.base_color == (.2, .3, .4, 1.) and geom.material.metallic == .7
+    assert link.collisions[0].mesh_approximation == "convex_decomposition"
+
+
+def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S
+
+    path = tmp_path / "asset.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    G.SetStageMetersPerUnit(stage, .01)
+    G.SetStageUpAxis(stage, G.Tokens.y)
+    model = G.Xform.Define(stage, "/Model").GetPrim()
+    stage.SetDefaultPrim(model)
+    P.ArticulationRootAPI.Apply(model)
+    for name in ("base", "finger"):
+        body = G.Xform.Define(stage, f"/Model/{name}").GetPrim()
+        P.RigidBodyAPI.Apply(body)
+        mass = P.MassAPI.Apply(body)
+        mass.CreateMassAttr(1)
+        mass.CreateDiagonalInertiaAttr(Gf.Vec3f(10000))
+        P.CollisionAPI.Apply(G.Cube.Define(stage, f"/Model/{name}/shape").GetPrim())
+    base = stage.GetPrimAtPath("/Model/base/shape")
+    G.Gprim(base).CreateDisplayColorAttr([(0., 1., 0.)])
+    mdl = S.Material.Define(stage, "/Model/MDL")
+    mdl.CreateSurfaceOutput("mdl")
+    S.MaterialBindingAPI.Apply(base).Bind(mdl)
+    preview = S.Material.Define(stage, "/Model/Surface")
+    shader = S.Shader.Define(stage, "/Model/Surface/Preview")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(.75)
+    preview.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    mesh = G.Mesh.Define(stage, "/Model/finger/mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr([(0, 0, 0), (3, 0, 0), (3, 4, 0), (0, 4, 0)])
+    mesh.CreateFaceVertexCountsAttr([4])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
+    S.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(preview)
+    joint = P.RevoluteJoint.Define(stage, "/Model/Hinge")
+    joint.CreateBody0Rel().SetTargets(["/Model/base"])
+    joint.CreateBody1Rel().SetTargets(["/Model/finger"])
+    joint.CreateLowerLimitAttr(-90)
+    joint.CreateUpperLimitAttr(90)
+    P.DriveAPI.Apply(joint.GetPrim(), "angular").CreateStiffnessAttr(20)
+    a = P.CollisionGroup.Define(stage, "/Model/A")
+    b = P.CollisionGroup.Define(stage, "/Model/B")
+    a.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets(["/Model/base/shape"])
+    b.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets(["/Model/finger/shape"])
+    a.CreateFilteredGroupsRel().SetTargets([b.GetPath()])
+    P.FilteredPairsAPI.Apply(base).CreateFilteredPairsRel().SetTargets(["/Model/finger/shape"])
+    stage.GetRootLayer().Save()
+    result = get_importer("usda").load(path)
+    ir = result.ir
+    assert not validate_ir(ir)
+    assert any(d.code == "USD_MDL_UNSUPPORTED" for d in result.diagnostics)
+    _, base, finger = ir.links
+    assert base.inertial.inertia[:3] == pytest.approx((1., 1., 1.))
+    assert base.visuals[0].material.base_color == (0., 1., 0., 1.)
+    surface = next(v for v in finger.visuals if isinstance(v.geometry, TriangleMesh))
+    assert len(surface.geometry.faces) == 2 and surface.material.roughness == .75
+    assert ir.joints[-1].limits.upper == pytest.approx(math.pi/2)
+    assert ir.actuators[0].kp == pytest.approx(20 * .01**2 / math.radians(1))
+    assert ("A", "B") in ir.collision_filter.group_exclusions
+    assert len(ir.collision_filter.group_exclusions) == 2
+    assert AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False))) == ir

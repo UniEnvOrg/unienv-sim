@@ -9,8 +9,6 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 from unienv_sim.state.layout import slot_asset_key
 
-from .spec import BACKEND
-
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
 BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref",
@@ -72,7 +70,7 @@ def _assert_geom(m, prop, bid):
 class BodyProperties(BodyPropertiesContract):
     """Independent mass, sliding friction and solref restitution for every world."""
 
-    per_env = BACKEND.physics.capabilities.body_properties_per_env
+    per_env = frozenset({"mass", "friction", "restitution"})
 
     def __init__(self, world, name, **config):
         if config:

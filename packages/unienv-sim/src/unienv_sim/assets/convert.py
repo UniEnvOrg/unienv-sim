@@ -156,7 +156,9 @@ def get_exporter(target: str) -> Exporter:
 
 
 def available_importers() -> Mapping[str, Importer]:
+    from .importers.gltf import GLTFImporter
     from .importers.mjcf import MJCFImporter
+    from .importers.usd import USDImporter
     from .importers.urdf import URDFImporter
 
     registry: dict[str, Importer] = {}
@@ -180,7 +182,7 @@ def available_importers() -> Mapping[str, Importer]:
                 Diagnostic("error", "IMPORTER_ENTRY_POINT_ERROR", f"{ep.name}: {exc}",
                            hint="Check the importer entry point, dependencies, and format aliases."),
             )) from exc
-    for factory in (URDFImporter, MJCFImporter):
+    for factory in (URDFImporter, MJCFImporter, USDImporter, GLTFImporter):
         importer = factory()
         for fmt in importer.formats:
             registry.setdefault(fmt, importer)
@@ -197,7 +199,14 @@ def available_exporters() -> Mapping[str, Exporter]:
     from .exporters.usd import USDExporter
 
     exporters: dict[str, Exporter] = {}
+    registrations: set[tuple[str, str]] = set()
     for ep in sorted(entry_points(group="unienv_sim.asset_exporters"), key=lambda ep: (ep.name, ep.value)):
+        # Editable and wheel metadata can both be on sys.path. Identical
+        # entry points load the same object; distinct implementations still conflict.
+        registration = (ep.name, ep.value)
+        if registration in registrations:
+            continue
+        registrations.add(registration)
         try:
             factory = ep.load()
             exporter = factory() if callable(factory) else factory

@@ -1,77 +1,112 @@
 # UniEnv Sim — MuJoCo CPU
 
-Install `unienv-sim-mujoco[sim]` to run the plugin. The spec is discoverable
-without importing or installing MuJoCo. Physics runs on the CPU with one shared
-`MjModel` and one `MjData` per environment. Classic GL (`mujoco.gl`) is the
-default renderer; for headless work set `MUJOCO_GL=egl` **before importing
-MuJoCo**. Select `mujoco.filament` for headless Vulkan. That variant needs the
-MuJoCo wheel's `mjrf` bindings and a working Vulkan driver. The adapters return
-RGB uint8, optical-axis depth in metres, and integer segmentation with stable
-entity/link labels. Shader/material appearance differs; the geometric camera
-contract is the same. Debug geoms render in a separate pass. Mesh debug drawing
-is wireframe; text labels require classic GL.
+Install `unienv-sim-mujoco[sim]` to run the plugin. The entry point is
+lightweight; discovery does not import MuJoCo or initialize a graphics context.
 
 ```python
 from unienv_sim import Asset, RobotSpec, SceneSpec, make_world
 
 scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset.load("arm.xml"))])
-world = make_world(scene, physics="mujoco", num_envs=16)
+world = make_world(scene, physics="mujoco", num_envs=256, options={"render_gpu": 0})
 world.reload(seed=14)
 world.reload_stage2()
 world.after_reload()
 world.step()
-model, data = world.native                 # data is a tuple in env order
+print(world.state()["arm"]["joint_pos"])
 world.close()
 ```
 
-- Physics options: `timestep`, `substeps`, `iterations`, `integrator` (default
-  `implicitfast`), `cone`, `impratio`, `threads` (default 1). The native step
-  times substeps must divide the control period. Serial stepping is faster for
-  the verified small scenes; worker threads are opt-in for heavier models.
-- The backend has no simulator RNG to seed for supported features. Clean-reset
-  replay is bitwise on the same binary, CPU and settings; this does not imply
-  bitwise L0/L1 checkpoint replay. The native handle is not safe to mutate while
-  the backend is stepping or rendering.
-- Park slots freeze, hide and separate inactive variants, with scoped geom
-  collision masks during their serial simulation. This is **not** an independent
-  per-env model toggle. Explicit contact pairs bypass MuJoCo's geom masks and
-  are rejected on parked variants. Reload slots compile only the selected asset;
-  native heterogeneous slots and masked model reloads are not supported.
-- `BodyProperties` can change shared mass (inertia scales with it), sliding
-  friction and approximate restitution via positive damping-ratio `solref`.
-  Per-env edits, restitution ≥1, direct-format `solref` and friction/restitution
-  on explicitly paired contacts are unsupported. A fixed root cannot take
-  nonzero twist. Non-unit scale, flex/particles, normals and scene env maps are
-  not declared. Actuation accepts stateless scalar joint drives; native-only
-  transmissions, sensors, asset keyframes and special solver settings are not
-  portable state. For supplied MJCF with multiple joints on one body, virtual IR
-  intermediate links have FK poses but no native body ID (`-1`).
+## Physics
+
+Multi-env stepping uses MuJoCo 4.0.1's persistent native `mujoco.batch.Batch`,
+including its C++ worker pool and batched array views. `threads` overrides the
+automatic count (roughly one worker per 16 rows up to 16 and the process's CPU
+affinity). Other options: `timestep`, `substeps`, `iterations`, `integrator`
+(default `implicitfast`), `cone`, `impratio`. Physics step times substeps must
+divide the control period.
+
+- The shared `MjModel` is the default. Masked or differing mass, friction and
+  restitution edits copy only the changed row's model; identical all-row
+  edits retain the shared fast path. Mass edits scale inertia. Restitution is
+  an approximation using positive damping-ratio `solref`; restitution ≥1,
+  direct-format `solref`, and friction/restitution on explicit contact pairs
+  are not supported. Reads and writes use packed masked rows in env order.
+- Park slots share collision-mask models among rows with the same choice
+  pattern unless an individual row already has a private model. Parked geoms
+  have **both** `contype` and `conaffinity` zero, even if manually moved into
+  overlap; they are also frozen, spaced apart and hidden. Explicit MJCF
+  `<pair>` elements bypass those masks: the backend rejects such pairs on
+  park variants. Reload slots compile only the selected variant. Masked model
+  reloads and native heterogeneous slots are not supported.
+- `world.native_batch` is the live batch handle (when batched).
+  `world.native_model(row)` selects the effective native model, including
+  masked edits. The legacy `world.native` pair `(base_model, tuple[MjData, …])`
+  exposes mutable data and switches that world to per-row stepping to keep
+  those handles live. Neither escape hatch is safe to mutate concurrently.
+- Same-binary, same-CPU replay from a clean reset is bitwise for the supported
+  features; there is no native RNG to seed. Portable L0/L1 checkpoints do not
+  promise a bitwise solver restart. Fixed roots cannot take nonzero twist.
+  Non-unit scale, flex/particles, native-only actuator transmissions and
+  solver/keyframe state are not part of this backend's portable contract. On
+  supplied MJCF with multiple joints on one body, virtual intermediate links
+  have FK poses but no native body ID (`-1`).
+
+## Rendering
+
+- `mujoco.gl` is classic OpenGL. Set `MUJOCO_GL=egl` **before importing MuJoCo**
+  on a headless host. `mujoco.filament` uses headless Vulkan.
+- `render_gpu` accepts a Linux NVIDIA device index (such as `0`), `"auto"`
+  (default), or `"system"` (respect the installed loader selection). Set it
+  in `make_world(..., options=...)`, or in `scene.physics.backends["mujoco"]`
+  when MuJoCo renders a different backend's physics. Auto prefers NVIDIA GPU
+  0 when the NVIDIA manifests are available and no EGL/Vulkan device override
+  is set. Explicit selection uses NVIDIA EGL and an isolated Vulkan device;
+  it fails rather than silently accepting software or a different GPU. EGL
+  device selection is process-wide. The output schema reports the graphics
+  API, device and vendor/index where available. With a system Vulkan setup
+  exposing several adapters, MuJoCo does not report which adapter was chosen.
+- Both variants produce RGB, metric optical-axis depth and semantic
+  segmentation. `normals` reconstructs **geometric** normals from depth in
+  OpenCV camera axes, facing the camera; background and invalid derivatives
+  are NaN. These are not normal-map/shading normals. RGB debug drawing is a
+  separate pass; meshes are wireframe and text labels require classic GL.
+- Filament supports `Lighting.env_map` as real image-based illumination, not
+  just a skybox. Supply a 2:1 latitude-longitude LDR PNG/JPEG/WebP and route RGB
+  or RGB debug to `mujoco.filament`; depth, normals and seg can use either
+  variant. `env_map_rotation` rotates about +Z; `env_map_intensity` is a
+  relative multiplier. HDR/EXR input is not supported by this adapter.
 
 ## Verification on MuJoCo 4.0.1
 
-A corpus smoke built two environments and ran ten physics steps per asset:
-16/16 Menagerie models loaded with their supplied MJCF and 15/16 with generated
-MJCF (FR3, Panda, UR5e, Gen3, SO-ARM100, Allegro, Shadow, LEAP, Robotiq variants,
-Google Robot, Stretch, TidyBot, Go2, G1, Talos). Go2, G1 and Talos used dynamic
-roots. Stretch's generated export is rejected by MuJoCo with a too-small mesh
-volume; use the supplied MJCF (`Asset.load({"*": path})`) for that model. A
-uniformly spaced, sorted sample of 240 of the 1,030 MuJoCo Scanned Objects MJCF
-models passed with supplied files, as did two 16-object scenes using different
-assets in one model. Projection, depth, segmentation and debug-pass tests also
-passed with Filament forced to Mesa llvmpipe software Vulkan. These are
-load/step and render contract checks, not exhaustive
-asset parity or controller-stability claims.
+The initial corpus smoke built two environments and stepped ten times per
+asset: 16/16 Menagerie models with supplied MJCF and 15/16 using generated
+MJCF (Stretch's generated export had a too-small mesh volume; use
+`Asset.load({"*": path})` for its supplied MJCF). A sample of 240 MuJoCo
+Scanned Objects passed with supplied files. Two separate 16-object scenes
+passed with different assets composed into one model. These checks are not
+exhaustive asset parity or controller-stability tests.
 
-Local serial benchmark, batch calls/s (aggregate env-steps/s), with kinematics
-and contact snapshotting enabled, control timestep 20 ms / physics step 2 ms:
+Reproduce the current benchmark from the worktree:
 
-| Scene | 1 env | 16 envs | 256 envs |
-|---|---:|---:|---:|
-| Two-link arm | 13,643 (13,643) | 1,186 (18,974) | 42.7 (10,930) |
-| Menagerie FR3 | 15,940 (15,940) | 823 (13,161) | 55.0 (14,087) |
+```sh
+MUJOCO_GL=egl python packages/unienv-sim-mujoco/benchmarks/batch_and_render.py \
+  --asset ~/.cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml --gpu 0
+```
 
-Four threads reproduced the sampled serial trajectories bit-for-bit, but were
-slower at 16/256 envs (arm: 307/17 calls/s; FR3: 326/19 calls/s). One warm
-320×240 camera producing RGB, depth and seg took 71.6 ms on classic GL and
-11.3 ms on Filament/Vulkan on the test host. Timings are measurements, not
-performance guarantees.
+On a 72-logical-CPU Xeon Gold 6154 with an RTX PRO 6000, FR3 results for
+2 ms native steps were:
+
+| Envs | Workers | `step()` batch/s | `step()` env-steps/s | `step()` + `state()` batch/s |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | 72,488 | 72,488 | 6,470 |
+| 16 | 1 | 5,346 | 85,532 | 3,143 |
+| 256 | 16 | 3,759 | 962,294 | 1,064 |
+| 1024 | 16 | 823 | 843,164 | 283 |
+
+Warmed 320×240 RGB+depth+seg on GPU 0 took **1.8 ms** on classic GL,
+**12.9 ms** on Filament, or **5.4 ms** with Filament RGB and classic GL
+geometry. Classic combines depth and segmentation in one draw. Filament
+shares a tiled RGB/seg read but MuJoCo 4.0.1 allows only one read per render
+submission, so full-precision depth still requires a separate submission.
+These are measurements, not guarantees; throughput changes with scene
+complexity and enabled observations.

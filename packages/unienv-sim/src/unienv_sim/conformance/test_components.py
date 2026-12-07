@@ -2,18 +2,12 @@
 
 import numpy as np
 import pytest
-
-from unienv_sim.viz.api import _numpy
 from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
 from unienv_sim import make_env
 from unienv_sim.plugins import resolve_component
 
-from ._arrays import assert_allclose, assert_array_equal, host_array
-from .scenes import contact_scene, initialize
-
-def assert_array_equal(a, b, **kwargs):
-    np.testing.assert_array_equal(host_array(a), host_array(b), **kwargs)
+from .scenes import assert_close, assert_equal, contact_scene, host, initialize
 
 
 def test_contact_lifecycle_space_and_mask(create_world, sim_backend, physics):
@@ -30,21 +24,21 @@ def test_contact_lifecycle_space_and_mask(create_world, sim_backend, physics):
         assert space.metadata["frame"] == "world"
         assert tuple(space.metadata["units"]) == ("N", "N", "N")
         assert space.shape == (3, 1, 3)
-        assert np.isnan(host_array(obs["net_force"])).all()
+        assert np.isnan(host(obs["net_force"])).all()
         for _ in range(round(.5 / world.world_timestep)):
             world.step()
-        force = host_array(c.get_observation()["net_force"])
+        force = host(c.get_observation()["net_force"])
         assert np.isfinite(force).all()
         assert np.any(np.abs(force) > 1e-3)
         mask = np.array([True, False, True])
-        saved = world.state(mask=mask)["box"]["root_pose"]
+        saved = host(world.state(mask=mask)["box"]["root_pose"]).copy()
         world.write_state({"box": {"root_pose": saved}}, mask)
-        assert np.isnan(host_array(c.get_observation()["net_force"][mask])).all()
-        assert_array_equal(c.get_observation()["net_force"][~mask], force[~mask])
+        assert np.isnan(host(c.get_observation()["net_force"])[mask]).all()
+        assert_equal(c.get_observation()["net_force"][~mask], force[~mask])
         world.step()
         _, obs, _ = env.reset(mask=mask)
         assert obs["net_force"].shape == (2, 1, 3)
-        assert np.isnan(host_array(obs["net_force"])).all()
+        assert np.isnan(host(obs["net_force"])).all()
     finally:
         env.close()
 
@@ -55,7 +49,7 @@ def test_body_properties(create_world, sim_backend, physics):
     world = initialize(create_world(contact_scene(), num_envs=3))
     props = resolve_component(sim_backend, "BodyProperties")(world, "props")
     mask = np.array([True, False, True])
-    assert_allclose(props.get("box", "mass", mask), [[2.], [2.]])
+    assert_close(props.get("box", "mass", mask), [[2.], [2.]])
     for prop, val in [("mass", 3.5), ("friction", .43), ("restitution", .25)]:
         try:
             props.set("box", prop, np.full((3, 1), val))
@@ -63,5 +57,16 @@ def test_body_properties(create_world, sim_backend, physics):
             assert prop != "mass", "BodyProperties must support mass on a basic inertial body"
             assert sim_backend in str(exc), "unsupported properties must identify the backend"
         else:
-            assert_allclose(props.get("box", prop, mask), [[val], [val]], atol=1e-6)
+            assert_close(props.get("box", prop, mask), [[val], [val]], atol=1e-6)
             assert props.get("box", prop, mask & False).shape == (0, 1)
+
+    if physics.capabilities.body_properties_per_env:
+        before = host(props.get("box", "mass")).copy()
+        props.set("box", "mass", np.array([[1.5], [4.]]), mask)
+        assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
+        assert_equal(props.get("box", "mass", ~mask), before[~mask])
+        with pytest.raises((ValueError, TypeError)):
+            props.set("box", "mass", [[5.], [-1.]], mask)
+        assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
+        props.set("box", "mass", np.full((3,1), 2.))
+        assert_close(props.get("box", "mass"), [[2.], [2.], [2.]])

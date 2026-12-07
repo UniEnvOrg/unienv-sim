@@ -5,8 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Tuple
 
-import numpy as np
-
+from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace
 
 from .fields import CONTROLLER, L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
@@ -71,10 +70,7 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
                 mismatches.append(Mismatch(key, "shape", f"{src.shape} != {dst.shape}"))
             # numpy, PyTorch and JAX spell equivalent dtypes differently.
             def dtype_name(space):
-                try:
-                    return np.dtype(space.dtype).name
-                except TypeError:
-                    return str(space.dtype).removeprefix("torch.")
+                return serialize_dtype(space.backend, space.dtype) or str(space.dtype)
 
             if dtype_name(src) != dtype_name(dst):
                 mismatches.append(Mismatch(key, "dtype", f"{src.dtype} != {dst.dtype}"))
