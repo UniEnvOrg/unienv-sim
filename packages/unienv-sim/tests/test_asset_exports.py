@@ -463,6 +463,18 @@ def test_export_scene(target, arm, textured_box, tmp_path):
             assert {"camera", "light"} <= set(result.loss.features())
 
 
+@pytest.mark.parametrize("mass", [None, 3.5])
+def test_export_mjcf_scene_scales_density_and_replaces_mass(textured_box, tmp_path, mass):
+    mj = pytest.importorskip("mujoco")
+    scene = SceneSpec(.02, objects=[ObjectSpec("box", Asset(textured_box), scale=2., mass=mass)])
+    result = export_scene(scene, "mjcf", tmp_path / "scaled")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    body = model.body("e0_box__box")
+    expected = 8. if mass is None else mass
+    assert body.mass[0] == pytest.approx(expected)
+    np.testing.assert_allclose(body.inertia, [.02 * 4. * expected] * 3)
+
+
 def test_corpus_stages(tmp_path):
     pytest.importorskip("mujoco")
     pytest.importorskip("pxr")

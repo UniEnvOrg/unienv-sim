@@ -63,9 +63,10 @@ class ObjectSpec:
     asset: AssetSource
     pose: Value[Pose] = field(default_factory=Pose)
     fixed: bool = False
+    #: Local geometry scale: MuJoCo, MJWarp and Genesis require one positive uniform factor per build.
     scale: Value[Union[float, Vec3]] = 1.0
-    #: Shorthands for the most common overrides (whole-object mass, friction, restitution);
-    #: ``None`` keeps the asset's value. Anything finer goes in ``overrides``.
+    #: Object mass in kg, replacing the density-scaled mass if supplied.
+    #: Anything finer (e.g. per-link mass) goes in ``overrides``.
     mass: Optional[Value[float]] = None
     friction: Optional[Value[float]] = None
     restitution: Optional[Value[float]] = None
