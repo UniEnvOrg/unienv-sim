@@ -1,0 +1,54 @@
+"""Use the caller's Torch CUDA stream for all Warp launches and captures."""
+
+from contextlib import contextmanager
+
+import numpy as np
+import torch
+import warp as wp
+
+
+class Cuda:
+    def _init_cuda(self, device):
+        self.device = torch.device("cuda" if device is None else device)
+        if self.device.type != "cuda" or not torch.cuda.is_available():
+            raise ValueError("mjwarp: a CUDA-enabled PyTorch installation and CUDA device are required")
+        if self.device.index is None:
+            self.device = torch.device("cuda", torch.cuda.current_device())
+        self._wp_device = wp.get_device(str(self.device))
+        self._capture_stream = wp.Stream(self._wp_device)
+
+    @contextmanager
+    def _cuda(self):
+        stream = wp.stream_from_torch(torch.cuda.current_stream(self.device))
+        with torch.cuda.device(self.device), wp.ScopedStream(stream, sync_enter=False):
+            yield
+
+    def _tensor(self, value, dtype=None):
+        if isinstance(value, np.ndarray) and not value.flags.writeable:
+            value = value.copy()
+        if not isinstance(value, (torch.Tensor, np.ndarray, list, tuple, int, float, bool)):
+            if hasattr(value, "__dlpack__"):
+                value = torch.from_dlpack(value)
+        return torch.as_tensor(value, dtype=dtype, device=self.device).detach()
+
+    def _mask(self, mask):
+        flag = self._tensor(mask)
+        if flag.dtype != torch.bool or flag.shape != (self.batch_size,):
+            raise ValueError(f"mjwarp: mask must be boolean with shape ({self.batch_size},)")
+        return flag
+
+    def _rows(self, mask):
+        return slice(None) if mask is None else self._mask(mask).nonzero(as_tuple=True)[0]
+
+    def _capture(self, fn):
+        # Warp does not own Torch's default CUDA stream and cannot capture it.
+        # Record on an owned stream and replay in the caller's Torch ordering.
+        with wp.ScopedStream(self._capture_stream, sync_enter=False), wp.ScopedCapture(
+            stream=self._capture_stream, force_module_load=False
+        ) as capture:
+            fn()
+        return capture.graph
+
+    @staticmethod
+    def _launch(graph):
+        wp.capture_launch(graph, stream=wp.stream_from_torch(torch.cuda.current_stream(graph.device.ordinal)))

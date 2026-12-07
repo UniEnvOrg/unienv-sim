@@ -96,18 +96,18 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
         world = initialize(make_world(scene, physics=name, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
-            clean = pipeline.render(["camera"])["camera"]
+            clean = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             mask = np.arange(world.batch_size) == world.batch_size - 1
             assert world.viz.enabled
             assert pipeline.output_metadata("camera", "rgb_debug")["renderer"] == f"{sim_backend}.{variant}"
             world.viz.sphere((.03, -.02, 1.), .08, color=(1, 0, 0, 1), mask=mask)
-            drawn = pipeline.render(["camera"])["camera"]
+            drawn = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(clean["rgb"], drawn["rgb"])
             np.testing.assert_array_equal(clean["rgb"][~mask], drawn["rgb_debug"][~mask])
             assert np.any(drawn["rgb_debug"][mask] != clean["rgb"][mask])
             world.viz.end_frame()
-            np.testing.assert_array_equal(pipeline.render(["camera"])["camera"]["rgb_debug"], clean["rgb"])
+            np.testing.assert_array_equal(host(pipeline.render(["camera"])["camera"]["rgb_debug"]), clean["rgb"])
         finally:
             world.close()
 

@@ -61,12 +61,12 @@ def test_body_properties(create_world, sim_backend, physics):
             assert props.get("box", prop, mask & False).shape == (0, 1)
 
     if physics.capabilities.body_properties_per_env:
-        before = props.get("box", "mass").copy()
+        before = host(props.get("box", "mass")).copy()
         props.set("box", "mass", np.array([[1.5], [4.]]), mask)
-        np.testing.assert_allclose(props.get("box", "mass", mask), [[1.5], [4.]])
-        np.testing.assert_array_equal(props.get("box", "mass", ~mask), before[~mask])
+        assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
+        assert_equal(props.get("box", "mass", ~mask), before[~mask])
         with pytest.raises((ValueError, TypeError)):
             props.set("box", "mass", [[5.], [-1.]], mask)
-        np.testing.assert_allclose(props.get("box", "mass", mask), [[1.5], [4.]])
+        assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
         props.set("box", "mass", np.full((3,1), 2.))
-        np.testing.assert_allclose(props.get("box", "mass"), [[2.], [2.], [2.]])
+        assert_close(props.get("box", "mass"), [[2.], [2.], [2.]])

@@ -75,7 +75,7 @@ def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
         state = world.state()
         assert state["variant"]["choice"].tolist() == [0, 1, 0]
         assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
-        targets = np.array([[.4], [-1.], [.2]], dtype=np.float32)
+        targets = world.backend.asarray([[.4], [-1.], [.2]], dtype=world.backend.float32, device=world.device)
         _, reward, terminated, truncated, info = env.step(targets)
         assert_close(world.state()["arm"][f.ACTUATOR_TARGET_POS][:, 1], [.7, 0, .6])
         assert_equal(host(reward).astype(bool), info["success"])
