@@ -79,7 +79,10 @@ dynamics across solvers.
   A single attachment of both vertices of an end segment to a fixed mount can
   be approximated by a post-step clamp without mount reaction. Single-vertex
   pins and moving mounts are refused. Cable self-contact cannot be selected
-  independently of capsule collision. Installed PhysX has
+  independently of capsule collision: the BuildReport records that nonadjacent
+  capsules may contact even when portable self-collision was not requested.
+  Explicit cable friction also sets the scene's default shape friction, so may
+  affect rigid shapes without an authored material. Installed PhysX has
   no `CableObject` implementation, and the upstream cable lift is Newton-only.
 - **Rendering:** RTX draws the portable boundary directly from state and
   supports labels. Kit-less Warp passes fused, masked RGB and depth with live

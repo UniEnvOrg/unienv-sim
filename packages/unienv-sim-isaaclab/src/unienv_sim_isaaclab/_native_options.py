@@ -67,6 +67,8 @@ def observe(world, cfg):
             if cfg.solver_cfg.proxies:
                 settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
                                      "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
+        if "rod" in {d.representation for d in world.scene.deformables}:
+            settings["cable_default_shape_friction"] = cfg.default_shape_cfg.mu
         publish(world, "physics", settings)
         return
     target = cfg if world.uses_kit else cfg.solver_cfg

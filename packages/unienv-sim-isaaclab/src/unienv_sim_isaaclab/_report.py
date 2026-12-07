@@ -29,12 +29,22 @@ def physics_decisions(world):
                     detail="MJWarp collider proxies enter VBD; " + ("no load is returned" if one_way else
                             "lagged relaxation returns an approximate load to MJWarp"))
         for spec in world.scene.deformables:
-            if spec.representation == "rod" and spec.attachments:
-                yield DEFORMABLE_RULES.decide("deformable.attachment.cable_clamp", f"deformable/{spec.name}",
-                    consumer=consumer, role="physics", detail="project terminal segment after each outer tick; no mount reaction")
-            if spec.representation == "rod" and spec.material.damping:
-                yield DEFORMABLE_RULES.decide("deformable.material.cable_damping", f"deformable/{spec.name}",
-                    consumer=consumer, role="physics", detail="native cable damping is not adjustable; requested damping is not applied")
+            if spec.representation != "rod":
+                continue
+            def cable(rule, detail):
+                return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
+                                              consumer=consumer, role="physics", detail=detail)
+
+            yield cable("deformable.cable.self_contact",
+                        "standalone cable capsules use adjacent-segment filtering; nonadjacent contacts may occur")
+            if spec.friction is not None:
+                yield cable("deformable.cable.friction",
+                            "requested friction sets the scene default; explicitly authored shape materials take precedence")
+            if spec.attachments:
+                yield cable("deformable.attachment.cable_clamp",
+                            "project terminal segment after each outer tick; no mount reaction")
+            if spec.material.damping:
+                yield cable("deformable.material.cable_damping", "retain native cable damping; requested damping is not applied")
 
     for handle in world._scaled_handles:
         if handle.role == "physics":
