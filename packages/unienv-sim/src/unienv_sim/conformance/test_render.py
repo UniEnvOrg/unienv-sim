@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, host, initialize
+from .scenes import asset, grey_card, host, initialize
 
 
 @pytest.fixture
@@ -186,21 +186,24 @@ def _rgb_png(path, color):
 
 
 def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
-    from unienv_sim import Lighting
+    from unienv_sim import DomeLight, Lighting
+
 
     caps = render_role.capabilities
-    if not caps.env_map_lighting:
+    variants = [v for v in caps.renderers if "texture" in caps.variants.get(v, caps).lighting.dome]
+    if not variants:
         pytest.skip("image-based lighting not advertised")
     physics = sim_backend if get_backend(sim_backend).physics else "reference"
-    for variant in [v for v in caps.renderers if caps.variants.get(v, caps).env_map_lighting]:
+    for variant in variants:
         pixels = []
         for name, color in [("red", (255,0,0)), ("blue", (0,0,255))]:
             path = tmp_path / (name + ".png")
             _rgb_png(path, color)
-            scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"), fixed=True, pose=Pose((0,0,1)))],
+            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")],
                               cameras=[CameraSpec("camera", (96,80), Intrinsics(120,120,47.5,39.5),
+                                                  pose=Pose((0,0,2), (0,1,0,0)),
                                                   outputs={"rgb": f"{sim_backend}.{variant}"})],
-                              lighting=Lighting(env_map=str(path), env_map_intensity=2.))
+                              lighting=Lighting(dome=DomeLight(texture=str(path), intensity=150.), lights=()))
             world = initialize(make_world(scene, physics=physics, render=sim_backend))
             try:
                 rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"]).astype(np.float64)

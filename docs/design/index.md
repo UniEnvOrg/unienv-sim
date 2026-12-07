@@ -164,12 +164,13 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
 
 ```python
+sun = DistantLight("sun", illuminance=8e4, angle=0., cast_shadows=False)
 lighting = Alternatives(
-    Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr")), name="hdri"),
-    Alternative(50,  Lighting(background=Background(texture="hdri/studio.exr"),
-                              lights=[DistantLight("sun", illuminance=8e4), PointLight("fill", power=800)])),
-    Alternative(0,   Lighting(lights=[DistantLight("sun", illuminance=8e4)])),
-    overrides={"genesis.raster": 50, "blender": "hdri"},   # optional: pin a choice per backend / renderer / role
+    Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"), lights=()), name="hdri"),
+    Alternative(50,  Lighting(background=Background(texture="hdri/studio.exr"), dome=None,
+                              lights=[sun, PointLight("fill", power=800, cast_shadows=False)])),
+    Alternative(0,   Lighting(lights=[sun], dome=None)),
+    overrides={"genesis.raster": 50, "blender": "hdri"},   # optional; use names of installed consumers
 )
 ```
 
@@ -182,7 +183,7 @@ lighting = Alternatives(
 | Meaning, not looks | A fallback item that changes meaning rather than appearance, such as per-environment variation the consumer can't express, is never applied: an option that needs one is ineligible, also when pinned. If no option is eligible, building fails and names each option's blocking items. |
 | Report | The choice, its reason and every fallback item are in the build report (`world.render_pipeline.lighting_report()` for lighting) and in each output's metadata, so a dataset records how its frames were lit. The choice depends only on the options and declared capabilities: deterministic, and known before any simulator is imported. |
 
-A plain value is a single option. Priorities must be unique. Each consumer chooses independently: in one world `mujoco.filament` cameras can use the HDRI option while `mujoco.gl` cameras use the lights-only one (lighting only affects rendering, and physics and render roles choose separately).
+A plain value is a single option. Priorities must be unique. Each consumer chooses independently: in one world `mujoco.filament` cameras can use the HDRI option while `mujoco.gl` cameras use a background-and-lights option (lighting only affects rendering, and physics and render roles choose separately).
 
 | Kind | Options, for example | "Needs fallback" means | Status |
 | --- | --- | --- | --- |
@@ -206,22 +207,22 @@ Lighting is modelled on UsdLux (USD is the main export; Isaac, Blender and Nyx m
 | `DomeLight` | `texture` (an HDRI; none = uniform sky, i.e. ambient), `color` tint, `intensity`, `rotation`, `visible`, `cast_shadows`. Image-based lighting; when visible and no `Background` is set, also the background. | nits per texel |
 | `Lighting` | `background`, `dome`, `lights` (names unique), `exposure_ev100` | EV100; saturation luminance 1.2·2^EV nits |
 
-Lumens for local lights keep a light's brightness when its shape or radius changes; a light at infinity has no finite power, so `DistantLight` uses illuminance. Renderers with unitless lights (MuJoCo, MJWarp, Genesis raster and batch) convert through the shared exposure, so a grey card under the same light gives about the same pixel value on every renderer; the conformance kit checks brightness ratios between renderers within a tolerance. The default `Lighting()` is a key light 45° above the horizon plus a dim uniform sky, which every renderer draws natively. Lighting values may be distributions, sampled per environment at build and reload; every option is sampled (by option and light name), so the draws don't depend on which option a renderer picks.
+Lumens for local lights keep a light's brightness when its shape or radius changes; a light at infinity has no finite power, so `DistantLight` uses illuminance. Renderers with unitless lights (MuJoCo, MJWarp, Genesis raster and batch) convert through the shared exposure, so a grey card under the same light gives about the same pixel value on every renderer; the conformance kit checks brightness ratios between renderers within a tolerance. The default `Lighting()` is a key light 45° above the horizon plus a dim uniform sky, with reported fallbacks where soft shadows or ambient light are missing. All options' `Value` fields draw per environment on build and reload, never ordinary reset. Full reload builds a new batch; masked reload (on physics backends that support it) updates only selected draws. A split renderer rebuilds its native lighting resources from the retained batch if a selected rig resamples. Draws are keyed by option index and light name, independent of the selected option. `Uniform`/`Normal` pose inputs accept `Pose` or flat xyz/wxyz components; draws normalize the quaternion (this is not uniform sampling over SO(3)).
 
-Each renderer variant declares `LightingCapabilities` (`lights`, `max_lights`, `shadows`, `soft_shadows`, `background`, `dome`, `per_env`). What it draws natively, as verified in MuJoCo 4.0.1, Genesis 1.4.6 and gs-nyx (Isaac and Blender from their documentation):
+Each renderer variant declares `LightingCapabilities`. The table records the adapters' current native paths, with MuJoCo 4.0.1, Genesis 1.4.6, gs-madrona 0.0.10 and gs-nyx 0.1.9. No implemented variant claims soft shadows as a general light-size capability.
 
-| Renderer | distant | point | spot | rect / disk | dome: uniform / texture | background | per env |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| MuJoCo classic | ✅ | ✅ (`bulbradius`) | ✅ | ❌ | ✅ / ❌ | color, texture (skybox) | lights |
-| MuJoCo Filament | ✅ | ✅ | ✅ | ❌ | ✅ / ✅ | color, texture | lights, dome |
-| MJWarp | ✅ | ✅ | ✅ | ❌ | ✅ / ❌ | texture, shared by all envs | lights |
-| Genesis raster | ✅ | ✅ | ✅ (`cutoff`) | ❌ | ✅ (`AmbientLight`) / ❌ | color | — |
-| Genesis batch (Madrona) | ✅ | ✅ | ✅ | ❌ | ✅ / ❌ | color | lights |
-| Genesis Nyx | ✅ | ✅ | ✅ | ✅ (area) | ✅ / ✅ | color, texture | — |
-| Isaac (UsdLux) | DistantLight | SphereLight | SphereLight + ShapingAPI | RectLight, DiskLight | ✅ / DomeLight | DomeLight seen by camera | — |
-| Blender | Sun | Point | Spot | Area | ✅ / World HDRI | World | — |
+| Renderer | Direct types | Light capacity | Shadows | Dome | Independent background | Per environment |
+| --- | --- | --- | --- | --- | --- | --- |
+| MuJoCo classic | distant, point, spot | 7 (+1 slot reserved for ambient) | distant, spot | uniform | color, texture | lights, dome, background |
+| MuJoCo Filament | distant, point, spot | 4 (conservative shared limit; more local lights fit) | direct lights; no dome occlusion | uniform, texture | color, texture | lights, dome, background |
+| MJWarp | distant, point, spot | no fixed limit | direct lights | uniform | color, texture (shared) | lights, dome |
+| Genesis raster | distant, point | 4 in pyrender JIT | no per-light control | uniform | color | — |
+| Genesis batch (Madrona) | distant, point, spot | no fixed limit | direct lights | — | — | — |
+| Genesis Nyx | distant, point, spot | no fixed limit | direct lights; dome occlusion always on | uniform, texture (visible sky) | — | — |
+| Isaac (UsdLux; prospective) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
+| Blender (prospective) | sun, point, spot, area | — | — | uniform, texture | World | — |
 
-The per-env column is to be confirmed by each backend's implementation; the capability declaration is authoritative.
+Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
 
 Fallback table, applied only to the option step 3 chose (every row is a reported fallback item):
 
@@ -230,14 +231,18 @@ Fallback table, applied only to the option step 3 chose (every row is a reported
 | `RectLight`, `DiskLight` | a `SpotLight` on the light's normal: 90° cone, cosine falloff, same power |
 | `SpotLight` | a `PointLight` with the same intensity on the axis |
 | light size (`radius`, `angle`) | the ideal point / distant light (hard shadows) |
-| shadows | lights without shadows |
+| shadows | lights without shadows; a fixed native dome shadow mode is reported if it cannot be toggled |
 | more lights than `max_lights` | keep the brightest at the scene's center; drop the rest |
 | textured dome | a uniform dome with the map's average irradiance, plus a `DistantLight` toward the map's brightest region with matching color and strength ("ambient + key") |
 | background texture | its average color |
-| background or dome entirely | dropped (appearance only) |
+| background or dome entirely | dropped (appearance only); a native coupled sky is reported if it cannot be hidden |
 | per-environment variation | never approximated: changes meaning, so the option is ineligible |
 
-A gradient background is baked into a lat-long texture by the core, and a color temperature into linear RGB; both are exact, not fallbacks.
+Fallback item identifiers: `light.distant`, `light.point`, `light.spot`, `light.rect`, `light.disk`, `light.radius`, `light.angle`, `light.shadows`, `light.count`, `dome.texture`, `dome.uniform`, `dome.shadows`, `dome.visibility`, `background.texture`, `background.color`, and `per_env.lights`, `per_env.dome`, `per_env.background` (meaning-changing). Fallbacks are counted per affected subject. The count check reserves a potential HDR key without reading files; materialization ranks concrete lights by luminance-weighted incident lux at the scene origin, with stable authored order for ties. A uniform map has no key. The HDR fallback uses solid-angle-weighted RGB mean and the direction and projected illuminance of the brightest region's excess radiance. Reductions are cached per file revision and layout; rejected options' files are not opened.
+
+Gradients are baked to a linear lat-long texture and color temperature becomes linear RGB (neither is reported as a fallback). Texture input is 2:1 lat-long (+X at the center, +Z at the top) or a 4×3 horizontal cubemap cross. LDR RGB textures are sRGB, Radiance `.hdr` is linear RGBE, and core `.exr` decoding uses the `unienv-sim[hdr]` extra. Sky images never light geometry unless authored as a dome. Classic GL and MJWarp upload exposure-scaled RGB8 skyboxes; Filament's sky uses a linear float cubemap, and its IBL cubemap is normalized into RGB8 with a separate intensity multiplier.
+
+For exposure `EV`, saturation radiance is `S = 1.2 × 2^EV` nits. A grey Lambertian surface of albedo `ρ` under `E` lux has linear pixel value `ρ E / (π S)`, before clamping and display encoding. Isotropic point candela is `lumens / (4π)` and irradiance at distance `r` is `candela / r²` times the angle cosine. A spot divides lumens by the integral of its axis-normalized cosine-power cone; the 90° cosine hemisphere has effective solid angle `π`. A uniform dome of radiance `L` contributes `πL` lux; a background texel contributes `L/S` directly. PBR renderers with their own Lambertian factor receive irradiance over `S` (or physical units and camera EV); the other renderers use the full `1/(πS)` scale. Madrona's softened inverse square differs within roughly 1 cm, and native spot edge profiles differ. The conformance kit checks the 0.5-albedo 1000-lux target in an sRGB center patch (±12 levels out of 255, allowing BRDF differences, quantization, and Nyx noise) and reports measured/analytic and pairwise renderer ratios.
 
 <a id="assets"></a>
 
@@ -620,9 +625,9 @@ scene = SceneSpec(
     cameras=[CameraSpec("front", resolution=(1280, 720), intrinsics="zed2i_2.1mm_720p", pose=...,
                         outputs={"rgb": None, "depth": None})],
     lighting=Alternatives(                                           # chosen per renderer, see "Ranked alternatives"
-        Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"))),
-        Alternative(0, Lighting(background=Background(texture="hdri/studio.exr"),
-                                lights=[DistantLight("sun", illuminance=5e4)])),
+        Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"), lights=())),
+        Alternative(0, Lighting(background=Background(texture="hdri/studio.exr"), dome=None,
+                                lights=[DistantLight("sun", illuminance=5e4, angle=0.)])),
     ),
 )
 
@@ -753,7 +758,7 @@ BACKEND = BackendSpec(
         renderer="unienv_sim_drake.render:DrakeRenderer",
         asset_targets=("gltf",),                              # visual export: no collision
         capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg"), batched=False,
-                                        pbr="partial", env_map_lighting=False, splats=False),
+                                        pbr="base_color", splats=False),
     ),
     contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
     hosting=Hosting(python=">=3.10", extras="sim", docker="ghcr.io/me/drake-sim:1.2"),
