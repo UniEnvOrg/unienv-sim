@@ -7,9 +7,21 @@ from importlib import metadata
 
 
 def _search_path():
-    path = tuple(sys.path)
-    # The same relative sys.path may resolve to different installs after chdir.
-    return (path, None if all(os.path.isabs(p) for p in path if isinstance(p, str)) else os.getcwd())
+    result = []
+    for entry in sys.path:
+        if not isinstance(entry, str):
+            continue
+        path = os.path.abspath(entry)
+        try:
+            stat = os.stat(path)
+        except OSError:
+            identity = None
+        else:
+            # Standard wheel installs/upgrades/removals add, replace or remove
+            # dist-info entries. Also cover replacing an archive on sys.path.
+            identity = stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns
+        result.append((path, identity))
+    return tuple(result)
 
 
 @lru_cache(maxsize=64)
@@ -37,8 +49,9 @@ def installed_version(name, *, source=None):
 def refresh_plugins():
     """Forget installed metadata after installing or removing plugins in this process.
 
-    Changes to sys.path, UNIENV_SIM_DISABLE, and explicit runtime registrations
-    do not require calling this. Already imported Python modules are not reloaded.
+    Standard installs and removals invalidate automatically. Use this for
+    in-place metadata edits that leave the import directory unchanged.
+    Already imported Python modules are not reloaded.
     """
     _entry_points.cache_clear()
     _installed_version.cache_clear()
