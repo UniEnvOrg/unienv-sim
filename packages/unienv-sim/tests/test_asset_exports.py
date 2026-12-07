@@ -270,6 +270,32 @@ def test_urdf_losses_and_mimic(arm, tmp_path):
     assert (result.path.parent / glb).read_bytes()[:4] == b"glTF"
 
 
+@pytest.mark.parametrize("role", (None, "physics", "render"))
+def test_urdf_reports_offset_pivot_topology_but_still_checks_fk(tmp_path, role):
+    from unienv_sim.assets import SourceLocation
+    from unienv_sim.assets._corpus_exports import _one_reimport
+
+    loc = SourceLocation(str(tmp_path / "source.xml"), 9, 5, "mujoco/worldbody/body/joint")
+    joint = Joint("finger", "revolute", "base", "tip", Pose((.3, 0., .2)), axis=(0., 1., 0.),
+                  limits=JointLimits(-1., 1.), pivot=(.04, 0., .1), default_position=.3, source=loc)
+    ir = AssetIR("gripper", "base", (Link("base"), Link("tip")), (joint,))
+    result = get_exporter("urdf+glb").export(ir, tmp_path / "out", role=role)
+    label = f"urdf+glb/{role or 'both'}"
+
+    def audit():
+        return _one_reimport(tmp_path / "source.xml", ir, "urdf+glb", role, result, label, True)
+
+    findings = audit()
+    assert not any(d.severity == "error" for d in findings)
+    extra = [d for d in findings if d.code == "CORPUS_PARITY_LOSS" and d.field == "name"]
+    assert {d.actual for d in extra} == {"'tip__pivot'", "'finger__pivot_offset'"}
+    assert all((d.file, d.line, d.column) == (loc.file, loc.line, loc.column) for d in extra)
+    tree = ET.parse(result.path)
+    tree.find(".//joint[@name='finger__pivot_offset']/origin").set("xyz", "0 0 0")
+    tree.write(result.path)
+    assert any(d.code == "CORPUS_PARITY_MISMATCH" and d.field == "forward kinematics position" for d in audit())
+
+
 @pytest.mark.parametrize("target", ("gltf", "urdf+glb", "usd", "mjcf"))
 def test_textured_glb(target, textured_box, tmp_path):
     result = None

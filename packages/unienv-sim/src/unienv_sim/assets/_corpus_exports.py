@@ -124,9 +124,26 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
     other, body_map = _normalize_world(ir, other, target)
     # MJCF does not name fixed tree edges. Map them back by child link.
     fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
+    baked = None
+    if target == "mjcf" and role == "render" and ir.movable_joints:
+        dropped = {e.item for e in result.loss.entries if e.feature == "joint"}
+        fixed.update({j.child: j.name for j in ir.movable_joints if j.name in dropped})
+        # The kinematic tree still has a fixed edge at the reference pose.
+        # Audit that pose even though the authored joint's DOFs were dropped.
+        baked = replace(ir, joints=tuple(replace(j, type="fixed", limits=None) if j.name in dropped else j
+                                          for j in ir.joints))
     joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
                  if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
-    problems = compare_structure(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    problems = compare_structure(baked or ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    if target == "urdf+glb":
+        contracted, owners = _contract_urdf_pivots(other, result.loss.entries)
+        if owners:
+            # Keep the declared topology findings above. Test FK separately:
+            # declared extra links do not excuse incorrect pivot transforms.
+            problems += tuple(d for d in compare_structure(ir, contracted, physics=role != "render") if d.feature == "fk")
+            originals = {j.name: j.source for j in ir.joints}
+            problems = tuple(replace(d, source=originals.get(owners[d.item]))
+                             if d.field == "name" and d.expected is None and d.item in owners else d for d in problems)
     if strict_features:
         diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in compare_feature_values(
             ir, other, joint_map, body_map, physics=role != "render", render=role != "physics"))
@@ -159,6 +176,41 @@ def _parity(path, target, role, difference, losses):
                          file=str(path), element=difference.item, target=target, role=role, field=difference.field,
                          expected=value_text(difference.expected), actual=value_text(difference.actual),
                          tolerance=difference.tolerance, hint="Compare the authored element with the generated target property.")
+
+
+def _contract_urdf_pivots(ir, losses):
+    """Reconstruct the original child frame for FK, using the exported transforms."""
+    from ._kinematics import compose
+
+    pivot_joints = {e.item for e in losses if e.feature == "joint_pivot"}
+    named_aux = {e.item for e in losses if e.feature == "body"}
+    named_offsets = {e.item for e in losses if e.feature == "joint"}
+    if not pivot_joints:
+        return ir, {}
+    links = {l.name: l for l in ir.links}
+    by_parent = {}
+    for j in ir.joints:
+        by_parent.setdefault(j.parent, []).append(j)
+    replacements, omit_joints, omit_links, owners = {}, set(), set(), {}
+    for j in ir.joints:
+        if j.name not in pivot_joints or j.child not in named_aux or j.type not in ("continuous", "revolute"):
+            continue
+        aux = links[j.child]
+        children = by_parent.get(aux.name, ())
+        if aux.inertial or aux.visuals or aux.collisions or len(children) != 1:
+            continue
+        offset, = children
+        if offset.type != "fixed" or offset.name not in named_offsets or offset.origin.quat != (1., 0., 0., 0.):
+            continue
+        replacements[j.name] = replace(j, child=offset.child, origin=compose(j.origin, offset.origin),
+                                       pivot=tuple(-v for v in offset.origin.position))
+        omit_links.add(aux.name)
+        omit_joints.add(offset.name)
+        owners[aux.name] = owners[offset.name] = j.name
+    if not replacements:
+        return ir, {}
+    return replace(ir, links=tuple(l for l in ir.links if l.name not in omit_links),
+                   joints=tuple(replacements.get(j.name, j) for j in ir.joints if j.name not in omit_joints)), owners
 
 
 def _normalize_world(ir, other, target):
