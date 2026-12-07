@@ -12,7 +12,7 @@ State is the source of truth for recordings: per step, the action and the [L0 / 
 
 The [compatibility rule](../concepts/state.md#the-compatibility-rule) says when a state recorded on one backend can be written to another: `check_compatible(recorded_space, world.state_space)` before you start.
 
-If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files), record the selections as well as the scene. `world.asset_report()` returns the choice for each physics or renderer consumer and entity. Call `selection.to_metadata()` on each report entry for a JSON-ready record. Camera output metadata already includes the relevant choices under `asset_sources`; a replay on another backend can legitimately choose a different source with the same canonical state layout.
+If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files), record the selections as well as the scene. `world.asset_report()` returns the choice for each physics or renderer consumer and entity. Call `selection.to_metadata()` on each source entry for a JSON-ready record. The optional `materials` report is already JSON-ready. Camera output metadata already includes the relevant choices under `asset_sources`; a replay on another backend can legitimately choose a different source with the same canonical state layout.
 
 ## Example
 
@@ -33,6 +33,7 @@ replayed camera x: 0.59
 
 Notes on the example:
 
+- The episode manifest stores the [frozen scene](../concepts/scene-composition.md), including element owners, and the build report with native element dispositions and sensor configuration. State replay on the reference backend ignores the MuJoCo IMU elements.
 - The buffer's sample space is the **per-environment** schema: `next(iter(sbu.unbatch_spaces(world.record_state_space())))` from `unienv_interface.space.space_utils.batch_utils`. `buffer.extend` takes a batch of rows, here one row for env 0.
 - `record_state(level="L1")` keeps joint targets and controller warm starts, so control can resume mid-episode; `level="L0"` is enough for re-rendering. Runtime camera and lighting values are stored under `render`, alongside the transferable `physics` state. If you first edit the render state during recording (without `runtime_control=True`), pass `include_render=True` to both `record_state_space` and `record_state` to keep the schema fixed.
 - `buffer[t:t + 1]` is a batch of one state, written to a one-env world as is via `write_record_state`. Use the same camera and lighting definitions in the replay world; a different renderer may still choose a different lighting alternative.

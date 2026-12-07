@@ -3,7 +3,7 @@ from typing import NamedTuple
 
 import jax
 import jax.numpy as jnp
-from mujoco import mjx
+from mujoco import mjtStage, mjx
 import numpy as np
 
 from unienv_interface.backends.jax import JaxComputeBackend
@@ -61,6 +61,10 @@ class MjxFuncWorld(FuncWorld):
         self._dof_groups = tuple((int(i), width) for i, jt in zip(host.jnt_dofadr, host.jnt_type)
                                  for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
         self._template = mjx.make_data(host, device=device, impl="jax")
+        self._unconstrained_acc_sensors = (
+            not self._template._impl.efc_J.size
+            and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC)
+        )
         data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
         inactive = {name: {k: jax.device_put(jnp.zeros(leaf.shape, leaf.dtype), device)
                            for k in space[name].keys() for leaf in (space[name][k],) if k not in (f.BODY_POSE, f.ACTIVE)}
@@ -94,8 +98,25 @@ class MjxFuncWorld(FuncWorld):
         return self._advance(state), self.world_timestep
 
     def _advance(self, state):
+        def advance(params, data):
+            model = self._row_model(data, params)
+            if not self._unconstrained_acc_sensors:
+                return mjx.step(model, data)
+            # MJX 4.0.1's unconstrained forward path returns before sensor_acc.
+            # Populate velocity/force-stage observations at the solved pose,
+            # just as its constrained path does, before updating coordinates.
+            data = mjx.sensor_acc(model, mjx.forward(model, data))
+            integrator = model.opt.integrator
+            if integrator == mjx.IntegratorType.EULER:
+                return mjx.euler(model, data)
+            if integrator == mjx.IntegratorType.RK4:
+                return mjx.rungekutta4(model, data)
+            if integrator == mjx.IntegratorType.IMPLICITFAST:
+                return mjx.implicit(model, data)
+            raise NotImplementedError(f"mjx: integrator {integrator} not implemented")
+
         def tick(_, data):
-            return jax.vmap(lambda params, d: mjx.step(self._row_model(d, params), d))(state.parameters, data)
+            return jax.vmap(advance)(state.parameters, data)
         data = jax.lax.fori_loop(0, self.substeps, tick, state.data)
         return state._replace(data=data, contact_valid=jnp.ones_like(state.contact_valid))
 

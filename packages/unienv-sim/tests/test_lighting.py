@@ -72,7 +72,7 @@ def test_invalid_alternatives(make, match):
 def test_unknown_overrides_are_rejected_even_without_camera():
     scene = SceneSpec(.02, lighting=Alternatives(Alternative(1, LOOK), overrides={"referecne.flat": 1}))
     with pytest.raises(SelectionError, match="referecne.flat.*reference.flat"):
-        make_world(scene, physics="reference")
+        make_world(scene, physics="reference").freeze_scene()
 
 
 def test_codec_round_trip_all_types_and_distributions():
@@ -223,6 +223,7 @@ def test_variant_selection_and_metadata():
                                             overrides={"reference:render": 0, "reference.flat": -5}))
     world = make_world(scene, physics="reference")
     try:
+        world.freeze_scene()
         selection = world.render_pipeline.lighting_report()["reference.flat"]
         assert selection.option.priority == -5
         assert world.lighting("flat").selection is selection

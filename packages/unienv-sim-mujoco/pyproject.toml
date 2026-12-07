@@ -19,3 +19,8 @@ mujoco = "unienv_sim_mujoco.spec:BACKEND"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.entry-points."unienv_sim.native_elements"]
+"mujoco.sensor" = "unienv_sim_mujoco.native_elements:sensor"
+"mujoco.joint_effort" = "unienv_sim_mujoco.native_elements:joint_effort"
+"mujoco.collision_range" = "unienv_sim_mujoco.native_elements:collision_range"

@@ -182,6 +182,12 @@ class RenderPipeline(RuntimeRenderControl):
                                          if getattr(handle, "provenance", None) is not None}
                 for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
 
+    def material_report(self):
+        """Renderer variant → entity → geometry → material choice and fallback metadata."""
+        return {f"{backend}.{variant}": {entity: handle.material_report for entity, handle in assets.items()
+                                         if getattr(handle, "material_report", None)}
+                for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
+
     def _warn_lighting(self):
         if not self._lighting_logged:
             logger = logging.getLogger(__name__)
@@ -239,6 +245,9 @@ class RenderPipeline(RuntimeRenderControl):
         assets = self.asset_report().get(".".join(asset_route))
         if assets:
             data["asset_sources"] = {entity: report.to_metadata() for entity, report in assets.items()}
+        materials = self.material_report().get(".".join(asset_route))
+        if materials:
+            data["materials"] = materials
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
         split = any(self.renderers[key[0]] is not self.world for key in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()

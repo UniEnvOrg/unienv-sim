@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import re
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
+from ..scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS, SCALAR_CHANNELS, MaterialChannel
 from ..scene.spec import ParticleKind, SegmentationLevel, SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
@@ -49,6 +50,9 @@ class PhysicsCapabilities:
 
     #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
     per_env_overrides: FrozenSet[str] = frozenset()
+
+    #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
+    derived_sensors: FrozenSet[str] = frozenset()
 
     def __post_init__(self):
         from typing import get_args
@@ -149,9 +153,23 @@ class RenderCapabilities:
     graphics: Tuple[Graphics, ...] = ()
     #: Optional per-variant capability tables. Omitted variants inherit the backend table.
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
+    #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
+    material_channels: Optional[FrozenSet[MaterialChannel]] = None
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
 
     def __post_init__(self):
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
+
+        channels = self.material_channels
+        if channels is None:
+            channels = {"none": frozenset(), "base_color": BASE_COLOR_CHANNELS,
+                        "scalar": SCALAR_CHANNELS, "full": MATERIAL_CHANNELS}[self.pbr]
+        else:
+            channels = frozenset(channels)
+            if unknown := channels - MATERIAL_CHANNELS:
+                raise ValueError(f"Unknown material channels: {sorted(unknown)}")
+        object.__setattr__(self, "material_channels", channels)
+        object.__setattr__(self, "pbr", "full" if channels == MATERIAL_CHANNELS else
+                           "scalar" if channels & {"metallic", "roughness"} else "base_color" if channels else "none")

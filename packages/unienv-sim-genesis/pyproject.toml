@@ -22,3 +22,6 @@ genesis = "unienv_sim_genesis.spec:BACKEND"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[project.entry-points."unienv_sim.native_elements"]
+"genesis.sensor" = "unienv_sim_genesis.native_elements:sensor"

@@ -43,6 +43,14 @@ class SimulationBatch:
             return self._fields[name][row]
         return getattr(self._live[row], name)
 
+    def sensor_field(self, name):
+        """Read selected dense fields without switching out of native Batch mode."""
+        if self.batch is not None:
+            if name not in self._fields:
+                self._fields[name] = self.batch.bind(name)
+            return self._fields[name][:]
+        return np.stack([getattr(data, name) for data in self._live])
+
     def set_controls(self, rows, controls, values):
         if self.batch is not None:
             self._fields["ctrl"][np.ix_(rows, controls)] = values

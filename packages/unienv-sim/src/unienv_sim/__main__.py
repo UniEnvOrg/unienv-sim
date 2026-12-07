@@ -89,11 +89,16 @@ def main():
     p.add_argument('--address', default='tcp://127.0.0.1:0')
     p.add_argument('--ready-file', help=argparse.SUPPRESS)
     p.add_argument('--parent-stdin', action='store_true', help=argparse.SUPPRESS)
+    from .assets.commands import install_parser
+
+    install_parser(sub)
     args = parser.parse_args()
     if args.command == "backends":
         backends_command()
-    else:
+    elif args.command == "host":
         host(args)
+    else:
+        raise SystemExit(args.handler(args))
 
 
 if __name__ == '__main__':

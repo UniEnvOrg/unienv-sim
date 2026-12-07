@@ -1,0 +1,343 @@
+"""Sensor contracts. Noise, latency and dropout belong to wrappers, not implementations."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from unienv_interface.space.space_utils.metadata_utils import metadata
+
+from ..scene import NativeElement, Pose
+from ..state.kinematics import _cross, _rotate, compose_pose
+from .generic import _GenericNode, _match
+
+_IDENTITY = Pose()
+
+
+def inverse_rotate(quat, vec, xp):
+    return _rotate(xp.concat((quat[..., :1], -quat[..., 1:]), axis=-1), vec, xp)
+
+
+def _vector(value, size, label):
+    array = np.asarray(value, dtype=float)
+    if array.shape != (size,) or not np.all(np.isfinite(array)):
+        raise ValueError(f"{label} must be a finite {size}-vector")
+    return tuple(map(float, array))
+
+
+def _pose(value):
+    p = _vector(value.position, 3, "position")
+    q = _vector(value.quat, 4, "quaternion")
+    if not math.isclose(math.hypot(*q), 1., abs_tol=1e-6):
+        raise ValueError("Sensor quaternion must have unit length (wxyz)")
+    return Pose(p, q)
+
+
+class _Sensor(_GenericNode):
+    computed = "derived"
+
+    def _register(self, **config):
+        world = self.world
+        if world.scene_frozen:
+            raise RuntimeError(f"Sensor {self.name!r}: construct sensors before the scene freezes")
+        if self.name in world._sensor_choices:
+            raise ValueError(f"Duplicate sensor node name {self.name!r}")
+        if self.computed == "derived" and self._sensor_kind not in world.capabilities.derived_sensors:
+            raise ValueError(f"{world.backend_name!r} does not provide derived {self._sensor_kind} readings")
+        world._sensor_choices[self.name] = {"kind": self._sensor_kind, "computed": self.computed,
+                                            "implementation": f"{type(self).__module__}:{type(self).__qualname__}",
+                                            "config": config}
+        world._scene_checks.append(self._validate)
+
+    def _add_native(self, channel, data, *, kind="sensor"):
+        name = f"{_native_prefix(self.name)}{channel}"
+        element = NativeElement(name, f"{self.world.backend_name}:physics", kind, data)
+        # A recorded scene may already hold this exact element. Claim it only if
+        # both payload and provenance match; otherwise the duplicate is an error.
+        scene = self.world.scene
+        if scene.owners.get(name) == self.name and element in scene.native_elements:
+            return name
+        scene.add_native_element(element, owner=self)
+        return name
+
+    def _scalar_space(self, shape, *, signal, low=-np.inf, **extras):
+        return self._box(shape, low=low, meta=metadata(signal, source=self.name,
+                                                      computed=self.computed, **extras))
+
+    def _compute(self, pure):
+        # Avoid issuing one separate device launch for each small quaternion
+        # operation when a JAX world is used via the stateful node composer.
+        if getattr(self.world.device, "platform", None) in {"cpu", "cuda", "gpu"}:
+            import jax
+
+            return jax.jit(pure)
+        return pure
+
+    def _as_value(self, key, array):
+        return self._array(array, self.observation_space[key].dtype)
+
+
+class _Mounted(_Sensor):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
+        super().__init__(world, name)
+        if isinstance(mount, str) or len(mount) != 2 or any(not isinstance(x, str) or not x for x in mount):
+            raise ValueError("mount must be (entity, link)")
+        self.mount = tuple(mount)
+        self.pose = _pose(pose)
+
+    def _mount_config(self):
+        return {"mount": list(self.mount), "pose": {"position": list(self.pose.position), "quat": list(self.pose.quat)}}
+
+    def _validate(self, scene, assets):
+        entity, link = self.mount
+        if not any(spec.name == entity for spec in (*scene.objects, *scene.robots)):
+            raise ValueError(f"Sensor {self.name!r}: mount {entity!r} must be an ordinary rigid object or robot")
+        if not any(body.name == link for body in assets[entity].ir.links):
+            raise ValueError(f"Sensor {self.name!r}: no link {link!r} on {entity!r}")
+
+    def _bind_mount(self):
+        self._local_pose = self._array((*self.pose.position, *self.pose.quat), self.backend.default_floating_dtype)
+        self._mount_index = self.world.index[self.mount[0]].body_names.index(self.mount[1])
+        self._transform_pose = self._compute(self._compose_mount)
+
+    def _link_pose(self):
+        return self.world.body_poses(self.mount[0])[:, self._mount_index]
+
+    def _sensor_pose(self, parent):
+        return self._transform_pose(parent)
+
+    def _compose_mount(self, parent):
+        return compose_pose(parent, self._local_pose, self.backend)
+
+
+class IMUNode(_Mounted):
+    """Specific force [m/s²], angular velocity [rad/s], and sensor-to-world orientation [wxyz]."""
+
+    _sensor_kind = _override_kind = "IMU"
+    after_reset_priorities = frozenset({0})
+    pre_environment_step_priorities = frozenset({-100})
+    post_environment_step_priorities = frozenset({0})
+
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
+        super().__init__(world, name, mount=mount, pose=pose)
+        self._register(**self._mount_config())
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._bind_mount()
+        self.observation_space = self._dict({
+            "specific_force": self._scalar_space((3,), signal="specific_force", frame="sensor", units=["m/s^2"] * 3),
+            "angular_velocity": self._scalar_space((3,), signal="angular_velocity", frame="sensor", units=["rad/s"] * 3),
+            "orientation": self._scalar_space((4,), signal="orientation", frame="world", order="wxyz"),
+        })
+        if self.computed == "derived":
+            self._gravity = self._array(self.world.scene.physics.gravity, self.observation_space["specific_force"].dtype)
+            self._transform_motion = self._compute(self._point_motion)
+            self._accel_reading = self._compute(self._pack)
+            self.after_reset(mask=mask)
+
+    def _motion(self):
+        return self._transform_motion(*self.world._sensor_motion(*self.mount))
+
+    def _point_motion(self, link, linear, omega):
+        xp = self.backend
+        pose = self._compose_mount(link)
+        return pose, linear + _cross(omega, pose[:, :3] - link[:, :3], xp), omega
+
+    def after_reset(self, *, priority=0, mask=None):
+        if self.computed != "derived":
+            return
+        pose, velocity, omega = self._motion()
+        reading = self._accel_reading(pose, omega, velocity * 0 + np.nan)
+        if mask is None or not hasattr(self, "_velocity"):
+            self._velocity, self._reading = velocity, reading
+        else:
+            selected = self._array(mask)[:, None]
+            self._velocity = self.backend.where(selected, velocity, self._velocity)
+            self._reading = {key: self.backend.where(selected, val, self._reading[key]) for key, val in reading.items()}
+
+    def _pack(self, pose, omega, acceleration):
+        xp = self.backend
+        q = pose[:, 3:]
+        return self._values(inverse_rotate(q, acceleration - self._gravity, xp), inverse_rotate(q, omega, xp), q)
+
+    def _values(self, acc, gyro, quat):
+        return {key: self._as_value(key, value) for key, value in zip(("specific_force", "angular_velocity", "orientation"), (acc, gyro, quat))}
+
+    def pre_environment_step(self, dt, *, priority=0):
+        if self.computed == "derived":
+            # Take the baseline after any state writes, not from a preceding episode.
+            _, self._velocity, _ = self._motion()
+
+    def post_environment_step(self, dt, *, priority=0):
+        if self.computed == "derived":
+            pose, velocity, omega = self._motion()
+            self._reading = self._accel_reading(pose, omega, (velocity - self._velocity) / dt)
+            self._velocity = velocity
+
+    def get_observation(self):
+        return self._reading
+
+
+class ForceTorqueNode(_Mounted):
+    """Parent-on-child wrench across the mounted link cut, in sensor coordinates [Fx,Fy,Fz,Tx,Ty,Tz]."""
+
+    _sensor_kind = _override_kind = "ForceTorque"
+
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
+        super().__init__(world, name, mount=mount, pose=pose)
+        self._register(**self._mount_config())
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if self.mount[1] == assets[self.mount[0]].ir.root:
+            raise ValueError(f"Sensor {self.name!r}: force/torque needs a non-root link with a parent cut")
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._bind_mount()
+        self.observation_space = self._dict({"wrench": self._scalar_space((6,), signal="wrench", frame="sensor",
+                            units=["N"] * 3 + ["N*m"] * 3, sign="parent_on_child", order=["Fx", "Fy", "Fz", "Tx", "Ty", "Tz"])})
+        if self.computed == "derived":
+            self._read_wrench = self.world._sensor_wrench(*self.mount)
+            self._convert_wrench = self._compute(self._local_wrench)
+
+    def get_observation(self):
+        return self._convert_wrench(*self._read_wrench())
+
+    def _local_wrench(self, pose, origin, force, torque):
+        # Constraint snapshot: body pose and force/torque about a world-space reference.
+        sensor = self._compose_mount(pose)
+        xp = self.backend
+        torque = torque - _cross(sensor[:, :3] - origin, force, xp)
+        return {"wrench": self._as_value("wrench", xp.concat((inverse_rotate(sensor[:, 3:], force, xp),
+                                                               inverse_rotate(sensor[:, 3:], torque, xp)), axis=-1))}
+
+
+class JointTorqueNode(_Sensor):
+    """Net actuator effort at scalar joints, along each canonical positive joint axis."""
+
+    _sensor_kind = _override_kind = "JointTorque"
+
+    def __init__(self, world, name, *, entity, joints=None):
+        super().__init__(world, name)
+        self.entity = entity
+        self.joints = joints if isinstance(joints, str) or joints is None else tuple(joints)
+        self._register(entity=entity, joints=None if joints is None else [joints] if isinstance(joints, str) else list(self.joints))
+
+    def _validate(self, scene, assets):
+        if not any(spec.name == self.entity for spec in (*scene.objects, *scene.robots)):
+            raise ValueError(f"Sensor {self.name!r}: expected an ordinary rigid object or robot, got {self.entity!r}")
+        joints = assets[self.entity].ir.movable_joints
+        selected = [joints[i] for i in _match(tuple(j.name for j in joints), self.joints)]
+        if any(j.type not in {"revolute", "continuous", "prismatic"} for j in selected):
+            raise ValueError(f"Sensor {self.name!r}: joint effort is supported only for hinge and slide joints")
+        self._names = tuple(j.name for j in selected)
+        self._units = ["N" if j.type == "prismatic" else "N*m" for j in selected]
+
+    def after_reload(self, *, priority=0, mask=None):
+        self.observation_space = self._dict({"effort": self._scalar_space((len(self._names),), signal="joint_effort",
+                         names=list(self._names), units=self._units, sign="positive_joint_axis", quantity="actuator_effort")})
+        if self.computed == "derived":
+            self._read_effort = self.world._sensor_joint_effort(self.entity, self._names)
+
+    def get_observation(self):
+        return {"effort": self._as_value("effort", self._read_effort())}
+
+
+class RangeNode(_Mounted):
+    """Distance along unit rays (metres) in caller order. Miss or beyond max range is +inf."""
+
+    _sensor_kind = _override_kind = "Range"
+
+    def __init__(self, world, name, *, mount, pose=_IDENTITY, directions=((0, 0, 1),), max_range=100.):
+        super().__init__(world, name, mount=mount, pose=pose)
+        rays = np.asarray(directions, dtype=float)
+        if rays.ndim != 2 or rays.shape[1] != 3 or not len(rays) or not np.all(np.isfinite(rays)):
+            raise ValueError("directions must be a nonempty (R, 3) array of finite vectors")
+        # Scale first, so normalizing finite vectors cannot over/underflow.
+        scale = np.max(abs(rays), axis=-1, keepdims=True)
+        if np.any(scale == 0) or not math.isfinite(max_range) or not 0 < max_range <= np.finfo(np.float32).max:
+            raise ValueError("expected nonzero directions and a positive finite max_range representable in float32")
+        scaled = rays / scale
+        norms = np.linalg.norm(scaled, axis=-1, keepdims=True)
+        unit = np.isclose(scale, 1. / norms, atol=1e-15, rtol=1e-15)
+        # A recorded unit ray should survive another constructor bit for bit.
+        self.directions = np.where(unit, rays, scaled / norms)
+        self.max_range = float(max_range)
+        self._register(**self._mount_config(), directions=self.directions.tolist(), max_range=self.max_range)
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if scene.slots or scene.deformables:
+            raise ValueError(f"Sensor {self.name!r}: range is restricted to ordinary rigid collision geometry")
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._bind_mount()
+        self.observation_space = self._dict({"range": self._scalar_space((len(self.directions),), signal="range",
+            low=0., units="m", frame="sensor", directions=self.directions.tolist(), max_range=self.max_range, miss="+inf")})
+        if self.computed == "derived":
+            from ._raycast import RayScene
+
+            self._rays = RayScene(self.world, self.mount, self.directions, self.max_range)
+
+    def get_observation(self):
+        return {"range": self._as_value("range", self._rays.cast(self._sensor_pose(self._link_pose())))}
+
+
+class TactileNode(_Mounted):
+    """Projected normal contact load per area on a rectangular planar taxel grid (Pa)."""
+
+    _sensor_kind = _override_kind = "Tactile"
+
+    def __init__(self, world, name, *, mount, pose=_IDENTITY, size, shape, depth=.005):
+        super().__init__(world, name, mount=mount, pose=pose)
+        self.size = _vector(size, 2, "size")
+        self.shape = tuple(shape)
+        if (len(self.shape) != 2 or any(type(n) is not int or n <= 0 for n in self.shape) or min(self.size) <= 0
+                or not math.isfinite(depth) or depth <= 0):
+            raise ValueError("expected positive size (x,y), integer shape (ny,nx), and positive depth")
+        self.depth = float(depth)
+        self._register(**self._mount_config(), size=list(self.size), shape=list(self.shape), depth=self.depth)
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if scene.deformables:
+            raise ValueError(f"Sensor {self.name!r}: tactile requires rigid-rigid contacts")
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._bind_mount()
+        self.observation_space = self._dict({"pressure": self._scalar_space(self.shape, signal="pressure", low=0.,
+                        units="Pa", frame="sensor", convention="compression_along_negative_z", size=list(self.size),
+                        depth=self.depth, taxel_axes=["y", "x"], taxel_area=self._area)})
+        self._read_pressure = self.world._sensor_tactile(*self.mount, self.pose, self.size, self.shape, self.depth)
+
+    @property
+    def _area(self):
+        return self.size[0] * self.size[1] / math.prod(self.shape)
+
+    def get_observation(self):
+        return {"pressure": self._as_value("pressure", self._read_pressure())}
+
+
+def _native_prefix(name):
+    return f"_sensor_{name.encode().hex()}_"
+
+
+def sensor_from_config(world, name, record, *, impl=None):
+    """Recreate a node using a row from ``world.build_report()['sensors']`` on any backend."""
+    factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, RangeNode, TactileNode)}
+    config = dict(record["config"])
+    if "pose" in config:
+        config["pose"] = Pose(**config["pose"])
+    factory = factories[record["kind"]]
+    if world.scene_frozen:
+        raise RuntimeError(f"Sensor {name!r}: restore sensors before the scene freezes")
+    if name in world._sensor_choices:
+        raise ValueError(f"Duplicate sensor node name {name!r}")
+    # A recorded native selector can match more than one backend in a family.
+    # When the node is being recreated, replace its generated contributions;
+    # state-only replay, in contrast, retains the authored elements unchanged.
+    scene = world.scene
+    for element in scene.native_elements:
+        if element.name.startswith(_native_prefix(name)) and scene.owners[element.name] == name:
+            scene.remove(element.name, owner=name)
+    return factory(world, name, impl=impl, **config)

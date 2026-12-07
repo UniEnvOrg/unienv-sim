@@ -152,7 +152,7 @@ def test_overlay_mount_uses_local_named_frame():
 
 def test_overlay_configuration_requires_dependencies():
     with pytest.raises(ValueError, match="requires both rgb and depth"):
-        make_world(SceneSpec(.1, cameras=[_camera({"rgb": None, "rgb_debug": "overlay"})]), physics="reference")
+        make_world(SceneSpec(.1, cameras=[_camera({"rgb": None, "rgb_debug": "overlay"})]), physics="reference").freeze_scene()
 
 
 def test_cuda_overlay_matches_cpu():

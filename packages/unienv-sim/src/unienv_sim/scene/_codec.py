@@ -70,6 +70,12 @@ def _dist_hints(cls, inner, hints):
 def encode(value, annotation=Any):
     from ..assets.asset import Asset
 
+    from .native import NativeElement
+
+    if isinstance(value, NativeElement):
+        if not value.recordable:
+            raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
+        return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": encode(value.data)}
     if isinstance(value, Asset):
         if value.has_alternatives:
             # A plain source map would lose canonical_option and alias maps.
@@ -161,8 +167,11 @@ def decode(value, annotation):
             from .spec import Lighting
 
             # Accept untagged plain Lighting documents too.
-            if Lighting in alternatives.values() and "_type" not in value:
-                return decode(value, Lighting)
+            if "_type" not in value:
+                if Lighting in alternatives.values():
+                    return decode(value, Lighting)
+                if "MaterialOverride" in alternatives and "options" not in value:
+                    return decode(value, alternatives["MaterialOverride"])
             data = dict(value)
             kind = data.pop("_type", data.pop("_geometry", None))
             if kind not in alternatives:

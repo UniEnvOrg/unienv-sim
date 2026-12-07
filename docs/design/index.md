@@ -201,6 +201,39 @@ env = make_env(world, [JointStateNode(world, "arm_state", entity="arm"), PickPla
 
 Runtime edits of scene values (curricula widening a distribution mid-training) are deliberately not part of this: values change through the existing per-environment sampling, state writes and components. They can be added later as validated, versioned edits that take effect at each field's next resample point.
 
+### Feature parity: one ladder for everything a backend can't do natively
+
+Whenever a scene, asset, material, light, sensor or output asks for something a backend doesn't support natively, the core resolves it through the same ladder, from best to worst, and reports which rung was used:
+
+| Rung | Meaning | Examples |
+| --- | --- | --- |
+| **native** | the backend does it itself | Filament image lighting, MuJoCo `force` sensors |
+| **exact** | converted with no loss | repacking separate metallic / roughness textures, gradient background → lat-long texture, color temperature → RGB, coarser segmentation levels derived from a finer ID image, uniform scale baked into geometry |
+| **mapped** | an equivalent parameter of the backend's own model | roughness → MuJoCo `shininess`, lux / lumens → a unitless renderer's intensity through the shared exposure, physical gains → per-degree USD drives |
+| **baked** | precomputed into a derived artifact the backend can use, cached locally | occlusion map multiplied into the base-color texture, an HDRI reduced to ambient + key light, a texture baked to vertex colors |
+| **approximated** | behaves measurably differently; the difference is measured where possible | rect light → spot light, a sensor derived from state instead of native, a deformable remeshed and mapped barycentrically, calibrated material parameters |
+| **dropped** | an appearance-only feature left out | normal map on a base-color-only renderer, soft shadows |
+| **refused** | would change meaning, so it is an error, never silent | per-environment variation the backend can't express, a kinematic mismatch against the canonical asset, an unsupported joint |
+
+- **Each domain has a rule table** that lists, per feature, which rung each backend capability leads to: lighting (Section 3, "Lighting"), materials (below), asset conversion losses (Section 4), sensors (Section 9), segmentation, deformables (Section 6). A feature without a rule is refused, so gaps are found, not guessed.
+- **Every applied rung below native is a `FallbackItem`** with its rung (`category`), the feature, the subject and the action. Items are listed in the build report, in each output's metadata and in the support matrix (one cell per backend and feature, showing the rung).
+- **Ranked alternatives** count every rung below exact as a fallback, so a backend that does something natively or exactly is preferred over one that bakes or approximates.
+- **Opt-in for rungs that change meaning.** A rule whose result means something different (emission baked into albedo, a per-environment value collapsed to one) is off by default and enabled per feature (`bake={"emissive": True}`, an explicit `Alternatives` option), never applied silently.
+- **Derived artifacts** (baked textures, HDRI reductions, remeshes, calibrations) are cached in the local asset cache, keyed by their inputs and the target's capabilities.
+- **Conformance checks the claims**: exact rules round-trip exactly, mapped rules match analytic cases (grey-card brightness, units), approximations are measured and their error reported (calibration residuals, derived-sensor error).
+
+#### Materials rule table
+
+| Missing channel | Rung | Rule |
+| --- | --- | --- |
+| separate `metallic_texture` + `roughness_texture` vs packed `metallic_roughness_texture` | exact | repack into the form the renderer reads |
+| `occlusion_texture` | baked | multiplied into the base-color texture |
+| `metallic` / `roughness` (factors; textures averaged first) | mapped | to the renderer's own model where it has one (MuJoCo classic `specular` / `shininess` / `reflectance`), otherwise dropped |
+| `emissive` / `emissive_texture` | dropped by default; baked on opt-in (`bake={"emissive": True}`) | added into base color, so screens and LEDs still look bright |
+| `normal_texture` | dropped | its shading depends on lights and view; baking it would freeze one lighting setup and look wrong when lights move |
+| `base_color_texture` on a renderer without textures | baked | to vertex colors where supported, otherwise the average color |
+| `opacity_texture` / `alpha_mode: mask` | baked | into the base-color texture's alpha where the renderer alpha-tests, otherwise dropped |
+
 ### Ranked alternatives
 
 Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
@@ -231,7 +264,7 @@ A plain value is a single option. Priorities must be unique. Each consumer choos
 | --- | --- | --- | --- |
 | Lighting | HDRI dome (100), background + lights (50), lights (0) | light types, dome or background support, light count, per-env variation | First implementation |
 | Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | canonical consistency and role-specific loss in the import → export report | Implemented. Explicit per-backend keys still win; see [ranked source files](../guides/importing-assets.md#ranked-source-files). |
-| Materials | MDL / textured PBR (100), PreviewSurface (50), base color (0) | material channels the renderer can't draw | Next |
+| Materials | textured PBR (100), scalar PBR (50), base color (0) | material channels the renderer can't draw | Implemented in [asset overrides](../guides/asset-overrides.md#ranked-materials). Native MDL remains an asset-source choice. |
 | Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Later; options may be of different kinds |
 
 ### Lighting
@@ -1131,6 +1164,7 @@ unienv-sim/
 | Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
 | Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
 | Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
+| Feature parity | Per-feature ad hoc fallbacks, or one policy | Decided: one ladder (native → exact → mapped → baked → approximated → dropped → refused) with a rule table per domain; every rung below native is a reported `FallbackItem` with its category; meaning-changing rules are opt-in; derived artifacts are cached; conformance checks exact and mapped claims and measures approximations. |
 
 ---
 

@@ -45,7 +45,7 @@ def test_render_options_for_split_renderer_and_graphics_metadata():
     scene = SceneSpec(.02, cameras=[CameraSpec("cam", (4, 4), Intrinsics(2, 2, 2, 2), outputs={"rgb": None})])
     with pytest.raises(ValueError, match="available here: numpy/cpu"):
         make_world(scene, physics="reference", render="reference-camera",
-                   render_options={"reference-camera": {"device": "gpu:opengl"}})
+                   render_options={"reference-camera": {"device": "gpu:opengl"}}).freeze_scene()
     world = make_world(scene, physics="reference", render="reference-camera",
                        render_options={"reference-camera": {"device": "cpu"}})
     try:

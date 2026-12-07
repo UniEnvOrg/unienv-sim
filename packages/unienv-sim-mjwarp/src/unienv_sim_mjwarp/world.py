@@ -273,6 +273,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._reset_mask = wp.to_torch(self._wp_reset)
             self._parked = tuple(p for p in self._parts.values() if hasattr(p, "park_args") and p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
+            self._prepare_sensor_frames()
             start = time.perf_counter()
             self._graphs["step"] = self._capture(self._step_graph)
             self._graphs["pose"] = self._capture(self._refresh_poses)
@@ -303,6 +304,20 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         mjw.kinematics(m, d)
         wp.launch(kernels.gather_poses, (self.batch_size, m.nbody), [d.xpos, d.xquat, self._wp_poses])
 
+    def _prepare_sensor_frames(self):
+        from unienv_sim_mujoco.sensors import host_model
+
+        nodes = [row for row in self._sensor_choices.values()
+                 if row["computed"] == "derived" and row["kind"] in {"ForceTorque", "Tactile"}]
+        mounts = dict.fromkeys(tuple(row["config"]["mount"]) for row in nodes)
+        self._sensor_frame_ids = {mount: i for i, mount in enumerate(mounts)}
+        self._sensor_rne = any(row["kind"] == "ForceTorque" for row in nodes)
+        if mounts:
+            bids = [self._ordinary[entity].body_id(host_model(self), link) for entity, link in mounts]
+            self._wp_sensor_bids = wp.array(bids, dtype=wp.int32)
+            self._wp_sensor_frames = wp.full((self.batch_size, len(bids), 7), float("nan"), dtype=wp.float32)
+            self._sensor_frames = wp.to_torch(self._wp_sensor_frames)
+
     def _step_graph(self):
         m, d = self._model, self._data
         for _ in range(self._substeps):
@@ -310,12 +325,39 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             for p in self._parked:
                 wp.launch(kernels.park, (self.batch_size, p.park_dim),
                           [*p.park_args, d.qpos, d.qvel, d.qacc_warmstart])
+        # Contacts and reaction wrenches belong to the *last solved* pose,
+        # not the subsequently integrated pose used for state and rendering.
+        if self._sensor_rne and not m.sensor_rne_postconstraint:
+            mjw.rne_postconstraint(m, d)
+        if self._sensor_frame_ids:
+            wp.launch(kernels.gather_sensor_frames, (self.batch_size, len(self._sensor_frame_ids)),
+                      [self._wp_sensor_bids, d.xpos, d.xquat, self._wp_sensor_frames])
         self._wp_contact.zero_()
         if d.naconmax and m.ngeom:
             c = d.contact
             wp.launch(kernels.contact_sum, d.naconmax, [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address,
                 c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
+
+    def _sensor_motion(self, entity, link):
+        from unienv_sim_mujoco.sensors import motion
+
+        return motion(self, entity, link)
+
+    def _sensor_joint_effort(self, entity, names):
+        from unienv_sim_mujoco.sensors import joint_effort
+
+        return joint_effort(self, entity, names)
+
+    def _sensor_wrench(self, entity, link):
+        from unienv_sim_mujoco.sensors import wrench
+
+        return wrench(self, entity, link)
+
+    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+        from .tactile import tactile
+
+        return tactile(self, entity, link, pose, size, shape, depth)
 
     def step(self):
         self._launch(self._graphs["step"])
