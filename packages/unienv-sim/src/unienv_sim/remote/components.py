@@ -1,0 +1,99 @@
+"""Typed component facades for a hosted physics world (no native handles on the wire)."""
+from functools import partial
+
+from ..components import BodyProperties, Contact, Deformables, Particles
+
+
+class HostedContact(Contact):
+    after_reload_priorities = {-50}
+
+    def __init__(self, world, name, entity, bodies=None, *, provider=None):
+        self.world, self.name, self.entity = world, name, entity
+        self.bodies = None if bodies is None else tuple(bodies)
+        self._provider = provider
+
+    def after_reload(self, *, priority=0, mask=None):
+        args = self.entity, self.bodies, self._provider
+        self.observation_space = self.world._call("contact_bind", self.name, *args, mask)
+        self.world._bound_contacts[self.name] = args
+
+    def get_observation(self, mask=None):
+        return self.world._call("contact_read", self.name, mask)
+
+
+class HostedBodyProperties(BodyProperties):
+    def __init__(self, world, name="body_properties", *, provider=None):
+        self.world, self.name, self._provider = world, name, provider
+
+    def get(self, entity, prop, mask=None):
+        return self.world._call("body_properties_get", self.name, self._provider, entity, prop, mask)
+
+    def set(self, entity, prop, values, mask=None):
+        self.world._state_cache = self.world._sensor_cache = None
+        self.world._call("body_properties_set", self.name, self._provider, entity, prop, values, mask)
+
+
+_ADAPTERS = {"Contact": HostedContact, "BodyProperties": HostedBodyProperties}
+_PORTABLE = {"Deformables": Deformables, "Particles": Particles}
+
+
+def is_hosted_safe(component):
+    return type(component) in (*_ADAPTERS.values(), *_PORTABLE.values())
+
+
+def _check(spec, kind):
+    if not spec.physics or kind not in spec.physics.hosted_components or kind not in _ADAPTERS:
+        raise ValueError(f"{spec.name}: component {kind!r} is unavailable with hosted physics")
+    from ..plugins.registry import _supports
+
+    if not _supports(spec, kind):
+        raise ValueError(f"{spec.name}: hosted {kind} has an incompatible component contract")
+
+
+def resolve_hosted_component(spec, kind, provider):
+    if kind in _PORTABLE and spec.physics and kind in spec.physics.components and provider is None:
+        return _PORTABLE[kind]
+    _check(spec, kind)
+    from ..plugins.registry import _config_impl
+
+    return partial(_ADAPTERS[kind], provider=provider or _config_impl(f"{spec.name}:{kind}"))
+
+
+class HostComponents:
+    """Instances owned by one physics build; only dispatch named contract operations."""
+
+    def __init__(self, world, spec):
+        self.world, self.spec = world, spec
+        self.contacts, self.body_properties = {}, {}
+
+    def _new(self, kind, provider, *args):
+        _check(self.spec, kind)
+        from ..plugins.registry import resolve_component
+
+        return resolve_component(self.spec.name, kind, impl=provider)(self.world, *args)
+
+    def contact_bind(self, name, entity, bodies, provider, mask):
+        node = self._new("Contact", provider, name, entity, bodies)
+        for priority in sorted(node.after_reload_priorities, reverse=True):
+            node.after_reload(priority=priority, mask=mask)
+        self.contacts[name] = node
+        return node.observation_space
+
+    def contact_read(self, name, mask):
+        if name not in self.contacts:
+            raise ValueError(f"Hosted Contact {name!r} is not bound for this build")
+        return self.contacts[name].get_observation(mask=mask)
+
+    def _properties(self, name, provider, prop):
+        if prop not in ("mass", "friction", "restitution"):
+            raise ValueError(f"Unknown BodyProperties property {prop!r}")
+        key = name, provider
+        if key not in self.body_properties:
+            self.body_properties[key] = self._new("BodyProperties", provider, name)
+        return self.body_properties[key]
+
+    def body_properties_get(self, name, provider, entity, prop, mask):
+        return self._properties(name, provider, prop).get(entity, prop, mask=mask)
+
+    def body_properties_set(self, name, provider, entity, prop, values, mask):
+        self._properties(name, provider, prop).set(entity, prop, values, mask=mask)

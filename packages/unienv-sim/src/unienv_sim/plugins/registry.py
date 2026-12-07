@@ -158,8 +158,18 @@ def _component_providers(status, kind):
             if status.enabled and role and kind in role.components]
 
 
-def resolve_component(backend: str, kind: str, impl: str | None = None) -> Any:
-    """Resolve a version-compatible component provider, importing only the selected class."""
+def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
+    """Resolve a component provider. Pass the world to respect its host placement.
+
+    A backend name still resolves a local implementation, independently of any world.
+    """
+    if not isinstance(backend, str):
+        world = backend
+        backend = world.backend_name
+        if getattr(world, "hosted_physics", False):
+            from ..remote.components import resolve_hosted_component
+
+            return resolve_hosted_component(get_backend(backend), kind, impl)
     spec = get_backend(backend)
     available = backends()
     status = available[backend]
