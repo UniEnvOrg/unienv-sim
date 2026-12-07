@@ -26,9 +26,7 @@ def blender_host():
 
     if interpreter := os.environ.get('UNIENV_BLENDER_TEST_PYTHON'):
         return HostConfig(interpreter=interpreter)
-    if env := os.environ.get('BLENDER_ENV'):
-        return HostConfig(env=env)
-    pytest.skip('set BLENDER_ENV or UNIENV_BLENDER_TEST_PYTHON to a bpy host')
+    pytest.skip('set UNIENV_BLENDER_TEST_PYTHON to the Blender host interpreter')
 
 
 @pytest.fixture

@@ -68,5 +68,5 @@ End-effector tracking on MuJoCo with PD, gravity and contacts is reported in [Co
 See the [support matrix](support-matrix.md#mujoco) for the latest report.
 
 ```bash
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
+MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
 ```

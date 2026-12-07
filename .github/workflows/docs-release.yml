@@ -42,24 +42,13 @@ jobs:
         with:
           ref: refs/tags/${{ env.TAG }}
 
-      - name: Check out the shared docs theme
+      - name: Check out the workflow's composite actions
         uses: actions/checkout@v4
         with:
-          repository: UniEnvOrg/UniEnvOrg.github.io
-          path: .org-site
-          sparse-checkout: docs-theme
+          ref: ${{ github.workflow_sha }}
+          path: .docs-actions
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install documentation dependencies
-        run: >
-          python -m pip install -e "packages/unienv-sim[docs]"
-          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
-          -e packages/unienv-sim-isaaclab
+      - uses: ./.docs-actions/.github/actions/docs-env
 
       - name: Set the published URL for historical tags
         run: |
@@ -68,16 +57,7 @@ jobs:
       - name: Build (strict)
         run: mkdocs build --strict
 
-      - name: Configure git and load gh-pages history
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin gh-pages; then
-            git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
-          else
-            status=$?
-            if [ "$status" != 2 ]; then exit "$status"; fi
-          fi
+      - uses: ./.docs-actions/.github/actions/docs-history
 
       - name: Deploy the tag
         run: |
@@ -109,19 +89,6 @@ jobs:
             git -C "$RUNNER_TEMP/gh-pages" push origin HEAD:gh-pages
           fi
 
-      # A GITHUB_TOKEN branch push does not trigger GitHub Pages. Deploy the
-      # exact gh-pages tree explicitly; configure Pages with source GitHub Actions.
-      - name: Export the versioned site
-        run: |
-          git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
-          mkdir "$RUNNER_TEMP/pages-site"
-          git archive origin/gh-pages | tar -x -C "$RUNNER_TEMP/pages-site"
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/pages-site
-
       - name: Publish to GitHub Pages
         id: pages
-        uses: actions/deploy-pages@v4
+        uses: ./.docs-actions/.github/actions/docs-pages

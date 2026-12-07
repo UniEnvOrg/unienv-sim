@@ -1,18 +1,20 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
 import hashlib
+from itertools import combinations
 import math
 
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from unienv_sim import Pose
-from unienv_sim.assets.exporters._common import token
-from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint, transform
-from unienv_sim.assets.importers._common import compose
+from unienv_sim.assets.exporters._common import group_excluded, token
 from unienv_sim.assets.ir import Plane
-from unienv_sim.state.kinematics import planar_axes
 
-from ._binding import bound, drive_plan, physx_drive_damping
+from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
+from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
+from ._asset_source import is_authored
+from ._tendons import author_tendons
+from ._usd_joints import joint_axis
 
 
 _TRANSLATION_TYPES = {
@@ -133,21 +135,31 @@ class VisualPoseWriter:
         # populate misses afterward, when the authored order is visible.
         self.ops.update(remember)
 
+    def write_rows(self, path_format, rows, updates):
+        """Write masked USD poses using one packed device-to-host transfer."""
+        if not updates or not len(rows):
+            return
+        import torch
 
-
-def _joint_axis(prim):
-    if prim.IsA(UsdPhysics.PrismaticJoint):
-        return "trans" + UsdPhysics.PrismaticJoint(prim).GetAxisAttr().Get()
-    if prim.IsA(UsdPhysics.RevoluteJoint):
-        return "rot" + UsdPhysics.RevoluteJoint(prim).GetAxisAttr().Get()
-    raise NotImplementedError(f"Isaac mimic requires scalar joints: {prim.GetPath()}")
-
+        # Transfer env indices and all link poses in one ordered copy. USD
+        # still owns these hierarchy roots: writing just a FabricFrameView
+        # would not propagate transforms to their referenced child meshes.
+        poses = torch.stack([pose for _, pose in updates], dim=1)
+        start = rows.numel() * rows.element_size()
+        staging = torch.empty(start + poses.numel() * poses.element_size(), dtype=torch.uint8, device=rows.device)
+        staging[:start].copy_(rows.view(torch.uint8))
+        staging[start:].view(poses.dtype).reshape_as(poses).copy_(poses)
+        host = staging.cpu()
+        indices = host[:start].view(rows.dtype).tolist()
+        values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
+        self.write(
+            (path_format.format(env) + suffix for suffix, _ in updates for env in indices),
+            (pose for j in range(len(updates)) for pose in values[:, j]),
+        )
 
 
 def _joint_dynamics(prim, joint, *, newton):
     """Author physical DOF parameters, not drive-command limits."""
-    from ._validate import physical_speed_cap
-
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
     if newton:
         if armature or friction:
@@ -170,30 +182,24 @@ def _joint_dynamics(prim, joint, *, newton):
 def _couplings(ir, prims):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
-        if c.leader is None:
-            raise NotImplementedError(f"Isaac Lab: constant joint coupling for {c.follower!r} is not supported")
         follower, leader = prims[c.follower], prims[c.leader]
-        axis = _joint_axis(follower)
-        _joint_axis(leader)
-        if not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # Standalone readers can start before the schema plugin registers
-            # its preferred mimic API; retain the legacy authored fallback.
-            prefix = f"physxMimicJoint:{axis}"
-            follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
-            follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
-            follower.CreateAttribute(f"{prefix}:offset", Sdf.ValueTypeNames.Float).Set(-c.offset)
-            follower.CreateAttribute(f"{prefix}:gearing", Sdf.ValueTypeNames.Float).Set(-c.multiplier)
-        else:
-            follower.AddAppliedSchema("NewtonMimicAPI")
-            if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
-                raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
-            follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
-            offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
-            follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
-            follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+        axis = joint_axis(follower)
+        # Both verified runtimes consume this schema. The old PhysX-only
+        # fallback authored a follower that stayed still in Kit 6.2.
+        follower.AddAppliedSchema("NewtonMimicAPI")
+        if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
+            raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
+        follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+        offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
+        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
+        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
 def _newton_planar(prim, joint):
+    from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint
+    from unienv_sim.assets.importers._common import compose
+    from unienv_sim.state.kinematics import planar_axes
+
     # Newton's USD parser only creates axes with authored limits. Express the
     # unbounded coordinates explicitly, using the canonical (x,y,normal) basis.
     basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
@@ -259,10 +265,6 @@ def _newton_collision_groups(stage, links, prims, ir):
     # positive IDs never interact. That is not the USD filtered-groups graph.
     # Keep generated colliders in the default group and lower the requested
     # compatibility graph to exact per-shape filters. Leave native USD alone.
-    from itertools import combinations
-
-    from unienv_sim.assets.exporters._common import group_excluded
-
     filt = ir.collision_filter
     if filt.group_exclusions:
         records = []
@@ -291,8 +293,6 @@ def _newton_collision_groups(stage, links, prims, ir):
 def validate_newton_usd(source, asset):
     # A verbatim USD can carry native material opinions absent from the
     # canonical IR. Inspect the source before authoring anything on stage.
-    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, _refuse
-
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
             for attr in p.GetAuthoredAttributes():
@@ -300,7 +300,7 @@ def validate_newton_usd(source, asset):
                         or (attr.GetName().startswith("physxJointAxis:") and
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                        _refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+                        refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
         if not p.HasAPI(UsdPhysics.CollisionAPI):
             continue
         material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -308,10 +308,14 @@ def validate_newton_usd(source, asset):
         if api:
             attr = api.GetRestitutionAttr()
             if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                _refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
-def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
+def _prepare_asset_prim(stage, base, handle, pose, newton):
+    # Core's USD exporter also reaches into compute backend initialization.
+    # Keep that dependency off the stage-reader/preflight import path.
+    from unienv_sim.assets.exporters.usd import transform
+
     source, asset = open_asset(handle)
     if newton and handle.supplied:
         validate_newton_usd(source, asset)
@@ -320,91 +324,96 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
     root = stage.DefinePrim(base + "/Asset", "Xform")
     root.GetReferences().AddReference(source)
     links = find_links(stage, root, handle)
-    canonical_root = links[handle.ir.root]
-    articulated = bool(handle.ir.movable_joints)
-    prims = list(Usd.PrimRange(root))
-    selection = getattr(handle, "selection", None) or {}
-    authored = getattr(getattr(handle, "provenance", None), "native", False) or selection.get("native", False)
-    source_path = getattr(handle, "source_path", None)
-    authored |= source_path is not None and str(source_path) == source
-    if newton and not authored:
-        _newton_collision_groups(stage, links, prims, handle.ir)
-        for p in prims:
-            api = UsdPhysics.MeshCollisionAPI(p)
-            if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
-                continue
-            # The portable source did not request simplification. Preserve the
-            # complete convex hull rather than accepting Newton's default cap.
-            points = UsdGeom.Mesh(p).GetPointsAttr().Get()
-            if points is not None and len(points) > 64:
-                # Newton forwards the same ceiling to its MuJoCo bridge;
-                # zero means unlimited in the cooker but fails in MuJoCo.
-                p.AddAppliedSchema("NewtonMeshCollisionAPI")
-                p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
-    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    return source, root, links
+
+
+def _tune_newton_colliders(stage, links, prims, ir):
+    _newton_collision_groups(stage, links, prims, ir)
+    for p in prims:
+        api = UsdPhysics.MeshCollisionAPI(p)
+        if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
+            continue
+        # The portable source did not request simplification. Preserve the
+        # complete convex hull rather than accepting Newton's default cap.
+        points = UsdGeom.Mesh(p).GetPointsAttr().Get()
+        if points is not None and len(points) > 64:
+            # Newton forwards the same ceiling to its MuJoCo bridge;
+            # zero means unlimited in the cooker but fails in MuJoCo.
+            p.AddAppliedSchema("NewtonMeshCollisionAPI")
+            p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
+
+
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
-    if articulated:
-        for p in roots:
-            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
-        spare = base + "/BaseJoint"
-        for native in fixed_joints:
-            native.GetPrim().SetActive(False)
-        if fixed:
-            anchor = UsdPhysics.FixedJoint.Define(stage, spare)
-            set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
-            UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
-        else:
-            UsdPhysics.ArticulationRootAPI.Apply(root)
-        joints, joint_prims = {}, {}
-        servos = drive_plan(handle.ir, overrides)
-        drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
-        for p in prims:
-            if not p.IsA(UsdPhysics.Joint):
-                continue
-            name = p.GetDisplayName() or p.GetName()
-            for j in handle.ir.movable_joints:
-                if name in _source_names(handle.joint_map, j.name):
-                    joints[j.name] = p.GetName()
-                    joint_prims[j.name] = p
-                    _joint_dynamics(p, j, newton=newton)
-                    if newton and j.type == "planar":
-                        _newton_planar(p, j)
-            # The plugin owns drive dispatch, including multiple actuators per joint.
-            # Remove authored drives so they cannot apply an extra/pseudo target.
-            for axis in ("angular", "linear"):
-                if p.HasAPI(UsdPhysics.DriveAPI, axis):
-                    p.RemoveAPI(UsdPhysics.DriveAPI, axis)
-            j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
-            if j is not None and j.type in ("revolute", "continuous", "prismatic"):
-                a = servos.get(j.name)
-                angular = j.type != "prismatic"
-                factor = math.pi / 180 if angular else 1.
-                drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
-                drive.CreateTypeAttr("force")
-                drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
-                damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
-                drive.CreateDampingAttr(damping * factor)
-                drive.CreateTargetPositionAttr(0.)
-                drive.CreateTargetVelocityAttr(0.)
-                drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
-        if set(joints) != {j.name for j in handle.ir.movable_joints}:
-            raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-        _couplings(handle.ir, joint_prims)
-        if handle.ir.tendons:
-            from ._tendons import author_tendons
+    for p in roots:
+        p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+    spare = base + "/BaseJoint"
+    for native in fixed_joints:
+        native.GetPrim().SetActive(False)
+    if fixed:
+        from unienv_sim.assets.exporters.usd import set_joint
 
-            author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
+        anchor = UsdPhysics.FixedJoint.Define(stage, spare)
+        set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
+        UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
     else:
-        joints = {}
-        if len(links) != 1 and not fixed:
-            raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
-        for p in roots:
-            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
-        for p in links.values():
-            if p != canonical_root and p.HasAPI(UsdPhysics.RigidBodyAPI):
-                p.RemoveAPI(UsdPhysics.RigidBodyAPI)
-        UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(fixed)
+        UsdPhysics.ArticulationRootAPI.Apply(root)
+
+
+def _author_drives(stage, root, prims, handle, newton, overrides):
+    joints, joint_prims = {}, {}
+    servos = drive_plan(handle.ir, overrides)
+    drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
+    for p in prims:
+        if not p.IsA(UsdPhysics.Joint):
+            continue
+        name = p.GetDisplayName() or p.GetName()
+        for j in handle.ir.movable_joints:
+            if name in _source_names(handle.joint_map, j.name):
+                joints[j.name] = p.GetName()
+                joint_prims[j.name] = p
+                _joint_dynamics(p, j, newton=newton)
+                if newton and j.type == "planar":
+                    _newton_planar(p, j)
+        # The plugin owns drive dispatch, including multiple actuators per joint.
+        # Remove authored drives so they cannot apply an extra/pseudo target.
+        for axis in ("angular", "linear"):
+            if p.HasAPI(UsdPhysics.DriveAPI, axis):
+                p.RemoveAPI(UsdPhysics.DriveAPI, axis)
+        j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
+        if j is not None and j.type in SCALAR_DOF:
+            a = servos.get(j.name)
+            angular = j.type != "prismatic"
+            factor = math.pi / 180 if angular else 1.
+            drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
+            drive.CreateTypeAttr("force")
+            drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
+            damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
+            drive.CreateDampingAttr(damping * factor)
+            drive.CreateTargetPositionAttr(0.)
+            drive.CreateTargetVelocityAttr(0.)
+            drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
+    if set(joints) != {j.name for j in handle.ir.movable_joints}:
+        raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
+    _couplings(handle.ir, joint_prims)
+    if handle.ir.tendons:
+        author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
+    return joints
+
+
+def _finalize_rigid(canonical_root, links, roots, fixed):
+    if len(links) != 1 and not fixed:
+        raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
+    for p in roots:
+        p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+    for p in links.values():
+        if p != canonical_root and p.HasAPI(UsdPhysics.RigidBodyAPI):
+            p.RemoveAPI(UsdPhysics.RigidBodyAPI)
+    UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(fixed)
+
+
+def _restore_plane_geometry(stage, links, handle):
     # The portable exporter represents planes as meshes for non-physics readers.
     for link in handle.ir.links:
         for i, g in enumerate(link.collisions):
@@ -419,14 +428,35 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
                 plane.CreateWidthAttr(float(w))
                 plane.CreateLengthAttr(float(h))
                 collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
-    if fixed and not articulated:
-        _weld_colliders(stage, canonical_root, links, prims)
-        if newton:
-            _kinematic_planes(canonical_root)
+
+
+def _hide_physics_visuals(prims):
     # Trust the render role for visuals, never duplicate physics-source visuals.
     for p in prims:
         if p.IsA(UsdGeom.Gprim) and not p.HasAPI(UsdPhysics.CollisionAPI):
             UsdGeom.Imageable(p).MakeInvisible()
+
+
+def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
+    source, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
+    canonical_root = links[handle.ir.root]
+    articulated = bool(handle.ir.movable_joints)
+    prims = list(Usd.PrimRange(root))
+    if newton and not is_authored(handle, source):
+        _tune_newton_colliders(stage, links, prims, handle.ir)
+    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    if articulated:
+        _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)
+        joints = _author_drives(stage, root, prims, handle, newton, overrides)
+    else:
+        _finalize_rigid(canonical_root, links, roots, fixed)
+        joints = {}
+    _restore_plane_geometry(stage, links, handle)
+    if fixed and not articulated:
+        _weld_colliders(stage, canonical_root, links, prims)
+        if newton:
+            _kinematic_planes(canonical_root)
+    _hide_physics_visuals(prims)
     return root, links, joints
 
 

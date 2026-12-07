@@ -27,13 +27,13 @@ def test_egl_ordinal_follows_cuda_visibility(monkeypatch, tmp_path):
 def test_two_live_filament_worlds_render_independently():
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import initialize
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
     from unienv_sim.world.graphics import GraphicsUnavailable
 
     # Do not require a particular NVIDIA card or a display in the package suite.
     if error := gpu.vulkan_unavailable("cpu", None):
         pytest.skip(error)
-    scene = _projection_scene("mujoco.filament", ["rgb", "depth", "seg_visual"])
+    scene = projection_scene("mujoco.filament", ["rgb", "depth", "seg_visual"])
     worlds = []
     try:
         for _ in range(2):
@@ -59,10 +59,10 @@ def test_egl_render_holds_one_binding_across_cameras_and_rows(monkeypatch):
 
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import initialize
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
     from unienv_sim.world.graphics import GraphicsUnavailable
 
-    scene = _projection_scene("mujoco.gl", ["rgb", "depth", "seg_visual"])
+    scene = projection_scene("mujoco.gl", ["rgb", "depth", "seg_visual"])
     scene.cameras.append(replace(scene.cameras[0], name="second"))
     world = make_world(scene, physics="mujoco", num_envs=3)
     try:
@@ -117,9 +117,9 @@ from dataclasses import replace
 import numpy as np
 from unienv_sim import make_world
 from unienv_sim.conformance.scenes import initialize
-from unienv_sim.conformance.test_render import _projection_scene
+from unienv_sim.conformance.helpers import projection_scene
 
-scene = _projection_scene('mujoco.gl', ['rgb', 'depth', 'seg_visual'])
+scene = projection_scene('mujoco.gl', ['rgb', 'depth', 'seg_visual'])
 scene.cameras.append(replace(scene.cameras[0], name='smaller', resolution=(104, 72)))
 world = make_world(scene, physics='mujoco', num_envs=2,
                    render_options={'mujoco': {'graphics': 'opengl-osmesa', 'device': 'cpu'}})

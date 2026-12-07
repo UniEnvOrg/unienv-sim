@@ -6,13 +6,12 @@ Use a remote backend when its Python or native dependencies conflict with the ta
 from unienv_sim import HostConfig, make_world
 
 world = make_world(scene, physics="mjwarp", render="blender",
-                   render_host=HostConfig(env="unienv-sim-blender"))
+                   render_host=HostConfig(interpreter="/opt/blender-env/bin/python"))
 ```
 
 | `HostConfig` | Runs where |
 | --- | --- |
 | `HostConfig()` | New process, current Python interpreter |
-| `HostConfig(env="unienv-sim-blender")` | New process, `micromamba run -n …` |
 | `HostConfig(interpreter="/opt/blender-env/bin/python")` | New process, absolute interpreter path |
 | `HostConfig(docker="my-backend:tag")` | New Docker container with Python and the backend installed; `docker=True` selects the plugin's declared image |
 | `HostConfig(address="tcp://127.0.0.1:7400")` | Attach to a running host; a URL string is also accepted directly |
@@ -23,7 +22,7 @@ For multiple renderer backends or to reuse configuration, put a table per backen
 
 ```toml
 [hosting.blender]
-env = "unienv-sim-blender"
+interpreter = "/opt/blender-env/bin/python"
 startup_timeout = 90.0
 ```
 

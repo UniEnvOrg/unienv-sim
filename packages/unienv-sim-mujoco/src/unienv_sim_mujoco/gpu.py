@@ -19,6 +19,23 @@ _LOCK = RLock()
 _egl_choice = None
 
 
+def nvidia_pci_selector(device_id):
+    """Convert NVML's packed device ID to a Vulkan vendor:device selector."""
+    code = int(device_id, 16)
+    return f"{code & 0xffff:04x}:{code >> 16:04x}"
+
+
+def nvidia_vulkan_available():
+    return _VK.is_file()
+
+
+def nvidia_vulkan_environment(pci):
+    """Return Linux loader overrides for an available NVIDIA ICD."""
+    vendor, device = pci.split(":")
+    return {"VK_DRIVER_FILES": str(_VK), "VK_ICD_FILENAMES": str(_VK),
+            "MESA_VK_DEVICE_SELECT": pci + "!", "VK_LOADER_DEVICE_SELECT": f"0x{vendor}:0x{device}"}
+
+
 @lru_cache(maxsize=1)
 def _nvidia():
     if not sys.platform.startswith("linux"):
@@ -29,8 +46,7 @@ def _nvidia():
         devices = {}
         for line in output.splitlines():
             i, name, ident = (s.strip() for s in line.split(",", maxsplit=2))
-            code = int(ident, 16)
-            devices[int(i)] = (name, f"{code & 0xffff:04x}:{code >> 16:04x}")
+            devices[int(i)] = (name, nvidia_pci_selector(ident))
         return devices
     except (OSError, ValueError, subprocess.SubprocessError):
         return {}
@@ -83,9 +99,7 @@ def _selection(value, variant):
     if variant == "gl":
         environ = {"__EGL_VENDOR_LIBRARY_FILENAMES": str(_EGL), "MUJOCO_EGL_DEVICE_ID": str(requested if order is None else order.index(requested))}
     else:
-        vendor, device = pci.split(":")
-        environ = {"VK_DRIVER_FILES": str(_VK), "VK_ICD_FILENAMES": str(_VK),
-                   "MESA_VK_DEVICE_SELECT": pci + "!", "VK_LOADER_DEVICE_SELECT": f"0x{vendor}:0x{device}"}
+        environ = nvidia_vulkan_environment(pci)
     return environ, (requested, name, pci)
 
 

@@ -30,9 +30,9 @@ def _link(name, *, visible=True, collision=True):
 
 @pytest.mark.parametrize('variant', ['raster', 'batch'])
 def test_depth_miss_and_sparse_mask_with_overlay(variant):
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    scene = _projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
+    scene = projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
     camera, = scene.cameras
     camera = replace(camera, outputs={**camera.outputs, 'rgb_debug': 'overlay'})
     mask = np.array([False, True, False])
@@ -276,7 +276,7 @@ def test_raster_distant_shadows_can_be_enabled():
 
 def test_named_range_with_mount_collision_automatically_uses_derived():
     from unienv_sim.nodes import RangeNode
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim import make_env
 
     scene, config = sensor_case('Range')

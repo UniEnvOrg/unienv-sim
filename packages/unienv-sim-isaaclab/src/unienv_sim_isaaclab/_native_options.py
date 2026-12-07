@@ -5,16 +5,19 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, publish, schema_fields, validate
 
 
+ADAPTER_KEYS = ("timestep", "env_spacing")
+
+
 def _configure(cls, values, name, group):
     allowed = {field.name for field in fields(cls)}
     if missing := values.keys() - allowed:
         raise ValueError(f'{name}: {group}: installed simulator has no fields {sorted(missing)}')
-    _, groups = schema_fields(get_backend(name), 'physics')
+    _, groups = schema_fields(get_backend(name), "physics")
     for k, value in values.items():
         validate(value, groups[group][k], f'{name}: {group}.{k}')
-    if group == 'physx':
-        for kind in ('position', 'velocity'):
-            low, high = (f'{bound}_{kind}_iteration_count' for bound in ('min', 'max'))
+    if group == "physx":
+        for kind in ("position", "velocity"):
+            low, high = (f'{bound}_{kind}_iteration_count' for bound in ("min", "max"))
             defaults = cls()
             if values.get(low, getattr(defaults, low)) > values.get(high, getattr(defaults, high)):
                 raise ValueError(f'{name}: {group}.{low} cannot exceed {high}')
@@ -24,15 +27,15 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
-def configure(*, physx, options=None):
-    if physx:
+def configure(*, uses_kit, options=None):
+    if uses_kit:
         from isaaclab_physx.physics import PhysxCfg
 
-        return PhysxCfg() if options is None else _configure(PhysxCfg, options.get('physx', {}), 'isaaclab', 'physx')
+        return PhysxCfg() if options is None else _configure(PhysxCfg, options.get("physx", {}), "isaaclab", "physx")
     from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
 
-    values = {'integrator': 'implicitfast', **(options or {}).get('solver', {})}
-    solver = MJWarpSolverCfg(**values) if options is None else _configure(MJWarpSolverCfg, values, 'isaaclab-newton', 'solver')
+    values = {"integrator": "implicitfast", **(options or {}).get("solver", {})}
+    solver = MJWarpSolverCfg(**values) if options is None else _configure(MJWarpSolverCfg, values, "isaaclab-newton", "solver")
     return NewtonCfg(solver_cfg=solver)
 
 
@@ -49,7 +52,54 @@ def validate_newton_sensors(options, native_plan):
 def observe(world, cfg):
     name = world.backend_name
     check_versions(get_backend(name))
-    group = 'physx' if world.physx else 'solver'
-    target = cfg if world.physx else cfg.solver_cfg
-    _, groups = schema_fields(get_backend(name), 'physics')
-    publish(world, 'physics', {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})
+    group = "physx" if world.uses_kit else "solver"
+    target = cfg if world.uses_kit else cfg.solver_cfg
+    _, groups = schema_fields(get_backend(name), "physics")
+    publish(world, "physics", {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})
+
+
+def describe_native_options(name, describe_fields):
+    """Introspect the installed runtime only when generating a schema snapshot."""
+    if name == "isaaclab":
+        from isaaclab_physx.physics import PhysxCfg as cls
+        group, version_names = "physx", ["isaaclab", "isaacsim"]
+    else:
+        from isaaclab_newton.physics import MJWarpSolverCfg as cls
+        group, version_names = "solver", ["isaaclab", "newton"]
+    fields = {}
+    for key, row in describe_fields(cls, "Isaac Lab"):
+        if key in {"class_type", "device", "solver_type"} and not (group == "physx" and key == "solver_type"):
+            row["reserved"] = "Backend owns the simulator implementation and device."
+        if group == "physx":
+            if key == "solver_type":
+                row["aliases"] = {"pgs": 0, "tgs": 1}
+            if key == "enable_ccd":
+                row["unsupported"] = "Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only."
+            if key.endswith("_iteration_count"):
+                row.update(minimum=0 if "velocity" in key else 1, maximum=255)
+            if key.startswith("gpu_"):
+                row["minimum"] = 1
+        if group == "solver":
+            if key == "integrator":
+                row.update(enum=["euler", "rk4", "implicitfast"], default="implicitfast")
+            if key == "solver":
+                row["enum"] = ["cg", "newton"]
+            if key == "cone":
+                row["enum"] = ["pyramidal", "elliptic"]
+            if key in {"njmax", "iterations", "ls_iterations", "ccd_iterations"}:
+                row["minimum"] = 0
+            if key == "update_data_interval":
+                row.update(enum=[1], description="UniEnv requires per-step synchronization so indexed state writes "
+                           "are visible to MuJoCo Warp on the next step.")
+            if key == "disable_sensors":
+                row["description"] = ("Whether to disable MuJoCo Warp internal sensor computation. "
+                                      "Must be false for native IMU and joint wrench sensors, which require "
+                                      "solver-computed acceleration and interaction wrench, respectively.")
+            if key == "impratio":
+                row["exclusiveMinimum"] = 0
+            if key == "ls_parallel":
+                row["unsupported"] = "Isaac Lab deprecates this field and ignores True."
+            if key in {"use_mujoco_cpu", "default_actuator_gear", "actuator_gears", "save_to_mjcf"}:
+                row["reserved"] = "Managed simulator device, actuator transmission or filesystem output."
+        fields[key] = row
+    return version_names, {"physics": {group: fields}}

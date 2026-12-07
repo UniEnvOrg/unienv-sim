@@ -3,6 +3,13 @@ import torch
 
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 
+from unienv_sim.assets.runtime_overrides import bind_overrides
+from unienv_sim.nodes.sensors import inverse_rotate
+from unienv_sim.state.kinematics import _quat_product, _rotate, compose_pose
+
+from ._binding import wxyz
+from ._drives import drive_plan
+
 
 class IMU(IMUNode):
     computed = "native"
@@ -22,10 +29,6 @@ class IMU(IMUNode):
         self._collapsed = self._binding.welded_static and self.mount[1] != self._binding.ir.root
 
     def get_observation(self):
-        from unienv_sim.nodes.sensors import inverse_rotate
-        from unienv_sim.state.kinematics import _quat_product
-        from ._binding import wxyz
-
         data = self._imu.data
         bind = self._binding
         if self._collapsed:
@@ -104,8 +107,8 @@ class ForceTorque(ForceTorqueNode):
         if native_name not in self._wrench.body_names:
             raise ValueError(f"{w.backend_name}: no independent joint wrench for {entity}/{link}")
         self._column = self._wrench.body_names.index(native_name)
-        source = w.native.stage.GetPrimAtPath(w._numbered_path(w._entries[entity][0].prim_path, 0))
-        child_path = w._numbered_path(w._sensor_paths[entity][link], 0)
+        source = w.native.stage.GetPrimAtPath(w.numbered_path(w.native_entry(entity).cfg.prim_path, 0))
+        child_path = w.numbered_path(w.sensor_paths(entity)[link], 0)
         cut = next((joint for prim in Usd.PrimRange(source) if (joint := UsdPhysics.Joint(prim))
                     and (paths := joint.GetBody1Rel().GetTargets()) and str(paths[0]) == child_path
                     and not joint.GetExcludeFromArticulationAttr().Get()), None)
@@ -115,9 +118,6 @@ class ForceTorque(ForceTorqueNode):
         self._anchor = w._array((*pos, quat.GetReal(), *quat.GetImaginary())).expand(w.batch_size, -1)
 
     def get_observation(self):
-        from unienv_sim.state.kinematics import _rotate, compose_pose
-        from ._binding import wxyz
-
         w = self.world
         raw_pose = w._rigids[self.mount[0]].native.data.body_link_pose_w.torch[:, self._body_dof]
         pose = torch.cat((raw_pose[:, :3], wxyz(raw_pose[:, 3:])), dim=-1)
@@ -139,9 +139,6 @@ class NewtonJointTorque(JointTorqueNode):
         self._element = self._add_native("joint_effort", {"type": "joint_effort", "entity": self.entity})
 
     def _validate(self, scene, assets):
-        from unienv_sim.assets.runtime_overrides import bind_overrides
-        from ._binding import drive_plan
-
         super()._validate(scene, assets)
         asset = assets[self.entity]
         ir = asset.ir

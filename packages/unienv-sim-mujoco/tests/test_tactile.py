@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from unienv_sim import make_env, make_world
-from unienv_sim.conformance.test_sensors import sensor_case
+from unienv_sim.conformance.helpers import sensor_case
 from unienv_sim.nodes import TactileNode
 
 

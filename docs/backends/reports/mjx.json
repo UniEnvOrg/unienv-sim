@@ -1,4 +1,6 @@
 {
+  "kind": "conformance-suite",
+  "backend": "mjx",
   "source_revision": "9cff9c80826a8ee791d9a0c5329c3bc4c233d3ed",
   "schema_version": 1,
   "core_version": "0.0.1",

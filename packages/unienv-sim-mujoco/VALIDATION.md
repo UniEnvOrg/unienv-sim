@@ -10,7 +10,7 @@ RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the default NVIDIA devi
 two-live-world GPU probe explicitly selected the RTX 3080.
 
 ```sh
-python -m pytest --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mujoco --report /tmp/mujoco.json
 python -m pytest packages/unienv-sim-mujoco/tests
 ```

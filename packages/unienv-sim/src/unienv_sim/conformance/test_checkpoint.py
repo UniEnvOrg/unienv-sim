@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from unienv_sim.plugins import resolve_component
+from unienv_sim.plugins import get_backend, resolve_component
 from unienv_sim.scene.native import NativeElement
 from unienv_sim.state import fields as f
 
@@ -22,7 +22,7 @@ def _assert_tree(a, b, *, atol=0):
 
 
 def test_native_checkpoint_branch(create_world, sim_backend, physics):
-    if not physics.capabilities.native_checkpoint:
+    if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("native checkpoints not claimed")
     world = create_world(arm_scene(), num_envs=2)
 
@@ -57,7 +57,7 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     for _ in range(7):
         world.step()
     # Warp's contact/constraint assembly can change floating-point reduction order.
-    atol = 2e-5 if sim_backend == "mjwarp" else 0
+    atol = 2e-5 if physics.capabilities.deterministic == "none" else 0
     _assert_tree(world.state(mask, include_native=True), reference, atol=atol)
 
     props.set("arm", "mass", original_mass * 1.7, mask)

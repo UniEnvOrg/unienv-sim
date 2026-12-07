@@ -197,7 +197,7 @@ def test_scene_contribution_is_present_in_pure_jitted_state():
 @pytest.mark.parametrize("kind", ["IMU", "ForceTorque", "JointTorque", "Range"])
 def test_functional_native_sensor_scan_matches_stateful(kind):
     from unienv_sim import make_env
-    from unienv_sim.conformance.test_sensors import CASES, sensor_case
+    from unienv_sim.conformance.helpers import CASES, sensor_case
     from unienv_sim_mjx.nodes import FuncSensorNode
 
     scene, params = sensor_case(kind, "mjx")

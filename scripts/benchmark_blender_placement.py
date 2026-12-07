@@ -7,8 +7,9 @@ which is a separate render per camera/row in either layout.
 from argparse import ArgumentParser
 from statistics import median
 from time import perf_counter
-import json
 
+
+from _timing import emit_json_line
 
 def main():
     p = ArgumentParser(description=__doc__)
@@ -50,9 +51,9 @@ def main():
                     layer.update()
                     samples.append((perf_counter() - start)*1000)
                     previous = row
-            print(json.dumps(dict(rows=rows, mode='collections' if collections else 'repose',
+            emit_json_line(dict(rows=rows, mode='collections' if collections else 'repose',
                                   object_blocks=len(groups)*args.objects, build_ms=round(build_ms, 3),
-                                  placement_update_ms=round(median(samples[rows:]), 4))), flush=True)
+                                  placement_update_ms=round(median(samples[rows:]), 4)))
             bpy.data.batch_remove(ids=[item for group in groups for item in (*group.objects, group)])
 
 

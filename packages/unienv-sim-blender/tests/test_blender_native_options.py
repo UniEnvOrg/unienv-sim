@@ -1,12 +1,10 @@
-
-
 from unienv_sim import Background, Lighting, RenderSpec, make_world
 from unienv_sim.conformance.scenes import initialize
-from unienv_sim.conformance.test_render import _projection_scene
+from unienv_sim.conformance.helpers import projection_scene
 
 
 def test_hosted_cycles_and_view_options_reach_rna(blender_host):
-    scene = _projection_scene('blender.cycles', ('rgb', 'depth'))
+    scene = projection_scene('blender.cycles', ('rgb', 'depth'))
     scene.lighting = Lighting(exposure_ev100=0., background=Background(color=(.12, .12, .12), intensity=1.2))
     scene.render = RenderSpec({'blender': {'cycles': {'samples': 8}, 'view': {'exposure': 1.0}},
                                'blender.cycles': {'cycles': {'samples': 2}},

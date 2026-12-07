@@ -113,24 +113,24 @@ subsequent rows reused it.
 
 ## Reproduce
 
-From the repository root, with the CUDA extra installed on the host and the
-backend entry points installed in the environment:
+From the repository root, use the Python environment where you installed the
+MJWarp CUDA extra and backend entry points:
 
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-mjwarp/src"
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
-micromamba run -n unienv-sim python -m pytest packages/unienv-sim-mjwarp/tests
+python -m pytest packages/unienv-sim-mjwarp/tests
 
 VALIDATE=packages/unienv-sim-mjwarp/tools/validate.py
-micromamba run -n unienv-sim python "$VALIDATE" /path/to/mujoco_menagerie \
+python "$VALIDATE" /path/to/mujoco_menagerie \
   --corpus --report corpus-mjwarp.json
 for n in 1 64 1024 4096; do
-  micromamba run -n unienv-sim python "$VALIDATE" /path/to/mujoco_menagerie \
+  python "$VALIDATE" /path/to/mujoco_menagerie \
     --envs "$n" --iterations 2000 --report "physics-$n.json"
 done
-micromamba run -n unienv-sim python "$VALIDATE" /path/to/mujoco_menagerie \
+python "$VALIDATE" /path/to/mujoco_menagerie \
   --envs 64 --resolution 320 240 --iterations 100 --report render-64-320.json
 ```
 
@@ -189,7 +189,7 @@ on a shared host.
 
 ### Post-merge commands
 
-The CUDA run used GPU 0, the `unienv-sim` environment, and source paths for
+The CUDA run used GPU 0, the installed simulator dependencies, and source paths for
 all four packages (including the merged Genesis backend, not another
 worktree's editable checkout). Clean wheels for core and both MuJoCo plugins
 were built from a tracked source snapshot and inspected for package ownership
@@ -198,13 +198,13 @@ and dependency metadata.
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-genesis/src:$PWD/packages/unienv-sim-mjwarp/src"
-micromamba run -n unienv-sim python -m pytest \
+python -m pytest \
   packages/unienv-sim/tests packages/unienv-sim-mujoco/tests packages/unienv-sim-mjwarp/tests
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mujoco --report conformance-mujoco.json
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend genesis --report conformance-genesis.json
 ```
 

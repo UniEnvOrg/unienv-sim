@@ -7,7 +7,7 @@ from unienv_sim import Asset, Fixed, ObjectSlot, ObjectSpec, Pose, SceneSpec, Un
 from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides, Box, CollisionGeom, Frame, Inertial,
                                JointOverride, Link, LinkOverride, VisualGeom)
 from unienv_sim.conformance.scenes import initialize
-from unienv_sim.conformance.test_overrides import mechanism
+from unienv_sim.conformance.helpers import mechanism
 
 
 def test_native_spec_scale_preserves_density_of_authored_and_inferred_inertia():
