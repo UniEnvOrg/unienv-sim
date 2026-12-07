@@ -298,7 +298,7 @@ Each renderer variant declares `LightingCapabilities`. The table records the ada
 | Genesis batch (Madrona) | distant, point, spot | no fixed limit | direct lights | — | — | — |
 | Genesis Nyx | distant, point, spot | no fixed limit | direct lights; dome occlusion always on | uniform, texture (visible sky) | — | — |
 | Isaac (UsdLux; prospective) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
-| Blender (prospective) | sun, point, spot, area | — | — | uniform, texture | World | — |
+| Blender | distant → Sun; point, spot, rect/disk → Area | Cycles; EEVEE direct lights | yes | uniform, texture (World) | independent composited background | yes (serial rows) |
 
 Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
 
@@ -392,7 +392,7 @@ Asset.load({
 | MuJoCo CPU / MJX / MJWarp | MJCF via `mjSpec` (OBJ / STL meshes + PNG texture layers) | ✅ Filament: full layers | MJWarp's batch renderer uses base color plus one texture (Phong shading), so it ignores the other layers. |
 | Genesis | **URDF + GLB visuals** (or USD PreviewSurface) | ✅ full (rasterizer) | Genesis's MJCF importer keeps base color only, so never hand Genesis an MJCF when looks matter. Nyx still uses only scalar roughness / metallic. |
 | Isaac Sim / Lab | USD (UsdPhysics + UsdPreviewSurface) | ✅ full (RTX) | Joints with no limit or drive, generic D6 joints, and mimic joints need the PhysX schema mapping. |
-| Blender | glTF / GLB, or USD import | ✅ full (Principled BSDF) | Kinematic only: driven by poses from a physics world. |
+| Blender | glTF / GLB, or USD import | 🟡 Principled BSDF; AO not shaded by the stock importers | Kinematic only: driven by poses from a physics world. |
 | PyRoki / cuRobo | URDF (+ sphere YAML for cuRobo) | ❌ not needed | Generated from the same IR, so kinematics match the simulator by construction. |
 
 > **Loss report.** Every export returns what it dropped or approximated, for example "tendon `finger_coupling` → mimic joint (linear approximation)" or "occlusion map not used by Nyx". The report is stored with the asset, shown at build time when the active backend drops something the task depends on, and checked in CI.
@@ -680,7 +680,7 @@ See the [end-effector control guide](../guides/eef-control.md) and
 
 ### Native nodes
 
-A node can be written for one or more specific backends. It declares `backends = {"blender"}` and receives the native handle (`world.native`: the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). The composer:
+A node can be written for one or more specific backends and declares e.g. `backends = {"blender"}`. In-process code can access the backend’s native handle (the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). Hosted native handles stay on the host: task-side nodes can contribute supported JSON native elements without receiving those handles. The composer:
 
 - Accepts it only on matching backends. Elsewhere, either an error (`required=True`) or skipped with a note (`required=False`, for looks-only nodes).
 - Supports **variants**: `NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)` picks per backend, for example rich lighting in Blender and a plain default elsewhere.
@@ -837,10 +837,10 @@ Every physics backend implements the World interface, so every physics backend g
 | Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
-| Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
-| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
+| Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | 🟡 serial by selected row and camera |
+| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | 🟡 full metallic/roughness model except imported AO |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
-| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | ✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate |
 | Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | host arrays |
 | Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
@@ -896,7 +896,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 | MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
 | Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `VisualMaterials`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
 | Isaac Sim / Lab | renderers RTX tiled, Newton; `Contact`, `BodyProperties`, `VisualMaterials`, `Deformables` | `LinkPose`, `JointState` |
-| Blender | renderers Cycles / EEVEE; `VisualMaterials`; render role only | n/a (no physics World) |
+| Blender | renderers Cycles / EEVEE; render role only; `VisualMaterials` not yet shipped | n/a (no physics World) |
 
 <a id="process"></a>
 
@@ -1132,7 +1132,7 @@ The JSON report (plugin version, core version, environment, results) ships with 
 
 ### Backends that run in another environment
 
-The spec's `hosting` field says what the simulator needs. The user's environment installs the plugin *without* its heavy extra (spec only); the hosting environment, Docker image or machine installs it *with* it and runs `python -m unienv_sim host drake`, a UniEnv `RemoteServer` for that backend. `make_world(scene, "drake", host="tcp://...")` then returns a remote World. Generic nodes run on the host next to it, so the batched snapshot never crosses the network; only observations and actions do. This is how Isaac Sim (pinned Python) and Blender (`bpy` on Python 3.13) fit next to a Genesis or MJWarp process.
+The spec's `hosting` field says what the simulator needs. The user's environment installs the plugin *without* its heavy extra (spec only); the hosting environment, Docker image or machine installs it *with* it and runs `python -m unienv_sim host drake`, a UniEnv `RemoteServer` for that backend. `make_world(scene, "drake", host="tcp://...")` then returns a remote World. The current composer runs generic nodes in the task process using packed state from the remote World; supported native sensors and components execute on the physics host. This is how Isaac Sim (pinned Python) and Blender (`bpy` on Python 3.13) fit next to a Genesis or MJWarp process.
 
 > **What a plugin author does.** (1) For a physics role, write the World: build from SceneSpec, the lifecycle, `state()`, `write_state()`, joint targets and index maps. That alone gives joint state, end-effector control, tasks, recording and the viewer, and it can be paired with any existing renderer. For a render role, write the renderer: build visuals, `sync()`, `render()`; it can then render any existing physics backend. (2) Add components for what each role offers (contacts, extra camera outputs, ...). (3) Write a spec module and one entry point. (4) Pick an asset target the core already exports, or register an exporter. (5) Run the conformance kit and ship its report. Nothing in the core changes.
 

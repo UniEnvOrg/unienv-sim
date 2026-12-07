@@ -32,6 +32,8 @@ class PhysicsRole:
     #: "world" or "funcworld". For the latter, ``world`` names a SimWorld facade
     #: that also subclasses UniEnv's FuncWorldBasedWorld.
     world_type: str = "world"
+    #: Component contracts exercised through the typed simulator RPC adapters.
+    hosted_components: FrozenSet[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,8 @@ class RenderRole:
     #: Portable importer losses that don't apply to this renderer's verbatim
     #: asset path (e.g. "mdl_material" when a native USD renderer evaluates MDL).
     native_asset_features: FrozenSet[str] = frozenset()
+    #: Native contribution kind -> host-local handler ("module:callable").
+    native_elements: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

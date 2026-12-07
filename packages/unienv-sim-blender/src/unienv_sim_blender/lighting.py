@@ -1,5 +1,5 @@
 """UsdLux-style rig mapped to Blender's radiometric lights and World."""
-from math import pi, radians
+from math import isclose, pi, radians
 
 import numpy as np
 
@@ -67,29 +67,40 @@ def make_world_nodes(world, rig, image):
     tree.links.new(dome.outputs[0], out.inputs['Surface'])
 
 
+def set_rna(owner, label, **fields):
+    """RNA setters clamp silently. Require the value Blender would actually use."""
+    for field, value in fields.items():
+        setattr(owner, field, value)
+        actual = getattr(owner, field)
+        if isinstance(value, (tuple, list)):
+            matches = np.allclose(tuple(actual), value, rtol=2e-6, atol=1e-12)
+        elif isinstance(value, str):
+            matches = actual == value
+        else:
+            matches = isclose(actual, value, rel_tol=2e-6, abs_tol=1e-12)
+        if not matches:
+            raise ValueError(f"{label}: Blender cannot represent {field}={value!r} (RNA returned {actual!r})")
+
+
 def set_light(native, light, exposure):
-    native.color = light.color
-    native.use_shadow = light.cast_shadows
+    fields = dict(color=light.color, use_shadow=light.cast_shadows)
     # Work in exposure-normalized linear units, not lamp electrical watts.
     scale = 1. / saturation_luminance(exposure)
     if isinstance(light, DistantLight):
-        native.energy = light.illuminance * scale
-        native.angle = radians(light.angle)
+        fields.update(energy=light.illuminance * scale, angle=radians(light.angle))
     elif isinstance(light, SpotLight):
-        native.spot_size = radians(2 * light.cone_angle)
-        native.spot_blend = light.cone_softness
-        native.shadow_soft_size = light.radius
+        fields.update(spot_size=radians(2 * light.cone_angle), spot_blend=light.cone_softness,
+                      shadow_soft_size=light.radius)
         # Blender's on-axis spot normalization is the point-source 4*pi;
         # the core specifies total flux integrated over the authored cone.
-        native.energy = 4*pi*candela(light)*scale
+        fields['energy'] = 4*pi*candela(light)*scale
     elif isinstance(light, PointLight):
-        native.energy = light.power * scale
-        native.shadow_soft_size = light.radius
+        fields.update(energy=light.power * scale, shadow_soft_size=light.radius)
     elif isinstance(light, RectLight):
-        native.shape = 'RECTANGLE'
-        native.size, native.size_y = light.size
-        native.energy = light.power * scale
+        fields.update(shape='RECTANGLE', size=light.size[0], size_y=light.size[1], energy=light.power * scale)
     elif isinstance(light, DiskLight):
-        native.shape = 'DISK'
-        native.size = 2*light.radius
-        native.energy = light.power * scale
+        fields.update(shape='DISK', size=2*light.radius, energy=light.power * scale)
+    # Cycles ignores this EEVEE setting. EEVEE can sample the authored emitter
+    # extent across render samples instead of casting only a hard center shadow.
+    native.use_shadow_jitter = light.cast_shadows
+    set_rna(native, f"Light {light.name!r}", **fields)
