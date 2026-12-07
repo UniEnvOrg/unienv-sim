@@ -13,6 +13,7 @@ Task-oriented pages. Each one is built around an example from the repository's `
 | [Running the Conformance Kit](running-conformance.md) | Check a backend and refresh the reports behind the support matrix |
 | [Debug Drawing and the Viewer](debug-drawing-and-viewer.md) | Draw in camera images and watch environments in a browser |
 | [End-Effector Control](eef-control.md) | Command poses instead of joint targets |
+| [Collision-Aware Motion Planning](motion-planning.md) | Generate batched trajectories and MPC commands with optional CUDA cuRobo |
 | [Recording and Replay](recording.md) | Record state with UniEnv's replay buffers and replay it on any backend |
 | [Remote Hosting](remote-hosting.md) | Pair simulators across Python environments and processes |
 

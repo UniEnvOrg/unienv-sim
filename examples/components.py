@@ -32,5 +32,5 @@ print("mass:", properties.get("cube", "mass").ravel())
 try:
     resolve_component("reference", "Contact")
 except ValueError as error:
-    print("ValueError:", error)
+    print("ValueError:", str(error).split("; installed providers:", 1)[0])
 env.close()

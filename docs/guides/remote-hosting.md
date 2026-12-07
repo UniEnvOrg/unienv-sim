@@ -54,3 +54,7 @@ For conformance on a backend with a one-world-per-process restriction, add `--dr
 need conflicting simulator versions.
 
 See the [runnable Blender example](../backends/blender.md#example) for an end-to-end pairing.
+
+### Sensor nodes
+
+Declare sensor nodes on the client before freezing the world, just as with an in-process build. Their selected registered implementations bind and read on the physics host. At the final physics tick of an environment step, one response carries the completed state and all sensor readings. `world.state()` and the sensor observations reuse that response; there is no per-sensor call. Reset, reload and explicit state writes update or invalidate the cached readings. The host must have the selected sensor providers installed.

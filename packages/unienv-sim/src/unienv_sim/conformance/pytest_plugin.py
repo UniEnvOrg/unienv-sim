@@ -19,6 +19,8 @@ def pytest_addoption(parser):
                      help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
     group.addoption("--anchor-subprocess", action="store_true",
                     help="host the drift anchor in a separate process using the current interpreter")
+    group.addoption("--curobo", action="store_true", help="Run optional CUDA motion-planning conformance")
+    group.addoption("--host-sensors", action="store_true", help="run analytic sensor cases with physics in a local RPC host")
     group.addoption("--anchor-python", default=None,
                     help="interpreter for --anchor-subprocess, if the anchor needs a different environment")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
@@ -63,7 +65,7 @@ class _Results:
         props = dict(report.user_properties)
         row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
                                                "graphics_path", "lighting", "brightness", "runtime_brightness",
-                                               "sensor_build", "sensor_errors") if key in props})
+                                               "sensor_build", "sensor_errors", "joint_goal_error_m", "mpc_goal_error_m") if key in props})
 
 
 def _register(config):
