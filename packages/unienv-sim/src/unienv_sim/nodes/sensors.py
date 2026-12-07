@@ -11,7 +11,7 @@ from ..errors import unsupported
 from ..scene import NativeElement, Pose
 from ..state.kinematics import cross, rotate, compose_pose
 from ..world.build_report import SENSOR_RULES
-from .generic import _GenericNode, resolve_names
+from .generic import GenericNode, resolve_names
 
 _IDENTITY = Pose()
 
@@ -35,7 +35,7 @@ def normalized_sensor_pose(value):
     return Pose(p, q)
 
 
-class _Sensor(_GenericNode):
+class _Sensor(GenericNode):
     computed = "derived"
 
     def _register(self, **config):

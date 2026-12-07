@@ -20,6 +20,7 @@ from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world.native_elements import plan_native
+from ..world.native_options import effective_native_options
 from ..world.plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
@@ -110,7 +111,7 @@ def _with_sample(method, endpoint, sample, *args, **kw):
 
 
 def _with_retained_sample(method, endpoint, sample, retained, *args, **kw):
-    endpoint.obj._scene_values = open_sample(retained).values
+    endpoint.obj.adopt_scene_sample(open_sample(retained))
     return _with_sample(method, endpoint, sample, *args, **kw)
 
 
@@ -216,11 +217,11 @@ class Endpoint(LeasedEndpoint):
         return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence}[args[1]](self.obj, args[0])
 
     def _native_options(self):
-        return getattr(self.obj, "_native_effective", {})
+        return effective_native_options(self.obj)
 
     def _describe(self):
         return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                self.obj._built_asset_scales)
+                self.obj.built_asset_scales)
 
     def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=(), sensor_choices=None):
         from ..world.renderer import Renderer
@@ -274,7 +275,7 @@ class Endpoint(LeasedEndpoint):
         from ..assets.export_cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
+                getattr(obj, "render_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
     def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
         obj, spec = self.obj, self.spec
@@ -290,7 +291,7 @@ class Endpoint(LeasedEndpoint):
             obj.adopt(replace(obj.physics_plan, native=native, physics_assets=physics, visual_assets=visual,
                               split_slots=split_slot_assets(self.scene, physics),
                               override_bindings={key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}))
-            obj._scene_values = sample.values
+            obj.adopt_scene_sample(sample)
         if "render" in self.roles:
             from ..scene._codec import decode
             from ..scene.spec import Background, Pose, SplatSpec

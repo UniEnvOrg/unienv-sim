@@ -200,6 +200,12 @@ def publish(obj, role, groups):
     obj._native_effective[role] = json_value(groups)
 
 
+def effective_native_options(obj):
+    """Return the option values published by this local or hosted adapter."""
+    reader = getattr(obj, "read_native_options", None)
+    return reader() if reader is not None else getattr(obj, "_native_effective", {})
+
+
 def set_native(target, values, path, *, convert=None):
     """Recheck against the runtime object (including after a schema-version mismatch)."""
     for key, value in values.items():
@@ -216,8 +222,7 @@ def build_evidence(world):
 
     def effective(obj):
         if id(obj) not in cached:
-            reader = getattr(obj, "_remote_native_options", None)
-            cached[id(obj)] = reader() if reader else getattr(obj, "_native_effective", {})
+            cached[id(obj)] = effective_native_options(obj)
         return cached[id(obj)]
 
     rendered = {f"{backend}.{variant}": {"sections": sections, "effective":

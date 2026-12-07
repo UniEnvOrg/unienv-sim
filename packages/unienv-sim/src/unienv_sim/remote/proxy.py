@@ -151,7 +151,7 @@ class _Remote:
                                            dict(p.data) if f.name == "data" else getattr(p, f.name))
                                    for f in fields(DebugPrimitive)} for p in primitives], mask=mask)
 
-    def _remote_native_options(self):
+    def read_native_options(self):
         return self._call("native_options")
 
     def render_adapter_decisions(self, sample, variants):
@@ -380,9 +380,9 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._host_caches.drop(sensors=False, nodes=False)
         from ..assets.scaling import scale_ir
 
-        self._state_space, index, self._built_asset_scales = self._call("describe")
-        self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
-                                 for key, factor in self._built_asset_scales.items()}
+        self._state_space, index, scales = self._call("describe")
+        self.record_built_assets({key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
+                                  for key, factor in scales.items()}, scales)
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
     def _node_phase(self, stage, **kwargs):
@@ -487,7 +487,7 @@ class RemoteSimWorld(_Remote, SimWorld):
                 self._host_caches.state = self._call("state")
             state = self._host_caches.state
         elif self._host_caches.state is not None:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             state = {entity: {key: value[ids] for key, value in data.items()}
                      for entity, data in self._host_caches.state.items()}
         else:

@@ -58,7 +58,7 @@ class Viewer:
             raise ValueError("Viser instancing is only available for grid layout")
         if not 1 <= max_envs <= 64 or spacing <= 0 or history < 2 or camera_hz <= 0:
             raise ValueError("Viewer needs 1–64 envs, positive spacing and camera_hz, and history >= 2")
-        ids = world._ids(mask)[:max_envs]
+        ids = world.env_ids(mask)[:max_envs]
         if not len(ids):
             raise ValueError("Viewer mask must select at least one environment")
         self.world, self.env = world, env
@@ -203,7 +203,7 @@ class Viewer:
         Recorded video frames are used by default; supplying a renderer gives
         the panels newly rendered frames instead.
         """
-        from ..recording.render import _effective_irs
+        from ..recording.render import restore_effective_asset_irs
         from .remote import _VisualScene
 
         world = _VisualScene(episode.scene(), 1)
@@ -215,7 +215,7 @@ class Viewer:
             return np.asarray([value])
 
         world._scene_values = batch(episode.metadata["sampled_scene"])
-        _effective_irs(world)
+        restore_effective_asset_irs(world)
         viewer = cls(world, **kwargs)
         try:
             viewer._episode = episode

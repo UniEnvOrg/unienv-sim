@@ -93,7 +93,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._threads = min(self._threads, num_envs)
         self._choices = {}
 
-    def _ids(self, mask):
+    def env_ids(self, mask):
         return mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
@@ -187,7 +187,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._build_state_spaces()
         self._apply_properties(getattr(self, "_build_properties", ()))
         apply_native_overrides(self, sample)
-        self._refresh(self._ids(None))
+        self._refresh(self.env_ids(None))
 
     def _build_state_spaces(self):
         xp = self.backend
@@ -324,7 +324,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def state(self, mask: np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             if self._host.nplugin or self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
                 raise ValueError("mujoco: native checkpoints do not support plugins or sleeping")
             state = self.state(mask)
@@ -338,7 +338,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             return self._checkpoint.pack(state, payload, len(ids))
         if mask is None and self._cached is not None:
             return self._with_controller_state(self._cached)
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         self._refresh(ids)
         rows = _span(ids)
         state = {name: {k: arr[rows].copy() if isinstance(rows, slice) else arr[rows] for k, arr in part.values.items()}
@@ -380,7 +380,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         }
 
     def _restore_checkpoint(self, fields, mask):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), to_numpy)
         _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not len(ids):
@@ -422,7 +422,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if not fields:
             commit_controller()
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         patches = self._validate_patch(fields, len(ids))
         choices = self._resolve_choices(patches, ids)
         self._check_fixed_twist(patches, choices)
@@ -584,7 +584,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._cached = None
 
     def bind_deformable_attachments(self, mask=None):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         state = self.state(mask)
         for name, flex in self._flexes.items():
             for vertex, entity, link, eq in flex.equalities:
@@ -621,7 +621,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]
         # The slot write already parks inactive rows; core passes the same pose.
-        for row in self._ids(mask):
+        for row in self.env_ids(mask):
             self._write_part(part, row, {}, park=True)
 
     def _update_park_models(self, rows):
@@ -645,7 +645,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         ir = self.asset_ir(entity)
         targets = resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
         values = to_numpy(values).astype(np.float32, copy=False)
@@ -664,7 +664,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._cached = None
 
     def reset_envs(self, mask: np.ndarray | None = None) -> None:
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         self._sim.reset(ids)
         self._contact_valid[ids] = False
         self._cached = None

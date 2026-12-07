@@ -130,7 +130,7 @@ class ClassicGL:
     def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
         if not self._render_only:
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         for name, fields in state.items():
             current = self._synced.setdefault(name, {})
             for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE, f.VERTEX_POS):
@@ -266,7 +266,7 @@ class ClassicGL:
         return results[key]
 
     def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         if not self._render_only:
             self._refresh(rows)
         if self._render_only and not self._synced_rows[rows].all():
@@ -408,7 +408,7 @@ class ClassicGL:
     def draw_debug(self, primitives, mask=None):
         """Replace the pending native pass, respecting each drawing's global env mask."""
         self._debug = {row: tuple((p.kind, p.color, data) for p in primitives if (data := p.for_env(row)) is not None)
-                       for row in self._ids(mask)}
+                       for row in self.env_ids(mask)}
 
     def _append_debug(self, scene, row, geoms):
         def geom(kind, size, pos, color):

@@ -63,7 +63,8 @@ def _compatible_version(core, plugin):
         return False
 
 
-def _supports(spec, kind):
+def supports_component_contract(spec, kind):
+    """Whether the plugin declares a compatible version of the named contract."""
     return _compatible_version(_CONTRACTS[kind], spec.contracts.get(kind))
 
 
@@ -71,7 +72,7 @@ def _status(spec, dist):
     if not (spec.physics or spec.render):
         return BackendStatus(spec, dist, False, "declares neither a physics nor a render role")
     for kind, role in (("World", spec.physics), ("Renderer", spec.render)):
-        if role and not _supports(spec, kind):
+        if role and not supports_component_contract(spec, kind):
             return BackendStatus(spec, dist, False, f"{kind} contract: core {_CONTRACTS[kind]}, "
                                  f"plugin declares {spec.contracts.get(kind, '<missing>')}")
     return BackendStatus(spec, dist, True)
@@ -182,7 +183,7 @@ def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
     key = f"{backend}:{kind}"
     candidates = [(dist, load) for _, dist, load in plugin_entries(COMPONENTS_GROUP, key)]
     builtins = _component_providers(status, kind)
-    use_builtin = kind not in _CONTRACTS or _supports(spec, kind)
+    use_builtin = kind not in _CONTRACTS or supports_component_contract(spec, kind)
     if use_builtin:
         candidates.extend((status.distribution, lambda path=p: load_symbol(path)) for p in builtins)
     impl = impl if impl is not None else configured_implementation(key)
@@ -192,7 +193,7 @@ def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
     result = select_provider(key, candidates, impl)
     if result is None:
         others = {s.spec.name for s in available.values() if _component_providers(s, kind)
-                  and (kind not in _CONTRACTS or _supports(s.spec, kind))}
+                  and (kind not in _CONTRACTS or supports_component_contract(s.spec, kind))}
         others.update(name for entry, _, _ in plugin_entries(COMPONENTS_GROUP)
                       for name, _, k in [entry.partition(":")] if k == kind and name in available
                       and available[name].enabled)

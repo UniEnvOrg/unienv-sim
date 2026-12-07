@@ -24,7 +24,7 @@ import logging
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
 from dataclasses import replace
-from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
@@ -35,7 +35,7 @@ from unienv_interface.world import World
 from ..assets.asset import Assets
 from ..errors import unsupported
 from ..scene.sample import SceneSample, SceneSampler, mask_ids
-from ..scene.spec import SceneSpec
+from ..scene.spec import ObjectSlot, SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints
@@ -61,6 +61,10 @@ from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps, NativeBinding, _native_binding_row, _native_binding_unavailable
+
+if TYPE_CHECKING:
+    from ..assets.ir import AssetIR
+
 
 ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
@@ -100,7 +104,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
         self._init_render_plan(backend_name or type(self).__name__, frozenset({"physics"}))
         caps = getattr(self, "capabilities", PhysicsCapabilities())
-        self._slots_by_name = {s.name: s for s in scene.slots}
         self._set_physics_plan(PhysicsPlan(self.backend_name, self.roles, caps,
                                            resolve_slot_modes(scene, caps, type(self).__name__)))
         self._upstream_versions = {}
@@ -146,7 +149,12 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         # build method still assigns these public role inputs without a physics plan.
         self.physics_assets, self.visual_assets = plan.physics_assets, plan.visual_assets
         self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides)
-        self._configure_slot_layouts(plan.split_slots)
+        self.configure_slot_layouts(plan.split_slots)
+
+    @property
+    def slot_specs(self) -> Mapping[str, ObjectSlot]:
+        """Scene slot specs indexed by name; treat this mapping as read-only."""
+        return self._slots_by_name
 
     @property
     def slot_modes(self):
@@ -162,12 +170,18 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self.viz = viz
         self._sensor_choices = sensor_choices
 
+    @property
+    def sensor_selections(self):
+        """Resolved sensor configurations keyed by node name; do not mutate them."""
+        return self._sensor_choices
+
     def _begin_host_build(self):
         self._parity.begin()
         self._native_objects = {}
         self._compiled = False
 
-    def _ids(self, mask):
+    def env_ids(self, mask: Any) -> np.ndarray:
+        """Return global row indices in ascending order for the selected mask."""
         if mask is not None and self.backend.is_backendarray(mask):
             mask = self.backend.to_numpy(mask)
         return mask_ids(mask, self.batch_size)
@@ -226,7 +240,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         if self.viz.enabled:
             self.viz.end_frame()
         full = mask is None or not self._compiled
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if full:
             self._parity.begin()
             self._compiled = False
@@ -237,7 +251,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             previous, self._scene_values = self._scene_values, {}
             self._controller_state = ControllerState(self)
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
-            sample = self._sample("build", seed, self._ids(None), previous=previous)
+            sample = self._sample("build", seed, self.env_ids(None), previous=previous)
             self._pending = (True, sample, None)
             self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
@@ -274,7 +288,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             if self.render_pipeline is not None:
                 self.render_pipeline.check()
         if len(sample.env_ids):
-            self._write_initial_state(sample.env_ids, effective_mask)
+            self.write_initial_state(sample.env_ids, effective_mask)
             if not full and self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None
@@ -301,13 +315,13 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             raise RuntimeError("Build the world through reload() before calling reset() directly")
         if self.viz.enabled:
             self.viz.end_frame()
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if len(ids):
             sample = self._sample("reset", seed, ids)
             self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reset_envs(mask=mask)
             self.apply_reset_sample(sample, mask=mask)
-            self._write_initial_state(ids, mask)
+            self.write_initial_state(ids, mask)
             if self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, mask)
 
@@ -339,7 +353,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         This is useful to reload_envs implementations that rebuild from scratch even
         when some fields were not redrawn. Returned NumPy arrays are in env order.
         """
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
 
         def pack(tree):
             return {key: pack(value) if isinstance(value, Mapping) else value[ids]
@@ -364,15 +378,18 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             for binding in self.physics_plan.override_bindings[asset_key]:
                 yield binding, binding.value(values["overrides"])
 
-    def _configure_slot_layouts(self, split):
+    def configure_slot_layouts(self, split: frozenset[str], *, slots: Sequence[ObjectSlot] | None = None) -> None:
+        """Index authored slot specs and split variants for the current scene."""
+        slots = self.scene.slots if slots is None else slots
+        self._slots_by_name = {slot.name: slot for slot in slots}
         self.split_slots = split
         self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
-                                for s in self.scene.slots if s.name in split for obj in s.choices}
+                                for s in slots if s.name in split for obj in s.choices}
 
     def _initial_state_array(self, value, space):
         return self.backend.asarray(value, dtype=space.dtype, device=self.device)
 
-    _write_initial_state = write_initial_state
+    write_initial_state = write_initial_state
 
     def _park_pose(self, slot, choice, nrows):
         # Keep choices apart even when collision filtering cannot vary per environment.
@@ -385,6 +402,23 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def is_built(self):
         """Whether the current simulator build completed."""
         return self._compiled
+
+    def adopt_scene_sample(self, sample: SceneSample) -> None:
+        """Install an already retained complete scene sample without drawing again."""
+        self._scene_values = sample.values
+
+    @property
+    def built_asset_scales(self) -> Mapping[str, float]:
+        """Scalars realized by the native build, keyed by canonical asset key."""
+        return self._built_asset_scales
+
+    def record_built_assets(self, irs: dict[str, AssetIR], scales: dict[str, float]) -> None:
+        """Install the effective canonical geometry and scales of the current build."""
+        self._built_asset_irs, self._built_asset_scales = irs, scales
+
+    def record_built_asset_ir(self, key: str, ir: AssetIR) -> None:
+        """Record or update the effective canonical geometry for one built asset."""
+        self._built_asset_irs[key] = ir
 
     @property
     def scene_sample_token(self):

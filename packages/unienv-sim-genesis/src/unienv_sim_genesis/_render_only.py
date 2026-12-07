@@ -90,7 +90,7 @@ class RenderScene:
             entity = key
             visible = torch.ones(len(rows), dtype=torch.bool, device=self.device)
             if owner is not None:
-                slot = self._slots_by_name[owner]
+                slot = self.slot_specs[owner]
                 i = next(i for i, obj in enumerate(slot.choices) if slot_asset_key(owner, obj.name) == key)
                 visible = self._array(state[owner][f.SLOT_CHOICE], torch.int32) == i
                 entity = slot_entity(owner, slot.choices[i].name) if owner in self.split_slots else owner

@@ -55,7 +55,9 @@ class _NodeKind(ABCMeta):
         return node
 
 
-class _GenericNode(WorldNode, metaclass=_NodeKind):
+class GenericNode(WorldNode, metaclass=_NodeKind):
+    """Base class for portable nodes with optional backend implementations."""
+
     after_reload_priorities = {0}
 
     def __init__(self, world, name):
@@ -110,7 +112,7 @@ def _subset_metadata(space, ids):
     return result
 
 
-class JointStateNode(_GenericNode):
+class JointStateNode(GenericNode):
     """Canonical joint position and velocity observations; names or regexes select joints."""
 
     _override_kind = "JointState"
@@ -160,6 +162,10 @@ class JointStateNode(_GenericNode):
     def get_observation(self):
         return self._observation_from_state(self.world.state())
 
+    def read_joint_observations(self, read_field):
+        """Read only selected joint leaves through a native state-field reader."""
+        return {name: read_field(field)[:, self._ids[name]] for name, field in self._fields.items()}
+
     def _observation_from_state(self, state, *, outbound=False):
         fields = state[self.entity]
         observations = {}
@@ -176,7 +182,7 @@ class JointStateNode(_GenericNode):
         return observations
 
 
-class LinkPoseNode(_GenericNode):
+class LinkPoseNode(GenericNode):
     """Position and wxyz orientation of requested links or IR frames, in world or base coordinates."""
 
     _override_kind = "LinkPose"
@@ -228,15 +234,19 @@ class LinkPoseNode(_GenericNode):
     def get_observation(self):
         return self._observation_from_state(self.world.state())
 
-    def _observation_from_state(self, state):
-        pose = self.world.body_poses(self.entity, state)[:, self._ids]
-        pose = compose_pose(pose, self._local, self.backend)
+    def observe_link_poses(self, body_poses, read_base_pose):
+        """Observe bound mounts from a packed body table and a lazy base-pose reader."""
+        pose = compose_pose(body_poses[:, self._ids], self._local, self.backend)
         if self.frame == "base":
-            pose = relative_pose(state[self.entity][f.ROOT_POSE][:, None, :], pose, self.backend)
+            pose = relative_pose(read_base_pose()[:, None, :], pose, self.backend)
         return {"position": pose[..., :3], "orientation": pose[..., 3:]}
 
+    def _observation_from_state(self, state):
+        return self.observe_link_poses(self.world.body_poses(self.entity, state),
+                                       lambda: state[self.entity][f.ROOT_POSE])
 
-class RootPoseNode(_GenericNode):
+
+class RootPoseNode(GenericNode):
     """Observation: pose (N, 7) and twist (N, 6) of the entity's root, in the world frame."""
 
     _override_kind = "RootPose"
@@ -259,7 +269,7 @@ class RootPoseNode(_GenericNode):
         return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 
-class ActuatorTargetNode(_GenericNode):
+class ActuatorTargetNode(GenericNode):
     """Joint-target actions. Deltas are relative to current positions/velocities or commanded effort.
 
     Normalized absolute actions linearly map [-1, 1] to finite target limits;
@@ -391,7 +401,7 @@ class ActuatorTargetNode(_GenericNode):
                            low=self._low, high=self._high)
 
 
-class CameraNode(_GenericNode):
+class CameraNode(GenericNode):
     """Batched camera outputs at the requested period; due cameras are rendered together."""
 
     after_reload_priorities = {-50}

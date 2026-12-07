@@ -184,7 +184,7 @@ def world(path, backend, device, row, robot, hosted=False, defer_step_graph=Fals
             with measure(row, "freeze_scene"):
                 sim.freeze_scene()
         instrument(sim, "compile", row, "native_compile_upload")
-        instrument(sim, "_write_initial_state", row, "first_reset")
+        instrument(sim, "write_initial_state", row, "first_reset")
         if backend == "mjwarp":
             import mujoco_warp
 

@@ -72,7 +72,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._entries, self._rigids, self._choices = {}, {}, {}
         self._unloaded, self._slot_sources, self._variant_names = {}, {}, {}
         self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
-        self._built_asset_irs, self._built_asset_scales, self._scales = {}, {}, {}
+        self._scales = {}
         self._scaled_handles = []
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
@@ -150,7 +150,6 @@ class IsaacWorld(SimWorld, Renderer):
             super().close()
         finally:
             self._drop()
-            self._compiled = False
 
     def _entities(self, scene, sample):
         for spec in (*scene.robots, *scene.objects):
@@ -211,7 +210,7 @@ class IsaacWorld(SimWorld, Renderer):
                     scale = self._scales.get(name, 1.)
                     handle = self._scale_asset(physics_assets[name], scale, name)
                     visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
-                    self._built_asset_irs[name] = handle.ir
+                    self.record_built_asset_ir(name, handle.ir)
                     self._spawn_physics(i, name, spec, values, handle, visual)
             else:
                 self._mirror.spawn(scene, visual_assets)
@@ -224,8 +223,7 @@ class IsaacWorld(SimWorld, Renderer):
     def _start_build(self, scene, sample):
         self._mirror.reset()
         self._scales = scene_scales(scene, self.backend_name)
-        self._built_asset_irs = {}
-        self._built_asset_scales = dict(self._scales)
+        self.record_built_assets({}, dict(self._scales))
         self._entries, self._rigids, self._choices = {}, {}, {}
         self._unloaded = {}
         self._slot_sources = {slot_asset_key(slot.name, spec.name): (slot.name, i)
@@ -453,7 +451,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _bindings(self, entity, rows):
         if entity in self._choices:
-            for i, spec in enumerate(self._slots_by_name[entity].choices):
+            for i, spec in enumerate(self.slot_specs[entity].choices):
                 key = slot_asset_key(entity, spec.name)
                 if key in self._rigids:
                     yield self._rigids[key], self._choices[entity][rows] == i
@@ -530,7 +528,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._mirror.write_xforms(fresh, [(suffix, bind.pose[fresh])])
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        key = slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)
+        key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         self._park(key, self._rows(mask), pose)
         self._cache = None
 
@@ -575,15 +573,15 @@ class IsaacWorld(SimWorld, Renderer):
                         dest[active[:, None], cols] = packed
                 bind.update_targets(active)
 
-    def _ids(self, mask):
+    def env_ids(self, mask):
         if self._reset_selection is not None and mask is self._reset_selection[0]:
             return self._reset_selection[1]
-        return super()._ids(mask)
+        return super().env_ids(mask)
 
     def reset(self, *, seed=None, mask=None, **kwargs):
-        if not self._compiled:
+        if not self.is_built:
             return super().reset(seed=seed, mask=mask, **kwargs)
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         rows = self._rows(None) if len(ids) == self.batch_size else self._ids_tensor(ids)
         previous, self._reset_selection = self._reset_selection, (mask, ids, rows)
         try:

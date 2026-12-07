@@ -100,9 +100,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             self.options = {}
             self.render_pipeline = None
-            self._slots_by_name = {}
-            self._built_asset_scales = {}
-            self._built_asset_irs = {}
+            self.configure_slot_layouts(frozenset(), slots=())
+            self.record_built_assets({}, {})
         else:
             _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
@@ -207,7 +206,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def close(self) -> None:
         super().close()
         self._drop_scene()
-        self._compiled = False
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
@@ -240,23 +238,22 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._has_park = "park" in self.slot_modes.values() if "physics" in roles else False
         self.scene = scene
         self.physics_assets, self.visual_assets = physics_assets, visual_assets
-        self._configure_slot_layouts(split_slot_assets(scene, physics_assets))
-        self._slots_by_name = {slot.name: slot for slot in scene.slots}
+        self.configure_slot_layouts(split_slot_assets(scene, physics_assets))
         self._choices = {}
         self._loaded = {}
         self._unloaded = {}
         self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
                        for slot in scene.slots for obj in slot.choices}
-        self._built_asset_scales = {}
+        scales, irs = {}, {}
         # Also record choices not currently loaded by a reload slot: portable
         # state and mount lookup use canonical geometry independent of selection.
-        self._built_asset_irs = {}
         for key, handle in physics_assets.items():
             slot, sep, choice = key.partition("/")
             values = sample.values[key] if not sep else sample.values[slot]["choices"][choice]
             factor = self._scale(key, values)
-            self._built_asset_scales[key] = factor
-            self._built_asset_irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
+            scales[key] = factor
+            irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
+        self.record_built_assets(irs, scales)
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
         if "render" in roles:
@@ -290,9 +287,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             restitution = _restitution(key, spec)
             ir = _apply_object_restitution(handle.ir, restitution)
             if restitution is not None:
-                self._built_asset_irs[key] = _apply_object_restitution(self._built_asset_irs[key], restitution)
+                self.record_built_asset_ir(key, _apply_object_restitution(self.asset_ir(key), restitution))
             visual = visual_assets[key] if self._cameras and self._cameras.variants else None
-            scale = self._built_asset_scales[key]
+            scale = self.built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
             fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
             name = slot_entity(owner, spec.name) if owner else key
@@ -313,7 +310,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                 sampled_friction = {b.target for b in self.physics_plan.override_bindings.get(key, ())
                                     if b.scope == "geom" and b.field == "friction"}
                 native, joint_names = self._create_native(morph, name, ir, sampled_friction)
-            self._loaded[key] = (native, self._built_asset_irs[key], joint_names)
+            self._loaded[key] = (native, self.asset_ir(key), joint_names)
             if visual is not None:
                 for link in ir.links:
                     source = None if path is None else sources.get(link.name, ())
@@ -383,7 +380,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             bind.freeze(rows, pose, capture=capture)
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        key = slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)
+        key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         bind = self._rigids[key]
         rows = self._rows(mask)
         self._park(bind, slot, choice, rows, capture=bind.saved is None, pose=pose)
@@ -462,7 +459,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             state, bodies = self._synced_mount_state(entity, rows)
 
         return mounted_camera_pose(mount, local, state, asset_ir=self.asset_ir, body_poses=bodies,
-                                   slots=self._slots_by_name, split_slots=self.split_slots,
+                                   slots=self.slot_specs, split_slots=self.split_slots,
                                    backend=self.backend, device=self.device)
 
     def update_scene(self, sample: SceneSample, mask: Mask = None) -> None:

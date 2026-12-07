@@ -35,6 +35,10 @@ class HostSensors:
             device = world.device
             scene_frozen = False
 
+            @property
+            def sensor_selections(self):
+                return self._sensor_choices
+
         scope = Construction()
         scope.scene = SceneContributions(world.scene)
         scope._sensor_choices, scope._scene_checks = {}, []

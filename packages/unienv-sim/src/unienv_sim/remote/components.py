@@ -44,9 +44,9 @@ def is_hosted_safe(component):
 def _check(spec, kind):
     if not spec.physics or kind not in spec.physics.hosted_components or kind not in _ADAPTERS:
         raise ValueError(f"{spec.name}: component {kind!r} is unavailable with hosted physics")
-    from ..plugins.registry import _supports
+    from ..plugins.registry import supports_component_contract
 
-    if not _supports(spec, kind):
+    if not supports_component_contract(spec, kind):
         raise ValueError(f"{spec.name}: hosted {kind} has an incompatible component contract")
 
 

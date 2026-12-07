@@ -79,7 +79,7 @@ class BlenderRenderer(Renderer):
     add_rgb_compositor = add_rgb_compositor
     capabilities = BACKEND.render.capabilities
     _independent_render_outputs = True
-    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
+    render_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
                            f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 
     def __init__(self, *, num_envs, device=None):
@@ -389,7 +389,7 @@ class BlenderRenderer(Renderer):
         # Only canonical pose/selection fields are used; never materialize joint
         # targets, twists, images, or other native state on the Blender host.
         self._poses = {name: {k: to_numpy(v) for k, v in data.items()
-                              if k in self._remote_sync_fields}
+                              if k in self.render_sync_fields}
                        for name, data in state.items()}
         self._fk = {}
 

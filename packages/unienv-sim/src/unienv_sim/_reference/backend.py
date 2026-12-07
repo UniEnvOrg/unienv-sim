@@ -276,7 +276,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             self._update_points(sample)
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         self._variants[slot][ids, choice] = pose
         self._visible[slot][ids, choice] = False
 
@@ -295,7 +295,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
     def state(self, mask=None):
         if mask is None and self._cached is not None:
             return self._with_controller_state(self._cached)
-        rows = slice(None) if mask is None else self._ids(mask)
+        rows = slice(None) if mask is None else self.env_ids(mask)
         result = {}
         for entity, fields in self._fields.items():
             result[entity] = {k: arr[rows].copy() if mask is None else arr[rows] for k, arr in fields.items()}
@@ -307,7 +307,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def write_state(self, fields, mask=None):
         fields, commit_controller = self._stage_controller_write(fields, mask)
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         writes = {}
         slots = set()
         for entity, values in fields.items():
@@ -372,7 +372,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
         commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         ir = self.asset_ir(entity)
         key = f.ACTUATOR_TARGET_FIELDS[kind]
         actuator_ids = ([i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else
@@ -456,4 +456,4 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
     def render(self, requests, mask=None):
         state = self.state(mask)
         with_poses = {key: {**values, f.BODY_POSE: self.body_poses(key, state)} for key, values in state.items()}
-        return self._render_points(with_poses, requests, self._ids(mask))
+        return self._render_points(with_poses, requests, self.env_ids(mask))

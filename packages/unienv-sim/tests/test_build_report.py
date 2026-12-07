@@ -193,7 +193,7 @@ def test_host_describe_reads_contract_not_report():
 
     endpoint = Endpoint(get_backend('reference'), MainThread())
     endpoint.lease, endpoint.roles = 'lease', {'physics'}
-    endpoint.obj = SimpleNamespace(state_space={}, index={}, _built_asset_scales={'block': 2.})
+    endpoint.obj = SimpleNamespace(state_space={}, index={}, built_asset_scales={'block': 2.})
     # A contract refresh must not require assembling any build evidence.
     assert endpoint.dispatch('describe', ('lease',), {}) == ({}, {}, {'block': 2.})
 

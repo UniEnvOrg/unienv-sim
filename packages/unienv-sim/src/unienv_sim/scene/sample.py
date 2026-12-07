@@ -60,7 +60,8 @@ def _uniform01(base, shape=(), lane=0):
     return (bits >> np.uint64(11)).astype(np.float64) * (2.0 ** -53)
 
 
-def _plain(value):
+def pose_components(value):
+    """Return a Pose as a tuple in xyz/wxyz order, leaving other values unchanged."""
     return (*value.position, *value.quat) if isinstance(value, Pose) else value
 
 
@@ -84,13 +85,13 @@ def normalize_pose_rows(rows, path):
 
 def _draw(dist, field, count, *, pose=False):
     if pose and isinstance(dist, (Normal, Uniform)):
-        dist = replace(dist, **{k: _plain(getattr(dist, k)) for k in ("low", "high", "mean") if hasattr(dist, k)})
+        dist = replace(dist, **{k: pose_components(getattr(dist, k)) for k in ("low", "high", "mean") if hasattr(dist, k)})
     if isinstance(dist, Fixed):
-        a = np.asarray(_plain(dist.value))
+        a = np.asarray(pose_components(dist.value))
         return np.broadcast_to(a, (count, *a.shape)).copy()
     draws = dist.sample_counter(lambda shape=(), lane=0: _uniform01(field, shape, lane), count)
     if isinstance(dist, Choice):
-        draws = np.asarray([_plain(o) for o in dist.options])[draws]
+        draws = np.asarray([pose_components(o) for o in dist.options])[draws]
     return draws
 
 
@@ -207,7 +208,7 @@ class SceneSampler:
             if isinstance(value, Dist):
                 a = _draw(value, base ^ _field_id(path), len(ids), pose=pose)
                 return normalize_pose_rows(a, path) if pose else a
-            a = np.asarray(_plain(value), dtype=float if pose else None)
+            a = np.asarray(pose_components(value), dtype=float if pose else None)
             return np.broadcast_to(a, (len(ids), *a.shape)).copy()
 
         def override_draws(value, path):

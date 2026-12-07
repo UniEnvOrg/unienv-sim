@@ -8,10 +8,10 @@ from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from ..assets.deformables import surface_mesh
 from ..state import fields as f
 from ..state.arrays import to_numpy
-from .generic import _GenericNode
+from .generic import GenericNode
 
 
-class PointCloudNode(_GenericNode):
+class PointCloudNode(GenericNode):
     """World-space positions (optionally velocities) of vertices or particle slots."""
 
     def __init__(self, world, name, entity, *, velocities=False):

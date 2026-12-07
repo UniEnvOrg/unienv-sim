@@ -79,9 +79,9 @@ class OutputMetadata:
         return data
 
     def _metadata_rows(self, routes, mask):
-        rows = self.world._ids(mask)
+        rows = self.world.env_ids(mask)
         if any(self.renderers[backend] is not self.world for backend, _ in routes):
-            rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
+            rows = np.intersect1d(rows, self.world.env_ids(self.render_mask), assume_unique=True)
         return rows
 
     def _lighting_dispositions(self, plan, rows):

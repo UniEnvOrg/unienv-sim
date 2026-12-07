@@ -15,7 +15,7 @@ _WIDTH = 13
 
 def prepare(world):
     names = {}
-    for setting in world._sensor_choices.values():
+    for setting in world.sensor_selections.values():
         if setting["kind"] != "Tactile" or setting["computed"] != "derived":
             continue
         entity, link = key = tuple(setting["config"]["mount"])

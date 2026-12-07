@@ -254,7 +254,7 @@ class RayRenderer:
     def sync(self, state: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if not self._render_only:
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         rows = slice(None) if mask is None else self._tensor(ids, torch.long)
         for name, fields in state.items():
             current = self._synced.setdefault(name, {})
@@ -413,7 +413,7 @@ class RayRenderer:
         for name, outputs in requests.items():
             if SEG_OUTPUTS.intersection(outputs):
                 self._check_splat_segmentation(name)
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         n = len(ids)
         if self._render_only and not self._synced_rows[ids].all():
             raise ValueError("mjwarp: sync selected rows before rendering")

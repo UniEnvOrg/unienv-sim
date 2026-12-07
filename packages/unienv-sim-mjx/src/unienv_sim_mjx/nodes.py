@@ -165,7 +165,7 @@ class FuncSensorNode(FuncWorldNode):
         from .world import MjxWorld
 
         world = sensor.world
-        if not isinstance(world, MjxWorld) or not world._compiled or sensor.computed != "native":
+        if not isinstance(world, MjxWorld) or not world.is_built or sensor.computed != "native":
             raise ValueError("FuncSensorNode requires a built native MJX sensor")
         self.world, self.name = world.func_world, sensor.name
         self.observation_space = sensor.observation_space

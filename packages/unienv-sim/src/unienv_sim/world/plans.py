@@ -66,6 +66,9 @@ class RenderPlan:
 class RenderInputs:
     """Composer-facing render inputs for both stand-alone and fused adapters."""
 
+    #: Portable state leaves needed by a hosted split-render sync (None sends all).
+    render_sync_fields: tuple[str, ...] | None = None
+
     def _init_render_plan(self, backend_name: str, roles: frozenset[Role]):
         self._render_plan = RenderPlan(backend_name=backend_name, roles=roles)
         self._empty_native = NativePlan()

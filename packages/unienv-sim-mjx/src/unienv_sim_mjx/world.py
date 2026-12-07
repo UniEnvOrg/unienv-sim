@@ -201,18 +201,18 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._apply_sample(self.sampled_scene(), None)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
-        full = mask is None or not self._compiled
+        full = mask is None or not self.is_built
         SimWorld.reload(self, seed=seed, mask=mask, **kwargs)
         # Masked reload flows through the UniEnv adapter from reload_envs. Full
         # reload invalidates node state now; the new functional topology exists
         # only after stage 2 and is installed in compile().
-        if full or not len(self._ids(mask)):
+        if full or not len(self.env_ids(mask)):
             self.reload_generation += 1
             self.reload_mask = None if full else mask
 
     def after_reload(self, *, seed=None, mask=None, **kwargs):
         # Record the fully initialized state only after the core stage-2 writes.
-        full = not self._compiled
+        full = not self.is_built
         SimWorld.after_reload(self, seed=seed, mask=mask, **kwargs)
         if full:
             self.func_world._initial = self.world_state
@@ -261,7 +261,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         finishes before publishing a new world state. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         fields = tuple(tuple(field) for field in fields)
         for entity, key in fields:
             self.func_world.state_space[entity][key]
@@ -287,7 +287,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             leaves, _ = self._checkpoint_leaves()
             if len(ids) != self.batch_size:
                 leaves = self._gather_packed(leaves, ids)
@@ -297,7 +297,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
         if mask is not None:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             if len(ids) != self.batch_size:
                 result = self._gather_packed(result, ids)
         return self._with_controller_state(result, mask)
@@ -328,7 +328,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return {str(i): value for i, value in enumerate(leaves)}, layout
 
     def _restore_checkpoint(self, fields, mask):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         leaves, layout = self._checkpoint_leaves()
         native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
             lambda value: jax.device_put(value, self.device))
@@ -349,7 +349,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if not len(ids):
             return
         fields, commit = self._stage_controller_write(fields, mask)
@@ -390,7 +390,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
         if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
         value = self._packed(values, rows, (len(ids),), self._dtype)
         if not bool(jnp.isfinite(value).all()):
@@ -441,4 +441,3 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         SimWorld.close(self)
         self._cached = self.world_state = self.func_world = self._spec = self._host = None
         self._contact_cache = None
-        self._compiled = False

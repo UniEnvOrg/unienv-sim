@@ -23,7 +23,7 @@ class VisualMaterials(VisualMaterialsContract):
 
     def _renderer(self):
         pipeline = self.world.render_pipeline
-        if pipeline is None or not self.world._compiled:
+        if pipeline is None or not self.world.is_built:
             raise ValueError("VisualMaterials needs a built render role")
         variants = {r[1] for routes in pipeline._routes.values() for r in routes.values()
                     if r is not None and r[0] == self.backend_name}
@@ -41,7 +41,7 @@ class VisualMaterials(VisualMaterialsContract):
         if set(params) != {"base_color"}:
             raise ValueError("VisualMaterials supports base_color only; other channels need a rebuild")
         renderer, variant = self._renderer()
-        ids = self.world._ids(mask)
+        ids = self.world.env_ids(mask)
         color = to_numpy(params["base_color"]).astype(np.float32)
         if color.shape == (4,):
             color = np.broadcast_to(color, (len(ids), 4))

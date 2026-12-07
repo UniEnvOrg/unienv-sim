@@ -135,7 +135,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         # make_world(device=...) was not specified. Validate the resolved one.
         output_device = device_kind(device) if device is not None else None
         self._routes = plan_routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
-                               fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
+                               fused=fused, split_count=len(self.world.env_ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
     def _depth_normals(self, camera, output):
@@ -285,13 +285,13 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         packed = {camera.mount[0]: {k: to_numpy(v) for k, v in state[camera.mount[0]].items()}}
         bodies = to_numpy(world.body_poses(camera.mount[0], state))
         return mounted_camera_pose(camera.mount, pose, packed, asset_ir=world.asset_ir,
-                                   body_poses=lambda *_: bodies, slots=world._slots_by_name,
+                                   body_poses=lambda *_: bodies, slots=world.slot_specs,
                                    split_slots=world.split_slots)
 
     def _render(self, outputs, mask):
         world = self.world
-        ids = world._ids(mask)
-        split_ids = np.intersect1d(ids, world._ids(self.render_mask), assume_unique=True)
+        ids = world.env_ids(mask)
+        split_ids = np.intersect1d(ids, world.env_ids(self.render_mask), assume_unique=True)
         split_mask = None
         if len(split_ids) != world.batch_size:
             split_np = np.zeros(world.batch_size, dtype=bool)
@@ -444,7 +444,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
 
     def schedule(self, camera, outputs, mask=None):
         """Queue a camera node's due outputs for the next observation read."""
-        ids = self.world._ids(mask)
+        ids = self.world.env_ids(mask)
         for output in outputs:
             self._pending.setdefault((camera, output), set()).update(ids)
 

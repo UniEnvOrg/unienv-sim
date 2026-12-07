@@ -64,7 +64,7 @@ class ForceTorque(_Native, ForceTorqueNode):
 class JointTorque(_Native, JointTorqueNode):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        config = self.world._sensor_choices[self.name]["config"]
+        config = self.world.sensor_selections[self.name]["config"]
         self._element = self._add_native("effort", {"entity": self.entity, "joints": config["joints"]}, kind="joint_effort")
 
     @property

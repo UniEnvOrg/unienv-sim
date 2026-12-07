@@ -51,7 +51,7 @@ def checked_state(world, fields, rows, checks):
                 raise ValueError(f"{name}.active must be boolean")
             if key == f.SLOT_CHOICE:
                 _require(host, checks, ((array != array.to(torch.int32)) |
-                         slot_choice_out_of_range(array, len(world._slots_by_name[name].choices))).any(),
+                         slot_choice_out_of_range(array, len(world.slot_specs[name].choices))).any(),
                         f"Invalid slot choice for {name!r}")
             if (key == f.ROOT_TWIST and name not in world._choices and name not in world._variant_names
                     and world._rigids[name].fixed):
@@ -80,7 +80,7 @@ def pack_slots(world, rows, cache):
     for name, choices in world._choices.items():
         space = world._space[name]
         alias = empty_slot_alias(space, lambda shape: world._zeros(*shape))
-        for i, obj in enumerate(world._slots_by_name[name].choices):
+        for i, obj in enumerate(world.slot_specs[name].choices):
             key = slot_asset_key(name, obj.name)
             active = choices == i
             bind = world._rigids.get(key)
@@ -97,7 +97,7 @@ def plan_slot_writes(world, rows, updates):
     for name, patch in updates.items():
         if name not in world._choices and name not in world._variant_names:
             actions.append((name, rows, patch, None))
-    for name, slot in world._slots_by_name.items():
+    for name, slot in world.slot_specs.items():
         variants = [updates.get(slot_entity(name, obj.name), {}) for obj in slot.choices]
         if name not in updates and not any(variants):
             continue

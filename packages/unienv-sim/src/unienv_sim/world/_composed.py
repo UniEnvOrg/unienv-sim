@@ -125,6 +125,12 @@ class _ComposedWorld:
             raise _native_binding_unavailable(self.backend_name, entity)
         return world.native_binding(entity, env_id)
 
+    @property
+    def sensor_selections(self):
+        """Declarations collected before the native world is bound."""
+        world = self._composed_world
+        return world.sensor_selections if world is not None else self._composed_sensor_choices
+
     def __getattr__(self, name):
         if name.startswith(("__", "_composed_")):
             raise AttributeError(name)

@@ -50,7 +50,7 @@ class VisualMirror:
         from ._usd import attach_visuals, set_pose
 
         world = self.world
-        world._slots_by_name = {slot.name: slot for slot in scene.slots}
+        world.configure_slot_layouts(frozenset())
         for i, (name, asset) in enumerate(assets.items()):
             handle = world._scale_asset(asset, world._scales.get(name, 1.), name)
             self.irs[name] = handle.ir
@@ -75,14 +75,14 @@ class VisualMirror:
         previous_choices = self.choices
         self.rows = rows
         self.state, rendered = {}, {}
-        self.choices = {slot: world._array(state[slot][f.SLOT_CHOICE], torch.int32) for slot in world._slots_by_name}
+        self.choices = {slot: world._array(state[slot][f.SLOT_CHOICE], torch.int32) for slot in world.slot_specs}
         for key, ir in self.irs.items():
             variant = world._slot_sources.get(key)
             if variant is None:
                 self.state[key] = rendered[key] = world._array(state[key][f.BODY_POSE]).clone()
                 continue
             slot, i = variant
-            obj = world._slots_by_name[slot].choices[i]
+            obj = world.slot_specs[slot].choices[i]
             # Physics determines whether the slot has split state, not the
             # renderer's visual assets (these may use another source mapping).
             field = state.get(slot_entity(slot, obj.name), state[slot])
@@ -123,11 +123,11 @@ class VisualMirror:
                 pose = compose_pose(pose, local, world.backend)
             return pose
 
-        if entity in world._slots_by_name:
+        if entity in world.slot_specs:
             choices = world._choices if fused else self.choices
             chosen = choices[entity][packed]
             out = world._zeros(len(rows), 7)
-            for i, obj in enumerate(world._slots_by_name[entity].choices):
+            for i, obj in enumerate(world.slot_specs[entity].choices):
                 active = chosen == i
                 if active.any():
                     key = slot_asset_key(entity, obj.name)

@@ -17,7 +17,7 @@ class _PlaybackWorld(SimWorld):
     capabilities = PhysicsCapabilities(slot_modes=frozenset({"native", "park", "reload"}), tendon_kinds=None, loop_closure_kinds=None)
 
     def state(self, mask=None):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         return {key: {k: v[ids] for k, v in fields.items() if not isinstance(v, Mapping)}
                 for key, fields in self._packet.items()}
 
@@ -42,7 +42,8 @@ def _restore_values(template, stored):
     return np.asarray([stored], dtype=template.dtype)
 
 
-def _effective_irs(world):
+def restore_effective_asset_irs(world):
+    """Reproduce uniform recorded instance scale for the playback renderer or viewer."""
     from ..assets.scaling import scale_ir
 
     for key, handle in world.physics_assets.items():
@@ -101,7 +102,7 @@ class EpisodeRenderer:
             world._packet = _array_tree(episode.initial["physics"], NP, None, batch=True)
             sampled = world.sampler.sample("build").values
             world._scene_values = _restore_values(sampled, episode.metadata["sampled_scene"])
-            _effective_irs(world)
+            restore_effective_asset_irs(world)
             world.render_pipeline._build(world.sampled_scene())
             world._compiled = True  # render resources only
         except BaseException:

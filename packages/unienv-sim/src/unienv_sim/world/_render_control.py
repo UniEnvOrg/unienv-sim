@@ -9,11 +9,11 @@ from ..scene.sample import (
     DOME_FIELDS,
     LIGHT_FIELDS,
     SceneSample,
-    _plain,
+    pose_components,
     normalize_pose_rows,
 )
 from ..state.arrays import to_numpy
-from .lighting import _background, _convert_light
+from .lighting import resolve_backdrop_source, adapt_light
 
 _SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
 
@@ -29,7 +29,7 @@ def _rows(value, field, label, ids, total, *, snapshot=False):
     value = value.value if isinstance(value, Fixed) else value
     if field == "temperature_k" and value is None:
         value = 0.
-    a = np.asarray(to_numpy(_plain(value)), dtype=np.float64)
+    a = np.asarray(to_numpy(pose_components(value)), dtype=np.float64)
     broadcast = a.shape == shape
     if broadcast:
         a = np.broadcast_to(a, (len(ids), *shape)).copy()
@@ -72,20 +72,20 @@ class RuntimeRenderControl:
         self._require_runtime_sample()
         if name not in self._cameras:
             raise KeyError(f"Unknown camera {name!r}")
-        self._write_runtime({(name, "pose"): pose}, self.world._ids(mask))
+        self._write_runtime({(name, "pose"): pose}, self.world.env_ids(mask))
 
     def camera_pose(self, name, mask=None):
         """Copy the current world pose or mount-local offset, in selected environment order."""
         self._require_runtime_sample()
         if name not in self._cameras:
             raise KeyError(f"Unknown camera {name!r}")
-        return self.world._scene_values[name]["pose"][self.world._ids(mask)].copy()
+        return self.world._scene_values[name]["pose"][self.world.env_ids(mask)].copy()
 
     def _has_direct(self, name, plan):
         # A light currently below the row's capacity cut can still be edited;
         # changing its brightness or pose can make it a winner next frame.
         source = next((light for light in plan.selection.value.lights if light.name == name), None)
-        return source is not None and _convert_light(source, plan.capabilities, lambda _item: None) is not None
+        return source is not None and adapt_light(source, plan.capabilities, lambda _item: None) is not None
 
     def _lighting_sample(self):
         rows = np.arange(self.world.batch_size)
@@ -115,7 +115,7 @@ class RuntimeRenderControl:
         self._require_runtime_sample()
         indices = self._light_options(name)
         self._write_runtime({("_lighting", "options", index, "lights", name, field): value
-                             for index in indices for field, value in values.items()}, self.world._ids(mask))
+                             for index in indices for field, value in values.items()}, self.world.env_ids(mask))
 
     def set_dome(self, *, mask=None, **values):
         """Edit intensity in nits/texel, rotation about +Z in radians, and linear RGB tint."""
@@ -136,12 +136,12 @@ class RuntimeRenderControl:
         if not indices:
             raise ValueError("No renderer draws a dome")
         self._write_runtime({("_lighting", "options", index, "dome", field): value
-                             for index in indices for field, value in values.items()}, self.world._ids(mask))
+                             for index in indices for field, value in values.items()}, self.world.env_ids(mask))
 
     def render_state(self, mask=None):
         """Snapshot of camera offsets and numeric source lighting fields; each leaf is (N, ...)."""
         self._require_runtime_sample()
-        ids = self.world._ids(mask)
+        ids = self.world.env_ids(mask)
         source = self.world._scene_values["_lighting"]["options"]
         return {"cameras": {name: self.world._scene_values[name]["pose"][ids].copy() for name in self._cameras},
                 "options": {index: {"lights": {name: {k: v[ids].copy() for k, v in fields.items() if k in LIGHT_FIELDS}
@@ -172,7 +172,7 @@ class RuntimeRenderControl:
                     paths[current] = value
 
         flatten(snapshot.get("options", {}), ("_lighting", "options"))
-        self._write_runtime(paths, self.world._ids(mask), snapshot=True, validate_only=validate_only)
+        self._write_runtime(paths, self.world.env_ids(mask), snapshot=True, validate_only=validate_only)
 
     @property
     def has_runtime_render_state(self):
@@ -250,7 +250,7 @@ class RuntimeRenderControl:
                 index = path[2]
                 for backend, variant, plan in self._plans_by_option.get(index, ()):
                     if (path[3] == "dome" and self._draws_dome(plan)) or (
-                        path[3] == "lights" and _convert_light(specs[path], plan.capabilities, lambda _item: None) is not None
+                        path[3] == "lights" and adapt_light(specs[path], plan.capabilities, lambda _item: None) is not None
                     ):
                         renderer = self._renderer_for((backend, variant))
                         self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
@@ -269,7 +269,7 @@ class RuntimeRenderControl:
     @staticmethod
     def _draws_dome_background(plan):
         rig, caps = plan.selection.value, plan.capabilities
-        sky = _background(rig, caps) if rig.background is None else None
+        sky = resolve_backdrop_source(rig, caps) if rig.background is None else None
         return sky is not None and ("color" in caps.background or (sky.texture is not None and "texture" in caps.background))
 
     def _check_shared_lighting(self, path, label, spec, ids, rows, snapshot):
@@ -279,7 +279,7 @@ class RuntimeRenderControl:
             return
         for _, _, plan in self._plans_by_option.get(path[2], ()):
             caps = plan.capabilities
-            if path[3] == "lights" and _convert_light(spec, caps, lambda _item: None) is None:
+            if path[3] == "lights" and adapt_light(spec, caps, lambda _item: None) is None:
                 continue
             part = path[3]
             if part == "dome" and not self._draws_dome(plan):
@@ -322,7 +322,7 @@ class RuntimeRenderControl:
                 rig = plan.selection.value
                 sources = [(("lights", light.name), light, f"light {light.name!r}", LIGHT_FIELDS)
                            for light in rig.lights
-                           if _convert_light(light, plan.capabilities, lambda _item: None) is not None]
+                           if adapt_light(light, plan.capabilities, lambda _item: None) is not None]
                 if self._draws_dome(plan):
                     sources.append((("dome",), rig.dome, "dome", DOME_FIELDS))
                 for suffix, spec, label, fields in sources:

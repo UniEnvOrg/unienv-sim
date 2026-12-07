@@ -70,7 +70,7 @@ class ParkPlan:
             rows = world._rows(None)
             self._plans[name] = [
                 (i, world._rigids[slot_asset_key(name, obj.name)], inactive, world._park_pose(name, i, len(inactive)))
-                for i, obj in enumerate(world._slots_by_name[name].choices) if len(inactive := rows[choices != i])]
+                for i, obj in enumerate(world.slot_specs[name].choices) if len(inactive := rows[choices != i])]
         # Structural assignment is updated outside the hot path; reuse the
         # full per-link bounds until a portable slot switch changes a row.
         target = world._zeros((world.batch_size, len(ids), 3))

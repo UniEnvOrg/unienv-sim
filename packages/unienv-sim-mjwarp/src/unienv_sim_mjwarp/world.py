@@ -307,7 +307,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _prepare_sensor_frames(self):
 
-        nodes = [row for row in self._sensor_choices.values()
+        nodes = [row for row in self.sensor_selections.values()
                  if row["computed"] == "derived" and row["kind"] in {"ForceTorque", "Tactile"}]
         mounts = dict.fromkeys(tuple(row["config"]["mount"]) for row in nodes)
         self._sensor_frame_ids = {mount: i for i, mount in enumerate(mounts)}

@@ -605,7 +605,7 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
             self.state_rows = []
 
         def state(self, mask=None):
-            self.state_rows.append(self._ids(mask).tolist())
+            self.state_rows.append(self.env_ids(mask).tolist())
             return {}
 
     cameras = [CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": route})

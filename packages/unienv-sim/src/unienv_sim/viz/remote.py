@@ -38,7 +38,7 @@ class _VisualScene:
         self._built_asset_irs = {}
         self.viz = Viz(num_envs)
 
-    def _ids(self, mask):
+    def env_ids(self, mask):
         return mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
 
     def sampled_splat_poses(self, rows=None):
@@ -50,6 +50,10 @@ class _VisualScene:
         from ..world.sim_world import SimWorld
 
         return SimWorld.body_poses(self, entity, state)
+
+    @property
+    def slot_specs(self):
+        return self._slots_by_name
 
     def asset_ir(self, entity):
         if entity in self._slots_by_name:
@@ -71,7 +75,7 @@ def capture_frame(world, *, mask=None, cameras=(), max_envs=64):
     ``subscribe()`` if this is the only consumer and debug drawing is wanted.
     Cameras are opt-in to avoid extra rendering in training loops.
     """
-    ids = world._ids(mask)[:max_envs]
+    ids = world.env_ids(mask)[:max_envs]
     mask = np.zeros(world.batch_size, dtype=bool)
     mask[ids] = True
     mask = world.backend.asarray(mask, device=world.device)

@@ -24,7 +24,7 @@ from typing import Any, Literal, Optional, Protocol, Sequence, Union, runtime_ch
 
 from unienv_interface.space.space_utils.metadata_utils import action_metadata, metadata
 
-from ..nodes.generic import _GenericNode
+from ..nodes.generic import GenericNode
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
@@ -49,7 +49,7 @@ class Solver(Protocol):
         ...
 
 
-class _ControllerKind(type(_GenericNode)):
+class _ControllerKind(type(GenericNode)):
     def __call__(cls, world, *args, solver=None, impl=None, **kwargs):
         if cls.__dict__.get("_override_kind") and (solver is None or isinstance(solver, str) and solver == "native"):
             _, override = cls._provider(world, impl, kwargs, automatic_fallback=False)
@@ -58,7 +58,7 @@ class _ControllerKind(type(_GenericNode)):
         return super().__call__(world, *args, solver=solver, impl="generic", **kwargs)
 
 
-class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
+class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     """A flat batched action: xyz + rotation per link, then absolute gripper joint positions.
 
     Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
@@ -174,7 +174,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
                                       xp.where(rows, 0, self._info["rotation_error"]))
         q = self._current_arm()
         if mask is not None:
-            q = q[self._index(self.world._ids(mask))]
+            q = q[self._index(self.world.env_ids(mask))]
         saved = self.world._controller_state
         saved.write(self.entity, self.name, q, mask=mask, packed=True)
 

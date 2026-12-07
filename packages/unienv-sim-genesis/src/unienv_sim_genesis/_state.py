@@ -85,8 +85,8 @@ class StatePacking:
 
     def _bindings(self, entity, rows):
         """Yield physical variants and their packed-row selector in canonical row order."""
-        if entity in self._slots_by_name:
-            for i, obj in enumerate(self._slots_by_name[entity].choices):
+        if entity in self.slot_specs:
+            for i, obj in enumerate(self.slot_specs[entity].choices):
                 bind = self._rigids.get(slot_asset_key(entity, obj.name))
                 if bind is not None:
                     yield bind, self._choices[entity][rows] == i
@@ -101,7 +101,7 @@ class StatePacking:
         if self._cache is None:
             rows = self._rows(None)
             state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
-            for name, slot in self._slots_by_name.items():
+            for name, slot in self.slot_specs.items():
                 self._pack_slot(state, name, slot)
             state.update({name: bind.read(rows) for name, bind in self._soft.items()})
             self._cache = state
@@ -148,7 +148,7 @@ class StatePacking:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
                 if key == f.ACTIVE and value.dtype != torch.bool:
                     raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | slot_choice_out_of_range(value, len(self._slots_by_name[name].choices))).any():
+                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | slot_choice_out_of_range(value, len(self.slot_specs[name].choices))).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
@@ -186,7 +186,7 @@ class StatePacking:
 
     def _resolve_slot_changes(self, updates, rows):
         changes = {}
-        for name, slot in self._slots_by_name.items():
+        for name, slot in self.slot_specs.items():
             if name not in updates and not any(slot_entity(name, o.name) in updates for o in slot.choices):
                 continue
             alias = updates.get(name, {})
@@ -214,14 +214,14 @@ class StatePacking:
             twist = data.get(f.ROOT_TWIST)
             if twist is None:
                 continue
-            if name in self._slots_by_name:
-                for i, obj in enumerate(self._slots_by_name[name].choices):
+            if name in self.slot_specs:
+                for i, obj in enumerate(self.slot_specs[name].choices):
                     if obj.fixed:
                         fixed_twists.append((name, twist[changes[name] == i]))
             elif name in self._owner:
                 slot_name, asset_key = self._owner[name]
                 if any(obj.fixed and slot_asset_key(slot_name, obj.name) == asset_key
-                       for obj in self._slots_by_name[slot_name].choices):
+                       for obj in self.slot_specs[slot_name].choices):
                     fixed_twists.append((name, twist))
             elif name in self._rigids and not len(self._rigids[name].root_dofs):
                 fixed_twists.append((name, twist))
@@ -232,7 +232,7 @@ class StatePacking:
                 raise ValueError(f"Genesis: cannot set nonzero twist on fixed root {name!r}")
     def _apply_updates(self, updates, changes, rows, mask):
         for name, data in updates.items():
-            if name not in self._slots_by_name and name not in self._owner:
+            if name not in self.slot_specs and name not in self._owner:
                 if name in self._rigids:
                     self._rigids[name].write(None if mask is None else rows, data)
                 elif name in self._soft:
@@ -243,7 +243,7 @@ class StatePacking:
             self._choices[name][rows] = chosen
             self._parking.invalidate(name)
             alias = updates.get(name, {})
-            for i, obj in enumerate(self._slots_by_name[name].choices):
+            for i, obj in enumerate(self.slot_specs[name].choices):
                 bind = self._rigids.get(slot_asset_key(name, obj.name))
                 sub = slot_entity(name, obj.name)
                 actual = {k: v for k, v in updates.get(sub, {}).items() if k != f.ACTIVE}

@@ -1,4 +1,5 @@
 """The actual host adapter and local composition consume equivalent inputs."""
+import numpy as np
 import pytest
 from unienv_sim import ObjectSlot, ObjectSpec, make_world
 from unienv_sim.conformance.helpers import projection_scene
@@ -38,6 +39,11 @@ def test_local_and_hosted_fused_plans_match():
         assert hosted_physics.capabilities == local_physics.capabilities
         assert list(hosted_physics.physics_assets) == list(local_physics.physics_assets)
         assert hosted_physics.split_slots == local_physics.split_slots
+        assert tuple(endpoint.obj.slot_specs) == tuple(world.slot_specs) == ("slot",)
+        mask = np.array([False, True])
+        np.testing.assert_array_equal(endpoint.obj.env_ids(mask), [1])
+        np.testing.assert_array_equal(endpoint.obj.sampled_scene(mask).values["slot"]["pose"],
+                                      world.sampled_scene(mask).values["slot"]["pose"])
         assert hosted_render.routes == local_render.routes
         assert hosted_render.graphics_paths == local_render.graphics_paths
         assert hosted_render.requested_options == local_render.requested_options

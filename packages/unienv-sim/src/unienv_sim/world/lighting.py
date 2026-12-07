@@ -113,15 +113,17 @@ def _dome_kind(dome):
     return "uniform" if dome.texture is None else "texture"
 
 
-def _dome_background(option, caps):
+def uses_coupled_dome_background(option, caps):
+    """Whether the renderer handles the selected dome and background together."""
     return bool(option.dome and _dome_kind(option.dome) in caps.dome and caps.dome_background_coupled)
 
 
-def _background(option, caps):
+def resolve_backdrop_source(option, caps):
+    """Return the explicit source or the visible dome acting as an implicit backdrop."""
     if option.background is not None:
         return option.background
     dome = option.dome
-    if dome is None or not dome.visible or _dome_background(option, caps):
+    if dome is None or not dome.visible or uses_coupled_dome_background(option, caps):
         return None
     # Dome tint is applied separately when materializing its implicit background.
     return Background(color=dome.color if dome.texture is None else None, texture=dome.texture,
@@ -132,7 +134,8 @@ def _shadows(caps, kind):
     return caps.shadows and (caps.shadow_lights is None or kind in caps.shadow_lights)
 
 
-def _convert_light(light, caps, report):
+def adapt_light(light, caps, report):
+    """Convert one light to the supported kind and emit any decisions to report."""
     subject = f"light {light.name!r}"
 
     def fallback(rule):
@@ -188,8 +191,8 @@ def _rig_rules(lighting, caps):
     reduce_dome = dome_kind is not None and dome_kind not in caps.dome
     ambient = reduce_dome and dome_kind == "texture" and "uniform" in caps.dome
     key = reduce_dome and dome_kind == "texture" and "distant" in caps.lights
-    coupled = _dome_background(lighting, caps)
-    sky = _background(lighting, caps)
+    coupled = uses_coupled_dome_background(lighting, caps)
+    sky = resolve_backdrop_source(lighting, caps)
     kind = None if sky is None else "color" if sky.color is not None else "texture"
     if sky is None or coupled:
         action = "drop"
@@ -232,7 +235,7 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
     lights = []
     for i, light in enumerate(lighting.lights):
         if converted_row is None:
-            converted = _convert_light(light, caps, items.append)
+            converted = adapt_light(light, caps, items.append)
         else:
             converted, light_items = converted_row[i]
             items.extend(light_items)
@@ -273,7 +276,7 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
     maximum = caps.max_lights
     if converted_row is None and maximum is not None and len(lights) + int(key) > maximum:
         concrete = sampled_lighting(lighting, {})
-        ranked = [converted for light in concrete.lights if (converted := _convert_light(light, caps, lambda _: None))]
+        ranked = [converted for light in concrete.lights if (converted := adapt_light(light, caps, lambda _: None))]
         # Reserve one possible HDR key. Its presence/brightness can only be
         # resolved from actual texels; applied() records only the true drops.
         keep = max(0, maximum - int(key))
@@ -352,13 +355,13 @@ def _apply(lighting, caps, *, report=None):
         for source in lighting.lights:
             if source.temperature_k is not None:
                 source = replace(source, color=temperature_rgb(source.temperature_k), temperature_k=None)
-            if (light := _convert_light(source, caps, _ignore)) is not None:
+            if (light := adapt_light(source, caps, _ignore)) is not None:
                 lights.append(light)
     else:
         converted = []
         for source in lighting.lights:
             items = []
-            light = _convert_light(source, caps, items.append)
+            light = adapt_light(source, caps, items.append)
             converted.append((light, items))
             if source.temperature_k is not None:
                 color = temperature_rgb(source.temperature_k)

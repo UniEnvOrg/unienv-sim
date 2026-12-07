@@ -183,7 +183,7 @@ def test_native_route_passes_drawings_and_only_for_debug(monkeypatch):
 
     def render(self, requests, mask=None):
         renders.append(requests)
-        rgb = np.zeros((len(self._ids(mask)), 32, 48, 3), np.uint8)
+        rgb = np.zeros((len(self.env_ids(mask)), 32, 48, 3), np.uint8)
         return {"front": {key: rgb if key == "rgb" else np.full_like(rgb, bool(draw_calls[-1][0]))
                           for key in requests["front"]}}
 

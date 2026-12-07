@@ -8,6 +8,7 @@ from unienv_sim import make_env, make_world
 from unienv_sim.conformance.scenes import arm_scene
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
 from unienv_sim.nodes.bindings import NotBoundError
+from unienv_sim.state import fields as f
 
 
 def test_portable_bindings_are_read_only_snapshots():
@@ -49,5 +50,28 @@ def test_action_binding_does_not_keep_a_live_node():
         del action
         assert weak() is None
         assert binding.columns
+    finally:
+        world.close()
+
+
+def test_native_readers_use_bound_joint_and_mount_layouts():
+    world = make_world(arm_scene(), physics='reference', num_envs=2)
+    joints = JointStateNode(world, 'joints', 'arm', ['elbow'])
+    tip = LinkPoseNode(world, 'tip', 'arm', 'tcp', frame='base')
+    try:
+        with make_env(world, [joints, tip]):
+            state = world.state()
+            fields = []
+
+            def read_field(field):
+                fields.append(field)
+                return state['arm'][field]
+
+            for name, actual in joints.read_joint_observations(read_field).items():
+                np.testing.assert_array_equal(actual, joints.get_observation()[name])
+            assert fields == [f.JOINT_POS, f.JOINT_VEL]
+            poses = world.body_poses('arm', state)
+            for name, actual in tip.observe_link_poses(poses, lambda: state['arm'][f.ROOT_POSE]).items():
+                np.testing.assert_array_equal(actual, tip.get_observation()[name])
     finally:
         world.close()

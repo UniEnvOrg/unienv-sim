@@ -25,6 +25,9 @@ revisions. Do not read another package's underscore-prefixed objects.
    ask for a fresh snapshot after either change. `physical_target(action,
    read_state)` consumes a caller-supplied reader of the current state; it
    does not reach back into the original node.
+   Native readers can reuse the device-bound layout via
+   `read_joint_observations(read_field)` or `observe_link_poses(body_poses,
+   read_base_pose)` without constructing a whole-world state dictionary.
 4. `world.native_binding(entity, env_id=0)` exposes the local native model and
    `EntityIndex` without copying the model. Re-query after rebuilding; the
    backend determines whether its model is live or detached. An invalid row
@@ -46,6 +49,13 @@ revisions. Do not read another package's underscore-prefixed objects.
   `state.slots` works on already packed rows; it does not select or reorder
   environments. Shape, dtype, false-mask and reload-only checks remain in the
   adapter's existing validation stage, so CUDA validation can share a fence.
+  `world.env_ids(mask)` returns ascending global row indices; `slot_specs`
+  and `sensor_selections` expose the selected authored and sensor inputs.
+  Builds publish realized geometry and scales with `record_built_assets` or
+  update one realized IR with `record_built_asset_ir`. `built_asset_scales`
+  reports realized scalar overrides keyed by asset. Treat these borrowed
+  mappings as read-only. Hosted split renderers can declare `render_sync_fields`
+  to restrict the canonical state leaves sent to `sync`.
 - `scene.intrinsics.is_valid_pinhole_camera(spec)` tests the shared perspective
   requirements. `world.timing.physics_substep(control_period, target_period,
   rounding=...)` rejects invalid periods and returns an integral subdivision.
