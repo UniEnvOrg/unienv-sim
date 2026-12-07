@@ -56,6 +56,7 @@ BACKEND = BackendSpec(
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"),
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),
+    parity_rule_tables=('unienv_sim_genesis._asset_parity:PHYSICS_ADAPTER_RULES',),
     native_options_schema="unienv_sim_genesis:native_options_genesis.json",
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
     verified_with={

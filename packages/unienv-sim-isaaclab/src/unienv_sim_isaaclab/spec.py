@@ -69,6 +69,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
+        parity_rule_tables=('unienv_sim_isaaclab._parity:PHYSICS_RULES', 'unienv_sim_isaaclab._parity:RENDER_RULES'),
         native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
         prepare_assets=f"unienv_sim_isaaclab._runtime:{prepare}",
         report_sections="unienv_sim_isaaclab._report:report_sections",

@@ -52,6 +52,7 @@ BACKEND = BackendSpec(
                       ("gltf", "usd"), graphics_setup="unienv_sim_blender._graphics:setup",
                       native_elements={"compositor": "unienv_sim_blender.native_elements:compositor"},
                       host_nodes={"studio_exposure": "unienv_sim_blender.host_nodes:StudioExposure"}),
+    parity_rule_tables=('unienv_sim_blender.spec:LIGHTING_RULES', 'unienv_sim_blender.spec:MATERIAL_RULES', 'unienv_sim_blender.spec:SURFACE_RULES'),
     native_options_schema="unienv_sim_blender:native_options_blender.json",
     hosting=Hosting(docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"}, python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
     verified_with={"bpy": "5.3.0", "OpenEXR": "3.5.5"},

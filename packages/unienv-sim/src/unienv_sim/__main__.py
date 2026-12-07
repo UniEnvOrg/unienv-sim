@@ -82,10 +82,19 @@ def backends_command():
             print(f"  contracts: {dict(status.spec.contracts)}")
 
 
+def parity_rules_command(names):
+    from .plugins.parity import parity_rule_catalog
+
+    for rule_id, rule in sorted(parity_rule_catalog(*names).items()):
+        print(f"{rule_id}\t{rule.category}\t{rule.action}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('backends', help='List installed backend declarations')
+    rules = sub.add_parser('parity-rules', help='List core and selected backend parity rules')
+    rules.add_argument('--backend', action='append', default=[])
     p = sub.add_parser('host', help='Serve a backend over UniEnv RPC (trusted clients only)')
     p.add_argument('backend')
     p.add_argument('--address', default='tcp://127.0.0.1:0')
@@ -98,6 +107,8 @@ def main():
     args = parser.parse_args()
     if args.command == "backends":
         backends_command()
+    elif args.command == "parity-rules":
+        parity_rules_command(args.backend)
     elif args.command == "host":
         host(args)
     else:
