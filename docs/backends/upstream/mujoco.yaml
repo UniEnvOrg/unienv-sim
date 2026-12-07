@@ -53,4 +53,24 @@
   reason: Native equality constraints have diagonal regularization. RBY1's finger-drive delta was 0.01117 m/s at 2 ms; the canonical hard-equality model predicted 0.01731 m/s and the same canonical dynamics with measured equality impedance predicted 0.01118 m/s.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: Exact affine constraints are available, or the portable contract describes native solver regularization.
+- feature: performance.mjs_texture_constructor
+  rung: exact
+  fallback: Construct the texture without data, then set its public data property from bytes.
+  reason: MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. An upstream generator patch built against MuJoCo 4.1.1 accepts contiguous unsigned-byte buffers (including NumPy); see realquantumcookie/mujoco:perf/mjs-byte-vec-constructor. This project does not depend on it.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The constructor accepts a contiguous byte payload without element-by-element Python conversion.
+  probe: null
+- feature: performance.classic_gl_segmentation_palette
+  rung: exact
+  fallback: Reuse the scene's Python geom wrappers and remap the native ID colors.
+  reason: MjvScene exposes per-geom wrappers, but not a bulk numeric view of the draw-order segid, object ID, and object type columns. Rebuilding a dynamic scene therefore still needs one pass through Python geom wrappers.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The public classic renderer exposes a bulk segmentation palette or a native semantic resolve pass.
+  probe: test_render.py::test_segmentation_native_and_derived
+- feature: performance.filament_multi_world_context
+  rung: exact
+  fallback: Lease a separate Filament context for each live set of resources and reuse idle contexts.
+  reason: Context.render raised an unknown native exception when a second live model used the same Vulkan context. Separate contexts render successive frames independently; engines are retained for reuse because destroying one on NVIDIA can disrupt EGL in the same process.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.
   probe: null

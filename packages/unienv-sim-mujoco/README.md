@@ -20,19 +20,17 @@ world.close()
 
 Multi-env stepping uses MuJoCo 4.0.1's persistent native `mujoco.batch.Batch`,
 including its C++ worker pool and batched array views. `threads` overrides the
-automatic count (roughly one worker per 16 rows up to 16 and the process's CPU
+automatic count (roughly one worker per 8 rows up to 64 and the process's CPU
 affinity). Other options: `timestep`, `substeps`, `iterations`, `integrator`
 (default `implicitfast`), `cone`, `impratio`. Physics step times substeps must
 divide the control period.
 
-- The shared `MjModel` is the default. Masked or differing mass, friction and
-  restitution edits copy only the changed row's model; identical all-row
-  edits retain the shared fast path. Mass edits scale inertia. Restitution is
+- The native Batch shares one model, expanding only fields that need per-row
+  values. Mass edits scale inertia and recompute the selected rows' constants. Restitution is
   an approximation using positive damping-ratio `solref`; restitution ≥1,
   direct-format `solref`, and friction/restitution on explicit contact pairs
   are not supported. Reads and writes use packed masked rows in env order.
-- Park slots share collision-mask models among rows with the same choice
-  pattern unless an individual row already has a private model. Parked geoms
+- Park slots use row-local collision-mask fields. Parked geoms
   have **both** `contype` and `conaffinity` zero, even if manually moved into
   overlap; they are also frozen, spaced apart and hidden. Explicit MJCF
   `<pair>` elements bypass those masks: the backend rejects such pairs on
@@ -40,10 +38,15 @@ divide the control period.
   retain the selected compiled variant and redraw only selected rows. Native
   heterogeneous slots require a full rebuild.
 - `world.native_batch` is the live batch handle (when batched).
-  `world.native_model(row)` selects the effective native model, including
-  masked edits. The legacy `world.native` pair `(base_model, tuple[MjData, …])`
-  exposes mutable data and switches that world to per-row stepping to keep
-  those handles live. Neither escape hatch is safe to mutate concurrently.
+  `world.native_snapshot(row)` returns a detached effective `(MjModel, MjData)`
+  without leaving native Batch. `world.native_model(row)` returns the effective
+  model (detached in Batch mode). Accessing legacy `world.native` exposes mutable
+  data and warns before switching to per-row stepping until full reload. Use
+  `world.native_model(row)` with the corresponding live `MjData` in that mode.
+  With caller-owned models installed through `native_batch.set_models(...)`,
+  Batch rejects row edits that require expansion. Legacy mode retains the
+  models: row edits mutate an unshared caller model in place, or copy it first
+  if it is shared. Native handles must not be mutated concurrently with simulation.
 - Same-binary, same-CPU replay from a clean reset is bitwise for the supported
   features; there is no native RNG to seed. Portable L0/L1 checkpoints do not
   promise a bitwise solver restart. Fixed roots cannot take nonzero twist.

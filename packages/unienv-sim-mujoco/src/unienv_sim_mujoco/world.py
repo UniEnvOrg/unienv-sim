@@ -1,7 +1,5 @@
 """Batched CPU MuJoCo world, sharing an MjModel and owning one MjData per row."""
 
-from copy import copy
-
 import numpy as np
 
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
@@ -25,6 +23,20 @@ from ._scale import check_built_scale, validate_scene_scales
 from .spec import BACKEND
 
 _TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
+
+
+def _span(ids, *, ordered=True):
+    """Use a view for contiguous, increasing IDs; retain packed arbitrary masks."""
+    n = len(ids)
+    if n and ids[-1] - ids[0] + 1 == n and (ordered or np.all(np.diff(ids) == 1)):
+        return slice(ids[0], ids[-1] + 1)
+    return ids
+
+
+def _axes(rows, columns):
+    if isinstance(rows, slice) or isinstance(columns, slice):
+        return rows, columns
+    return np.ix_(rows, columns)
 
 
 class MujocoWorld(ClassicGL, SimWorld, Renderer):
@@ -59,7 +71,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        self._close_gl()
+        self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
             self._sim = None
@@ -135,10 +147,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             self._render_scratch = mj.MjData(m)
             mj.mj_forward(m, self._render_scratch)
         else:
+            # Set clamp/bias flags on the template before Batch takes its model copy.
+            fields = bind_native_overrides(self, m)
             self._sim = SimulationBatch(m, self.batch_size, self._threads)
-            self._private_models = {}
-            self._park_models = {}
             self._parked = [()] * self.batch_size
+            self._base_collision = {key: getattr(self._model, key).copy()
+                                    for key in ("geom_contype", "geom_conaffinity")}
             self._body_contacts = False
             self._contact_valid = np.zeros(self.batch_size, bool)
             self._contact_dirty = np.zeros(self.batch_size, bool)
@@ -150,6 +164,13 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     part.index = EntityIndex(tuple(j.name for j in part.ir.movable_joints),
                         tuple(link.name for link in part.ir.links), (-1,) * len(part.ir.movable_joints),
                         (-1,) * len(part.ir.links))
+                if part.present:
+                    part.q_columns, part.v_columns = _span(part.q, ordered=False), _span(part.v, ordered=False)
+                    bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
+                    native = bids >= 0
+                    part.has_virtual_bodies = not native.all()
+                    part.body_dest = _span(np.flatnonzero(native)) if part.has_virtual_bodies else slice(None)
+                    part.body_source = _span(bids[native], ordered=False)
                 part.parked = np.zeros(self.batch_size, bool)
                 base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                           body_pose=True)
@@ -163,7 +184,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         continue
                     if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                         raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-            fields = bind_native_overrides(self, m)
             self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
                                                       "eq_data", "geom_contype", "geom_conaffinity"})
             self._checkpoint = Checkpoint("mujoco")
@@ -230,10 +250,16 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         return None if self._sim is None else self._sim.batch
 
     def native_model(self, row):
-        """The model for the given row, including any property overrides/collision masks."""
+        """The effective row model; detached when native Batch is active."""
         if not 0 <= row < self.batch_size:
             raise IndexError(row)
-        return self._sim.models[row]
+        return self._sim.model_at(row)
+
+    def native_snapshot(self, row):
+        """Detached effective (MjModel, MjData) for one row without disabling Batch."""
+        if not 0 <= row < self.batch_size:
+            raise IndexError(row)
+        return self._sim.native_snapshot(row)
 
     def _render_data(self, row):
         return self._render_scratch if self._render_only else self._sim.snapshot(row, render=True)
@@ -255,20 +281,24 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if not len(ids):
             return
         sim = self._sim
-        qpos, qvel = sim.pack(ids, "qpos"), sim.pack(ids, "qvel")
+        selected = _span(ids)
+        qpos, qvel = sim.pack(selected, "qpos"), sim.pack(selected, "qvel")
         if sim.poses_current:
-            xpos, xquat = sim.pack(ids, "xpos"), sim.pack(ids, "xquat")
+            xpos, xquat = sim.pack(selected, "xpos"), sim.pack(selected, "xquat")
         else:
             # Leave the last native constraint solution alone for Contact.
-            # Joint/scene coordinates suffice for portable link poses.
-            mcpos, mcquat = sim.pack(ids, "mocap_pos"), sim.pack(ids, "mocap_quat")
+            mcpos, mcquat = sim.pack(selected, "mocap_pos"), sim.pack(selected, "mocap_quat")
         for part in self._parts.values():
             if not part.present:
                 continue
-            active = ~part.parked[ids]
-            dest = ids[active]
-            if not len(dest):
-                continue
+            active, dest = slice(None), selected
+            if part.slot:
+                parked = part.parked[selected]
+                if parked.any():
+                    live = np.flatnonzero(~parked)
+                    if not len(live):
+                        continue
+                    active, dest = _span(live), _span(ids[live])
             state = part.values
             if sim.poses_current:
                 pose = np.concatenate((xpos[active, part.root], xquat[active, part.root]), axis=-1)
@@ -279,17 +309,19 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             state[f.ROOT_POSE][dest] = pose
             if part.vroot >= 0:
                 v = qvel[active, part.vroot:part.vroot + 6]
-                state[f.ROOT_TWIST][dest] = np.concatenate((v[:, :3], _rotate(pose[:, 3:], v[:, 3:], self.backend)), axis=-1)
-            q = qpos[np.ix_(active, part.q)]
+                state[f.ROOT_TWIST][dest, :3] = v[:, :3]
+                state[f.ROOT_TWIST][dest, 3:] = _rotate(pose[:, 3:], v[:, 3:], self.backend)
+            # Native addresses need not follow canonical link/joint ordering.
+            q = qpos[_axes(active, part.q_columns)]
             if part.q.size:
-                state[f.JOINT_POS][dest], state[f.JOINT_VEL][dest] = q, qvel[np.ix_(active, part.v)]
-            bids = np.asarray(part.index.native_body_ids)
-            if not sim.poses_current or np.any(bids < 0):
+                state[f.JOINT_POS][dest], state[f.JOINT_VEL][dest] = q, qvel[_axes(active, part.v_columns)]
+            if not sim.poses_current or part.has_virtual_bodies:
                 state[f.BODY_POSE][dest] = body_poses_from_joints(part.ir, pose, q)
             if sim.poses_current:
-                native = bids >= 0
-                state[f.BODY_POSE][np.ix_(dest, native)] = np.concatenate((xpos[np.ix_(active, bids[native])],
-                    xquat[np.ix_(active, bids[native])]), axis=-1)
+                target = _axes(dest, part.body_dest)
+                source = _axes(active, part.body_source)
+                state[f.BODY_POSE][(*target, slice(0, 3))] = xpos[source]
+                state[f.BODY_POSE][(*target, slice(3, 7))] = xquat[source]
         self._dirty[ids] = False
 
     def _enable_contacts(self):
@@ -301,7 +333,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             return None
         if self._contact_dirty[row]:
             d = self._sim.snapshot(row)
-            m = self.native_model(row)
+            m = self._model if self.native_batch is not None else self._sim.model_at(row)
             forces.fill(0)
             force6 = np.zeros(6)
             for ci in range(d.ncon):
@@ -326,9 +358,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             state = self.state(mask)
             payload = self._checkpoint_layout()
             payload["integration"] = self._sim.integration_state(ids)
-            payload["parameters"] = {k: np.stack([getattr(self._sim.models[i], k) for i in ids])
-                                     if len(ids) else np.empty((0, *v.shape[1:]), v.dtype)
-                                     for k, v in payload["parameters"].items()}
+            payload["parameters"] = {k: self._sim.model_values(k, ids).copy() for k in payload["parameters"]}
             for group in ("choices", "parked"):
                 payload[group] = {k: v[ids] for k, v in payload[group].items()}
             payload["values"] = {k: {field: v[ids] for field, v in item.items()}
@@ -338,7 +368,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             return self._with_controller_state(self._cached)
         ids = self._ids(mask)
         self._refresh(ids)
-        state = {name: {k: arr[ids] for k, arr in part.values.items()} for name, part in self._ordinary.items()}
+        rows = _span(ids)
+        state = {name: {k: arr[rows].copy() if isinstance(rows, slice) else arr[rows] for k, arr in part.values.items()}
+                 for name, part in self._ordinary.items()}
         for name, parts in self._slots.items():
             choices = self._choices[name][ids]
             split = name in self.split_slots
@@ -390,12 +422,20 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             for field, value in values.items():
                 self._parts[k].values[field][ids] = value
         for i, row in enumerate(ids):
-            m = self._private_model(row)
             self._parked[row] = tuple(self._parts[k] for k, parked in payload["parked"].items() if parked[i])
-            for k, v in payload["parameters"].items():
-                getattr(m, k)[:] = v[i]
-            mj.mj_setConst(m, mj.MjData(m))
-        self._sim.rebind_models()
+        # These model inputs affect derived constants. Contact/actuator
+        # coefficient-only restores do not need that pass.
+        from ._overrides import _CONSTANTS
+
+        set_const_fields = _CONSTANTS | {"geom_contype", "geom_conaffinity", "eq_data"}
+        constants = np.zeros(len(ids), dtype=bool)
+        for k, v in payload["parameters"].items():
+            changed = (self._sim.model_values(k, ids) != v).any(axis=tuple(range(1, v.ndim)))
+            if changed.any():
+                self._sim.set_model_field(k, ids[changed], (), v[changed])
+                if k in set_const_fields:
+                    constants |= changed
+        self._sim.set_const(ids[constants])
         self._sim.set_integration_state(ids, payload["integration"])
         self._dirty[ids] = True
         self._contact_valid[ids] = False
@@ -470,6 +510,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     check_twist(part, patches.get(part.entity, {}), slice(None))
         if not patches or not len(ids):
             return
+        if patches.keys() <= (self._ordinary.keys() | self._flexes.keys()):
+            self._write_dense(ids, patches)
+            commit_controller()
+            return
         self._refresh(ids)
         for ri, row in enumerate(ids):
             changed = []
@@ -502,22 +546,60 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 if f.VERTEX_VEL in update:
                     self._sim.field(row, "qvel")[flex.v] = update[f.VERTEX_VEL][ri]
             self._sim.field(row, "qacc_warmstart")[:] = 0
-            self._update_park_model(row)
             # Publish FK of inactive variants in their logical, not parked, coordinates.
             for part in changed:
                 if part.parked[row]:
                     q = part.values.get(f.JOINT_POS)
                     part.values[f.BODY_POSE][row] = body_poses_from_joints(
                         part.ir, part.values[f.ROOT_POSE][row:row+1], None if q is None else q[row:row+1])[0]
-        if self._park_models:
-            live = {id(m) for m in self._sim.models}
-            self._park_models = {pattern: m for pattern, m in self._park_models.items() if id(m) in live}
-        self._sim.rebind_models()
+        self._update_park_models(ids)
         self._sim.forward(ids)
         self._dirty[ids] = True
         self._contact_valid[ids] = False
         self._cached = None
         commit_controller()
+
+    def _write_dense(self, rows, patches):
+        sim = self._sim
+        if any(f.ROOT_POSE in patch or f.ROOT_TWIST in patch for patch in patches.values()):
+            self._refresh(rows)
+        for name, patch in patches.items():
+            if name in self._flexes:
+                flex = self._flexes[name]
+                if f.VERTEX_POS in patch:
+                    sim.set_data_field(rows, "qpos", (flex.q.ravel(),),
+                                       (patch[f.VERTEX_POS] - flex.origin).reshape(len(rows), -1))
+                if f.VERTEX_VEL in patch:
+                    sim.set_data_field(rows, "qvel", (flex.v.ravel(),), patch[f.VERTEX_VEL].reshape(len(rows), -1))
+                continue
+            part = self._ordinary[name]
+            for key, value in patch.items():
+                part.values[key][rows] = value
+            if f.ROOT_POSE in patch:
+                pose = patch[f.ROOT_POSE]
+                if part.fixed:
+                    sim.set_data_field(rows, "mocap_pos", (part.mocap,), pose[:, :3])
+                    sim.set_data_field(rows, "mocap_quat", (part.mocap,), pose[:, 3:])
+                else:
+                    sim.set_data_field(rows, "qpos", (slice(part.qroot, part.qroot + 7),), pose)
+            if not part.fixed and (f.ROOT_TWIST in patch or f.ROOT_POSE in patch):
+                twist = part.values[f.ROOT_TWIST][rows]
+                quat = part.values[f.ROOT_POSE][rows, 3:] * (1, -1, -1, -1)
+                sim.set_data_field(rows, "qvel", (slice(part.vroot, part.vroot + 6),),
+                                   np.concatenate((twist[:, :3], _rotate(quat, twist[:, 3:], self.backend)), axis=1))
+            if f.JOINT_POS in patch:
+                sim.set_data_field(rows, "qpos", (part.q_columns,), patch[f.JOINT_POS])
+            if f.JOINT_VEL in patch:
+                sim.set_data_field(rows, "qvel", (part.v_columns,), patch[f.JOINT_VEL])
+            for i, (aid, scale) in enumerate(part.control):
+                key = _TARGET[part.ir.actuators[i].kind]
+                if key in patch:
+                    sim.set_data_field(rows, "ctrl", (aid,), scale * patch[key][:, i])
+        sim.set_data_field(rows, "qacc_warmstart", (), 0)
+        sim.forward(rows)
+        self._dirty[rows] = True
+        self._contact_valid[rows] = False
+        self._cached = None
 
     def bind_deformable_attachments(self, mask=None):
         ids = self._ids(mask)
@@ -528,11 +610,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
                 delta = state[name][f.VERTEX_POS][:, vertex] - pose[:, :3]
                 local = _rotate(pose[:, 3:] * (1, -1, -1, -1), delta, self.backend)
-                for row, offset in zip(ids, local):
-                    current = self._sim.models[row]
-                    if not np.allclose(current.eq_data[eq, 3:6], offset, rtol=0, atol=1e-7):
-                        self._private_model(row).eq_data[eq, 3:6] = offset
-        self._sim.rebind_models()
+                index = (eq, slice(3, 6))
+                changed = (np.abs(self._sim.model_values("eq_data", ids, *index) - local) > 1e-7).any(axis=1)
+                self._sim.set_model_field("eq_data", ids[changed], index, local[changed])
         self._sim.forward(ids)
 
     def _write_part(self, part, row, values, park=False):
@@ -562,33 +642,24 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         for row in self._ids(mask):
             self._write_part(part, row, {}, park=True)
 
-    def _update_park_model(self, row):
-        parked = tuple(p for parts in self._slots.values() for p in parts if p.present and p.parked[row])
-        self._parked[row] = parked
-        pattern = tuple(p.key for p in parked)
-        m = self._private_models.get(row)
-        if m is not None:
-            m.geom_contype[:] = self._model.geom_contype
-            m.geom_conaffinity[:] = self._model.geom_conaffinity
-        elif not pattern:
-            self._sim.models[row] = self._model
+    def _update_park_models(self, rows):
+        parts = [p for variants in self._slots.values() for p in variants if p.present]
+        if not parts:
             return
-        elif pattern in self._park_models:
-            self._sim.models[row] = self._park_models[pattern]
-            return
-        else:
-            m = self._park_models[pattern] = copy(self._model)
-        if pattern:
-            gids = np.concatenate([p.gids for p in parked])
-            m.geom_contype[gids] = 0
-            m.geom_conaffinity[gids] = 0
-        self._sim.models[row] = m
-
-    def _private_model(self, row):
-        if row not in self._private_models:
-            self._private_models[row] = m = copy(self._sim.models[row])
-            self._sim.models[row] = m
-        return self._private_models[row]
+        old = [self._parked[row] for row in rows]
+        constants = np.zeros(len(rows), dtype=bool)
+        for part in parts:
+            parked = part.parked[rows]
+            changed = np.fromiter((any(p is part for p in prior) for prior in old), bool, len(rows)) != parked
+            if not changed.any() or not len(part.gids):
+                continue
+            for name in ("geom_contype", "geom_conaffinity"):
+                values = np.where(parked[changed, None], 0, self._base_collision[name][part.gids])
+                self._sim.set_model_field(name, rows[changed], (part.gids,), values)
+            constants |= changed
+        self._sim.set_const(rows[constants])
+        for row in rows:
+            self._parked[row] = tuple(p for p in parts if p.parked[row])
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)

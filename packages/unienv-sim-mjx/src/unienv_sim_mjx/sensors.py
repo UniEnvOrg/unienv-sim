@@ -1,7 +1,6 @@
 """Read the solved MJX contact and reaction fields without leaving JAX."""
 
-import jax
-import jax.numpy as jnp
+from ._jax import jax, jnp
 import numpy as np
 from mujoco.mjx._src import smooth, support
 from unienv_sim.nodes.sensors import inverse_rotate

@@ -15,7 +15,10 @@ def test_actuator_gear_converts_physical_gains_and_targets():
     try:
         world.write_state({"arm": {f.JOINT_POS: [[0, -.12]], f.JOINT_VEL: [[0, .35]]}}, [False, True])
         world.set_actuator_targets("arm", "position", [[.24]], actuator_ids=[0], mask=[False, True])
-        model, (a, b) = world.native
+        with pytest.warns(RuntimeWarning, match="switches to per-row MjData stepping"):
+            model, (a, b) = world.native
+        assert world.native_batch is None
+        assert world.native_model(0) is world.native_model(1) is model
         aid = model.actuator("__entity0:bend").id
         jid = world.index["arm"].native_joint_ids[1]
         assert b.ctrl[aid] == pytest.approx(.48)  # gear times target in radians
@@ -89,7 +92,7 @@ def test_contact_force_sign_and_world_frame_on_tilted_plane():
         world.close()
 
 
-def test_private_properties_scale_inertia_without_copying_other_models():
+def test_batched_properties_scale_inertia_without_private_models():
     from unienv_sim import Uniform
     from unienv_sim.conformance.scenes import contact_scene
 
@@ -97,13 +100,17 @@ def test_private_properties_scale_inertia_without_copying_other_models():
     world = initialize(make_world(scene, physics="mujoco", num_envs=3))
     try:
         base = world.native_model(0)
-        assert all(world.native_model(i) is base for i in range(3))
+        batch = world.native_batch
+        assert batch.expanded("body_mass") is None
         properties = resolve_component("mujoco", "BodyProperties")(world, "properties")
         bid = world.index["box"].native_body_ids[0]
         inertia = base.body_inertia[bid].copy()
         properties.set("box", "mass", [[5.]], [False, True, False])
-        private = world.native_model(1)
-        assert private is not base and world.native_model(2) is base
+        private, data = world.native_snapshot(1)
+        assert world.native_batch is batch
+        np.testing.assert_array_equal(batch.expanded("body_mass")[:, bid], [2., 5., 2.])
+        data.qpos[:] = 100
+        assert not np.any(batch.bind("qpos")[1] == 100)
         assert private.body_mass[bid] == 5. and base.body_mass[bid] == 2.
         np.testing.assert_allclose(private.body_inertia[bid], inertia * 2.5)
         vroot = world._ordinary["box"].vroot
@@ -111,10 +118,11 @@ def test_private_properties_scale_inertia_without_copying_other_models():
         dt = world.step()
         np.testing.assert_allclose(world.state()["box"][f.ROOT_TWIST][:,0], 2. * dt / np.array([2.,5.,2.]))
         properties.set("box", "friction", [[.22]], [False, True, False])
-        assert world.native_model(1) is private
+        assert world.native_batch is batch
         properties.set("box", "mass", [[3.], [3.], [3.]])
         np.testing.assert_allclose(properties.get("box", "mass"), 3.)
-        np.testing.assert_allclose(private.body_inertia[bid], inertia * 1.5)
+        np.testing.assert_allclose(world.native_model(1).body_inertia[bid], inertia * 1.5)
+        np.testing.assert_allclose(private.body_inertia[bid], inertia * 2.5)
     finally:
         world.close()
     scene.objects[1].mass = Uniform(1., 4.)
@@ -151,5 +159,105 @@ def test_native_fixed_tendon_actuator_uses_canonical_position_target(tmp_path):
         assert model.actuator_trntype[0] == int(mj.mjtTrn.mjTRN_TENDON)
         world.set_actuator_targets("gripper", "position", [[.02]])
         assert data[0].ctrl[0] == pytest.approx(.02 * 2.5 * 10 / .25)
+    finally:
+        world.close()
+
+
+def test_single_row_park_properties_survive_reset_and_masked_reload():
+    from unienv_sim import Uniform
+
+    props = dict(friction=Uniform(.3, 1.), restitution=Uniform(.1, .5))
+    scene = SceneSpec(.02, slots=[ObjectSlot("s", [ObjectSpec("a", asset("box.urdf"), **props),
+                                                   ObjectSpec("b", asset("box.xml"), **props)],
+                                           mode="park", p=[1, 0], pose=Pose((0, 0, .3)))])
+    world = initialize(make_world(scene, physics="mujoco", num_envs=1, seed=5))
+    try:
+        for reload in (False, True):
+            world.reset(seed=10 + reload, reload=reload, mask=np.array([True]))
+            sampled = world.sampled_scene().values["s"]["choices"]
+            for choice, part in zip(("a", "b"), world._slots["s"]):
+                effective = world.native_model(0)
+                values = sampled[choice]
+                gids = part.gids[world._base_collision["geom_contype"][part.gids] != 0]
+                assert len(gids)
+                np.testing.assert_allclose(effective.geom_friction[gids, 0], values["friction"][0])
+                ratio = effective.geom_solref[gids, 1]
+                np.testing.assert_allclose(np.exp(-np.pi * ratio / np.sqrt(1 - ratio**2)), values["restitution"][0])
+            assert not effective.geom_contype[world._slots["s"][1].gids].any()
+    finally:
+        world.close()
+
+
+def test_unparking_after_mass_randomization_restores_floor_contact():
+    from unienv_sim import Uniform
+
+    scene = SceneSpec(.02, objects=[ObjectSpec("floor", asset("floor.xml"), fixed=True)],
+                      slots=[ObjectSlot("s", [ObjectSpec("a", asset("box.urdf"), mass=Uniform(1., 3.)),
+                                               ObjectSpec("b", asset("box.xml"), mass=Uniform(.3, 1.))],
+                                        mode="park", p=[1, 0], pose=Pose((0, 0, .3)))])
+    world = initialize(make_world(scene, physics="mujoco", num_envs=3, seed=5))
+    try:
+        world.reset(seed=8)  # recompute mass constants while choice b is parked
+        hidden = world._slots["s"][1]
+        bids = world._model.geom_bodyid[hidden.gids]
+        assert not world.native_model(1).body_contype[bids].any()
+        world.write_state({"s": {f.SLOT_CHOICE: [1]}}, [False, True, False])
+        model = world.native_model(1)
+        assert model.body_contype[bids].any() and model.body_conaffinity[bids].any()
+        assert not world.native_model(0).body_contype[bids].any()
+        for _ in range(round(1.5 / world.world_timestep)):
+            world.step()
+        assert np.all(world.state()["s"][f.ROOT_POSE][:, 2] > 0.03)
+    finally:
+        world.close()
+
+
+def test_legacy_native_shares_both_unedited_and_equal_models_until_write():
+    from unienv_sim.conformance.scenes import contact_scene
+
+    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=6))
+    try:
+        props = resolve_component("mujoco", "BodyProperties")(world, "properties")
+        props.set("box", "mass", [[5.], [5.]], [False, True, False, False, True, False])
+        with pytest.warns(RuntimeWarning, match="switches to per-row"):
+            base, _ = world.native
+        assert world.native_model(0) is world.native_model(2) is world.native_model(3) is world.native_model(5) is base
+        assert world.native_model(1) is world.native_model(4) is not base
+        props.set("box", "mass", [[8.]], [False, False, False, False, True, False])
+        np.testing.assert_array_equal(props.get("box", "mass")[:, 0], [2, 5, 2, 2, 8, 2])
+        assert world.native_model(4) is not world.native_model(1)
+    finally:
+        world.close()
+
+
+def test_native_snapshot_refreshes_poses_on_contact_path_without_losing_batch():
+    from unienv_sim.conformance.scenes import contact_scene
+
+    scene = contact_scene()
+    world = initialize(make_world(scene, physics="mujoco", num_envs=2))
+    try:
+        world._enable_contacts()
+        box = world._ordinary["box"]
+        world.write_state({"box": {f.ROOT_TWIST: np.tile([1., 0, 0, 0, 0, 0], (2, 1))}})
+        world.step()
+        batch = world.native_batch
+        model, data = world.native_snapshot(1)
+        np.testing.assert_allclose(data.xpos[box.root], data.qpos[box.qroot:box.qroot + 3], rtol=0, atol=1e-12)
+        np.testing.assert_array_equal(data.qacc_warmstart, batch.bind("qacc_warmstart")[1])
+        assert world.native_batch is batch
+    finally:
+        world.close()
+
+
+def test_legacy_native_keeps_models_installed_through_the_native_batch_handle():
+    world = initialize(make_world(arm_scene(), physics="mujoco", num_envs=2))
+    try:
+        base, different = world.native_model(0), world.native_model(1)
+        different.opt.gravity[:] = (0., 0., -3.)
+        world.native_batch.set_models((base, different))
+        with pytest.warns(RuntimeWarning, match="switches to per-row"):
+            world.native
+        assert world.native_model(0) is base
+        assert world.native_model(1) is different
     finally:
         world.close()

@@ -1,5 +1,7 @@
 """Metric depth, semantic segmentation and geometric camera-space normals."""
 
+from contextlib import nullcontext
+
 import numpy as np
 
 from .model import mj
@@ -14,16 +16,19 @@ def classic_geometry(renderer, outputs, model, labels):
     """
     scene = renderer.scene
     flags = scene.flags.copy()
-    if renderer._gl_context is not None:
-        renderer._gl_context.make_current()
-    rect, context = renderer._rect, renderer._mjr_context
+    egl_bound = hasattr(renderer, "surface")
+    if egl_bound:
+        gl, rect, context, geoms = renderer.surface, renderer.rect, renderer.context, renderer.geoms
+    else:
+        gl, rect, context, geoms = renderer._gl_context, renderer._rect, renderer._mjr_context, renderer._unienv_geoms
     color = np.empty((rect.height, rect.width, 3), np.uint8) if "seg" in outputs else None
     depth = np.empty((rect.height, rect.width), np.float32) if "depth" in outputs else None
     try:
         scene.flags[mj.mjtRndFlag.mjRND_SEGMENT] = True
         scene.flags[mj.mjtRndFlag.mjRND_IDCOLOR] = True
-        mj.mjr_render(rect, scene, context)
-        mj.mjr_readPixels(color, depth, rect, context)
+        with gl.as_current() if gl is not None and not egl_bound else nullcontext():
+            mj.mjr_render(rect, scene, context)
+            mj.mjr_readPixels(color, depth, rect, context)
     finally:
         scene.flags[:] = flags
     result = {}
@@ -35,10 +40,10 @@ def classic_geometry(renderer, outputs, model, labels):
         d0 = z * n / (z - n)
         metric = (d0 / (depth.astype(np.float64) + c0)).astype(np.float32)
         metric[depth == 0] = np.inf
-        result["depth"] = metric[::-1] if renderer._gl_context is not None else metric
+        result["depth"] = metric[::-1] if gl is not None else metric
     if color is not None:
         palette = np.zeros(scene.ngeom + 1, np.int32)
-        for geom in renderer._unienv_geoms[:scene.ngeom]:
+        for geom in geoms[:scene.ngeom]:
             if geom.segid < 0:
                 continue
             if geom.objtype == int(mj.mjtObj.mjOBJ_GEOM):
@@ -47,7 +52,7 @@ def classic_geometry(renderer, outputs, model, labels):
                 palette[geom.segid + 1] = labels[model.ngeom + geom.objid]
         px = color.astype(np.int32)
         seg = palette[px[..., 0] | px[..., 1] << 8 | px[..., 2] << 16]
-        result["seg"] = seg[::-1] if renderer._gl_context is not None else seg
+        result["seg"] = seg[::-1] if gl is not None else seg
     return result
 
 
@@ -63,31 +68,42 @@ def normals_from_depth(depth, camera, segmentation=None):
         return np.full((h, w, 3), np.nan, np.float32)
     k = camera.intrinsics
     x = (np.arange(w, dtype=np.float32) - k.cx) / k.fx
-    y = (np.arange(h, dtype=np.float32) - k.cy) / k.fy
+    y = ((np.arange(h, dtype=np.float32) - k.cy) / k.fy)[:, None]
     valid = np.isfinite(depth) & (depth > 0)
     z = np.where(valid, depth, 0.)
-    pts = np.stack((z * x[None], z * y[:, None], z), axis=-1)
     tolerance = np.maximum(z * (6 / min(k.fx, k.fy)), 1e-4)
 
-    def derivative(axis):
-        image = np.moveaxis(pts, axis, 0)
+    def slope(axis, focal):
+        image = np.moveaxis(z, axis, 0)
         live = np.moveaxis(valid, axis, 0)
         tol = np.moveaxis(tolerance, axis, 0)
-        edge = np.abs(np.diff(image[..., 2], axis=0))
+        dz = image[1:] - image[:-1]
+        edge = np.abs(dz)
         pair = live[1:] & live[:-1] & (edge <= np.minimum(tol[1:], tol[:-1]))
         if segmentation is not None:
             seg = np.moveaxis(segmentation, axis, 0)
             pair &= seg[1:] == seg[:-1]
-        diff = np.diff(image, axis=0)
-        shape = live.shape
-        prev, nxt = np.full(shape, np.inf, np.float32), np.full(shape, np.inf, np.float32)
+        prev, nxt = np.full_like(image, np.inf), np.full_like(image, np.inf)
         prev[1:] = nxt[:-1] = np.where(pair, edge, np.inf)
-        out = np.zeros_like(image)
-        use_prev, use_next = (prev <= nxt) & np.isfinite(prev), (nxt < prev)
-        out[1:][use_prev[1:]] = diff[use_prev[1:]]
-        out[:-1][use_next[:-1]] = diff[use_next[:-1]]
-        return np.moveaxis(out, 0, axis)
+        use_prev = prev <= nxt
+        deriv, neighbor = np.empty_like(image), np.empty_like(image)
+        deriv[0], deriv[-1] = dz[0], dz[-1]
+        neighbor[0], neighbor[-1] = image[1], image[-2]
+        deriv[1:-1] = np.where(use_prev[1:-1], dz[:-1], dz[1:])
+        neighbor[1:-1] = np.where(use_prev[1:-1], image[:-2], image[2:])
+        live = np.isfinite(np.minimum(prev, nxt))
+        np.divide(deriv * focal, neighbor, out=deriv, where=live)
+        deriv[~live] = np.nan
+        return np.moveaxis(deriv, 0, axis)
 
-    n = np.cross(derivative(0), derivative(1))
-    length = np.linalg.norm(n, axis=-1, keepdims=True)
-    return np.divide(n, length, out=np.full_like(n, np.nan), where=(length > 0))
+    # dP/du = (z_neighbor/fx, 0, 0) + (x, y, 1) dz/du, and similarly
+    # for v. Divide each by its positive first term before the cross product.
+    # This avoids materializing 3D positions and two vector image stencils.
+    sx, sy = slope(1, k.fx), slope(0, k.fy)
+    nz = -1 - x * sx - y * sy
+    length = np.sqrt(sx * sx + sy * sy + nz * nz)
+    out = np.empty((h, w, 3), np.float32)
+    np.divide(sx, length, out=out[..., 0])
+    np.divide(sy, length, out=out[..., 1])
+    np.divide(nz, length, out=out[..., 2])
+    return out

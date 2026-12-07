@@ -1,9 +1,9 @@
 """Stateful UniEnv adapter, scene sampling and MjSpec composition for MJX."""
+from functools import partial
 import math
 from types import MappingProxyType
 
-import jax
-import jax.numpy as jnp
+from ._jax import jax, jnp
 import mujoco as mj
 from mujoco import mjx
 import numpy as np
@@ -32,6 +32,36 @@ from .spec import BACKEND
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
                 "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
+
+
+def _bucket_ids(ids, size):
+    n = len(ids)
+    if not n:
+        return ids
+    capacity = min(size, 1 << (n - 1).bit_length())
+    # The extra gather lanes are discarded. Extra scatter lanes are dropped.
+    return np.pad(ids, (0, capacity - n), constant_values=size)
+
+
+@jax.jit
+def _gather_rows(tree, ids):
+    return jax.tree.map(lambda value: value[ids], tree)
+
+
+@partial(jax.jit, static_argnums=1)
+def _trim_rows(tree, n):
+    return jax.tree.map(lambda value: value[:n], tree)
+
+
+@partial(jax.jit, static_argnums=1)
+def _pad_rows(tree, capacity):
+    return jax.tree.map(lambda value: jnp.pad(value, ((0, capacity - len(value)),) + ((0, 0),) * (value.ndim - 1)), tree)
+
+
+@jax.jit
+def _scatter_rows(tree, updates, ids):
+    # Padded indices are all out of bounds and are never applied.
+    return jax.tree.map(lambda old, new: old.at[ids].set(new, mode="drop", indices_are_sorted=True), tree, updates)
 
 
 def _device(device):
@@ -284,6 +314,34 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         self._cached = self._contact_cache = None
         return FuncWorldBasedWorld.step(self)
 
+    def step_with_targets(self, commands, *, mask=None, fields=()):
+        """Low-overhead physics tick with packed targets and full-batch observations.
+
+        Commands are ``(entity, kind, values, actuator_ids)``. All validation
+        finishes before publishing a new world state. This is a physics method:
+        it does not run environment nodes or recorder hooks.
+        """
+        rows = self._ids(mask)
+        fields = tuple(tuple(field) for field in fields)
+        for entity, key in fields:
+            self.func_world.state_space[entity][key]
+        controls, targets = [], []
+        for entity, kind, values, actuator_ids in commands:
+            if kind not in TARGET_FIELDS:
+                raise ValueError(f"mjx: unknown actuator kind {kind!r}")
+            _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
+            values = self._packed(values, rows, (len(ids),), self._dtype)
+            if not bool(jnp.isfinite(values).all()):
+                raise ValueError("mjx: actuator targets must be finite")
+            controls.append((entity, kind, tuple(ids)))
+            targets.append(values)
+        write_mask = None if len(rows) == self.batch_size else self._mask(mask)
+        state, dt, observation = self.func_world.step_with_targets(
+            self._require_state(), tuple(controls), tuple(targets), mask=write_mask, fields=fields)
+        self.world_state = state
+        self._cached = self._contact_cache = None
+        return dt, observation
+
     def _mask(self, mask):
         return None if mask is None else self.backend.asarray(mask, dtype=jnp.bool_, device=self.device)
 
@@ -291,15 +349,25 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         if include_native:
             ids = self._ids(mask)
             leaves, _ = self._checkpoint_leaves()
-            return self._checkpoint.pack(self.state(mask), {"leaves": {k: v[ids] for k, v in leaves.items()}}, len(ids))
+            if len(ids) != self.batch_size:
+                leaves = self._gather_packed(leaves, ids)
+            return self._checkpoint.pack(self.state(mask), {"leaves": leaves}, len(ids))
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
         if mask is not None:
             ids = self._ids(mask)
-            result = jax.tree.map(lambda a: a[ids], result)
+            if len(ids) != self.batch_size:
+                result = self._gather_packed(result, ids)
         return self._with_controller_state(result, mask)
+
+    def _gather_packed(self, tree, ids):
+        if not len(ids):
+            return _trim_rows(tree, 0)
+        padded = _bucket_ids(ids, self.batch_size)
+        gathered = _gather_rows(tree, jax.device_put(padded, self.device))
+        return gathered if len(padded) == len(ids) else _trim_rows(gathered, len(ids))
 
     def _packed(self, values, row_ids, shape, dtype):
         value = self.backend.asarray(values, dtype=dtype, device=self.device)
@@ -328,8 +396,12 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         if not len(ids):
             return
         updates = native["leaves"]
-        updated = list(updates.values()) if mask is None else [v.at[ids].set(updates[k]) for k, v in leaves.items()]
-        self.world_state = jax.tree.unflatten(layout, updated)
+        if len(ids) != self.batch_size:
+            padded = _bucket_ids(ids, self.batch_size)
+            if len(padded) != len(ids):
+                updates = _pad_rows(updates, len(padded))
+            updates = _scatter_rows(leaves, updates, jax.device_put(padded, self.device))
+        self.world_state = jax.tree.unflatten(layout, [updates[k] for k in leaves])
         self._cached = self._contact_cache = None
         commit()
 

@@ -35,10 +35,15 @@ separate renderer plugin and its native dependencies.
   values for a mask have only the selected rows, in env order. Opt into a native
   checkpoint with `state(mask=..., include_native=True)` and restore it with
   `write_state` on the same compiled world and selection. Full reloads invalidate
-  these checkpoints.
+  these checkpoints. For a custom stateful control loop,
+  `dt, obs = world.step_with_targets(commands, fields=fields)` combines validated
+  physical targets, stepping and named observations in one compiled call. It
+  runs physics only (not environment nodes, recorders or other hooks); `mask`
+  selects only command writes, and observations remain full-batch.
 - **Functional:** build the same world once, then use `world.func_world` and
   `initial()`, `step(s) -> (s, dt)`, `state(s)`, `write_state(s, fields)`,
-  `set_actuator_targets(s, ...)`, `reset(s, mask=...)` and `reload(s, mask=...)`.
+  `set_actuator_targets(s, ...)`, `step_with_targets(s, ...)`, `reset(s, mask=...)`
+  and `reload(s, mask=...)`.
   Functional inputs/outputs stay full-batch, including masked operations. Reset
   restores initial motion/solver state while retaining current model properties;
   reload restores the built model properties too. Both accept a compatible
@@ -62,6 +67,14 @@ separate renderer plugin and its native dependencies.
   world's JAX device. `render_mask` restricts cameras independently of physics.
 
 ## Performance and limits
+
+On runtime load, MJX sets `XLA_PYTHON_CLIENT_PREALLOCATE=false` unless an
+`XLA_PYTHON_CLIENT_*` option or `XLA_CLIENT_MEM_FRACTION` was supplied. This
+process-wide default is inherited by child processes. JAX reads it when it
+creates a GPU client; importing JAX first is fine. If JAX has already created
+its GPU client, MJX warns once because the default cannot affect that client.
+Set `XLA_PYTHON_CLIENT_PREALLOCATE=false` before the first JAX GPU operation
+or set it to `true` before Python starts to restore preallocation.
 
 Set `JAX_COMPILATION_CACHE_DIR` or call
 `unienv_sim_mjx.cache.configure_compilation_cache()` before the first

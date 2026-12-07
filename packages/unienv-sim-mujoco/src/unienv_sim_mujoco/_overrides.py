@@ -158,14 +158,13 @@ def apply_native_overrides(world, sample):
     if not writes:
         return
     constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)
-    for i, row in enumerate(sample.env_ids):
-        model = world._private_model(row)
-        for name, index, values in writes:
-            array = getattr(model, "body_mass" if name == "mass_only" else name)
-            if name == "body_mass":
-                model.body_inertia[index] *= values[i] / array[index]
-            array[index] = values[i]
-        if constants:
-            mj.mj_setConst(model, mj.MjData(model))
-    world._sim.rebind_models()
-    world._contact_valid[sample.env_ids] = False
+    sim, rows = world._sim, sample.env_ids
+    for name, index, values in writes:
+        if name == "body_mass":
+            scale = values / sim.model_values(name, rows, *index)
+            sim.set_model_field("body_inertia", rows, index,
+                                sim.model_values("body_inertia", rows, *index) * scale[:, None])
+        sim.set_model_field("body_mass" if name == "mass_only" else name, rows, index, values)
+    if constants:
+        sim.set_const(rows)
+    world._contact_valid[rows] = False
