@@ -54,3 +54,10 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.
   probe: test_sensors.py
+- feature: asset_parity.actuator_body_transmission
+  rung: refused
+  fallback: Use native MuJoCo for models with body transmissions; do not replace them with a different transmission.
+  reason: The upstream MJX JAX uploader rejects mjTRN_BODY while lowering native actuator types. Menagerie Flybody reproduces this in both its base and scene files.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: JAX supports body transmissions at the same native actuation sites.
+  probe: null
