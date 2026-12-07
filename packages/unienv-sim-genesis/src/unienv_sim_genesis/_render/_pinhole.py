@@ -1,13 +1,13 @@
 """Shared native pinhole capture for raster and Madrona."""
 
-from weakref import proxy
-
 import numpy as np
 import torch
 
 from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.lighting import direction
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from ._adapter import CameraAdapter
 
 
 def _light_dict(light):
@@ -62,9 +62,9 @@ def _geometric_normals(depth, rays):
     return n.masked_fill(~(valid & vx & vy & (length > 0))[..., None], torch.nan)
 
 
-class Pinhole:
-    def __init__(self, cameras):
-        self.cameras = proxy(cameras)
+class Pinhole(CameraAdapter):
+    def __init__(self, cameras, scene, sample):
+        super().__init__(cameras, scene, sample)
         self.uploaded_poses = set()
 
     def invalidate_pose(self, name):

@@ -2,6 +2,8 @@
 
 import logging
 
+import genesis as gs
+
 from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.lighting import candela, diffuse_gain, direction
@@ -19,10 +21,15 @@ class Batch(Pinhole):
     name = "batch"
     needs_calibration = True
 
-    def __init__(self, cameras):
-        super().__init__(cameras)
-        self.native = {}
-        self.rebuild_count = 0
+    def scene_renderer(self):
+        return gs.renderers.BatchRenderer(use_rasterizer=True)
+
+    def fit_canvases(self, canvases):
+        # The batch must share one canvas size even when cameras have different FOVs.
+        ww = max(w for w, _, _ in canvases.values())
+        hh = max(h for _, h, _ in canvases.values())
+        for name, (_, _, focal) in canvases.items():
+            canvases[name] = ww, hh, focal
 
     @staticmethod
     def _batch_lights(rig):
@@ -36,8 +43,8 @@ class Batch(Pinhole):
                        directional=directional, castshadow=light.cast_shadows,
                        cutoff=light.cone_angle if isinstance(light, SpotLight) else 180., attenuation=0. if directional else a)
 
-    def add_lights(self, scene, rig):
-        for light in self._batch_lights(rig):
+    def prepare_scene(self, scene):
+        for light in self._batch_lights(self.cameras.rig(self.name)):
             scene.add_light(**light)
 
     def add_camera(self, name, scene, options):

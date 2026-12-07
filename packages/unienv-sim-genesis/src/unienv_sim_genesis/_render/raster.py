@@ -20,11 +20,6 @@ LIVE_EGL_RASTERS = WeakSet()
 
 class Raster(Pinhole):
     name = "raster"
-    needs_calibration = False
-
-    def __init__(self, cameras):
-        super().__init__(cameras)
-        self.native = {}
 
     @staticmethod
     def _raster_options(rig):
@@ -62,15 +57,23 @@ class Raster(Pinhole):
     def add_camera(self, name, scene, options):
         self.native[name] = scene.add_camera(**options, debug="batch" in self.cameras.variants)
 
+    def graphics_metadata(self, scene):
+        return raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0])
+
     def finalize(self, scene):
         world = self.cameras.world
-        metadata = raster_metadata(scene, world.graphics_paths["raster"][0])
         if world._soft and world.batch_size > 1:
             patch_raster_env_active(scene)
         fix_raster_materials(scene)
         for name, camera in self.native.items():
             set_raster_intrinsics(scene, camera, self.cameras.cameras[name].intrinsics)
-        return metadata
+
+    def register(self, metadata):
+        if metadata.get("render_api") == "opengl-egl":
+            LIVE_EGL_RASTERS.add(self)
+
+    def release(self):
+        LIVE_EGL_RASTERS.discard(self)
 
     def apply_lighting(self, scene, rig):
         opts = gs.options.VisOptions(**self._raster_options(rig))

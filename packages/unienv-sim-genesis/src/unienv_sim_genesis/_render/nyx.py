@@ -5,8 +5,6 @@ import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from weakref import proxy
-
 import numpy as np
 import torch
 
@@ -16,6 +14,7 @@ from unienv_sim.world.lighting import candela
 
 from .._native_options import nyx_settings
 from .._upstream import install_nyx_recon, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
+from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
 
 
@@ -113,12 +112,12 @@ def _nyx_splats(placements):
         fields.append(field)
     return tuple(fields)
 
-class Nyx:
+class Nyx(CameraAdapter):
+    name = "nyx"
     needs_calibration = True
 
     def __init__(self, cameras, scene, sample):
-        self.cameras = proxy(cameras)
-        self.native = {}
+        super().__init__(cameras, scene, sample)
         self._transforms = {}
         self._geometry_dirty = True
         self._splat_placements = _splat_placements(scene, sample, getattr(cameras.world, "_backdrop_geometry", {}).get("splat"))
@@ -152,7 +151,7 @@ class Nyx:
         set_nyx_light_units(cam)
         self.native[name] = cam
 
-    def finalize(self):
+    def finalize(self, scene):
         if not any(not b.mesh for b in self.cameras.world._soft.values()):
             return
         install_nyx_recon(next(iter(self.native.values())))
@@ -163,10 +162,6 @@ class Nyx:
 
     def geometry_changed(self):
         self._geometry_dirty = True
-
-    def invalidate_pose(self, name):
-        # Nyx uploads the requested rows every draw (even unmounted cameras).
-        pass
 
     def render(self, group, rows, data):
         cameras = self.cameras

@@ -9,7 +9,6 @@ import numpy as np
 import torch
 
 from genesis.utils.geom import quat_to_R
-from unienv_sim.world.graphics import cuda_metadata
 from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
@@ -18,10 +17,14 @@ from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 
 from .._segmentation import Segmentation
 from ..spec import BACKEND
+from ._adapter import CameraAdapter
 from ._pinhole import _clear_depth
 from .batch import Batch
 from .nyx import Nyx
-from .raster import LIVE_EGL_RASTERS, Raster
+from .raster import Raster
+
+# Keep the native draw order: raster, then the batch, then Nyx.
+_ADAPTERS: tuple[type[CameraAdapter], ...] = (Raster, Batch, Nyx)
 
 
 class Cameras:
@@ -41,37 +44,34 @@ class Cameras:
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self._rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self._pending_rigs = {}
-        self._adapters = {}
-        if "raster" in self.variants:
-            self._adapters["raster"] = Raster(self)
-        if "batch" in self.variants:
-            self._adapters["batch"] = Batch(self)
-        if "nyx" in self.variants:
-            self._adapters["nyx"] = Nyx(self, scene, sample)
+        self._adapters = {cls.name: cls(self, scene, sample) for cls in _ADAPTERS if cls.name in self.variants}
+        self._geometry_listeners = tuple(adapter.geometry_changed for adapter in self._adapters.values()
+                                         if adapter.geometry_changed is not None)
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self.metadata = {}
 
     def scene_kwargs(self):
         vis = Raster.scene_options(self._rigs.get("raster"), self.segmentation.native_level)
-        renderer = gs.renderers.BatchRenderer(use_rasterizer=True) if "batch" in self.variants else gs.renderers.Rasterizer()
-        return dict(vis_options=vis, renderer=renderer)
+        renderer = next((native for a in self._adapters.values() if (native := a.scene_renderer()) is not None), None)
+        return dict(vis_options=vis, renderer=gs.renderers.Rasterizer() if renderer is None else renderer)
 
     def add(self, scene):
-        if "batch" in self._adapters:
-            self._adapters["batch"].add_lights(scene, self.rig("batch"))
+        for adapter in self._adapters.values():
+            adapter.prepare_scene(scene)
         camera_opts = self._canvas_options()
-        batch_size = tuple(max(c[i] for (n, v), c in camera_opts.items() if v == "batch") for i in range(2)) \
-            if "batch" in self.variants else None
+        for variant, adapter in self._adapters.items():
+            canvases = {name: opts for (name, v), opts in camera_opts.items() if v == variant}
+            adapter.fit_canvases(canvases)
+            camera_opts.update({(name, variant): opts for name, opts in canvases.items()})
         for (name, variant), (ww, hh, focal) in camera_opts.items():
             spec = self.cameras[name]
-            if variant == "batch":
-                ww, hh = batch_size
-            if self._adapters[variant].needs_calibration:
+            adapter = self._adapters[variant]
+            if adapter.needs_calibration:
                 self._calibrate(name, variant, ww, hh, focal)
             if ("normals", variant) in self.routes[name]:
                 self.normal_rays[name, variant] = self._rays(name, variant, ww, hh, focal)
             opts = dict(res=(ww, hh), fov=math.degrees(2 * math.atan(hh / (2 * focal))), near=spec.near, far=spec.far)
-            self._adapters[variant].add_camera(name, scene, opts)
+            adapter.add_camera(name, scene, opts)
 
     def _canvas_options(self):
         camera_opts = {}
@@ -116,7 +116,7 @@ class Cameras:
         w, h = spec.resolution
         xc = torch.arange(w, dtype=torch.float32, device=self.world.device) + .5
         yc = torch.arange(h, dtype=torch.float32, device=self.world.device) + .5
-        if variant == "raster":
+        if not self._adapters[variant].needs_calibration:
             k = spec.intrinsics
             x, y = (xc - k.cx) / k.fx, (yc - k.cy) / k.fy
         else:
@@ -130,25 +130,23 @@ class Cameras:
 
     def finalize(self, scene: gs.Scene) -> None:
         """Bind native resources after ``Scene.build`` in either render role."""
-        for variant in self.variants - {"raster"}:
-            self.metadata[variant] = cuda_metadata(self.world.graphics_paths[variant][0], self.world.device)
-        if "raster" in self._adapters:
-            self.metadata["raster"] = self._adapters["raster"].finalize(scene)
-        if "nyx" in self._adapters:
-            self._adapters["nyx"].finalize()
+        for variant, adapter in self._adapters.items():
+            self.metadata[variant] = adapter.graphics_metadata(scene)
+            adapter.finalize(scene)
         self.segmentation.finalize(scene.visualizer)
-        if self.metadata.get("raster", {}).get("render_api") == "opengl-egl":
-            LIVE_EGL_RASTERS.add(self)
+        for variant, adapter in self._adapters.items():
+            adapter.register(self.metadata[variant])
 
     def release(self) -> None:
-        LIVE_EGL_RASTERS.discard(self)
+        for adapter in self._adapters.values():
+            adapter.release()
 
     def rig(self, variant):
         return self._rigs[variant]
 
     @property
     def rebuild_count(self):
-        return self._adapters["batch"].rebuild_count if "batch" in self._adapters else 0
+        return sum(adapter.rebuild_count for adapter in self._adapters.values())
 
     def resampled(self, name: str, variant: str) -> bool:
         return (name, variant) in self._pixel_maps
@@ -157,9 +155,8 @@ class Cameras:
         return self.cameras[name].far
 
     def geometry_changed(self):
-        nyx = self._adapters.get("nyx")
-        if nyx is not None:
-            nyx.geometry_changed()
+        for invalidate in self._geometry_listeners:
+            invalidate()
 
     def update(self, sample: SceneSample, rows: torch.Tensor) -> None:
         for name in self.cameras.keys() & sample.values.keys():
@@ -228,7 +225,7 @@ class Cameras:
 
     def render(self, requests: RenderRequests, rows: torch.Tensor) -> RenderOutputs:
         data = {name: {} for name in requests}
-        pending = {"raster": [], "batch": [], "nyx": []}
+        pending = {variant: [] for variant in self._adapters}
         for name, keys in requests.items():
             for key, variant in keys.items():
                 if (key, variant) not in self.routes[name]:
