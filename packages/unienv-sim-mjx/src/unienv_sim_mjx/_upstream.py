@@ -26,6 +26,8 @@ def put_checked_model(host, device):
     if not host.nmesh:
         return model
     try:
+        # ModelJAX mesh storage is a version-sensitive schema; reject changes
+        # in shape or layout rather than treating them as valid normals.
         shapes = model._impl.mesh_convex
         if len(shapes) != host.nmesh:
             raise ValueError("mesh table does not address every authored mesh")

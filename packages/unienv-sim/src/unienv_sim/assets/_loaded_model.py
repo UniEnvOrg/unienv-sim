@@ -95,16 +95,21 @@ def contact_evidence(world, entity):
     from unienv_sim_mujoco._parity import contact_rows
 
     model, data, part = _mujoco_probe_state(mj, world, entity)
-    dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
+    dofs = part.v if world.backend_name == 'mujoco' and len(part.v) == model.nv else None
     result = contact_rows(mj, model, data, set(part.gids), dofs=dofs)
-    if (world.backend_name == 'mjx' and not result['penetrating_pairs'] and len(part.v) == model.nv
-            and 0 < model.nv <= 256 and (part.ir.couplings or any(j.friction > 0 for j in part.ir.movable_joints))):
-        result['regularization'] = _mjx_constraint_rows(mj, world, part.v)
+    if (not result['penetrating_pairs'] and len(part.v) == model.nv and 0 < model.nv <= 256
+            and (part.ir.couplings or any(j.friction > 0 for j in part.ir.movable_joints))):
+        if world.backend_name == 'mjx':
+            result['regularization'] = _mjx_constraint_rows(mj, world, part.v)
+        elif world.backend_name == 'mjwarp':
+            from unienv_sim_mjwarp._upstream import audit_constraint_rows
+
+            result['regularization'] = audit_constraint_rows(world, model, data, part.v, result)
     return result
 
 
 def _mjx_constraint_rows(mj, world, dofs):
-    from unienv_sim_mjx._upstream import audit_position_constraints, data_field
+    from unienv_sim_mjx._upstream import data_field
 
     model = world.func_world.model
     state = world.world_state
@@ -117,7 +122,7 @@ def _mjx_constraint_rows(mj, world, dofs):
     integrator = model.opt.integrator
     if integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST):
         return None
-    rows = audit_position_constraints(world.func_world._row_model, state)
+    rows = world.func_world.audit_constraint_rows(state)
     if rows is None:
         return None
     kind, J, D, pos, loss = map(array, rows)

@@ -122,7 +122,8 @@ non-standalone MJCF fragments, including include sections which compile into
 an empty world. They are retained as `excluded` inputs with a
 `non_standalone_candidate` cause. A missing dependency is excluded as an
 `asset_defect` only when it resolves to an absent local file. An include exclusion
-requires a `<mujocoinclude>` root, a traced `<include>` site, or an empty compiled
+requires a `<mujocoinclude>` root, a traced `<include>` site, a body-free
+overlay with external state/transmission references, or an empty compiled
 include section. These are corpus input problems, not simulator mismatches.
 Checks without an established explanation remain `unexplained`. The exit
 status is nonzero on a mismatch, failed load, or worker interruption. A timed

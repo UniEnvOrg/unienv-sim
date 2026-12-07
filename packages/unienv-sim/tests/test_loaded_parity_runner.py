@@ -197,6 +197,15 @@ def test_exclusions_need_input_evidence(tmp_path):
     cause, evidence = import_exclusion(stray, error, sites[str(stray)])
     assert cause == 'non_standalone_candidate' and evidence == {'included_by': [str(main)]}
     assert runner._error(stray, 'mujoco', str(error), stage='import', cause=cause)['items'][0]['category'] is None
+    keyframe = tmp_path / 'overlay.xml'
+    keyframe.write_text('<mujoco><keyframe><key qpos="0 1"/></keyframe></mujoco>')
+    assert import_exclusion(keyframe, error, ())[0] == 'non_standalone_candidate'
+    keyframe.write_text('<mujoco><worldbody><body/></worldbody><keyframe><key qpos="0 1"/></keyframe></mujoco>')
+    assert import_exclusion(keyframe, error, ()) == (None, None)
+    overlay = tmp_path / 'actuators.xml'
+    overlay.write_text('<mujoco><worldbody><site name="world"/></worldbody><actuator>'
+                       '<general site="body" refsite="world"/></actuator></mujoco>')
+    assert import_exclusion(overlay, error, ())[1] == {'unbound_transmission_references': ['site:body']}
     source = tmp_path / 'item.urdf'
     source.write_text('<robot name="item"><link name="body"><visual><geometry><mesh filename="body.obj"/>'
                       '</geometry></visual></link></robot>')

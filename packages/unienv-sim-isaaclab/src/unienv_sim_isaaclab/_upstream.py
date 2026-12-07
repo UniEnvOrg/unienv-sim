@@ -71,13 +71,46 @@ def _contact_evidence(world, entity):
         native_order = array(solver.mjc_dof_to_newton_dof)[0]
         if len(wanted) == len(native_order) and set(wanted) == set(native_order):
             by_dof = {v: i for i, v in enumerate(native_order)}
-            result['regularization'] = _mjwarp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted], result)
+            result['regularization'] = _warp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted], result)
         else:
             result['impedance_unavailable'] = 'canonical DOF ordering does not address all native rows'
     return result
 
 
-def _mjwarp_constraint_rows(mj, model, data, dofs, diagnostic):
+def _mujoco_contacts(mj, model, data, geoms, *, engine):
+    mj.mj_fwdPosition(model, data)
+    pairs = {}
+    for c in data.contact[:data.ncon]:
+        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
+            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
+            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
+    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
+    result = {'engine': engine, 'penetrating_pairs': len(pairs),
+              'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
+                          for pair in deepest]}
+    return result
+
+
+def stepped_newton_contacts():
+    """Count active contacts on the actual Newton MuJoCo solver tick."""
+    try:
+        from isaaclab_newton.physics import NewtonManager
+        from newton.solvers import SolverMuJoCo
+
+        solver = NewtonManager._solver
+        if not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts:
+            return None
+        if solver.use_mujoco_cpu:
+            d = solver.mj_data
+            return {'engine': 'newton_mujoco', 'active_contacts': sum(c.efc_address >= 0 for c in d.contact[:d.ncon])}
+        from unienv_sim.assets._loaded_model import warp_active_contacts
+
+        return warp_active_contacts(solver.mjw_data, 'newton_mujoco_warp')
+    except (ImportError, AttributeError, IndexError, TypeError, ValueError):
+        return None
+
+
+def _warp_constraint_rows(mj, model, data, dofs, diagnostic):
     from unienv_sim.assets._loaded_model import array
 
     rows = int(array(data.nefc)[0])
@@ -123,36 +156,3 @@ def _mjwarp_constraint_rows(mj, model, data, dofs, diagnostic):
     order = np.r_[np.flatnonzero(keep & (kind == equality)), drag]
     return {'jacobian': J[order].tolist(), 'resistance': (1. / d[order]).tolist(),
             'friction_bounds': [None if kind[i] == equality else float(loss[i]) for i in order]}
-
-
-def _mujoco_contacts(mj, model, data, geoms, *, engine):
-    mj.mj_fwdPosition(model, data)
-    pairs = {}
-    for c in data.contact[:data.ncon]:
-        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
-            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
-            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
-    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
-    result = {'engine': engine, 'penetrating_pairs': len(pairs),
-              'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
-                          for pair in deepest]}
-    return result
-
-
-def stepped_newton_contacts():
-    """Count active contacts on the actual Newton MuJoCo solver tick."""
-    try:
-        from isaaclab_newton.physics import NewtonManager
-        from newton.solvers import SolverMuJoCo
-
-        solver = NewtonManager._solver
-        if not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts:
-            return None
-        if solver.use_mujoco_cpu:
-            d = solver.mj_data
-            return {'engine': 'newton_mujoco', 'active_contacts': sum(c.efc_address >= 0 for c in d.contact[:d.ncon])}
-        from unienv_sim.assets._loaded_model import warp_active_contacts
-
-        return warp_active_contacts(solver.mjw_data, 'newton_mujoco_warp')
-    except (ImportError, AttributeError, IndexError, TypeError, ValueError):
-        return None

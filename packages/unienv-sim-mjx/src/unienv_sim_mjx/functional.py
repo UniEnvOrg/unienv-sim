@@ -226,6 +226,11 @@ class MjxFuncWorld(FuncWorld):
             out.setdefault(name, {})[k] = value
         return out
 
+    def audit_constraint_rows(self, state):
+        from ._upstream import audit_position_constraints
+
+        return audit_position_constraints(self._row_model, state)
+
     def _row_model(self, data, params=None):
         model = self.model if params is None else self.model.replace(**params)
         if len(self._mocap_bodies):

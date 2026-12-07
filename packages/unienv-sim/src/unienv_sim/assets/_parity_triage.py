@@ -63,13 +63,31 @@ def import_exclusion(path, error, include_sites):
 
     path = Path(path).resolve()
     try:
-        tag = ET.parse(path).getroot().tag
+        document = ET.parse(path).getroot()
+        tag = document.tag
     except (OSError, ET.ParseError):
         return None, None
     if tag == 'mujocoinclude':
         return 'non_standalone_candidate', {'root_tag': tag}
     if tag == 'mujoco' and include_sites:
         return 'non_standalone_candidate', {'included_by': include_sites}
+    if tag == 'mujoco' and not document.findall('.//body') and not document.findall('.//geom'):
+        sections = {child.tag for child in document}
+        # Keyframe overlays have state for another model, but contain no
+        # corresponding state coordinates of their own.
+        if sections == {'keyframe'} and any(k.get('qpos', '').split() for k in document.findall('./keyframe/key')):
+            return 'non_standalone_candidate', {'external_state_overlay': 'keyframe qpos without a body tree'}
+        # A body-free actuator overlay can have world sites, but not the
+        # referenced robot joints/sites. Don't apply this to a standalone
+        # physical model with a mistyped actuator target.
+        if sections <= {'option', 'default', 'worldbody', 'actuator'} and 'actuator' in sections:
+            joints = {el.get('name') for el in document.findall('.//worldbody//joint')}
+            sites = {el.get('name') for el in document.findall('.//worldbody//site')}
+            external = {f'{kind}:{target}' for actuator in document.findall('./actuator/*')
+                        for kind, owned in (('joint', joints), ('site', sites), ('refsite', sites))
+                        if (target := actuator.get(kind)) and target not in owned}
+            if external:
+                return 'non_standalone_candidate', {'unbound_transmission_references': sorted(external)}
     # The URDF importer reports this diagnostic only for missing resources;
     # corroborate the source token and resolved path. Do not guess a package
     # URI's resolution, and do not exclude unrelated parse/import errors.
