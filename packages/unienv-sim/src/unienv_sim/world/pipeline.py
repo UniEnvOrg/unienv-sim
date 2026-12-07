@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 
 from typing import Any, Mapping, Optional, Sequence
 
@@ -558,6 +559,18 @@ class RenderPipeline(RuntimeRenderControl):
                 cache = self._cache.get(item)
                 if len(rows) == self.world.batch_size and len(wanted) == len(rows):
                     cache = xp.asarray(value, copy=True)
+                elif type(value) is np.ndarray:
+                    if cache is None:
+                        cache = np.full((self.world.batch_size, *value.shape[1:]), _UNRENDERED[key], dtype=value.dtype)
+                    take = [i for i, row in enumerate(rows) if row in wanted]
+                    if take:
+                        # Local + cache dict + getrefcount's argument. If any caller
+                        # still holds the published array or a view, copy first.
+                        # On other interpreters keep the conservative snapshot path.
+                        if (sys.implementation.name != "cpython" or not cache.flags.owndata
+                                or not cache.flags.writeable or sys.getrefcount(cache) > 3):
+                            cache = cache.copy()
+                        cache[rows[take]] = value[take]
                 else:
                     if cache is None:
                         fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)

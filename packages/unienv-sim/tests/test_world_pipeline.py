@@ -549,3 +549,30 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
     assert {name: outputs["rgb"].shape[0] for name, outputs in frames.items()} == {
         "fused": 3, "fused_extra": 3, "split": 2, "split_extra": 2,
     }
+
+
+def test_sparse_camera_updates_keep_published_arrays_and_views():
+    class Advancing(Recorder):
+        def render(self, requests, mask=None):
+            outputs = super().render(requests, mask)
+            for values in outputs.values():
+                values["rgb"].fill(len(self.calls))
+            return outputs
+
+    scene = SceneSpec(.1, cameras=[CameraSpec("a", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": None})])
+    pipeline = RenderPipeline(EmptyWorld(scene), {"stub": Advancing()}, default="stub")
+    pipeline.schedule("a", ("rgb",))
+    previous = pipeline.observation("a", ("rgb",))["rgb"]
+    view = previous[1:2]
+    pipeline.schedule("a", ("rgb",), [True, False, False])
+    latest = pipeline.observation("a", ("rgb",))["rgb"]
+    np.testing.assert_array_equal(latest[:, 0, 0, 0], [2, 1, 1])
+    np.testing.assert_array_equal(previous, 1)
+    middle = latest[1:2]
+    del latest
+    pipeline.schedule("a", ("rgb",), [False, True, False])
+    np.testing.assert_array_equal(pipeline.observation("a", ("rgb",))["rgb"][:, 0, 0, 0], [2, 3, 1])
+    np.testing.assert_array_equal(view, 1)
+    np.testing.assert_array_equal(middle, 1)
+    pipeline.schedule("a", ("rgb",), [False, False, True])
+    np.testing.assert_array_equal(pipeline.observation("a", ("rgb",))["rgb"][:, 0, 0, 0], [2, 3, 4])
