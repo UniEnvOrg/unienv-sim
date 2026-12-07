@@ -33,3 +33,15 @@ def test_backend_selection_and_sensor_helpers():
     np.testing.assert_array_equal(to_numpy(pose), [1, 2, 3, 1, 0, 0, 0])
     camera = CameraSpec('c', (40, 30), Intrinsics(20, 20, 20, 15))
     assert camera_output_space(camera, 'depth', NumpyComputeBackend) == ((30, 40), np.float32)
+
+
+def test_restitution_math_preserves_float_arrays():
+    from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
+
+    coefficient = np.array([.00001, .25, .5, 1.], dtype=np.float32)
+    decrement = -np.log(coefficient)
+    ratio = damping_ratio(decrement, hypot=np.hypot)
+    np.testing.assert_array_equal(ratio, decrement / np.hypot(np.pi, decrement))
+    restored = restitution_coefficient(ratio, np.sqrt(1 - ratio**2), exp=np.exp)
+    assert restored.dtype == coefficient.dtype
+    np.testing.assert_allclose(restored, coefficient, rtol=3e-5)

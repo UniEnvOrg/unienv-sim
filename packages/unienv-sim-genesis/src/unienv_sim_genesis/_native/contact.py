@@ -5,6 +5,7 @@ import numpy as np
 
 from genesis.utils import geom as gu
 from unienv_sim.scene.alternatives import SelectionError
+from unienv_sim.state.restitution import damping_ratio
 
 from .._asset_parity import PHYSICS_ADAPTER_RULES
 
@@ -47,4 +48,4 @@ def restitution_to_ratio(e):
     if not e:
         return 1.
     log = -np.log(e)
-    return log / np.hypot(np.pi, log)
+    return damping_ratio(log, hypot=np.hypot)
