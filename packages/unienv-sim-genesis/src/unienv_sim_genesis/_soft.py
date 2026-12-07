@@ -174,10 +174,9 @@ class SoftScene:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
         configs["fem"]["enable_vertex_constraints"] = any(s.attachments and m == "fem" for s, _, _, m, _, _ in self.entries)
-        self.options = {f"{model}_options": typ(**configs[model]) for model, typ in
+        self.options = {f"{model}_options": option(typ, configs[model], model) for model, typ in
                         (("pbd", gs.options.PBDOptions), ("sph", gs.options.SPHOptions),
                          ("mpm", gs.options.MPMOptions), ("fem", gs.options.FEMOptions))}
-        self.options["coupler_options"] = gs.options.LegacyCouplerOptions()
 
     def add(self, scene, cameras):
         sim = scene.sim

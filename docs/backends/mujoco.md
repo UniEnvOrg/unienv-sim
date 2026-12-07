@@ -1,5 +1,7 @@
 # MuJoCo
 
+For native settings, see the generated [MuJoCo](native-options/mujoco.md) option reference.
+
 `unienv-sim-mujoco` runs [MuJoCo](https://mujoco.org) 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.
 
 ```bash

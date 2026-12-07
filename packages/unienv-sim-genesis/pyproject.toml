@@ -25,3 +25,6 @@ namespaces = false
 
 [project.entry-points."unienv_sim.native_elements"]
 "genesis.sensor" = "unienv_sim_genesis.native_elements:sensor"
+
+[tool.setuptools.package-data]
+unienv_sim_genesis = ["native_options_*.json"]

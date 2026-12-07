@@ -1,5 +1,7 @@
 # Genesis
 
+For native settings, see the generated [Genesis](native-options/genesis.md) option reference.
+
 `unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It targets Genesis 1.4.6 on Python 3.12 or newer.
 
 ```bash
