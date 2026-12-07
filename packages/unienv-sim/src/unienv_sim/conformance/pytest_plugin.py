@@ -17,6 +17,8 @@ def pytest_addoption(parser):
                           "(default: mujoco when requested); testing backends are never compared")
     group.addoption("--anchor-subprocess", action="store_true",
                     help="host the drift anchor in a separate process using the current interpreter")
+    group.addoption("--anchor-python", default=None,
+                    help="interpreter for --anchor-subprocess, if the anchor needs a different environment")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 
