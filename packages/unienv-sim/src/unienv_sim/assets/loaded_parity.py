@@ -279,6 +279,16 @@ def _collisions(a, model, seed):
     from scipy.spatial import ConvexHull, QhullError
     from scipy.optimize import linear_sum_assignment
 
+    if pairs := model.get('explicit_pairs'):
+        a.evidence['native_explicit_contact_pairs'] = pairs
+        native_source = a.evidence.get('asset_selection', {}).get(f'{a.backend}:physics', {})
+        canonical = a.ir.provenance
+        source = native_source.get('source') or {}
+        same_mjcf = (native_source.get('native') and canonical is not None and canonical.source_format == 'mjcf'
+                     and canonical.source_hash == source.get('source_hash'))
+        a.item('collision_filter.explicit_pairs', a.ir.name, 'unavailable' if same_mjcf else 'failed', actual=pairs,
+               cause='canonical_representation_gap' if same_mjcf else None,
+               detail='native explicit pairs separate from mask graph; the canonical IR cannot express per-pair contact overrides')
     if 'welded_geom_count' in model:
         a.compare('collision_geometry.assembly_count', a.ir.name,
                   sum(len(link.collisions) for link in a.ir.links), model['welded_geom_count'])

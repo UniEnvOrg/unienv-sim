@@ -157,7 +157,10 @@ is not a missing observation.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two
-  links. Backend claims without readable native shapes or pairs are unavailable.
+  links. Explicit MJCF `<pair>` overrides are recorded separately from the
+  mask-based graph: a verbatim native source preserves them, but the canonical
+  IR cannot check their parameters. Backend claims without readable native
+  shapes or pairs are unavailable.
 - `--visuals` additionally checks an opaque finite-geometry silhouette against
   independent canonical triangle projection. Mean RGB by visual ID is evidence,
   not a color-equivalence claim (lighting and tone mapping are not calibrated).

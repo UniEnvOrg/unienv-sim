@@ -182,11 +182,14 @@ def _mujoco(world, entity):
               for n, i in zip(index.body_names, index.native_body_ids)}
     joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]
               for n, i in zip(index.joint_names, index.native_joint_ids)}
-    geoms, names, cids = {}, {}, {}
-    explicit = {tuple(sorted((int(a), int(b)))) for a, b in zip(m.pair_geom1, m.pair_geom2)}
+    geoms, names, cids, geom_owner = {}, {}, {}, {}
     for n, bid in zip(index.body_names, index.native_body_ids):
         gids = range(m.body_geomadr[bid], m.body_geomadr[bid] + m.body_geomnum[bid])
-        cids[bid] = [i for i in gids if m.geom_contype[i] or m.geom_conaffinity[i] or any(i in p for p in explicit)]
+        geom_owner.update(dict.fromkeys(gids, n))
+        # The canonical MJCF importer uses contact masks for the portable
+        # geometry and filter graph. Explicit <pair> rules are tracked below
+        # separately, including geoms with two zero masks.
+        cids[bid] = [i for i in gids if m.geom_contype[i] or m.geom_conaffinity[i]]
         names[bid] = n
         geoms[n] = []
         for i in cids[bid]:
@@ -201,8 +204,6 @@ def _mujoco(world, entity):
     parent = bool(m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT))
 
     def eligible(a, b):
-        if any(tuple(sorted((i, j))) in explicit for i in cids[a] for j in cids[b]):
-            return True
         aa, bb = int(m.body_weldid[a]), int(m.body_weldid[b])
         if aa == bb or ((a << 16) | b) in excluded:
             return False
@@ -220,7 +221,9 @@ def _mujoco(world, entity):
             continue
         site = m.site(site_id)
         sites[frame.name] = dict(link=names.get(int(site.bodyid[0])), position=site.pos.tolist(), quaternion=site.quat.tolist())
-    return dict(bodies=bodies, joints=joints, geoms=geoms, filters=filters, sites=sites)
+    pairs = [[geom_owner[a], m.geom(a).name or str(a), geom_owner[b], m.geom(b).name or str(b)]
+             for a, b in zip(m.pair_geom1, m.pair_geom2) if a in geom_owner and b in geom_owner]
+    return dict(bodies=bodies, joints=joints, geoms=geoms, filters=filters, sites=sites, explicit_pairs=pairs)
 
 
 def _genesis(world, entity):
