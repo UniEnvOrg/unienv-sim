@@ -88,3 +88,18 @@ def test_docker_mujoco_host():
         np.testing.assert_allclose(observations['clock'], [.02, .02], atol=1e-8)
     finally:
         env.close()
+
+
+def test_checkpoint_restart_rebinds_hosted_nodes():
+    world = make_world(arm_scene(), physics='reference', num_envs=2, physics_host=HostConfig())
+    env = make_env(world, [HostNode('joint_state', 'q', {'entity': 'arm'}),
+                           HostNode('actuator_target', 'act', {'entity': 'arm'})])
+    try:
+        before = world.record_state(level='L1')
+        env.step(np.full((2, 2), .2))
+        world.restart_from_checkpoint(before)
+        np.testing.assert_array_equal(world._host_node_readings()['q']['joint_position'],
+                                      before['physics']['arm']['joint_pos'])
+        np.testing.assert_allclose(env.step(np.full((2, 2), .3))[0]['joint_position'][:, 1], .3)
+    finally:
+        env.close()
