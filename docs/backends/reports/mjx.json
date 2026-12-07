@@ -84,7 +84,7 @@
       },
       "counts": {
         "passed": 22,
-        "skipped": 20
+        "skipped": 25
       }
     },
     "mujoco": {
@@ -342,13 +342,13 @@
   },
   "counts": {
     "passed": 34,
-    "skipped": 21
+    "skipped": 26
   },
   "results": [
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mjx]",
       "outcome": "passed",
-      "seconds": 11.806211807997897,
+      "seconds": 11.96450633299537,
       "backend": "mjx",
       "assets": [
         {
@@ -362,13 +362,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mjx]",
       "outcome": "passed",
-      "seconds": 0.02306946602766402,
+      "seconds": 0.024279881006805226,
       "backend": "mjx"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[mjx]",
       "outcome": "passed",
-      "seconds": 6.26400497200666,
+      "seconds": 5.4230570509971585,
       "backend": "mjx",
       "assets": [
         {
@@ -382,7 +382,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mjx]",
       "outcome": "passed",
-      "seconds": 8.363992188998964,
+      "seconds": 9.204948644008255,
       "backend": "mjx",
       "assets": [
         {
@@ -402,7 +402,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_properties[mjx]",
       "outcome": "passed",
-      "seconds": 4.292424566985574,
+      "seconds": 3.9062356719805393,
       "backend": "mjx",
       "assets": [
         {
@@ -422,7 +422,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mjx]",
       "outcome": "passed",
-      "seconds": 39.964222999988124,
+      "seconds": 26.512769809982274,
       "backend": "mjx",
       "controller": {
         "action_contract": [
@@ -496,7 +496,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mjx]",
       "outcome": "passed",
-      "seconds": 217.08841662402847,
+      "seconds": 192.9807482129836,
       "backend": "mjx",
       "controller": {
         "tracks_reference_paths": {
@@ -505,21 +505,21 @@
             "max_position_m": 0.002026892267167568,
             "rms_rotation_rad": 2.501695739454135e-08,
             "max_rotation_rad": 6.941505859003883e-08,
-            "mean_step_ms": 384.9433902936653
+            "mean_step_ms": 373.38819298747694
           },
           "line": {
             "rms_position_m": 0.0003073380794376135,
             "max_position_m": 0.00039329667924903333,
             "rms_rotation_rad": 1.7460893841914071e-09,
             "max_rotation_rad": 2.7081019648989013e-09,
-            "mean_step_ms": 390.98439480003435
+            "mean_step_ms": 347.3599756252952
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 2.9654822597535713e-08,
             "max_rotation_rad": 5.21540641784668e-08,
-            "mean_step_ms": 357.75477543793386
+            "mean_step_ms": 332.8773821438517
           }
         }
       },
@@ -535,7 +535,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mjx]",
       "outcome": "passed",
-      "seconds": 1.3384036989882588,
+      "seconds": 1.3564928030245937,
       "backend": "mjx",
       "assets": [
         {
@@ -549,7 +549,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "passed",
-      "seconds": 6.143791793001583,
+      "seconds": 8.61142568901414,
       "drift": [
         {
           "anchor": "mujoco",
@@ -607,7 +607,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "passed",
-      "seconds": 4.232106471026782,
+      "seconds": 5.589817987958668,
       "drift": [
         {
           "anchor": "mujoco",
@@ -685,7 +685,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_card_photometry[mjx]",
       "outcome": "skipped",
-      "seconds": 0.02043219600454904,
+      "seconds": 0.034068481996655464,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 31, 'Skipped: requires fused rendering')",
       "skip_reason": "requires fused rendering",
       "backend": "mjx"
@@ -693,7 +693,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[mjx]",
       "outcome": "skipped",
-      "seconds": 0.0191326710046269,
+      "seconds": 0.02984745698631741,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 68, 'Skipped: requires fused rendering')",
       "skip_reason": "requires fused rendering",
       "backend": "mjx"
@@ -701,7 +701,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[mjx]",
       "outcome": "skipped",
-      "seconds": 0.040444208978442475,
+      "seconds": 0.028775993996532634,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 106, 'Skipped: requires fused rendering')",
       "skip_reason": "requires fused rendering",
       "backend": "mjx"
@@ -709,7 +709,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[mjx]",
       "outcome": "skipped",
-      "seconds": 0.020583578996593133,
+      "seconds": 0.024407449003774673,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 150, 'Skipped: requires fused rendering')",
       "skip_reason": "requires fused rendering",
       "backend": "mjx"
@@ -717,7 +717,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mjx]",
       "outcome": "skipped",
-      "seconds": 0.017409243970178068,
+      "seconds": 0.022994098981143907,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 168, 'Skipped: requires fused rendering')",
       "skip_reason": "requires fused rendering",
       "backend": "mjx"
@@ -725,7 +725,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mjx]",
       "outcome": "passed",
-      "seconds": 6.000655178009765,
+      "seconds": 8.62121596300858,
       "backend": "mjx",
       "assets": [
         {
@@ -739,7 +739,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[mjx]",
       "outcome": "passed",
-      "seconds": 6.285762201005127,
+      "seconds": 7.293110455007991,
       "backend": "mjx",
       "assets": [
         {
@@ -753,7 +753,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mjx]",
       "outcome": "passed",
-      "seconds": 1.2532701560121495,
+      "seconds": 1.6087002019921783,
       "backend": "mjx",
       "assets": [
         {
@@ -767,7 +767,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mjx]",
       "outcome": "passed",
-      "seconds": 5.101408966991585,
+      "seconds": 5.83491444500396,
       "backend": "mjx",
       "assets": [
         {
@@ -781,7 +781,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mjx]",
       "outcome": "passed",
-      "seconds": 2.6953142789716367,
+      "seconds": 2.82310158200562,
       "backend": "mjx",
       "assets": [
         {
@@ -795,7 +795,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mjx]",
       "outcome": "skipped",
-      "seconds": 0.020063754986040294,
+      "seconds": 0.02930743500473909,
       "backend": "mjx",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
@@ -803,7 +803,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mjx-default]",
       "outcome": "skipped",
-      "seconds": 0.01874953499645926,
+      "seconds": 0.019299304025480524,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 36, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -811,7 +811,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mjx-split]",
       "outcome": "skipped",
-      "seconds": 0.01835287600988522,
+      "seconds": 0.01864511301391758,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 36, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -819,7 +819,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mjx]",
       "outcome": "skipped",
-      "seconds": 0.019648686022264883,
+      "seconds": 0.01951343598193489,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 95, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -827,7 +827,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mjx]",
       "outcome": "skipped",
-      "seconds": 0.018960888992296532,
+      "seconds": 0.01852722599869594,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 122, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -835,7 +835,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_geometric_normals[mjx]",
       "outcome": "skipped",
-      "seconds": 0.018762676016194746,
+      "seconds": 0.018662396993022412,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 159, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -843,7 +843,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[mjx]",
       "outcome": "skipped",
-      "seconds": 0.019068560999585316,
+      "seconds": 0.0190349479962606,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 182, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -851,7 +851,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mjx-native]",
       "outcome": "skipped",
-      "seconds": 0.018533521972130984,
+      "seconds": 0.019145505008054897,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 219, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -859,7 +859,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mjx-overlay]",
       "outcome": "skipped",
-      "seconds": 0.018504165986087173,
+      "seconds": 0.0193849979841616,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 219, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -867,7 +867,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mjx-default]",
       "outcome": "skipped",
-      "seconds": 0.01842483802465722,
+      "seconds": 0.02374922900344245,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 327, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -875,7 +875,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mjx-split]",
       "outcome": "skipped",
-      "seconds": 0.018480958009604365,
+      "seconds": 0.02021319401683286,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 327, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
@@ -883,72 +883,112 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "skipped",
-      "seconds": 0.019442168035311624,
+      "seconds": 0.019250156998168677,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 384, 'Skipped: cross-renderer comparison needs at least two segmentation renderers')",
       "skip_reason": "cross-renderer comparison needs at least two segmentation renderers"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.001446935988496989
+      "seconds": 0.001383564987918362
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0010865200019907206
+      "seconds": 0.0010699859994929284
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0014112869976088405
+      "seconds": 0.0014861070085316896
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0010289009951520711
+      "seconds": 0.0010531050502322614
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.001019859017105773
+      "seconds": 0.0010383750195614994
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0010099800128955394
+      "seconds": 0.0010253549844492227
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0017110200133174658
+      "seconds": 0.0013449190009851009
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0013449640246108174
+      "seconds": 0.0009972930129151791
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0014322290080599487
+      "seconds": 0.0012821500131394714
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0010474770388100296
+      "seconds": 0.0010107260022778064
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_gaussian_splats[mjx]",
       "outcome": "skipped",
-      "seconds": 0.01987492700573057,
+      "seconds": 0.020298152026953176,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 410, 'Skipped: backend has no renderer')",
+      "skip_reason": "backend has no renderer",
+      "backend": "mjx"
+    },
+    {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mjx-fused]",
+      "outcome": "skipped",
+      "seconds": 0.020222555991495028,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 26, 'Skipped: backend has no renderer')",
+      "skip_reason": "backend has no renderer",
+      "backend": "mjx"
+    },
+    {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mjx-split]",
+      "outcome": "skipped",
+      "seconds": 0.02176925798994489,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 26, 'Skipped: backend has no renderer')",
+      "skip_reason": "backend has no renderer",
+      "backend": "mjx"
+    },
+    {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mjx-fused]",
+      "outcome": "skipped",
+      "seconds": 0.02276343700941652,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 85, 'Skipped: backend has no renderer')",
+      "skip_reason": "backend has no renderer",
+      "backend": "mjx"
+    },
+    {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mjx-split]",
+      "outcome": "skipped",
+      "seconds": 0.03376620600465685,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 85, 'Skipped: backend has no renderer')",
+      "skip_reason": "backend has no renderer",
+      "backend": "mjx"
+    },
+    {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[mjx]",
+      "outcome": "skipped",
+      "seconds": 0.024832866998622194,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 142, 'Skipped: backend has no renderer')",
       "skip_reason": "backend has no renderer",
       "backend": "mjx"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[mjx]",
       "outcome": "passed",
-      "seconds": 9.723688046971802,
+      "seconds": 11.146227405959507,
       "backend": "mjx",
       "assets": [
         {
@@ -962,7 +1002,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[mjx]",
       "outcome": "skipped",
-      "seconds": 0.0216244250186719,
+      "seconds": 0.03291444398928434,
       "backend": "mjx",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_scale.py', 48, 'Skipped: requires a simulator renderer')",
       "skip_reason": "requires a simulator renderer"
@@ -970,13 +1010,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mjx]",
       "outcome": "passed",
-      "seconds": 0.03746368101565167,
+      "seconds": 0.04150265798671171,
       "backend": "mjx"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mjx-fused]",
       "outcome": "skipped",
-      "seconds": 0.019356598000740632,
+      "seconds": 0.019767607998801395,
       "backend": "mjx",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 44, 'Skipped: park slot mode not declared')",
       "skip_reason": "park slot mode not declared"
@@ -984,7 +1024,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mjx-split]",
       "outcome": "skipped",
-      "seconds": 0.019301668973639607,
+      "seconds": 0.02184417098760605,
       "backend": "mjx",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 44, 'Skipped: park slot mode not declared')",
       "skip_reason": "park slot mode not declared"
@@ -992,7 +1032,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mjx]",
       "outcome": "passed",
-      "seconds": 2.090436525992118,
+      "seconds": 2.3450673240295146,
       "backend": "mjx",
       "assets": [
         {
@@ -1006,7 +1046,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mjx]",
       "outcome": "passed",
-      "seconds": 3.41045449898229,
+      "seconds": 3.7274251610215288,
       "backend": "mjx",
       "assets": [
         {
@@ -1020,7 +1060,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mjx]",
       "outcome": "passed",
-      "seconds": 8.019393814000068,
+      "seconds": 9.225028212036705,
       "backend": "mjx",
       "assets": [
         {
@@ -1034,7 +1074,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mjx]",
       "outcome": "passed",
-      "seconds": 4.789600866002729,
+      "seconds": 5.299794279038906,
       "backend": "mjx",
       "assets": [
         {
@@ -1048,7 +1088,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[mjx]",
       "outcome": "passed",
-      "seconds": 2.616138110985048,
+      "seconds": 3.5474728549888823,
       "backend": "mjx",
       "assets": [
         {
@@ -1068,7 +1108,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mjx]",
       "outcome": "passed",
-      "seconds": 2.194780552032171,
+      "seconds": 6.271990554989316,
       "backend": "mjx",
       "assets": [
         {
@@ -1082,7 +1122,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[mjx]",
       "outcome": "passed",
-      "seconds": 10.061894049984403,
+      "seconds": 8.200085480988491,
       "backend": "mjx",
       "assets": [
         {

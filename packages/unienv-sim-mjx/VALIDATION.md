@@ -29,8 +29,8 @@ mkdocs build --strict
 
 ## Contracts
 
-**34 passed, 21 skipped, 0 failures** (22 passes carry the `mjx` tag; the rest
-are shared checks including the two drift probes). The 21 skips are 18 render,
+**34 passed, 26 skipped, 0 failures** (22 passes carry the `mjx` tag; the rest
+are shared checks including the two drift probes). The 26 skips are 23 render,
 lighting or cross-renderer checks (MJX does not supply a renderer), two
 park-mode cases, and one undeclared per-environment actuator velocity limit.
 The [conformance snapshot](../../docs/backends/reports/mjx.json) feeds the site
@@ -114,10 +114,10 @@ pipeline time includes synchronization and rendering, not physics stepping.
 
 | Pairing | Rendered rows | Pose sync (ms) | Depth pipeline (ms) | Pose transfer |
 | --- | ---: | ---: | ---: | --- |
-| MJX → MJWarp | 1 | 0.306 | 2.12 | CUDA DLPack, then device-local copy into render buffers |
-| MJX → MJWarp | 64 | 0.235 | 1.65 | Same device path |
-| MJX → MuJoCo GL | 1 | 0.033 | 0.52 | JAX device → host pose arrays |
-| MJX → MuJoCo GL | 64 | 0.060 | 29.77 | Same host path; rendering per env |
+| MJX → MJWarp | 1 | 0.306 | 2.07 | CUDA DLPack, then device-local copy into render buffers |
+| MJX → MJWarp | 64 | 0.319 | 1.78 | Same device path |
+| MJX → MuJoCo GL | 1 | 0.035 | 0.67 | JAX device → host pose arrays |
+| MJX → MuJoCo GL | 64 | 0.067 | 24.26 | Same host path; rendering per env |
 
 `torch.Tensor.data_ptr()` matched the source JAX buffer's CUDA pointer for
 MJWarp at both sizes. This verifies zero-copy import, not zero-copy mutation
