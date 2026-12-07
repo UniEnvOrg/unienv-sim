@@ -101,6 +101,8 @@ class IsaacWorld(SimWorld, Renderer):
                 node._sensors = []
             self._cameras = None
             self._cache = None
+            self._sync_state = None
+            self._sync_rows = None
 
     def close(self):
         try:
@@ -139,7 +141,10 @@ class IsaacWorld(SimWorld, Renderer):
         self._contact_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._visual_irs = {}
         self._fixed_visual_paths = {}
+        self._sync_state = None
+        self._sync_rows = None
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
@@ -241,6 +246,7 @@ class IsaacWorld(SimWorld, Renderer):
             raise NotImplementedError("Isaac Lab split rendering does not support object slots yet")
         for i, spec in enumerate((*scene.robots, *scene.objects)):
             handle = assets[spec.name]
+            self._visual_irs[spec.name] = handle.ir
             labels = self._cameras.labels_for(spec.name, handle.ir)
             for j, link in enumerate(handle.ir.links):
                 suffix = f"/VisualEntity{i}_{j}"
@@ -407,14 +413,15 @@ class IsaacWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         if not len(rows):
             return
-        self._synced = state
+        self._sync_rows = rows
+        self._sync_state = {name: self._array(state[name][f.BODY_POSE]) for name in self._visual_irs}
         self._cameras.invalidate()
         if self.kit:
-            self._write_visual_xforms(rows, [(suffix, self._array(state[name][f.BODY_POSE])[:, i])
+            self._write_visual_xforms(rows, [(suffix, self._sync_state[name][:, i])
                                              for (name, i), suffix in self._visual_paths.items()])
         else:
             for (name, i), obj in self._visuals.items():
-                pose = self._array(state[name][f.BODY_POSE])[:, i]
+                pose = self._sync_state[name][:, i]
                 physical = torch.cat((pose[:, :3] + self._origins[rows], xyzw(pose[:, 3:])), dim=1)
                 obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
         self._sim.forward()
@@ -432,9 +439,21 @@ class IsaacWorld(SimWorld, Renderer):
                     set_pose(prim, pose)
 
     def _mount_pose(self, entity, link, rows):
-        if "physics" in self.roles:
-            return self.body_poses(entity)[rows, self.index[entity].body_names.index(link)]
-        raise NotImplementedError("Mounted cameras require a fused Isaac Lab world")
+        from unienv_sim.state.kinematics import compose_pose
+
+        fused = "physics" in self.roles
+        ir = self._rigids[entity].ir if fused else self._visual_irs[entity]
+        frame = next((frame for frame in ir.frames if frame.name == link), None)
+        link = frame.link if frame is not None else link
+        idx = next(i for i, item in enumerate(ir.links) if item.name == link)
+        if fused:
+            pose = self.body_poses(entity)[rows, idx]
+        else:
+            pose = self._sync_state[entity][torch.searchsorted(self._sync_rows, rows), idx]
+        if frame is not None:
+            local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
+            pose = compose_pose(pose, local, self.backend)
+        return pose
 
     def apply_reset_sample(self, sample, mask=None):
         from unienv_sim.assets.runtime_overrides import checked_draw

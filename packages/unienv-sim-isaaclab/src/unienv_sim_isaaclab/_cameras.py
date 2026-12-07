@@ -128,8 +128,7 @@ class Cameras:
         self._frame_cache = None
         self._rig = owner.lighting(owner.render_capabilities.renderers[0]).at(sample) if owner._lighting_plans else None
         for i, spec in enumerate(scene.cameras):
-            outputs = [key for key, selector in spec.outputs.items() if key in OUTPUTS
-                       and (selector is None or selector.split(".")[0] == owner.backend_name)]
+            outputs = [key for key in owner._render_routes.get(spec.name, {}) if key in OUTPUTS]
             if not outputs:
                 continue
             self.configs.append((spec, camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit)))

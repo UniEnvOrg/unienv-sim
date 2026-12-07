@@ -61,3 +61,49 @@ def test_normal_in_camera_frame():
         np.testing.assert_allclose(host(images["depth"])[0, 32, 32], .91, atol=.001)
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_camera_mounted_on_moved_body(split):
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    scene = SceneSpec(.02, objects=[ObjectSpec("mount", box, fixed=True),
+                                  ObjectSpec("target", box, fixed=True, pose=Pose((0, 0, 2.)))],
+                      cameras=[CameraSpec("mounted", (64, 64), Intrinsics(80, 80, 31.5, 31.5),
+                                          mount=("mount", "box"), pose=Pose((0, 0, .5)),
+                                          outputs={"depth": None})])
+    world = make_world(scene, physics="reference" if split else backend, render=backend, num_envs=3)
+    try:
+        initialize(world)
+        mask = np.array([True, False, True])
+        world.write_state({"mount": {"root_pose": np.array([[0, 0, .2, 1, 0, 0, 0],
+                                                          [0, 0, .3, 1, 0, 0, 0]])}}, mask=mask)
+        depth = host(world.render_pipeline.render(["mounted"], mask)["mounted"]["depth"])
+        np.testing.assert_allclose(depth[:, 32, 32], [1.21, 1.11], atol=.001)
+    finally:
+        world.close()
+
+
+def test_overlapping_clones_do_not_collide():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    # Two boxes straddle the common env boundary, deliberately interpenetrating
+    # in world coordinates. Collision filtering must isolate the clones.
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))]),
+                       physics=backend, num_envs=2, options={"env_spacing": .05})
+    try:
+        initialize(world)
+        for _ in range(5):
+            world.step()
+        np.testing.assert_allclose(host(world.state()["box"]["root_twist"])[:, :2], 0., atol=1.e-5)
+    finally:
+        world.close()

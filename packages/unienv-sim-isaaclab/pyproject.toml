@@ -19,6 +19,9 @@ kit = ["isaaclab[isaacsim]==3.0.0", "unienv-sim[mesh]==0.0.1"]
 isaaclab = "unienv_sim_isaaclab.spec:KIT"
 isaaclab-newton = "unienv_sim_isaaclab.spec:NEWTON"
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
