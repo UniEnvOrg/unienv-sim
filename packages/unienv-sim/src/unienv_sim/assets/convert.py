@@ -199,7 +199,14 @@ def available_exporters() -> Mapping[str, Exporter]:
     from .exporters.usd import USDExporter
 
     exporters: dict[str, Exporter] = {}
+    registrations: set[tuple[str, str]] = set()
     for ep in sorted(entry_points(group="unienv_sim.asset_exporters"), key=lambda ep: (ep.name, ep.value)):
+        # Editable and wheel metadata can both be on sys.path. Identical
+        # entry points load the same object; distinct implementations still conflict.
+        registration = (ep.name, ep.value)
+        if registration in registrations:
+            continue
+        registrations.add(registration)
         try:
             factory = ep.load()
             exporter = factory() if callable(factory) else factory

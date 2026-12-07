@@ -181,8 +181,10 @@ def _worker(path, stages, runners, channel, continue_partial_exports):
         ir = None
         for stage in stages:
             started = monotonic()
+            returned = False
             try:
                 ir, diagnostics = runners[stage](path, ir)
+                returned = True
                 ok = not any(d.severity == "error" for d in diagnostics)
             except AssetError as exc:
                 ok = False
@@ -194,7 +196,9 @@ def _worker(path, stages, runners, channel, continue_partial_exports):
                                           hint="Report this asset and exception to the stage maintainer."),)
             diagnostics = tuple(d if d.file else Diagnostic(d.severity, d.code, d.message, str(path),
                                                              d.line, d.element, d.hint) for d in diagnostics)
-            stop = not ok and not (continue_partial_exports and stage in ("export", "reimport") and ir is not None)
+            # Continuing after a partial result is useful. Continuing with the
+            # *previous* stage's state after an exception would cause spurious failures.
+            stop = not ok and not (continue_partial_exports and stage in ("export", "reimport") and returned)
             channel.send((stage, ok, diagnostics, monotonic() - started, stop))
             if stop:
                 break

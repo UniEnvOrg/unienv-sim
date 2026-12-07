@@ -20,6 +20,8 @@ def run_export(path, ir, *, scratch, combined_only=False):
             except Exception as exc:
                 diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {exc}", str(path),
                                               element=label, hint="Inspect the target author's diagnostic and source feature."))
+                if isinstance(exc, AssetError):
+                    diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
                 diagnostics.append(_result(path, label, "failed", started))
                 continue
             diagnostics.append(_result(path, label, "passed", started))
@@ -29,6 +31,10 @@ def run_export(path, ir, *, scratch, combined_only=False):
                 diagnostics.append(Diagnostic("warning", "EXPORT_LOSS_" + entry.feature.upper(),
                                               f"{label}: {entry.action}: {entry.detail}", str(path), element=entry.item))
     return (ir, results), tuple(diagnostics)
+
+
+def _target_diagnostics(diagnostics, label):
+    return [replace(d, message=f"{label}: {d.message}") for d in diagnostics]
 
 
 def _result(path, label, status, started):
@@ -72,6 +78,7 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
                                           f"{label}: export checked, no registered IR reimporter", str(path)))
         else:
             diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {exc}", str(path)))
+            diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
         return diagnostics
     diagnostics.extend(reloaded.diagnostics)
     if target == "ir-json":

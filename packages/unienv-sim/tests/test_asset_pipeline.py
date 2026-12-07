@@ -92,6 +92,39 @@ def test_corpus_json_stage_and_custom_workers(tmp_path):
     assert CorpusReport.from_json(output) == report
 
 
+def _failed_export(path, ir):
+    from unienv_sim.assets.convert import AssetError, Diagnostic
+
+    raise AssetError("no exporter handoff", (Diagnostic("error", "EXPORTER_ENTRY_POINT_ERROR", "bad metadata"),))
+
+
+def test_partial_corpus_keeps_stage_exception_without_cascading(tmp_path):
+    path = tmp_path / "valid.urdf"
+    path.write_text('<robot name="demo"><link name="root"/></robot>')
+    report = run_corpus((CorpusSource("tiny", str(path)),), workers=1,
+                        stages=("import", "export", "reimport"), continue_partial_exports=True,
+                        stage_functions={"export": _failed_export, "reimport": _probe_reimport})
+    out, = report.outcomes
+    assert out.failed_stages == ("export",)
+    assert [d.code for d in out.diagnostics if d.severity == "error"] == ["EXPORTER_ENTRY_POINT_ERROR"]
+
+
+def test_duplicate_identical_exporter_metadata_is_idempotent(monkeypatch):
+    from importlib.metadata import EntryPoint
+
+    from unienv_sim.assets import AssetError
+    from unienv_sim.assets.convert import available_exporters
+
+    same = EntryPoint("mjcf", "unienv_sim.assets.exporters.mjcf:MJCFExporter", "unienv_sim.asset_exporters")
+    monkeypatch.setattr("importlib.metadata.entry_points", lambda **kw: (same, same))
+    assert available_exporters()["mjcf"].target == "mjcf"
+    invalid = EntryPoint("mjcf", "unienv_sim.assets.exporters.usd:USDExporter", "unienv_sim.asset_exporters")
+    monkeypatch.setattr("importlib.metadata.entry_points", lambda **kw: (same, invalid))
+    with pytest.raises(AssetError) as exc:
+        available_exporters()
+    assert exc.value.diagnostics[0].code == "EXPORTER_ENTRY_POINT_ERROR"
+
+
 def test_asset_load_repair_is_opt_in_and_serializes(tmp_path):
     path = tmp_path / "invalid_inertia.urdf"
     path.write_text("""<robot name="test"><link name="link">
