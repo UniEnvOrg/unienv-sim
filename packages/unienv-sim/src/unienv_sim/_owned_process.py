@@ -17,7 +17,9 @@ def _arm(parent):
 
 
 def _watch_parent():
-    sys.stdin.buffer.read(1)
+    # Raw descriptor: a daemon blocked in BufferedReader can abort Python
+    # during a successful worker shutdown while the parent still owns the pipe.
+    os.read(0, 1)
     if os.name == "posix":
         os.killpg(os.getpgrp(), signal.SIGKILL)
     else:
@@ -34,8 +36,8 @@ def arm_host():
 def arm_worker(parent):
     if sys.platform == "linux":
         _arm(parent)
-    # The pipe also lets a live worker reap its descendants on other OSes.
-    Thread(target=_watch_parent, daemon=True).start()
+    else:
+        Thread(target=_watch_parent, daemon=True).start()
 
 
 if __name__ == "__main__":
