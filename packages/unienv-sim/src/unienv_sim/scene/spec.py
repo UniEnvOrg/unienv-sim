@@ -188,6 +188,8 @@ class CameraSpec:
     #: Render period in seconds (``None``: every control step).
     period: Optional[float] = None
     resample_on: ResampleOn = "reset"
+    #: Keep the initial sample and subsequent runtime poses across resets and reloads.
+    runtime_control: bool = False
 
 
 Vec2 = Tuple[float, float]
@@ -217,6 +219,8 @@ class Light:
     #: Color temperature in kelvin; when set it replaces ``color`` (converted to linear RGB).
     temperature_k: Optional[float] = None
     cast_shadows: bool = True
+    #: Keep runtime light values across subsequent reloads.
+    runtime_control: bool = field(default=False, kw_only=True)
 
 
 @dataclass
@@ -298,6 +302,8 @@ class DomeLight:
     #: Occlusion of the dome's light. ``None`` (default): the renderer's own behaviour, never a
     #: fallback item; ``True`` / ``False``: required, so a renderer that can't honor it needs a fallback.
     cast_shadows: Optional[bool] = None
+    #: Keep runtime dome values across subsequent reloads.
+    runtime_control: bool = False
 
 
 def _default_lights() -> Tuple[AnyLight, ...]:
