@@ -572,17 +572,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._cached = None
         commit()
 
-    def write_state(self, fields: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
-        if f.NATIVE in fields:
-            self._restore_checkpoint(fields, mask)
-            return
-        rows = self._rows(mask)
-        n = self.batch_size if mask is None else len(rows)
-        fields, commit = self._stage_controller_write(fields, mask)
-        patches = self._validate_write(fields, n)
-        if not n or not any(patches.values()):
-            commit()
-            return
+    def _plan_state_write(self, rows, patches):
+        """Resolve slot transfers and check the whole write before mutating buffers."""
         checks, updates = [], []
         for name, p in self._ordinary.items():
             patch = patches.get(name, {})
@@ -630,6 +621,20 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             updates.append((name, chosen, values))
         if checks and not bool(torch.stack(checks).all()):
             raise ValueError("mjwarp: invalid slot activity/choice (reload slots are immutable) or nonzero fixed-root twist")
+        return updates
+
+    def write_state(self, fields: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
+        if f.NATIVE in fields:
+            self._restore_checkpoint(fields, mask)
+            return
+        rows = self._rows(mask)
+        n = self.batch_size if mask is None else len(rows)
+        fields, commit = self._stage_controller_write(fields, mask)
+        patches = self._validate_write(fields, n)
+        if not n or not any(patches.values()):
+            commit()
+            return
+        updates = self._plan_state_write(rows, patches)
         for name, p in self._ordinary.items():
             patch = patches.get(name, {})
             if patch:
