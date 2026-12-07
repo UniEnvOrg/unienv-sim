@@ -43,9 +43,9 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
-            if scene.lighting.env_map is not None and output in {"rgb", "rgb_debug"}:
-                if not caps.env_map_lighting or (caps.env_map_renderers and variant not in caps.env_map_renderers):
-                    raise ValueError(f"Renderer {backend}.{variant}: environment-map lighting needed by {camera.name!r}")
+            if (scene.lighting.env_map is not None and output in {"rgb", "rgb_debug"}
+                    and caps.env_map_renderers and variant not in caps.env_map_renderers):
+                raise ValueError(f"Renderer {backend}.{variant}: environment-map lighting needed by {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")

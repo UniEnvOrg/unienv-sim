@@ -83,29 +83,40 @@ class Filament:
         modes = {"depth": api.DrawMode.DRAW_MODE_DEPTH, "seg": api.DrawMode.DRAW_MODE_SEGMENTATION_BY_ID}
         results = {}
 
+        def request(key, target, rect):
+            return api.RenderRequest(scene=self.scene, camera=camera, viewport=rect, target=target,
+                draw_mode=modes.get(key, api.DrawMode.DRAW_MODE_DEFAULT), post_processing=False, skybox=False,
+                headlight=not self.environment_active, headlight_intensity=1., shadows=self.shadows, reflections=False)
+
+        def decode(key, buffer):
+            if key == "depth":
+                # Filament writes reverse-Z depth into the R32F color target.
+                depth = (n * z / (n + buffer.astype(np.float64) * (z - n))).astype(np.float32)
+                depth[buffer == 0.] = np.inf
+                return depth
+            if key == "seg":
+                px = buffer.astype(np.int32)
+                ids = px[..., 0] | px[..., 1] << 8 | px[..., 2] << 16
+                seg = np.zeros(ids.shape, np.int32)
+                geometry = (ids > 0) & (ids <= len(labels))
+                seg[geometry] = labels[ids[geometry] - 1]
+                return seg
+            return buffer
+
         def draw(outputs):
-            # MuJoCo 4.0.1 accepts only one read request per frame. Supplying
-            # several does not raise in Python; the native API exits.
+            # The wheel allows one read per frame. Tile the two RGB8 views
+            # into one target; metric depth still needs a separate R32F read.
+            if {"rgb", "seg"} <= outputs:
+                atlas, read, pixels = self._target(w, 2 * h, "rgb_seg_atlas")
+                self.context.wait_for_frame(self.context.render([
+                    request("rgb", atlas, viewport), request("seg", atlas, api.Rect(0, h, w, h)),
+                ], [read]))
+                results["seg"], results["rgb"] = decode("seg", pixels[:h]), pixels[h:]
+                outputs = outputs - {"rgb", "seg"}
             for key in sorted(outputs):
                 target, read, buffer = self._target(w, h, key)
-                request = api.RenderRequest(scene=self.scene, camera=camera, viewport=viewport, target=target,
-                    draw_mode=modes.get(key, api.DrawMode.DRAW_MODE_DEFAULT), post_processing=False, skybox=False,
-                    headlight=not self.environment_active, headlight_intensity=1., shadows=self.shadows, reflections=False)
-                self.context.wait_for_frame(self.context.render([request], [read]))
-                if key == "depth":
-                    # Filament writes reverse-Z depth into the R32F color target.
-                    depth = (n * z / (n + buffer.astype(np.float64) * (z - n))).astype(np.float32)
-                    depth[buffer == 0.] = np.inf
-                    results[key] = depth
-                elif key == "seg":
-                    px = buffer.astype(np.int32)
-                    ids = px[..., 0] | px[..., 1] << 8 | px[..., 2] << 16
-                    seg = np.zeros(ids.shape, np.int32)
-                    geometry = (ids > 0) & (ids <= len(labels))
-                    seg[geometry] = labels[ids[geometry] - 1]
-                    results[key] = seg
-                else:
-                    results[key] = buffer
+                self.context.wait_for_frame(self.context.render([request(key, target, viewport)], [read]))
+                results[key] = decode(key, buffer)
 
         if keys - {"rgb_debug"}:
             draw(keys - {"rgb_debug"})
@@ -115,7 +126,7 @@ class Filament:
         overlays = []
         try:
             debug.ngeom = 0
-            append_debug(debug, row)
+            append_debug(debug, row, self.debug_geoms)
             for g in self.debug_geoms[:debug.ngeom]:
                 if g.type == int(mj.mjtGeom.mjGEOM_LABEL):
                     raise ValueError("mujoco.filament: text debug primitives are only supported by mujoco.gl")

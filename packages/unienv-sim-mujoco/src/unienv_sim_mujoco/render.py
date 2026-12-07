@@ -293,7 +293,7 @@ class ClassicGL:
                             frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
                                               if key == "normals" else results[key])
                     if "rgb_debug" in classic:
-                        self._append_debug(renderer.scene, row)
+                        self._append_debug(renderer.scene, row, renderer._unienv_geoms)
                         renderer.render(out=frames["rgb_debug"][i])
         finally:
             m.geom_group[:] = groups
@@ -309,11 +309,11 @@ class ClassicGL:
         self._debug = {row: tuple((p.kind, p.color, data) for p in primitives if (data := p.for_env(row)) is not None)
                        for row in self._ids(mask)}
 
-    def _append_debug(self, scene, row):
+    def _append_debug(self, scene, row, geoms):
         def geom(kind, size, pos, color):
             if scene.ngeom >= scene.maxgeom:
                 raise ValueError("mujoco.gl: debug geometry exceeds mjvScene capacity")
-            g = scene.geoms[scene.ngeom]
+            g = geoms[scene.ngeom]
             mj.mjv_initGeom(g, kind, np.asarray(size, float), np.asarray(pos, float), np.eye(3).ravel(),
                             np.asarray(color, np.float32))
             g.objid, g.segid = -1, -1

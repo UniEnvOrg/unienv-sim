@@ -40,7 +40,7 @@ def test_declared_extensions_have_probes(sim_backend):
         caps = spec.render.capabilities
         if caps.pbr in {"scalar", "full"}:
             pending.append(f"pbr:{caps.pbr}")
-        for feature in ("env_map_lighting", "splats", "deformable_surfaces"):
+        for feature in ("splats", "deformable_surfaces"):
             if getattr(caps, feature):
                 pending.append(feature)
         pending.extend(f"component:{kind}" for kind in spec.render.components)

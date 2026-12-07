@@ -2,6 +2,7 @@
 
 import json
 import platform
+import re
 from collections import Counter
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
@@ -12,7 +13,7 @@ def pytest_addoption(parser):
     group = parser.getgroup("unienv-sim conformance")
     group.addoption("--backend", action="append", default=None, help="installed backend(s) to check; repeat or separate by commas")
     group.addoption("--reference-backend", default=None, help="add a report-only drift comparison against this backend")
-    group.addoption("--report", default=None, help="write the JSON conformance report here")
+    group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 
 def requested_backends(config):
@@ -49,25 +50,49 @@ class _Results:
             row["outcome"] = report.outcome
             if report.longrepr:
                 row["message"] = report.longreprtext
+                if report.skipped and isinstance(report.longrepr, tuple):
+                    row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
         props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller") if key in props})
+        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices") if key in props})
+
+
+def _register(config):
+    if not config.pluginmanager.has_plugin("unienv_sim_report_results"):
+        config.pluginmanager.register(_Results(), "unienv_sim_report_results")
 
 
 def pytest_configure(config):
-    if config.getoption("--report"):
-        config.pluginmanager.register(_Results(), "unienv_sim_report_results")
+    if config.getoption("--report") or any("unienv_sim.conformance" in arg for arg in config.args):
+        _register(config)
+
+
+def pytest_collection_modifyitems(config, items):
+    directory = Path(__file__).resolve().parent
+    if any(item.path.resolve().is_relative_to(directory) for item in items):
+        _register(config)
 
 
 def pytest_sessionfinish(session, exitstatus):
     config = session.config
-    path = config.getoption("--report")
-    if not path:
+    recorder = config.pluginmanager.get_plugin("unienv_sim_report_results")
+    if recorder is None:
         return
+    path = config.getoption("--report")
+    if path is None:
+        names = "-".join(re.sub(r"[^a-zA-Z0-9_.-]", "_", name) for name in requested_backends(config))
+        path = f"conformance-{names}.json"
+    path = config.invocation_params.dir / path
     from unienv_sim.plugins import backends as list_backends
 
-    recorder = config.pluginmanager.get_plugin("unienv_sim_report_results")
     rows = list(recorder.results.values())
-    installed = list_backends()
+    discovery_error = None
+    try:
+        installed = list_backends()
+    except Exception as exc:
+        # If a plugin failed during collection, still preserve the collection
+        # diagnostics instead of replacing pytest's result with a second error.
+        installed = {}
+        discovery_error = f"{type(exc).__name__}: {exc}"
     backends = {}
     for name in (*requested_backends(config), config.getoption("--reference-backend")):
         if name in installed:
@@ -80,5 +105,9 @@ def pytest_sessionfinish(session, exitstatus):
                               "numpy": _version("numpy"), "unienv": _version("unienv"), "mujoco": _version("mujoco")},
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
-              "collection_errors": recorder.collection_errors}
-    Path(path).write_text(json.dumps(report, indent=2, default=_json_default, allow_nan=False) + "\n", encoding="utf-8")
+              "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2, default=_json_default, allow_nan=False) + "\n", encoding="utf-8")
+    terminal = config.pluginmanager.get_plugin("terminalreporter")
+    if terminal is not None:
+        terminal.write_line(f"UniEnv Sim conformance report: {path}")
