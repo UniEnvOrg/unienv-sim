@@ -520,14 +520,22 @@ class Cameras:
         matrix[:, 3, 3] = 1
         return matrix
 
-    def _pack(self, name, key, variant, image, rows, *, mixed=False):
+    def _pack(self, name, key, variant, image, rows, *, host_rows=None, mixed=False):
         shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+        packed_on_host = False
         if isinstance(image, np.ndarray):
+            if image.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+                image = image[None]
+            if host_rows is not None:
+                # EGL already read back the batch. Do not upload unrelated
+                # rows, including a potentially large decoded ID image.
+                image = image[host_rows]
+                packed_on_host = True
             image = np.ascontiguousarray(image)
         value = torch.as_tensor(image, device=self.world.device)
-        if value.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+        if value.ndim == len(shape):
             value = value[None]
-        if len(rows) != self.world.batch_size:
+        if not packed_on_host and len(rows) != self.world.batch_size:
             value = value[rows]
         pixels = self._pixel_maps.get((name, variant))
         if pixels is not None:
@@ -558,6 +566,7 @@ class Cameras:
             if not group:
                 continue
             self._apply_lighting(variant)
+            host_rows = rows.cpu().numpy() if variant == "raster" and len(rows) != self.world.batch_size else None
             by_name = {name: self._native[name, variant] for name, _ in group}
             for name, camera in by_name.items():
                 static = variant != "nyx" and self.cameras[name].mount is None
@@ -607,10 +616,10 @@ class Cameras:
                                                    force_render=i == 0 or variant != "batch")
                 for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
                     if key in want:
-                        data[name][key] = self._pack(name, key, variant, image, rows, mixed=mixed)
+                        data[name][key] = self._pack(name, key, variant, image, rows, host_rows=host_rows, mixed=mixed)
                 if "normals" in want:
                     packed = data[name].get("depth")
                     if packed is None:
-                        packed = self._pack(name, "depth", variant, depth, rows)
+                        packed = self._pack(name, "depth", variant, depth, rows, host_rows=host_rows)
                     data[name]["normals"] = _geometric_normals(packed, self._normal_rays[name, variant])
         return data
