@@ -149,7 +149,10 @@ and `--host-python backend=/absolute/path/to/python` for each Isaac backend.
 The launcher runs one asset subprocess (plus an isolated host when needed) at
 a time, reserves enough VRAM to keep the device below 20 decimal GB available,
 and records the observed per-process peaks and commit on each row. JSON snapshots
-never combine rows from different revisions. A budget breach is a finding.
+never combine rows from different revisions. Restart an interrupted run with
+`--resume` and the same arguments to continue from the last recorded pair.
+Resume rejects a changed checkout, settings, or source plan. A budget breach
+is a finding.
 
 Reproduce this upstream limitation on a box with the Isaac Lab interpreter:
 

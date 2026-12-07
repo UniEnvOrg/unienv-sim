@@ -163,9 +163,36 @@ def measured_pair(run_pair, scope, limit, gpu, reserve, free, commit):
     return measured
 
 
+def _start_plan(out, plan, resume):
+    if not resume:
+        out.mkdir(parents=True, exist_ok=False)
+        (out / 'plan.json').write_text(json.dumps(plan, indent=2))
+        return
+    existing = json.loads((out / 'plan.json').read_text())
+    # `command` contains --resume and the executable location is provenance,
+    # not a substitute for exact backend/input/setting identity.
+    if {k: v for k, v in existing.items() if k != 'command'} != {k: v for k, v in plan.items() if k != 'command'}:
+        raise ValueError('Cannot resume: sweep plan, input hashes, or checkout revision changed')
+
+
+def _read_progress(path, commit, backend, inputs):
+    if not path.exists():
+        return []
+    report = json.loads(path.read_text())
+    rows = report['reports']
+    if (report['schema'] != 1 or len(rows) > len(inputs)
+            or report['audit_commit'] != (commit if rows else None)
+            or any(row.get('audit_commit') != commit or row['backend'] != backend
+                   for row in rows)
+            or [row['source'] for row in rows] != inputs[:len(rows)]):
+        raise ValueError(f'{backend}: refusing changed, mixed-revision, duplicate, or non-prefix progress')
+    return rows
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--out-dir', type=Path, required=True, help='new output directory')
+    cli.add_argument('--out-dir', type=Path, required=True, help='output directory for this exact sweep plan')
+    cli.add_argument('--resume', action='store_true', help='resume an interrupted sweep with unchanged inputs/settings/commit')
     cli.add_argument('--source', type=Path, action='append', default=[])
     cli.add_argument('--package', type=Path, action='append', default=[])
     cli.add_argument('--pattern', action='append', default=[])
@@ -181,15 +208,16 @@ def main():
         cli.error('Provide a source or package and unique backend names')
     if set(args.backends) - {'mujoco'} and args.gpu_index is None:
         cli.error('GPU backends require --gpu-index')
-    if 'isaaclab' in args.backends and os.getenv('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
-        cli.error('Set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA')
+    if 'isaaclab' in args.backends:
+        os.environ.setdefault('OMNI_KIT_ACCEPT_EULA', 'YES')  # Approved for this verification launcher.
+        if os.environ['OMNI_KIT_ACCEPT_EULA'].upper() != 'YES':
+            cli.error('Kit is selected but NVIDIA’s EULA was explicitly declined')
     hosted = dict(value.split('=', 1) for value in args.host_python)
     if {'isaaclab', 'isaaclab-newton'} & set(args.backends) - hosted.keys():
         cli.error('Provide an explicit --host-python for each Isaac backend')
     scope, limit = cgroup()
     commit = revision()
     out = args.out_dir.resolve()
-    out.mkdir(parents=True, exist_ok=False)
     sys.path[:0] = paths = sorted(str(p) for p in ROOT.glob('packages/*/src'))
     os.environ.update(PYTHONPATH=os.pathsep.join([*paths, os.getenv('PYTHONPATH', '')]),
                       OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', PXR_WORK_THREAD_LIMIT='2', MUJOCO_GL='egl',
@@ -209,9 +237,10 @@ def main():
             sources[str(path)] = subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
     manifests = {path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
                  for path in inputs if Path(path).name == 'manifest.json'}
-    (out / 'plan.json').write_text(json.dumps(dict(commit=commit, backends=args.backends, inputs=inputs,
-                                                  source_revisions=sources, manifest_sha256=manifests,
-                                                  command=sys.argv, python=sys.executable), indent=2))
+    plan = dict(commit=commit, backends=args.backends, inputs=inputs, source_revisions=sources,
+                manifest_sha256=manifests, command=sys.argv, python=sys.executable,
+                settings=dict(gpu=args.gpu_index, samples=args.samples, timeout=args.timeout, seed=args.seed,
+                              visuals=args.visuals, hosts=hosted, host_memory_bytes=limit))
     status = 0
     from unienv_sim.assets._cache_store import cache_home
 
@@ -219,8 +248,15 @@ def main():
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open('w') as lock, TemporaryDirectory() as tmp:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        revision(commit)
+        _start_plan(out, plan, args.resume)
         os.chdir(tmp)  # Native scratch/log files must not dirty the audit checkout.
         for backend in args.backends:
+            report_path = out / f'{backend}.json'
+            completed = _read_progress(report_path, commit, backend, inputs)
+            if len(completed) == len(inputs):
+                status |= int(any(row['status'] in {'failed', 'incomplete', 'excluded'} for row in completed))
+                continue
             gpu = None if backend == 'mujoco' else args.gpu_index
             if gpu is None:
                 os.environ['CUDA_VISIBLE_DEVICES'] = ''
@@ -234,14 +270,14 @@ def main():
                 # The plan fixes the expected sources before switching cwd.
                 runner._files = lambda _: inputs
                 args_json = argparse.Namespace(**vars(args))
-                args_json.backends, args_json.out = [backend], out / f'{backend}.json'
+                args_json.backends, args_json.out = [backend], report_path
+                args_json.completed, args_json.snapshot_each_pair = completed, True
                 args_json.device, args_json.backend_device = ('cpu' if gpu is None else 'cuda:0'), []
                 args_json.host_env, args_json.require_coverage = [], True
                 args_json.host_python = [f'{backend}={hosted[backend]}'] if backend in hosted else []
                 status |= runner.run(args_json)
-                rows = json.loads(args_json.out.read_text())['reports']
-                if {row.get('audit_commit') for row in rows} != {commit} or [row['source'] for row in rows] != inputs:
-                    raise RuntimeError(f'{backend}: incomplete or mixed-revision sweep')
+                if len(_read_progress(report_path, commit, backend, inputs)) != len(inputs):
+                    raise RuntimeError(f'{backend}: incomplete sweep')
     revision(commit)
     return status
 

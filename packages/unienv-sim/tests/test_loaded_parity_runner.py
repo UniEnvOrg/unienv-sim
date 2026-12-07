@@ -284,3 +284,29 @@ def test_physx_report_link_resolves_to_registered_probe():
     row, = [r for r in rows if r['feature'] == 'asset_parity.cooked_collision_readback']
     assert f'{path}:{row["feature"]}' in inspect.getsource(_loaded_model._isaac)
     assert row['rung'] == 'refused' and row['probe'] == 'test_isaaclab.py::test_physx_cooking_reads_usd_without_physics_tick'
+
+
+def test_resume_keeps_completed_rows_and_runs_only_remaining_pairs(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    paths = ['a.xml', 'b.xml']
+    monkeypatch.setattr(runner, '_files', lambda _: paths)
+    report = tmp_path / 'report.json'
+    first = dict(source=paths[0], backend='reference', audit_commit='tip', status='passed', items=[])
+    called = []
+
+    def one(_tmp, config, _host):
+        called.append(config['path'])
+        return dict(first, source=config['path'])
+
+    monkeypatch.setattr(runner, '_run_asset', one)
+    args = SimpleNamespace(samples=1, timeout=2, backends=['reference'], out=report,
+                           host_env=[], backend_device=[], device='cpu', visuals=False, seed=0,
+                           require_coverage=True, completed=[first], snapshot_each_pair=True)
+    assert runner.run(args) == 0
+    assert called == ['b.xml']
+    stored = json.loads(Path(report).read_text())
+    assert stored['reports'] == [first, dict(first, source='b.xml')]
+    args.completed = [first, first]
+    with pytest.raises(ValueError, match='duplicate or unplanned'):
+        runner.run(args)

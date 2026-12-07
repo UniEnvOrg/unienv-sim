@@ -138,8 +138,13 @@ def _run(args):
             raise ValueError(f'{backend}: --host-python must be an absolute executable path, got {value!r}')
         host_pythons[backend] = str(path)  # Keep the interpreter's environment symlink.
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    reports = []
-    interrupted = False
+    reports = list(getattr(args, 'completed', ()))
+    planned = {(backend, path) for backend in backends for path in paths}
+    done = {(row['backend'], row['source']) for row in reports}
+    if len(done) != len(reports) or not done <= planned:
+        raise ValueError('Resume rows contain duplicate or unplanned asset/backend pairs')
+    interrupted = any(item['status'] == 'unavailable' and item.get('cause') in _WORKER_FAILURES
+                      for row in reports for item in row['items'])
     last_report = float('-inf')
     try:
         with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
@@ -147,7 +152,8 @@ def _run(args):
             for backend in backends:
                 if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
                     detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
-                    reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
+                    reports.extend(_error(path, backend, detail, cause='environment') for path in paths
+                                   if (backend, path) not in done)
                     _publish(args.out, reports)
                     continue
                 config = {'backend': backend, 'device': devices.get(backend, args.device),
@@ -156,6 +162,8 @@ def _run(args):
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:
+                    if (backend, path) in done:
+                        continue
                     report = _run_asset(tmp, {**config, 'path': path,
                                                'included_by': include_sites.get(str(Path(path).resolve()), ())},
                                         host_envs.get(backend))
@@ -165,7 +173,7 @@ def _run(args):
                     # Periodic atomic snapshots retain progress without rewriting
                     # the aggregate on every pair. No simulator heap is shared.
                     now = monotonic()
-                    if now - last_report >= 15:
+                    if getattr(args, 'snapshot_each_pair', False) or now - last_report >= 15:
                         _publish(args.out, reports)
                         last_report = now
                 _publish(args.out, reports)
