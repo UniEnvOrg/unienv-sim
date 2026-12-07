@@ -110,8 +110,8 @@ class Session:
         self.failure = None
         self.container = None
         try:
-            address = config.address or self._launch(spec)
-            transport = connect(address, timeout=config.startup_timeout)
+            self.address = config.address or self._launch(spec)
+            transport = connect(self.address, timeout=config.startup_timeout)
             transport.send_timeout = min(config.startup_timeout, config.send_timeout)
             if isinstance(transport, WebSocketTransport):
                 _bound_websocket_send(transport)

@@ -27,8 +27,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Builds include installed host node declarations; step carries their actions and readings.
-_WIRE = 13
+# Host nodes, read-only loaded parity and the split sync/render command.
+_WIRE = 14
 
 
 class MainThread:
@@ -158,6 +158,12 @@ class Endpoint(DataTransformation):
             op, args, kw = "render", (requests,), dict(mask=render_mask)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
+        if op == "loaded_parity" and "physics" in self.roles:
+            from ..assets._loaded_model import contact_evidence, link_poses, snapshot
+
+            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts"):
+                raise ValueError("loaded_parity needs a bound entity and a supported observation")
+            return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence}[args[1]](self.obj, args[0])
         if op == "native_options":
             return getattr(self.obj, "_native_effective", {})
         if self.components is not None and op in _COMPONENTS:
