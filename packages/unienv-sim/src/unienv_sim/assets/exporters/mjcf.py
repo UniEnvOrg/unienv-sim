@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "10"
+    version = "11"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -224,7 +224,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 params = contact_params(out, geom)
                 source = geom.source or link.source
                 out.memo.setdefault("mj_collision_sources", {})[geom.name] = source
-                shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name)
+                shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name, mesh_approximation=geom.mesh_approximation)
                 p = compose(offset, geom.origin)
                 name = f"collision_{_next_index(spec, out, 'geoms')}_{geom.name}"
                 body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
@@ -413,7 +413,7 @@ def contact_params(out, geom):
     return params
 
 
-def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None):
+def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None, mesh_approximation=None):
     import mujoco as mj
 
     G = mj.mjtGeom
@@ -432,7 +432,8 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None):
     mode = getattr(shape, "inertia_mode", None) if collision else "shell"
     key = None
     if collision:
-        out.loss("mesh_collision", item, "MuJoCo collision uses the mesh convex hull", "approximated")
+        if mesh_approximation != "convex_hull":
+            out.loss("mesh_collision", item, "MuJoCo collision uses the mesh convex hull", "approximated")
         if isinstance(shape, Mesh):
             src = resolve(out.ir, shape.path)
             key = ("mj_collision", src, tuple(shape.scale), shape.reference, mode)
@@ -698,7 +699,7 @@ def add_material(spec, out, geom, embedded):
         out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
     base = tex("base_color_texture", "baseColorTexture")
     if base and mode == "opaque" and base.convert("RGBA").getchannel("A").getextrema() != (255, 255):
-        out.loss("texture", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")
+        out.loss("texture_alpha_unused", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")
     layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
     packed = tex("metallic_roughness_texture", "metallicRoughnessTexture")
     ao = tex("occlusion_texture", "occlusionTexture")
@@ -731,7 +732,7 @@ def add_material(spec, out, geom, embedded):
     emissive_factor = pbr.emissive if pbr else embedded.emissiveFactor
     e = np.asarray(emissive_factor if emissive_factor is not None else (0.,)*3)
     if pbr and (emissive is not None and not np.all(e == 1.) or emissive is None and np.any(e)):
-        out.loss("texture", geom.name, "baked glTF emissive factor into the MuJoCo emissive layer", "approximated")
+        out.loss("texture_emissive_layer", geom.name, "baked glTF emissive factor into the MuJoCo emissive layer", "approximated")
     if emissive is not None:
         data = np.asarray(emissive.convert("RGB"), dtype=float) / 255
         linear = np.where(data <= .04045, data/12.92, ((data+.055)/1.055)**2.4) * e
@@ -743,7 +744,10 @@ def add_material(spec, out, geom, embedded):
     name = f"material_{_next_index(spec, out, 'materials')}"
     metallic = pbr.metallic if pbr else embedded.metallicFactor
     roughness = pbr.roughness if pbr else embedded.roughnessFactor
-    spec.add_material(name=name, rgba=rgba, textures=texture_names,
+    legacy = {}
+    if pbr is not None and pbr.classic is not None:
+        legacy = dict(zip(("specular", "shininess", "reflectance"), pbr.classic))
+    spec.add_material(name=name, rgba=rgba, textures=texture_names, **legacy,
                       metallic=metallic if metallic is not None else 1.,
                       roughness=roughness if roughness is not None else 1.,
                       emission=float(max(e)))

@@ -19,7 +19,7 @@ _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
 _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
-                             debug_draw_separate_pass=True, deformable_surfaces=True, lighting=_GL_LIGHTING)
+                             debug_draw_separate_pass=True, deformable_surfaces=True, backdrop_mesh=True, lighting=_GL_LIGHTING)
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(
@@ -40,7 +40,7 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         _WORLD,
-        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS),
+        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS, classic_material=True),
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),

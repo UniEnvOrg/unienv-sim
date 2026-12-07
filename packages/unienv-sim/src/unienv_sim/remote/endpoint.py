@@ -26,7 +26,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Physics opens with sensor provider declarations and steps may carry batched observations.
-_WIRE = 7
+_WIRE = 8
 
 
 class MainThread:
@@ -193,7 +193,7 @@ class Endpoint(DataTransformation):
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
                 getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
 
-    def _build(self, sample, archive, render_routes, variants, segmentation):
+    def _build(self, sample, archive, render_routes, variants, segmentation, backdrop, skies):
         obj, spec = self.obj, self.spec
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
@@ -211,6 +211,12 @@ class Endpoint(DataTransformation):
             obj._override_plans = {key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}
             obj._scene_values = sample.values
         if "render" in self.roles:
+            from dataclasses import replace
+            from ..scene._codec import decode
+            from ..scene.spec import Background, Pose, SplatSpec
+
+            geometry_types = {"mesh_pose": Pose, "splat": SplatSpec}
+            obj._backdrop_geometry = {key: decode(value, geometry_types[key]) for key, value in backdrop.items()}
             caps = spec.render.capabilities
             obj.segmentation = open_segmentation(segmentation)
             obj._render_routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
@@ -222,4 +228,7 @@ class Endpoint(DataTransformation):
                                                 *(f"{f}:render" for f in families), *families, "*"))
                 for variant in variants
             }
+            for variant, background in skies.items():
+                plan = obj._lighting_plans[variant]
+                obj._lighting_plans[variant] = replace(plan, backdrop_background=decode(background, Background))
         obj.build(self.scene, sample, physics, visual, self.roles)
