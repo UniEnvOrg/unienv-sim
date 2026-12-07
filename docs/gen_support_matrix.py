@@ -259,6 +259,26 @@ w("These are native capabilities. See [Lighting and Alternatives](../concepts/li
 rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
 w(table(header, rows))
 
+w("\n## Task replay and portability\n\n")
+w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")
+tasks = []
+for name, report in sorted(reports.items()):
+    for result in report.get("results", ()):
+        if result.get("backend") not in (None, name) or result.get("outcome") != "passed":
+            continue
+        disposition = result.get("task_portability")
+        if not disposition:
+            continue
+        gate = result.get("replay_gate")
+        outcome = "not run" if gate is None else ("passed" if gate["passed"] else "failed")
+        required = ", ".join(row["name"] for row in disposition.get("nodes", ()) if row["native_required"]) or "—"
+        clean = lambda text: str(text).replace("|", "\\|").replace("\n", " ")
+        tasks.append([clean(disposition["task"]), f"`{name}`", "portable" if disposition["portable"] else "**non-portable**",
+                      clean(required), outcome])
+if tasks:
+    w(table(["Task", "Backend", "Portability", "Required native nodes", "Replay gate"], tasks))
+else:
+    w("No committed reports contain task portability results yet.\n")
 w("\n## Conformance reports\n\n")
 for name in names + testing:
     report = reports.get(name)

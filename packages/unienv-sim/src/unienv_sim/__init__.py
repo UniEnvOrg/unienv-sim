@@ -10,3 +10,5 @@ from .assets import Asset, AssetHandle, Assets, AssetIR, AssetSelection, AssetEr
 from .remote import HostConfig
 
 __version__ = "0.0.1"
+
+from .nodes.native import NativeNode, NodeVariants
