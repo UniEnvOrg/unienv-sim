@@ -32,7 +32,8 @@ CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim/benchmarks/import_time.py mode
 Seconds for `Scene.build()` plus first reset, excluding Python import,
 asset/IR parsing and entity assembly. Genesis 1.4.6 / Quadrants 1.4.0,
 `QD_RANDOM_SEED=0`, one CUDA env, no cameras or viewer. All runs were serial on
-this GPU, one sample per mode, on a shared Xeon Gold 6154 host. Native means
+this GPU, one sample per mode, on a shared Xeon Gold 6154 host. Menagerie
+revision `526cc49`. Native means
 Genesis's direct Menagerie MJCF path; UniEnv uses the canonical IR/URDF route
 and its usual runtime options, not an identical compiled native scene.
 

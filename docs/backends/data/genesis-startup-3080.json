@@ -6,6 +6,7 @@
   "cuda_visible_device": "0 (remapped)",
   "num_envs": 1,
   "renderer": false,
+  "menagerie_revision": "526cc497b73413ecd990200b926be9357c6e6b26",
   "runs": [
     {
       "asset": "franka_fr3/fr3.xml",
