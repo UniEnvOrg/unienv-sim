@@ -313,6 +313,7 @@ class Cameras:
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
+
     def update_lighting(self, scene, sample):
         for variant, old in self.rigs.items():
             rig = self.world.lighting(variant).at(sample)
@@ -323,7 +324,7 @@ class Cameras:
             elif variant == "batch":
                 self._update_batch(scene, rig)
             else:
-                self._update_nyx(scene, rig)
+                self._update_nyx(rig)
             self.rigs[variant] = rig
 
     def _update_raster(self, scene, rig):
@@ -348,13 +349,12 @@ class Cameras:
         renderer.build()
         renderer.reset()
 
-    def _update_nyx(self, scene, rig):
+    def _update_nyx(self, rig):
         # gs-nyx 0.1.9 has no setter for a live light or environment asset.
-        # Reuse the original exporter/geometry and reload just the renderer
-        # with updated light records. The scene and its physics keep running.
+        # Reuse the exporter and geometry, and reload only the renderer's scene.
         camera = next(cam for (_, variant), cam in self._native.items() if variant == "nyx")
-        meta, opts = camera._shared_metadata, camera._options
-        exporter, old = meta.scene_exporter, meta.renderer
+        meta = camera._shared_metadata
+        exporter, renderer = meta.scene_exporter, meta.renderer
         lights = [camera._convert_light_dict_to_asset(light) for light in self._nyx_lights(rig)]
         envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
         asset = exporter._scene_asset
@@ -363,18 +363,19 @@ class Cameras:
         exporter._lights, exporter._env_maps = lights, envs
         exporter._build_lights()
         exporter._build_env_maps()
-        path = old._scene_file_path
+        path = renderer._scene_file_path
         exporter.export_to_file(path)
-        new = type(old)(scene, path, old._max_width, old._max_height, n_envs=self.world.batch_size,
-                        open_window=opts.open_window, camera_defs=meta.camera_defs, render_mode=opts.render_mode,
-                        debug_view=opts.debug_view, gpu_vendor=opts.gpu_vendor)
+        # Drop CUDA imports before freeing the scene buffers. Leave the SDK
+        # and its device running, including when raster shares this world.
+        torch.cuda.current_stream(self.world.device).synchronize()
         meta.image_cache.clear()
-        old.unload_scene()
-        old.destroy()
-        meta.renderer = new
-        new.build(exporter._entity_uuid_pairs)
+        renderer._release_interop_buffers()
+        renderer.unload_scene()
+        renderer._renderer.load_scene_from_file(path)
+        renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
         for sensor in meta.sensors:
-            meta.image_cache[sensor._idx] = new.camera_image(sensor._camera_idx)
+            meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
+        meta.last_render_timestep = -1
 
     def _transform(self, name, rows):
         spec = self.cameras[name]
@@ -444,7 +445,9 @@ class Cameras:
             for i, (name, want) in enumerate(group):
                 cam = by_name[name]
                 if variant == "nyx":
-                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
+                    # Never lend CUDA interop storage to callers: a lighting
+                    # edit can release it on the very next render.
+                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows).clone()
                     continue
                 seg = next(iter(want & SEG_OUTPUTS), None)
                 passes = union if variant == "batch" and i == 0 else want
