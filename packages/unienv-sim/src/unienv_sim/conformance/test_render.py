@@ -13,19 +13,11 @@ from unienv_sim.assets.ir import Joint
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.graphics import GraphicsUnavailable
 
-from .helpers import projection_scene
+from .helpers import physics_for_render, renderer_for_pairing, write_gaussian_ply, projection_scene
 from .render_probes import check_box_projection
 from .parity_evidence import claim
 from .pytest_plugin import requested_backends
 from .scenes import asset, grey_card, host, initialize
-
-
-@pytest.fixture
-def render_role(sim_backend):
-    role = get_backend(sim_backend).render
-    if role is None:
-        pytest.skip("backend has no renderer")
-    return role
 
 
 def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_path, record_property):
@@ -41,12 +33,12 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
     record_property("render_devices", provenance)
     pairings = ("default", "split") if get_backend(sim_backend).physics is not None else ("split",)
     for pairing in pairings:
-        render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
+        render = renderer_for_pairing(sim_backend, split=pairing == "split")
         outputs = variant_caps.outputs & {"rgb", "depth", "seg_link"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
         scene = projection_scene(f"{render}.{variant}", outputs)
-        physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
+        physics = physics_for_render(sim_backend, split=pairing == "split")
         try:
             world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1,
                                render_options={render: settings})
@@ -109,7 +101,7 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
     assert {"rgb", "rgb_debug"} <= caps.outputs
     for variant in caps.renderers:
         scene = projection_scene(f"{sim_backend}.{variant}", ("rgb", "rgb_debug"))
-        name = sim_backend if get_backend(sim_backend).physics else "reference"
+        name = physics_for_render(sim_backend)
         world = initialize(make_world(scene, physics=name, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
@@ -140,7 +132,7 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
                             outputs={"rgb": route, "depth": route, "rgb_debug": "overlay"})
         scene = SceneSpec(.02, cameras=[camera], objects=[
             ObjectSpec("block", asset("box.urdf"), fixed=True, pose=Pose((0, 0, 1.4)))])
-        physics = sim_backend if get_backend(sim_backend).physics else "reference"
+        physics = physics_for_render(sim_backend)
         world = initialize(make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
@@ -173,7 +165,7 @@ def test_geometric_normals(sim_backend, render_role):
     theta = .45
     quat = (np.cos(theta/2), 0., np.sin(theta/2), 0.)
     k = Intrinsics(145., 113., 47.5, 39.5)
-    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    physics = physics_for_render(sim_backend)
     for variant in caps.renderers:
         if "normals" not in caps.variants.get(variant, caps).outputs:
             continue
@@ -200,7 +192,7 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
                 if "texture" in caps.variants.get(v, caps).lighting.dome}
     if not variants:
         pytest.skip("image-based lighting not advertised")
-    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    physics = physics_for_render(sim_backend)
     # The sky is red in the world's upper hemisphere and blue in the lower
     # one. Check the card itself, not just the sky, from both sides.
     path = tmp_path / "hemispheres.png"
@@ -239,7 +231,7 @@ def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
             variants.append(variant)
     if not variants:
         pytest.skip(f"no renderer supports the {pass_kind} debug pass")
-    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    physics = physics_for_render(sim_backend)
     for variant in variants:
         route = f"{sim_backend}.{variant}"
         outputs = ({"rgb_debug": route} if pass_kind == "native" else
@@ -341,8 +333,8 @@ def test_segmentation_native_and_derived(sim_backend, render_role, pairing, reco
     caps = render_role.capabilities
     if not any(caps.variants.get(v, caps).seg_levels for v in caps.renderers):
         pytest.skip("renderer declares no segmentation levels")
-    render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
-    physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
+    render = renderer_for_pairing(sim_backend, split=pairing == "split")
+    physics = physics_for_render(sim_backend, split=pairing == "split")
     claims = []
     for variant in caps.renderers:
         vcaps = caps.variants.get(variant, caps)
@@ -443,10 +435,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     points = np.array([[.30, .04, .0], [-.10, -.26, .12], [-.17, .26, -.16]])
     vertices = np.c_[points, np.zeros((3, 3)), np.eye(3) * 3.54 - 1.77, np.full(3, 8.),
                      np.tile([-2.7, -2.4, -3.5, 1., 0., 0., 0.], (3, 1))].astype("<f4")
-    with path.open("wb") as f:
-        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex 3\n"
-                 + "".join(f"property float {col}\n" for col in columns) + "end_header\n").encode())
-        vertices.tofile(f)
+    write_gaussian_ply(path, columns, vertices)
     # Apply a quarter-turn about Z and a translation that is not on the optical axis.
     pose = Pose((.10, -.12, 2.5), (np.sqrt(.5), 0., 0., np.sqrt(.5)))
     x, y, z = points.T
@@ -459,7 +448,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
                          outputs={"rgb": f"{sim_backend}.{variant}"})
         scene = SceneSpec(.02, cameras=[cam], splats=[SplatSpec("cloud", str(path), pose)],
                           lighting=Lighting(lights=(), dome=None))
-        physics = sim_backend if get_backend(sim_backend).physics else "reference"
+        physics = physics_for_render(sim_backend)
         world = make_world(scene, physics=physics, render=sim_backend, num_envs=n)
         try:
             initialize(world)

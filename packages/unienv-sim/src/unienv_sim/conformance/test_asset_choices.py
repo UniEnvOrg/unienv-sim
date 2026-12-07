@@ -2,6 +2,7 @@
 from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics,
                         ObjectSpec, Pose, SceneSpec, make_world)
 
+from .helpers import physics_for_render, solid_texture
 from .scenes import initialize
 
 
@@ -64,7 +65,7 @@ def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_p
     scene = SceneSpec(.02, objects=[ObjectSpec("card", path, overrides=overrides, fixed=True, pose=Pose((0., 0., 1.5)))],
                       cameras=[CameraSpec(v, (32, 32), Intrinsics(25, 25, 16, 16), outputs={"rgb": f"{sim_backend}.{v}"})
                                for v in names])
-    world = make_world(scene, physics=sim_backend if spec.physics else "reference", render=sim_backend)
+    world = make_world(scene, physics=physics_for_render(sim_backend), render=sim_backend)
     try:
         initialize(world)
         pipe = world.render_pipeline
@@ -92,7 +93,6 @@ def test_imported_material_channels_reach_routed_renderers(sim_backend, tmp_path
 
     import numpy as np
     import pytest
-    from PIL import Image
 
     from unienv_sim import DistantLight, DomeLight, Lighting
     from unienv_sim.assets import AssetIR, Box, Link, PBRMaterial, VisualGeom
@@ -111,8 +111,7 @@ def test_imported_material_channels_reach_routed_renderers(sim_backend, tmp_path
 
     def texture(name, pixel):
         path = tmp_path / (name + '.png')
-        Image.new('RGB', (8, 8), pixel).save(path)
-        return str(path)
+        return solid_texture(path, pixel)
 
     baseline = PBRMaterial(base_color=(.23, .23, .23, 1.), roughness=.8)
     paint = replace(baseline, base_color_texture=texture('paint', (255, 28, 28)))
@@ -137,7 +136,7 @@ def test_imported_material_channels_reach_routed_renderers(sim_backend, tmp_path
                                           illuminance=950., angle=0., cast_shadows=False)],
                       dome=DomeLight(intensity=65.))
     world = make_world(SceneSpec(.02, objects=objects, cameras=cameras, lighting=lights),
-                       physics=sim_backend if spec.physics else 'reference', render=sim_backend)
+                       physics=physics_for_render(sim_backend), render=sim_backend)
     try:
         initialize(world)
         pipe = world.render_pipeline

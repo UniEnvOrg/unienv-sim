@@ -18,7 +18,8 @@ from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNod
 
 from .scenes import asset
 
-__all__ = ("ARM", "CASES", "G", "MASS", "ReachTask", "lighting_camera", "mechanism", "projection_scene", "sensor_case")
+__all__ = ("ARM", "CASES", "G", "MASS", "ReachTask", "lighting_camera", "mechanism", "projection_scene", "sensor_case",
+           "physics_for_render", "renderer_for_pairing", "solid_texture", "gaussian_ply_header", "write_gaussian_ply")
 
 
 def projection_scene(variant, outputs):
@@ -124,3 +125,36 @@ def _sensor_case(kind):
     joint = {"IMU": "continuous", "ForceTorque": "fixed", "JointTorque": "revolute"}[kind]
     params = {"entity": "rig", "joints": ["pivot"]} if kind == "JointTorque" else {"mount": ("rig", "load")}
     return SceneSpec(.01, robots=(RobotSpec("rig", _tree(joint)),)), params
+
+
+def physics_for_render(backend, *, split=False):
+    """Select fused physics where available, or the reference split driver."""
+    return backend if not split and get_backend(backend).physics else "reference"
+
+
+def renderer_for_pairing(backend, *, split=False):
+    """Use the standalone reference camera for the reference split check."""
+    return "reference-camera" if split and backend == "reference" else backend
+
+
+def solid_texture(path, rgb, size=(8, 8)):
+    """Write a constant RGB patch and return the path as a string."""
+    from PIL import Image
+
+    Image.new("RGB", size, rgb).save(path)
+    return str(path)
+
+
+def gaussian_ply_header(columns, count, *, binary=False):
+    """Format a float-column PLY header for a known Gaussian fixture."""
+    encoding = "binary_little_endian" if binary else "ascii"
+    return (f"ply\nformat {encoding} 1.0\nelement vertex {count}\n"
+            + "".join(f"property float {column}\n" for column in columns) + "end_header\n")
+
+
+def write_gaussian_ply(path, columns, vertices):
+    """Write test vertices as binary little-endian float32."""
+    vertices = np.asarray(vertices, dtype="<f4")
+    with path.open("wb") as stream:
+        stream.write(gaussian_ply_header(columns, len(vertices), binary=True).encode())
+        vertices.tofile(stream)

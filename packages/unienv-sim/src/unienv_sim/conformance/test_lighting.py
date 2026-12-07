@@ -11,7 +11,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
-from .helpers import lighting_camera
+from .helpers import physics_for_render, lighting_camera
 from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
@@ -26,7 +26,7 @@ def variants(sim_backend):
 
 
 def _make_world(scene, backend, **kwargs):
-    physics = backend if get_backend(backend).physics else "reference"
+    physics = physics_for_render(backend)
     return make_world(scene, physics=physics, render=backend, **kwargs)
 
 

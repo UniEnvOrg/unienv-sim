@@ -3,7 +3,6 @@
 from dataclasses import replace
 
 import numpy as np
-from PIL import Image
 import pytest
 
 from unienv_sim import Asset, CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, make_world
@@ -11,6 +10,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, PBRMaterial, VisualGeom
 
 from .parity_evidence import claim
+from .helpers import solid_texture
 from .scenes import host, initialize
 
 
@@ -36,7 +36,7 @@ def test_filament_texture_changes_shading(sim_backend, tmp_path, field, record_p
                         pose=Pose((0, 0, 1.), (0, 1, 0, 0)))
     for i, pixel in enumerate(pair):
         tex = tmp_path / f"{field}-{i}.png"
-        Image.new("RGB", (8, 8), pixel).save(tex)
+        solid_texture(tex, pixel)
         source = Asset(AssetIR("card", "card", (Link("card", inertial=Inertial(mass=1., inertia=(.04, .04, .07, 0., 0., 0.)), visuals=(VisualGeom("face", box,
             material=replace(m, **{field: str(tex)})),), collisions=(CollisionGeom("shell", box),)),)))
         dome = DomeLight(intensity=200., visible=False) if field == "occlusion_texture" else None

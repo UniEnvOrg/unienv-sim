@@ -693,12 +693,13 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
     from unienv_sim_isaaclab._splats import _export_ply
 
     ply = tmp_path / "emission.ply"
-    columns = "x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3".split()
-    with ply.open("wb") as stream:
-        stream.write(("ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
-                      + "".join(f"property float {key}\n" for key in columns) + "end_header\n").encode())
-        np.asarray([[0., 0., 0., 0., 0., 0., 1.77, -1.77, -1.77, 8., -1.8, -1.8, -2.5, 1., 0., 0., 0.]],
-                   dtype="<f4").tofile(stream)
+    from unienv_sim.conformance.helpers import write_gaussian_ply
+
+    columns = ["x", "y", "z", "nx", "ny", "nz", "f_dc_0", "f_dc_1", "f_dc_2", "opacity",
+               "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3"]
+    write_gaussian_ply(ply, columns,
+                       [[0., 0., 0., 0., 0., 0., 1.77, -1.77, -1.77, 8., -1.8, -1.8, -2.5, 1., 0., 0., 0.]])
+
     card = tmp_path / "occ.urdf"
     card.write_text('''<robot name="occluder"><link name="base"><visual><geometry><box size=".16 .16 .05"/>
         </geometry></visual><collision><geometry><box size=".16 .16 .05"/></geometry></collision></link></robot>''')

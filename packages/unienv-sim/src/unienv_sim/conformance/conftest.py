@@ -42,6 +42,14 @@ def create_world(sim_backend):
 
 
 @pytest.fixture
+def render_role(sim_backend):
+    role = get_backend(sim_backend).render
+    if role is None:
+        pytest.skip("backend has no renderer")
+    return role
+
+
+@pytest.fixture
 def physics(sim_backend):
     role = get_backend(sim_backend).physics
     if role is None:
