@@ -168,8 +168,12 @@ MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report m
 MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,reference --report drift.json
 ```
 
-The report includes core/plugin versions, capabilities, test outcomes and skip
-reasons. With two names, the kit compares L0 trajectories from the same L1
+By default the kit writes `conformance-<backend(s)>.json` in the directory
+where you invoked pytest (for example, `conformance-mujoco.json`). Multiple
+backend names are joined with `-` in the requested order. `--report PATH`
+overrides that location. Ordinary pytest runs that do not collect the kit do
+not create a report. The report includes core/plugin versions, capabilities,
+test outcomes and skip reasons, and render-device metadata where available. With two names, the kit compares L0 trajectories from the same L1
 start and actuator commands at matching control ticks; MuJoCo is the default
 anchor when present. Use `--reference-backend NAME` to select the anchor
 explicitly. Drift RMS and maximum errors are **reported, not gated**. The
