@@ -372,6 +372,29 @@ A backend receives a lazy `Assets` handle per role rather than finished files. A
 
 A physics-only backend that wants visuals for its own debug viewer asks for `proxy()`: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.
 
+### Hosted assets: sources only, everything derived is cached locally
+
+The assets we host (the library ported from `unienv-genesis`, the conformance assets) are stored as **their source files plus a small manifest**, never as IR or per-simulator exports. Parsing to IR is cheap (about 55 ms warm with the IR cache, well under a second cold for most robots), and derived files go stale whenever a converter or simulator version changes.
+
+```
+robots/franka_robotiq/
+  manifest.json     # per-backend source map, canonical key, licenses, file hashes
+  franka_robotiq.xml, franka_robotiq_mjx.xml, franka_robotiq.usd, franka_robotiq.urdf, meshes/, textures/
+```
+
+```json
+{"canonical": "*",
+ "sources": {"*": "franka_robotiq.xml",
+             "mjx": {"file": "franka_robotiq_mjx.xml", "strict": false},
+             "isaac": "franka_robotiq.usd",
+             "genesis": "franka_robotiq.urdf"}}
+```
+
+- **Different versions of one robot are normal.** The manifest is the per-backend source map (keys, lookup order, canonical source and consistency checks as in "Asset sources" above). Examples: an MJX-specific MJCF with simpler collisions and contacts (`strict: false`, so the deliberate difference is recorded, not an error), and a USD authored for PhysX for a Franka with a Robotiq gripper, since PhysX can't express the canonical model's coupling. A variant can also be a ranked `Alternatives` when the capability check should decide.
+- **Sharing**: add a backend-specific source only where one shared source would lose fidelity on that backend.
+- **Local cache** in the user's cache folder for the OS (through `platformdirs`: `~/.cache/unienv_sim` on Linux, honoring `XDG_CACHE_HOME`; `~/Library/Caches/unienv_sim` on macOS; `%LOCALAPPDATA%\unienv_sim\Cache` on Windows), or `UNIENV_SIM_CACHE` for a shared location such as a lab file system or a Docker image, holds the IR cache and every export. Not the temp folder: many systems clear it on reboot (and some keep it in RAM), which would bring cold builds back after every restart. Entries unused for 30 days are deleted automatically: "unused" is a last-use time the cache records itself (file access times are often not updated), the sweep runs at most once a day when the cache is first touched, under a lock and in a background thread, and `UNIENV_SIM_CACHE_MAX_AGE_DAYS` changes the age (0 or less turns it off, e.g. for a curated shared cache). The key covers source file hashes, converter version, exporter options and the target simulator's version, so an upgrade never reuses a stale export. Writes are atomic with per-entry locks (many processes load the same assets at once); `python -m unienv_sim assets warm <package> --backends ...` pays the cold cost ahead of a session, including native caches the simulators keep (convex decompositions, Genesis's mesh cache); `python -m unienv_sim assets prune --max-size ...` evicts least recently used entries.
+- **CI** runs the full parity checks on hosted assets from their sources and keeps the results as CI artifacts, so a broken asset is caught before publishing.
+
 ### Robustness: diagnostics and the asset corpus
 
 Importers must survive the assets people actually publish. Two mechanisms:
@@ -1060,6 +1083,7 @@ unienv-sim/
 | Segmentation levels | One `seg` output, or one output per level | Decided: `seg_entity`, `seg_link`, `seg_visual`, `seg_class` (no `/` or `.` in keys); the renderer renders only the finest requested level and derives coarser ones with one lookup; IDs are assigned by the core, identical across renderers; labels like `"arm/link4"`. Slot choice entities stay `"<slot>.<choice>"`, so entity and choice names may not contain `.`. |
 | Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
 | Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
+| Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
 
 ---
 
