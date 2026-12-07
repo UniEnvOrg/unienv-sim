@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 import pickle
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from unienv_data.base.storage import SegmentWriter
@@ -33,7 +33,7 @@ class EpisodeBlocks:
         self._byte_limit = byte_limit
         self._frames = []
         self._bytes = 0
-        self._spool = None
+        self._directory = self._spool = None
         self._blocks = 0
         self.length = 0
 
@@ -52,12 +52,10 @@ class EpisodeBlocks:
 
     def _spill(self):
         if self._spool is None:
-            with NamedTemporaryFile(prefix="unienv-record-", delete=False) as file:
-                self._spool = Path(file.name)
-                pickle.dump(self._batch(), file, protocol=pickle.HIGHEST_PROTOCOL)
-        else:
-            with self._spool.open("ab") as file:
-                pickle.dump(self._batch(), file, protocol=pickle.HIGHEST_PROTOCOL)
+            self._directory = TemporaryDirectory(prefix="unienv-record-")
+            self._spool = Path(self._directory.name) / "frames"
+        with self._spool.open("ab") as file:
+            pickle.dump(self._batch(), file, protocol=pickle.HIGHEST_PROTOCOL)
         self._blocks += 1
         self._frames.clear()
         self._bytes = 0
@@ -72,9 +70,9 @@ class EpisodeBlocks:
 
     def close(self):
         self._frames.clear()
-        if self._spool is not None:
-            self._spool.unlink(missing_ok=True)
-            self._spool = None
+        if self._directory is not None:
+            self._directory.cleanup()
+            self._directory = self._spool = None
 
 
 class EpisodeBlockWriter(SegmentWriter):

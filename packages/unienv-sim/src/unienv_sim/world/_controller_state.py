@@ -74,7 +74,7 @@ class ControllerState:
                     # Stage an independent value; older state snapshots and failed
                     # native writes must not see this scatter.
                     rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=device)
-                    updates[entity, name] = xp.at(xp.asarray(old, copy=True))[rows].set(arr)
+                    updates[entity, name] = xp.at(old)[rows].set(arr, copy=True)
         return native, updates
 
     def commit(self, updates):
