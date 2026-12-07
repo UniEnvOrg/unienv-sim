@@ -87,6 +87,13 @@ simulator readback as proof. The F/T test checks a live articulated cut,
 rotated/offset frame, wrench sign, masked reset and the moment arm. Newton
 checks implicit-servo effort from the solver, not commanded torque.
 
+**Kit mimic schema:** With main's `a6d1e70` branch selecting solely
+`PhysxMimicJointAPI`, the Kit `test_tendon_and_coupling` follower stayed at
+`5.28e-8 m` for `0.03` and `0.06 m` leader commands. Restoring the registered
+`NewtonMimicAPI` where available passes that behavioral test on Kit 6.2 and
+Newton. The legacy schema is retained only when the Newton schema is not
+registered. This is a correctness fix independent of the performance changes.
+
 Sampled COM, full inertia, armature, friction, damping, gain, effort and
 control-limit tests check motion; the masked tests also check unchanged
 neighboring draws and motion. Warp row lighting is checked on pixels and leaves

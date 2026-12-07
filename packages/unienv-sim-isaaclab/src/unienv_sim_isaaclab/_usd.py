@@ -89,7 +89,7 @@ def _joint_dynamics(prim, joint, *, newton):
         # Checked SI friction is written through the indexed articulation view.
 
 
-def _couplings(ir, prims, *, newton):
+def _couplings(ir, prims):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
         if c.leader is None:
@@ -312,7 +312,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
         if set(joints) != {j.name for j in handle.ir.movable_joints}:
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-        _couplings(handle.ir, joint_prims, newton=newton)
+        _couplings(handle.ir, joint_prims)
         if handle.ir.tendons:
             from ._tendons import author_tendons
 
