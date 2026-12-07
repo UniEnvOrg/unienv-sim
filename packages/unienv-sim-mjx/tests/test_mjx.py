@@ -447,3 +447,30 @@ def test_mjx_warp_flex_lifecycle_and_attachment(kind):
         np.testing.assert_allclose(positions[:, 0] - initial['vertex_pos'][:, 0], [[0, 0, 0], [0, .03, 0]], atol=.008)
     finally:
         world.close()
+
+
+def test_mjx_warp_native_renderer_produces_rgb_and_metric_depth():
+    _require_mjx_warp()
+    import mujoco
+    from mujoco import mjx
+
+    model = mujoco.MjModel.from_xml_string('''<mujoco><worldbody>
+      <camera name="camera" pos="0 0 2" resolution="24 16"/>
+      <light pos="0 0 2" diffuse="1 1 1"/>
+      <geom type="box" size=".25 .25 .25" rgba="1 .3 .1 1"/>
+    </worldbody></mujoco>''')
+    warp = mjx.put_model(model, impl='warp')
+    initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp'))(jnp.arange(2))
+    ctx = mjx.create_render_context(model, nworld=2, devices=['cuda:0'], cam_res=(24, 16),
+                                    render_rgb=[True], render_depth=[True])
+
+    @jax.jit
+    def draw(data, context):
+        data = jax.vmap(lambda d: mjx.forward(warp, d))(data)
+        data = mjx.refit_bvh(warp, data, context)
+        rgb, depth, _ = mjx.render(warp, data, context)
+        return mjx.get_rgb(context, 0, rgb), depth.reshape(2, 16, 24)
+
+    rgb, depth = (np.asarray(x) for x in draw(initial, ctx.pytree()))
+    assert (rgb[:, 8, 12, 0] > rgb[:, 8, 12, 2] + .1).all()
+    np.testing.assert_allclose(depth[:, 8, 12], 1.75, atol=.01)

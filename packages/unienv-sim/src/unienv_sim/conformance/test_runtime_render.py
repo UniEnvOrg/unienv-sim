@@ -218,8 +218,12 @@ def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
             unedited, edited = pipe.output_metadata("cam", "rgb")["lighting_dispositions"]
             assert unedited["env_ids"] == [0] and edited["env_ids"] == [1]
             first = next(light for light in edited["applied"]["lights"] if light["name"] == "l0")
-            assert (first["illuminance"], first["angle"]) == (1e4, 0.)
-            assert any(item["feature"] == "light.angle" and item["category"] == "dropped" for item in edited["fallbacks"])
+            soft = caps.lighting.soft_shadows and (caps.lighting.soft_shadow_lights is None
+                                                  or "distant" in caps.lighting.soft_shadow_lights)
+            assert (first["illuminance"], first["angle"]) == (1e4, 30. if soft else 0.)
+            angle_drops = [item for item in edited["fallbacks"]
+                           if item["feature"] == "light.angle" and item["category"] == "dropped"]
+            assert bool(angle_drops) is not soft
             if cap is not None:
                 assert len(edited["applied"]["lights"]) == cap
                 for row, name in ((unedited, "l0"), (edited, "l1")):

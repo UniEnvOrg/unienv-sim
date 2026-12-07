@@ -8,7 +8,7 @@
     remains physics-only: this is an adapter limitation, not an upstream Warp renderer refusal.
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: The adapter exposes the native Warp render context with canonical camera routing and mask semantics.
-  probe: test_render.py::test_projection_metric_depth_and_labels
+  probe: test_mjx.py::test_mjx_warp_native_renderer_produces_rgb_and_metric_depth
 - feature: deformable.flex
   rung: mapped
   fallback: Select `impl="warp"` for rods, cloth and volumes with canonical vertex state and link attachments.
