@@ -101,3 +101,41 @@ def test_vulkan_probe_subprocess_matches_lavapipe():
         pytest.skip("requires a software Vulkan ICD")
     _, _, devices, refusal = gpu._vulkan_probe("cpu", None)
     assert refusal is None and devices
+
+
+def test_osmesa_projection_across_viewports_and_rebuilds():
+    """OSMesa and EGL cannot share one process; test the public context in isolation."""
+    from ctypes.util import find_library
+    import os
+    import subprocess
+    import sys
+
+    if not sys.platform.startswith("linux") or not find_library("OSMesa"):
+        pytest.skip("requires libOSMesa on Linux")
+    subprocess.run([sys.executable, "-c", """
+from dataclasses import replace
+import numpy as np
+from unienv_sim import make_world
+from unienv_sim.conformance.scenes import initialize
+from unienv_sim.conformance.test_render import _projection_scene
+
+scene = _projection_scene('mujoco.gl', ['rgb', 'depth', 'seg_visual'])
+scene.cameras.append(replace(scene.cameras[0], name='smaller', resolution=(104, 72)))
+world = make_world(scene, physics='mujoco', num_envs=2,
+                   render_options={'mujoco': {'graphics': 'opengl-osmesa', 'device': 'cpu'}})
+try:
+    mask = [False, True]
+    frames = []
+    for _ in range(2):
+        initialize(world)
+        pipeline = world.render_pipeline
+        frames.append(pipeline.render(['camera', 'smaller'], mask))
+        assert pipeline.output_metadata('camera', 'rgb')['render_api'] == 'opengl-osmesa'
+    for name, frame in frames[0].items():
+        assert np.any(frame['seg_visual'] > 0)
+        assert np.isfinite(frame['depth']).any()
+        for key, value in frame.items():
+            np.testing.assert_array_equal(value, frames[1][name][key])
+finally:
+    world.close()
+"""], env=dict(os.environ, MUJOCO_GL="osmesa", PYOPENGL_PLATFORM="osmesa"), check=True, timeout=60)
