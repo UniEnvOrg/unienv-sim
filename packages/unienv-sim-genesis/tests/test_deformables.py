@@ -333,3 +333,15 @@ def test_rod_large_bend_rotates_sections(world_factory):
     np.testing.assert_allclose(host(world.state()["sample"][f.VERTEX_POS]), bent, atol=3e-7, rtol=0)
     pos = beam.native.get_state().pos
     assert (host(_signed_volume(pos[:, beam.tets]) * beam.rest_sign) > 0).all()
+
+
+@pytest.mark.parametrize("invalid", ["1000", True, 0., float("inf")])
+def test_mpm_attachment_stiffness_validation(invalid):
+    from dataclasses import replace
+
+    from unienv_sim_genesis._soft import _material
+
+    spec = _particle("mpm")
+    material = replace(spec.material, overrides={"genesis": {"solver": "mpm", "attachment_stiffness": invalid}})
+    with pytest.raises(ValueError, match="attachment_stiffness.*finite positive"):
+        _material(replace(spec, material=material))

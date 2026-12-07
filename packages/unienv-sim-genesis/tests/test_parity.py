@@ -809,3 +809,13 @@ def test_kinematic_taxel_is_not_a_native_pressure_provider(world_factory):
     with pytest.raises(ValueError, match="No enabled provider.*genesis:Tactile"):
         TactileNode(world, "probe", impl="unienv-sim-genesis", **kwargs)
     assert TactileNode(world, "pressure", **kwargs).computed == "derived"
+
+
+def test_mesh_collision_options_reject_non_mapping():
+    from unienv_sim_genesis._asset_parity import mesh_collision_options
+    from unienv_sim_genesis._native_options import validate_world_keys
+
+    with pytest.raises(ValueError, match="mesh_collision.*mapping"):
+        validate_world_keys({"mesh_collision": False})
+    with pytest.raises(ValueError, match="mesh_collision.*mapping"):
+        mesh_collision_options(None, False)

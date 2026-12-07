@@ -39,7 +39,8 @@ the evaluation cap; this number is an in-sample residual, not validation.
 Fitting `E` gives **16831.19 Pa** and **68.02%** RMSE (33 evaluations).
 This fit and the static correction do not transfer across regimes; neither
 is applied automatically. A separate 0.20 s conformance check verifies visible
-bending and limited axial stretch.
+bending and limited axial stretch. Raw reports: [static](../backends/data/genesis-rod-static.json)
+and [dynamic](../backends/data/genesis-rod-dynamic.json).
 
 ```sh
 python scripts/calibrate_deformables.py genesis rod_cantilever --reference mujoco \

@@ -1,0 +1,32 @@
+{
+  "backend": "genesis",
+  "reference": "mujoco",
+  "cases": [
+    "rod_cantilever"
+  ],
+  "overrides": {
+    "E": 16831.194956429354
+  },
+  "relative_rmse": {
+    "rod_cantilever": 0.6801782672933392
+  },
+  "baseline_relative_rmse": {
+    "rod_cantilever": 0.7015773899043611
+  },
+  "evaluations": 33,
+  "source": "4646d684e3809360a09c42ba8877ee1d27426dd0c401a5f3ed51b48c8cf7d316",
+  "channel_relative_rmse": {
+    "rod_cantilever": [
+      0.6801782672933392
+    ]
+  },
+  "baseline_channel_relative_rmse": {
+    "rod_cantilever": [
+      0.7015773899043611
+    ]
+  },
+  "converged": true,
+  "termination": "`xtol` termination condition is satisfied.",
+  "validation_channel_relative_rmse": {},
+  "baseline_validation_channel_relative_rmse": {}
+}

@@ -1,0 +1,32 @@
+{
+  "backend": "genesis",
+  "reference": "mujoco",
+  "cases": [
+    "rod_cantilever_static"
+  ],
+  "overrides": {
+    "E": 763814.7368038911
+  },
+  "relative_rmse": {
+    "rod_cantilever_static": 2.942908144691132e-05
+  },
+  "baseline_relative_rmse": {
+    "rod_cantilever_static": 0.9235122934629122
+  },
+  "evaluations": 21,
+  "source": "4fc7b5a35343863eff60f6eddb7c786c4d39578745b6702c69af8b9862abd1ec",
+  "channel_relative_rmse": {
+    "rod_cantilever_static": [
+      2.942908144691132e-05
+    ]
+  },
+  "baseline_channel_relative_rmse": {
+    "rod_cantilever_static": [
+      0.9235122934629122
+    ]
+  },
+  "converged": false,
+  "termination": "The maximum number of function evaluations is exceeded.",
+  "validation_channel_relative_rmse": {},
+  "baseline_validation_channel_relative_rmse": {}
+}
