@@ -11,21 +11,23 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
 from ._cache_store import cache_home
-from ._parity_triage import classify_build
+from ._parity_triage import classify_build, empty_mjcf_fragment
 
 
 def _error(path, backend, detail, *, stage="native_build", cause=None):
     cause = cause or classify_build(backend, detail, imported=stage != 'import')
     excluded = stage == 'import' and cause in ('non_standalone_candidate', 'asset_defect')
-    return {'source': str(path), 'backend': backend, 'status': 'excluded' if excluded else 'failed', 'items': [
-        {'check': stage, 'subject': str(path), 'category': 'refused', 'status': 'excluded' if excluded else 'failed',
-         'cause': cause, 'detail': detail}]}
+    status = ('excluded' if excluded else 'incomplete' if cause == 'resource_budget' else 'failed')
+    return {'source': str(path), 'backend': backend, 'status': status, 'items': [
+        {'check': stage, 'subject': str(path), 'category': 'refused',
+         'status': 'unavailable' if status == 'incomplete' else status, 'cause': cause, 'detail': detail}]}
 
 
 def _not_run(path, backend, detail):
+    cause = classify_build(backend, detail)
     return {'source': str(path), 'backend': backend, 'status': 'incomplete', 'items': [
         {'check': 'worker', 'subject': str(path), 'category': 'refused', 'status': 'unavailable',
-         'cause': 'worker_interrupted', 'detail': detail}]}
+         'cause': 'resource_budget' if cause == 'resource_budget' else 'worker_interrupted', 'detail': detail}]}
 
 
 def _names(groups):
@@ -120,7 +122,8 @@ def _run(args):
                           'samples': args.samples, 'seed': args.seed}
                 for path in paths:
                     report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
-                    interrupted |= any(item.get('cause') == 'worker_interrupted' for item in report['items'])
+                    interrupted |= any(item.get('cause') in ('worker_interrupted', 'resource_budget')
+                                       for item in report['items'])
                     reports.append(report)
                     # Periodic atomic snapshots retain progress without rewriting
                     # the aggregate on every pair. No simulator heap is shared.
@@ -202,6 +205,11 @@ def _worker(config, result):
     except Exception as exc:
         report = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import')
     else:
+        if empty_mjcf_fragment(asset.ir):
+            report = _error(path, backend, 'MJCF include sections compile to an empty world; audit the including model',
+                            stage='import', cause='non_standalone_candidate')
+            result.write_text(json.dumps(report, allow_nan=False))
+            return
         from ..remote import HostConfig
         from ..remote.launch import HostCallUncertain
         from .loaded_parity import run_loaded

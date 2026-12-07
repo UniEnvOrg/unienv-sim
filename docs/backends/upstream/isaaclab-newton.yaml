@@ -40,3 +40,17 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The USD importer preserves the filtered-groups graph directly.
   probe: null
+- feature: physics.collision.plane_on_rigid_body
+  rung: refused
+  fallback: Author the infinite plane directly on the world, or opt in to a finite collision proxy.
+  reason: Newton's MuJoCo bridge rejects plane shapes with a native body ID, including a plane attached to an articulation's fixed root.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: SolverMuJoCo accepts body-attached planes with fixed ancestry.
+  probe: null
+- feature: assets.usd.inertia_regularization
+  rung: approximated
+  fallback: Report the authored and loaded tensors; use a backend with exact readback if these moments are required.
+  reason: Newton inflates sub-threshold positive principal moments with an isotropic shift; USD zero diagonal inertia retains a computed tensor from colliders on a fixed root.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: Newton can preserve these moments through USD import and model finalization.
+  probe: null

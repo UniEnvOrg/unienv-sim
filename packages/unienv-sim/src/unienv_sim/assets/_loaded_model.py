@@ -73,6 +73,8 @@ def contact_evidence(world, entity):
                         if i in geoms and j in geoms})
         return {'engine': 'genesis', 'penetrating_pairs': len(pairs),
                 'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+    if world.backend_name == 'isaaclab-newton':
+        return _newton_contact_evidence(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
     import mujoco as mj
@@ -89,21 +91,49 @@ def contact_evidence(world, entity):
         data.mocap_pos[part.mocap], data.mocap_quat[part.mocap] = root[:3], root[3:]
     elif part.qroot >= 0:
         data.qpos[part.qroot:part.qroot+7] = root
+    dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
+    return _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+
+
+def _newton_contact_evidence(world, entity):
+    import mujoco as mj
+    from isaaclab_newton.physics import NewtonManager
+    from newton.solvers import SolverMuJoCo
+
+    solver = NewtonManager._solver
+    if not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts:
+        return None  # Do not substitute a different collision path.
+    model = solver.mj_model
+    data = mj.MjData(model)
+    # Use the very same coordinate bridge as the live Newton solver, but put
+    # the current state in a scratch MjData. Neither data nor dynamics advance.
+    solver._update_mjc_data(data, solver.model, NewtonManager.get_state_0())
+    bind = world._rigids[entity]
+    # This probe is used for single-asset worlds. Confirm all simulated DOFs
+    # are bound before attributing a contactless result to the entity.
+    if len(bind.dofs) != model.nv or not bind.fixed:
+        return None
+    # For now only observe contacts. The device and CPU bridge's stiffness
+    # and dissipation tables can differ after actuator config is applied, so
+    # don't use the CPU model to certify a Newton actuator approximation.
+    return _mujoco_contacts(mj, model, data, set(range(model.ngeom)), engine='newton_mujoco_bridge')
+
+
+def _mujoco_contacts(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
     mj.mj_fwdPosition(model, data)
-    geoms = set(part.gids)
     pairs = {}
     for c in data.contact[:data.ncon]:
         if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
             pair = tuple(sorted((int(c.geom1), int(c.geom2))))
             pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
     deepest = sorted(pairs, key=pairs.__getitem__)[:4]
-    result = {'engine': 'mujoco', 'penetrating_pairs': len(pairs),
+    result = {'engine': engine, 'penetrating_pairs': len(pairs),
               'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
                           for pair in deepest]}
-    if not data.ncon and world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv:
+    if not data.ncon and dofs is not None:
         # A diagnostic for the zero-velocity scalar audit, not a second native
         # integration. Only forward-position data enter the diagnosis.
-        result['regularization'] = _constraint_rows(mj, model, data, part.v)
+        result['regularization'] = _constraint_rows(mj, model, data, dofs)
     return result
 
 
@@ -234,6 +264,11 @@ def _isaac(world, entity):
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
     else:
+        from newton import __version__
+
+        result['newton_version'] = __version__
+        if world._rigids[entity].fixed:
+            result['fixed_root'] = world._rigids[entity].ir.root
         try:
             result.update(_newton_collisions(world, native, index))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
@@ -282,6 +317,14 @@ def _newton_collisions(world, native, index):
     flags, kind, size, tf = [array(getattr(model, x)) for x in ('shape_flags', 'shape_type', 'shape_scale', 'shape_transform')]
     ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
            for n, j in zip(index.body_names, index.native_body_ids)}
+    if world._rigids[entity].welded_static and len(index.body_names) > 1:
+        # The native view gives one body for the whole welded assembly. Do
+        # not attribute its complete collider list to each canonical link.
+        unique = set().union(*map(set, ids.values()))
+        return {'welded_geom_count': len(unique), 'unavailable': {
+            'collision_geometry': 'Newton welded assembly has no per-link native collider ownership',
+            'collision_filter': 'Newton welded assembly has no internal link collision pairs',
+        }}
     geoms = {}
     for name, shapes in ids.items():
         geoms[name] = []

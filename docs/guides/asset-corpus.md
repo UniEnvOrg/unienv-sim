@@ -114,12 +114,16 @@ pair. Each has a status, counts by check and outcome, tolerances, and mismatch
 or unavailable items with a parity-ladder `category`, a `cause`, and detail.
 `failure_causes` summarizes failed items, not assets. An explicit adapter refusal
 is distinct from a demonstrated upstream limitation. Discovery can also find
-non-standalone MJCF fragments; those are retained as `excluded` inputs with a
+non-standalone MJCF fragments, including include sections which compile into
+an empty world. They are retained as `excluded` inputs with a
 `non_standalone_candidate` cause. A missing dependency is excluded as an
 `asset_defect`. These are corpus input problems, not simulator mismatches.
 Checks without an established explanation remain `unexplained`. The exit
-status is nonzero on a mismatch, failed load, or worker interruption. An
-interrupted pair is marked incomplete and later pairs still run. The report
+status is nonzero on a mismatch, failed load, or worker interruption. A timed
+out or resource-limited pair is marked incomplete and later pairs still run.
+To enforce a resource budget, run under an OS memory limit inherited by the
+worker and its host. With MJX, disable XLA GPU preallocation if you share the
+device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
 is published periodically, after each backend, and at completion. On SIGTERM
 it saves every completed pair before exiting. Use `--require-coverage` to
 also fail on exclusions or unavailable observations.
@@ -135,10 +139,10 @@ is not a missing observation.
   the difference between baseline and perturbed velocities after one native
   world step against a linearized canonical rigid-body model. It accounts for
   damping, ideal bounded dry friction, and affine couplings, not dynamic contact
-  or loop closures. For MuJoCo, MJWarp, and MJX, the assembled CPU MuJoCo model
-  screens deterministic interior poses for penetrating contacts. It is a pose
-  screen, not evidence that two narrowphase implementations produce identical
-  contacts. If no screened pose is suitable, or a command has insufficient
+  or loop closures. The audit screens deterministic interior poses for contacts
+  using the assembled CPU model on MuJoCo, MJWarp, and MJX, and a native collision
+  query on Genesis. It is a pose screen, not evidence that two narrowphase
+  implementations produce identical contacts. If no screened pose is suitable, or a command has insufficient
   predicted signal with dry friction, the probe reports missing coverage.
   On MuJoCo and MJWarp, the audit can also test whether native equality or
   friction impedance explains a contact-free discrepancy. It first verifies

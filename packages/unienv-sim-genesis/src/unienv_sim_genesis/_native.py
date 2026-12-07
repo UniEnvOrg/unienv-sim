@@ -294,6 +294,8 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
                             analytic = _plane_info(geom, morph.scale)
                             info.clear()
                             info.update(analytic)
+                        if use_hull(geom):
+                            info.update(convexify=True, decimate=False, decompose_error_threshold=float("inf"))
                         target = f"{link_name}/{geom.name}"
                         info["mesh"].metadata["unienv_collision"] = target
                         _apply_contact(info, geom.contact, f"{name}/{target}", scene.options.sim.dt / scene.options.sim.substeps)

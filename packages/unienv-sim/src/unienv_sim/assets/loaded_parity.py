@@ -141,6 +141,22 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
                       atol=a.tol.rotation_rad, detail=f'configuration {n}; radians')
 
 
+def _newton_inertia_approximation(model, link, reference, native):
+    """Match the observed tensor to documented Newton 1.6.1 import rules."""
+    if model.get('newton_version') != '1.6.1':
+        return None
+    lo, _, hi = np.linalg.eigvalsh(reference)
+    threshold = max(1e-6 * hi, 1e-10)
+    if lo > 0. and lo < threshold:
+        corrected = reference + np.eye(3) * (threshold - lo + 1e-6)
+        if np.allclose(native, corrected, atol=3e-12, rtol=1e-5):
+            return 'Newton inertial validation adds (max(1e-6 Imax, 1e-10) - Imin + 1e-6) to each principal moment'
+    if (not reference.any() and model.get('fixed_root') == link.name and link.inertial.mass > 0.
+            and link.collisions and np.linalg.eigvalsh(native)[0] > 0.):
+        return 'Newton USD import retains computed collider inertia for an all-zero diagonal on a fixed root'
+    return None
+
+
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
         a.item(feature, a.ir.name, 'unavailable', detail=why)
@@ -160,8 +176,16 @@ def _static(a, model):
         # moments into nominally tiny cross-terms. Bound that roundoff by
         # eight ulps *of the principal scale*, not of the tiny matrix entry.
         precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(reference, ord=2) if model.get('float32_inertia') else 0.
-        a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
-                  atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol, detail='tensor about COM in the link frame')
+        atol, rtol = max(a.tol.inertia_kg_m2, precision), a.tol.static_rtol
+        native = np.asarray(observed['tensor'])
+        explanation = (_newton_inertia_approximation(model, link, reference, native)
+                       if not np.allclose(reference, native, atol=atol, rtol=rtol) else None)
+        if explanation is None:
+            a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
+                      atol=atol, rtol=rtol, detail='tensor about COM in the link frame')
+        else:
+            a.item('inertia.tensor', link.name, 'approximated', detail=explanation, cause='native_inertia_regularization',
+                   expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': rtol})
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):
             continue
@@ -249,6 +273,9 @@ def _collisions(a, model, seed):
     from scipy.spatial import ConvexHull, QhullError
     from scipy.optimize import linear_sum_assignment
 
+    if 'welded_geom_count' in model:
+        a.compare('collision_geometry.assembly_count', a.ir.name,
+                  sum(len(link.collisions) for link in a.ir.links), model['welded_geom_count'])
     if 'geoms' not in model:
         return
     out = SimpleNamespace(ir=a.ir, backend=a.backend, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
@@ -642,7 +669,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         from ._parity_triage import classify_build
 
         detail = f'{type(exc).__name__}: {exc}'
-        a.item('native_build', asset.name, 'failed', detail=detail, cause=classify_build(backend, detail))
+        cause = classify_build(backend, detail)
+        a.item('native_build', asset.name, 'unavailable' if cause == 'resource_budget' else 'failed',
+               detail=detail, cause=cause)
     finally:
         if world is not None:
             world.close()
