@@ -1,6 +1,6 @@
 # Isaac Lab 3
 
-For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md) and [Newton](native-options/isaaclab-newton.md) option reference.
+For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md) and [Newton](native-options/isaaclab-newton.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
 
 `unienv-sim-isaaclab` registers two stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:
