@@ -17,6 +17,14 @@ from ._rigid import TARGETS
 from ._soft import read_mpm_native, stage_mpm_native
 
 
+def _actuator_ids(ir, entity, kind, actuator_ids):
+    ids = ([integer_index(i) for i in actuator_ids] if actuator_ids is not None
+           else [i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind])
+    if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
+        raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
+    return ids
+
+
 class StatePacking:
     def _schemas(self):
         xp = self.backend
@@ -49,11 +57,11 @@ class StatePacking:
                     else:
                         ir = self.asset_ir(key)
                         index[sub] = EntityIndex(tuple(j.name for j in ir.movable_joints), tuple(l.name for l in ir.links), (), ())
-                        self._unloaded[sub] = {field: self._zeros(spaces[sub][field].shape) for field in spaces[sub].keys()
+                        self._unloaded[sub] = {field: self._zeros(spaces[sub][field].shape) for field in spaces[sub]
                                                if field not in (f.ACTIVE, f.BODY_POSE)}
                 elif bind is not None and (i == 0 or not index[name].native_body_ids):
                     index[name] = bind.index
-            if not split and f.JOINT_POS in spaces[name].keys():
+            if not split and f.JOINT_POS in spaces[name]:
                 variants = [schema(self.asset_ir(slot_asset_key(name, obj.name)))[f.JOINT_POS] for obj in slot.choices]
                 base = variants[0]
                 spaces[name][f.JOINT_POS] = BoxSpace(xp, low=torch.stack([s.low for s in variants]).amin(0),
@@ -98,7 +106,7 @@ class StatePacking:
     def _pack_slot(self, state, name, slot):
         """Pack loaded choice rows and synthesize unloaded split-variant leaves."""
         space = self._space[name]
-        alias = {field: self._zeros(space[field].shape) for field in space.keys() if field != f.SLOT_CHOICE}
+        alias = {field: self._zeros(space[field].shape) for field in space if field != f.SLOT_CHOICE}
         split = name in self.split_slots
         for i, choice in enumerate(slot.choices):
             key = slot_asset_key(name, choice.name)
@@ -248,9 +256,7 @@ class StatePacking:
         key = TARGETS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)
-        ids = [integer_index(i) for i in actuator_ids] if actuator_ids is not None else [i for i, a in enumerate(ir.actuators) if a.kind == kind]
-        if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
-            raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
+        ids = _actuator_ids(ir, entity, kind, actuator_ids)
         values = self._array(values)
         if values.shape != (len(rows), len(ids)):
             raise ValueError(f"Invalid packed actuator target shape: {tuple(values.shape)}")

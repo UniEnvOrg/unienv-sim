@@ -1,5 +1,4 @@
 """Regression probes for Genesis's portable state and camera contracts."""
-import os
 from dataclasses import replace
 from functools import partial
 
@@ -234,7 +233,7 @@ def test_signed_transmission_bounds_are_intersected_in_physical_units():
     torch.testing.assert_close(RigidBinding.command(a, torch.tensor([-3., 0., 3.]), .8), torch.tensor([-.5, 0., .8]))
     sampled = torch.tensor([[-1., 1.], [-4., -2.]])
     with pytest.raises(ValueError, match='do not intersect'):
-        Rigid._validate_bounds(a, torch.tensor([1., .4]), sampled)
+        RigidBinding._validate_bounds(a, torch.tensor([1., .4]), sampled)
 
 
 def test_raster_distant_shadows_can_be_enabled(genesis_device):

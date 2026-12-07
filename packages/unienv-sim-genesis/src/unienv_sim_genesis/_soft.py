@@ -1,8 +1,4 @@
-"""Genesis 1.4.6 adapters for canonical meshes and stable particle slots.
-
-Keep the version-private entity construction here. The native mesh loaders are
-not suitable: PBD remeshes triangles and FEM tetrahedralizes its visual mesh.
-"""
+"""Build and bind canonical deformables and stable particle slots."""
 import math
 from typing import NamedTuple
 
@@ -11,7 +7,8 @@ import numpy as np
 import torch
 
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_sim.assets.deformables import rest_geometry
+from unienv_sim.assets.deformables import RestGeometry, rest_geometry
+from unienv_sim.scene.spec import DeformableSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate
 from ._native_options import SOFT_GROUPS, option
@@ -101,8 +98,8 @@ def _particle_bounds(vertices, poses):
 
 
 class Entry(NamedTuple):
-    spec: object
-    rest: object
+    spec: DeformableSpec
+    rest: RestGeometry
     points: np.ndarray | None
     model: str
     material: object

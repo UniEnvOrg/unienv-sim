@@ -83,9 +83,8 @@ class Pinhole:
             if static:
                 self.uploaded_poses.add(name)
 
-    def capture(self, name, want, passes, level, rows, data, *, force, mixed=False, host_rows=None):
+    def capture(self, name, want, passes, seg, level, rows, data, *, force, mixed=False, host_rows=None):
         cameras = self.cameras
-        seg = next(iter(want & SEG_OUTPUTS), None)
         with cameras.segmentation.use(self.name, level):
             rgb, depth, ids, _ = self.native[name].render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
                                                         segmentation=bool(passes & SEG_OUTPUTS), force_render=force)

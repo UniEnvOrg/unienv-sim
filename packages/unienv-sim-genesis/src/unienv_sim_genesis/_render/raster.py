@@ -83,4 +83,4 @@ class Raster(Pinhole):
         self.upload(group, rows)
         for name, want in group:
             seg = next(iter(want & SEG_OUTPUTS), None)
-            self.capture(name, want, want, seg[4:] if seg else None, rows, data[name], force=True, host_rows=host_rows)
+            self.capture(name, want, want, seg, seg[4:] if seg else None, rows, data[name], force=True, host_rows=host_rows)

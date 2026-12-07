@@ -537,6 +537,12 @@ def batch_palette(visualizer):
     return retriever, keys
 
 
+def new_batch_palette():
+    from genesis.vis.rasterizer_context import SegmentationColorMap
+
+    return SegmentationColorMap(to_torch=True)
+
+
 @contextmanager
 def use_batch_palette(binding):
     if binding is None:
@@ -592,6 +598,7 @@ import genesis as gs
 from OpenGL import GL
 
 # Probe the same context as the rasterizer without initializing physics.
+# The platform helpers report errors through gs.logger, which init normally creates.
 if gs.logger is None:
     gs.logger = logging.getLogger('genesis.graphics')
 if os.environ['PYOPENGL_PLATFORM'] == 'egl':

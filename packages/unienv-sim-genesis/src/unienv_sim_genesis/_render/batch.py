@@ -76,4 +76,5 @@ class Batch(Pinhole):
         mixed = len(batch_seg) > 1
         level = "mixed" if mixed else next((key[4:] for key in batch_seg), None)
         for i, (name, want) in enumerate(group):
-            self.capture(name, want, union if i == 0 else want, level, rows, data[name], force=i == 0, mixed=mixed)
+            seg = next(iter(want & SEG_OUTPUTS), None)
+            self.capture(name, want, union if i == 0 else want, seg, level, rows, data[name], force=i == 0, mixed=mixed)

@@ -5,10 +5,9 @@ from xml.etree import ElementTree as ET
 import numpy as np
 import torch
 
-from genesis.vis.rasterizer_context import SegmentationColorMap
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, gather_ids
 
-from ._upstream import batch_palette, use_batch_palette
+from ._upstream import batch_palette, new_batch_palette, use_batch_palette
 
 _NATIVE_LEVEL = {"entity": "entity", "link": "link", "visual": "geom"}
 
@@ -113,7 +112,7 @@ class Segmentation:
                 if level == self.finest:
                     lookup("batch", level, retriever.seg_color_map)
                     continue
-                palette = SegmentationColorMap(to_torch=True)
+                palette = new_batch_palette()
                 indices = [palette.seg_key_to_idxc(key) for key in keys]
                 self.palettes["batch", level] = (retriever, torch.tensor(indices, dtype=torch.int32,
                                                                         device=self.world.device))

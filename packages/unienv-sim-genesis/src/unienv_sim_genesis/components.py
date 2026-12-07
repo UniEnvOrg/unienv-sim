@@ -1,16 +1,22 @@
 """Portable rigid contact and body properties backed by the Genesis solver."""
 import re
 
+import genesis as gs
+import numpy as np
 import torch
+from scipy.spatial.transform import Rotation
 
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
 from unienv_sim.state.layout import slot_asset_key
+from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+
+from ._rigid import rotate
 
 
 class Contact(ContactContract):
-    after_reload_priorities = {0}
+    after_reload_priorities = frozenset({0})
 
     def __init__(self, world, name, entity, bodies=None, *, points=0):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
@@ -74,8 +80,6 @@ class Contact(ContactContract):
         out = self.world._zeros((self.world.batch_size, len(self._ids), self.max_points, 6)).fill_(float("nan"))
         count = min(self.max_points, data["link_a"].shape[1])
         if count:
-            from ._rigid import rotate
-
             rows = self.world._rows(None)
             order = torch.arange(data["link_a"].shape[-1], device=out.device)
             for bind, select in self.world._bindings(self.entity, rows):
@@ -156,12 +160,8 @@ def _get(bind, prop, rows):
             coeff = solver.get_geoms_friction(ids) * solver.get_geoms_friction_ratio(ids, rows)
             columns.append(coeff.mean(dim=-1))
         else:
-            columns.append(torch.full((len(rows),), float("nan"), dtype=gs_dtype(bind), device=rows.device))
+            columns.append(torch.full((len(rows),), float("nan"), dtype=gs.tc_float, device=rows.device))
     return torch.stack(columns, dim=-1)
-
-
-def gs_dtype(bind):
-    return bind.world._zeros(()).dtype
 
 
 def _set(bind, prop, values, rows):
@@ -197,10 +197,6 @@ def apply_sampled_properties(world, sample, rows):
 
 
 def apply_sampled_overrides(world, sample, rows):
-    import numpy as np
-    from scipy.spatial.transform import Rotation
-    from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
-
     solver = world.native.rigid_solver
     writes = []
     for key, bind in world._rigids.items():

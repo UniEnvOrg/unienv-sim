@@ -13,7 +13,7 @@ def sensor(context, element):
 
     data = element.data
     kind = data.get("type")
-    extras = {"imu": set(), "contact_force": set(), "range": {"directions", "max_range"}}.get(kind)
+    extras = {"imu": set(), "range": {"directions", "max_range"}}.get(kind)
     if extras is None:
         raise ValueError(f"unsupported Genesis sensor type {kind!r}")
     required = {"type", "mount"} | extras
@@ -32,8 +32,6 @@ def sensor(context, element):
             "pos_offset": pose.position, "euler_offset": tuple(euler)}
     if kind == "imu":
         return context.builder.add_sensor(gs.sensors.IMU(**opts))
-    if kind == "contact_force":
-        return context.builder.add_sensor(gs.sensors.ContactForce(**opts))
     if next(l for l in ir.links if l.name == link).collisions:
         raise ValueError("Genesis Raycaster cannot exclude the mounting link; use an empty mount link or impl='generic'")
     for other, _, _ in context.world._loaded.values():

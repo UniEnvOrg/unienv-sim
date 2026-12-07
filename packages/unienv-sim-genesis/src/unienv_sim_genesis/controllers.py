@@ -1,5 +1,6 @@
 """Batched Genesis IK behind the portable EEF action and state contract."""
 from collections import Counter
+from dataclasses import replace
 
 import torch
 
@@ -21,8 +22,6 @@ class GenesisIK:
     def setup(self, ir, links, joints):
         # Native IK solves open-tree FK, not closed-loop constraints. Apply the
         # portable path guards as well, including generated tendon equalities.
-        from dataclasses import replace
-
         model = IKModel(replace(ir, couplings=tuple(c for _, c in tendon_couplings(ir, ir.name))), links, joints)
         self.joint_names = tuple(joints)
         _, self.bodies, offsets = link_paths(ir, links)
@@ -81,7 +80,7 @@ class GenesisIK:
 class GenesisEEFPoseController(EEFPoseController):
     """Use native Genesis IK; ``solver='portable'`` keeps the portable PyRoki path."""
 
-    def __init__(self, world, *args, solver="native", impl=None, **kwargs):
+    def __init__(self, world, *args, solver="native", **kwargs):
         self._native_grip = None
         if solver == "native":
             solver = GenesisIK(world, self)

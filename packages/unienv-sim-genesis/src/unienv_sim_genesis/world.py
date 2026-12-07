@@ -14,13 +14,14 @@ from unienv_sim.assets._scale import scale_ir
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.scene.sample import _mask_ids
-from unienv_sim.state import fields as f
+from unienv_sim.scene.spec import RobotSpec
 from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
 
 from . import _native_options
 from ._assets import physics_file
+from ._native.description import add_rigid
 from ._native.plane import add_plane
 from ._segmentation import source_visuals
 from ._logging import initialize
@@ -32,7 +33,9 @@ from ._state import StatePacking
 from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
 from ._report import WorldReports
 from ._render_only import RenderOnly
-from .sensors import StepCaptures
+from ._soft import SoftScene
+from .components import apply_sampled_overrides, apply_sampled_properties
+from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
 
 
@@ -202,6 +205,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        """Create native entities; compile the batched solver after node preparation."""
         self._build_rng = None
         with preserve_rng():
             self._build(scene, sample, physics_assets, visual_assets, roles)
@@ -254,8 +258,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         args = self._cameras.scene_kwargs() if self._cameras else {}
         soft = None
         if scene.deformables:
-            from ._soft import SoftScene
-
             soft = SoftScene(self, sample, "physics" in roles)
             args.update(soft.options)
         physics = "physics" in roles
@@ -286,7 +288,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             visual = visual_assets[key] if self._cameras and self._cameras.variants else None
             scale = self._built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
-            fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
+            fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
             name = slot_entity(owner, spec.name) if owner else key
             native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,
                                pose, scale, fixed, self.batch_size > 1)
@@ -334,13 +336,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         return result
 
     def _create_native(self, morph, name, ir, sampled_friction=()):
-        from ._native.description import add_rigid
-
         return add_rigid(self._scene, morph, name, ir, sampled_friction)
-
-    def prepare(self, mask=None):
-        # Genesis allocates its batched solver in build(), after node prepare hooks.
-        pass
 
     def _build_native_scene(self):
         if self._cameras and "batch" in self._cameras.variants:
@@ -418,29 +414,19 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             self._cameras.update(sample, rows)
 
     def _apply_properties(self, sample, rows):
-        from .components import apply_sampled_overrides, apply_sampled_properties
-
         apply_sampled_properties(self, sample, rows)
         apply_sampled_overrides(self, sample, rows)
 
     def _sensor_motion(self, entity, link):
-        from .sensors import motion
-
         return motion(self, entity, link)
 
     def _sensor_joint_effort(self, entity, names):
-        from .sensors import effort
-
         return effort(self, entity, names)
 
     def _sensor_tactile(self, entity, link, pose, size, shape, depth):
-        from .sensors import tactile
-
         return tactile(self, entity, link, pose, size, shape, depth)
 
     def _sensor_wrench(self, entity, link):
-        from .sensors import wrench
-
         return wrench(self, entity, link)
 
     def step(self):

@@ -70,7 +70,6 @@ class Cameras:
 
     def _canvas_options(self):
         camera_opts = {}
-        camera_opts = {}
         for name, spec in self.cameras.items():
             intr = spec.intrinsics
             if isinstance(intr, str):

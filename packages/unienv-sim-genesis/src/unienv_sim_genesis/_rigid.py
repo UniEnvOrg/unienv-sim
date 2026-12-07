@@ -3,7 +3,6 @@ from collections import Counter
 from math import inf
 
 import genesis as gs
-import numpy as np
 import torch
 
 from unienv_sim.state import fields as f

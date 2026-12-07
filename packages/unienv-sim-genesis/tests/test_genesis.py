@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import (Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint,
-                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon, VisualGeom)
+from unienv_sim.assets import (Actuator, AssetIR, CollisionGeom, Joint,
+                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon)
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
