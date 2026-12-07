@@ -60,6 +60,13 @@ def render_decisions(world, rows, variants):
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
     for variant in variants:
+        soft_outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
+                        for output, renderer in routes if renderer == variant]
+        if soft_outputs and variant == "rtx":
+            for name in world._soft_visuals:
+                decision = RENDER_RULES.decide("output.isaac.deformable_mirror", f"deformable/{name}",
+                                              consumer=f"{world.backend_name}.{variant}", role="render", subject=name)
+                rows.append({**decision.to_metadata(), "outputs": soft_outputs})
         affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                     for output, renderer in routes if output == "rgb" and renderer == variant]
         if affected:

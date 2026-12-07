@@ -47,3 +47,46 @@
   checked_with: {isaaclab: '3.0.0'}
   recheck_when: The optimization in https://github.com/realquantumcookie/IsaacLab/tree/perf/reuse-validated-usd-xform-attributes is integrated or the USD pose writer changes.
   probe: test_visual_xform_cache.py::test_split_visual_pose_writes_match_cpu_reference_and_repair_order
+
+- feature: deformable.physx_clone
+  rung: exact
+  fallback: Clone the canonical USD bodies and isolate cloned collider pairs rather than using PhysX native replication.
+  reason: PhysX replication reports unsupported deformable schemas and misses env_1 in the tensor view; inverted clone groups also suppressed mixed-scene contact. Independent USD bodies keep the canonical mesh in each environment.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Native replication produces all volume and surface views and preserves isolated contact in mixed clone batches.
+  probe: test_deformables.py::test_deformable_l0_round_trip
+- feature: deformable.physx_attachment_schema
+  rung: exact
+  fallback: Author explicit vertex IDs and link-local offsets with OmniPhysicsVtxXformAttachment if the typed USD schema is registered.
+  reason: The native constraint follows a driven link for both representations; Isaac Lab 3.0 has no corresponding asset config for explicit vertex selection.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab provides a per-vertex attachment config or changes the binding schema for an articulation link.
+  probe: test_isaaclab.py::test_deformable_attachment_to_articulated_link
+- feature: deformable.fixed_attachment_motion
+  rung: refused
+  fallback: Keep the fixed mount at its bind pose or attach to a driven articulation link.
+  reason: A 30 mm masked rigid pose write moved neither cloth nor volume pin; the public GPU rigid-body view rejects setting a kinematic target as unimplemented.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: A public GPU rigid-pose/kinematic API moves the attachment, and the shared masked teleport test passes for both representations.
+  probe: test_isaaclab.py::test_deformable_fixed_attachment_pose_refused
+- feature: render.rtx.deformable_surfaces
+  rung: exact
+  fallback: Draw a canonical USD boundary mesh directly from portable state.
+  reason: The PhysX render skin stayed at the pre-write position until integration. The canonical mirror follows indexed writes without a step and produces portable visual, entity and class IDs plus depth.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The native render skin updates immediately after an indexed nodal write and passes the mask/label conformance probe.
+  probe: test_deformables.py::test_deformable_surface_follows_state_and_labels
+- feature: deformable.self_collision
+  rung: refused
+  fallback: Use a backend with a verified cloth self-contact configuration.
+  reason: PhysX produced the same 6 mm separation in both nearby-layer cloth runs, even when selfCollision was authored and collision offsets were set.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes a tested rest-exclusion/offset configuration that separates the two nearby layers with self-contact enabled only.
+  probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
+- feature: deformable.physx_mesh_audit
+  rung: exact
+  fallback: Compare the authored ID space against the PhysX asset's public tensor view of its rest, simulation and collision meshes; reject a mismatch.
+  reason: Kit takes one warm-up step before the nodal view is available, so live positions can already move even when topology is unchanged. The rest view is independent of that tick.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab exposes its canonical simulation and collision connectivity directly on DeformableObjectData, or changes the layout of the PhysX view.
+  probe: test_deformables.py::test_deformable_l0_round_trip

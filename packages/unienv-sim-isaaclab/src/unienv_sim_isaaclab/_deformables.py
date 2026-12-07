@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from unienv_sim.scene.alternatives import SelectionError
+from unienv_sim.errors import UnsupportedError
 from unienv_sim.state import fields as f
 from unienv_sim.world._build_report import DEFORMABLE_RULES
 
@@ -12,7 +12,7 @@ def refuse(backend, spec, feature, detail):
     message = f"{backend}: {spec.name!r} ({spec.representation}) {detail}"
     item = DEFORMABLE_RULES.decide(f"deformable.{feature}.unsupported", f"deformable/{spec.name}",
                                    consumer=f"{backend}:physics", role="physics", detail=message)
-    raise SelectionError(message, items=(item,))
+    raise UnsupportedError(message, items=(item,))
 
 
 def material_parameters(backend, spec):
@@ -230,7 +230,7 @@ def author_render_mesh(world, spec, index, rest=None):
         reason = f"RTX canonical mesh rendering needs a cloth or volume, not {spec.representation!r}"
         item = OUTPUT_RULES.decide("output.deformables.unsupported", f"deformable/{spec.name}",
                                    consumer="isaaclab.rtx", role="render", detail=reason)
-        raise SelectionError(reason, items=(item,))
+        raise UnsupportedError(reason, items=(item,))
     rest = world.rest_geometry(spec.name) if rest is None else rest
     pose = world._build_sample.values[spec.name]["pose"][:1]
     points = initial_deformable_state(spec, rest, pose)[f.VERTEX_POS][0]

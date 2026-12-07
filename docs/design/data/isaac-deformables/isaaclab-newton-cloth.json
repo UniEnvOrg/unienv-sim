@@ -1,0 +1,35 @@
+{
+  "backend": "isaaclab-newton",
+  "reference": "mujoco",
+  "cases": [
+    "cloth_drape"
+  ],
+  "overrides": {
+    "tri_ke": 77.05122294515441,
+    "edge_ke": 0.010666364137038295
+  },
+  "relative_rmse": {
+    "cloth_drape": 0.04509922401656773
+  },
+  "baseline_relative_rmse": {
+    "cloth_drape": 0.07412610535019065
+  },
+  "evaluations": 27,
+  "source": "51b7fdf6cafe9e6cad885b08a98f2ade0defb68c71c1cff106155384b1489a23",
+  "channel_relative_rmse": {
+    "cloth_drape": [
+      0.05203508617326432,
+      0.03688129364236125
+    ]
+  },
+  "baseline_channel_relative_rmse": {
+    "cloth_drape": [
+      0.0947060320168771,
+      0.044945817251368037
+    ]
+  },
+  "converged": false,
+  "termination": "The maximum number of function evaluations is exceeded.",
+  "validation_channel_relative_rmse": {},
+  "baseline_validation_channel_relative_rmse": {}
+}

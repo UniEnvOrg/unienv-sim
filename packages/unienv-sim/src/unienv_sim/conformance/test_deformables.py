@@ -97,7 +97,7 @@ def test_deformable_attachment_follows_link(create_world, physics, kind):
 
 
 @pytest.mark.parametrize("pairing", ("fused", "split"))
-def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairing):
+def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairing, request):
     from unienv_sim import CameraSpec, Intrinsics, make_world
     from unienv_sim.plugins import get_backend
 
@@ -123,8 +123,19 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
             for v in variants if {"seg_class", "seg_entity"} <= caps.for_variant(v).outputs]
     if not cams:
         pytest.skip("needs visual and derived segmentation levels")
+    placement = {}
+    if pairing == "split" and sim_backend == "isaaclab":
+        import importlib.util
+
+        from unienv_sim import HostConfig
+
+        anchor = request.config.getoption("--anchor-python")
+        if anchor is not None:
+            placement["physics_host"] = HostConfig(interpreter=anchor)
+        elif importlib.util.find_spec("mujoco") is None or importlib.util.find_spec("mujoco.batch") is None:
+            pytest.skip("split RTX test needs compatible MuJoCo; supply --anchor-python for a separate interpreter")
     world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), render=sim_backend,
-                       physics=sim_backend if pairing == "fused" else "mujoco", num_envs=2)
+                       physics=sim_backend if pairing == "fused" else "mujoco", num_envs=2, **placement)
     try:
         initialize(world)
         mask = np.array([False, True])

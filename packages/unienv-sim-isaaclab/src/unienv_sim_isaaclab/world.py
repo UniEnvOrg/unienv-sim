@@ -415,6 +415,10 @@ class IsaacWorld(SimWorld, Renderer):
             for spec in self.scene.deformables:
                 if spec.attachments:
                     author_attachments(self, spec, self._soft_cfgs[spec.name])
+                    for attachment in spec.attachments:
+                        entry = self._entries[attachment.entity]
+                        if entry.fixed and not entry.joints:
+                            self._attachment_mounts[attachment.entity] = spec
         self._sim.reset()
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
