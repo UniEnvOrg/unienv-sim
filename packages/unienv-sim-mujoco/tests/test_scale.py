@@ -4,8 +4,10 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, Fixed, ObjectSlot, ObjectSpec, Pose, SceneSpec, Uniform, make_world
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Frame, Inertial, Link, VisualGeom
+from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides, Box, CollisionGeom, Frame, Inertial,
+                               JointOverride, Link, LinkOverride, VisualGeom)
 from unienv_sim.conformance.scenes import initialize
+from unienv_sim.conformance.test_overrides import mechanism
 
 
 def test_native_spec_scale_preserves_density_of_authored_and_inferred_inertia():
@@ -90,3 +92,41 @@ def test_fixed_scale_and_full_reload_keep_asset_and_placement_separate():
         np.testing.assert_allclose(w.asset_ir("block").frames[0].origin.position, [.3, .6, .9])
     finally:
         w.close()
+
+
+
+def test_scale_applies_to_sampled_asset_units_on_masked_reset():
+    pytest.importorskip("mujoco")
+    patch = AssetOverrides(
+        links={"carriage": LinkOverride(mass=Uniform(1., 2.), com=Uniform((.01, 0., 0.), (.09, 0., 0.)),
+                      inertia=Uniform((.03, .03, .03, 0., 0., 0.), (.09, .09, .09, 0., 0., 0.)))},
+        joints={"slide": JointOverride(default_position=Uniform(.1, .3))},
+        actuators={"slide": ActuatorOverride(ctrl_range=Uniform((-1., .8), (-.5, 1.2)))},
+    )
+    obj = ObjectSpec("block", mechanism(kind="position", kp=10., ctrl_range=(-1., 1.)),
+                     scale=2., fixed=True, overrides=patch)
+    world = make_world(SceneSpec(.02, objects=[obj]), physics="mujoco", num_envs=2, seed=42)
+    try:
+        initialize(world)
+
+        def check():
+            sample = world.sampled_scene().values["block"]["overrides"]
+            bid = world.index["block"].native_body_ids[1]
+            for row in range(2):
+                model = world.native_model(row)
+                link = sample["links"]["carriage"]
+                assert model.body_mass[bid] == pytest.approx(link["mass"][row] * 8.)
+                np.testing.assert_allclose(model.body_ipos[bid], link["com"][row] * 2.)
+                np.testing.assert_allclose(model.body_inertia[bid], np.sort(link["inertia"][row, :3]) * 32.)
+                np.testing.assert_allclose(model.actuator_ctrlrange[0], sample["actuators"]["slide"]["ctrl_range"][row] * 2.)
+            q = world.state()["block"]["joint_pos"][:, 0]
+            np.testing.assert_allclose(q, sample["joints"]["slide"]["default_position"] * 2.)
+            return q.copy()
+
+        before = check()
+        world.reset(mask=[False, True])
+        after = check()
+        assert after[0] == before[0]
+        assert after[1] != before[1]
+    finally:
+        world.close()

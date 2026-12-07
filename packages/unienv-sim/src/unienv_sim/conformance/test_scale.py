@@ -1,9 +1,11 @@
 """Uniform object scale: a projected silhouette, a drop, and inertia properties."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
-from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
 from unienv_sim.plugins import get_backend, resolve_component
 
 from .scenes import asset, host, initialize
@@ -44,26 +46,40 @@ def test_scaled_object_rendered_size(sim_backend, create_world):
     role = get_backend(sim_backend).render
     if not role or get_backend(sim_backend).purpose == "testing":
         pytest.skip("requires a simulator renderer")
-    variants = [v for v in role.capabilities.renderers
-                if "seg" in role.capabilities.variants.get(v, role.capabilities).outputs]
-    if not variants:
+    variants = {v: role.capabilities.variants.get(v, role.capabilities).seg_levels
+                for v in role.capabilities.renderers}
+    if not any(variants.values()):
         pytest.skip("silhouette probe needs a renderer with segmentation")
     k = Intrinsics(100., 100., 72., 64.)
-    for variant in variants:
-        camera = CameraSpec("camera", (144, 128), k, outputs={"seg": f"{sim_backend}.{variant}"})
-        scene = SceneSpec(.02, cameras=[camera], objects=[ObjectSpec("block", asset("box.urdf"),
+    ir = asset("box.urdf").ir
+    link, = ir.links
+    main, = link.visuals
+    detail = replace(main, name="detail", origin=Pose((.23, 0., 0.)))
+    for variant, levels in variants.items():
+        if not levels:
+            continue
+        level = "visual" if "visual" in levels else "link" if "link" in levels else "entity"
+        output = f"seg_{level}"
+        # With visual IDs, verify each visual keeps its own label through scaling,
+        # including a translated geom that tests scaling of local geometry poses.
+        block = Asset(replace(ir, links=(replace(link, visuals=(main, detail)),))) if level == "visual" else Asset(ir)
+        camera = CameraSpec("camera", (144, 128), k, outputs={output: f"{sim_backend}.{variant}"})
+        scene = SceneSpec(.02, cameras=[camera], objects=[ObjectSpec("block", block,
                            scale=2., fixed=True, pose=Pose((0., 0., 1.)))])
         world = create_world(scene)
         try:
             initialize(world)
             pipeline = world.render_pipeline
-            labels = pipeline.segmentation_labels("camera")
-            seg = host(pipeline.render(["camera"])["camera"]["seg"])[0]
-            ids = [i for i, label in labels.items() if label in {"block", "block/box"}]
-            yy, xx = np.nonzero(np.isin(seg, ids))
+            labels = {label: i for i, label in pipeline.segmentation_labels("camera", level).items()}
+            seg = host(pipeline.render(["camera"])["camera"][output])[0]
+            label = {"visual": f"block/box/{main.name}", "link": "block/box", "entity": "block"}[level]
+            yy, xx = np.nonzero(seg == labels[label])
             front = 1. - .18  # optical-axis depth of the scaled front face
             assert len(xx), (sim_backend, variant, labels)
             np.testing.assert_allclose([np.ptp(xx) + 1, np.ptp(yy) + 1],
                                        [k.fx * .16 / front, k.fy * .28 / front], atol=2., err_msg=variant)
+            if level == "visual":
+                assert seg[round(k.cy), round(k.cx)] == labels[label]
+                assert seg[round(k.cy), round(k.cx + k.fx * .46 / front)] == labels["block/box/detail"]
         finally:
             world.close()
