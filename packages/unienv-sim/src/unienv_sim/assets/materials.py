@@ -4,13 +4,33 @@ from pathlib import Path
 
 import numpy as np
 
-from ..scene.alternatives import Alternatives, FallbackItem, choose
+from ..scene.alternatives import Alternatives, choose
+from ..scene.parity import ParityRule, ParityRules
 from ..scene.dist import Dist
 from .ir import PBRMaterial
 
 from ..scene.material_channels import MATERIAL_CHANNELS
 
 _DEFAULT = PBRMaterial()
+
+# Stable IDs describe the transformation, not the translated label or channel data.
+_TRANSFORMS = {
+    'repack': ('exact', 'pack G/B channels'),
+    'resample': ('approximated', 'resample packed G/B channels'),
+    'classic': ('mapped', 'map to classic specular, shininess and reflectance'),
+    'texture_mean': ('approximated', 'average channel texture'),
+    'occlusion': ('baked', 'multiply linear base color by occlusion'),
+    'emission': ('baked', 'add emission to albedo'),
+    'opacity': ('baked', 'multiply base-color alpha'),
+    'mask': ('baked', 'bake threshold into base-color alpha'),
+    'color_mean': ('baked', 'average base color in linear light'),
+    'drop': ('dropped', 'leave out unsupported channel'),
+}
+MATERIAL_RULES = ParityRules('material', (
+    ParityRule(f'material.{channel}.{rule}', f'material.{channel}', category, action,
+               requires_opt_in=rule == 'emission')
+    for channel in MATERIAL_CHANNELS for rule, (category, action) in _TRANSFORMS.items()
+))
 
 
 def replacements(overrides):
@@ -40,12 +60,99 @@ def _used_channels(material):
             yield channel
 
 
+def needs_resolution(material):
+    return material is not None and any(channel not in {'base_color', 'base_color_texture'}
+                                        for channel in _used_channels(material))
+
+
 class MaterialResolver:
     def __init__(self, consumer, keys, channels, *, classic=False, alpha_test=False, texture_path=None):
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
         self.classic, self.alpha_test = classic, alpha_test
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
         self.report = {}
+
+    def evaluate(self, material, geom, *, equal_texture_dimensions):
+        """Pure ladder evaluation with dimensions supplied by the caller."""
+        items, _ = self._plan(material, geom, lambda _: equal_texture_dimensions)
+        return items
+
+    def _plan(self, material, geom, repack_exact):
+        caps = self.channels
+        can_store = 'base_color_texture' in caps
+        can_average = 'base_color' in caps
+        used = set(_used_channels(material))
+        absent = used - caps
+        items, updates = [], {}
+
+        def report(channel, rule, detail=''):
+            rule_id = f'material.{channel}.{rule}'
+            items.append(MATERIAL_RULES.decide(rule_id, geom, detail=detail, consumer=self.consumer,
+                role='render', accepted=(rule_id,) if rule == 'emission' and material.bake.get('emissive') else ()))
+            absent.discard(channel)
+
+        def clear(channel):
+            updates[channel] = getattr(_DEFAULT, channel)
+
+        separate = ('roughness_texture', 'metallic_texture')
+        packed = 'metallic_roughness_texture'
+        repack = bool(set(separate) & absent and packed in caps)
+        if repack:
+            exact = repack_exact(material)
+            for key in separate:
+                if key in used:
+                    report(key, 'repack' if exact else 'resample',
+                           'preserved channel texels' if exact else 'resampled to common texture dimensions')
+                    clear(key)
+
+        scalar = {'metallic': ('metallic_texture', 'B'), 'roughness': ('roughness_texture', 'G')}
+        reduce_scalar = {}
+        for key, (separate_map, component) in scalar.items():
+            refs = [option for option in (separate_map, packed) if option in absent]
+            if self.classic or key in caps:
+                if refs:
+                    ref, channel = ((getattr(material, separate_map), 'R') if separate_map in refs
+                                    else (getattr(material, packed), component))
+                    reduce_scalar[key] = (ref, channel)
+                if self.classic and (key in absent or refs):
+                    report(key, 'classic', 'roughness → shininess; metallic → specular and reflectance')
+        for key in (*separate, packed):
+            if key in absent and (self.classic or set(scalar) & caps):
+                report(key, 'texture_mean', 'replaced spatial variation with a channel average')
+                clear(key)
+
+        ao = bool('occlusion_texture' in absent and (can_store or can_average))
+        if ao:
+            report('occlusion_texture', 'occlusion')
+            clear('occlusion_texture')
+        e = tuple(key for key in ('emissive', 'emissive_texture') if key in used)
+        emissive = e if absent.intersection(e) and material.bake.get('emissive') and (can_store or can_average) else ()
+        for key in emissive:
+            report(key, 'emission')
+            clear(key)
+        cutoff = bool(material.alpha_mode == 'mask' and self.alpha_test and can_store and 'alpha_mode' in caps
+                      and ('opacity_texture' in absent or material.base_color_texture is not None))
+        opacity = bool(material.opacity_texture and ('opacity_texture' in absent or cutoff) and
+                       'alpha_mode' in caps and can_store and material.alpha_mode != 'opaque')
+        if cutoff:
+            report('alpha_mode', 'mask')
+        if opacity:
+            report('opacity_texture', 'opacity')
+            clear('opacity_texture')
+        average = bool('base_color_texture' in absent and can_average)
+        if average:
+            report('base_color_texture', 'color_mean')
+            clear('base_color_texture')
+
+        for key in sorted(absent):
+            report(key, 'drop',
+                   f'{self.consumer} has no applicable rule for this channel')
+            clear(key)
+            if key == 'alpha_mode':
+                clear('alpha_cutoff')
+        plan = (updates, repack, reduce_scalar, ao, emissive, opacity, cutoff, average)
+        return tuple(sorted(items, key=lambda item: item.feature)), plan
+
 
     def __call__(self, value, geom, ir=None):
         from . import _material_bake as bake
@@ -55,79 +162,11 @@ class MaterialResolver:
         caps = self.channels
         path = self.texture_path if ir is None else lambda ref: resolve(ir, ref)
         can_store = 'base_color_texture' in caps
-        can_average = 'base_color' in caps
         plans = {}
 
         def missing(material):
-            used = set(_used_channels(material))
-            absent = used - caps
-            items, updates = [], {}
-
-            def report(channel, category, action, detail):
-                items.append(FallbackItem(f'material.{channel}', geom, action, detail, category=category))
-                absent.discard(channel)
-
-            def clear(channel):
-                updates[channel] = getattr(_DEFAULT, channel)
-
-            separate = ('roughness_texture', 'metallic_texture')
-            packed = 'metallic_roughness_texture'
-            repack = bool(set(separate) & absent and packed in caps)
-            if repack:
-                exact = bake.repack_exact(material, path)
-                for key in separate:
-                    if key in used:
-                        report(key, 'exact' if exact else 'approximated', 'pack G/B channels',
-                               'preserved channel texels' if exact else 'resampled to common texture dimensions')
-                        clear(key)
-
-            scalar = {'metallic': ('metallic_texture', 'B'), 'roughness': ('roughness_texture', 'G')}
-            reduce_scalar = {}
-            for key, (separate_map, component) in scalar.items():
-                refs = [option for option in (separate_map, packed) if option in absent]
-                if self.classic or key in caps:
-                    if refs:
-                        ref, channel = ((getattr(material, separate_map), 'R') if separate_map in refs
-                                        else (getattr(material, packed), component))
-                        reduce_scalar[key] = (ref, channel)
-                    if self.classic and (key in absent or refs):
-                        report(key, 'mapped', 'MuJoCo classic material', 'roughness → shininess; metallic → specular and reflectance')
-            for key in (*separate, packed):
-                if key in absent and (self.classic or set(scalar) & caps):
-                    report(key, 'approximated', 'texture mean', 'replaced spatial variation with a channel average')
-                    clear(key)
-
-            ao = bool('occlusion_texture' in absent and (can_store or can_average))
-            if ao:
-                report('occlusion_texture', 'baked', 'base color', 'multiplied linear base color by occlusion')
-                clear('occlusion_texture')
-            e = tuple(key for key in ('emissive', 'emissive_texture') if key in used)
-            emissive = e if absent.intersection(e) and material.bake.get('emissive') and (can_store or can_average) else ()
-            for key in emissive:
-                report(key, 'baked', 'base color', 'added emissive term to albedo by explicit opt-in')
-                clear(key)
-            cutoff = bool(material.alpha_mode == 'mask' and self.alpha_test and can_store and 'alpha_mode' in caps
-                          and ('opacity_texture' in absent or material.base_color_texture is not None))
-            opacity = bool(material.opacity_texture and ('opacity_texture' in absent or cutoff) and
-                           'alpha_mode' in caps and can_store and material.alpha_mode != 'opaque')
-            if cutoff:
-                report('alpha_mode', 'baked', 'base-color alpha', 'baked mask threshold into base texture alpha')
-            if opacity:
-                report('opacity_texture', 'baked', 'base-color alpha', 'multiplied existing alpha by the opacity map')
-                clear('opacity_texture')
-            average = bool('base_color_texture' in absent and can_average)
-            if average:
-                report('base_color_texture', 'baked', 'mean base color', 'renderer has no texture channel; averaged in linear light')
-                clear('base_color_texture')
-
-            for key in sorted(absent):
-                report(key, 'dropped', 'drop' if key.endswith('_texture') else 'use default',
-                       f'{self.consumer} has no applicable rule for this channel')
-                clear(key)
-                if key == 'alpha_mode':
-                    clear('alpha_cutoff')
-            plans[id(material)] = (updates, repack, reduce_scalar, ao, emissive, opacity, cutoff, average)
-            return tuple(sorted(items, key=lambda item: item.feature))
+            items, plans[id(material)] = self._plan(material, geom, lambda mat: bake.repack_exact(mat, path))
+            return items
 
         selection = choose(value, missing, consumer=f'{self.consumer}: material on {geom}', override_keys=self.keys)
         material = selection.value

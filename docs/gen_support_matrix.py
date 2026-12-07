@@ -275,6 +275,8 @@ def rung(consumer, feature, category):
 
 
 from unienv_sim.scene.spec import Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting, PointLight, RectLight, SpotLight
+from unienv_sim.assets.materials import MaterialResolver
+from unienv_sim.assets.ir import PBRMaterial
 from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
 
@@ -303,6 +305,22 @@ for label in ("entity", "link", "visual", "class"):
         category = "refused" if output not in available or plan is None else ("native" if plan[output] == output else "exact")
         cells.append(rung(f"{backend}.{variant}", f"segmentation.{label}", category))
     rows.append([f"Segmentation: {label}", *cells])
+for label, fixture in (
+    ("roughness", PBRMaterial(roughness=.4)),
+    ("normal map", PBRMaterial(normal_texture="normal.png")),
+    ("occlusion map", PBRMaterial(occlusion_texture="ao.png")),
+    ("separate ORM", PBRMaterial(roughness_texture="r.png", metallic_texture="m.png")),
+    ("emission (opt-in)", PBRMaterial(emissive=(.3, 0., 0.), bake={"emissive": True})),
+):
+    cells = []
+    for backend, variant, caps in columns:
+        consumer = f"{backend}.{variant}"
+        resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
+                                    classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+        items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
+        category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+        cells.append(rung(consumer, f"material.{label}", category))
+    rows.append([f"Materials: {label}", *cells])
 w(table(header, rows))
 
 rows = []

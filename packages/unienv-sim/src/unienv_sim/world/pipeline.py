@@ -197,9 +197,16 @@ class RenderPipeline(RuntimeRenderControl):
 
     def asset_report(self):
         """Renderer variant → entity → ranked source selection."""
-        return {f"{backend}.{variant}": {entity: handle.provenance for entity, handle in assets.items()
-                                         if getattr(handle, "provenance", None) is not None}
-                for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
+        reports = {}
+        for backend, variants in self._lighting.items():
+            for variant in variants:
+                instance = self._renderer_for((backend, variant))
+                visual = self._asset_variants.get(backend, {}).get(variant)
+                if visual is None:
+                    visual = self.world.visual_assets if instance is self.world else self._assets.get(backend, ({}, {}))[1]
+                reports[f"{backend}.{variant}"] = {entity: report for entity, handle in visual.items()
+                                                   if (report := getattr(handle, "provenance", None)) is not None}
+        return reports
 
     def backdrop_report(self):
         """Resolved backdrop and refused higher-priority choices by renderer variant."""

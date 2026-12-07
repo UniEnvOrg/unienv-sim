@@ -395,9 +395,10 @@ class Asset:
 
     @property
     def needs_variant_resolution(self) -> bool:
-        from .materials import replacements
+        from .materials import needs_resolution, replacements
 
-        return self.has_alternatives or any("." in key for key in self._sources) or any(replacements(self.overrides))
+        return (self.has_alternatives or any("." in key for key in self._sources) or any(replacements(self.overrides))
+                or any(needs_resolution(geom.material) for link in self.ir.links for geom in link.visuals))
 
     def _ranked_consistency(self, source, path, key, role):
         checked = (path, key, role)
@@ -439,16 +440,19 @@ class AssetHandle:
         self._render_ir = None
         self._target_versions = None
         self._material_resolver = None
+        self._material_forces_conversion = False
         self._consumer = keys[0] if keys else backend
         if role == "render" and variant is not None:
             from .materials import MaterialResolver, replacements
 
             spec = asset._backends.get(backend)
-            if spec and spec.render and any(replacements(asset.overrides)):
+            if spec and spec.render:
+                self._material_forces_conversion = any(replacements(asset.overrides))
                 caps = spec.render.capabilities
                 caps = caps.variants.get(variant, caps)
-                self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
-                                                           classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+                if caps.material_channels or self._material_forces_conversion:
+                    self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
+                                                               classic=caps.classic_material, alpha_test=caps.material_alpha_test)
 
     @property
     def material_report(self):
@@ -463,8 +467,10 @@ class AssetHandle:
         """Most recent non-proxy ranked choice. See ``selections`` for the per-target history."""
         return self._choice
 
-    def _render_representation(self, source, path):
-        selected, _ = self._converted_ir(source, path)
+    def _render_representation(self, source, path, *, native=False):
+        if self._material_resolver is not None:
+            self._material_resolver.report.clear()
+        selected, _ = self._converted_ir(source, path, native=native)
         links = {link.name: link for link in selected.links}
         canonical = self._asset.ir
         # Keep link/frame order canonical but resolve visual resources relative
@@ -519,7 +525,7 @@ class AssetHandle:
         self._reports[target or "ir"] = self._choice = AssetSelection(self._key or self._asset._canonical, self.role,
             target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, resolved_path, native)
         if self.role == "render" and (source is not None or self._material_resolver is not None):
-            self._render_ir = self._render_representation(source, path)
+            self._render_ir = self._render_representation(source, path, native=native)
 
     @property
     def selections(self) -> Mapping[str, AssetSelection]:
@@ -566,14 +572,15 @@ class AssetHandle:
 
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
-        return bool(self._material_resolver is None and target and not proxy and target == _format(path) and (not accepted or target in accepted))
+        return bool(not self._material_forces_conversion and target and not proxy and target == _format(path) and (not accepted or target in accepted))
 
-    def _converted_ir(self, source, path):
+    def _converted_ir(self, source, path, *, native=False):
+        resolver = None if native else self._material_resolver
         if path == self._asset._canonical_path or source is None:
-            if self._material_resolver is None:
+            if resolver is None:
                 return self._asset.ir, ()
             base = self._asset._canonical_ir
-            ir, diagnostics = apply_overrides(base, self.overrides, material_resolver=self._material_resolver)
+            ir, diagnostics = apply_overrides(base, self.overrides, material_resolver=resolver)
             if hasattr(base, "_bundle_paths"):
                 bind(ir, base._bundle_paths)
             return ir, diagnostics
@@ -590,7 +597,7 @@ class AssetHandle:
             from .repair import repair_inertia
 
             ir, repairs = repair_inertia(ir)
-        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=self._material_resolver)
+        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=resolver)
         if hasattr(source.ir, "_bundle_paths"):
             bind(ir, source.ir._bundle_paths)
         return ir, (*repairs, *diagnostics)
@@ -639,7 +646,7 @@ class AssetHandle:
                                 source.ir.provenance, path, native, reviewed)
         if not proxy:
             self._reports[target or "ir"] = self._choice = report
-        render_ir = self._render_representation(source, path) if self.role == "render" and not proxy else None
+        render_ir = self._render_representation(source, path, native=native) if self.role == "render" and not proxy else None
         return result, native, report, render_ir
 
     def prepare(self):
