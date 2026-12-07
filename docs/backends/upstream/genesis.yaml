@@ -68,12 +68,16 @@
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
-- feature: physics.actuator_response.friction_impedance
+- feature: physics.actuator_response.constraint_impedance
   rung: approximated
-  fallback: Audit the drive against both the ideal dry-friction oracle and Genesis's diagonal constraint impedance before accepting a difference.
-  reason: Genesis regularizes dry-friction constraints. On Menagerie Robot Soccer Kit, the canonical velocity delta at 2 ms is about 0.01992 rad/s; Genesis measures 0.03200 rad/s, and the impedance prediction differs from the measurement by at most 1.2e-6 rad/s for its three wheels.
+  fallback: Audit the drive against both the ideal hard-constraint oracle and Genesis's diagonal constraint impedance before accepting a difference.
+  reason: >-
+    Genesis regularizes dry-friction and affine joint equality constraints. At 2 ms, Menagerie Robot Soccer Kit's wheel
+    response is 0.03200 rad/s versus 0.01992 rad/s in the ideal oracle; the impedance prediction differs from all three
+    measured wheel responses by at most 1.2e-6 rad/s. Talos's four mismatches across motor and position models are
+    explained by the same law with measured equality rows; the largest prediction residual is 6.5e-5 rad/s.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: The engine changes its friction constraint law or the portable contract can author its impedance.
+  recheck_when: The engine changes its constraint law or the portable contract can author its impedance.
   probe: null
 - feature: render.raster.segmentation_decode
   rung: mapped
