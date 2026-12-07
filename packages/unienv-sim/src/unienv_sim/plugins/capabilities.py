@@ -176,6 +176,10 @@ class RenderCapabilities:
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
+    #: Per-representation surface passes, if narrower than the variant's output set.
+    deformable_outputs: Mapping[str, FrozenSet[str]] = field(default_factory=dict, kw_only=True)
+    #: False when surface updates must come from the renderer's own physics world.
+    split_deformable_surfaces: bool = field(default=True, kw_only=True)
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
@@ -205,6 +209,11 @@ class RenderCapabilities:
     splat_segmentation: bool = False
     #: Can render a rigid-only ID pass in a scene with ordinary splats on another variant.
     rigid_segmentation_with_splats: bool = field(default=True, kw_only=True)
+
+    def draws_deformable(self, representation: str, output: str, *, split: bool = False) -> bool:
+        return (self.deformable_surfaces and (not split or self.split_deformable_surfaces)
+                and output in (self.deformable_outputs.get(representation, frozenset())
+                               if self.deformable_outputs else self.outputs))
 
     def draws_splats(self, output: str) -> bool:
         return output in (self.outputs if self.splat_outputs is None else self.splat_outputs)

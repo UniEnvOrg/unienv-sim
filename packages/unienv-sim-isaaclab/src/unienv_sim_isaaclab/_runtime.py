@@ -34,7 +34,7 @@ def prepare_newton_assets(*, device=None):
     import newton_usd_schemas  # noqa: F401
 
 
-def launch(*, uses_kit, device, options=None, deformables=()):
+def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=()):
     global _mode
     if sys.version_info[:2] != PYTHON_VERSION:
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
@@ -48,10 +48,10 @@ def launch(*, uses_kit, device, options=None, deformables=()):
         raise RuntimeError("Kit and kit-less Isaac Lab (or multiple Isaac devices) require separate processes")
     from ._native_options import configure
 
-    if deformables and not uses_kit:
+    if physics_scene is not None and physics_scene.deformables and not uses_kit:
         from ._deformables import newton_config
 
-        physics = newton_config(deformables, options or {})
+        physics = newton_config(physics_scene, options or {}, proxy_bodies)
     else:
         physics = configure(uses_kit=uses_kit, options=options)
     if _mode is None:

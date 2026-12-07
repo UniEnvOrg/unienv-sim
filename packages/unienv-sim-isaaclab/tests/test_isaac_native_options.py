@@ -59,12 +59,25 @@ def test_newton_disabled_sensors_conflict_before_solver_launch(kind, monkeypatch
         world.close()
 
 
-def test_mjwarp_options_do_not_apply_to_deformable_scene():
-    from unienv_sim import ClothGrid, DeformableSpec
-    from unienv_sim.errors import UnsupportedError
-    from unienv_sim_isaaclab._deformables import newton_config
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
+    from isaaclab_contrib.coupling import CouplerProxyCfg
+    from isaaclab_newton.physics import MJWarpSolverCfg, VBDSolverCfg
+    from unienv_sim import ClothGrid, DeformableSpec, Pose
 
-    cloth = DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)))
-    with pytest.raises(UnsupportedError, match="requires unified VBD") as refused:
-        newton_config([cloth], {"solver": {"integrator": "implicitfast"}})
-    assert refused.value.items[0].feature == "deformable.rigid_coupling"
+    scene = arm_scene()
+    scene.deformables = [DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)), pose=Pose((0, 2, 1)))]
+    scene.physics = PhysicsSpec(backends={isaac_backend: {"solver": {"iterations": 21, "cone": "elliptic"}}})
+    world = isaac_world(scene, physics=isaac_backend)
+    initialize(world)
+    world.step()
+    cfg = world.native.cfg.physics.solver_cfg
+    assert isinstance(cfg, CouplerProxyCfg)
+    assert isinstance(cfg.entries[0].solver_cfg, MJWarpSolverCfg)
+    assert isinstance(cfg.entries[1].solver_cfg, VBDSolverCfg)
+    assert cfg.entries[0].solver_cfg.iterations == 21
+    assert cfg.entries[0].solver_cfg.cone == "elliptic"
+    effective = world.build_report()["native_options"]["physics"]["effective"]
+    assert effective["solver_family"] == "mjwarp+vbd_proxy"
+    assert effective["solver"]["iterations"] == 21

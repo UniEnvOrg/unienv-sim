@@ -361,9 +361,9 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
         UsdPhysics.ArticulationRootAPI.Apply(root)
 
 
-def _author_drives(stage, root, prims, handle, newton, overrides, *, vbd=False):
+def _author_drives(stage, root, prims, handle, newton, overrides):
     joints, joint_prims = {}, {}
-    servos = drive_plan(handle.ir, overrides, vbd=vbd)
+    servos = drive_plan(handle.ir, overrides)
     drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
     for p in prims:
         if not p.IsA(UsdPhysics.Joint):
@@ -437,8 +437,8 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, vbd=False, overrides=()):
-    source, root, links = _prepare_asset_prim(stage, base, handle: AdapterAssetHandle, pose, newton)
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, overrides=()):
+    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
@@ -447,7 +447,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)
-        joints = _author_drives(stage, root, prims, handle, newton, overrides, vbd=vbd)
+        joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:
         _finalize_rigid(canonical_root, links, roots, fixed)
         joints = {}

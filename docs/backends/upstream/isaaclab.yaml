@@ -90,3 +90,11 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Isaac Lab exposes its canonical simulation and collision connectivity directly on DeformableObjectData, or changes the layout of the PhysX view.
   probe: test_deformables.py::test_deformable_l0_round_trip
+
+- feature: deformable.rod
+  rung: refused
+  fallback: Select Newton's experimental CableObject for a standalone open rod.
+  reason: The Isaac Lab 3.0.0 deformables backend table marks cable unsupported on PhysX; the installed isaaclab_physx.assets exports no CableObject implementation. The generic Curve material and spawner exist in Isaac Lab, but the authored cable lift only selects the Newton proxy preset.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab adds a public PhysX cable asset with per-segment or vertex state.
+  probe: test_isaaclab.py::test_deformable_rod_refusal

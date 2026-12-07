@@ -76,9 +76,11 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 if entity.representation == "particles" and not caps.particle_surfaces:
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
-                if entity.representation != "particles" and not caps.deformable_surfaces:
+                if entity.representation != "particles" and not caps.draws_deformable(
+                        entity.representation, output, split=backend != fused):
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
-                           f"Renderer {backend}.{variant}: deformable surfaces needed by {entity.name!r} are unsupported")
+                           f"Renderer {backend}.{variant}: {entity.representation} surface {output!r} needed by "
+                           f"{entity.name!r} is unsupported on this route")
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")

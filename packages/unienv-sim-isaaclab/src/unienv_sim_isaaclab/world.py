@@ -85,10 +85,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._did_step = False
 
     @property
-    def uses_vbd(self):
-        return not self.uses_kit and bool(self._soft_cfgs)
-
-    @property
     def native(self):
         return self._sim
 
@@ -180,12 +176,30 @@ class IsaacWorld(SimWorld, Renderer):
                 yield slot_asset_key(slot.name, spec.name), spec, options
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        proxy_bodies = []
         if not self.uses_kit and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
+            if scene.deformables:
+                from ._deformables import refuse as refuse_deformable
+
+                if any(role == "physics" and element.kind == "sensor"
+                       and element.data.get("type") in {"contact_group", "contact_force"}
+                       for element, _, role, _, _ in self.native_inputs.bindings):
+                    refuse_deformable(self.backend_name, scene.deformables[0], "rigid_coupling",
+                                      "cannot use contact sensors with experimental Newton coupling")
+                # Proxy ownership covers all rigid entities. Expose collision-bearing
+                # entities only, since upstream rejects an empty proxy collider set.
+                names = [item.name for item in (*scene.robots, *scene.objects)]
+                for slot in scene.slots:
+                    for i, obj in enumerate(slot.choices):
+                        if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
+                            names.append(slot_asset_key(slot.name, obj.name))
+                proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
+                                if any(link.collisions for link in physics_assets[name].ir.links)]
         self._drop()
         physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None,
-                         deformables=scene.deformables if "physics" in roles else ())
+                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -283,7 +297,6 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         _, links, joints = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            vbd=not self.uses_kit and bool(self.scene.deformables),
             overrides=self.physics_plan.override_bindings.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
@@ -419,6 +432,10 @@ class IsaacWorld(SimWorld, Renderer):
                         entry = self._entries[attachment.entity]
                         if entry.fixed and not entry.joints:
                             self._attachment_mounts[attachment.entity] = spec
+        if not self.uses_kit:
+            for spec in self.scene.deformables:
+                for attachment in spec.attachments:
+                    self._attachment_mounts[attachment.entity] = spec
         self._sim.reset()
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
@@ -433,7 +450,7 @@ class IsaacWorld(SimWorld, Renderer):
                 self, entry, self._native_assets[name],
                 overrides=self.physics_plan.override_bindings.get(name, ()))
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
-                            if j.damping and not self.uses_vbd and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
+                            if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)
             if bind.drive_damped and handle is not None and handle.supplied:
                 # A supplied USD may already author native viscous friction.
@@ -484,9 +501,12 @@ class IsaacWorld(SimWorld, Renderer):
                     variant_space[f.ACTIVE] = slot_active_space(self.batch_size, backend=self.backend, device=self.device, semantic=False)
                 elif bind is not None:
                     self._index.setdefault(slot.name, bind.index)
+        from ._cable import CableBinding
+
         for spec in self.scene.deformables:
             name = spec.name
-            self._deformables[name] = NodalBinding(self, spec, self._native_assets[name])
+            cls = CableBinding if spec.representation == "rod" else NodalBinding
+            self._deformables[name] = cls(self, spec, self._native_assets[name])
             spaces[name] = deformable_state_space(spec, self.rest_geometry(name), self.batch_size,
                                                   backend=self.backend, device=self.device, dtype=torch.float32)
         self._space = DictSpace(self.backend, spaces, device=self.device)
@@ -532,7 +552,7 @@ class IsaacWorld(SimWorld, Renderer):
                     from ._deformables import refuse as refuse_deformable
 
                     refuse_deformable(self.backend_name, spec, "attachment",
-                                      f"PhysX cannot move fixed attachment mount {name!r} by a pose write")
+                                      f"cannot move fixed attachment mount {name!r} by a pose write")
                 # Identical normalized pose writes are no-ops for this mount.
                 updates[name].pop(f.ROOT_POSE)
         changes, actions = plan_slot_writes(self, rows, updates)
@@ -668,10 +688,13 @@ class IsaacWorld(SimWorld, Renderer):
         for bind in self._rigids.values():
             bind.step()
         self._sim.step(render=False)
-        if self.uses_vbd and any(bind.joints for bind in self._rigids.values()):
-            from ._upstream import refresh_vbd_joints
+        if not self.uses_kit:
+            from ._cable import CableBinding
 
-            refresh_vbd_joints(self.native.physics_manager)
+            for binding in self._deformables.values():
+                if isinstance(binding, CableBinding) and binding.end is not None:
+                    binding.native.update(self._dt)
+                    binding.clamp(self._rows(None))
         self._did_step = True
         self._valid_contacts.fill_(True)
         for sensor in self._native_sensors:

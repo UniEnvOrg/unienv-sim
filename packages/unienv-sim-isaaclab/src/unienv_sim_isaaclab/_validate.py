@@ -98,19 +98,9 @@ def _validate_deformables(scene, assets, backend):
         return
     if backend == "isaaclab-newton":
         newton_contact_settings(scene.deformables)
-        names = [item.name for item in (*scene.robots, *scene.objects)]
-        names.extend(f"{slot.name}/{obj.name}" for slot in scene.slots for obj in slot.choices)
-        for name in names:
-            handle = assets[name]
-            ir = handle.ir
-            if ir.couplings or ir.tendons or ir.loop_closures:
-                refuse_deformable(backend, scene.deformables[0], "rigid_coupling",
-                                  f"requires VBD-compatible joints: {name!r} asks for a mimic, tendon or loop")
-            if (any(j.armature or j.friction for j in ir.movable_joints)
-                    or any(d.field in {"armature", "friction", "damping"} and d.scope == "joint"
-                           for d in bind_overrides(ir, handle.overrides, name))):
-                refuse_deformable(backend, scene.deformables[0], "rigid_coupling",
-                                  f"VBD cannot preserve joint armature, friction or sampled damping on {name!r}")
+        rods = [d for d in scene.deformables if d.representation == "rod"]
+        if rods and len(scene.deformables) != 1:
+            refuse_deformable(backend, rods[0], "topology", "requires one standalone cable and no other deformables in the scene")
     robots = {r.name for r in scene.robots}
     rigid = {item.name: item for item in (*scene.objects, *scene.robots)}
 
@@ -119,6 +109,12 @@ def _validate_deformables(scene, assets, backend):
 
     for spec in scene.deformables:
         material_parameters(backend, spec)
+        if backend == "isaaclab-newton" and spec.attachments:
+            if spec.representation != "rod" or len(spec.attachments) != 1:
+                refuse_deformable(backend, spec, "attachment", "supports only one cable end clamp")
+            mount = rigid[spec.attachments[0].entity]
+            if not getattr(mount, "fixed", False) or assets[mount.name].ir.movable_joints:
+                refuse_deformable(backend, spec, "attachment", "needs a fixed non-articulated cable clamp mount")
         for attachment in spec.attachments:
             target = rigid[attachment.entity]
             pose = target.base_pose if attachment.entity in robots else target.pose

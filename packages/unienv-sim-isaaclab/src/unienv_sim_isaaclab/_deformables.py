@@ -44,6 +44,11 @@ def material_parameters(backend, spec):
         if cloth:
             params.update(surface_thickness=thickness, surface_bend_stiffness=bend / thickness**3)
         keys = params.keys() | {"dynamic_friction"} | ({"bend_damping"} if cloth else set())
+    elif spec.representation == "rod":
+        params = dict(density=m.density, thickness=2 * (m.radius if m.radius is not None else .005),
+                      stretch_stiffness=young, bend_stiffness=young,
+                      shear_stiffness=young / (2 * (1 + nu)), twist_stiffness=young / (2 * (1 + nu)))
+        keys = params.keys()
     else:
         params = dict(density=m.density * thickness if cloth else m.density,
                       particle_radius=m.radius if m.radius is not None else .004)
@@ -62,7 +67,7 @@ def material_parameters(backend, spec):
     for key, value in params.items():
         if (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
                 or (not 0 <= value < .5 if key == "poissons_ratio" else value < 0)
-                or (key in {"density", "youngs_modulus", "particle_radius", "surface_thickness"} and value <= 0)):
+                or (key in {"density", "youngs_modulus", "particle_radius", "surface_thickness", "thickness"} and value <= 0)):
             refuse(backend, spec, "material", f"cannot use {key}={value!r} in the native material")
     return params
 
@@ -71,32 +76,59 @@ def newton_contact_settings(deformables):
     first = deformables[0]
     friction = first.friction
     if any(d.friction != friction for d in deformables):
-        refuse("isaaclab-newton", first, "material", "requires a shared friction coefficient (VBD soft contact is scene-wide)")
-    radii = {material_parameters("isaaclab-newton", d)["particle_radius"] for d in deformables}
+        refuse("isaaclab-newton", first, "material", "requires a shared friction coefficient (VBD contact is scene-wide)")
+    radii = {material_parameters("isaaclab-newton", d)["particle_radius"]
+             for d in deformables if d.representation != "rod"}
     self_contact = any(d.self_collision for d in deformables)
     if self_contact and (not all(d.self_collision for d in deformables) or len(radii) != 1):
         refuse("isaaclab-newton", first, "self_collision", "requires uniform self-contact flags and radii in a VBD scene")
     return friction, next(iter(radii)) if self_contact else None
 
 
-def newton_config(deformables, options):
-    if options.get("solver"):
-        refuse("isaaclab-newton", deformables[0], "rigid_coupling",
-               "requires unified VBD; MuJoCo Warp solver overrides cannot be used with deformables")
-    from isaaclab_newton.physics import NewtonCfg, NewtonSoftContactCfg, VBDSolverCfg
+def newton_config(scene, options, proxy_bodies):
+    from isaaclab_newton.physics import NewtonCfg, NewtonShapeCfg, NewtonSoftContactCfg, VBDSolverCfg
 
+    from ._native_options import configure
+    from ._upstream import newton_proxy_config
+
+    deformables = scene.deformables
+    cable = any(d.representation == "rod" for d in deformables)
+    mixed = bool(scene.robots or scene.objects or scene.slots)
     friction, radius = newton_contact_settings(deformables)
     settings = {} if radius is None else dict(particle_enable_self_contact=True,
                                               particle_self_contact_radius=radius,
                                               particle_self_contact_margin=2 * radius)
-    return NewtonCfg(solver_cfg=VBDSolverCfg(rigid_compliant_alm=True, **settings),
-                     soft_contact_cfg=None if friction is None else NewtonSoftContactCfg(soft_contact_mu=friction))
+    vbd = VBDSolverCfg(iterations=10, rigid_body_particle_contact_buffer_size=1024, **settings)
+    solver = vbd
+    if mixed:
+        if len({d.coupling for d in deformables}) > 1:
+            refuse("isaaclab-newton", deformables[0], "rigid_coupling", "needs one shared proxy feedback mode")
+        rigid = configure(uses_kit=False, options=options).solver_cfg
+        try:
+            solver = newton_proxy_config(rigid, vbd, cable=cable, one_way=deformables[0].coupling == "one_way",
+                                         proxy_bodies=proxy_bodies)
+        except (ImportError, AttributeError, TypeError) as exc:
+            refuse("isaaclab-newton", deformables[0], "rigid_coupling",
+                   f"needs a compatible isaaclab_contrib CouplerProxyCfg: {exc}")
+    elif options.get("solver"):
+        refuse("isaaclab-newton", deformables[0], "rigid_coupling", "has no rigid entry for MJWarp solver overrides")
+    cfg = NewtonCfg(solver_cfg=solver, num_substeps=4 if cable else 2,
+                    soft_contact_cfg=NewtonSoftContactCfg(soft_contact_ke=8.e3, soft_contact_kd=1.e-2,
+                                                         soft_contact_mu=1. if friction is None else friction))
+    if cable:
+        cfg.default_shape_cfg = NewtonShapeCfg(ke=2.5e3, kd=100., mu=1. if friction is None else friction)
+    return cfg
 
 
 def author(world, spec, index):
+    if spec.representation == "rod":
+        from ._cable import author_cable
+
+        return author_cable(world, spec, index)
     from isaaclab.assets import DeformableObjectCfg
+    from isaaclab.sim import PreviewSurfaceCfg
     from isaaclab.sim.schemas import apply_surface_deformable_properties, apply_volume_deformable_properties
-    from isaaclab.sim.utils import bind_physics_material
+    from isaaclab.sim.utils import bind_physics_material, bind_visual_material
     from isaaclab.utils.string import string_to_callable
     from pxr import UsdGeom, UsdShade, Vt
 
@@ -160,7 +192,10 @@ def author(world, spec, index):
         # indexed state writes. RTX instead draws the canonical state mirror.
         surface.MakeInvisible()
     elif world._cameras and world._cameras.configs:
-        world._cameras.label_visual(spec.name, surface.GetPrim(), "surface", "surface")
+        visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
+        visual_path = path + "/visualMaterial"
+        visual.func(visual_path, visual)
+        bind_visual_material(str(surface.GetPath()), visual_path, stage=stage)
 
     return DeformableObjectCfg(prim_path=REGEX + suffix, spawn=None)
 

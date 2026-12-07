@@ -6,69 +6,69 @@
     "volume_bounce"
   ],
   "overrides": {
-    "k_mu": 4446.414590883143,
-    "k_lambda": 4341.758450055762
+    "k_mu": 4538.949335439552,
+    "k_lambda": 5484.7436923367395
   },
   "relative_rmse": {
-    "volume_compression": 0.012562717237867336,
-    "volume_bounce": 0.09272538923530271
+    "volume_compression": 0.10023573220389054,
+    "volume_bounce": 0.09383648317166098
   },
   "baseline_relative_rmse": {
-    "volume_compression": 0.4265686768936038,
-    "volume_bounce": 0.08129787251113427
+    "volume_compression": 0.4758495170273834,
+    "volume_bounce": 0.07030827408966331
   },
-  "evaluations": 23,
-  "source": "1ac304965c8e0ca6f3e3ab76db975cd5b836f556ad96efebdf0667b6a5917637",
+  "evaluations": 27,
+  "source": "47c2dd75bdd31766a13109079e137d9dc6ab2204e499a3c6fbab6db658b54b52",
   "channel_relative_rmse": {
     "volume_compression": [
-      0.012562717237867336
+      0.10023573220389054
     ],
     "volume_bounce": [
-      0.08774352977522684,
-      0.09745290452449666
+      0.04819044371048597,
+      0.12364567231827123
     ]
   },
   "baseline_channel_relative_rmse": {
     "volume_compression": [
-      0.4265686768936038
+      0.4758495170273834
     ],
     "volume_bounce": [
-      0.09414203791127028,
-      0.06599973369329783
+      0.06854981680341307,
+      0.07202381152891693
     ]
   },
   "converged": false,
   "termination": "The maximum number of function evaluations is exceeded.",
   "validation_channel_relative_rmse": {
     "volume_compression/platen_mass=0.25": [
-      0.37596251251034063
+      0.17903834652112732
     ],
     "volume_compression/platen_mass=1.5": [
-      0.21755055546402788
+      0.3232039694655922
     ],
     "volume_bounce/drop_height=0.25": [
-      0.0917662840325336,
-      0.08547270302409402
+      0.06630408035231192,
+      0.1064521776947298
     ],
     "volume_bounce/drop_height=0.45": [
-      0.11081512577819792,
-      0.10998631792059257
+      0.03593325184954106,
+      0.1242955732620545
     ]
   },
   "baseline_validation_channel_relative_rmse": {
     "volume_compression/platen_mass=0.25": [
-      0.20635371041673975
+      0.294025143716815
     ],
     "volume_compression/platen_mass=1.5": [
-      0.5412397013415357
+      0.5760691184842976
     ],
     "volume_bounce/drop_height=0.25": [
-      0.12567279777450666,
-      0.05386538937441008
+      0.06986529170201636,
+      0.053390607638523165
     ],
     "volume_bounce/drop_height=0.45": [
-      0.06517703294790794,
-      0.08014499861079898
+      0.07437261884381588,
+      0.09058981100679615
     ]
   }
 }

@@ -18,10 +18,11 @@ for backend in ("isaaclab", "isaaclab-newton"):
     for kind in ("cloth", "volume"):
         register_deformable_rule(backend, kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
 
+register_deformable_rule("isaaclab-newton", "rod", "deformable.state.cable",
+                         "mean of adjacent segment endpoints; no axial state or twist in portable packet")
+register_deformable_rule("isaaclab-newton", "rod", "deformable.material.cable",
+                         "diameter = 2 × radius; map isotropic E and shear modulus to segment material")
 register_deformable_rule("isaaclab", "rod", "deformable.rod.unsupported", "PhysX has no cable asset")
-register_deformable_rule("isaaclab-newton", "rod", "deformable.rod.unsupported",
-                         "CableObject requires one open unwelded curve, exposes segment rather than nodal state, "
-                         "and does not expose cable damping")
 register_deformable_rule("isaaclab", "cloth", "deformable.material.membrane", "PhysX surface material")
 register_deformable_rule("isaaclab-newton", "volume", "deformable.material.lame", "Newton VBD tetrahedral elasticity")
 register_deformable_rule("isaaclab-newton", "cloth", "deformable.material.vbd_cloth", "tri_ke/tri_ka membrane and edge_ke bend")
@@ -42,12 +43,17 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
+    kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
+    surface_passes = {"rgb", "depth"}
+    if rtx:
+        surface_passes.update({"seg_entity", "seg_link", "seg_visual", "seg_class"})
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
-            deformables=frozenset({"volume", "cloth"}), deformable_self_collision=frozenset() if rtx else frozenset({"cloth"}),
-            deformable_attachments=frozenset({"volume", "cloth"}) if rtx else frozenset(),
+            deformables=kinds, deformable_self_collision=frozenset() if rtx else frozenset({"cloth"}),
+            deformable_attachments=frozenset({"volume", "cloth"} if rtx else {"rod"}),
+            deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
             deformable_fixed_attachment_motion=frozenset(),
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
@@ -75,7 +81,9 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
-        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=rtx, material_channels=channels, lighting=lighting,
+        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
+                          deformable_outputs=dict.fromkeys(sorted(kinds), frozenset(surface_passes)),
+                          split_deformable_surfaces=rtx, lighting=lighting,
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}

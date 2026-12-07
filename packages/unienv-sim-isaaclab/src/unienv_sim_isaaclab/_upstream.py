@@ -1,4 +1,4 @@
-"""Isaac Sim USD schemas not wrapped by Isaac Lab asset configs."""
+"""Isaac Lab experimental and Isaac Sim tensor/schema API boundaries."""
 
 
 def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
@@ -24,12 +24,21 @@ def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
                 and src0.SetTargets([sim_mesh]) and src1.SetTargets([link]))
 
 
-def refresh_vbd_joints(manager):
-    """Project VBD's maximal-coordinate solve back into Lab's joint state API."""
-    from newton import eval_ik
+def newton_proxy_config(rigid, vbd, *, cable, one_way, proxy_bodies):
+    """Isaac Lab 3.0's experimental-public authored-task coupling preset."""
+    from isaaclab_contrib.coupling import CouplerEntryCfg, CouplerProxyCfg, CouplerProxyMappingCfg
+    from isaaclab_newton.physics import NewtonCollisionPipelineCfg
 
-    model, state = manager.get_model(), manager.get_state_0()
-    eval_ik(model, state, state.joint_q, state.joint_qd)
+    entities = r"/World/envs/env_[^/]+/Entity[0-9]+"
+    proxies = [CouplerProxyMappingCfg(source="rigid", destination="soft", bodies=proxy_bodies,
+        mode="lagged", proxy_relaxation=0. if one_way else .15, collide_interval=1,
+        collision_pipeline=NewtonCollisionPipelineCfg(enable_rigid_soft_full_surface_contact=not cable),
+    )] if proxy_bodies else []
+    return CouplerProxyCfg(entries=[
+        CouplerEntryCfg(name="rigid", solver_cfg=rigid, bodies=[entities], include_static_shapes=True),
+        CouplerEntryCfg(name="soft", solver_cfg=vbd, all_particles=not cable,
+                        bodies=[r"/World/envs/env_[^/]+/Deformable[0-9]+"] if cable else []),
+    ], proxies=proxies, iterations=1)
 
 
 def physx_rest_mesh(native):

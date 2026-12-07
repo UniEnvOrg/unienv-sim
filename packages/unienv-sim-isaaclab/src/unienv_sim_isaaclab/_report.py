@@ -1,9 +1,9 @@
 """Isaac-specific parity decisions added to the core build report."""
 import math
 
-from unienv_sim.world.build_report import output_id
+from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 
-from ._drives import bound, physical_speed_cap
+from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
 
@@ -18,6 +18,23 @@ def physics_decisions(world):
 
     def item(rule, subject, detail=""):
         return PHYSICS_RULES.decide(f"physics.isaac.{rule}", subject, detail=detail, consumer=consumer, role="physics")
+
+    if not world.uses_kit:
+        cfg = world.native.cfg.physics.solver_cfg
+        if getattr(cfg, "proxies", ()):
+            for spec in world.scene.deformables:
+                one_way = spec.coupling == "one_way"
+                yield DEFORMABLE_RULES.decide("deformable.coupling.one_way" if one_way else "deformable.coupling.proxy",
+                    f"deformable/{spec.name}", consumer=consumer, role="physics",
+                    detail="MJWarp collider proxies enter VBD; " + ("no load is returned" if one_way else
+                            "lagged relaxation returns an approximate load to MJWarp"))
+        for spec in world.scene.deformables:
+            if spec.representation == "rod" and spec.attachments:
+                yield DEFORMABLE_RULES.decide("deformable.attachment.cable_clamp", f"deformable/{spec.name}",
+                    consumer=consumer, role="physics", detail="project terminal segment after each outer tick; no mount reaction")
+            if spec.representation == "rod" and spec.material.damping:
+                yield DEFORMABLE_RULES.decide("deformable.material.cable_damping", f"deformable/{spec.name}",
+                    consumer=consumer, role="physics", detail="native cable damping is not adjustable; requested damping is not applied")
 
     for handle in world._scaled_handles:
         if handle.role == "physics":
@@ -34,25 +51,18 @@ def physics_decisions(world):
             subject = f"{entity}/joint/{joint.name}"
             for field in ("armature", "friction", "damping"):
                 if getattr(joint, field) or joint.name in dynamics[field]:
-                    if field == "damping" and world.uses_vbd:
-                        yield item("vbd_damping", subject, "F = -damping × velocity sampled at the start of the VBD tick")
-                    elif field == "damping" and joint.name in bind.drive_damped:
+                    if field == "damping" and joint.name in bind.drive_damped:
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
-        if world.uses_vbd:
-            caps = {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
-                    if draw.scope == "actuator" and draw.field == "effort_limit"}
-            for _, a, _, j in bind.explicit:
-                if a.kind != "effort" and (a.name in caps or math.isfinite(bound(a.effort_limit, getattr(j.limits, "effort", None)))):
-                    yield item("vbd_effort_cap", f"{entity}/actuator/{a.name}", "VBD does not consume native drive force caps")
         for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",
                            "per-substep SI effort on the portable servo law, not an implicit OEM drive")
+
 
 def render_decisions(world, rows, variants):
     for handle in world._scaled_handles:
@@ -62,9 +72,13 @@ def render_decisions(world, rows, variants):
     for variant in variants:
         soft_outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                         for output, renderer in routes if renderer == variant]
-        if soft_outputs and variant == "rtx":
-            for name in world._soft_visuals:
-                decision = RENDER_RULES.decide("output.isaac.deformable_mirror", f"deformable/{name}",
+        if soft_outputs:
+            if variant == "rtx":
+                names, rule = world._soft_visuals, "deformable_mirror"
+            else:
+                names, rule = world._soft_cfgs, "deformable_warp"
+            for name in names:
+                decision = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
                                               consumer=f"{world.backend_name}.{variant}", role="render", subject=name)
                 rows.append({**decision.to_metadata(), "outputs": soft_outputs})
         affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()

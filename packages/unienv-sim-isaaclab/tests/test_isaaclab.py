@@ -900,49 +900,64 @@ def test_native_isaac_solver_rejects_missing_gripper_command_without_loading_kit
 
 
 @pytest.mark.gpu
-def test_deformable_gripper_reaction(isaac_backend, isaac_world):
+@pytest.mark.parametrize("coupling", ["two_way", "one_way"])
+def test_deformable_gripper_reaction(isaac_backend, isaac_world, coupling):
     """Two prismatic fingers squeeze a solid; the solid also resists the drive."""
     from unienv_sim import Asset, DeformableMaterial, DeformableSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, VolumeGrid
-    from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, Link
+    from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link
     from unienv_sim.conformance.scenes import host, initialize
 
+    if isaac_backend == "isaaclab" and coupling == "one_way":
+        pytest.skip("PhysX does not offer one-way coupling")
     fingers = ("left", "right")
     pad = Box((.025, .18, .18))
-    links = (Link("base"), *(Link(n, Inertial(.1, inertia=(.001, .001, .001, 0, 0, 0)),
+    links = (Link("base"), *(Link(n, Inertial(.5, inertia=(.001, .001, .001, 0, 0, 0)),
                                    collisions=(CollisionGeom("pad", pad),)) for n in fingers))
-    joints = tuple(Joint(n, "prismatic", "base", n, Pose((s * .105, 0, .4)), axis=(-s, 0., 0.))
+    joints = tuple(Joint(n, "prismatic", "base", n, Pose((s * .105, 0, .4)), axis=(-s, 0., 0.), limits=JointLimits(0., .06))
                    for n, s in zip(fingers, (-1, 1), strict=True))
-    actuators = tuple(Actuator(n, n, "position", kp=220., kd=6.) for n in fingers)
+    actuators = tuple(Actuator(n, n, "position", kp=180., kd=10.) for n in fingers)
     robot = RobotSpec("hand", Asset(AssetIR("gripper", "base", links, joints, actuators=actuators)))
     block = DeformableSpec("block", "volume", VolumeGrid((.14, .12, .12), (3, 3, 3)),
-                           material=DeformableMaterial(youngs_modulus=1e4, damping=.003), pose=Pose((0, 0, .4)))
+                           material=DeformableMaterial(youngs_modulus=1e4, damping=.003), pose=Pose((0, 0, .4)),
+                           coupling=coupling)
     world = isaac_world(SceneSpec(.005, robots=[robot], deformables=[block], physics=PhysicsSpec(gravity=(0, 0, 0))),
                         physics=isaac_backend, num_envs=2)
     initialize(world)
     block_state = host(world.state()["block"]["vertex_pos"]).copy()
     world.write_state({"block": {"vertex_pos": block_state[:1] + [0, 1, 0]}}, mask=[True, False])
-    world.write_state({"hand": {"actuator_target_pos": [[.063, .063], [.063, .063]]}})
-    for _ in range(round(.25 / world.world_timestep)):
+    dt = world.world_timestep
+    samples = []
+    for tick in range(round(.45 / dt)):
+        # Lagged feedback can oscillate. Compare the late closing window,
+        # not an arbitrary single-frame impulse peak.
+        target = min(.042, tick * dt * .12)
+        world.write_state({"hand": {"actuator_target_pos": [[target, target], [target, target]]}})
         world.step()
-    packet = world.state()
-    widths = np.ptp(host(packet["block"]["vertex_pos"])[..., 0], axis=1)
-    closure = host(packet["hand"]["joint_pos"]).sum(axis=1)
-    print(f"gripper width unloaded/loaded={widths.tolist()}, closure={closure.tolist()}")
+        if tick * dt >= .36:
+            packet = world.state()
+            samples.append((np.ptp(host(packet["block"]["vertex_pos"])[..., 0], axis=1),
+                            host(packet["hand"]["joint_pos"]).sum(axis=1)))
+    widths, closure = np.mean(samples, axis=0)
+    minimum_width = np.min([width[1] for width, _ in samples])
+    print(f"{coupling}: gripper mean width unloaded/loaded={widths.tolist()}, "
+          f"loaded minimum={minimum_width:.6f}, mean closure={closure.tolist()}")
     np.testing.assert_allclose(widths[0], .14, atol=.003)
-    assert widths[1] < widths[0] - .001
-    assert closure[0] > .08
-    assert closure[1] < closure[0] - .004
+    assert minimum_width < widths[0] - .001
+    assert closure[0] > .07
+    if coupling == "two_way":
+        assert .005 < closure[1] < closure[0] - .002
+    else:
+        np.testing.assert_allclose(closure[1], closure[0], atol=.0005)
 
 
-@pytest.mark.parametrize("backend,reason", [("isaaclab", "no cable asset"),
-                                           ("isaaclab-newton", "segment rather than nodal state")])
-def test_deformable_rod_refusal(backend, reason):
+
+def test_deformable_rod_refusal():
     from unienv_sim import DeformableSpec, Rod, SceneSpec, make_world
     from unienv_sim.errors import UnsupportedError
 
-    with pytest.raises(UnsupportedError, match=reason) as result:
+    with pytest.raises(UnsupportedError, match="no cable asset") as result:
         make_world(SceneSpec(.01, deformables=[DeformableSpec("rod", "rod", Rod(.1, 4))]),
-                   physics=backend).freeze_scene()
+                   physics="isaaclab").freeze_scene()
     assert result.value.items[0].feature == "deformable.solver"
     assert result.value.items[0].category == "refused"
 
@@ -1050,3 +1065,45 @@ def test_deformable_cloth_ignores_other_clone_support(isaac_backend, isaac_world
     for _ in range(100):
         world.step()
     assert host(world.state()["sheet"]["vertex_pos"])[0, :, 2].max() < .35
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("kind,depth", [("volume", .94), ("rod", .980)])
+def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
+    from unienv_sim import (Background, CameraSpec, DeformableMaterial, DeformableSpec, Intrinsics,
+                            Lighting, Pose, Rod, SceneSpec, VolumeGrid)
+    from unienv_sim.conformance.scenes import host, initialize
+
+    rest = VolumeGrid((.2, .2, .12), (3, 3, 3)) if kind == "volume" else Rod(.22, 5)
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), material=DeformableMaterial(radius=.020))
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"rgb": None, "depth": None})
+    lights = Lighting(background=Background(color=(0., 0., 0.)))
+    scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=lights)
+    world = isaac_world(scene, physics=isaac_backend, num_envs=2)
+    initialize(world)
+    before = host(world.render_pipeline.render(["cam"])["cam"]["depth"]).copy()
+    positions = host(world.state(mask=[False, True])["soft"]["vertex_pos"]).copy()
+    positions[..., 0] += .4
+    if kind == "rod":
+        # Center the projected rod on a camera scanline; the source starts at x=0.
+        positions[..., 0] -= .10
+    world.write_state({"soft": {"vertex_pos": positions}}, mask=[False, True])
+    images = world.render_pipeline.render(["cam"])["cam"]
+    observed, rgb = host(images["depth"]), host(images["rgb"])
+    print(f"{kind}: depth before/after={before[1].min()}/{observed[1].min()}, "
+          f"after bbox={np.argwhere(np.isfinite(observed[1])).min(axis=0).tolist() if np.isfinite(observed[1]).any() else None}")
+    y, x = 30, 57
+    np.testing.assert_allclose(observed[1, y, x], depth, atol=.015)
+    assert observed[1, y, 32] >= camera.far
+    assert np.max(np.abs(rgb[1, y, x].astype(int) - rgb[1, y, 32])) > 8
+
+
+def test_deformable_warp_segmentation_refused():
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, SceneSpec, make_world
+    from unienv_sim.errors import UnsupportedError
+
+    soft = DeformableSpec("soft", "cloth", ClothGrid((.2, .2), (4, 4)))
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"seg_visual": None})
+    with pytest.raises(UnsupportedError, match="cloth surface 'seg_visual'"):
+        make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]), physics="isaaclab-newton").freeze_scene()

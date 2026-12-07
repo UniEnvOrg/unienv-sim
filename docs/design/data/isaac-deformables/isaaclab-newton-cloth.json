@@ -5,27 +5,27 @@
     "cloth_drape"
   ],
   "overrides": {
-    "tri_ke": 77.05122294515441,
-    "edge_ke": 0.010666364137038295
+    "tri_ke": 41.16902603241096,
+    "edge_ke": 0.00029568495107892487
   },
   "relative_rmse": {
-    "cloth_drape": 0.04509922401656773
+    "cloth_drape": 0.0454754293784867
   },
   "baseline_relative_rmse": {
-    "cloth_drape": 0.07412610535019065
+    "cloth_drape": 0.05231624941290489
   },
-  "evaluations": 27,
-  "source": "51b7fdf6cafe9e6cad885b08a98f2ade0defb68c71c1cff106155384b1489a23",
+  "evaluations": 15,
+  "source": "829c4299405ceb6c03d60fb54e300f6f513e52eb84d76889d5b15a1ecc2dab5e",
   "channel_relative_rmse": {
     "cloth_drape": [
-      0.05203508617326432,
-      0.03688129364236125
+      0.06354426164399822,
+      0.00990737939288485
     ]
   },
   "baseline_channel_relative_rmse": {
     "cloth_drape": [
-      0.0947060320168771,
-      0.044945817251368037
+      0.07354016535641578,
+      0.00811319817442977
     ]
   },
   "converged": false,

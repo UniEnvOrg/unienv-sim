@@ -79,7 +79,7 @@ class Binding:
         ids = tuple(order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
-        self.servo = drive_plan(ir, overrides, vbd=world.uses_vbd)
+        self.servo = drive_plan(ir, overrides)
         self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.uses_kit else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
@@ -90,8 +90,6 @@ class Binding:
             batch = tuple((i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind)
             if batch:
                 self._servo_groups[kind] = batch, world._ids_tensor(tuple(dof for _, _, dof, _ in batch))
-        self.passive_damping = tuple((self.joints[j.name][0], j.damping) for j in ir.movable_joints
-                                     if j.damping and world.uses_vbd)
         self._actuator_draws = {}
         self.saved = None
         self.parked = None
@@ -203,7 +201,7 @@ class Binding:
                 value=value, joint_ids=dofs, env_ids=rows)
 
     def step(self):
-        if self.explicit or self.passive_damping:
+        if self.explicit:
             q, v = self.native.data.joint_pos.torch, self.native.data.joint_vel.torch
             efforts = torch.zeros_like(v)
             for i, a, dof, j in self.explicit:
@@ -219,7 +217,5 @@ class Binding:
             for _, _, dof, j in self.explicit:
                 limit = bound(getattr(j.limits, "effort", None))
                 efforts[:, dof].clamp_(-limit, limit)
-            for dof, damping in self.passive_damping:
-                efforts[:, dof] -= damping * v[:, dof]
             self.native.actuators.target_command.set_effort_index(value=efforts)
         self.native.write_data_to_sim()

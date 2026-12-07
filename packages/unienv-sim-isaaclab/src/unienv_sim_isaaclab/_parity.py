@@ -9,8 +9,6 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.armature", "joint.armature", "mapped", "set native DOF armature"),
     ParityRule("physics.isaac.friction", "joint.friction", "mapped", "set native absolute DOF friction"),
     ParityRule("physics.isaac.damping", "joint.damping", "mapped", "set native passive viscous damping"),
-    ParityRule("physics.isaac.vbd_effort_cap", "actuator.effort_limit", "approximated", "clip a per-tick portable drive"),
-    ParityRule("physics.isaac.vbd_damping", "joint.damping", "approximated", "apply passive damping as explicit per-tick effort"),
     ParityRule("physics.isaac.drive_damping", "joint.damping", "exact", "sum with uncapped zero-velocity position drive damping"),
     ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
     ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),
@@ -23,6 +21,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
+    ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD geometry in Warp RGB/depth"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),
     ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))

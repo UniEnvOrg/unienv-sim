@@ -79,6 +79,7 @@ RENDER_ROWS = {
     "material_channels": "Material channels",
     "splat_outputs": "Gaussian splat passes",
     "deformable_surfaces": "Deformable surfaces",
+    "deformable_outputs": "Deformable surface outputs by representation",
     "particle_surfaces": "Particle rendering",
     "debug_draw_separate_pass": "Separate debug pass",
     "output_devices": "Outputs on",
@@ -136,6 +137,12 @@ def cell(value):
 def render_cell(caps, key, consumer, graphics_evidence):
     if key == "splat_outputs":
         return "all declared outputs" if caps.splat_outputs is None else cell(caps.splat_outputs)
+    if key == "deformable_outputs":
+        if not caps.deformable_surfaces:
+            return "—"
+        suffix = " (fused only)" if not caps.split_deformable_surfaces else ""
+        return ("; ".join(f"{kind}: {cell(outputs)}" for kind, outputs in sorted(caps.deformable_outputs.items()))
+                if caps.deformable_outputs else "All declared outputs") + suffix
     if key != "graphics":
         return cell(getattr(caps, key))
     return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + graphics_evidence.get((consumer, g.api, d), "")

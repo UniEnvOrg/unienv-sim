@@ -114,15 +114,16 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
         pytest.skip("requires cloth physics to probe rendering")
     d = DeformableSpec("soft", "cloth", ClothGrid((.5, .5), (4, 4)), pose=Pose((0., 0., 1.)), semantic="cloth")
     caps = role.capabilities
-    variants = [v for v in caps.renderers if caps.for_variant(v).deformable_surfaces
-                and {"rgb", "depth", "seg_visual"} <= caps.for_variant(v).outputs]
-    if not variants:
-        pytest.skip("needs RGB, depth and visual IDs from a deformable-surface renderer")
-    cams = [CameraSpec(v, (64, 60), Intrinsics(60, 60, 32, 30),
-                       outputs=dict.fromkeys(("rgb", "depth", "seg_visual", "seg_entity", "seg_class"), f"{sim_backend}.{v}"))
-            for v in variants if {"seg_class", "seg_entity"} <= caps.for_variant(v).outputs]
+    cams = []
+    for variant in caps.renderers:
+        cfg = caps.for_variant(variant)
+        outputs = [key for key in ("rgb", "depth", "seg_visual", "seg_entity", "seg_class")
+                   if cfg.draws_deformable("cloth", key, split=pairing == "split")]
+        if {"rgb", "depth"} <= set(outputs):
+            cams.append(CameraSpec(variant, (64, 60), Intrinsics(60, 60, 32, 30),
+                                   outputs=dict.fromkeys(outputs, f"{sim_backend}.{variant}")))
     if not cams:
-        pytest.skip("needs visual and derived segmentation levels")
+        pytest.skip("needs deformable RGB and metric depth")
     placement = {}
     if pairing == "split" and sim_backend == "isaaclab":
         import importlib.util
@@ -143,18 +144,25 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
         frames = world.render_pipeline.render([c.name for c in cams])
         for name, im in frames.items():
             for level, label in (("visual", "soft/surface/surface"), ("entity", "soft"), ("class", "cloth")):
+                if f"seg_{level}" not in im:
+                    continue
                 seg = host(im[f"seg_{level}"])
                 labels = world.render_pipeline.segmentation_labels(name, level)
                 assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
                 assert seg[1, 30, 32] == 0
-            check_cloth_pixel(world.render_pipeline, name, im, "soft", row=1, pixel=(55, 30),
-                              depth=1., atol=.03, background=(32, 30))
+            if "seg_visual" in im:
+                check_cloth_pixel(world.render_pipeline, name, im, "soft", row=1, pixel=(55, 30),
+                                  depth=1., atol=.03, background=(32, 30))
+            np.testing.assert_allclose(host(im["depth"])[[0, 1], 30, [32, 55]], 1., rtol=0., atol=.03)
+            rgb = host(im["rgb"])
+            assert np.max(np.abs(rgb[1, 30, 55].astype(int) - rgb[1, 30, 32])) > 8
             camera = next(c for c in cams if c.name == name)
             assert host(im["depth"])[1, 30, 32] >= camera.far
         masked = world.render_pipeline.render([c.name for c in cams], mask=mask)
         for name, im in masked.items():
-            for k in ("depth", "seg_visual", "seg_entity", "seg_class"):
-                assert_equal(im[k], frames[name][k][1:])
+            for k in im:
+                if k != "rgb":
+                    assert_equal(im[k], frames[name][k][1:])
     finally:
         world.close()
 

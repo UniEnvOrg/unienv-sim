@@ -198,6 +198,8 @@ def calibration_versions(backend):
 
 
 def calibration_inputs(backend, reference, cases, material, parameters):
-    return {"suite": 3, "backend": backend, "reference": reference,
+    # The same installed Lab version can run a different adapter solver plan.
+    adapter = {"candidate_solver": "mjwarp-vbd-proxy/1"} if backend == "isaaclab-newton" else {}
+    return {"suite": 3, "backend": backend, "reference": reference, **adapter,
             "versions": {b: calibration_versions(b) for b in {backend, reference}},
             "cases": list(cases), "material": asdict(material), "parameters": parameters}

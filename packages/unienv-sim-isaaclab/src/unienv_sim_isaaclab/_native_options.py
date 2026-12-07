@@ -54,11 +54,20 @@ def observe(world, cfg):
     check_versions(get_backend(name))
     group = "physx" if world.uses_kit else "solver"
     if not world.uses_kit and world.scene.deformables:
-        publish(world, "physics", {"solver_family": "vbd", "vbd": {
-            "iterations": cfg.solver_cfg.iterations,
-            "particle_enable_self_contact": cfg.solver_cfg.particle_enable_self_contact,
-            "rigid_compliant_alm": cfg.solver_cfg.rigid_compliant_alm,
-        }})
+        entries = getattr(cfg.solver_cfg, "entries", ())
+        vbd = entries[1].solver_cfg if entries else cfg.solver_cfg
+        settings = {"solver_family": "mjwarp+vbd_proxy" if entries else "vbd", "num_substeps": cfg.num_substeps,
+                    "soft_contact_friction": cfg.soft_contact_cfg.soft_contact_mu,
+                    "vbd": {"iterations": vbd.iterations,
+                            "particle_enable_self_contact": vbd.particle_enable_self_contact}}
+        if entries:
+            _, groups = schema_fields(get_backend(name), "physics")
+            rigid = entries[0].solver_cfg
+            settings["solver"] = {k: getattr(rigid, k) for k in groups[group] if hasattr(rigid, k)}
+            if cfg.solver_cfg.proxies:
+                settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
+                                     "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
+        publish(world, "physics", settings)
         return
     target = cfg if world.uses_kit else cfg.solver_cfg
     _, groups = schema_fields(get_backend(name), "physics")
