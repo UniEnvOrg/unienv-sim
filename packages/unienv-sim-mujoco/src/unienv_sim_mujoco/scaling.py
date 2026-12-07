@@ -1,11 +1,10 @@
 """Build-time uniform scaling of native asset specs (never the scene placement)."""
 
 import numpy as np
-
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key
 
-from ._model import mj
+from .model import mj
 
 
 def _factor(value, key, backend):

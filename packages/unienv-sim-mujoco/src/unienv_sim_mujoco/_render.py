@@ -16,13 +16,18 @@ from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
-from .gpu import make_classic, validate_gpu
 from ._image_passes import classic_geometry, normals_from_depth
-from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
-from ._model import mj, native_id
-from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms
-from ._scene import bind_backdrop_ids
-from ._segmentation import palettes
+from .gpu import make_classic, validate_gpu
+from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from .model import mj, native_id
+from .render_bind import (
+    RenderHost,
+    add_camera,
+    bind_backdrop_ids,
+    bind_mounts,
+    bind_part_geoms,
+)
+from .segmentation import palettes
 from .visual_materials import explicit_rgba
 
 _SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)

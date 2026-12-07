@@ -1,20 +1,18 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
-from collections import OrderedDict
 import struct
+from collections import OrderedDict
 
 import numpy as np
-
 from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 
 from ._ibl import image_model
-from ._lighting import skybox_radiance
 from .gpu import filament_context
-from ._model import mj
-
+from .lighting import skybox_radiance
+from .model import mj
 
 # With post-processing disabled, the wheel uses a fixed camera exposure
 # and returns linear RGB8. Undo that fixed gain, then present sRGB like the

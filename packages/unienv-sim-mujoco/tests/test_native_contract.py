@@ -2,12 +2,11 @@
 
 import numpy as np
 import pytest
-
 from unienv_sim import ObjectSlot, ObjectSpec, PhysicsSpec, Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
-from unienv_sim_mujoco.family import mj
+from unienv_sim_mujoco.model import mj
 
 
 def test_actuator_gear_converts_physical_gains_and_targets():

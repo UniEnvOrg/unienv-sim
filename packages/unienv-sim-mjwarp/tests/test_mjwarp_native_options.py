@@ -7,7 +7,7 @@ def test_mjoption_reaches_warp_translation():
     mj = pytest.importorskip('mujoco')
     mjw = pytest.importorskip('mujoco_warp')
     wp = pytest.importorskip('warp')
-    from unienv_sim_mujoco._native_options import apply, observe
+    from unienv_sim_mujoco.options import apply, observe
 
     spec = mj.MjSpec.from_string('''<mujoco><worldbody><body><freejoint/>
       <geom type="sphere" size=".1" mass="1"/></body></worldbody></mujoco>''')

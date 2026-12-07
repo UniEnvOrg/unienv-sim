@@ -21,14 +21,26 @@ from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
-from unienv_sim_mujoco import family
-from unienv_sim_mujoco.family import (
-    Checkpoint,
-    attach_entities,
+from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
+from unienv_sim_mujoco.bindings import (
+    TARGET_FIELD_BY_KIND,
+    build_state_spaces,
+    quaternion_slices,
+)
+from unienv_sim_mujoco.checkpoint import Checkpoint
+from unienv_sim_mujoco.contacts import body_contact_geoms
+from unienv_sim_mujoco.options import (
+    apply_physics_options,
+    new_spec,
+    observe,
+    physics_options,
+)
+from unienv_sim_mujoco.overrides import (
     bind_native_overrides,
     native_writes,
     prepare_native_drives,
 )
+from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
 from ._upstream import data_field
 from .cache import configure_compilation_cache
@@ -88,7 +100,7 @@ def _device(device):
         raise ValueError(f"mjx: JAX device {device!r} is unavailable") from exc
 
 
-class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
+class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     """SimWorld-facing facade over UniEnv's state holder and the pure MJX world."""
 
     family_name = "mjx"
@@ -102,7 +114,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         FuncWorldBasedWorld.__init__(self, None)
         self.backend = JaxComputeBackend
         self.device = _device(device)
-        dt, self._substeps, self._physics_options = family.physics_options(scene, self.options, BACKEND)
+        dt, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
         if "compilation_cache_dir" in self.options:
             configure_compilation_cache(self.options["compilation_cache_dir"])
@@ -133,8 +145,8 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._host = self._cached = self._space = self._index = self.world_state = None
         self._contact_cache = None
         self._sensor_motion_readers = {}
-        self._spec = family.new_spec()
-        family.apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
+        self._spec = new_spec()
+        apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
                                      self.options.get("option", {}), BACKEND.name, native=mjx)
         self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
@@ -147,7 +159,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                       device=self.device, dtype=self._dtype, body_pose=part is not None)
 
         index = {p.key: p.index for p in self._parts.values()}
-        spaces, index, active = family.build_state_spaces(self, make_space, int_dtype=jnp.int32,
+        spaces, index, active = build_state_spaces(self, make_space, int_dtype=jnp.int32,
                                                           device=self.device, index=index)
         entities, aliases, choices = dict(self._ordinary), {}, {}
         for name, part in active.items():
@@ -175,7 +187,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
-        family.observe_physics_options(self, mj, host.opt, "mjx", model.opt)
+        observe(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
@@ -253,7 +265,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self.func_world.state_space[entity][key]
         controls, targets = [], []
         for entity, kind, values, actuator_ids in commands:
-            if kind not in family.TARGET_FIELD_BY_KIND:
+            if kind not in TARGET_FIELD_BY_KIND:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
             values = self._packed(values, rows, (len(ids),), self._dtype)
@@ -361,7 +373,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                     raise ValueError(f"mjx: {name!r} is fixed; its root twist must be zero")
                 ranges = [slice(3, 7)] if k == f.ROOT_POSE else []
                 if k == f.JOINT_POS:
-                    ranges += family.quaternion_slices(part.ir)
+                    ranges += quaternion_slices(part.ir)
                 if any(not bool(jnp.all(jnp.any(value[ids, r] != 0, axis=-1))) for r in ranges):
                     raise ValueError(f"mjx: invalid zero quaternion in {name}.{k}")
                 patch[k] = value
@@ -374,7 +386,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: jax.Array | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
-        if kind not in family.TARGET_FIELD_BY_KIND:
+        if kind not in TARGET_FIELD_BY_KIND:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
         rows = self._ids(mask)
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
@@ -390,7 +402,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = sample.env_ids
         writes = []
         host = self._host
-        for p, prop, sampled in family.iter_sampled_properties(self, sample, BACKEND.name):
+        for p, prop, sampled in iter_sampled_properties(self, sample, BACKEND.name):
             bids = np.asarray(p.index.native_body_ids)
             value = np.asarray(sampled, dtype=float)
             if prop == "mass":
@@ -401,7 +413,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 writes.extend(("body_mass", (int(bid),), value * frac)
                               for bid, frac in zip(bodies, fraction / fraction.sum()) if frac)
             else:
-                target = [b for b in bids if len(family.body_contact_geoms(host, b))]
+                target = [b for b in bids if len(body_contact_geoms(host, b))]
                 if not target:
                     raise ValueError(f"mjx: {p.key!r}.{prop} requires contact geometry")
                 writes.extend(property_columns(host, target, prop, np.broadcast_to(value[:, None], (len(ids), len(target)))))

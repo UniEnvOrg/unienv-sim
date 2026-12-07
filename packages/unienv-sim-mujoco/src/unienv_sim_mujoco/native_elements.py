@@ -6,7 +6,7 @@ import numpy as np
 from unienv_sim.nodes.generic import _match
 from unienv_sim.scene import AfterCompile
 
-from ._model import mj
+from .model import mj
 
 _SITE_TYPES = {"accelerometer", "gyro", "framequat", "force", "torque", "touch", "rangefinder"}
 _JOINT_TYPES = {"jointactuatorfrc", "jointpos", "jointvel"}

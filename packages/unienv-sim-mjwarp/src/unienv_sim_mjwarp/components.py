@@ -5,17 +5,18 @@ import torch
 import warp as wp
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim_mujoco.family import (
-    CONSTANT_FIELDS,
+from unienv_sim_mujoco.assembly import iter_sampled_properties
+from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    iter_sampled_properties,
-    native_writes,
     ratio_to_restitution,
     restitution_to_ratio,
 )
+from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
+
+from ._upstream import mjw
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.

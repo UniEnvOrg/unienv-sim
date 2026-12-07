@@ -17,22 +17,23 @@ from unienv_sim.state.kinematics import _rotate, compose_pose
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco.family import (
-    RenderHost,
-    add_camera,
+from unienv_sim_mujoco.lighting import (
     ambient_rgb,
-    bind_backdrop_ids,
-    bind_mounts,
-    bind_part_geoms,
-    explicit_rgba,
     light_args,
-    mj,
-    native_id,
-    palettes,
     skybox_pixels,
     unitless_rgb,
 )
-from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials
+from unienv_sim_mujoco.model import mj, native_id
+from unienv_sim_mujoco.render_bind import (
+    RenderHost,
+    add_camera,
+    bind_backdrop_ids,
+    bind_mounts,
+    bind_part_geoms,
+)
+from unienv_sim_mujoco.segmentation import palettes
+from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials
+from unienv_sim_mujoco.visual_materials import explicit_rgba
 
 from ._upstream import mjw
 from .kernels import offset_ray_origins, pack_camera

@@ -5,12 +5,14 @@ from typing import Protocol
 
 import numpy as np
 from unienv_sim.scene.spec import CameraSpec, SceneSpec
-from unienv_sim.world.segmentation import SegmentationTable
+from unienv_sim.world.segmentation import (
+    SegmentationTable,
+)
 
-from ._flex import Flex
-from ._model import Part, is_virtual_link, mj, native_id
-from ._scene import Visual
-from ._segmentation import bind_geom_ids
+from .assembly import Visual
+from .flex import Flex
+from .model import Part, is_virtual_link, mj, native_id
+from .segmentation import bind_geom_ids
 
 
 class RenderHost(Protocol):
@@ -116,3 +118,17 @@ def bind_mounts(cameras, entity_parts, pack_offset):
             entries.append((part, index, offset))
         mounts[name] = entity, entries
     return mounts
+
+
+def bind_backdrop_ids(renderer, model, labels):
+    backdrop = renderer._static_backdrop
+    if backdrop is None or not labels:
+        return
+
+    for link in backdrop.part.ir.links:
+        name = backdrop.body_name(link.name)
+        bid = mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, name)
+        if bid < 0 and not is_virtual_link(link.name):
+            raise ValueError(f"Backdrop link {link.name!r} has no native body in {type(renderer).__name__}")
+        gids = np.flatnonzero((model.geom_bodyid == bid) & (model.geom_group < 3))
+        bind_geom_ids(renderer.segmentation, labels, model, backdrop.part, link.name, gids, backdrop)

@@ -1,13 +1,12 @@
 """Resolve sampled overrides to MuJoCo array writes, shared with MJWarp."""
 
 import numpy as np
-
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from ._segmentation import canonical_geom_name
-from ._surface import body_contact_geoms, restitution_to_ratio
-from ._model import mj
+from .contacts import body_contact_geoms, restitution_to_ratio
+from .model import mj
+from .segmentation import canonical_geom_name
 
 # Batched only when a scene actually has these overrides (MJWarp need not
 # replicate whole actuator/DOF tables for scenes that never use them).
@@ -18,7 +17,7 @@ _NATIVE = {
     "kp": {"actuator_gainprm", "actuator_biasprm"}, "kd": {"actuator_gainprm", "actuator_biasprm"},
     "effort_limit": {"actuator_forcerange"}, "ctrl_range": {"actuator_ctrlrange"},
 }
-_CONSTANTS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
+CONSTANT_FIELDS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
 
 
 def prepare_native_drives(world):
@@ -160,7 +159,7 @@ def apply_native_overrides(world, sample):
     writes = native_writes(world, world._host, sample)
     if not writes:
         return
-    constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)
+    constants = any(name in CONSTANT_FIELDS or name == "mass_only" for name, _, _ in writes)
     sim, rows = world._sim, sample.env_ids
     for name, index, values in writes:
         if name == "body_mass":

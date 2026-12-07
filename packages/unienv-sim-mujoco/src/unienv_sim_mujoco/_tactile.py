@@ -3,7 +3,7 @@ import numpy as np
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import _rotate, compose_pose
 
-from ._model import mj
+from .model import mj
 
 # The found field contains the full count (including contacts beyond the array).
 # Dense storage is bounded independently of the number of geoms in the scene;

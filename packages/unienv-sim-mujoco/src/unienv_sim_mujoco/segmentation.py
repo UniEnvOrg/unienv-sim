@@ -1,8 +1,7 @@
-"""Native geom bindings shared by the two MuJoCo-family plugins."""
+"""Native geom bindings shared by the MuJoCo-family renderers."""
 import re
 
 import numpy as np
-
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS
 
 

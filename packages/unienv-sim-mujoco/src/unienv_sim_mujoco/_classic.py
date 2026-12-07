@@ -1,6 +1,6 @@
 """Classic GL drawing using MuJoCo's public GL and visualization interfaces."""
 
-from ._model import mj
+from .model import mj
 
 
 class ClassicRenderer:

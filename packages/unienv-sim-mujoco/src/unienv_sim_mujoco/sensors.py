@@ -4,7 +4,7 @@ import numpy as np
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 from unienv_sim.state.kinematics import _cross, compose_pose
 
-from ._model import mj
+from .model import mj
 
 
 class _Native:

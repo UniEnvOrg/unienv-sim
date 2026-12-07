@@ -18,25 +18,32 @@ from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 
-from . import _native_options, family
 from ._batched import simulation_rows, worker_count
-from ._checkpoint import Checkpoint
-from ._flex import attach_flexes, configure_flex
-from ._model import Part, mj
-from ._overrides import (
-    _CONSTANTS,
+from ._render import ClassicGL, rotation
+from ._tactile import prepare as prepare_tactile
+from ._tactile import tactile
+from .assembly import attach_entities, iter_sampled_properties
+from .bindings import (
+    TARGET_FIELD_BY_KIND,
+    build_state_spaces,
+    quaternion_slices,
+    resolve_actuator_ids,
+)
+from .checkpoint import Checkpoint
+from .components import object_property
+from .flex import attach_flexes, configure_flex
+from .model import Part, mj
+from .options import apply_physics_options, new_spec, observe, physics_options
+from .overrides import (
+    CONSTANT_FIELDS,
     apply_native_overrides,
     bind_native_overrides,
     prepare_native_drives,
 )
-from ._render import ClassicGL, rotation
-from ._scale import validate_scene_scales
-from ._scene import attach_entities
-from ._tactile import prepare as prepare_tactile
-from ._tactile import tactile
-from .components import object_property
+from .scaling import validate_scene_scales
 from .sensors import wrench
 from .spec import BACKEND
+from .world_hooks import FamilyWorldMixin
 
 
 def _span(ids, *, ordered=True):
@@ -63,7 +70,7 @@ class _CpuPart(Part):
     parked: np.ndarray | None = None
 
 
-class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
+class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     family_name = "mujoco"
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
@@ -78,7 +85,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             return
         super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
-        self.world_subtimestep, self._substeps, self._physics_options = family.physics_options(
+        self.world_subtimestep, self._substeps, self._physics_options = physics_options(
             scene, self.options, BACKEND, legacy_integer_keys=frozenset({"iterations", "substeps"}))
         self.world_timestep = self.world_subtimestep * self._substeps
         self._threads = self.options.get("threads", worker_count(num_envs))
@@ -97,24 +104,21 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._host = None
         self.roles = roles
         self.scene = scene
-        self._spec = family.new_spec()
+        self._spec = new_spec()
         self._add_cameras_lights(scene, sample)
         if self._render_only:
             self.split_slots = split_slot_assets(scene, physics_assets)
             self._synced, self._synced_rows = {}, np.zeros(self.batch_size, bool)
         else:
-            family.apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
+            apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
                                          self.options.get("option", {}), BACKEND.name)
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco", part_factory=_CpuPart,
             backdrop_geometry=self._backdrop_geometry)
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
-        if self._flexes and not self._render_only:
-            values = self.options.get("option", {})
-            configure_flex(self._spec, self._flexes,
-                           integrator=values.get("integrator", self.options.get("integrator", "discrete")),
-                           solver_requested="solver" in values)
+        if not self._render_only:
+            configure_flex(self._spec, self._flexes, self.options)
         self._record_built_assets()
         if self._render_only:
             self.compile()
@@ -132,7 +136,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             prepare_tactile(self)
         self._host = m = self._spec.compile()
         if not self._render_only:
-            _native_options.observe(self, mj, m.opt, "mujoco")
+            observe(self, mj, m.opt, "mujoco")
         for flex in self._flexes.values():
             flex.bind(m)
         if self._render_only:
@@ -196,7 +200,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             bounds = [entity_state_space(p.ir, self.batch_size)[f.JOINT_POS] for p in parts]
             return np.minimum.reduce([b.low for b in bounds]), np.maximum.reduce([b.high for b in bounds])
 
-        spaces, self._index, _ = family.build_state_spaces(self, make_space, int_dtype=xp.int32, merge_bounds=merge_bounds)
+        spaces, self._index, _ = build_state_spaces(self, make_space, int_dtype=xp.int32, merge_bounds=merge_bounds)
         for name, flex in self._flexes.items():
             spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, dtype=xp.float32)
         self._space = DictSpace(xp, spaces)
@@ -393,7 +397,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._parked[row] = tuple(self._parts[k] for k, parked in payload["parked"].items() if parked[i])
         # These model inputs affect derived constants. Contact/actuator
         # coefficient-only restores do not need that pass.
-        set_const_fields = _CONSTANTS | {"geom_contype", "geom_conaffinity", "eq_data"}
+        set_const_fields = CONSTANT_FIELDS | {"geom_contype", "geom_conaffinity", "eq_data"}
         constants = np.zeros(len(ids), dtype=bool)
         for k, v in payload["parameters"].items():
             changed = (self._sim.model_values(k, ids) != v).any(axis=tuple(range(1, v.ndim)))
@@ -453,7 +457,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 ranges = [slice(3, 7)] if k == f.ROOT_POSE else []
                 if k == f.JOINT_POS:
                     ir = self.asset_ir(name)
-                    ranges.extend(family.quaternion_slices(ir))
+                    ranges.extend(quaternion_slices(ir))
                 for coords in ranges:
                     norm = np.linalg.norm(arr[:, coords], axis=1)
                     if np.any(norm == 0):
@@ -572,7 +576,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if f.JOINT_VEL in patch:
                 sim.set_data_field(rows, "qvel", (part.v_columns,), patch[f.JOINT_VEL])
             for i, (aid, scale) in enumerate(part.control):
-                key = family.TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]
+                key = TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]
                 if key in patch:
                     sim.set_data_field(rows, "ctrl", (aid,), scale * patch[key][:, i])
         sim.set_data_field(rows, "qacc_warmstart", (), 0)
@@ -614,7 +618,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
             sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
         for i, (aid, scale) in enumerate(part.control):
-            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[family.TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]][row, i]
+            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]][row, i]
 
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]
@@ -645,7 +649,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
         ids = self._ids(mask)
         ir = self.asset_ir(entity)
-        targets = family.resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
+        targets = resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
         values = _numpy(values).astype(np.float32, copy=False)
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
@@ -654,7 +658,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             for part in parts:
                 selected = self._choices[entity][ids] == part.choice if len(parts) > 1 else np.ones(len(ids), bool)
                 rows, packed = ids[selected], values[selected]
-                part.values[family.TARGET_FIELD_BY_KIND[kind]][np.ix_(rows, targets)] = packed
+                part.values[TARGET_FIELD_BY_KIND[kind]][np.ix_(rows, targets)] = packed
                 if part.present:
                     active = ~part.parked[rows]
                     native, scales = zip(*(part.control[j] for j in targets))
@@ -693,7 +697,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _sampled_properties(self, sample):
         return [(part, prop, values, sample.env_ids) for part, prop, values in
-                family.iter_sampled_properties(self, sample, BACKEND.name, part_order=True)]
+                iter_sampled_properties(self, sample, BACKEND.name, part_order=True)]
 
     def _apply_properties(self, properties):
         for part, prop, values, rows in properties:

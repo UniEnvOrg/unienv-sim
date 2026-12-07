@@ -9,7 +9,7 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim_mujoco.family import (
+from unienv_sim_mujoco.bindings import (
     TARGET_FIELD_BY_KIND,
     quaternion_slices,
     resolve_actuator_ids,

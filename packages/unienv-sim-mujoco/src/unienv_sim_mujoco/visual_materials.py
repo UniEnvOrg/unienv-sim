@@ -2,11 +2,10 @@
 from collections.abc import Mapping
 
 import numpy as np
-
 from unienv_sim.components import VisualMaterials as VisualMaterialsContract
 from unienv_sim.viz.api import _numpy
 
-from ._segmentation import canonical_geom_name
+from .segmentation import canonical_geom_name
 
 
 class VisualMaterials(VisualMaterialsContract):

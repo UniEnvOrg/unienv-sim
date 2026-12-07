@@ -1,6 +1,10 @@
 """Contact geometry lookup and shared MuJoCo solref conversions."""
 
+from collections.abc import Sequence
+
 import numpy as np
+from unienv_sim.components import BodyProperties as BodyPropertiesContract
+from unienv_sim.components import Contact as ContactContract
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -25,7 +29,11 @@ def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, s
 
 
 def restitution_to_ratio(value, xp, *, tiny=None, tensor_pi=False):
-    """Convert positive-format solref, retaining each caller's dtype and floor."""
+    """Map restitution to a positive-format solref damping ratio.
+
+    Only the device adapters floor small values. Warp's Torch path also
+    needs a same-device tensor for the other operand to hypot.
+    """
     if tiny is None:
         safe = xp.where(value == 0, 1., value)
     else:
@@ -36,6 +44,11 @@ def restitution_to_ratio(value, xp, *, tiny=None, tensor_pi=False):
 
 
 def ratio_to_restitution(ratio, xp, *, tiny=None):
+    """Invert the damping ratio without changing an adapter's arithmetic.
+
+    NumPy masks the division; Torch clamps and lets exp underflow to zero.
+    JAX supplies ``tiny`` for a safe denominator with static shape under JIT.
+    """
     if xp is np:
         result = np.zeros_like(ratio)
         under = ratio < 1
@@ -46,3 +59,29 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
         return xp.exp(-xp.pi * ratio / (1 - ratio.square()).sqrt())
     denom = xp.sqrt(xp.maximum(1 - ratio * ratio, tiny))
     return xp.where(ratio < 1, xp.exp(-xp.pi * ratio / denom), 0.)
+
+
+class FamilyContact(ContactContract):
+    """Store selectors and schedule rebinding for native contact components."""
+
+    after_reload_priorities = {-50}
+    accepts_body_string = False
+
+    def __init__(self, world, name: str, entity: str, bodies: Sequence[str] | None = None):
+        self.world, self.name, self.entity = world, name, entity
+        if self.accepts_body_string and isinstance(bodies, str):
+            bodies = (bodies,)
+        self.bodies = None if bodies is None else tuple(bodies)
+
+
+
+class FamilyBodyProperties(BodyPropertiesContract):
+    """Common constructor for adapters with different body property storage."""
+
+    backend_label: str
+
+    def __init__(self, world, name: str, **config):
+        if config:
+            raise ValueError(f"{self.backend_label}: unknown BodyProperties options {sorted(config)}")
+        self.world, self.name = world, name
+

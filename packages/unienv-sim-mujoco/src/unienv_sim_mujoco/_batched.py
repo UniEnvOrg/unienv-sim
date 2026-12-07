@@ -7,7 +7,7 @@ from copy import copy
 
 import numpy as np
 
-from ._model import mj  # load the runtime GL default before mujoco.batch
+from .model import mj  # load the runtime GL default before mujoco.batch
 
 # isort: split
 from mujoco.batch import MODEL_FIELDS, Batch

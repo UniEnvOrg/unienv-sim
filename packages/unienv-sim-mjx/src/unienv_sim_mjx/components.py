@@ -1,15 +1,18 @@
 """Component implementations shared by the functional and stateful paths."""
 from ._jax import jax, jnp  # isort: skip
 import numpy as np
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
-from unienv_sim_mujoco.family import (FamilyBodyProperties, FamilyContact, contact_geoms,
-                                      ratio_to_restitution, restitution_to_ratio)
+from unienv_sim_mujoco.contacts import (
+    FamilyBodyProperties,
+    FamilyContact,
+    contact_geoms,
+    ratio_to_restitution,
+    restitution_to_ratio,
+)
 
-from .functional import select_rows
-from .functional import put_properties
+from .functional import put_properties, select_rows
 
 
 def _part(world, entity):

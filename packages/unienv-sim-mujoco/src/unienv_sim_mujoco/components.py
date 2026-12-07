@@ -1,11 +1,17 @@
 """MuJoCo component implementations, backed by the World's solver snapshots."""
 
 import numpy as np
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from .family import (FamilyBodyProperties, FamilyContact, body_contact_geoms, contact_geoms,
-                                      ratio_to_restitution, restitution_to_ratio)
+
+from .contacts import (
+    FamilyBodyProperties,
+    FamilyContact,
+    body_contact_geoms,
+    contact_geoms,
+    ratio_to_restitution,
+    restitution_to_ratio,
+)
 
 
 class Contact(FamilyContact):

@@ -7,7 +7,6 @@ from .family_spec import default_gl
 default_gl()
 import mujoco as mj
 import numpy as np
-
 from unienv_sim.state.kinematics import relative_pose
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
@@ -234,7 +233,7 @@ def _materialize_parent_excludes(spec):
 
 
 def attach_physics(parent, path, part, pose, handle):
-    from ._scale import scale_spec
+    from .scaling import scale_spec
 
     child = native_spec(path)
     part.generated_geom_names = path != handle.source_path

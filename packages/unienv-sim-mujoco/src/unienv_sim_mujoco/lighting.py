@@ -2,12 +2,21 @@
 from functools import lru_cache
 
 import numpy as np
-
 from unienv_sim.scene.spec import DistantLight, SpotLight
-from unienv_sim.world.light_texture import cube_directions, linear_texture, sample_texture
-from unienv_sim.world.lighting import candela, diffuse_gain, light_kind, radiance_gain, spot_exponent
+from unienv_sim.world.light_texture import (
+    cube_directions,
+    linear_texture,
+    sample_texture,
+)
+from unienv_sim.world.lighting import (
+    candela,
+    diffuse_gain,
+    light_kind,
+    radiance_gain,
+    spot_exponent,
+)
 
-from ._model import mj
+from .model import mj
 
 
 def light_args(light):

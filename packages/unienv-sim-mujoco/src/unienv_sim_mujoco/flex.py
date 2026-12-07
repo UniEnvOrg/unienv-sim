@@ -1,13 +1,12 @@
 """MuJoCo point-DOF flexes: shared topology, native collisions and elasticity."""
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import numpy as np
-
 from unienv_sim.assets import initial_deformable_state, rest_geometry
 from unienv_sim.state import fields as f
 
-from ._model import mj, native_id
+from .model import mj, native_id
 
 FLEX_KINDS = frozenset({"rod", "cloth", "volume"})
 
@@ -146,19 +145,17 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
     return result
 
 
-def configure_flex_integrator(spec, flexes, requested):
-    if str(requested).lower() != "discrete":
+def configure_flex(spec, flexes, options):
+    """Enforce discrete integration and CG for anchored flexes and rods."""
+    if not flexes:
+        return
+    values = options.get("option", {})
+    integrator = values.get("integrator", options.get("integrator", "discrete"))
+    if str(integrator).lower() != "discrete":
         raise ValueError("Native elastic flexes require the discrete integrator")
     spec.option.integrator = mj.mjtIntegrator.mjINT_DISCRETE
     if any(flex.anchors or flex.spec.representation == "rod" for flex in flexes.values()):
+        solver = spec.option.solver
         spec.option.solver = mj.mjtSolver.mjSOL_CG
-
-
-
-def configure_flex(spec, flexes, *, integrator, solver_requested):
-    if not flexes:
-        return
-    solver = spec.option.solver
-    configure_flex_integrator(spec, flexes, integrator)
-    if solver_requested and solver != spec.option.solver:
-        raise ValueError("option.solver: native anchored flexes and rods require CG")
+        if "solver" in values and solver != spec.option.solver:
+            raise ValueError("option.solver: native anchored flexes and rods require CG")

@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import torch
 import warp as wp
-from unienv_sim_mujoco.family import Flex, Part
+from unienv_sim_mujoco.flex import Flex
+from unienv_sim_mujoco.model import Part
 
 
 @dataclass
