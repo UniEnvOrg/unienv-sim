@@ -146,3 +146,36 @@ def test_task_contributes_before_freeze_and_resets_episode_clock_on_reload():
         assert not task.get_truncation().any()
     finally:
         env.close()
+
+
+def test_native_payload_validation_and_unknown_kind_are_actionable():
+    with pytest.raises(TypeError, match="bad_payload.*plain JSON"):
+        NativeElement("bad_payload", "reference", "x", {"invalid": float("nan")})
+    with pytest.raises(ValueError, match="bad_selector.*invalid backend selector"):
+        NativeElement("bad_selector", "reference/physics", "x")
+    world = make_world(SceneSpec(.02), physics="reference")
+    try:
+        world.scene.add(NativeElement("unknown", "reference:physics", "not_registered"), owner="task")
+        with pytest.raises(ValueError, match="unknown.*task.*reference.*no handler.*not_registered"):
+            world.freeze_scene()
+        assert not world.scene_frozen
+    finally:
+        world.close()
+
+
+def test_selected_backend_handler_reports_invalid_data_with_owner():
+    from unienv_sim.conformance.scenes import arm_scene
+
+    pytest.importorskip("mujoco")
+    world = make_world(arm_scene(), physics="mujoco")
+    try:
+        world.scene.add(NativeElement("broken_encoder", "mujoco", "sensor", {
+            "type": "jointpos", "joint": ["arm", "missing_joint"],
+        }), owner="instrumentation")
+        world.freeze_scene()
+        with pytest.raises(RuntimeError, match="available only after"):
+            world.native_element("broken_encoder")
+        with pytest.raises(ValueError, match="broken_encoder.*instrumentation.*missing_joint.*arm"):
+            initialize(world)
+    finally:
+        world.close()
