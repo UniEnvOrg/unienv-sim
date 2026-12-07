@@ -1,0 +1,21 @@
+<mujoco model="two_link_arm">
+  <compiler angle="radian"/>
+  <worldbody>
+    <body name="base">
+      <geom name="pedestal" type="box" size=".08 .08 .08" rgba=".25 .3 .55 1"/>
+      <body name="upper" pos="0 0 .15">
+        <joint name="shoulder" type="hinge" axis="0 1 0" range="-1 1" damping=".2"/>
+        <geom name="upper_bar" type="box" size=".14 .025 .025" pos=".14 0 0" mass=".5"/>
+        <body name="lower" pos=".28 0 0">
+          <joint name="elbow" type="hinge" ref=".15" pos=".025 0 0" axis="0 1 0" range="-1.4 1.4" damping=".15"/>
+          <geom name="lower_bar" type="box" size=".11 .02 .02" pos=".11 0 0" mass=".3"/>
+          <site name="tcp" pos=".22 0 0"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="bend" joint="elbow" kp="14" kv="1.5" gear="2"/>
+    <position name="raise" joint="shoulder" kp="50" kv="3"/>
+  </actuator>
+</mujoco>

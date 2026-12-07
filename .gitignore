@@ -4,3 +4,8 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+
+# mkdocs documentation
+/site
+# shared docs theme, fetched by scripts/fetch_docs_theme.sh
+/.org-site/

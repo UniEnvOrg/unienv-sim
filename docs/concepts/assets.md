@@ -1,0 +1,80 @@
+# Assets
+
+Every robot and object format loses something: URDF has no tendons, sites or actuators; MJCF importers in other simulators drop PBR maps; USD needs extra schemas for drives. So UniEnv Sim keeps its own lightweight **asset IR** and treats files as import and export targets.
+
+**`Asset` = the IR imported from any format + structured overrides**, handed to each backend through lazy per-role handles.
+
+## The asset IR
+
+`AssetIR` (in `unienv_sim.assets`) is a frozen dataclass tree:
+
+| Part | Classes |
+| --- | --- |
+| Kinematic tree | `Link`, `Joint` (revolute, continuous, prismatic, fixed, spherical, floating, planar; limits, damping, friction, armature, default position), `Frame` (sites, TCPs, camera mounts) |
+| Inertia | `Inertial` per link, flagged as from the file or computed |
+| Geometry | `VisualGeom` and `CollisionGeom` with `Box`, `Sphere`, `Capsule`, `Cylinder`, `Ellipsoid`, `Plane`, `Mesh` |
+| Materials | `PBRMaterial`: glTF metallic-roughness with base color, metallic-roughness, normal, occlusion and emissive maps |
+| Actuation | `Actuator` with physical gains (`kp`, `kd`), limits, control range and gear |
+| Constraints | `JointCoupling` (mimic joints), `LoopClosure`, `Tendon` |
+| Contacts | `CollisionFilter`: named groups, group exclusions and exclude pairs, generalized from the source's bitmasks |
+| Provenance | Source file and hash, importer version |
+
+`ir.links` and `ir.joints` are in canonical order. That order defines the joint and body order of the entity's [state](state.md) on every backend.
+
+You can author an IR directly and wrap it with `Asset(ir)`; [Getting Started](../getting-started.md) does this for a two-link arm.
+
+## One IR from any format
+
+`Asset.load(path)` picks an importer by file type. Importers are plugins (`unienv_sim.asset_importers`); the core registers:
+
+| Format | Importer | Notes |
+| --- | --- | --- |
+| URDF | `urdf` | Mimic joints become couplings. With the `mesh` extra, missing inertials are computed from collision meshes. |
+| MJCF | `mjcf` | Through MuJoCo's own `MjSpec` loader (the `mjcf` extra), so defaults and includes resolve exactly as in MuJoCo. The compiled world is the root link. |
+| IR JSON | built in | `asset.ir.json`, written by the `ir-json` exporter. Lossless. |
+
+USD and glTF are export targets on `main`; importers for them are not registered yet.
+
+Every import returns structured diagnostics, like a compiler's: a severity, a stable code, the file, line and element path, and a hint. Recoverable problems are warnings with a stated fallback; unrecoverable ones raise `AssetError` carrying every diagnostic gathered. See [Importing Assets](../guides/importing-assets.md).
+
+## Overrides
+
+`AssetOverrides` patches the imported IR with structured objects: link masses and materials, joint damping, actuator gains, geoms, extra frames, collision filters, a uniform scale. Targets are addressed by name or by a `re:` regular expression; a key that matches nothing is a warning. Overrides are plain data and serialize with the scene. See [Asset Overrides](../guides/asset-overrides.md).
+
+## One file, or one per backend
+
+An asset can be a single file, or a mapping from backend to file:
+
+```text
+Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
+```
+
+The canonical source (`"*"` by default) defines the IR, the joint and body order and the state space every backend agrees on. The other files are **hand-tuned overrides of the generated exports**, used verbatim by the backends they name. Keys are a backend (`"mujoco"`), a backend family, either with a role suffix (`":physics"`, `":render"`), or `"*"` / `"*:render"` as fallbacks. An unknown key is an error listing the installed backends, so a typo can't fall through to the fallback.
+
+Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit `joint_map` / `body_map` aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; `strict=False` downgrades it to a warning recorded with the asset.
+
+## Lazy per-role handles
+
+A backend never receives finished files. It gets two `Assets` mappings, one per role, of lazy `AssetHandle`s:
+
+| Handle member | Returns |
+| --- | --- |
+| `handle.ir` | The canonical IR with build-time overrides applied |
+| `handle.file(target)` | A file for an exporter target (`"mjcf"`, `"urdf+glb"`, `"usd"`, `"gltf"`, `"ir-json"`): the supplied file if its format matches, otherwise a generated export |
+| `handle.proxy(target)` | An untextured proxy variant (for a physics backend's own debug viewer) |
+| `handle.loss(target)` | The loss report of that export |
+| `handle.supplied`, `handle.source_key`, `handle.consistency` | Whether a hand-tuned file is used, which key it came from, and its consistency report |
+
+Exports happen on first access and are cached under `$XDG_CACHE_HOME/unienv_sim/exports` (default `~/.cache/unienv_sim/exports`), keyed by content. A backend used only for physics that never asks for visuals never pays for them. Generated exports are stripped per role: physics exports leave out visuals and textures, render exports leave out collision geometry and inertia. Supplied files are used as they are; a backend that uses a supplied file must apply `handle.overrides` itself.
+
+## The canonical IR JSON
+
+`asset.export("ir-json", out_dir)` writes `asset.ir.json` plus the meshes and textures it references, with their original reference strings. It holds everything the IR holds, so it is the lossless storage format: `Asset.load("out/asset.ir.json")` gives back an IR with the same `content_hash()`. It always includes both roles.
+
+## Exports and loss reports
+
+`asset.export(target, out_dir, role=None)` writes one of the registered targets and returns an `ExportResult` with the main `path`, every file written, a `LossReport` of what was dropped or approximated, and diagnostics. `export_scene(scene, target, out_dir, env_id=0, seed=...)` writes a whole sampled scene. See [Exporting Assets and Scenes](../guides/exporting.md) for the targets and their limits.
+
+## Robustness: the asset corpus
+
+Importers have to survive the assets people actually publish. `python -m unienv_sim.assets.corpus` runs collections of published assets through import, validation, export and re-import, each in its own process, and compares the result with a previous run. It is the regression gate for importer and exporter changes; see [Running the Asset Corpus](../guides/asset-corpus.md).

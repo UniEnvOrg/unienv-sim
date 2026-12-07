@@ -1,0 +1,88 @@
+# Nodes and Components
+
+Observations, actions and tasks are UniEnv `WorldNode`s. UniEnv Sim splits them in two kinds:
+
+- **Generic nodes** are written once against the `SimWorld` interface. They are views over `world.state()` and never call a simulator, so they work on every backend as soon as its world does.
+- **Components** are features only a backend can produce (contacts, IMUs, body property randomization, ...). Each is a versioned contract, implemented per backend, and present only where the backend declares it. A missing feature is a missing component at composition time, not a stub that raises at run time.
+
+`make_env(world, nodes)` composes them into a UniEnv `WorldEnv` at the scene's control rate.
+
+## Generic nodes
+
+All in `unienv_sim.nodes`:
+
+| Node | Kind | Keys / action | Metadata |
+| --- | --- | --- | --- |
+| `JointStateNode(world, name, entity, joints=None)` | observation | `joint_position`, `joint_velocity` | joint names, slices and units; `joints` selects by name or regex |
+| `LinkPoseNode(world, name, entity, links, frame="world")` | observation | `position` (N, L, 3), `orientation` (N, L, 4) | `frame` (`"world"` or `"base"`), `rotation="quat_wxyz"`; links or IR frames (sites) |
+| `RootPoseNode(world, name, entity)` | observation | `pose` (N, 7), `twist` (N, 6) | world frame |
+| `ActuatorTargetNode(world, name, entity, joints=None, kind="position", mode="absolute", normalized=False)` | action | (N, A) joint targets | `action_metadata(control="joint", mode, target, actuator_names, ...)` |
+| `CameraNode(world, name, camera, outputs=None)` | observation | the camera's outputs | renderer, intrinsics, `camera_frame="opencv"`, segmentation `labels` |
+| `TaskNode(world, name="task", success_terminates=True, max_episode_steps=None)` | reward / termination / success | `info["success"]` | subclass and implement `evaluate(state)` |
+
+The end-effector controller is a generic node too; see [Controllers](controllers.md).
+
+`ActuatorTargetNode` details: `"delta"` mode is relative to the current joint positions (position targets) or velocities; `normalized=True` maps `[-1, 1]` linearly onto the finite target limits, which are the intersection of joint limits and actuator control ranges. Passing `None` as the action holds the current position (position targets) or commands zero.
+
+## How `make_env` composes nodes
+
+- Each node's observation is nested under the node's name, and so are actions and `info`. With **one** observation node, the observation is that node's value directly; with **one** action node, `env.step` takes that node's action directly. This is UniEnv's `CombinedWorldNode` convention.
+- Spaces exist after the first `reset()`, which builds the world.
+- A node with a slower `control_timestep` than the scene is rejected; the scene's `control_dt` is the env's rate.
+- At most one `TaskNode` may be composed. Its `info["success"]`, a boolean of shape `(N,)`, is promoted to the top level of the env's `info`.
+- A node that declares `backends = {...}` is only accepted on those backends: with `required = True` (the default) it is an error elsewhere, with `required = False` it is skipped.
+
+## Tasks and success
+
+A task is one node that owns reward, termination, truncation and success:
+
+```text
+class MyTask(TaskNode):
+    def evaluate(self, state) -> TaskSignals:
+        ...
+        return TaskSignals(reward=..., terminated=..., success=..., info=None)   # each (N,)
+```
+
+`evaluate` receives the world's state dictionary after each step (and after a reset). Success is **separate from termination**: an episode can end without success, and a task may keep running after success. `success_terminates=True` (the default) makes success also terminate; `max_episode_steps` sets truncation. [Getting Started](../getting-started.md) shows a complete task on both backends.
+
+## Overrides of generic nodes
+
+A backend can replace a generic node with a native version for speed, registered under `PhysicsRole.overrides` (for example `{"LinkPose": "my_backend.nodes:FastLinkPose"}`) or under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. Constructing the generic class returns the override automatically; `impl="generic"` forces the generic version, which helps when debugging a mismatch. Override kinds on `main`: `JointState`, `LinkPose`, `RootPose`, `ActuatorTarget`, `EEFPoseController`. No first-party backend registers one yet.
+
+## Components
+
+Contracts are in `unienv_sim.components`, all at version 1.0:
+
+| Component | Role | Contract |
+| --- | --- | --- |
+| `Contact` | physics | Observation `net_force` (N, B, 3) per selected body, world frame; NaN until the first physics step after a build, reset or state write |
+| `IMU` | physics | `lin_acc`, `ang_vel`, `quat` of a frame |
+| `BodyProperties` | physics | `get(entity, prop)` / `set(entity, prop, values)` for `mass`, `friction`, `restitution`, per canonical body |
+| `Deformables` | physics | Material parameters of deformable entities at run time |
+| `Particles` | physics | Emitting particles within a fixed capacity |
+| `VisualMaterials` | render | Per-environment material and texture changes |
+
+On `main`, the MuJoCo backend provides `Contact` and `BodyProperties`; no backend provides the others yet. Get a backend's implementation with `resolve_component(backend, kind)`, which imports only the selected class and checks its contract version:
+
+```python
+--8<-- "examples/components.py"
+```
+
+Output:
+
+```text
+Contact 1.0
+after reset: [[nan nan nan]]
+resting:     [[0.   0.   1.96]]
+mass: [[0.2]
+ [0.2]]
+mass: [[0.5]
+ [0.5]]
+ValueError: Backend 'reference' does not provide component 'Contact'; installed providers: mujoco
+```
+
+A third party can provide a component for a backend it doesn't own, under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. When two packages provide the same key, resolution is an error until the user picks one with `impl=` or in `unienv_sim.toml`; see [Plugins](plugins.md).
+
+## Native nodes
+
+A node may be written for specific backends: it declares `backends = {"mujoco"}` and reads `world.native` (for MuJoCo, the `MjModel` and the per-env `MjData` tuple). `make_env` accepts it only on matching backends (the physics backend or any of the world's renderers). Mark looks-only nodes `required = False` so tasks stay portable where they are skipped.

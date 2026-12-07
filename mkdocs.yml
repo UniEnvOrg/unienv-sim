@@ -1,0 +1,131 @@
+site_name: UniEnv Sim
+site_description: One scene, state, action and visualization contract across simulators, built on UniEnv
+# The repository is private; the built site is published from the public UniEnvOrg/unienv-sim-docs
+# repository (see docs/maintainers.md).
+site_url: https://unienvorg.github.io/unienv-sim-docs/
+repo_url: https://github.com/UniEnvOrg/unienv-sim
+repo_name: UniEnvOrg/unienv-sim
+
+exclude_docs: |
+  gen_ref_pages.py
+  gen_support_matrix.py
+
+theme:
+  name: material
+  # Shared UniEnv docs theme from github.com/UniEnvOrg/UniEnvOrg.github.io (docs-theme/).
+  # CI checks it out here; locally run scripts/fetch_docs_theme.sh first.
+  custom_dir: .org-site/docs-theme
+  logo: unienv/logo.svg
+  favicon: unienv/favicon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.tabs
+    - navigation.footer
+    - navigation.tracking
+    - toc.follow
+    - content.code.annotate
+    - navigation.instant
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+
+extra_css:
+  - unienv/unienv.css
+
+extra:
+  unienv:
+    current: UniEnv Sim
+    # The shared theme's default project list does not include UniEnv Sim yet.
+    projects:
+      - name: UniEnv
+        url: https://unienvorg.github.io/UniEnv/
+      - name: XBArray
+        url: https://unienvorg.github.io/XBArray/
+      - name: UniEnv Sim
+        url: https://unienvorg.github.io/unienv-sim-docs/
+      - name: Ecosystem
+        url: https://unienvorg.github.io/#ecosystem
+      - name: GitHub
+        url: https://github.com/UniEnvOrg
+  version:
+    provider: mike
+    default: latest
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/UniEnvOrg
+
+plugins:
+  - search
+  - gen-files:
+      scripts:
+        - docs/gen_ref_pages.py
+        - docs/gen_support_matrix.py
+  - literate-nav:
+      nav_file: SUMMARY.md
+  - section-index
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - packages/unienv-sim/src
+            - packages/unienv-sim-mujoco/src
+          options:
+            filters:
+              - "!^_"
+            heading_level: 2
+            inherited_members: true
+            members_order: source
+            merge_init_into_class: true
+            separate_signature: true
+            show_if_no_docstring: true
+            show_root_full_path: false
+            show_root_heading: false
+            show_signature_annotations: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+            line_length: 88
+            summary: true
+            docstring_section_style: table
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      # Code examples are included from examples/, where scripts/run_doc_examples.py runs them.
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true

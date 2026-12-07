@@ -1,0 +1,1130 @@
+{
+  "schema_version": 1,
+  "core_version": "0.0.1",
+  "exit_code": 0,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "numpy": "2.3.5",
+    "unienv": "0.0.1b16",
+    "mujoco": "4.0.1"
+  },
+  "backends": {
+    "mujoco": {
+      "distribution": "unienv-sim-mujoco",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "mujoco",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cpu"
+            ],
+            "seeding": "none",
+            "deterministic": "bitwise",
+            "heterogeneous_slots": false,
+            "masked_reload": false,
+            "body_pose_in_state": true,
+            "per_env_collision_toggle": false,
+            "loop_closures": true,
+            "tendons": true,
+            "deformables": [],
+            "particles": []
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {
+            "Contact": "unienv_sim_mujoco.components:Contact",
+            "BodyProperties": "unienv_sim_mujoco.components:BodyProperties"
+          },
+          "overrides": {},
+          "world_type": "world"
+        },
+        "render": {
+          "renderer": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "renderers": [
+              "gl",
+              "filament"
+            ],
+            "outputs": [
+              "depth",
+              "rgb",
+              "rgb_debug",
+              "seg"
+            ],
+            "batched": true,
+            "pbr": "base_color",
+            "env_map_lighting": false,
+            "splats": false,
+            "deformable_surfaces": false,
+            "debug_draw_separate_pass": true,
+            "devices": [
+              "cpu"
+            ]
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {}
+        },
+        "families": [
+          "mujoco"
+        ],
+        "hosting": {
+          "python": ">=3.10",
+          "extras": "sim",
+          "docker": null
+        },
+        "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards"
+      },
+      "counts": {
+        "passed": 21
+      }
+    },
+    "reference": {
+      "distribution": "unienv-sim",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "reference",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim._reference.backend:ReferenceWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cpu"
+            ],
+            "seeding": "none",
+            "deterministic": "per_process",
+            "heterogeneous_slots": false,
+            "masked_reload": true,
+            "body_pose_in_state": false,
+            "per_env_collision_toggle": false,
+            "loop_closures": false,
+            "tendons": false,
+            "deformables": [],
+            "particles": []
+          },
+          "asset_targets": [],
+          "components": {},
+          "overrides": {},
+          "world_type": "world"
+        },
+        "render": {
+          "renderer": "unienv_sim._reference.backend:ReferenceWorld",
+          "capabilities": {
+            "renderers": [
+              "points",
+              "flat"
+            ],
+            "outputs": [
+              "depth",
+              "rgb",
+              "seg"
+            ],
+            "batched": true,
+            "pbr": "none",
+            "env_map_lighting": false,
+            "splats": false,
+            "deformable_surfaces": false,
+            "debug_draw_separate_pass": false,
+            "devices": [
+              "cpu"
+            ]
+          },
+          "asset_targets": [],
+          "components": {}
+        },
+        "families": [],
+        "hosting": {
+          "python": ">=3.10",
+          "extras": null,
+          "docker": null
+        },
+        "native_handle": ""
+      },
+      "counts": {
+        "skipped": 6,
+        "passed": 15
+      }
+    }
+  },
+  "counts": {
+    "passed": 38,
+    "skipped": 6
+  },
+  "results": [
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.34347449999768287,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "coupled_finger",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "coupled_finger",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[reference]",
+      "outcome": "skipped",
+      "seconds": 0.016663580026943237,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_capabilities.py', 14, 'Skipped: tendons not claimed')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.016264047037111595,
+      "backend": "mujoco"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[reference]",
+      "outcome": "passed",
+      "seconds": 0.015985508012818173,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.17324738201568834,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "linked_sliders",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "linked_sliders",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[reference]",
+      "outcome": "skipped",
+      "seconds": 0.017071662994567305,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_capabilities.py', 53, 'Skipped: loop closures not claimed')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.4359533989918418,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[reference]",
+      "outcome": "skipped",
+      "seconds": 0.016456084966193885,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_components.py', 15, 'Skipped: Contact not claimed')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_body_properties[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.15855400799773633,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_body_properties[reference]",
+      "outcome": "skipped",
+      "seconds": 0.016336547007085755,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_components.py', 48, 'Skipped: BodyProperties not claimed')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.931143117020838,
+      "backend": "mujoco",
+      "controller": {
+        "action_contract": [
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 2.6611587342679975e-08
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 3.572576608480307e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 7.249879645796127e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 6.933080770957938e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 1.7538797592912724e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 2.3970729155055846e-08
+          }
+        ]
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[reference]",
+      "outcome": "passed",
+      "seconds": 0.651664436009014,
+      "backend": "reference",
+      "controller": {
+        "action_contract": [
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 2.6611587342679975e-08
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 3.572576608480307e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 4.138889660796442e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 3.248429960970149e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 8.869730902350626e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 3.507587186767367e-08
+          }
+        ]
+      }
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
+      "outcome": "passed",
+      "seconds": 3.9803514529776294,
+      "backend": "mujoco",
+      "controller": {
+        "tracks_reference_paths": {
+          "circle": {
+            "rms_position_m": 0.0012926692143082619,
+            "max_position_m": 0.0020268892403692007,
+            "rms_rotation_rad": 2.5017008908889693e-08,
+            "max_rotation_rad": 6.941518648773126e-08,
+            "mean_step_ms": 7.54921373736579
+          },
+          "line": {
+            "rms_position_m": 0.0003073374682571739,
+            "max_position_m": 0.0003932953404728323,
+            "rms_rotation_rad": 1.746085498410821e-09,
+            "max_rotation_rad": 2.7080955256053585e-09,
+            "mean_step_ms": 6.760619912529364
+          },
+          "orientation_sweep": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 8.692344621863413e-09,
+            "max_rotation_rad": 1.4901161193847656e-08,
+            "mean_step_ms": 6.799843437147501
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[reference]",
+      "outcome": "passed",
+      "seconds": 3.808239552017767,
+      "backend": "reference",
+      "controller": {
+        "tracks_reference_paths": {
+          "circle": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 0.0,
+            "max_rotation_rad": 0.0,
+            "mean_step_ms": 6.251376781438012
+          },
+          "line": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 0.0,
+            "max_rotation_rad": 0.0,
+            "mean_step_ms": 6.3513824565234245
+          },
+          "orientation_sweep": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 5.698936433873314e-09,
+            "max_rotation_rad": 1.4901161193847656e-08,
+            "mean_step_ms": 6.162853262503631
+          }
+        }
+      }
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.17103222702280618,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[reference]",
+      "outcome": "passed",
+      "seconds": 0.40788806800264865,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "outcome": "passed",
+      "seconds": 0.24453604797599837,
+      "drift": [
+        {
+          "reference": "mujoco",
+          "candidate": "reference",
+          "scene": "two_link_arm",
+          "steps": 50,
+          "control_dt_s": 0.02,
+          "physics_dt_s": {
+            "mujoco": 0.002,
+            "reference": 0.02
+          },
+          "metrics": {
+            "arm.root_translation_m": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_rotation_rad": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_linear_velocity_m_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.root_angular_velocity_rad_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "arm.joint_position_rad": {
+              "rms": 0.08489671818392923,
+              "max_abs": 0.14556239545345306
+            },
+            "arm.joint_velocity_rad_s": {
+              "rms": 0.7705300401161007,
+              "max_abs": 4.880833625793457
+            }
+          }
+        }
+      ],
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "outcome": "passed",
+      "seconds": 0.20819403100176714,
+      "drift": [
+        {
+          "reference": "mujoco",
+          "candidate": "reference",
+          "scene": "box_drop",
+          "steps": 30,
+          "control_dt_s": 0.02,
+          "physics_dt_s": {
+            "mujoco": 0.002,
+            "reference": 0.02
+          },
+          "metrics": {
+            "floor.root_translation_m": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "floor.root_rotation_rad": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "floor.root_linear_velocity_m_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "floor.root_angular_velocity_rad_s": {
+              "rms": 0.0,
+              "max_abs": 0.0
+            },
+            "box.root_translation_m": {
+              "rms": 0.038515943829101604,
+              "max_abs": 0.0449768528342247
+            },
+            "box.root_rotation_rad": {
+              "rms": 2.6164650696352305e-07,
+              "max_abs": 9.86643954092796e-07
+            },
+            "box.root_linear_velocity_m_s": {
+              "rms": 0.20195595053647564,
+              "max_abs": 0.7847999930381775
+            },
+            "box.root_angular_velocity_rad_s": {
+              "rms": 7.73814794502151e-06,
+              "max_abs": 2.6866840926231816e-05
+            }
+          }
+        }
+      ],
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco-default]",
+      "outcome": "passed",
+      "seconds": 1.1913351659895852,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 0.29637068702140823,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[reference-default]",
+      "outcome": "passed",
+      "seconds": 0.1214041939820163,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[reference-split]",
+      "outcome": "skipped",
+      "seconds": 0.01647016199422069,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_render.py', 34, 'Skipped: reference-camera is the split reference renderer')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.3599911359779071,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[reference]",
+      "outcome": "skipped",
+      "seconds": 0.01589219702873379,
+      "backend": "reference",
+      "message": "('unienv_sim/conformance/test_render.py', 86, 'Skipped: separate debug pass not declared')"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.3531014480104204,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[reference]",
+      "outcome": "passed",
+      "seconds": 0.17336228798376396,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.046920216002035886,
+      "backend": "mujoco"
+    },
+    {
+      "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[reference]",
+      "outcome": "passed",
+      "seconds": 0.04646785702789202,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-fused]",
+      "outcome": "passed",
+      "seconds": 0.7480789189576171,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "ball_and_slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 0.34114565199706703,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[reference-fused]",
+      "outcome": "passed",
+      "seconds": 0.23415193398250267,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[reference-split]",
+      "outcome": "passed",
+      "seconds": 0.21395719298743643,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.0873942699690815,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[reference]",
+      "outcome": "passed",
+      "seconds": 0.048912293976172805,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.1917032489727717,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[reference]",
+      "outcome": "passed",
+      "seconds": 0.08053312997799367,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.18112651602132246,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[reference]",
+      "outcome": "passed",
+      "seconds": 0.09293668801547028,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.19043792897718959,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "planar",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "planar",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[reference]",
+      "outcome": "passed",
+      "seconds": 0.13375662299222313,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.26933460400323384,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "free_base",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "free_base",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "relative_free_part",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "relative_free_part",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[reference]",
+      "outcome": "passed",
+      "seconds": 0.04823760798899457,
+      "backend": "reference"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.11820533097488806,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[reference]",
+      "outcome": "passed",
+      "seconds": 0.04761466695345007,
+      "backend": "reference"
+    }
+  ],
+  "drift": [
+    {
+      "reference": "mujoco",
+      "candidate": "reference",
+      "scene": "two_link_arm",
+      "steps": 50,
+      "control_dt_s": 0.02,
+      "physics_dt_s": {
+        "mujoco": 0.002,
+        "reference": 0.02
+      },
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.08489671818392923,
+          "max_abs": 0.14556239545345306
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.7705300401161007,
+          "max_abs": 4.880833625793457
+        }
+      }
+    },
+    {
+      "reference": "mujoco",
+      "candidate": "reference",
+      "scene": "box_drop",
+      "steps": 30,
+      "control_dt_s": 0.02,
+      "physics_dt_s": {
+        "mujoco": 0.002,
+        "reference": 0.02
+      },
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.038515943829101604,
+          "max_abs": 0.0449768528342247
+        },
+        "box.root_rotation_rad": {
+          "rms": 2.6164650696352305e-07,
+          "max_abs": 9.86643954092796e-07
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.20195595053647564,
+          "max_abs": 0.7847999930381775
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 7.73814794502151e-06,
+          "max_abs": 2.6866840926231816e-05
+        }
+      }
+    }
+  ],
+  "collection_errors": []
+}
