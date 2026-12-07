@@ -17,7 +17,8 @@ def physics_transport(ir):
     # consumes canonical actuator definitions, not URDF's transport limits.
     # Both implementation paths reject representations they cannot restore.
     restored = frozenset({
-        "actuator", "collision_filter", "frame", "joint_armature", "joint_default", "joint_dynamics", "joint_layout", "joint_type",
+        "actuator", "collision_filter", "frame", "joint_armature", "joint_coupling", "joint_default", "joint_dynamics",
+        "joint_layout", "joint_type",
         "loop_closure", "tendon", "unbounded_drive_transport",
     })
     # The Genesis adapter binds collision settings to their exact source, or
