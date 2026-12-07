@@ -2,6 +2,7 @@
 
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
+from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
@@ -20,7 +21,7 @@ BACKEND = BackendSpec(
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         RenderCapabilities(renderers=("raytrace",), devices=("cuda",), batched=True,
-                           pbr="base_color", outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
+                           material_channels=BASE_COLOR_CHANNELS, outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splats=True),

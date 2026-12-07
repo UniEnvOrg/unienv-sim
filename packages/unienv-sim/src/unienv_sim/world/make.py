@@ -217,7 +217,13 @@ def make_world(
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
+    from ..assets.materials import replacements, validate_replacement
+
     for entity, asset in assets.items():
+        for selector, material in replacements(asset.overrides):
+            what = f"{entity}: material override {selector}"
+            validate_replacement(material, what)
+            check_override_keys(material, installed_keys({name: status.spec for name, status in backends().items()}), what=what)
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}

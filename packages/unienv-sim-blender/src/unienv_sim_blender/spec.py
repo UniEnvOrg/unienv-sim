@@ -2,11 +2,12 @@
 from dataclasses import replace
 
 from unienv_sim.plugins import BackendSpec, Hosting, RenderRole
+from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
 from unienv_sim.world.capabilities import LightingCapabilities, RenderCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 _CYCLES = RenderCapabilities(
-    renderers=("cycles", "eevee"), devices=("cpu", "cuda"), batched=True, pbr="full",
+    renderers=("cycles", "eevee"), devices=("cpu", "cuda"), batched=True, material_channels=MATERIAL_CHANNELS,
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
     seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),

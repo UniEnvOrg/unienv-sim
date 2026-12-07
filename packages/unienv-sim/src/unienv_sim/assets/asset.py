@@ -316,7 +316,9 @@ class Asset:
 
     @property
     def needs_variant_resolution(self) -> bool:
-        return self.has_alternatives or any("." in key for key in self._sources)
+        from .materials import replacements
+
+        return self.has_alternatives or any("." in key for key in self._sources) or any(replacements(self.overrides))
 
     def _ranked_consistency(self, source, path, key, role):
         checked = (path, key, role)
@@ -341,13 +343,13 @@ class Asset:
             raise ValueError(f"invalid asset consumer role/variant: {role!r}/{variant!r}")
         keys = consumer_keys(backend, role, (f for f, members in self._families.items() if backend in members), variant)
         selected = next((k for k in keys if k in self._sources), None) if self._supplied else None
-        return AssetHandle(self, backend, role, selected, keys)
+        return AssetHandle(self, backend, role, selected, keys, variant=variant)
 
 
 class AssetHandle:
     """Backend/role-specific lookup; ranked options are evaluated only for a requested consumer."""
 
-    def __init__(self, asset, backend, role, key, keys=()):
+    def __init__(self, asset, backend, role, key, keys=(), *, variant=None):
         self._asset, self._backend, self._role, self._key = asset, backend, role, key
         self._keys = keys
         self._results = {}
@@ -355,6 +357,18 @@ class AssetHandle:
         self._used_native = None
         self._choice = None
         self._render_ir = None
+        self._material_resolver = None
+        if role == "render" and variant is not None:
+            from .materials import MaterialResolver, replacements
+
+            spec = asset._backends.get(backend)
+            if spec and spec.render and any(replacements(asset.overrides)):
+                caps = spec.render.capabilities
+                self._material_resolver = MaterialResolver(keys[0], keys, caps.variants.get(variant, caps).material_channels)
+
+    @property
+    def material_report(self):
+        return self._material_resolver.report if self._material_resolver else {}
 
     @property
     def ranked(self):
@@ -386,7 +400,7 @@ class AssetHandle:
         selection = Selection(self._keys[0], 0, option, fallbacks, reason)
         self._reports[target or "ir"] = self._choice = AssetSelection(self._key or self._asset._canonical, self.role,
             target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, path, native)
-        if self.role == "render" and source is not None:
+        if self.role == "render" and (source is not None or self._material_resolver is not None):
             self._render_ir = self._render_representation(source, path)
 
     @property
@@ -434,11 +448,17 @@ class AssetHandle:
 
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
-        return bool(target and not proxy and target == _format(path) and (not accepted or target in accepted))
+        return bool(self._material_resolver is None and target and not proxy and target == _format(path) and (not accepted or target in accepted))
 
     def _converted_ir(self, source, path):
         if path == self._asset._canonical_path or source is None:
-            return self._asset.ir, ()
+            if self._material_resolver is None:
+                return self._asset.ir, ()
+            base = self._asset._canonical_ir
+            ir, diagnostics = apply_overrides(base, self.overrides, material_resolver=self._material_resolver)
+            if hasattr(base, "_bundle_paths"):
+                bind(ir, base._bundle_paths)
+            return ir, diagnostics
         from ._rename import rename_ir
 
         actual = source.ir
@@ -451,7 +471,7 @@ class AssetHandle:
             from .repair import repair_inertia
 
             ir, repairs = repair_inertia(ir)
-        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides)
+        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=self._material_resolver)
         if hasattr(source.ir, "_bundle_paths"):
             bind(ir, source.ir._bundle_paths)
         return ir, (*repairs, *diagnostics)
@@ -524,7 +544,8 @@ class AssetHandle:
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
         if self._choice is not None:
             report = self._choice
-            return report.resolved_path, report.target, report.native, aliases
+            material = self.ir.content_hash() if self._material_resolver is not None else None
+            return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
 
     def _result(self, target, proxy):

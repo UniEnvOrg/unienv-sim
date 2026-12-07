@@ -15,8 +15,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields, replace
 from math import cos, isfinite, sin
 import re
-from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 
+from ..scene.alternatives import Alternatives
 from ..scene.dist import Dist, Value
 from ..scene.spec import Pose, Vec3
 from .convert import Diagnostic
@@ -51,7 +52,7 @@ class LinkOverride:
     friction: Optional[Value[float]] = None
     restitution: Optional[Value[float]] = None
     #: Applied to every visual geom of the link.
-    material: Optional[MaterialOverride] = None
+    material: Optional[Union[MaterialOverride, PBRMaterial, Alternatives[PBRMaterial]]] = None
     #: Semantic class for this link. None inherits the entity class.
     semantic: Optional[str] = None
 
@@ -61,7 +62,7 @@ class GeomOverride:
     """Patch of one visual or collision geom, addressed as ``"link/geom"`` (or ``"re:..."``)."""
     geometry: Optional[Geometry] = None
     origin: Optional[Pose] = None
-    material: Optional[MaterialOverride] = None
+    material: Optional[Union[MaterialOverride, PBRMaterial, Alternatives[PBRMaterial]]] = None
     friction: Optional[Value[float]] = None
     restitution: Optional[Value[float]] = None
     groups: Optional[Tuple[str, ...]] = None
@@ -120,7 +121,13 @@ def _static(patch, *exclude):
             if f.name not in exclude and (value := getattr(patch, f.name)) is not None and not isinstance(value, Dist)}
 
 
-def _material(material, patch):
+def _material(material, patch, resolver, geom):
+    if isinstance(patch, (Alternatives, PBRMaterial, Dist)):
+        if resolver is not None:
+            return resolver(patch, geom)
+        from .materials import MATERIAL_CHANNELS, MaterialResolver
+
+        return MaterialResolver("canonical", ("*",), MATERIAL_CHANNELS)(patch, geom)
     values = _static(patch)
     return replace(material or PBRMaterial(), **values) if values else material
 
@@ -147,7 +154,7 @@ def _patterns(mapping, targets, namespace, warn):
     return by_name
 
 
-def apply_overrides(ir: AssetIR, overrides: AssetOverrides) -> Tuple[AssetIR, Tuple[Diagnostic, ...]]:
+def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver=None) -> Tuple[AssetIR, Tuple[Diagnostic, ...]]:
     """Apply static patches without mutating the imported IR or authored overrides.
 
     Whole-asset scaling runs first; patch values are then in the scaled asset's
@@ -208,24 +215,28 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides) -> Tuple[AssetIR, Tu
             for geom in geoms:
                 key = f"{link.name}/{geom.name}"
                 props = {}
+                material_patches = list(material) if kind == "visual" else []
                 local_contact = dict(contact)
                 enabled = True
-                if kind == "visual":
-                    props["material"] = geom.material
-                    for patch in material:
-                        props["material"] = _material(props["material"], patch)
                 for patch in geom_rules[key]:
                     values = _static(patch, "material", "enabled", "friction", "restitution", "groups")
                     props.update(values)
                     if patch.enabled is not None:
                         enabled = patch.enabled
                     if kind == "visual" and patch.material is not None:
-                        props["material"] = _material(props["material"], patch.material)
+                        material_patches.append(patch.material)
                     if kind == "collision":
                         if patch.groups is not None:
                             props["groups"] = patch.groups
                         local_contact.update({k: v for k, v in _static(patch).items() if k in ("friction", "restitution")})
                 if enabled:
+                    if material_patches:
+                        # A complete replacement shadows earlier link/geom rules.
+                        first = next((i for i in reversed(range(len(material_patches)))
+                                      if not isinstance(material_patches[i], MaterialOverride)), 0)
+                        props["material"] = geom.material
+                        for patch in material_patches[first:]:
+                            props["material"] = _material(props["material"], patch, material_resolver, key)
                     if kind == "collision" and local_contact:
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))
@@ -320,8 +331,12 @@ def merge_overrides(base: AssetOverrides, patch: AssetOverrides) -> AssetOverrid
                 if "material" in changes and result[key].material is not None:
                     current = result[key].material
                     material = changes["material"]
-                    changes["material"] = replace(current, **{f.name: getattr(material, f.name) for f in fields(material)
-                                                               if getattr(material, f.name) is not None})
+                    if isinstance(material, MaterialOverride) and isinstance(current, (MaterialOverride, PBRMaterial)):
+                        changes["material"] = replace(current, **{f.name: getattr(material, f.name) for f in fields(material)
+                                                                   if getattr(material, f.name) is not None})
+                    elif isinstance(material, MaterialOverride) and isinstance(current, Alternatives):
+                        changes["material"] = replace(current, options=tuple(
+                            replace(option, value=replace(option.value, **_static(material))) for option in current.options))
                 value = replace(result[key], **changes)
             result[key] = value
         return result

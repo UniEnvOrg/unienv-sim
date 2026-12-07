@@ -140,6 +140,9 @@ class SimWorld(World, ABC):
         report = {f"{self.backend_name}:physics": physics} if physics else {}
         if self.render_pipeline is not None:
             report.update({key: items for key, items in self.render_pipeline.asset_report().items() if items})
+            materials = {key: items for key, items in self.render_pipeline.material_report().items() if items}
+            if materials:
+                report["materials"] = materials
         return report
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
