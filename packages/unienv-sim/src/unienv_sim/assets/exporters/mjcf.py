@@ -18,7 +18,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "1"
+    version = "3"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -97,6 +97,9 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 # MuJoCo requires each moving body, including an imported massless
                 # intermediate body, to have positive mass and inertia.
                 body.mass = 1e-8
+                # MjSpec.to_xml omits the inertial when ipos is undefined,
+                # even though the in-memory spec compiles with the tiny mass.
+                body.ipos = (0., 0., 0.)
                 body.inertia = (1e-10,)*3
                 body.explicitinertial = True
                 out.loss("inertia", link.name, "added tiny inertial to compile a massless moving body", "approximated")
@@ -326,12 +329,13 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
     if collision and isinstance(shape, Mesh):
         src = resolve(out.ir, shape.path)
         reference = getattr(shape, "reference", Pose())
-        key = ("mj_collision", src, tuple(shape.scale), reference)
+        key = ("mj_collision", src, tuple(shape.scale), reference, shape.inertia_mode)
         if key in out.memo:
             return out.memo[key]
         out.loss("mesh_collision", shape.path, "MuJoCo collision uses the mesh convex hull", "approximated")
-        if src.suffix.lower() in (".obj", ".stl", ".msh"):
-            path = out.resource(src.suffix.lower())
+        suffix = src.suffix.lower()
+        if suffix in (".obj", ".msh") or (suffix == ".stl" and _native_stl(src)):
+            path = out.resource(suffix)
             shutil.copyfile(src, path)
             kwargs = dict(scale=shape.scale, refpos=reference.position, refquat=reference.quat)
         else:
@@ -355,11 +359,28 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
         path.write_text("\n".join(line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))) + "\n",
                         encoding="utf-8")
     name = f"mesh_{len(spec.meshes)}"
+    # A pure visual surface must not be treated as a closed solid by the mesh
+    # compiler. Setting geom.mass=0 is not enough: MuJoCo checks the mesh asset
+    # itself, and exported material splits can produce open planar components.
+    mode = getattr(shape, "inertia_mode", None) if collision else "shell"
+    if mode is not None:
+        kwargs["inertia"] = getattr(mj.mjtMeshInertia, f"mjMESH_INERTIA_{mode.upper()}")
     spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
     result = dict(type=G.mjGEOM_MESH, meshname=name)
     if collision and isinstance(shape, Mesh):
         out.memo[key] = result
     return result
+
+
+def _native_stl(path):
+    # MuJoCo accepts binary STL only, with at most 200,000 facets. The OBJ
+    # conversion path also supports ASCII STL and larger meshes.
+    with path.open("rb") as stream:
+        header = stream.read(84)
+    if len(header) != 84:
+        return False
+    count = int.from_bytes(header[80:84], "little")
+    return 1 <= count <= 200_000 and path.stat().st_size == 84 + 50 * count
 
 
 def add_visual(spec, body, out, geom, pose):

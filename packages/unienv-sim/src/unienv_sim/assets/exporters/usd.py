@@ -123,6 +123,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         paths[link.name] = path
         prim = UsdGeom.Xform.Define(stage, path).GetPrim()
         prim.SetDisplayName(link.name)
+        prim.SetCustomDataByKey("unienvSimLink", True)
         link_pose = poses[link.name]
         if not out.physics and joint is not None:
             link_pose = compose(inverse(poses[joint.parent]), link_pose)
@@ -147,6 +148,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
             for g, geom in enumerate(link.visuals):
                 for k, mesh in enumerate(visuals(out, geom)):
                     geo = mesh_prim(stage, f"{path}/V{g}_{k}_{token(geom.name)}", mesh, textured=True)
+                    geo.GetPrim().SetDisplayName(geom.name)
                     transform(geo, geom.origin)
                     bind_material(stage, out, geo, geom, mesh)
     for i, frame in enumerate(ir.frames):
@@ -315,12 +317,15 @@ def collision_geometry(stage, out, path, geom):
         from trimesh.util import concatenate
 
         geo = mesh_prim(stage, path, concatenate(geometry(out, shape)))
-        UsdPhysics.MeshCollisionAPI.Apply(geo.GetPrim()).CreateApproximationAttr("none" if isinstance(shape, Plane) else "convexHull")
-        if not isinstance(shape, Plane):
+        requested = {"convex_hull": "convexHull", "convex_decomposition": "convexDecomposition"}.get(geom.mesh_approximation)
+        approx = "none" if isinstance(shape, Plane) else requested or "convexHull"
+        UsdPhysics.MeshCollisionAPI.Apply(geo.GetPrim()).CreateApproximationAttr(approx)
+        if not requested and not isinstance(shape, Plane):
             out.loss("mesh_collision", geom.name, "represented as a convex hull for dynamic bodies", "approximated")
     transform(geo, geom.origin, scale)
     geo.CreateVisibilityAttr("invisible")
     prim = geo.GetPrim()
+    prim.SetDisplayName(geom.name)
     UsdPhysics.CollisionAPI.Apply(prim)
     params = geom.contact
     if params.friction is not None or params.restitution is not None:

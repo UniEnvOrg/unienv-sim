@@ -21,12 +21,22 @@ planned simulator adapters.
 
 ## Importing assets
 
-`get_importer("urdf")` and `get_importer("mjcf")` return importers with a
-`load(Path(...))` method. The result has an `ir`, source-located `diagnostics`,
+`get_importer("urdf")`, `get_importer("mjcf")`, `get_importer("usd")`, and
+`get_importer("gltf")` return importers with a `load(Path(...))` method. The result has an `ir`, source-located `diagnostics`,
 and a conversion `loss` report. `AssetError.diagnostics` contains the findings
 if import cannot continue. Run `validate_ir(result.ir)` for independent IR
 checks. Install the `mjcf` extra for MuJoCo 4 and the `mesh` extra to compute
-missing URDF inertials from mesh collision geometry.
+missing URDF inertials from mesh collision geometry or import glTF. Install
+`usd` for composed USD stages and UsdPhysics/UsdPreviewSurface import. A glTF
+scene is imported as one rigid object, retaining embedded materials and
+requesting convex decomposition for collision. USD MDL shaders fall back to
+`displayColor` when present and emit a warning.
+
+The canonical, lossless format is IR JSON plus referenced meshes and textures,
+not USD with a sidecar. Pass `repair="inertia"` to `Asset.load` to opt into
+recomputing invalid authored inertials from collision volumes. The default leaves
+authored values untouched for validation. Static overrides can target exact
+names or `re:` patterns; distribution-valued fields remain for the scene sampler.
 
 MJCF uses the compiled world as the root. Collision masks select collision
 geometry; the default-visible geom groups select visuals. A geom can play
@@ -41,12 +51,14 @@ Run the import/validation corpus from existing directories or explicit files:
 python -m unienv_sim.assets.corpus \
   --source menagerie=/path/to/mujoco_menagerie \
   --source robots=/path/to/robot_descriptions --pattern 'robots=**/*.urdf' \
-  --workers 8 --timeout 120 --out report.json --compare previous.json
+  --ir-json --workers 8 --timeout 120 --out report.json --compare previous.json
 ```
 
 Omit `--compare` on the first run. Reports contain per-file outcomes, the
 stage for each diagnostic, and stage totals. Each asset runs in a separate
-process; a timeout or crash is an asset failure, not a runner failure.
+process; a timeout or crash is an asset failure, not a runner failure. Use
+`--repair inertia` for a separate repair run, or pass picklable `stage_functions`
+to `run_corpus` to provide custom export/reimport/load checks.
 
 ## Exporting assets and scenes
 
@@ -92,7 +104,15 @@ With the `mjcf`, `mesh`, and `usd` extras installed, pass `--through export`
 or `--through reimport` to the corpus CLI. The export stage checks combined,
 physics-only and render-only variants (IR JSON once). Reimport compares
 registered targets against the input IR; targets without importers report a
-skip, and native file validation still runs during export.
+skip, and native file validation still runs during export. Add
+`--strict-features` for drive, joint-slice, collision-filter and explicit PBR
+comparison, `--continue-partial-exports` to audit surviving targets after a
+sibling target fails, and `--journal results.jsonl` to retain completed outcomes
+while a run is in progress. `--combined-only` checks all targets once, instead
+of checking all three roles. Use `--through load` (optionally with repeated
+`--backend mujoco`, `--backend usd` or `--backend genesis`) to open generated
+models in native MuJoCo, check the USD stage with pxr, or build a Genesis CPU
+scene. Genesis requires its optional runtime and is best run on a subset.
 
 ## End-effector control
 

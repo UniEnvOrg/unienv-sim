@@ -1,13 +1,14 @@
 """Uniform scaling of IR geometry and length-valued dynamics."""
 from dataclasses import replace
+from math import isfinite
 
 from ..scene.spec import Pose
 from ._resources import replace_ir
-from .ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from .ir import Box, Capsule, Cylinder, Ellipsoid, Mesh, Plane, Sphere, TriangleMesh
 
 
 def scale_ir(ir, factor):
-    if factor <= 0:
+    if not isfinite(factor) or factor <= 0:
         raise ValueError("asset scale must be positive")
     if factor == 1:
         return ir
@@ -28,9 +29,9 @@ def scale_ir(ir, factor):
             s = replace(s, size=vec(s.size))
         elif isinstance(s, Mesh):
             s = replace(s, scale=vec(s.scale))
-        elif type(s).__name__ == "Ellipsoid":
+        elif isinstance(s, Ellipsoid):
             s = replace(s, radii=vec(s.radii))
-        elif type(s).__name__ == "TriangleMesh":
+        elif isinstance(s, TriangleMesh):
             s = replace(s, vertices=tuple(map(vec, s.vertices)))
         return replace(g, origin=pose(g.origin), geometry=s)
 
@@ -55,10 +56,10 @@ def scale_ir(ir, factor):
     return replace_ir(ir, links=tuple(link(l) for l in ir.links), joints=tuple(joint(j) for j in ir.joints),
                       frames=tuple(replace(f, origin=pose(f.origin)) for f in ir.frames),
                       loop_closures=tuple(replace(c, anchor_a=pose(c.anchor_a), anchor_b=pose(c.anchor_b)) for c in ir.loop_closures),
-                      couplings=tuple(replace(c, offset=c.offset * units[c.follower],
-                                              multiplier=c.multiplier * units[c.follower] / units.get(c.leader, 1.)) for c in ir.couplings),
-                      tendons=tuple(replace(t, joints=tuple((j, coef / units[j]) for j, coef in t.joints)) for t in ir.tendons),
-                      actuators=tuple(replace(a, ctrl_range=vec(a.ctrl_range, units[a.joint])
+                      couplings=tuple(replace(c, offset=c.offset * units.get(c.follower, 1.),
+                                              multiplier=c.multiplier * units.get(c.follower, 1.) / units.get(c.leader, 1.)) for c in ir.couplings),
+                      tendons=tuple(replace(t, joints=tuple((j, coef / units.get(j, 1.)) for j, coef in t.joints)) for t in ir.tendons),
+                      actuators=tuple(replace(a, ctrl_range=vec(a.ctrl_range, units.get(a.joint, 1.))
                                               if a.ctrl_range is not None and a.kind in ("position", "velocity") else a.ctrl_range,
-                                              velocity_limit=a.velocity_limit * units[a.joint]
+                                              velocity_limit=a.velocity_limit * units.get(a.joint, 1.)
                                               if a.velocity_limit is not None else None) for a in ir.actuators))

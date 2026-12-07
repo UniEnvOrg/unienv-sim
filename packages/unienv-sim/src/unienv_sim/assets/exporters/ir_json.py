@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import shutil
 
-from .._export_codec import dump, load
 from .._resources import bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult
 from ..ir import AssetIR
@@ -45,7 +44,7 @@ class IRJSONExporter:
                         paths[ref] = dest.relative_to(out.root).as_posix()
             main = out.path("asset.ir.json")
             with main.open("w", encoding="utf-8") as stream:
-                json.dump({"version": 1, "ir": dump(ir), "resources": paths}, stream, indent=2, allow_nan=False)
+                json.dump({"version": 1, "ir": ir.to_dict(), "resources": paths}, stream, indent=2, allow_nan=False)
         except (OSError, ValueError) as exc:
             raise out.fail("IR_JSON_WRITE", exc) from exc
         if role is not None or proxy_visuals:
@@ -59,10 +58,10 @@ def read(path):
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         if "ir" not in payload:
-            return ImportResult(load(AssetIR, payload))
+            return ImportResult(AssetIR.from_dict(payload))
         if payload.get("version") != 1:
             raise ValueError("unsupported IR bundle version")
-        ir = load(AssetIR, payload["ir"])
+        ir = AssetIR.from_dict(payload["ir"])
         root = path.resolve().parent
         paths = {ref: (root / name).resolve() for ref, name in payload["resources"].items()}
         if not references(ir).keys() <= paths.keys() or any(not p.is_relative_to(root) or not p.is_file() for p in paths.values()):

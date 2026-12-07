@@ -71,11 +71,6 @@ class Findings:
         if any(d.severity == "error" for d in self.diagnostics):
             raise AssetError(f"Cannot import {self.path.name}", tuple(self.diagnostics))
 
-    def sidecar(self, sidecar):
-        if sidecar is not None:
-            self.loss("SIDECAR_UNSUPPORTED", "sidecar", f"sidecar {sidecar!s} was not applied", None,
-                      "Author these properties in the source model; sidecar import is not implemented yet.")
-
     def provenance(self, fmt, importer, version):
         return Provenance(str(self.path), fmt, _file_hash(self.path), importer, version)
 

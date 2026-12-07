@@ -53,13 +53,25 @@ class Plane:
 
 @dataclass(frozen=True)
 class Mesh:
-    """A mesh file (GLB / OBJ / STL / DAE), resolved relative to the asset."""
+    """A mesh resolved relative to the asset. Readers map glTF Y-up into IR Z-up."""
     path: str
     scale: Vec3 = (1.0, 1.0, 1.0)
     #: Optional reference frame in the source mesh; its inverse is applied before scale.
     reference: Pose = field(default_factory=Pose)
+    #: MuJoCo mesh inertia integration mode when authored; independent of the collision approximation.
+    inertia_mode: Optional[Literal["convex", "exact", "legacy", "shell"]] = None
 
-Geometry = Union[Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh]
+@dataclass(frozen=True)
+class TriangleMesh:
+    """Inline triangles in geometry coordinates (e.g. points on a USD Mesh prim)."""
+    vertices: Tuple[Vec3, ...]
+    faces: Tuple[Tuple[int, int, int], ...]
+    #: Optional per-face-corner attributes, aligned with faces and winding.
+    normals: Tuple[Tuple[Vec3, Vec3, Vec3], ...] = ()
+    texcoords: Tuple[Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float]], ...] = ()
+
+
+Geometry = Union[Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh, TriangleMesh]
 
 
 # ---------------------------------------------------------------- materials
@@ -110,6 +122,8 @@ class CollisionGeom:
     contact: ContactParams = field(default_factory=ContactParams)
     #: Collision groups this geom belongs to (see CollisionFilter).
     groups: Tuple[str, ...] = ()
+    #: Mesh collision representation requested by the source or importer.
+    mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition"]] = None
 
 
 # ---------------------------------------------------------------- kinematics and dynamics
@@ -228,7 +242,8 @@ class CollisionFilter:
     ``groups``: named groups of links; geoms can also join groups directly (``CollisionGeom.groups``).
     ``group_exclusions``: pairs of groups that never collide. ``exclude_pairs``: link pairs that never
     collide. Importers convert an asset's own bitmasks (MJCF contype / conaffinity, ``<exclude>``)
-    into these.
+    into these. MJCF uses one group per complete (type, affinity) signature, not
+    per bit. Groups are excluded exactly when both directed mask tests fail.
     """
     groups: Mapping[str, Tuple[str, ...]] = field(default_factory=dict)
     group_exclusions: Tuple[Tuple[str, str], ...] = ()

@@ -25,10 +25,10 @@ class URDFImporter:
     formats = ("urdf",)
     version = "1"
 
-    def load(self, path: Path, *, sidecar: Path | None = None):
+    def load(self, path: Path):
         reader = _Reader(path)
         try:
-            return reader.load(sidecar)
+            return reader.load()
         except AssetError:
             raise
         except (OSError, ExpatError, ValueError) as exc:
@@ -70,8 +70,7 @@ def _read_urdf(path):
 
 
 class _Reader(Findings):
-    def load(self, sidecar):
-        self.sidecar(sidecar)
+    def load(self):
         root, self.locations, repairs = _read_urdf(self.path)
         if repairs:
             self.add("warning", "URDF_XML_RECOVERED", "; ".join(repairs), Location("robot", 1),
@@ -470,11 +469,19 @@ def primitive_properties(shape):
     return mass, np.diag(diagonal)
 
 
-def mesh_properties(path, scale):
+def mesh_properties(path, scale, reference=Pose()):
     import trimesh
 
     # Scene transforms (including instances) must be applied before computing inertia.
     mesh = trimesh.load_scene(path, process=True).to_mesh()
+    if path.suffix.lower() in (".gltf", ".glb"):
+        mesh.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]))
+    if reference != Pose():
+        R = rotation(reference.quat).T
+        transform = np.eye(4)
+        transform[:3, :3] = R
+        transform[:3, 3] = -R @ reference.position
+        mesh.apply_transform(transform)
     mesh.apply_scale(scale)
     # STL/OBJ duplication and inconsistent winding need repair before testing volume.
     mesh.merge_vertices(merge_tex=True, merge_norm=True)

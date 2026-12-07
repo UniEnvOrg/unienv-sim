@@ -98,6 +98,62 @@ def test_mjcf_roundtrip(arm, tmp_path):
     assert "restitution" in result.loss.features()
 
 
+def test_mjcf_shell_mesh_and_massless_intermediate_native_load(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets._corpus_load import run_load
+    from unienv_sim.assets.convert import get_importer
+
+    mesh = tmp_path / "plate.obj"
+    mesh.write_text("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3\nf 1 3 4\n")
+    path = tmp_path / "robot.xml"
+    path.write_text('''<mujoco>
+        <asset><mesh name="plate" file="plate.obj" inertia="shell"/></asset>
+        <worldbody><body name="wrist">
+          <joint name="yaw" axis="0 0 1"/><joint name="pitch" axis="0 1 0"/>
+          <geom type="sphere" size=".1"/>
+          <geom type="mesh" mesh="plate" mass="0" contype="0" conaffinity="0"/>
+        </body></worldbody>
+    </mujoco>''')
+    original = mj.MjModel.from_xml_path(str(path))
+    ir = get_importer("mjcf").load(path).ir
+    assert ir.links[-1].visuals[-1].geometry.inertia_mode == "shell"
+    assert ir.links[1].inertial is None
+    result = Asset(ir).export("mjcf", tmp_path / "generated")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert (model.nq, model.nv) == (original.nq, original.nv)
+    assert model.body_mass[model.body(ir.links[1].name).id] > 0
+    assert ET.parse(result.path).find('./asset/mesh').get('inertia') == 'shell'
+    assert "inertia" in result.loss.features()
+
+    _, findings = run_load(path, (ir, {("mjcf", None): result}), backends=("mujoco",))
+    assert [d.code for d in findings] == ["CORPUS_NATIVE_LOAD_PASSED"]
+    result.path.write_text('<mujoco><invalid_element/></mujoco>')
+    _, findings = run_load(path, (ir, {("mjcf", None): result}), backends=("mujoco",))
+    assert [(d.severity, d.code) for d in findings] == [("error", "CORPUS_NATIVE_LOAD_FAILED")]
+    assert "invalid_element" in findings[0].message
+
+
+def test_mjcf_converts_ascii_stl_collision_to_obj(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    pytest.importorskip("trimesh")
+    from unienv_sim.assets.convert import get_importer
+
+    vertices = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
+    facets = []
+    for face in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)):
+        facets += ["facet normal 0 0 0", "outer loop",
+                   *("vertex %d %d %d" % vertices[i] for i in face), "endloop", "endfacet"]
+    (tmp_path / "tetra.stl").write_text("\n".join(["solid tetra", *facets, "endsolid tetra"]))
+    urdf = tmp_path / "tetra.urdf"
+    urdf.write_text('''<robot name="tetra"><link name="base">
+      <collision><geometry><mesh filename="tetra.stl"/></geometry></collision>
+    </link></robot>''')
+    ir = get_importer("urdf").load(urdf).ir
+    exported = get_exporter("mjcf").export(ir, tmp_path / "out")
+    assert all(path.suffix != ".stl" for path in exported.files)
+    assert mj.MjModel.from_xml_path(str(exported.path)).nmesh == 1
+
+
 def test_mjcf_planar_decomposition_matches_core_fk(tmp_path):
     mj = pytest.importorskip("mujoco")
     platform = Link("platform", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)))
@@ -195,6 +251,22 @@ def test_textured_glb(target, textured_box, tmp_path):
         assert mat.pbrMetallicRoughness.metallicRoughnessTexture is not None
         assert mat.normalTexture is not None and mat.occlusionTexture is not None
         assert mat.emissiveTexture is not None
+
+
+def test_urdf_audit_compares_embedded_glb_texture_pixels(textured_box, tmp_path):
+    pytest.importorskip("pygltflib")
+    from PIL import Image
+
+    from unienv_sim.assets._consistency import compare_features
+    from unienv_sim.assets.convert import get_importer
+
+    result = get_exporter("urdf+glb").export(textured_box, tmp_path / "urdf")
+    reloaded = get_importer("urdf").load(result.path).ir
+    issues = tuple(compare_features(textured_box, reloaded, {}, {}, physics=False, render=True))
+    assert not issues
+    Image.new("RGB", (2, 2), (0, 0, 0)).save(tmp_path / "rgb.png")
+    issues = tuple(compare_features(textured_box, reloaded, {}, {}, physics=False, render=True))
+    assert len(issues) == 1 and "base_color_texture" in issues[0][-1]
 
 
 def test_bundle_is_equal_and_relocatable(textured_box, tmp_path):

@@ -49,12 +49,13 @@ def write(out):
     xml = ET.Element("robot", name=ir.name)
     for link in ir.links:
         top = ET.SubElement(xml, "link", name=link.name)
-        if out.physics and link.inertial:
+        if out.physics and (link.inertial or link.collisions):
             inertial = ET.SubElement(top, "inertial")
-            origin(inertial, Pose(link.inertial.com))
-            ET.SubElement(inertial, "mass", value=str(link.inertial.mass))
+            authored = link.inertial
+            origin(inertial, Pose(authored.com) if authored else Pose())
+            ET.SubElement(inertial, "mass", value=str(authored.mass if authored else 0.))
             ET.SubElement(inertial, "inertia", dict(zip(("ixx", "iyy", "izz", "ixy", "ixz", "iyz"),
-                                                       map(str, link.inertial.inertia))))
+                                                       map(str, authored.inertia if authored else (0.,)*6))))
         if out.visual:
             for geom in link.visuals:
                 vis = ET.SubElement(top, "visual", name=geom.name)
@@ -83,6 +84,8 @@ def write(out):
                     ET.SubElement(g, "mesh", filename=path.relative_to(out.root).as_posix())
                     if not isinstance(shape, Mesh):
                         out.loss("collision_geometry", geom.name, "primitive tessellated as a mesh", "approximated")
+                if geom.mesh_approximation:
+                    out.loss("mesh_collision", geom.name, f"URDF cannot require {geom.mesh_approximation}; backend chooses mesh cooking")
                 if geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends:
                     out.loss("contact_parameters", geom.name, "not representable in standard URDF")
     for frame in ir.frames:
