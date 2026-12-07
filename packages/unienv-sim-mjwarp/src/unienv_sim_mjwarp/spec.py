@@ -34,7 +34,7 @@ BACKEND = BackendSpec(
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             adapter_rules=(
                                 ("deformable", "rod", "deformable.rod.axial",
-                                            "native point flex bending with near-inextensible axial constraints"),
+                                            "native flex bending; near-inextensible by default, or calibrated edge equality for explicit EA"),
                                 ("slot", "park", "slot.park.filtered", "per-row geom margin plus spatial separation"),
                             ),
                             native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),

@@ -54,7 +54,7 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.calibration", "deformable.calibration", "approximated", "fit native parameters",
                requires_opt_in=True),
     ParityRule("deformable.rod.beam", "deformable.rod", "approximated", "sweep centreline into a solid FEM beam"),
-    ParityRule("deformable.rod.axial", "deformable.axial_elasticity", "approximated", "preserve rest segment lengths"),
+    ParityRule("deformable.rod.axial", "deformable.axial_elasticity", "approximated", "map axial response to native edge equality"),
     ParityRule("deformable.attachment.vertex", "deformable.attachment", "mapped", "pin mesh vertices to the link"),
     ParityRule("deformable.attachment.pbd", "deformable.attachment", "mapped", "bind particle slots to a rigid link"),
     ParityRule("deformable.attachment.mpm", "deformable.attachment", "approximated", "bind particle slots with damped springs"),

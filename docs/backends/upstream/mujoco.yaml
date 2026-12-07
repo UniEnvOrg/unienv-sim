@@ -53,11 +53,15 @@
   probe: null
 - feature: deformable.rod.axial_elasticity
   rung: approximated
-  fallback: Flex segments bend but are constrained to nearly preserve length.
-  reason: The flex rod uses the edge constraints for axial resistance; it does not expose the independent axial and bending laws of the portable rod model.
-  checked_with: {mujoco: '4.0.1'}
-  recheck_when: A native rod law exposes independent axial and bending elasticity (rather than prescribing segment lengths).
-  probe: null
+  fallback: Fit the shared rod edge equality's direct solref to the authored axial rigidity EA; omitted EA keeps the old near-inextensible default.
+  reason: >-
+    The [4.0.1 rod and solver docs](https://mujoco.readthedocs.io/en/4.0.1/modeling.html) and
+    [4.0 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) separate bending from axial response.
+    The installed `MjSpec.add_equality` with `mjEQ_FLEX` controls all rod edges. It cannot assign a distinct
+    solref per edge. Explicit edge stiffness is rejected by the discrete integrator, which the current flex path requires.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: A discrete native rod law supports independent per-edge axial stiffness.
+  probe: test_native_contract.py::test_rod_axial_stiffness_under_distributed_load
 - feature: asset_parity.dry_friction_transient
   rung: approximated
   fallback: Compare the native friction effort bound separately from an ideal stick–slip transient.

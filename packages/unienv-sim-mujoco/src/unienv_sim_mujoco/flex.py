@@ -101,6 +101,26 @@ def _vertex_masses(rest, kind, radius, thickness, density):
     return np.bincount(e.ravel(), weights=np.repeat((density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
 
 
+def _rod_length_constraint(d, rest, masses, backend):
+    axial = d.material.stretch_stiffness
+    if axial is None:
+        return (.006, 1.), (.99, .999, .0001, .5, 2.)
+    if not math.isfinite(axial) or axial <= 0:
+        raise ValueError(f"{backend}: {d.name!r} needs positive finite rod axial stiffness")
+    # Each edge of rest length L has a spring constant EA/L. A flex has one
+    # equality solref, not one per edge: use the series compliance weighted
+    # by effective edge mass. A high, flat impedance limits regularization.
+    edges = rest.elements
+    lengths = np.linalg.norm(rest.vertices[edges[:, 1]] - rest.vertices[edges[:, 0]], axis=1)
+    inv_mass = (1 / masses[edges]).sum(axis=1)
+    rate = axial * inv_mass.sum() / lengths.sum()
+    impedance = .995
+    # In steady state r = a_unconstrained * (1 - d) / stiffness.
+    # Scale the damping along with the restoring acceleration.
+    scale = impedance * (1 - impedance)
+    return (-rate * scale, -2 * math.sqrt(rate) * scale), (impedance, impedance, .001, .5, 2.)
+
+
 def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, flex_factory=Flex):
     result = {}
     for i, d in enumerate(scene.deformables):
@@ -127,11 +147,10 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
         anchors = []
         if not render_only:
             if d.representation == "rod":
-                if d.material.stretch_stiffness is not None:
-                    raise ValueError(f"{backend}: {d.name!r} flex rods are inextensible; explicit axial stiffness is unsupported")
+                solref, solimp = _rod_length_constraint(d, rest, masses, backend)
                 mjs.add_equality(name=f"{name}:length", type=mj.mjtEq.mjEQ_FLEX,
                                  objtype=mj.mjtObj.mjOBJ_FLEX, name1=name, data=np.zeros(12),
-                                 solref=(.006, 1.), solimp=(.99, .999, .0001, .5, 2.))
+                                 solref=solref, solimp=solimp)
             for attachment in d.attachments:
                 p = parts[attachment.entity]
                 target = p.body_name(attachment.link)

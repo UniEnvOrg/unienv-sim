@@ -149,7 +149,7 @@ class DeformableMaterial:
     damping: float = 0.0
     youngs_modulus: Optional[float] = None       # rods, volumes
     poisson_ratio: Optional[float] = None        # rods, volumes
-    stretch_stiffness: Optional[float] = None    # cloth (N/m)
+    stretch_stiffness: Optional[float] = None    # cloth membrane (N/m); rod EA (N)
     shear_stiffness: Optional[float] = None      # cloth (N/m)
     bend_stiffness: Optional[float] = None       # cloth (N*m)
     thickness: Optional[float] = None            # cloth (m)

@@ -320,3 +320,29 @@ def test_live_mass_edit_refreshes_constants_and_contact_trajectory(num_envs):
         assert touched_floor
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('vertices', [6, 11])
+@pytest.mark.parametrize('axial', [10., 40.])
+def test_rod_axial_stiffness_under_distributed_load(vertices, axial):
+    from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, Rod
+    from unienv_sim.assets import Asset, AssetIR, Link
+
+    length, radius, density = .50, .008, 1000.
+    mount = ObjectSpec('mount', Asset(AssetIR('mount', 'base', (Link('base'),))), fixed=True)
+    rod = DeformableSpec('rod', 'rod', Rod(length, vertices),
+        DeformableMaterial(radius=radius, density=density, stretch_stiffness=axial),
+        Pose(quat=(2**-.5, 0, 2**-.5, 0)), attachments=[Attachment([0], 'mount', 'base')])
+    world = initialize(make_world(SceneSpec(.001, objects=[mount], deformables=[rod]), physics='mujoco'))
+    try:
+        for _ in range(6500):
+            world.step()
+        points = world.state()['rod'][f.VERTEX_POS][0]
+        lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        delta = sum(lengths) - length
+        # A vertical uniform rod fixed at one end has force decreasing linearly
+        # to zero at its free end: integral (rho*A*g*(L-x)/EA) dx.
+        reference = density * np.pi * radius**2 * 9.81 * length**2 / (2 * axial)
+        assert delta == pytest.approx(reference, rel=.26, abs=.0005), (vertices, axial, delta, reference)
+    finally:
+        world.close()
