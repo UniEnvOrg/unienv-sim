@@ -133,6 +133,27 @@ def test_mjcf_shell_mesh_and_massless_intermediate_native_load(tmp_path):
     assert "invalid_element" in findings[0].message
 
 
+def test_mjcf_converts_ascii_stl_collision_to_obj(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    pytest.importorskip("trimesh")
+    from unienv_sim.assets.convert import get_importer
+
+    vertices = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
+    facets = []
+    for face in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)):
+        facets += ["facet normal 0 0 0", "outer loop",
+                   *("vertex %d %d %d" % vertices[i] for i in face), "endloop", "endfacet"]
+    (tmp_path / "tetra.stl").write_text("\n".join(["solid tetra", *facets, "endsolid tetra"]))
+    urdf = tmp_path / "tetra.urdf"
+    urdf.write_text('''<robot name="tetra"><link name="base">
+      <collision><geometry><mesh filename="tetra.stl"/></geometry></collision>
+    </link></robot>''')
+    ir = get_importer("urdf").load(urdf).ir
+    exported = get_exporter("mjcf").export(ir, tmp_path / "out")
+    assert all(path.suffix != ".stl" for path in exported.files)
+    assert mj.MjModel.from_xml_path(str(exported.path)).nmesh == 1
+
+
 def test_mjcf_planar_decomposition_matches_core_fk(tmp_path):
     mj = pytest.importorskip("mujoco")
     platform = Link("platform", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)))

@@ -18,7 +18,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "2"
+    version = "3"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -333,8 +333,9 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
         if key in out.memo:
             return out.memo[key]
         out.loss("mesh_collision", shape.path, "MuJoCo collision uses the mesh convex hull", "approximated")
-        if src.suffix.lower() in (".obj", ".stl", ".msh"):
-            path = out.resource(src.suffix.lower())
+        suffix = src.suffix.lower()
+        if suffix in (".obj", ".msh") or (suffix == ".stl" and _native_stl(src)):
+            path = out.resource(suffix)
             shutil.copyfile(src, path)
             kwargs = dict(scale=shape.scale, refpos=reference.position, refquat=reference.quat)
         else:
@@ -369,6 +370,17 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
     if collision and isinstance(shape, Mesh):
         out.memo[key] = result
     return result
+
+
+def _native_stl(path):
+    # MuJoCo accepts binary STL only, with at most 200,000 facets. The OBJ
+    # conversion path also supports ASCII STL and larger meshes.
+    with path.open("rb") as stream:
+        header = stream.read(84)
+    if len(header) != 84:
+        return False
+    count = int.from_bytes(header[80:84], "little")
+    return 1 <= count <= 200_000 and path.stat().st_size == 84 + 50 * count
 
 
 def add_visual(spec, body, out, geom, pose):
