@@ -7,7 +7,7 @@ from unienv_sim import HostConfig, PhysicsSpec, make_world
 from unienv_sim.conformance.scenes import contact_scene, host, initialize
 
 
-@pytest.mark.parametrize('hosted', [False, True])
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
 @pytest.mark.parametrize('grouped', [False, True], ids=['legacy-flat', 'grouped'])
 def test_effective_mjoption_and_recording(hosted, grouped):
     mj = pytest.importorskip('mujoco')
@@ -33,7 +33,9 @@ def test_effective_mjoption_and_recording(hosted, grouped):
             assert native.noslip_iterations == 3
             assert native.disableflags == int(mj.mjtDisableBit.mjDSBL_WARMSTART)
             np.testing.assert_allclose(native.o_solref, [.03, 1.])
-        report = world.build_report()['native_options']
+        build_report = world.build_report()
+        assert build_report['version'] == 3
+        report = build_report['native_options']
         assert report['physics']['sections'] == {'mujoco': 'applied', 'isaaclab': 'not applied'}
         values = report['physics']['effective']['option']
         assert values['noslip_iterations'] == 3 and values['disableflags'] == ['warmstart']

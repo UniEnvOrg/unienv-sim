@@ -6,12 +6,14 @@ JAX / jaxlib / CUDA 13 plugin 0.12.0.1. UniEnvPy editable `main` at `8750d09`.
 Split rendering used MuJoCo classic GL via EGL and MuJoCo Warp 4.0.1 / Warp
 1.19.0. Validation installed MJX in a local virtual environment layered on
 `unienv-sim`; neither the shared conda environment nor UniEnvPy was modified.
+For checkout tests put its `packages/*/src` directories first on `PYTHONPATH`
+so older installed copies cannot shadow the checkout.
 These timings are indicative: the machine was shared, measures are wall clock,
 and JAX kernel and compiler caches depend on the exact runtime.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false MUJOCO_GL=egl
-pytest --pyargs unienv_sim.conformance --backend mjx --drift-anchor mujoco \
+export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mjx --drift-anchor mujoco \
   --report /tmp/conformance-mjx.json
 pytest packages/unienv-sim-mjx/tests
 JAX_PLATFORMS=cpu pytest packages/unienv-sim-mjx/tests -k 'pure_rollout or reverse_mode'
@@ -39,7 +41,7 @@ masked teleport, floating/planar coordinate layout, solver freshness, seed
 isolation, masked lifecycle, runtime properties and asset overrides, loop
 and tendon constraints, portable end-effector control and L1 controller replay.
 
-**7 package tests passed** on CUDA. They include JIT/scan agreement with the
+The CUDA package tests cover JIT/scan agreement with the
 stateful path, masked native-leaf restoration, UniEnv's functional-node
 adapter, analytic resting forces for pyramidal and elliptic cones, distinct
 reload-slot layouts, reverse-mode sensitivity with a one-iteration solver,

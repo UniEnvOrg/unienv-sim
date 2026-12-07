@@ -1,13 +1,12 @@
 """Resolve sampled overrides to MuJoCo array writes, shared with MJWarp."""
-import re
 
 import numpy as np
-
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from .components import _geoms
+from .contacts import body_contact_geoms, restitution_to_ratio
 from .model import mj
+from .segmentation import canonical_geom_name
 
 # Batched only when a scene actually has these overrides (MJWarp need not
 # replicate whole actuator/DOF tables for scenes that never use them).
@@ -18,7 +17,7 @@ _NATIVE = {
     "kp": {"actuator_gainprm", "actuator_biasprm"}, "kd": {"actuator_gainprm", "actuator_biasprm"},
     "effort_limit": {"actuator_forcerange"}, "ctrl_range": {"actuator_ctrlrange"},
 }
-_CONSTANTS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
+CONSTANT_FIELDS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
 
 
 def prepare_native_drives(world):
@@ -62,21 +61,25 @@ def bind_native_overrides(world, model):
             if scope == "link":
                 bid = part.index.native_body_ids[part.index.body_names.index(target)]
                 if bid <= 0 or model.body_mass[bid] <= 0:
-                    raise ValueError(f"Sampled link.{field} on {part.key!r}/{target} requires a native inertial body")
+                    raise ValueError(f"{world.family_name}: sampled link.{field} on {part.key!r}/{target} requires a native inertial body")
                 local[binding] = bid
             elif scope == "geom":
                 link, geom = target.rsplit("/", 1)
                 bid = part.index.native_body_ids[part.index.body_names.index(link)]
-                pattern = re.compile(re.escape(part.prefix) + r"(?:collision_\d+_)?" + re.escape(geom))
-                hits = [g for g in _geoms(model, bid)
-                        if pattern.fullmatch(mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, int(g)) or "")]
+                hits = []
+                for gid in body_contact_geoms(model, bid):
+                    name = model.geom(int(gid)).name
+                    if name.startswith(part.prefix):
+                        name = name.removeprefix(part.prefix)
+                        if name == geom or canonical_geom_name(name, generated=True, collision=True) == geom:
+                            hits.append(gid)
                 if len(hits) != 1:
-                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
+                    raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
                 gid = hits[0]
                 if gid in model.pair_geom1 or gid in model.pair_geom2:
-                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
+                    raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
                 if field == "restitution" and np.any(model.geom_solref[gid] <= 0):
-                    raise ValueError(f"Sampled geom.restitution on {part.key!r}/{target} requires positive solref")
+                    raise ValueError(f"{world.family_name}: sampled geom.restitution on {part.key!r}/{target} requires positive solref")
                 local[binding] = gid
             elif scope == "joint":
                 _, _, start, width = joint_slices(part.ir)[target]
@@ -124,8 +127,7 @@ def native_writes(world, model, sample):
                     writes.append((name, (index,), value * factor))
             elif scope == "geom":
                 if field == "restitution":
-                    log = -np.log(np.maximum(value, np.finfo(float).tiny))
-                    ratio = np.where(value == 0, 1., log / np.hypot(np.pi, log))
+                    ratio = restitution_to_ratio(value, np, tiny=np.finfo(float).tiny)
                     writes.append(("geom_solref", (index, 1), ratio))
                 else:
                     writes.append(("geom_friction", (index, 0), value))
@@ -154,10 +156,10 @@ def native_writes(world, model, sample):
 
 
 def apply_native_overrides(world, sample):
-    writes = native_writes(world, world._model, sample)
+    writes = native_writes(world, world._host, sample)
     if not writes:
         return
-    constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)
+    constants = any(name in CONSTANT_FIELDS or name == "mass_only" for name, _, _ in writes)
     sim, rows = world._sim, sample.env_ids
     for name, index, values in writes:
         if name == "body_mass":

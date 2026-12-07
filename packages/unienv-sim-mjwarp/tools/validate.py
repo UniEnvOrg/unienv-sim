@@ -13,7 +13,6 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-import numpy as np
 import torch
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
@@ -35,7 +34,7 @@ def vram():
 
 def build(scene, batch, **opts):
     start = time.perf_counter()
-    world = make_world(scene, physics="mjwarp", num_envs=batch, options=opts)
+    world = make_world(scene, physics="mjwarp", num_envs=batch, options={"adapter": opts})
     try:
         world.reload(seed=42)
         world.reload_stage2()

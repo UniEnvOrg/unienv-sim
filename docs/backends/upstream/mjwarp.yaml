@@ -54,3 +54,10 @@
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: A native particle material advertises fixed-capacity particle state and interaction.
   probe: null
+- feature: contact.device_force_decode
+  rung: exact
+  fallback: Keep the existing device-callable force decoder isolated in the Warp compatibility module.
+  reason: The public contact_force API is a host launcher, not a Warp function callable inside the fused reducer.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Warp exports a device-callable contact force decoder and its input vector type.
+  probe: test_sensors.py

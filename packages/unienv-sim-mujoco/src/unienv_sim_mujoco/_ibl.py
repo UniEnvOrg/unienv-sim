@@ -4,7 +4,6 @@ from io import BytesIO
 
 import numpy as np
 from PIL import Image
-
 from unienv_sim.world.light_texture import linear_texture, linear_to_srgb
 
 from .lighting import cube_rgb

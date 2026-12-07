@@ -1,15 +1,18 @@
 """Component implementations shared by the functional and stateful paths."""
-from ._jax import jax, jnp
+from ._jax import jax, jnp  # isort: skip
 import numpy as np
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
-from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
-from unienv_sim_mujoco.components import _geoms
+from unienv_sim_mujoco.contacts import (
+    FamilyBodyProperties,
+    FamilyContact,
+    contact_geoms,
+    ratio_to_restitution,
+    restitution_to_ratio,
+)
 
-from .functional import select_rows
-from .world import _put_properties, _ratio
+from .functional import put_properties, select_rows
 
 
 def _part(world, entity):
@@ -47,12 +50,7 @@ class FuncContact(FuncWorldNode):
         return {"net_force": jnp.where(valid, force, jnp.nan)}
 
 
-class Contact(ContactContract):
-    after_reload_priorities = {-50}
-
-    def __init__(self, world, name, entity, bodies=None):
-        self.world, self.name, self.entity = world, name, entity
-        self.bodies = None if bodies is None else tuple(bodies)
+class Contact(FamilyContact):
 
     def after_reload(self, *, priority=-50, mask=None):
         self.functional = FuncContact(self.world.func_world, self.name, self.entity, self.bodies)
@@ -68,24 +66,13 @@ class Contact(ContactContract):
         return {"net_force": result if mask is None else result[self.world._ids(mask)]}
 
 
-def _geoms_for_property(host, bid, prop):
-    ids = _geoms(host, bid)
-    if not len(ids):
-        raise ValueError(f"mjx: {prop} requires contact geoms on body {bid}")
-    if np.isin(ids, np.r_[host.pair_geom1, host.pair_geom2]).any():
-        raise ValueError(f"mjx: {prop} on explicitly paired contact geoms is unsupported")
-    if prop == "restitution" and np.any(host.geom_solref[ids] <= 0):
-        raise ValueError("mjx: restitution requires positive (time constant, damping ratio) solref")
-    return ids
-
-
 def _columns(host, bids, prop):
     if prop == "mass":
         return [("body_mass", (int(bid),)) for bid in bids]
     if prop not in {"friction", "restitution"}:
         raise ValueError(f"mjx: unknown BodyProperties property {prop!r}")
     name, comp = ("geom_friction", 0) if prop == "friction" else ("geom_solref", 1)
-    return [(name, (_geoms_for_property(host, bid, prop), comp)) for bid in bids]
+    return [(name, (contact_geoms(host, bid, prop, "mjx"), comp)) for bid in bids]
 
 
 def property_columns(host, bids, prop, values):
@@ -105,8 +92,7 @@ def property_columns(host, bids, prop, values):
                 continue
         else:
             if prop == "restitution":
-                log = -np.log(np.maximum(v, np.finfo(float).tiny))
-                v = np.where(v == 0, 1., log / np.hypot(np.pi, log))
+                v = restitution_to_ratio(v, np, tiny=np.finfo(float).tiny)
             v = np.broadcast_to(v[:, None], (len(v), len(index[0])))
         writes.append((name, index, v))
     return writes
@@ -143,8 +129,7 @@ class FuncBodyProperties(FuncWorldNode):
                 values.append(x if bid >= 0 else jnp.zeros_like(x))
             else:
                 if self.prop == "restitution":
-                    denom = jnp.sqrt(jnp.maximum(1 - x * x, jnp.finfo(x.dtype).tiny))
-                    x = jnp.where(x < 1, jnp.exp(-jnp.pi * x / denom), 0.)
+                    x = ratio_to_restitution(x, jnp, tiny=jnp.finfo(x.dtype).tiny)
                 values.append(jnp.where(jnp.all(x == x[:, :1], axis=-1), x[:, 0], jnp.nan))
         return jnp.stack(values, axis=1)
 
@@ -156,10 +141,10 @@ class FuncBodyProperties(FuncWorldNode):
             value = values[:, i]
             if self.prop != "mass":
                 if self.prop == "restitution":
-                    value = _ratio(value)
+                    value = restitution_to_ratio(value, jnp, tiny=jnp.finfo(value.dtype).tiny)
                 value = jnp.broadcast_to(value[:, None], (len(value), len(idx[0])))
             writes.append((name, idx, value))
-        result = _put_properties(state, writes, mask)
+        result = put_properties(state, writes, mask)
         if self.prop == "mass" and writes:
             params = self.world._update_constants(result.parameters)
             if mask is not None:
@@ -175,11 +160,8 @@ class FuncBodyProperties(FuncWorldNode):
         return self._set(state, values, self.world._mask(mask))
 
 
-class BodyProperties(BodyPropertiesContract):
-    def __init__(self, world, name, **config):
-        if config:
-            raise ValueError(f"mjx: unknown BodyProperties options {sorted(config)}")
-        self.world, self.name = world, name
+class BodyProperties(FamilyBodyProperties):
+    backend_label = "mjx"
 
     def get(self, entity, prop, mask=None):
         w = self.world

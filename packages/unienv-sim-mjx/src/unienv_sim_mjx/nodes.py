@@ -1,8 +1,8 @@
 """Generic observation and joint-target nodes for end-to-end JAX rollouts."""
-from types import SimpleNamespace
 from typing import NamedTuple
 
-from ._jax import jnp
+from ._jax import jnp  # isort: skip
+from ._node_binding import bind_node
 
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode
@@ -13,16 +13,7 @@ from unienv_sim.state.kinematics import compose_pose, relative_pose
 class _Node(FuncWorldNode):
     def __init__(self, world, name, entity, **config):
         self.world, self.name, self.entity = world, name, entity
-        # Run the same schema/index binding as the portable node, once on the host.
-        # The binder has no access to dynamic state; observation/action execution
-        # below takes all its numeric inputs from the functional state.
-        layout = SimpleNamespace(backend=world.backend, device=world.device, batch_size=world.batch_size,
-                                 state_space=world.state_space, index=world.index, slot_modes=world.slot_choice,
-                                 scene=SimpleNamespace(control_dt=world.control_dt), asset_ir=world.asset_ir)
-        self._spec = self._generic(layout, name, entity, **config)
-        self._spec.after_reload()
-        self.observation_space = self._spec.observation_space
-        self.action_space = self._spec.action_space
+        self.observation_space, self.action_space, self._binding = bind_node(self._generic, world, name, entity, config)
 
     def initial(self, world_state, **kwargs):
         return world_state, None
@@ -40,9 +31,9 @@ class FuncJointStateNode(_Node):
     _generic = JointStateNode
 
     def get_observation(self, world_state, node_state=None):
-        spec = self._spec
-        state = self._read(world_state, *spec._fields.values())
-        return {name: state[key][:, spec._ids[name]] for name, key in spec._fields.items()}
+        fields = self._binding.fields
+        state = self._read(world_state, *(key for _, key, _ in fields))
+        return {name: state[key][:, ids] for name, key, ids in fields}
 
 
 class FuncLinkPoseNode(_Node):
@@ -51,11 +42,11 @@ class FuncLinkPoseNode(_Node):
     _generic = LinkPoseNode
 
     def get_observation(self, world_state, node_state=None):
-        spec = self._spec
-        keys = (f.BODY_POSE, f.ROOT_POSE) if spec.frame == "base" else (f.BODY_POSE,)
+        binding = self._binding
+        keys = (f.BODY_POSE, f.ROOT_POSE) if binding.frame == "base" else (f.BODY_POSE,)
         state = self._read(world_state, *keys)
-        pose = compose_pose(state[f.BODY_POSE][:, spec._ids], spec._local, self.backend)
-        if spec.frame == "base":
+        pose = compose_pose(state[f.BODY_POSE][:, binding.ids], binding.local, self.backend)
+        if binding.frame == "base":
             pose = relative_pose(state[f.ROOT_POSE][:, None], pose, self.backend)
         return {"position": pose[..., :3], "orientation": pose[..., 3:]}
 
@@ -92,18 +83,18 @@ class FuncActuatorTargetNode(_Node):
         self.control_timestep = world.control_dt
 
     def apply(self, world_state, action, mask=None):
-        spec = self._spec
+        binding = self._binding
 
         def read():
-            keys = ((f.JOINT_POS, spec._command_field) if action is None else (spec._reference,))
+            keys = ((f.JOINT_POS, binding.command_field) if action is None else (binding.reference,))
             return self._read(world_state, *keys)
 
         if action is not None:
             action = jnp.asarray(action, dtype=self.action_space.dtype)
             if action.shape != self.action_space.shape:
                 raise ValueError(f"mjx: expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
-        target = spec._physical_target(action, read)
-        return self.world.set_actuator_targets(world_state, self.entity, spec.kind, target, spec._actuator_ids, mask)
+        target = binding.physical_target(action, read)
+        return self.world.set_actuator_targets(world_state, self.entity, binding.kind, target, binding.ids, mask)
 
     def initial(self, world_state, **kwargs):
         action = jnp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.world.device)
@@ -147,28 +138,19 @@ class FuncSensorNode(FuncWorldNode):
 
     def __init__(self, sensor):
         from unienv_sim_mujoco import sensors as native
+        from .world import MjxWorld
 
         world = sensor.world
-        if world.backend_name != "mjx" or not world._compiled or sensor.computed != "native":
+        if not isinstance(world, MjxWorld) or not world._compiled or sensor.computed != "native":
             raise ValueError("FuncSensorNode requires a built native MJX sensor")
         self.world, self.name = world.func_world, sensor.name
         self.observation_space = sensor.observation_space
         self.action_space = None
-        self._limit = None
-        if isinstance(sensor, (native.IMU, native.ForceTorque)):
-            columns = tuple(world.native_element(name).slice for name in sensor._elements)
-            if isinstance(sensor, native.IMU):
-                self._channels = {key: (col,) for key, col in zip(
-                    ("specific_force", "angular_velocity", "orientation"), columns)}
-            else:
-                self._channels = {"wrench": columns}
-        elif isinstance(sensor, native.JointTorque):
-            self._channels = {"effort": (jnp.asarray(world.native_element(sensor._element), dtype=jnp.int32),)}
-        elif isinstance(sensor, native.Range):
-            self._limit = float(sensor.max_range)
-            self._channels = {"range": (jnp.asarray(world.native_element(sensor._element), dtype=jnp.int32),)}
-        else:
+        self._limit = float(sensor.max_range) if isinstance(sensor, native.Range) else None
+        if not isinstance(sensor, (native.IMU, native.ForceTorque, native.JointTorque, native.Range)):
             raise ValueError(f"Unsupported functional sensor {type(sensor).__name__}")
+        self._channels = {key: tuple(col if isinstance(col, slice) else jnp.asarray(col, dtype=jnp.int32)
+                                    for col in cols) for key, cols in sensor.channels.items()}
 
     def initial(self, world_state, **kwargs):
         return world_state, None

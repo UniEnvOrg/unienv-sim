@@ -80,7 +80,8 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   bounds are distinct from a runtime per-environment velocity-limit override,
   which this backend does not declare.
 - **Options:** `timestep`, `substeps`, `integrator`, `solver`, `iterations`,
-  `ls_iterations`, `cone`, `impratio`, `compilation_cache_dir`. The control
+  `ls_iterations`, `cone`, `impratio`, `compilation_cache_dir`, under
+  `PhysicsSpec.backends["mjx"]["adapter"]`. The control
   period must be a multiple of the physics step times substeps. Native feature
   support (including supported collision pairs) is limited to MJX JAX;
   unsupported native features are rejected during model lowering. Flex,

@@ -1,9 +1,8 @@
 """MuJoCo point-DOF flexes: shared topology, native collisions and elasticity."""
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import numpy as np
-
 from unienv_sim.assets import initial_deformable_state, rest_geometry
 from unienv_sim.state import fields as f
 
@@ -19,6 +18,11 @@ class Flex:
     name: str
     origin: np.ndarray
     anchors: tuple
+    id: int = -1
+    vertices: slice | None = None
+    q: np.ndarray | None = None
+    v: np.ndarray | None = None
+    equalities: tuple = ()
 
     def bind(self, model):
         self.id = native_id(model, "flex", self.name)
@@ -78,23 +82,26 @@ def _material(d, rest, backend):
         elastic_thickness = math.sqrt(12 * (1-options["poisson"]**2) * m.bend_stiffness/(young*thickness))
         options["young"] *= thickness / elastic_thickness
         options["thickness"] = elastic_thickness
-    e = rest.elements
-    v = rest.vertices[e]
     if kind == "cloth":
         options["elastic2d"] = 3
     if kind == "volume":
         options["elastic3d"] = 1
+    return options, _vertex_masses(rest, kind, radius, thickness, m.density)
+
+
+def _vertex_masses(rest, kind, radius, thickness, density):
+    e = rest.elements
+    v = rest.vertices[e]
     if kind == "rod":
         size = np.linalg.norm(v[:, 1] - v[:, 0], axis=1) * math.pi * radius**2
     elif kind == "cloth":
         size = .5 * np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1) * thickness
     else:
         size = np.linalg.det(v[:, 1:]-v[:, :1])/6
-    masses = np.bincount(e.ravel(), weights=np.repeat((m.density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
-    return options, masses
+    return np.bincount(e.ravel(), weights=np.repeat((density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
 
 
-def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
+def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, flex_factory=Flex):
     result = {}
     for i, d in enumerate(scene.deformables):
         if d.representation not in FLEX_KINDS:
@@ -127,20 +134,28 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
                                  solref=(.006, 1.), solimp=(.99, .999, .0001, .5, 2.))
             for attachment in d.attachments:
                 p = parts[attachment.entity]
-                target = p.wrapper if attachment.link == p.root_name else p.prefix + p.body_map.get(attachment.link, attachment.link)
+                target = p.body_name(attachment.link)
                 for j in attachment.vertex_ids:
                     key = f"{name}:pin:{j}"
                     mjs.add_equality(name=key, type=mj.mjtEq.mjEQ_CONNECT, objtype=mj.mjtObj.mjOBJ_BODY,
                                      name1=vertbody[j], name2=target, data=np.zeros(12), solref=(.008, 1.),
                                      solimp=(.99, .999, .0001, .5, 2.))
                     anchors.append((j, attachment.entity, attachment.link, key))
-        result[d.name] = Flex(d, rest, name, origin, tuple(anchors))
+        result[d.name] = flex_factory(d, rest, name, origin, tuple(anchors))
     return result
 
 
-def configure_flex_integrator(spec, flexes, requested):
-    if str(requested).lower() != "discrete":
+def configure_flex(spec, flexes, options):
+    """Enforce discrete integration and CG for anchored flexes and rods."""
+    if not flexes:
+        return
+    values = options.get("option", {})
+    integrator = values.get("integrator", options.get("integrator", "discrete"))
+    if str(integrator).lower() != "discrete":
         raise ValueError("Native elastic flexes require the discrete integrator")
     spec.option.integrator = mj.mjtIntegrator.mjINT_DISCRETE
     if any(flex.anchors or flex.spec.representation == "rod" for flex in flexes.values()):
+        solver = spec.option.solver
         spec.option.solver = mj.mjtSolver.mjSOL_CG
+        if "solver" in values and solver != spec.option.solver:
+            raise ValueError("option.solver: native anchored flexes and rods require CG")

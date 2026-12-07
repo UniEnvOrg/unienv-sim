@@ -1,11 +1,11 @@
 """Per-row base-color overrides on MuJoCo-family visual geoms."""
 from collections.abc import Mapping
-import re
 
 import numpy as np
-
 from unienv_sim.components import VisualMaterials as VisualMaterialsContract
 from unienv_sim.viz.api import _numpy
+
+from .segmentation import canonical_geom_name
 
 
 class VisualMaterials(VisualMaterialsContract):
@@ -58,14 +58,11 @@ def mesh_geom_ids(renderer, entity, geom):
     part = renderer._ordinary[entity]
     source, gids = renderer._material_geoms[entity]
     if geom is not None:
-        m = renderer._host if hasattr(renderer, "_host") else renderer._model
+        m = renderer.host_model
 
         def canonical(i):
             name = m.geom(int(i)).name.removeprefix(source.prefix)
-            if source.generated_geom_names:
-                match = re.fullmatch(r"visual_\d+_(.*)", name)
-                return match[1] if match else None
-            return name
+            return canonical_geom_name(name, generated=source.generated_geom_names)
 
         gids = np.asarray([i for i in gids if canonical(i) == geom], dtype=np.intp)
     if not len(gids):

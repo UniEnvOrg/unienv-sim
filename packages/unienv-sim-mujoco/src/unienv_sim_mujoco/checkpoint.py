@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from uuid import uuid4
 
 import numpy as np
-
 from unienv_sim.state.fields import NATIVE
 from unienv_sim.viz.api import _numpy
 

@@ -17,6 +17,9 @@ sim = ["mujoco>=4.0.1,<5", "Pillow>=9"]
 [project.entry-points."unienv_sim.backends"]
 mujoco = "unienv_sim_mujoco.spec:BACKEND"
 
+[tool.pytest.ini_options]
+markers = ["hosting: tests that start a real host subprocess or container"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

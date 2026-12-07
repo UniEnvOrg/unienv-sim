@@ -1,4 +1,4 @@
-"""Process-local loader selection and render-device provenance (Linux)."""
+"""MuJoCo graphics discovery and loader setup; importing this module does not load an engine."""
 
 from contextlib import contextmanager
 import ctypes as c
@@ -118,8 +118,9 @@ def _environment(settings):
 
 
 def make_classic(model, width, height, max_geom, gpu, api, surface=None):
-    from .model import mj
+    from ._classic import ClassicRenderer
     from unienv_sim.world._gl_loader import gl_driver_metadata
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
     global _egl_choice
     settings, wanted = _selection(gpu, "gl") if api == "opengl-egl" else ({}, None)
@@ -131,28 +132,27 @@ def make_classic(model, width, height, max_geom, gpu, api, surface=None):
         try:
             if api == "opengl-egl":
                 from mujoco.egl import GLContext
-                from .egl import EglRenderer
-
-                if surface is None:
-                    surface = GLContext(width, height)
-                    created = True
-                renderer = EglRenderer(model, max_geom, surface)
-                renderer.resize(width, height)
-                with surface.as_current():
-                    metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
             else:
-                renderer = mj.Renderer(model, width=width, height=height, max_geom=max_geom)
-                metadata = gl_driver_metadata(api, None)
+                from mujoco.osmesa import GLContext
+
+            owns_surface = api == "opengl-osmesa"
+            if surface is None:
+                surface = GLContext(width, height)
+                created = True
+            renderer = ClassicRenderer(model, max_geom, surface, owns_surface=owns_surface)
+            renderer.resize(width, height)
+            with surface.as_current():
+                metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
             if wanted:
                 if wanted[1] not in metadata.get("render_hardware", ""):
-                    raise RuntimeError(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
+                    raise GraphicsUnavailable(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
                                        "select the EGL device before creating other GL contexts")
                 _egl_choice = wanted[0]
-            return renderer, metadata, surface
+            return renderer, metadata, None if owns_surface else surface
         except BaseException:
             if renderer is not None:
                 renderer.close()
-            if created:
+            if created and (renderer is None or not owns_surface):
                 surface.free()
             raise
 
@@ -220,8 +220,7 @@ def _probe_vulkan(loader):
     env = dict(os.environ)
     env.update({k: v for k, v in loader if v is not None})
     try:
-        probe = subprocess.run([sys.executable, "-c", "from unienv_sim_mujoco.gpu import _vulkan_devices; "
-                                "import json; print(json.dumps(_vulkan_devices()))"], env=env,
+        probe = subprocess.run([sys.executable, "-m", "unienv_sim_mujoco._vulkan_probe"], env=env,
                                check=True, capture_output=True, text=True, timeout=10)
         return json.loads(probe.stdout)
     except (OSError, ValueError, subprocess.SubprocessError):

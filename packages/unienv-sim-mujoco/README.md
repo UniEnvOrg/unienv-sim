@@ -23,7 +23,8 @@ including its C++ worker pool and batched array views. `threads` overrides the
 automatic count (roughly one worker per 8 rows up to 64 and the process's CPU
 affinity). Other options: `timestep`, `substeps`, `iterations`, `integrator`
 (default `implicitfast`), `cone`, `impratio`. Physics step times substeps must
-divide the control period.
+divide the control period. Put these settings under `adapter`, for example
+`PhysicsSpec(backends={"mujoco": {"adapter": {"timestep": 0.002}}})`.
 
 - The native Batch shares one model, expanding only fields that need per-row
   values. Mass edits scale inertia and recompute the selected rows' constants. Restitution is
@@ -61,8 +62,9 @@ divide the control period.
   on a headless host. `mujoco.filament` uses headless Vulkan.
 - `render_options["mujoco"]["render_gpu"]` accepts a Linux NVIDIA device index (such as `0`), `"auto"`
   (default), or `"system"` (respect the installed loader selection). Set it
-  in `make_world(..., options=...)`, or in `scene.physics.backends["mujoco"]`
-  when MuJoCo renders a different backend's physics. Auto prefers NVIDIA GPU
+  in `make_world(..., options={"adapter": {"render_gpu": 0}})`, or in
+  `scene.physics.backends["mujoco"]["adapter"]` when MuJoCo renders another
+  backend's physics. Auto prefers NVIDIA GPU
   0 (the first numeric `CUDA_VISIBLE_DEVICES` entry for EGL) when the NVIDIA
   manifests are available and no EGL/Vulkan device override is set. Explicit selection uses NVIDIA EGL and an isolated Vulkan device;
   it fails rather than silently accepting software or a different GPU. EGL

@@ -1,18 +1,20 @@
-"""Shared scene composition for MuJoCo-family plugins, without renderer setup.
+"""MuJoCo-family native scene and asset assembly.
 
 The native entity/address map lives alongside this in ``model.py``.  Keep the
 CPU stepping, collision masking and GPU render paths out of scene assembly.
 """
 
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 from unienv_sim.assets._scale import scale_ir
+from unienv_sim.scene.sample import SceneSample
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.world.segmentation import BACKDROP
 
-from ._scale import sampled_scale, scale_spec, validate_scene_scales
 from .model import Part, attach_physics, native_spec
+from .scaling import check_built_scale, sampled_scale, scale_spec, validate_scene_scales
 
 
 @dataclass
@@ -24,6 +26,10 @@ class Visual:
     ids: tuple = ()
     body_map: dict = None
     generated_geom_names: bool = False
+
+    def body_name(self, link: str) -> str:
+        source = self.body_map.get(link, link)
+        return self.prefix + ("root" if source == self.root_name else source)
 
 
 def attach_visual(parent, path, part, handle, *, pose=None):
@@ -49,7 +55,7 @@ def attach_visual(parent, path, part, handle, *, pose=None):
 
 
 def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *,
-                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None):
+                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None, part_factory=Part):
     """Compose role-specific assets, leaving MjSpec editable through stage 2."""
     validate_scene_scales(scene, backend)
     parts, ordinary, slots, split_owner, visuals = {}, {}, {}, {}, []
@@ -58,7 +64,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         prefix = f"__entity{len(parts)}:"
         handle = physics_assets[key]
         scale = sampled_scale(key, values, backend)
-        part = Part(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, prefix + "root", slot, choice, fixed,
+        part = part_factory(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, prefix + "root", slot, choice, fixed,
                     present=present, scale=scale)
         parts[key] = part
         if not present:
@@ -102,20 +108,40 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
     return parts, ordinary, slots, split_owner, visuals, backdrop
 
 
-def bind_backdrop_ids(renderer, model, labels):
-    backdrop = renderer._static_backdrop
-    if backdrop is None or not labels:
+def split_asset_key(key: str) -> tuple[str, str]:
+    """Split a native asset key, keeping slashes in the choice intact."""
+    slot, choice = key.split("/", 1)
+    return slot, choice
+
+
+def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: bool) -> Iterator[tuple[Part, Mapping]]:
+    if part_order:
+        for key, part in world._parts.items():
+            values = (sample.values.get(part.slot, {}).get("choices", {}).get(split_asset_key(key)[1], {})
+                      if part.slot else sample.values.get(key, {}))
+            yield part, values
         return
-    import mujoco as mj
-    import numpy as np
+    for name, values in sample.values.items():
+        if name in world._ordinary:
+            yield world._ordinary[name], values
+        elif name in world._slots:
+            choices = values.get("choices", {})
+            if sampled_choices_only:
+                for choice, fields in choices.items():
+                    yield world._parts[slot_asset_key(name, choice)], fields
+            else:
+                for part in world._slots[name]:
+                    yield part, choices.get(split_asset_key(part.key)[1], {})
 
-    from ._segmentation import bind_geom_ids
 
-    for link in backdrop.part.ir.links:
-        source = backdrop.body_map.get(link.name, link.name)
-        name = backdrop.prefix + ("root" if source == backdrop.root_name else source)
-        bid = mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, name)
-        if bid < 0 and not link.name.startswith("__mj_intermediate_"):
-            raise ValueError(f"Backdrop link {link.name!r} has no native body in {type(renderer).__name__}")
-        gids = np.flatnonzero((model.geom_bodyid == bid) & (model.geom_group < 3))
-        bind_geom_ids(renderer.segmentation, labels, model, backdrop.part, link.name, gids, backdrop)
+def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_order: bool = False,
+                            sampled_choices_only: bool = False) -> Iterator[tuple[Part, str, object]]:
+    """Yield active property writes in the adapter's established sample order."""
+    for part, values in _sampled_parts(world, sample, part_order=part_order, sampled_choices_only=sampled_choices_only):
+        # Warp also checks the compiled scale of sampled but inactive choices.
+        if part.present or sampled_choices_only:
+            check_built_scale(part, values, backend)
+        if part.present:
+            for prop in ("mass", "friction", "restitution"):
+                if prop in values and values[prop][0] is not None:
+                    yield part, prop, values[prop]

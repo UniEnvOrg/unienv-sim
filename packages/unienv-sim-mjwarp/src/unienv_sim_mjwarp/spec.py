@@ -1,16 +1,28 @@
 """Lightweight declarations for plugin discovery."""
 
 from unienv_sim.assets._loss_policy import register_verbatim_asset
+from unienv_sim.plugins import (
+    BackendSpec,
+    Graphics,
+    LightingCapabilities,
+    PhysicsCapabilities,
+    PhysicsRole,
+    RenderCapabilities,
+    RenderRole,
+)
+from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.world._build_report import register_deformable_rule, register_slot_rule
 from unienv_sim.world.lighting import register_exposure_mapping
-from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
-
-from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
-from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
+from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
+
+SPLAT_RULES = ParityRules("output", (
+    ParityRule("output.mjwarp.splat.dc", "splats.spherical_harmonics", "approximated", "render DC color only"),
+))
 
 
 register_exposure_mapping("mjwarp.raytrace")

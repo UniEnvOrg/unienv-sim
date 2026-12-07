@@ -1,19 +1,20 @@
 """Opt-in native USD + RPC probe; task env needs the mesh, USD and MJCF extras."""
 from dataclasses import replace
-import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, HostConfig, make_world
+from unienv_sim import Asset, make_world
 from unienv_sim.conformance.scenes import asset, initialize
 from unienv_sim.conformance.helpers import projection_scene
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_native_usd_link_identity_over_rpc():
+pytestmark = pytest.mark.hosting
+
+
+def test_native_usd_link_identity_over_rpc(blender_host):
     pytest.importorskip('pxr.Usd')
     pytest.importorskip('mujoco')
     box = asset('box.urdf')
@@ -23,7 +24,7 @@ def test_native_usd_link_identity_over_rpc():
     scene = projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
     scene = replace(scene, objects=[replace(obj, asset=source) for obj in scene.objects])
     world = make_world(scene, physics='mujoco', render='blender',
-                       render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+                       render_host=blender_host)
     try:
         initialize(world)
         frames = world.render_pipeline.render(['camera'])['camera']
@@ -33,8 +34,7 @@ def test_native_usd_link_identity_over_rpc():
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
+def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path, blender_host):
     from unienv_sim import Alternative, Alternatives
 
     pytest.importorskip('mujoco')
@@ -53,7 +53,7 @@ def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
     cameras = [scene.cameras[0], replace(scene.cameras[0], name='cycles', outputs={'seg_link': 'blender.cycles'})]
     scene = replace(scene, cameras=cameras, objects=[replace(obj, asset=source) for obj in scene.objects])
     world = make_world(scene, physics='mujoco', render='blender',
-                       render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+                       render_host=blender_host)
     try:
         initialize(world)
         pipe = world.render_pipeline
@@ -67,8 +67,7 @@ def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path):
+def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path, blender_host):
     from unienv_sim import Alternative, Alternatives, CameraSpec, Intrinsics, MeshBackdrop, Pose, SceneSpec
 
     room = tmp_path / 'room.urdf'
@@ -78,7 +77,7 @@ def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path):
                                                outputs={'depth': None, 'seg_visual': None})],
                       backdrop=Alternatives(Alternative(0, MeshBackdrop(str(room), Pose((0, 0, 2))), 'room')))
     world = make_world(scene, physics='mujoco', render='blender',
-                       render_host=HostConfig(env=os.environ['BLENDER_ENV']),
+                       render_host=blender_host,
                        render_options={'blender': {'graphics': 'cycles', 'device': 'cpu'}})
     try:
         initialize(world)
@@ -91,9 +90,8 @@ def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path):
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
 @pytest.mark.parametrize('variant', ['cycles', 'eevee'])
-def test_deformable_vertices_and_visual_ids_over_rpc(variant):
+def test_deformable_vertices_and_visual_ids_over_rpc(variant, blender_host):
     from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec
 
     pytest.importorskip('mujoco')
@@ -101,7 +99,7 @@ def test_deformable_vertices_and_visual_ids_over_rpc(variant):
     camera = CameraSpec('camera', (64, 60), Intrinsics(60, 60, 32, 30),
                         outputs=dict.fromkeys(('depth', 'seg_visual'), f'blender.{variant}'))
     world = make_world(SceneSpec(.01, deformables=[sheet], cameras=[camera]), physics='mujoco', render='blender',
-                       num_envs=2, render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+                       num_envs=2, render_host=blender_host)
     try:
         initialize(world)
         mask = np.array([False, True])
@@ -119,9 +117,8 @@ def test_deformable_vertices_and_visual_ids_over_rpc(variant):
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
 @pytest.mark.parametrize('target', ['glb', 'usda'])
-def test_independently_authored_rigid_file_maps_to_canonical_link_over_rpc(tmp_path, target):
+def test_independently_authored_rigid_file_maps_to_canonical_link_over_rpc(tmp_path, target, blender_host):
     from unienv_sim import CameraSpec, Intrinsics, NativeElement, ObjectSpec, Pose, SceneSpec
 
     canonical = asset('box.urdf')
@@ -155,7 +152,7 @@ def Xform "box" (prepend apiSchemas = ["PhysicsRigidBodyAPI"]) {
     scene = SceneSpec(.02, objects=[ObjectSpec('prop', source, fixed=True, pose=Pose((0., 0., 1.)))],
                       cameras=[cam], native_elements=[NativeElement('exposure', 'blender.eevee', 'compositor',
                                                                   {'output': 'rgb', 'exposure_ev': 1.})])
-    world = make_world(scene, physics='reference', render='blender', render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+    world = make_world(scene, physics='reference', render='blender', render_host=blender_host)
     try:
         initialize(world)
         assert world.build_report()['native_elements']['exposure']['status'] == 'built'
@@ -167,13 +164,9 @@ def Xform "box" (prepend apiSchemas = ["PhysicsRigidBodyAPI"]) {
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_DOCKER_IMAGE'), reason='set to a local bpy + UniEnv Sim Docker image')
-def test_docker_blender_gpu_smoke():
+def test_docker_blender_gpu_smoke(blender_docker_host):
     scene = projection_scene('blender.eevee', ('rgb', 'depth'))
-    host = HostConfig(docker=os.environ['BLENDER_DOCKER_IMAGE'],
-                      gpus=os.environ.get('BLENDER_DOCKER_GPUS', 'all'),
-                      docker_args=('--pull=never',))
-    world = make_world(scene, physics='reference', render='blender', render_host=host)
+    world = make_world(scene, physics='reference', render='blender', render_host=blender_docker_host)
     try:
         initialize(world)
         pipe = world.render_pipeline
@@ -185,8 +178,7 @@ def test_docker_blender_gpu_smoke():
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_park_slot_draws_only_each_rows_active_choice():
+def test_park_slot_draws_only_each_rows_active_choice(blender_host):
     from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec
 
     box = asset('box.urdf')
@@ -194,7 +186,7 @@ def test_park_slot_draws_only_each_rows_active_choice():
                                 ObjectSpec('right', box, fixed=True, pose=Pose((.2, 0, 2)))], mode='park')
     cam = CameraSpec('c', (48, 36), Intrinsics(50., 50., 24., 18.), outputs={'seg_visual': 'blender.eevee'})
     world = make_world(SceneSpec(.02, cameras=[cam], slots=[slot]), physics='reference', render='blender',
-                       num_envs=8, render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+                       num_envs=8, render_host=blender_host)
     try:
         initialize(world, seed=8)
         choices = world.state()['props']['choice']
@@ -214,8 +206,7 @@ def test_park_slot_draws_only_each_rows_active_choice():
         world.close()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
+def test_recorded_camera_and_labels_rerender_without_physics(tmp_path, blender_host):
     pytest.importorskip('h5py')
     from unienv_sim import Pose, make_env
     from unienv_sim.nodes import RecordingNode
@@ -232,7 +223,7 @@ def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
         env.step(None)
     finally:
         env.close()
-    host = HostConfig(env=os.environ['BLENDER_ENV'])
+    host = blender_host
     with Episode(recorder.episodes[0]) as episode:
         with EpisodeRenderer(episode, 'blender.cycles', outputs={'camera': {'rgb': None, 'seg_link': None}},
                              render_host=host, render_options={'blender': {'device': 'cpu'}}) as player:
@@ -247,8 +238,7 @@ def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
                 player.world.step()
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
-def test_host_node_variant_builds_against_bpy_scene(tmp_path):
+def test_host_node_variant_builds_against_bpy_scene(tmp_path, blender_host):
     from unienv_sim import HostNode, NodeVariants, make_env
     from unienv_sim.conformance.scenes import grey_card
     from unienv_sim.conformance.helpers import lighting_camera
@@ -262,7 +252,7 @@ def test_host_node_variant_builds_against_bpy_scene(tmp_path):
 
     def render(nodes):
         world = make_world(scene, physics='reference', render='blender',
-                           render_host=HostConfig(env=os.environ['BLENDER_ENV']),
+                           render_host=blender_host,
                            render_options={'blender': {'device': {'cycles': 'cpu'}}})
         env = make_env(world, nodes)
         try:
