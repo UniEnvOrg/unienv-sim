@@ -12,7 +12,7 @@ State is the source of truth for recordings: per step, the action and the [L0 / 
 
 The [compatibility rule](../concepts/state.md#the-compatibility-rule) says when a state recorded on one backend can be written to another: `check_compatible(recorded_space, world.state_space)` before you start.
 
-If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files), record the selections as well as the scene. `world.asset_report()` returns the choice for each physics or renderer consumer and entity. Call `selection.to_metadata()` on each report entry for a JSON-ready record. Camera output metadata already includes the relevant choices under `asset_sources`; a replay on another backend can legitimately choose a different source with the same canonical state layout.
+If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files), record the selections as well as the scene. `world.asset_report()` returns the choice for each physics or renderer consumer and entity. Call `selection.to_metadata()` on each source entry for a JSON-ready record. The optional `materials` report is already JSON-ready. Camera output metadata already includes the relevant choices under `asset_sources`; a replay on another backend can legitimately choose a different source with the same canonical state layout.
 
 ## Example
 

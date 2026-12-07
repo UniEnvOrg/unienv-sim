@@ -331,7 +331,9 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
         raise ValueError("the reimport and native load stages require an export stage")
     if workers < 1 or not (0 < timeout < float("inf")):
         raise ValueError("workers and timeout must be positive, and timeout finite")
-    cache = Path(cache_dir) if cache_dir is not None else Path.home() / ".cache/unienv_sim/corpus"
+    from ._cache_store import cache_home
+
+    cache = Path(cache_dir) if cache_dir is not None else cache_home() / "corpus"
     use_scratch = runners.get("export") is run_export
     if strict_features and runners.get("reimport") is run_reimport:
         runners["reimport"] = partial(run_reimport, strict_features=True)

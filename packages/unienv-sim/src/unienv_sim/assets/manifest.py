@@ -1,0 +1,114 @@
+"""Validate and load a sources-only hosted asset package."""
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+from typing import Mapping
+from types import MappingProxyType
+
+from ..scene.alternatives import Alternative, Alternatives
+
+
+@dataclass(frozen=True)
+class AssetManifest:
+    path: Path
+    canonical: str
+    sources: Mapping[str, Path | Alternatives[Path]]
+    strict: Mapping[str, bool]
+    licenses: Mapping[str, str]
+    hashes: Mapping[str, str]
+    canonical_option: str | int | None = None
+    name: str | None = None
+
+    def files(self):
+        return tuple(dict.fromkeys(path for src in self.sources.values() for path in (
+            (o.value for o in src.options) if isinstance(src, Alternatives) else (src,))))
+
+    def load(self, **kwargs):
+        from .asset import Asset
+
+        return Asset.load(self.path, **kwargs)
+
+
+def read_manifest(path):
+    path = Path(path).expanduser().resolve()
+    if path.is_dir():
+        path /= "manifest.json"
+    root = path.parent
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("version", 1) != 1:
+            raise ValueError("expected a version 1 asset manifest")
+        invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes"}
+        if invalid:
+            raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
+
+        def resolve(name):
+            if not isinstance(name, str) or not name or "\\" in name or ":" in name:
+                raise ValueError(f"expected a relative POSIX package file, got {name!r}")
+            rel = Path(name)
+            file = (root / rel).resolve()
+            if rel.is_absolute() or ".." in rel.parts or not file.is_relative_to(root):
+                raise ValueError(f"file escapes the package: {name!r}")
+            if not file.is_file():
+                raise ValueError(f"package file does not exist: {name!r}")
+            return file
+
+        hashes, licenses = data.get("hashes", {}), data.get("licenses", {})
+        if not isinstance(hashes, dict) or not isinstance(licenses, dict):
+            raise ValueError("hashes and licenses must be objects keyed by package path ('*' is allowed for licenses)")
+        for file, label in licenses.items():
+            if file != "*":
+                resolve(file)
+            if not isinstance(label, str) or not label.strip():
+                raise ValueError(f"invalid license declaration for {file!r}")
+        for file, digest in hashes.items():
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest.lower()):
+                raise ValueError(f"expected a SHA-256 digest for {file!r}")
+            with resolve(file).open("rb") as stream:
+                actual = sha256()
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    actual.update(chunk)
+                if actual.hexdigest() != digest.lower():
+                    raise ValueError(f"SHA-256 mismatch for {file!r}")
+
+        sources, strict = {}, {}
+        if not isinstance(data.get("sources"), dict) or not data["sources"]:
+            raise ValueError("sources must be a nonempty object")
+        for key, value in data["sources"].items():
+            if isinstance(value, str):
+                sources[key] = resolve(value)
+                continue
+            if not isinstance(value, dict) or type(value.get("strict", True)) is not bool:
+                raise ValueError(f"{key}: expected a filename or source object with boolean strict")
+            if "strict" in value:
+                strict[key] = value["strict"]
+            if "file" in value and value.keys() <= {"file", "strict"}:
+                sources[key] = resolve(value["file"])
+            elif "options" in value and value.keys() <= {"options", "strict", "select", "fallback", "overrides", "_type"}:
+                if not all(isinstance(o, dict) and {"priority"} <= o.keys() <= {"priority", "name", "file", "value"}
+                           and ("file" in o) != ("value" in o) for o in value["options"]):
+                    raise ValueError(f"{key}: each ranked option requires priority and one file")
+                sources[key] = Alternatives(*(Alternative(o["priority"], resolve(o.get("file", o.get("value"))), o.get("name"))
+                                               for o in value["options"]),
+                                            **{k: value[k] for k in ("select", "fallback", "overrides") if k in value})
+            else:
+                raise ValueError(f"{key}: expected either a file or ranked options")
+        canonical = data.get("canonical", "*")
+        if canonical not in sources:
+            raise ValueError(f"canonical source {canonical!r} is not in sources")
+        return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
+                             MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"))
+    except (OSError, ValueError, TypeError) as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+
+
+def package_manifests(package):
+    root = Path(package).expanduser().resolve()
+    if root.is_file() or (root / "manifest.json").is_file():
+        return (read_manifest(root),)
+    found = tuple(read_manifest(p) for p in sorted(root.rglob("manifest.json")))
+    if not found:
+        raise ValueError(f"No asset manifest.json under {root}")
+    return found
