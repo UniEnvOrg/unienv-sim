@@ -36,7 +36,8 @@ def initialize(*, seed=None, **options):
     finally:
         gs.Logger = original
     if seed is not None:
-        # The rigid backend uses Genesis's Python/NumPy/Torch RNGs. Passing
-        # seed to gs.init() also sets Quadrants CompileConfig.random_seed,
-        # which changes the source-level kernel cache key every process.
+        # The supported rigid/contact paths do not use qd.random(); native
+        # force fields and noisy probe sensors are outside this contract.
+        # gs.init(seed=...) would also set Quadrants CompileConfig.random_seed,
+        # splitting the kernel cache by world seed.
         gs.set_random_seed(seed)
