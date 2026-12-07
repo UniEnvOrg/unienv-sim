@@ -7956,7 +7956,9 @@ environments. Process VRAM was <strong>1886 / 1907 / 1965 MiB</strong>, 184 MiB 
 corresponding empty-scene baselines. <code>examples/benchmark_splats.py</code> regenerates
 the cloud and measures the full batch; the asset is not checked in.</p>
 <h3 id="runtime-edits-and-batch-memory">Runtime edits and batch memory<a class="headerlink" href="#runtime-edits-and-batch-memory" title="Permanent link">&para;</a></h3>
-<p>Live Madrona lighting changes use the same architecture-scoped kernel cache as initial build. Multiple edits coalesce, and the instance rebuilds Madrona only when a batch frame is requested. The next batch frame still pays for that rebuild: the installed native API has no light-only update. On an RTX 3080, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py</code>. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low. A batch draw that needs to rebuild lighting raises <code>GraphicsUnavailable</code> if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (<code>EGL_BAD_CONTEXT</code>). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.</p>
+<p>Genesis 1.4.6 has no public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py</code>. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.</p>
+<p>A batch draw that needs to rebuild lighting raises <code>GraphicsUnavailable</code> if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (<code>EGL_BAD_CONTEXT</code>). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.</p>
+<p>In a separate feasibility probe, re-calling the public gs-madrona adapter <code>init</code> on a live adapter with the same light count took 3.4–4.5 ms per edit, with no observed VRAM growth across eight edits. An existing raster context stayed usable in a mixed-renderer probe. Both probes reached the adapter through a private Genesis handle; UniEnv Sim does not use that path. A public Genesis light-update method or a public adapter handle would let the backend avoid teardown.</p>
 <p>Nyx refreshes visual state before reading a frame after a portable pose write or reset, even if the simulation has not stepped.</p>
 <p>Raster's OpenGL readback still draws the configured batch and decodes segmentation on the host. UniEnv Sim uploads only the requested rows for sparse camera outputs, but this does not reduce drawing or decode cost. Nyx particle reconstruction still runs on the CPU. See the <a href="../support-matrix/#genesis">upstream limitation register</a> for the interfaces that would remove these costs.</p>
 <p>The default PBD and SPH hash tables are sized from per-row particle capacity and capped by the old 0.32 m grid. The resulting cell counts, cell size, slots per environment, and whether the grid was automatic or explicit are in the world build report under <code>genesis_hash_grids</code>. Hashing wraps across cells and native distance checks still determine physical neighbours. An explicit <code>options={"pbd": {"hash_grid_res": (...)}}</code> or equivalent <code>sph</code> option still takes precedence. The compiler, simulation state, and renderer allocate memory independently. On a shared GPU, size the scene and batch from <strong>process</strong> memory, not just <code>torch.cuda.max_memory_allocated()</code>: that counter does not include the engine's hash buffers, Madrona, or Nyx allocations.</p>
@@ -8130,17 +8132,17 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <tr>
 <td><code>lighting.madrona_runtime_rebuild</code></td>
 <td><strong>exact</strong>: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.</td>
-<td>The native renderer only accepts lights at initialization. Each changed rig requires a synchronous rebuild.</td>
+<td>Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a synchronous rebuild. In a fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.</td>
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
-<td>Madrona supports in-place light updates.</td>
+<td>Genesis exposes a public batch-light update or a public handle to the live Madrona adapter.</td>
 <td><code>test_runtime_render.py::test_runtime_light_photometry</code></td>
 </tr>
 <tr>
 <td><code>lighting.madrona_rebuild_vram_retention</code></td>
 <td><strong>exact</strong>: Rebuild on demand; warn once after eight rebuilds per renderer. Monitor process VRAM and restart the renderer host when necessary.</td>
-<td>Five successive rebuilds retained about 96 MiB per rebuild on an RTX 3080 (process VRAM 5359 to 5835 MiB, Torch allocator flat). The native API does not expose a safe light-only update or allocation reuse.</td>
+<td>Five teardown/rebuild cycles retained about 96 MiB per rebuild on an RTX 3080 (process VRAM 5359 to 5835 MiB, Torch allocator flat). Eight calls to init on the live gs-madrona adapter kept process VRAM at 5359 MiB in a separate probe. Genesis does not expose that path publicly.</td>
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
-<td>Madrona supports in-place light updates or releases its native allocations on rebuild.</td>
+<td>Genesis exposes a public in-place update or adapter handle, or teardown stops retaining process VRAM.</td>
 <td><code>test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once</code></td>
 </tr>
 <tr>
@@ -8148,7 +8150,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <td><strong>refused</strong>: Keep batch lighting static or use a separate simulator host process for each renderer. Raster-only frames remain available after a refused rebuild.</td>
 <td>Madrona destroy/rebuild invalidates live Genesis EGL raster contexts in the same process, even for a different world. Rebinding the old context fails with EGL_BAD_CONTEXT.</td>
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
-<td>Madrona can update lights without destroying renderer state, or rebuilding Madrona leaves existing EGL contexts usable.</td>
+<td>Genesis exposes a public in-place update or adapter handle, or rebuilding Madrona leaves existing EGL contexts usable.</td>
 <td><code>test_parity.py::test_raster_survives_refused_madrona_rebuild</code></td>
 </tr>
 <tr>
