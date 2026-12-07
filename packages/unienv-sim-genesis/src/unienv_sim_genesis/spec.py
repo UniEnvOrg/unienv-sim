@@ -14,7 +14,7 @@ BACKEND = BackendSpec(
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {
         "Contact": "unienv_sim_genesis.components:Contact",
         "BodyProperties": "unienv_sim_genesis.components:BodyProperties",
-    }),
+    }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController"}),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"), env_map_lighting=True,
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",)),
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
