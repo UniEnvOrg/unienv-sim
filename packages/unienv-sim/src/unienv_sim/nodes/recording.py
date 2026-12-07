@@ -1,6 +1,8 @@
 """Passive environment node recording complete per-environment episodes."""
 from __future__ import annotations
 
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from uuid import uuid4
@@ -80,7 +82,7 @@ class RecordingNode(WorldNode):
     """
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
-                 video=(), include_render=None, task=""):
+                 video=(), include_render=None, task="", background_io=False):
         if level not in {"L0", "L1"}:
             raise ValueError("Recording level must be L0 or L1")
         self.world, self.name = world, name
@@ -90,6 +92,8 @@ class RecordingNode(WorldNode):
         self.episodes = []
         self._active, self._finished = {}, set()
         self._metadata = None
+        self.background_io = background_io
+        self._writer, self._pending_writes = None, deque()
 
     def _observation_schema(self, env):
         def keep(space):
@@ -203,10 +207,8 @@ class RecordingNode(WorldNode):
             (obs, reward, terminated, truncated, info, packets, rgb), w.backend)
         video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
 
+        writes, finished = [], []
         for i, active in list(self._active.items()):
-            if active["buffer"] is None:
-                active["buffer"] = self._open_buffer(active)
-            buffer = active["buffer"]
             event = row_info(info, i, w.batch_size)
             success = bool(event.get("success", False))
             end, timeout = bool(row(terminated, i)), bool(row(truncated, i))
@@ -216,18 +218,41 @@ class RecordingNode(WorldNode):
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
             frame = {"state": row(packets[active["render"]], positions[i]), "info": text, "success": success,
                      "reward": r, "terminated": end, "truncated": timeout}
-            fields = buffer.single_space.keys()
+            fields = active["step_space"].keys()
             if "action" in fields:
                 frame["action"] = row(action, i)
             if "observation" in fields:
                 frame["observation"] = row(obs, i)
             if self.video:
                 frame["video"] = row(rgb, video_rows[i])
-            buffer.append(frame)
+            writes.append((active, frame))
             active["success"] |= success
             active["reward"] += r
             if end or timeout:
-                self._finish(i, "terminated" if end else "truncated")
+                finished.append((i, "terminated" if end else "truncated"))
+        if self.background_io:
+            if self._writer is None:
+                self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="unienv-record")
+            # Retain at most two ready-to-write batches, even if storage is
+            # slow or video makes each snapshot large.
+            while self._pending_writes and (len(self._pending_writes) >= 2 or self._pending_writes[0].done()):
+                self._pending_writes.popleft().result()
+            self._pending_writes.append(self._writer.submit(self._append, writes))
+        else:
+            self._append(writes)
+        for i, reason in finished:
+            self._finish(i, reason)
+
+    @classmethod
+    def _append(cls, writes):
+        for active, frame in writes:
+            if active["buffer"] is None:
+                active["buffer"] = cls._open_buffer(active)
+            active["buffer"].append(frame)
+
+    def _drain(self):
+        while self._pending_writes:
+            self._pending_writes.popleft().result()
 
     @staticmethod
     def _open_buffer(active):
@@ -239,6 +264,7 @@ class RecordingNode(WorldNode):
                                    episode_storage_cls=HDF5Storage, episode_capacity=1)
 
     def _finish(self, i, reason):
+        self._drain()
         active = self._active.pop(i, None)
         if active is None:
             return
@@ -265,5 +291,16 @@ class RecordingNode(WorldNode):
                                                                                   for name in self.video})
 
     def _close_episodes(self):
-        for i in list(self._active):
-            self._finish(i, "closed")
+        try:
+            for i in list(self._active):
+                self._finish(i, "closed")
+        finally:
+            if self._writer is not None:
+                self._writer.shutdown(wait=True)
+                self._writer = None
+            # If a write failed, close (but do not publish) unfinished buffers.
+            for active in self._active.values():
+                if active["buffer"] is not None:
+                    active["buffer"].close()
+            self._pending_writes.clear()
+            self._active.clear()

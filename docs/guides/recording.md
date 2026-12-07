@@ -21,6 +21,8 @@ Each completed row has its own on-disk buffer. Masked resets close only the sele
 
 The episode manifest records the versioned frozen `SceneSpec` and element ownership, asset content hashes and selected sources, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
+`background_io=True` overlaps HDF5 writes with simulation using one ordered writer and at most two pending step batches. Finalization (terminal rows, reset, reload, close) drains pending writes; a write error is raised on a later step or at finalization. Use the default synchronous mode if each step must report its own storage failure before returning.
+
 ## State replay and rendering without physics
 
 ```python
