@@ -20,7 +20,7 @@
   recheck_when: EEVEE supports a World lighting path with scene-occluded environment illumination.
   probe: null
 - feature: render.in_memory_geometry_passes
-  rung: approximated
+  rung: mapped
   fallback: Export exact render passes through Blender's compositor File Output node to a private EXR in temporary storage (RAM-backed where available), then decode it.
   reason: The public headless bpy API does not expose the depth, normals and raw Cryptomatte pass buffers as directly readable in-memory arrays. The fallback preserves pass values but adds encoding, decoding and temporary storage overhead.
   checked_with: {bpy: '5.3.0'}
