@@ -90,6 +90,8 @@
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController"
           },
           "world_type": "world",
+          "hosted_components": [],
+          "host_nodes": {},
           "validate_scene": "unienv_sim_isaaclab._validate:kit_scene"
         },
         "render": {
@@ -158,12 +160,17 @@
               "metallic",
               "roughness"
             ],
+            "splat_outputs": null,
+            "classic_material": false,
+            "material_alpha_test": false,
             "seg_levels": [
               "entity",
               "link",
               "visual"
             ],
-            "splat_outputs": null
+            "backdrop_mesh": false,
+            "backdrop_splats": [],
+            "splat_segmentation": false
           },
           "asset_targets": [
             "usd"
@@ -173,7 +180,9 @@
           "standalone_renderer": null,
           "native_asset_features": [
             "mdl_material"
-          ]
+          ],
+          "native_elements": {},
+          "host_nodes": {}
         },
         "families": [
           "isaac"
@@ -185,10 +194,15 @@
         },
         "native_handle": "isaaclab.sim.SimulationContext (stage and physics manager)",
         "purpose": "simulator",
-        "prepare_assets": "unienv_sim_isaaclab._runtime:prepare_kit_assets"
+        "prepare_assets": "unienv_sim_isaaclab._runtime:prepare_kit_assets",
+        "verified_with": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0"
+        },
+        "native_options_schema": "unienv_sim_isaaclab:native_options_isaaclab.json"
       },
       "counts": {
-        "passed": 45,
+        "passed": 47,
         "skipped": 33
       }
     },
@@ -285,6 +299,13 @@
             "Range": "unienv_sim_mujoco.sensors:Range"
           },
           "world_type": "world",
+          "hosted_components": [
+            "BodyProperties",
+            "Contact"
+          ],
+          "host_nodes": {
+            "solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"
+          },
           "validate_scene": null
         },
         "render": {
@@ -409,7 +430,9 @@
                     "devices": [
                       "cpu"
                     ],
-                    "verified": []
+                    "verified": [
+                      "cpu"
+                    ]
                   }
                 ],
                 "variants": {},
@@ -417,12 +440,17 @@
                   "base_color",
                   "base_color_texture"
                 ],
+                "splat_outputs": null,
+                "classic_material": true,
+                "material_alpha_test": false,
                 "seg_levels": [
                   "entity",
                   "link",
                   "visual"
                 ],
-                "splat_outputs": null
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false
               },
               "filament": {
                 "renderers": [
@@ -498,24 +526,34 @@
                   "occlusion_texture",
                   "roughness"
                 ],
+                "splat_outputs": null,
+                "classic_material": false,
+                "material_alpha_test": false,
                 "seg_levels": [
                   "entity",
                   "link",
                   "visual"
                 ],
-                "splat_outputs": null
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false
               }
             },
             "material_channels": [
               "base_color",
               "base_color_texture"
             ],
+            "splat_outputs": null,
+            "classic_material": false,
+            "material_alpha_test": false,
             "seg_levels": [
               "entity",
               "link",
               "visual"
             ],
-            "splat_outputs": null
+            "backdrop_mesh": true,
+            "backdrop_splats": [],
+            "splat_segmentation": false
           },
           "asset_targets": [
             "mjcf"
@@ -523,7 +561,9 @@
           "components": {},
           "graphics_setup": "unienv_sim_mujoco._graphics:setup",
           "standalone_renderer": null,
-          "native_asset_features": []
+          "native_asset_features": [],
+          "native_elements": {},
+          "host_nodes": {}
         },
         "families": [
           "mujoco"
@@ -535,20 +575,24 @@
         },
         "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
         "purpose": "simulator",
-        "prepare_assets": null
+        "prepare_assets": null,
+        "verified_with": {
+          "mujoco": "4.0.1"
+        },
+        "native_options_schema": "unienv_sim_mujoco:native_options_mujoco.json"
       },
       "counts": {}
     }
   },
   "counts": {
-    "passed": 83,
-    "skipped": 37
+    "passed": 87,
+    "skipped": 39
   },
   "results": [
     {
       "id": "src/unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[isaaclab]",
       "outcome": "passed",
-      "seconds": 10.598033147980459,
+      "seconds": 11.855981225002324,
       "backend": "isaaclab",
       "assets": [
         {
@@ -565,27 +609,29 @@
             "role": "physics",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "fallback_items": [],
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -596,7 +642,7 @@
     {
       "id": "src/unienv_sim/conformance/test_asset_choices.py::test_ranked_material_reaches_the_render_role[isaaclab]",
       "outcome": "passed",
-      "seconds": 8.149705185031053,
+      "seconds": 8.691811013995903,
       "backend": "isaaclab",
       "assets": [
         {
@@ -609,27 +655,29 @@
             "priority": 0,
             "reason": "canonical source",
             "fallbacks": [
-              "robot[@name='card']/link[@name='base']: asset.inertia -> approximated (no <inertial>; computed from collision volumes at 1000 kg/m\u00b3)"
+              "[refused] robot[@name='card']/link[@name='base']: asset.inertia -> approximated (no <inertial>; computed from collision volumes at 1000 kg/m\u00b3)"
             ],
             "consumer": "isaaclab:physics",
             "role": "physics",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "fallback_items": [
               {
@@ -637,7 +685,8 @@
                 "subject": "robot[@name='card']/link[@name='base']",
                 "action": "approximated",
                 "detail": "no <inertial>; computed from collision volumes at 1000 kg/m\u00b3",
-                "changes_meaning": true
+                "changes_meaning": true,
+                "category": "refused"
               }
             ],
             "considered": []
@@ -657,21 +706,23 @@
             "role": "render",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-787/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-908/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "2"
+              "importer_version": "2",
+              "mesh": null
             },
             "fallback_items": [],
             "considered": []
@@ -682,7 +733,7 @@
     {
       "id": "src/unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[isaaclab]",
       "outcome": "passed",
-      "seconds": 5.0242632500012405,
+      "seconds": 5.32496860602987,
       "backend": "isaaclab",
       "assets": [
         {
@@ -696,7 +747,7 @@
     {
       "id": "src/unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.03204440796980634,
+      "seconds": 0.03323911802726798,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 43, 'Skipped: declared, no fixture probe in this kit yet: override:EEFPoseController, override:ForceTorque, override:IMU, pbr:scalar')",
       "skip_reason": "declared, no fixture probe in this kit yet: override:EEFPoseController, override:ForceTorque, override:IMU, pbr:scalar"
@@ -704,7 +755,7 @@
     {
       "id": "src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.7546294670028146,
+      "seconds": 2.8521348880021833,
       "backend": "isaaclab",
       "assets": [
         {
@@ -718,7 +769,7 @@
     {
       "id": "src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[isaaclab]",
       "outcome": "passed",
-      "seconds": 3.6804486440087203,
+      "seconds": 4.261389543040423,
       "backend": "isaaclab",
       "assets": [
         {
@@ -738,7 +789,7 @@
     {
       "id": "src/unienv_sim/conformance/test_components.py::test_body_properties[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.501181653031381,
+      "seconds": 2.5331364040030167,
       "backend": "isaaclab",
       "assets": [
         {
@@ -758,7 +809,7 @@
     {
       "id": "src/unienv_sim/conformance/test_components.py::test_body_restitution_changes_bounce[isaaclab]",
       "outcome": "passed",
-      "seconds": 3.460062141006347,
+      "seconds": 4.287638729001628,
       "backend": "isaaclab",
       "restitution": {
         "supported": true,
@@ -783,7 +834,7 @@
     {
       "id": "src/unienv_sim/conformance/test_controllers.py::test_eef_action_contract[isaaclab]",
       "outcome": "passed",
-      "seconds": 25.908202922029886,
+      "seconds": 26.354942069971003,
       "backend": "isaaclab",
       "controller": {
         "action_contract": [
@@ -857,7 +908,7 @@
     {
       "id": "src/unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[isaaclab]",
       "outcome": "passed",
-      "seconds": 129.5979331729759,
+      "seconds": 124.02866547097801,
       "backend": "isaaclab",
       "controller": {
         "tracks_reference_paths": {
@@ -866,21 +917,21 @@
             "max_position_m": 0.0020182800944894552,
             "rms_rotation_rad": 5.1533650236024187e-08,
             "max_rotation_rad": 7.949568470166923e-08,
-            "mean_step_ms": 223.6900795935071
+            "mean_step_ms": 214.2265903437874
           },
           "line": {
             "rms_position_m": 0.00030719448113813996,
             "max_position_m": 0.0003911023086402565,
             "rms_rotation_rad": 1.8063327500428272e-09,
             "max_rotation_rad": 2.7594619922410857e-09,
-            "mean_step_ms": 282.9441281499385
+            "mean_step_ms": 221.73052679972898
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 4.098100987448561e-07,
             "max_rotation_rad": 6.645176426900434e-07,
-            "mean_step_ms": 203.14803003748239
+            "mean_step_ms": 230.25724456256285
           }
         }
       },
@@ -896,7 +947,7 @@
     {
       "id": "src/unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.4650890449993312,
+      "seconds": 2.6502393209957518,
       "backend": "isaaclab",
       "assets": [
         {
@@ -910,7 +961,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-rod]",
       "outcome": "skipped",
-      "seconds": 0.032753525010775775,
+      "seconds": 0.0468551839585416,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: rod not declared')",
       "skip_reason": "rod not declared"
@@ -918,7 +969,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-cloth]",
       "outcome": "skipped",
-      "seconds": 0.03303998298360966,
+      "seconds": 0.0327603530313354,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: cloth not declared')",
       "skip_reason": "cloth not declared"
@@ -926,7 +977,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-volume]",
       "outcome": "skipped",
-      "seconds": 0.03293357903021388,
+      "seconds": 0.05476887000259012,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: volume not declared')",
       "skip_reason": "volume not declared"
@@ -934,7 +985,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-liquid]",
       "outcome": "skipped",
-      "seconds": 0.032835154997883365,
+      "seconds": 0.041183755005476996,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
       "skip_reason": "liquid not declared"
@@ -942,7 +993,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-granular]",
       "outcome": "skipped",
-      "seconds": 0.0326362419873476,
+      "seconds": 0.032677132985554636,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
       "skip_reason": "granular not declared"
@@ -950,7 +1001,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-snow]",
       "outcome": "skipped",
-      "seconds": 0.03267800097819418,
+      "seconds": 0.03475862499908544,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
       "skip_reason": "snow not declared"
@@ -958,7 +1009,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[isaaclab-elastoplastic]",
       "outcome": "skipped",
-      "seconds": 0.0325440940214321,
+      "seconds": 0.03240451402962208,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
       "skip_reason": "elastoplastic not declared"
@@ -966,7 +1017,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[isaaclab-rod]",
       "outcome": "skipped",
-      "seconds": 0.034841781976865605,
+      "seconds": 0.03232807497261092,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: rod attachments not declared')",
       "skip_reason": "rod attachments not declared"
@@ -974,7 +1025,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[isaaclab-cloth]",
       "outcome": "skipped",
-      "seconds": 0.06423022400122136,
+      "seconds": 0.03239833898260258,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: cloth attachments not declared')",
       "skip_reason": "cloth attachments not declared"
@@ -982,7 +1033,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[isaaclab-volume]",
       "outcome": "skipped",
-      "seconds": 0.051371150999329984,
+      "seconds": 0.032210612000199035,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: volume attachments not declared')",
       "skip_reason": "volume attachments not declared"
@@ -990,7 +1041,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.06792845399468206,
+      "seconds": 0.06616274296538904,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 103, 'Skipped: deformable surface rendering not declared')",
       "skip_reason": "deformable surface rendering not declared"
@@ -998,7 +1049,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_cloth_collides_with_rigid_support[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.0660025239631068,
+      "seconds": 0.033969437004998326,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 139, 'Skipped: cloth not declared')",
       "skip_reason": "cloth not declared"
@@ -1006,7 +1057,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.06589754001470283,
+      "seconds": 0.03942412696778774,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 159, 'Skipped: rod attachments not declared')",
       "skip_reason": "rod attachments not declared"
@@ -1014,7 +1065,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_self_collision_separates_nearby_layers[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.06421014096122235,
+      "seconds": 0.03831609801272862,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 183, 'Skipped: cloth self-collision not declared')",
       "skip_reason": "cloth self-collision not declared"
@@ -1022,7 +1073,7 @@
     {
       "id": "src/unienv_sim/conformance/test_deformables.py::test_deformable_volume_relaxes_after_compression[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.05483700701734051,
+      "seconds": 0.03226745099527761,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 206, 'Skipped: volume not declared')",
       "skip_reason": "volume not declared"
@@ -1030,7 +1081,7 @@
     {
       "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "passed",
-      "seconds": 7.878582650970202,
+      "seconds": 8.578389782982413,
       "drift": [
         {
           "anchor": "mujoco",
@@ -1062,12 +1113,12 @@
               "max_abs": 0.0
             },
             "arm.joint_position_rad": {
-              "rms": 0.0016130197886830343,
-              "max_abs": 0.0033357813954353333
+              "rms": 0.0010301069425625684,
+              "max_abs": 0.002040758728981018
             },
             "arm.joint_velocity_rad_s": {
-              "rms": 0.007176813303129465,
-              "max_abs": 0.01585310697555542
+              "rms": 0.007544205163650222,
+              "max_abs": 0.01693117618560791
             }
           }
         }
@@ -1096,7 +1147,7 @@
     {
       "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "passed",
-      "seconds": 7.2928081630088855,
+      "seconds": 7.5615549350040965,
       "drift": [
         {
           "anchor": "mujoco",
@@ -1188,7 +1239,7 @@
     {
       "id": "src/unienv_sim/conformance/test_lighting.py::test_card_photometry[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.798988376016496,
+      "seconds": 5.48760013494757,
       "backend": "isaaclab",
       "brightness": {
         "isaaclab.rtx": {
@@ -1224,7 +1275,7 @@
     {
       "id": "src/unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.920772318990203,
+      "seconds": 5.454181921988493,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1244,7 +1295,7 @@
     {
       "id": "src/unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[isaaclab]",
       "outcome": "passed",
-      "seconds": 5.190329473960446,
+      "seconds": 5.53817891102517,
       "backend": "isaaclab",
       "lighting": {
         "isaaclab.rtx": {
@@ -1280,13 +1331,13 @@
     {
       "id": "src/unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[isaaclab]",
       "outcome": "passed",
-      "seconds": 0.12554958302644081,
+      "seconds": 0.09706329702748917,
       "backend": "isaaclab"
     },
     {
       "id": "src/unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.0325448909716215,
+      "seconds": 0.03714769904036075,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 196, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
@@ -1294,7 +1345,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[isaaclab]",
       "outcome": "passed",
-      "seconds": 12.205801970005268,
+      "seconds": 7.326708894019248,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1308,7 +1359,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.357017267990159,
+      "seconds": 2.612915697012795,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1322,7 +1373,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.709694050980033,
+      "seconds": 5.007396622997476,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1336,7 +1387,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[isaaclab]",
       "outcome": "passed",
-      "seconds": 8.551595627010101,
+      "seconds": 5.410028075973969,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1350,7 +1401,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.032609009969746694,
+      "seconds": 0.03328818202135153,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 146, 'Skipped: link.friction override not declared')",
       "skip_reason": "link.friction override not declared"
@@ -1358,7 +1409,7 @@
     {
       "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.04145751197938807,
+      "seconds": 0.03285500398487784,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
@@ -1366,7 +1417,7 @@
     {
       "id": "src/unienv_sim/conformance/test_planning.py::test_curobo_plan_executes_without_contacts[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.0024286179977934808,
+      "seconds": 0.0015097410359885544,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "isaaclab"
@@ -1374,15 +1425,64 @@
     {
       "id": "src/unienv_sim/conformance/test_planning.py::test_curobo_mpc_receding_horizon[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.0034610720176715404,
+      "seconds": 0.0014100699918344617,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "isaaclab"
     },
     {
+      "id": "src/unienv_sim/conformance/test_recording.py::test_record_and_replay_task[isaaclab]",
+      "outcome": "passed",
+      "seconds": 20.33582102699438,
+      "backend": "isaaclab",
+      "task_portability": {
+        "task": "recording/reach",
+        "portable": true,
+        "nodes": []
+      },
+      "replay_gate": {
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 0.8
+      },
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "src/unienv_sim/conformance/test_recording.py::test_native_node_task_is_marked_nonportable[isaaclab]",
+      "outcome": "passed",
+      "seconds": 2.353912495978875,
+      "backend": "isaaclab",
+      "task_portability": {
+        "task": "recording/native-fixture",
+        "portable": false,
+        "nodes": [
+          {
+            "name": "native-fixture",
+            "status": "applied",
+            "backends": [
+              "isaaclab"
+            ],
+            "backend": "isaaclab",
+            "implementation": "test_native_node_task_is_marked_nonportable.<locals>.RequiresNative",
+            "native_required": true
+          }
+        ]
+      }
+    },
+    {
       "id": "src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[isaaclab.rtx/rtx/nvidia:rtx]",
       "outcome": "passed",
-      "seconds": 5.721632109984057,
+      "seconds": 6.002516682987334,
       "backend": "isaaclab",
       "render_devices": [
         {
@@ -1432,7 +1532,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.03372832201421261,
+      "seconds": 0.03526908901403658,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
@@ -1440,7 +1540,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[isaaclab]",
       "outcome": "passed",
-      "seconds": 3.447901447012555,
+      "seconds": 2.9898909550393,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1460,7 +1560,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_geometric_normals[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.03590845098369755,
+      "seconds": 0.03404148999834433,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 220, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
@@ -1468,7 +1568,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.689432665996719,
+      "seconds": 2.9701310789969284,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1488,7 +1588,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[isaaclab-native]",
       "outcome": "skipped",
-      "seconds": 0.03405165998265147,
+      "seconds": 0.036231194011634216,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 287, 'Skipped: no renderer supports the native debug pass')",
       "skip_reason": "no renderer supports the native debug pass"
@@ -1496,7 +1596,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[isaaclab-overlay]",
       "outcome": "passed",
-      "seconds": 2.6036052459967323,
+      "seconds": 2.647329984989483,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1516,7 +1616,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[isaaclab-default]",
       "outcome": "passed",
-      "seconds": 6.047302154998761,
+      "seconds": 6.721344403020339,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1536,7 +1636,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[isaaclab-split]",
       "outcome": "passed",
-      "seconds": 6.204651280975668,
+      "seconds": 6.243860479968134,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1550,7 +1650,7 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "skipped",
-      "seconds": 2.680375937052304,
+      "seconds": 2.585489677003352,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 442, 'Skipped: cross-renderer comparison needs at least two segmentation renderers')",
       "skip_reason": "cross-renderer comparison needs at least two segmentation renderers",
       "assets": [
@@ -1565,57 +1665,57 @@
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0513562060368713
+      "seconds": 0.03676364599959925
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.03307999501703307
+      "seconds": 0.03356436698231846
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.03360146898194216
+      "seconds": 0.034943086007842794
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.03310783696360886
+      "seconds": 0.033409428026061505
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.04181876700022258
+      "seconds": 0.03425143798813224
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.05232873203931376
+      "seconds": 0.03393002101802267
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.060169318021507934
+      "seconds": 0.03270959301153198
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.04089032401680015
+      "seconds": 0.03302360398811288
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.05245781200937927
+      "seconds": 0.03375685200444423
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0329693449602928
+      "seconds": 0.03341543299029581
     },
     {
       "id": "src/unienv_sim/conformance/test_render.py::test_gaussian_splats[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.03187673902721144,
+      "seconds": 0.0350690079794731,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 475, 'Skipped: Gaussian splats not claimed')",
       "skip_reason": "Gaussian splats not claimed"
@@ -1623,7 +1723,7 @@
     {
       "id": "src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[isaaclab-fused]",
       "outcome": "passed",
-      "seconds": 4.952249193971511,
+      "seconds": 5.485088180023013,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1643,7 +1743,7 @@
     {
       "id": "src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[isaaclab-split]",
       "outcome": "passed",
-      "seconds": 5.257567106018541,
+      "seconds": 4.892720194009598,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1657,7 +1757,7 @@
     {
       "id": "src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[isaaclab-fused]",
       "outcome": "passed",
-      "seconds": 5.167805305012735,
+      "seconds": 5.257915557012893,
       "backend": "isaaclab",
       "runtime_brightness": {
         "rtx": {
@@ -1694,7 +1794,7 @@
     {
       "id": "src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[isaaclab-split]",
       "outcome": "passed",
-      "seconds": 4.792304619011702,
+      "seconds": 4.989611595025053,
       "backend": "isaaclab",
       "runtime_brightness": {
         "rtx": {
@@ -1725,7 +1825,7 @@
     {
       "id": "src/unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.912064689968247,
+      "seconds": 5.2670782880159095,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1745,7 +1845,7 @@
     {
       "id": "src/unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[isaaclab]",
       "outcome": "passed",
-      "seconds": 3.0139611960039474,
+      "seconds": 3.498141372023383,
       "backend": "isaaclab",
       "assets": [
         {
@@ -1759,13 +1859,13 @@
     {
       "id": "src/unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.8769861870096065,
+      "seconds": 3.03232944701449,
       "backend": "isaaclab"
     },
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-native-IMU]",
       "outcome": "passed",
-      "seconds": 5.444707987015136,
+      "seconds": 3.0161161690484732,
       "backend": "isaaclab",
       "sensor_build": {
         "native_elements": {
@@ -1804,7 +1904,61 @@
             },
             "provider": "unienv-sim-isaaclab"
           }
-        }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "isaaclab",
+            "sections": {},
+            "effective": {
+              "physx": {
+                "bounce_threshold_velocity": 0.5,
+                "class_type": "isaaclab_physx.physics.physx_manager:PhysxManager",
+                "deterministic": false,
+                "enable_ccd": false,
+                "enable_enhanced_determinism": false,
+                "enable_external_forces_every_iteration": true,
+                "enable_scene_query_support": false,
+                "enable_stabilization": false,
+                "friction_correlation_distance": 0.025,
+                "friction_offset_threshold": 0.04,
+                "gpu_collision_stack_size": 67108864,
+                "gpu_found_lost_aggregate_pairs_capacity": 33554432,
+                "gpu_found_lost_pairs_capacity": 2097152,
+                "gpu_heap_capacity": 67108864,
+                "gpu_max_num_partitions": 8,
+                "gpu_max_particle_contacts": 1048576,
+                "gpu_max_rigid_contact_count": 8388608,
+                "gpu_max_rigid_patch_count": 163840,
+                "gpu_max_soft_body_contacts": 1048576,
+                "gpu_temp_buffer_capacity": 16777216,
+                "gpu_total_aggregate_pairs_capacity": 2097152,
+                "max_position_iteration_count": 255,
+                "max_velocity_iteration_count": 255,
+                "min_position_iteration_count": 1,
+                "min_velocity_iteration_count": 0,
+                "solve_articulation_contact_last": false,
+                "solver_type": 1
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "isaaclab": {
+            "verified_with": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            },
+            "installed": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            }
+          }
+        },
+        "warnings": []
       },
       "sensor_errors": {
         "specific_force": 1.48773193409113e-06,
@@ -1823,7 +1977,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-native-ForceTorque]",
       "outcome": "passed",
-      "seconds": 2.876926519005792,
+      "seconds": 2.9796790539694484,
       "backend": "isaaclab",
       "sensor_build": {
         "native_elements": {
@@ -1862,7 +2016,61 @@
             },
             "provider": "unienv-sim-isaaclab"
           }
-        }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "isaaclab",
+            "sections": {},
+            "effective": {
+              "physx": {
+                "bounce_threshold_velocity": 0.5,
+                "class_type": "isaaclab_physx.physics.physx_manager:PhysxManager",
+                "deterministic": false,
+                "enable_ccd": false,
+                "enable_enhanced_determinism": false,
+                "enable_external_forces_every_iteration": true,
+                "enable_scene_query_support": false,
+                "enable_stabilization": false,
+                "friction_correlation_distance": 0.025,
+                "friction_offset_threshold": 0.04,
+                "gpu_collision_stack_size": 67108864,
+                "gpu_found_lost_aggregate_pairs_capacity": 33554432,
+                "gpu_found_lost_pairs_capacity": 2097152,
+                "gpu_heap_capacity": 67108864,
+                "gpu_max_num_partitions": 8,
+                "gpu_max_particle_contacts": 1048576,
+                "gpu_max_rigid_contact_count": 8388608,
+                "gpu_max_rigid_patch_count": 163840,
+                "gpu_max_soft_body_contacts": 1048576,
+                "gpu_temp_buffer_capacity": 16777216,
+                "gpu_total_aggregate_pairs_capacity": 2097152,
+                "max_position_iteration_count": 255,
+                "max_velocity_iteration_count": 255,
+                "min_position_iteration_count": 1,
+                "min_velocity_iteration_count": 0,
+                "solve_articulation_contact_last": false,
+                "solver_type": 1
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "isaaclab": {
+            "verified_with": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            },
+            "installed": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            }
+          }
+        },
+        "warnings": []
       },
       "sensor_errors": {
         "wrench": 4.88281250099476e-06
@@ -1879,7 +2087,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-native-JointTorque]",
       "outcome": "skipped",
-      "seconds": 0.0327324659738224,
+      "seconds": 0.032809250988066196,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -1887,7 +2095,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-native-Range]",
       "outcome": "skipped",
-      "seconds": 0.03254293295321986,
+      "seconds": 0.03250867998576723,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -1895,7 +2103,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.03248560900101438,
+      "seconds": 0.032963695004582405,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -1903,7 +2111,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-derived-IMU]",
       "outcome": "passed",
-      "seconds": 2.307758289971389,
+      "seconds": 2.6750933209841605,
       "backend": "isaaclab",
       "sensor_build": {
         "native_elements": {},
@@ -1933,7 +2141,61 @@
             },
             "provider": "generic"
           }
-        }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "isaaclab",
+            "sections": {},
+            "effective": {
+              "physx": {
+                "bounce_threshold_velocity": 0.5,
+                "class_type": "isaaclab_physx.physics.physx_manager:PhysxManager",
+                "deterministic": false,
+                "enable_ccd": false,
+                "enable_enhanced_determinism": false,
+                "enable_external_forces_every_iteration": true,
+                "enable_scene_query_support": false,
+                "enable_stabilization": false,
+                "friction_correlation_distance": 0.025,
+                "friction_offset_threshold": 0.04,
+                "gpu_collision_stack_size": 67108864,
+                "gpu_found_lost_aggregate_pairs_capacity": 33554432,
+                "gpu_found_lost_pairs_capacity": 2097152,
+                "gpu_heap_capacity": 67108864,
+                "gpu_max_num_partitions": 8,
+                "gpu_max_particle_contacts": 1048576,
+                "gpu_max_rigid_contact_count": 8388608,
+                "gpu_max_rigid_patch_count": 163840,
+                "gpu_max_soft_body_contacts": 1048576,
+                "gpu_temp_buffer_capacity": 16777216,
+                "gpu_total_aggregate_pairs_capacity": 2097152,
+                "max_position_iteration_count": 255,
+                "max_velocity_iteration_count": 255,
+                "min_position_iteration_count": 1,
+                "min_velocity_iteration_count": 0,
+                "solve_articulation_contact_last": false,
+                "solver_type": 1
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "isaaclab": {
+            "verified_with": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            },
+            "installed": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            }
+          }
+        },
+        "warnings": []
       },
       "sensor_errors": {
         "specific_force": 4.196166987213701e-07,
@@ -1952,7 +2214,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-derived-ForceTorque]",
       "outcome": "skipped",
-      "seconds": 0.0327736220206134,
+      "seconds": 0.03374711700598709,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
@@ -1960,7 +2222,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-derived-JointTorque]",
       "outcome": "skipped",
-      "seconds": 0.032739771966589615,
+      "seconds": 0.03363550701760687,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
@@ -1968,7 +2230,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-derived-Range]",
       "outcome": "passed",
-      "seconds": 2.754116330004763,
+      "seconds": 3.1823640759685077,
       "backend": "isaaclab",
       "sensor_build": {
         "native_elements": {},
@@ -2011,7 +2273,61 @@
             },
             "provider": "generic"
           }
-        }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "isaaclab",
+            "sections": {},
+            "effective": {
+              "physx": {
+                "bounce_threshold_velocity": 0.5,
+                "class_type": "isaaclab_physx.physics.physx_manager:PhysxManager",
+                "deterministic": false,
+                "enable_ccd": false,
+                "enable_enhanced_determinism": false,
+                "enable_external_forces_every_iteration": true,
+                "enable_scene_query_support": false,
+                "enable_stabilization": false,
+                "friction_correlation_distance": 0.025,
+                "friction_offset_threshold": 0.04,
+                "gpu_collision_stack_size": 67108864,
+                "gpu_found_lost_aggregate_pairs_capacity": 33554432,
+                "gpu_found_lost_pairs_capacity": 2097152,
+                "gpu_heap_capacity": 67108864,
+                "gpu_max_num_partitions": 8,
+                "gpu_max_particle_contacts": 1048576,
+                "gpu_max_rigid_contact_count": 8388608,
+                "gpu_max_rigid_patch_count": 163840,
+                "gpu_max_soft_body_contacts": 1048576,
+                "gpu_temp_buffer_capacity": 16777216,
+                "gpu_total_aggregate_pairs_capacity": 2097152,
+                "max_position_iteration_count": 255,
+                "max_velocity_iteration_count": 255,
+                "min_position_iteration_count": 1,
+                "min_velocity_iteration_count": 0,
+                "solve_articulation_contact_last": false,
+                "solver_type": 1
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "isaaclab": {
+            "verified_with": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            },
+            "installed": {
+              "isaaclab": "3.0.0",
+              "isaacsim": "6.2.0.0"
+            }
+          }
+        },
+        "warnings": []
       },
       "sensor_errors": {
         "range": 1.1920928955078125e-07
@@ -2034,7 +2350,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[isaaclab-derived-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.032458755042171106,
+      "seconds": 0.06410825002240017,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
@@ -2042,7 +2358,7 @@
     {
       "id": "src/unienv_sim/conformance/test_sensors.py::test_native_sensor_scene_recording[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.772428502008552,
+      "seconds": 5.637790251959814,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2056,13 +2372,13 @@
     {
       "id": "src/unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[isaaclab]",
       "outcome": "passed",
-      "seconds": 0.06383547696168534,
+      "seconds": 0.06484089902369305,
       "backend": "isaaclab"
     },
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[isaaclab-fused]",
       "outcome": "passed",
-      "seconds": 7.498229985969374,
+      "seconds": 8.52701238897862,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2094,7 +2410,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[isaaclab-split]",
       "outcome": "passed",
-      "seconds": 6.057348472008016,
+      "seconds": 7.046770666958764,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2114,7 +2430,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.3327230160066392,
+      "seconds": 2.5648797190224286,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2128,7 +2444,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[isaaclab]",
       "outcome": "passed",
-      "seconds": 6.77303952301736,
+      "seconds": 7.756602320994716,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2142,7 +2458,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[isaaclab]",
       "outcome": "passed",
-      "seconds": 4.5482922670198604,
+      "seconds": 4.995488739979919,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2156,7 +2472,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.036246593022951856,
+      "seconds": 0.038187464990187436,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 231, 'Skipped: backend does not implement internal planar joint coordinates')",
       "skip_reason": "backend does not implement internal planar joint coordinates"
@@ -2164,7 +2480,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_floating_root_coordinates[isaaclab]",
       "outcome": "passed",
-      "seconds": 2.3031583479896653,
+      "seconds": 2.6989097530022264,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2178,7 +2494,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_floating_internal_coordinates[isaaclab]",
       "outcome": "skipped",
-      "seconds": 0.03371283700107597,
+      "seconds": 0.03257887702784501,
       "backend": "isaaclab",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 268, 'Skipped: backend does not implement internal floating joint coordinates')",
       "skip_reason": "backend does not implement internal floating joint coordinates"
@@ -2186,7 +2502,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[isaaclab]",
       "outcome": "passed",
-      "seconds": 6.697338920988841,
+      "seconds": 7.630015725997509,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2200,7 +2516,7 @@
     {
       "id": "src/unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[isaaclab]",
       "outcome": "passed",
-      "seconds": 3.313463975006016,
+      "seconds": 3.713490101014031,
       "backend": "isaaclab",
       "assets": [
         {
@@ -2218,155 +2534,179 @@
       ]
     },
     {
+      "id": "test_isaac_native_options.py::test_native_solver_values",
+      "outcome": "passed",
+      "seconds": 2.6104130979801994
+    },
+    {
       "id": "test_isaaclab.py::test_discovery_without_simulator",
       "outcome": "passed",
-      "seconds": 2.2512226189719513
+      "seconds": 2.6121507399948314
     },
     {
       "id": "test_isaaclab.py::test_ball_rotation_vector_roundtrip",
       "outcome": "passed",
-      "seconds": 0.007893789996160194
+      "seconds": 0.006592258985619992
     },
     {
       "id": "test_isaaclab.py::test_normal_in_camera_frame",
       "outcome": "skipped",
-      "seconds": 0.043060302996309474,
+      "seconds": 0.04648535401793197,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 51, 'Skipped: the renderer has no geometric normals')",
       "skip_reason": "the renderer has no geometric normals"
     },
     {
       "id": "test_isaaclab.py::test_camera_mounted_on_moved_body[False]",
       "outcome": "passed",
-      "seconds": 2.620399034989532
+      "seconds": 2.970674347016029
     },
     {
       "id": "test_isaaclab.py::test_camera_mounted_on_moved_body[True]",
       "outcome": "passed",
-      "seconds": 2.4542656039702706
+      "seconds": 2.5718027419934515
     },
     {
       "id": "test_isaaclab.py::test_overlapping_clones_do_not_collide",
       "outcome": "passed",
-      "seconds": 2.27086784504354
+      "seconds": 2.599226962978719
     },
     {
       "id": "test_isaaclab.py::test_fixed_box_teleport_moves_collision",
       "outcome": "passed",
-      "seconds": 2.72912275895942
+      "seconds": 2.7136971229920164
     },
     {
       "id": "test_isaaclab.py::test_fixed_robot_teleport_survives_step",
       "outcome": "passed",
-      "seconds": 2.3274102540453896
+      "seconds": 2.733147746999748
     },
     {
       "id": "test_isaaclab.py::test_newton_planar_native_kinematics",
       "outcome": "skipped",
-      "seconds": 0.0013296000543050468,
+      "seconds": 0.0013115720066707581,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 170, 'Skipped: Newton/MJWarp D6 planar path')",
       "skip_reason": "Newton/MJWarp D6 planar path"
     },
     {
       "id": "test_isaaclab.py::test_masked_fixed_plane_and_welded_support[plane-0.0-0.09]",
       "outcome": "passed",
-      "seconds": 2.734435892984038
+      "seconds": 3.09745649897377
     },
     {
       "id": "test_isaaclab.py::test_masked_fixed_plane_and_welded_support[weld-0.4-0.18]",
       "outcome": "passed",
-      "seconds": 2.757773991994327
+      "seconds": 3.0355607050296385
     },
     {
       "id": "test_isaaclab.py::test_masked_slot_switch_changes_segmentation[False]",
       "outcome": "passed",
-      "seconds": 2.635308768018149
+      "seconds": 2.9422679929994047
     },
     {
       "id": "test_isaaclab.py::test_masked_slot_switch_changes_segmentation[True]",
       "outcome": "passed",
-      "seconds": 2.581173740007216
+      "seconds": 2.6407147020217963
     },
     {
       "id": "test_isaaclab.py::test_recordable_native_wrench_and_ray_caster",
       "outcome": "passed",
-      "seconds": 2.9375240769877564
+      "seconds": 3.285766211018199
     },
     {
       "id": "test_isaaclab.py::test_newton_restitution_refuses_without_a_simulator[object]",
       "outcome": "passed",
-      "seconds": 0.03433661401504651
+      "seconds": 0.039947049954207614
     },
     {
       "id": "test_isaaclab.py::test_newton_restitution_refuses_without_a_simulator[distribution]",
       "outcome": "passed",
-      "seconds": 0.03389827802311629
+      "seconds": 0.038901972002349794
     },
     {
       "id": "test_isaaclab.py::test_newton_restitution_refuses_without_a_simulator[geometry]",
       "outcome": "passed",
-      "seconds": 0.06543688199599274
+      "seconds": 0.06634636799572036
     },
     {
       "id": "test_isaaclab.py::test_newton_restitution_refuses_without_a_simulator[runtime]",
       "outcome": "passed",
-      "seconds": 0.0015134569839574397
+      "seconds": 0.0031827930361032486
     },
     {
       "id": "test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze",
       "outcome": "passed",
-      "seconds": 0.06430885099689476
+      "seconds": 0.07931385198025964
     },
     {
       "id": "test_isaaclab.py::test_scalar_joint_dynamics_in_si[prismatic]",
       "outcome": "passed",
-      "seconds": 2.765774623985635
+      "seconds": 3.2954952330037486
     },
     {
       "id": "test_isaaclab.py::test_scalar_joint_dynamics_in_si[revolute]",
       "outcome": "passed",
-      "seconds": 2.9504759140545502
+      "seconds": 3.3681449650030117
     },
     {
       "id": "test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze[config0-interval of spring rest lengths]",
       "outcome": "passed",
-      "seconds": 0.06434113200521097
+      "seconds": 0.0886791909870226
     },
     {
       "id": "test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze[config1-fixed tendon limits]",
       "outcome": "passed",
-      "seconds": 0.06390532699879259
+      "seconds": 0.07411863101879135
     },
     {
       "id": "test_isaaclab.py::test_passive_tendon_force_damping_and_limit[prismatic]",
       "outcome": "passed",
-      "seconds": 2.49439362497651
+      "seconds": 2.9103647120064124
     },
     {
       "id": "test_isaaclab.py::test_passive_tendon_force_damping_and_limit[revolute]",
       "outcome": "passed",
-      "seconds": 2.629903948982246
+      "seconds": 2.9650570650119334
     },
     {
       "id": "test_isaaclab.py::test_inherited_usd_material_outside_visual_subtree_keeps_shader",
       "outcome": "passed",
-      "seconds": 2.7504187260055915
+      "seconds": 3.183692106977105
     },
     {
       "id": "test_isaaclab.py::test_warp_masked_light_edit_keeps_neighbor_pixels",
       "outcome": "skipped",
-      "seconds": 0.005949126003542915,
+      "seconds": 0.005603217985481024,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 509, 'Skipped: requires Newton/Warp')",
       "skip_reason": "requires Newton/Warp"
     },
     {
       "id": "test_isaaclab.py::test_masked_inertial_and_scalar_joint_draws_change_acceleration",
       "outcome": "passed",
-      "seconds": 2.589524387003621
+      "seconds": 3.1556188899849076
     },
     {
       "id": "test_isaaclab.py::test_rtx_ranked_mdl_and_preview_emissive_reach_pixels",
       "outcome": "passed",
-      "seconds": 3.753597050003009
+      "seconds": 3.8503409980330616
+    },
+    {
+      "id": "test_isaaclab.py::test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid",
+      "outcome": "skipped",
+      "seconds": 0.0022488799586426467,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 659, 'Skipped: requires Newton/Warp')",
+      "skip_reason": "requires Newton/Warp"
+    },
+    {
+      "id": "test_isaaclab.py::test_newton_refuses_native_usd_restitution_at_freeze",
+      "outcome": "skipped",
+      "seconds": 0.001841439981944859,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 697, 'Skipped: requires standalone USD in the Newton process')",
+      "skip_reason": "requires standalone USD in the Newton process"
+    },
+    {
+      "id": "test_isaaclab.py::test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in",
+      "outcome": "passed",
+      "seconds": 3.288978689000942
     }
   ],
   "drift": [
@@ -2400,12 +2740,12 @@
           "max_abs": 0.0
         },
         "arm.joint_position_rad": {
-          "rms": 0.0016130197886830343,
-          "max_abs": 0.0033357813954353333
+          "rms": 0.0010301069425625684,
+          "max_abs": 0.002040758728981018
         },
         "arm.joint_velocity_rad_s": {
-          "rms": 0.007176813303129465,
-          "max_abs": 0.01585310697555542
+          "rms": 0.007544205163650222,
+          "max_abs": 0.01693117618560791
         }
       }
     },

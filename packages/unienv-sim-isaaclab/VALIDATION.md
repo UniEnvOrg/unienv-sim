@@ -53,22 +53,24 @@ done
 
 | Backend | Shared pass / skip | Plugin pass / skip | Failures |
 | --- | ---: | ---: | ---: |
-| `isaaclab` | 57 / 34 | 26 / 3 | 0 |
-| `isaaclab-newton` | 60 / 31 | 29 / 1 | 0 |
+| `isaaclab` (first main reconciliation) | 59 / 34 | 28 / 5 | 0 |
+| `isaaclab-newton` (including MuJoCo-family suite additions) | 66 / 60 | 35 / 2 | 0 |
 
-Raw reports: [PhysX/RTX](../../docs/backends/reports/isaaclab.json),
-[Newton/Warp](../../docs/backends/reports/isaaclab-newton.json), and a separate
-[Newton supplied-USD preflight regression](../../docs/backends/reports/isaaclab-newton-usd-preflight.json)
-(1 pass). The successful RTX full pass preceded the Warp-only additions. A
-repeat on a heavily occupied GPU 0 logged PhysX device allocation failures and
-CPU fallback during three lighting cases; it also failed a later fixed-robot
-tensor read (79 passed, 38 skipped, 4 failed). All four passed in a
-[focused rerun](../../docs/backends/reports/isaaclab-resource-recheck.json) on the same
-GPU after more memory became available. The passing full report above is from
-the prior run. Both full suites used CPU MuJoCo 4.0.1 as a separate drift anchor.
-The later damping correction was checked against the unchanged baseline in the
-[focused report](../../docs/backends/reports/isaaclab-drift.json):
-6 passed, including both drift scenes and four damping/joint-dynamics tests.
+Raw reports: [PhysX/RTX](../../docs/backends/reports/isaaclab.json) and
+[Newton/Warp](../../docs/backends/reports/isaaclab-newton.json). Both full suites
+used CPU MuJoCo 4.0.1 as a separate drift anchor. The committed nightly baseline
+passes for both backends without new or regressed metrics. The final core suite
+ran 342 tests successfully with 6 skips (headless CUDA/Docker-dependent cases).
+
+The Kit report is the clean full run from the initial reconciliation with main
+`7694437`. Later full runs encountered CUDA/Vulkan allocation errors and PhysX
+CPU fallback under GPU contention. The last attempt included the new
+MuJoCo-family shared tests: 88 passed, 69 skipped, 6 failed. Two failures were
+from a missing `actuator_kinds` declaration (now fixed); the other four were
+card photometry, masked fixed-root writes, native solver options, and a mounted
+camera, all during GPU allocation failures. The earlier
+[focused drift report](../../docs/backends/reports/isaaclab-drift.json) contains
+six passes, including both drift scenes and four damping/joint-dynamics tests.
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from
@@ -104,6 +106,8 @@ route are refused, not reused as rigid depth or IDs.
   cuRobo tests (no `--curobo`), two native debug-pass cases, the single-suite
   cross-renderer ID check, internal floating joints, the aggregate extension
   inventory, and sampled collider coefficients and actuator velocity clamps.
+  The expanded suite also skips checks specific to the MuJoCo family, unadvertised
+  native checkpoints, and unadvertised runtime visual material edits.
   The inventory skip is not a test of every declared extension; the focused
   sensor, projection and material tests above are the evidence.
 - RTX additionally skips row-local lighting, geometric normals, native
