@@ -239,7 +239,11 @@ def _worker(config, result):
                                 seed=config['seed'], visual=config['visual'])
             report['source'] = path
         except HostCallUncertain as exc:
-            raise RuntimeError(f'Parity host interrupted while auditing {path}') from exc
+            # A timed-out or disconnected call can have committed. Report the
+            # interrupted pair and let its owner close the native process;
+            # do not retry the operation on the same host.
+            report = _not_run(path, backend, f'{type(exc).__name__}: {exc}',
+                              timeout=isinstance(exc.__cause__, TimeoutError))
         except Exception as exc:
             report = _error(path, backend, f'{type(exc).__name__}: {exc}')
     result.write_text(json.dumps(_finite(report), allow_nan=False))

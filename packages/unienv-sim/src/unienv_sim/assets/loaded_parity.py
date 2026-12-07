@@ -40,9 +40,9 @@ class Audit:
              cause=None, decision=None, explanation=None):
         self.counts[check, status] += 1
         if status != 'passed':
-            physical_structure = check.startswith(('kinematics', 'joint_state', 'joint_limits', 'collision_filter'))
-            default_category = ('refused' if status in ('skipped', 'unavailable') or check == 'native_build'
-                                or physical_structure else 'approximated')
+            # A failed comparison has not established a fallback. Reserve the
+            # approximated rung for a measured, independently explained result.
+            default_category = 'approximated' if status == 'approximated' else 'refused'
             row = dict(check=check, subject=subject, status=status, cause=cause or
                        ('unexplained' if status in ('failed', 'unavailable') else 'not_applicable'),
                        category=category or default_category, detail=detail, expected=expected, actual=actual,
