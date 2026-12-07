@@ -32,6 +32,9 @@ class MJCFImporter:
     def _load(self, path, *, track_inputs):
         findings = Findings(path)
         try:
+            from ..._mujoco_gl import default_mujoco_gl
+
+            default_mujoco_gl()
             import mujoco
         except (ImportError, OSError) as exc:
             findings.add("error", "MJCF_MUJOCO_UNAVAILABLE", str(exc), None,
