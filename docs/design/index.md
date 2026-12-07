@@ -164,8 +164,10 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 `ObjectSpec.scale` acts on local asset lengths, not the object or slot's scene placement. A uniform factor `s` scales
 both collision and visual geometry, local frames and prismatic coordinates. It preserves density: by default mass
 scales as `s³` and the inertia tensor as `s⁵`. `ObjectSpec.mass`, when provided, is an absolute mass in kilograms,
-not a factor: it replaces the object's scaled mass and adjusts inertia by the same mass ratio. Asset overrides are
-in asset units before `ObjectSpec.scale`; that scale is separate from `AssetOverrides.scale`.
+not a factor: it replaces the object's scaled mass and adjusts inertia by the same mass ratio. A sampled per-link
+mass override is applied after the whole-object shorthand; do not combine the two if the total must stay exact.
+Asset overrides are in asset units before `ObjectSpec.scale`. `AssetOverrides.scale` is a separate asset-editing
+operation that preserves mass, not density.
 
 MuJoCo, MuJoCo Warp and Genesis require one positive uniform scale per object or slot choice per full build. Use a
 scalar or a `Vec3` with all components equal. Changing the factor requires a full reload. MuJoCo and MuJoCo Warp
