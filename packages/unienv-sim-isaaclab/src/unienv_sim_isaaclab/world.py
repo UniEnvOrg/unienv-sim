@@ -202,7 +202,7 @@ class IsaacWorld(SimWorld, Renderer):
                     if not np.isfinite(pose).all() or (np.linalg.norm(pose[:, 3:], axis=1) <= 0.).any():
                         raise ValueError(f"Newton Warp splat {spec.name!r} needs a finite pose and nonzero quaternion")
                     suffix = f"/UniEnvSplat{i}"
-                    author(self._sim.stage, _ENV0 + suffix, spec, pose.cfg)
+                    author(self._sim.stage, _ENV0 + suffix, spec, pose[0])
                     self._splat_poses[spec.name] = self._array(pose).clone()
                     self._splats[spec.name] = RigidObjectCfg(prim_path=_REGEX + suffix, spawn=None)
             if "physics" in roles:
