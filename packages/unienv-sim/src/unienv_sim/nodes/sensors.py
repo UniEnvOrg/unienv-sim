@@ -67,7 +67,7 @@ class _Sensor(_GenericNode):
     def _compute(self, pure):
         # Avoid issuing one separate device launch for each small quaternion
         # operation when a JAX world is used via the stateful node composer.
-        if self.world.backend_name == "mjx":
+        if getattr(self.world.device, "platform", None) in {"cpu", "cuda", "gpu"}:
             import jax
 
             return jax.jit(pure)

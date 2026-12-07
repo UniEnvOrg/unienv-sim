@@ -161,3 +161,22 @@ def test_remote_freeze_rejects_in_process_callback():
     with pytest.raises(ValueError, match="prototype.*prototype-node.*non-recordable"):
         w.freeze_scene()
     assert not w.scene_frozen
+
+
+def test_hosted_derived_range_uses_client_collision_snapshot():
+    from unienv_sim import make_env
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.nodes import RangeNode
+
+    pytest.importorskip("mujoco")
+    pytest.importorskip("warp")
+    scene, params = sensor_case("Range")
+    world = make_world(scene, physics="reference", physics_host=HostConfig())
+    sensor = RangeNode(world, "ray", impl="generic", **params)
+    env = make_env(world, [sensor])
+    try:
+        response, *_ = env.step(None)
+        np.testing.assert_allclose(response["range"], [[2.0, np.inf]], atol=.001)
+        assert world.build_report()["sensors"]["ray"]["computed"] == "derived"
+    finally:
+        env.close()
