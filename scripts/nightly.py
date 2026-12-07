@@ -273,10 +273,31 @@ def full_specs(directory, cpu_python, env):
     out = subprocess.check_output([cpu_python, "-c", """
 import json
 from unienv_sim.plugins import backends
-print(json.dumps({name: {"physics": bool(s.spec.physics), "renderers": list(s.spec.render.capabilities.renderers) if s.spec.render else []}
+print(json.dumps({name: {"physics": bool(s.spec.physics),
+                        "renderers": list(s.spec.render.capabilities.renderers) if s.spec.render else [],
+                        "verified_with": dict(s.spec.verified_with)}
                   for name, s in backends().items() if s.enabled and s.spec.purpose == "simulator"}))
 """], cwd=directory, env=env, text=True, timeout=30)
     return json.loads(out)
+
+
+def upstream_advisories(directory, cpu_python, env, specs):
+    """Check outside the scheduler's interpreter, which need not have packaging."""
+    verified = {name: row["verified_with"] for name, row in specs.items()}
+    try:
+        out = subprocess.check_output([cpu_python, "-c", """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from upstream_releases import release_check_lines
+print(json.dumps(release_check_lines(json.load(sys.stdin))))
+""", ROOT / "scripts"], input=json.dumps(verified), cwd=directory, env=env, text=True,
+                                      timeout=30, stderr=subprocess.PIPE)
+        lines = json.loads(out)
+        if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
+            raise ValueError("expected a JSON list of advisory messages")
+        return lines
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return [f"Upstream release check unavailable ({short_reason(str(exc))})."]
 
 
 def archived_report(report, backend, job):
@@ -319,6 +340,11 @@ def markdown(summary):
         lines.extend(("", "## Deferred (no support reports published)", "", *(f"- {text}" for text in summary["deferred"])))
     if summary["failures"]:
         lines.extend(("", "## Other failures", "", *(f"- {text}" for text in summary["failures"])))
+    lines.extend(("", "## Upstream releases (advisory)", ""))
+    if summary["upstream_advisories"]:
+        lines.extend(f"- {text}" for text in summary["upstream_advisories"])
+    else:
+        lines.append("No newer stable upstream releases found.")
     lines.append("")
     return "\n".join(lines)
 
@@ -543,10 +569,12 @@ def run(args, directory):
             deferred.append(f"{job['name']}: {job['reason']}")
         elif job["status"] != "passed":
             failures.append(f"{job['name']}: {job.get('reason', job['status'])}")
+    advisories = upstream_advisories(directory, cpu_python, env, specs)
     summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
                "status": "failed" if failures or regressions else "deferred" if deferred else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
                "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
-               "regressions": regressions, "failures": failures, "deferred": deferred}
+               "regressions": regressions, "failures": failures, "deferred": deferred,
+               "upstream_advisories": advisories}
     write_json(directory / "summary.json", summary)
     (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
     # Publish a complete snapshot, or leave all the existing evidence alone.

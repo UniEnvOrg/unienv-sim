@@ -87,6 +87,10 @@ and commits the intended snapshot. See [`baselines/drift.json`](https://github.c
 for the frozen pre-release inputs; pass `--baseline` for a reviewed release
 snapshot. An isolated conformance invocation remains report-only.
 
+The summaries also compare each backend's `verified_with` versions against
+stable upstream releases. New versions and unavailable lookups are advisory:
+they do not change the nightly result, the support tier, or installed packages.
+
 The default parity jobs use the checked-in conformance fixtures and a
 sources-only hosted fixture, plus checked-in asset manifests when present.
 The bundled corpus also opens the generated MJCF and USD in their native

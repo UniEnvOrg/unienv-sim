@@ -175,12 +175,20 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     args.reports_dir.mkdir()
     snapshot = args.reports_dir / "isaaclab.json"
     snapshot.write_text("previous evidence")
-    specs = {name: {"physics": name != "blender", "renderers": []} for name in nightly.DEFAULT_ENVS}
+    specs = {name: {"physics": name != "blender", "renderers": [], "verified_with": {name: "1"}}
+             for name in nightly.DEFAULT_ENVS}
     for physics, selection in args.pairs:
         renderer, variant = selection.split(".")
         specs[renderer]["renderers"].append(variant)
     monkeypatch.setattr(nightly, "full_specs", lambda *_: specs)
     monkeypatch.setattr(nightly, "run_assets", lambda *_: [])
+    advisory = "mujoco: mujoco 1 → 2; new release → rescan docs/backends/upstream/mujoco.yaml"
+
+    def check_upstream(directory, python, env, discovered):
+        assert discovered == specs
+        return [advisory]
+
+    monkeypatch.setattr(nightly, "upstream_advisories", check_upstream)
 
     def defer(name, command, cwd, env, args, *, gpu):
         return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
@@ -191,5 +199,22 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     outcome = nightly.load_json(directory / "summary.json")
     assert outcome["status"] == "deferred" and not outcome["failures"] and not outcome["regressions"]
     assert outcome["backends"]["isaaclab"]["drift"]["status"] == "deferred"
+    assert outcome["upstream_advisories"] == [advisory]
+    assert f"## Upstream releases (advisory)\n\n- {advisory}" in (directory / "summary.md").read_text()
     assert snapshot.read_text() == "previous evidence" and len(list(args.reports_dir.iterdir())) == 1
     assert "DEFERRED nightly" in capsys.readouterr().out
+
+
+def test_release_check_receives_spec_versions_and_timeout_is_advisory(tmp_path, monkeypatch):
+    specs = {"mujoco": {"physics": True, "verified_with": {"mujoco": "4.0.1"}},
+             "blender": {"physics": False, "verified_with": {"bpy": "5.2.0"}}}
+
+    def check_output(command, *, input, cwd, env, text, timeout, stderr):
+        assert json.loads(input) == {name: row["verified_with"] for name, row in specs.items()}
+        assert command[0] == sys.executable and "from upstream_releases import release_check_lines" in command[2]
+        assert cwd == tmp_path and "PYTHONPATH" in env and text and 0 < timeout <= 30
+        raise nightly.subprocess.TimeoutExpired(sys.executable, timeout)
+
+    monkeypatch.setattr(nightly.subprocess, "check_output", check_output)
+    lines = nightly.upstream_advisories(tmp_path, sys.executable, {"PYTHONPATH": ""}, specs)
+    assert len(lines) == 1 and "Upstream release check unavailable" in lines[0] and "timed out" in lines[0]
