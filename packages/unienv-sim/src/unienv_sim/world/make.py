@@ -14,13 +14,14 @@ from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..remote.launch import HostConfig, by_backend
-from ..scene.alternatives import Alternatives, check_override_keys
+from ..scene.alternatives import Alternatives, SelectionError, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.sample import _mask_ids
 from ..scene.spec import CameraOutput, SceneSpec
 from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
+from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
@@ -116,6 +117,11 @@ def _physics_checks(scene, spec, num_envs, device):
         if not slot.choices:
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
         _unique([c.name for c in slot.choices], f"{slot.name} choice")
+    def refuse_deformable(entity, message):
+        item = DEFORMABLE_RULES.decide("deformable.unsupported", f"deformable/{entity.name}", subject=entity.name,
+                                       consumer=f"{spec.name}:physics", role="physics", detail=message)
+        raise SelectionError(message, items=(item,))
+
     for entity in scene.deformables:
         from ..assets.deformables import validate_deformable_spec
 
@@ -123,13 +129,13 @@ def _physics_checks(scene, spec, num_envs, device):
         kind = entity.representation
         if kind == "particles":
             if entity.particle_kind not in caps.particles:
-                raise ValueError(f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
+                refuse_deformable(entity, f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
         elif kind not in caps.deformables:
-            raise ValueError(f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
+            refuse_deformable(entity, f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
         for enabled, feature in ((entity.attachments, "attachments"), (entity.self_collision, "self_collision"),
                                  (entity.coupling == "one_way", "one_way")):
             if enabled and kind not in getattr(caps, f"deformable_{feature}"):
-                raise ValueError(f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
+                refuse_deformable(entity, f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
 
 
 
@@ -148,6 +154,7 @@ class _ComposedWorld:
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
         self._composed_sensor_nodes = {}
+        self._composed_report = BuildReport()
 
     @property
     def __class__(self):
@@ -185,8 +192,17 @@ class _ComposedWorld:
 
     def freeze_scene(self):
         if self._composed_world is None:
-            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices,
-                                         self._composed_sensor_nodes)
+            ledger = self._composed_report
+            ledger.begin()
+            try:
+                world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
+                                             self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
+            except Exception as exc:
+                ledger.fail("freeze", exc)
+                exc.build_report = ledger.snapshot()
+                raise
+            ledger.status = "frozen"
+            world._parity = ledger
             self.viz._camera_debug = world.viz._camera_debug
             self.viz._enabled |= self.viz._camera_debug
             world.viz = self.viz
@@ -196,9 +212,29 @@ class _ComposedWorld:
             self._composed_build = None
             self._composed_scene_checks.clear()
 
+    def build_report(self):
+        if self._composed_world is None:
+            return self._composed_report.snapshot()
+        return self._composed_world.build_report()
+
+    def _build_stage(self, stage, kwargs):
+        try:
+            return getattr(self._composed_world, stage)(**kwargs)
+        except Exception as exc:
+            ledger = self._composed_report
+            ledger.fail(stage, exc)
+            exc.build_report = self.build_report()
+            raise
+
     def reload(self, **kwargs):
         self.freeze_scene()
-        return self._composed_world.reload(**kwargs)
+        return self._build_stage("reload", kwargs)
+
+    def reload_stage2(self, **kwargs):
+        return self._build_stage("reload_stage2", kwargs)
+
+    def after_reload(self, **kwargs):
+        return self._build_stage("after_reload", kwargs)
 
     def close(self):
         if self._composed_world is not None:
@@ -278,16 +314,17 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
-    def compose(snapshot, checks, sensor_choices, sensor_nodes):
+    def compose(snapshot, checks, sensor_choices, sensor_nodes, ledger):
         return _compose(snapshot, spec=spec, discovered=discovered, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
-                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes)
+                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices,
+                        sensor_nodes=sensor_nodes, ledger=ledger)
 
     return _ComposedWorld(scene, spec, num_envs, device, compose)
 
 
 def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
-             render_options, checks, sensor_choices, sensor_nodes):
+             render_options, checks, sensor_choices, sensor_nodes, ledger):
     from ..plugins.registry import _load, get_backend
 
     physics = spec.name
@@ -306,7 +343,15 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             if output not in get_args(CameraOutput):
                 raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
     _physics_checks(scene, spec, num_envs, device)
-    modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+    try:
+        modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+    except ValueError as exc:
+        for slot in scene.slots:
+            modes_supported = spec.physics.capabilities.slot_modes
+            if (slot.mode is None and not modes_supported) or (slot.mode is not None and slot.mode not in modes_supported):
+                ledger.add(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", subject=slot.name,
+                                             detail=str(exc), consumer=f"{physics}:physics", role="physics"))
+        raise
 
     scene = resolve_intrinsics_presets(scene)
     default = render if render is not None else (physics if spec.render else None)
@@ -394,7 +439,12 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             what = f"{entity}: material override {selector}"
             validate_replacement(material, what)
             check_override_keys(material, installed_keys({name: status.spec for name, status in discovered.items()}), what=what)
-        validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
+        try:
+            validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
+        except ValueError as exc:
+            ledger.add(OVERRIDE_RULES.decide("override.unsupported", f"entity/{entity}", subject=entity,
+                                             detail=str(exc), consumer=f"{physics}:physics", role="physics"))
+            raise
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
@@ -594,7 +644,14 @@ class _SimWorldEnv(WorldEnv):
         return result
 
     def reload(self, **kwargs):
-        result = super().reload(**kwargs)
+        try:
+            result = super().reload(**kwargs)
+        except Exception as exc:
+            concrete = self.world._composed_world if isinstance(self.world, _ComposedWorld) else self.world
+            if concrete is not None and concrete._parity.status != "failed":
+                concrete._parity.fail("node_setup", exc)
+                exc.build_report = concrete.build_report()
+            raise
         if not self._initializing_spaces:
             self._first_observation = False
         return result

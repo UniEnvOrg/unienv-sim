@@ -108,6 +108,8 @@ class Endpoint(DataTransformation):
             self.obj.compile()
             self.obj._native_objects = bind_native(self.obj, pending)
             self.obj._compiled = True
+            self.obj._record_build_decisions()
+            self.obj._parity.status = "built"
             return self.obj._native_report
         if self.sensors is not None and "physics" in self.roles:
             if op == "sensor_bind":
@@ -199,6 +201,7 @@ class Endpoint(DataTransformation):
         sample = open_sample(sample)
         if "physics" in self.roles:
             fused = "render" in self.roles
+            obj._parity.begin()
             obj._native_objects = {}
             obj._compiled = False
             self.sensors = HostSensors(obj, self.sensor_choices, physics) if self.sensor_choices else None

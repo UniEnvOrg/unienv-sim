@@ -104,7 +104,12 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         errors[key] = max(errors.get(key, 0.), float(np.max(abs(observed[finite] - target[finite]), initial=0)))
         record_property("sensor_errors", errors)
         np.testing.assert_allclose(observed, target, atol=atol, rtol=0)
-        assert node.observation_space[key].metadata["computed"] == implementation
+        actual_metadata = node.observation_space[key].metadata
+        assert actual_metadata["computed"] == implementation
+        actual_items = actual_metadata.to_dict()["fallbacks"]
+        expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
+        assert actual_items == expected_items
+        assert [item["rule_id"] for item in actual_items] == (["sensor.derived"] if implementation == "derived" else [])
 
     try:
         record_property("sensor_build", world.build_report())

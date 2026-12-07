@@ -1,0 +1,101 @@
+"""One applied parity ledger per world build; no simulator objects in its JSON view."""
+
+from copy import deepcopy
+from dataclasses import replace
+
+from ..scene.parity import FallbackItem, ParityRule, ParityRules
+
+REPORT_VERSION = 1
+
+SENSOR_RULES = ParityRules("sensor", (
+    ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),
+    ParityRule("sensor.derived", "sensor.implementation", "approximated", "derive from simulator state"),
+))
+SLOT_RULES = ParityRules("slot", (
+    ParityRule("slot.native", "slot.mode", "native", "select native scene variants"),
+    ParityRule("slot.park", "slot.mode", "approximated", "park inactive variants"),
+    ParityRule("slot.reload", "slot.mode", "exact", "rebuild for the selected batch-wide variant"),
+    ParityRule("slot.unsupported", "slot.mode", "refused", "reject slot mode"),
+))
+OUTPUT_RULES = ParityRules("output", (
+    ParityRule("output.segmentation.derive", "segmentation.level", "exact", "gather canonical labels"),
+    ParityRule("output.segmentation.unsupported", "segmentation.level", "refused", "reject segmentation level"),
+    ParityRule("output.splats.rigid_only", "splats.coverage", "dropped", "omit splat in mixed geometry pass"),
+    ParityRule("output.splats.unsupported", "splats.coverage", "refused", "reject missing splat coverage"),
+    ParityRule("output.debug.overlay", "debug.overlay", "approximated", "draw depth-tested core overlay"),
+    ParityRule("output.deformables.unsupported", "deformable.surface", "refused", "reject missing deformable surfaces"),
+    ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
+))
+DEFORMABLE_RULES = ParityRules("deformable", (
+    ParityRule("deformable.rest.procedural", "deformable.rest", "baked", "materialize procedural rest geometry"),
+    ParityRule("deformable.calibration", "deformable.calibration", "approximated", "fit native parameters",
+               requires_opt_in=True),
+    ParityRule("deformable.rod.axial", "deformable.axial_elasticity", "approximated", "preserve rest segment lengths"),
+    ParityRule("deformable.material.pbd", "deformable.material", "approximated", "map to PBD edge and bend compliance"),
+    ParityRule("deformable.unsupported", "deformable.solver", "refused", "reject deformable"),
+))
+OVERRIDE_RULES = ParityRules("override", (
+    ParityRule("override.native", "override.field", "native", "apply override"),
+    ParityRule("override.unsupported", "override.field", "refused", "reject override"),
+))
+
+
+def sensor_decision(name, kind, computed, consumer):
+    return SENSOR_RULES.decide(f"sensor.{computed}", f"sensor/{name}", subject=name, detail=kind,
+                               consumer=consumer, role="physics")
+
+
+def output_id(camera, output):
+    return f"camera/{camera}/{output}"
+
+
+class BuildReport:
+    def __init__(self):
+        self.status = "open"
+        self.failure = None
+        self._items = {}
+
+    def begin(self):
+        self.status = "building"
+        self.failure = None
+        self._items.clear()
+
+    def add(self, item, *, scope=None, outputs=()):
+        """Add one decision; optional scopes let outputs share rather than resynthesize records."""
+        if scope:
+            item = replace(item, subject_id=f"{scope}/{item.subject_id}")
+        key = (item.consumer, item.role, item.rule_id, item.subject_id, item.category)
+        if key in self._items:
+            self._items[key][1].update(outputs)
+        else:
+            self._items[key] = item, set(outputs)
+
+    def discard_domain(self, domain):
+        self._items = {key: value for key, value in self._items.items()
+                       if not value[0].rule_id.startswith(domain + ".")}
+
+    def fail(self, stage, error):
+        self.status = "failed"
+        self.failure = {"stage": stage, "type": type(error).__name__, "message": str(error)}
+        for item in getattr(error, "items", ()):
+            if isinstance(item, FallbackItem):
+                self.add(item)
+
+    def records(self):
+        return [{**item.to_metadata(), "outputs": sorted(outputs)} for item, outputs in self._items.values()]
+
+    def output_fallbacks(self, subject, *, consumers=(), lighting=True):
+        data = []
+        for item, outputs in self._items.values():
+            if item.category == "native":
+                continue
+            if subject in outputs or (not outputs and item.consumer in consumers and item.role == "render"
+                                      and (lighting or not item.rule_id.startswith("lighting."))):
+                data.append({**item.to_metadata(), "outputs": sorted(outputs)})
+        return data
+
+    def snapshot(self, **reports):
+        decisions = self.records()
+        return deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
+                         "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
+                         **reports})

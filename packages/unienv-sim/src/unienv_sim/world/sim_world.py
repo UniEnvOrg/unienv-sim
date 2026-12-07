@@ -30,12 +30,14 @@ from unienv_interface.world import World
 
 from ..assets.asset import Assets
 from ..scene.sample import SceneSample, SceneSampler, _mask_ids
-from ..scene.spec import SceneSpec
+from ..scene.parity import FallbackItem
+from ..scene.spec import ClothGrid, ParticleBlock, Rod, SceneSpec, VolumeGrid
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
+from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES, sensor_decision
 from ._controller_state import ControllerState
 from ._native_elements import apply_native, bind_native
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
@@ -64,6 +66,8 @@ class SimWorld(World, ABC):
         """``options`` are this backend's section of ``scene.physics.backends`` merged with make_world's
         ``options``; unknown keys must raise."""
         self.scene = scene
+        if not hasattr(self, "backend_name"):
+            self.backend_name = type(self).__name__
         self.sampler = SceneSampler(scene, num_envs, seed)
         self.batch_size = num_envs
         self.device = device
@@ -87,6 +91,7 @@ class SimWorld(World, ABC):
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)
+        self._parity = BuildReport()
 
     def lighting(self, variant: str):
         """The build-time lighting plan for a routed variant of this fused world."""
@@ -154,6 +159,7 @@ class SimWorld(World, ABC):
         full = mask is None or not self._compiled
         ids = self._ids(mask)
         if full:
+            self._parity.begin()
             self._compiled = False
             self._native_objects = {}
             for row in self._native_report.values():
@@ -171,6 +177,8 @@ class SimWorld(World, ABC):
             if self.render_pipeline is not None:
                 self.render_pipeline._build(sample)
         elif len(ids):
+            self._parity.status = "building"
+            self._parity.failure = None
             if not self.capabilities.masked_reload:
                 raise ValueError("This physics backend does not support masked reload")
             sample = self._sample("reload", seed, ids)
@@ -204,6 +212,8 @@ class SimWorld(World, ABC):
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None
         self._compiled = True
+        self._record_build_decisions()
+        self._parity.status = "built"
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""
@@ -231,29 +241,71 @@ class SimWorld(World, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
+    def _deformable_report(self):
+        rows = {}
+        consumer = f"{self.backend_name}:physics"
+        for spec in self.scene.deformables:
+            items = []
+            row = rows[spec.name] = {"representation": spec.representation, "fallbacks": items}
+            subject = f"deformable/{spec.name}"
+            args = dict(subject=spec.name, consumer=consumer, role="physics")
+            if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
+                items.append(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args).to_metadata())
+            if spec.representation == "rod" and self.backend_name in {"mujoco", "mjwarp"}:
+                item = DEFORMABLE_RULES.decide("deformable.rod.axial", subject, **args,
+                                              detail="native point flex bending with near-inextensible axial constraints")
+                items.append(item.to_metadata())
+            if result := spec.material.calibration.get(self.backend_name):
+                row["calibration"] = result
+                item = DEFORMABLE_RULES.decide("deformable.calibration", subject, **args, accepted=("deformable.calibration",),
+                    detail=f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}")
+                items.append(item.to_metadata())
+        return rows
+
+    def _record_asset_decisions(self):
+        if self.render_pipeline is not None:
+            self.render_pipeline._record_asset_decisions()
+        for entity, handle in self.physics_assets.items():
+            for report in getattr(handle, "selections", {}).values():
+                for item in report.selection.fallbacks:
+                    self._parity.add(item, scope=f"entity/{entity}")
+
+    def _record_build_decisions(self):
+        consumer = f"{self.backend_name}:physics"
+        self._record_asset_decisions()
+        for name, sensor in self._sensor_choices.items():
+            self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
+                             outputs=(f"sensor/{name}",))
+        for name, mode in self.slot_modes.items():
+            self._parity.add(SLOT_RULES.decide(f"slot.{mode}", f"slot/{name}", subject=name, detail=mode,
+                                              consumer=consumer, role="physics"))
+        for entity, bindings in self._override_plans.items():
+            for binding in bindings:
+                target = f"{binding.scope}/{binding.target}/{binding.field}"
+                self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",
+                                                      subject=entity, detail=target, consumer=consumer, role="physics"))
+        for row in self._deformable_report().values():
+            for item in row["fallbacks"]:
+                self._parity.add(FallbackItem(**item))
+        if self.render_pipeline is not None:
+            self.render_pipeline._record_output_decisions()
+
     def build_report(self):
-        """JSON-compatible native element, sensor and deformable dispositions."""
-        from copy import deepcopy
-
-        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
-        if self.scene.deformables:
-            from dataclasses import asdict
-            from ..scene.alternatives import FallbackItem
-
-            report["deformables"] = {}
-            for spec in self.scene.deformables:
-                row = {"representation": spec.representation, "fallbacks": []}
-                if spec.representation == "rod" and self.backend_name in {"mujoco", "mjwarp"}:
-                    row["fallbacks"].append({**asdict(FallbackItem("deformable.axial_elasticity", spec.name,
-                        "preserve rest segment lengths", "native point flex bending with near-inextensible axial constraints")),
-                        "category": "approximated"})
-                if result := spec.material.calibration.get(self.backend_name):
-                    row["calibration"] = result
-                    row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,
-                        "approximate native parameters", f"{result.get('reference')} reference; relative RMSE: "
-                        f"{result.get('relative_rmse')}")), "category": "approximated"})
-                report["deformables"][spec.name] = row
-        return deepcopy(report)
+        """Versioned applied decisions and provenance for the most recent build attempt."""
+        if self._parity.status == "failed":
+            self._record_asset_decisions()
+        pipeline = self.render_pipeline
+        assets = self.asset_report()
+        materials = assets.pop("materials", {})
+        return self._parity.snapshot(
+            native_elements=self._native_report, sensors=self._sensor_choices,
+            deformables=self._deformable_report(), slots=self.slot_modes,
+            lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
+            if pipeline is not None else {},
+            assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
+                    for consumer, rows in assets.items()}, materials=materials,
+            backdrop=pipeline.backdrop_report() if pipeline is not None else {},
+        )
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
         """A concrete snapshot of the current scene, including values retained from earlier phases.

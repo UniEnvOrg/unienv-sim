@@ -120,7 +120,7 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert len(first.syncs) == len(second.syncs) == 1
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
     assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2], "render_api": None,
-                                                         "render_device": None, "render_gpu": None}
+                                                         "render_device": None, "render_gpu": None, "fallbacks": []}
 
 
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])

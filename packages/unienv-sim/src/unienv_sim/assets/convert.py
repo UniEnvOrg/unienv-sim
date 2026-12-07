@@ -12,7 +12,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
 
-from ..scene.alternatives import ParityCategory
+from ..scene.parity import ParityCategory
 from .ir import AssetIR, SourceLocation
 
 Role = Literal["physics", "render"]

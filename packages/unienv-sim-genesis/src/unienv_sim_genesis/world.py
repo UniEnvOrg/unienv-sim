@@ -519,16 +519,19 @@ class GenesisWorld(SimWorld, Renderer):
             self._valid_contacts[rows] = False
             self._cache = None
 
-    def build_report(self):
-        report = super().build_report()
+    def _deformable_report(self):
+        from unienv_sim.world._build_report import DEFORMABLE_RULES
+
+        report = super()._deformable_report()
         for name, bind in self._soft.items():
-            row = report["deformables"][name]
+            row = report[name]
             row.update(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,
                        coupler="legacy", coupling="two_way")
             if bind.model == "pbd" and bind.mesh:
-                row["fallbacks"].append(dict(feature="deformable.material", subject=name,
-                    action="PBD edge and bending compliance", category="approximated", changes_meaning=False,
-                    detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"))
+                item = DEFORMABLE_RULES.decide("deformable.material.pbd", f"deformable/{name}", subject=name,
+                    consumer=f"{self.backend_name}:physics", role="physics",
+                    detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler")
+                row["fallbacks"].append(item.to_metadata())
         return report
 
     def bind_deformable_attachments(self, mask=None):
