@@ -5,9 +5,8 @@ import math
 import numpy as np
 
 import torch
-from pxr import Gf, Sdf, UsdLux
+from pxr import Gf, Sdf, UsdGeom, UsdLux
 
-from unienv_sim.assets.exporters.usd import transform
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
 from unienv_sim.state.kinematics import _rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
@@ -15,6 +14,7 @@ from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
+from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
 _OUTPUTS = {"rgb": "rgb", "depth": "distance_to_image_plane", "normals": "normals"}
@@ -36,9 +36,16 @@ def author_lights(stage, rig):
         if dome_cfg.texture is not None:
             dome.CreateTextureFileAttr(Sdf.AssetPath(str(dome_cfg.texture)))
             dome.CreateTextureFormatAttr("latlong" if dome_cfg.layout == "latlong" else "cross")
-            dome.AddRotateZOp().Set(math.degrees(float(dome_cfg.rotation)))
-    for i, spec in enumerate(rig.lights):
-        path = f"/World/UniEnvLight{i}"
+            authored = UsdGeom.Xformable(dome.GetPrim())
+            rotation = authored.GetRotateZOp() or authored.AddRotateZOp()
+            rotation.Set(math.degrees(float(dome_cfg.rotation)))
+    root = UsdGeom.Scope.Define(stage, "/World/UniEnvLights")
+    previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
+    for spec in rig.lights:
+        # Stable per-source names prevent a generated fallback light becoming
+        # a different native light if another light's intensity crosses zero.
+        path = f"/World/UniEnvLights/light_{spec.name.encode().hex()}"
+        previous.discard(Sdf.Path(path))
         if isinstance(spec, DistantLight):
             light = UsdLux.DistantLight.Define(stage, path)
             light.CreateAngleAttr(spec.angle)
@@ -70,7 +77,9 @@ def author_lights(stage, rig):
         light.CreateIntensityAttr(float(intensity) * exposure)
         light.CreateColorAttr(Gf.Vec3f(*spec.color))
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
-        transform(light, spec.pose)
+        set_pose(light.GetPrim(), (*spec.pose.position, *spec.pose.quat))
+    for path in previous:
+        stage.RemovePrim(path)
 
 
 def _srgb_to_linear(x):
@@ -162,6 +171,13 @@ class Cameras:
     def author_lights(self):
         if self.world.kit and self._rig is not None:
             author_lights(self.world._sim.stage, self._rig)
+
+    def update_lighting(self, sample):
+        if not self.world._lighting_plans:
+            return
+        self._rig = self.world.lighting(self.world.render_capabilities.renderers[0]).at(sample)
+        self.author_lights()
+        self.invalidate()
 
     def invalidate(self):
         self._frame_cache = None

@@ -80,6 +80,8 @@ class Binding:
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                            for i, a in enumerate(ir.actuators) if a.joint in self.servo)
+        self.saved = None
+        self.parked = None
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
 
     def positions(self, rows):
@@ -88,6 +90,26 @@ class Binding:
             return q
         return torch.cat([quaternion(q[:, v:v+nv]) if nq == 4 else q[:, v:v+nv]
                           for _, nq, v, nv in self.slices.values()], dim=1)
+
+    def freeze(self, rows, pose):
+        if not len(rows):
+            return
+        if self.saved is None:
+            self.saved = self.read(self.w._rows(None))
+            self.parked = torch.zeros(self.w.batch_size, dtype=torch.bool, device=self.w.device)
+        fresh = ~self.parked[rows]
+        if fresh.any():
+            for field, value in self.read(rows[fresh]).items():
+                self.saved[field][rows[fresh]] = value
+        self.parked[rows] = True
+        self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.w._zeros(len(rows), 6)})
+
+    def thaw(self, rows):
+        if self.parked is not None:
+            rows = rows[self.parked[rows]]
+            if len(rows):
+                self.parked[rows] = False
+                self.write(rows, {field: value[rows] for field, value in self.saved.items()})
 
     def read(self, rows):
         pose = self.pose[rows]
@@ -103,6 +125,10 @@ class Binding:
             vel = self.native.data.joint_vel.torch[rows][:, self.dofs]
             # Joint frames authored by the USD exporter align X to the IR axis. See _usd.py.
             out[f.JOINT_POS], out[f.JOINT_VEL] = q, vel
+        if self.parked is not None:
+            parked = self.parked[rows]
+            for field, value in out.items():
+                out[field] = torch.where(parked.reshape((len(rows),) + (1,) * (value.ndim-1)), self.saved[field][rows], value)
         return out
 
     def write(self, rows, patch):

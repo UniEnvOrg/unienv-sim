@@ -17,7 +17,7 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('isaacl
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
     assert spec.render.capabilities.renderers == (variant,)
-    assert spec.physics.capabilities.slot_modes == frozenset({'reload'})
+    assert spec.physics.capabilities.slot_modes == frozenset({'park', 'reload'})
     assert spec.physics.capabilities.seeding == 'none'
     assert spec.physics.capabilities.worlds_per_process == 1
 assert not ({'isaaclab', 'omni', 'torch', 'newton', 'pxr'}.intersection(sys.modules) - before)

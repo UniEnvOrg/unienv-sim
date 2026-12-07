@@ -5,6 +5,7 @@ from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers._ik_model import IDENTITY, IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
+from unienv_sim.state.layout import joint_slices
 
 from ._binding import xyzw
 
@@ -58,7 +59,7 @@ class IsaacDifferentialIK:
         target = w._array(target_poses)[rows]
         live = w.state(mask=mask)[self.node.entity][f.JOINT_POS].clone()
         if self.node.gripper_joints:
-            live[:, [self.world._rigids[self.node.entity].slices[j][0] for j in self.node.gripper_joints]] = self.node._grip_command[rows]
+            live[:, [joint_slices(w.asset_ir(self.node.entity))[j][0] for j in self.node.gripper_joints]] = self.node._grip_command[rows]
         fixed = live[:, self.model.full_ids].clone()
         n, goals = target.shape[:2]
         command = torch.cat((target[..., :3], xyzw(target[..., 3:])), dim=-1).reshape(n * goals, 7)

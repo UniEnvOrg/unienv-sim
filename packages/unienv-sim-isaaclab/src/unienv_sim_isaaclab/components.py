@@ -49,8 +49,9 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
-        bind = self.world._rigids[entity]
-        if prop not in {"mass", "friction", "restitution"} or bind.native is None:
+        key = self.world._variant_names.get(entity, entity)
+        bind = self.world._rigids.get(key)
+        if prop not in {"mass", "friction", "restitution"} or bind is None:
             raise NotImplementedError(f"{self.world.backend_name}: {prop!r} edits need a native rigid body")
         if bind.welded_static:
             raise NotImplementedError(f"{self.world.backend_name}: per-link {prop} is unavailable for welded statics")
@@ -80,8 +81,22 @@ class BodyProperties(BodyPropertiesContract):
         return data, groups, channels
 
     def get(self, entity, prop, mask=None):
+        world = self.world
+        rows = world._rows(mask)
+        if entity in world._choices:
+            if entity in world.split_slots:
+                raise ValueError(f"Slot {entity!r} is a root alias; request a qualified choice")
+            out = world._zeros(len(rows), len(world.asset_ir(entity).links))
+            for key, (slot, i) in world._slot_sources.items():
+                if slot == entity:
+                    active = world._choices[slot][rows] == i
+                    if active.any():
+                        out[active] = self._get(key, prop, rows[active])
+            return out
+        return self._get(entity, prop, rows)
+
+    def _get(self, entity, prop, rows):
         native, cols = self._binding(entity, prop)
-        rows = self.world._rows(mask)
         if prop == "mass":
             return native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
         data, groups, channels = self._materials(native, cols, prop)
@@ -91,14 +106,32 @@ class BodyProperties(BodyPropertiesContract):
         return values.to(self.world.device)
 
     def set(self, entity, prop, values, mask=None):
-        native, cols = self._binding(entity, prop)
         w = self.world
         rows = w._rows(mask)
         values = w._array(values).contiguous()
-        if values.shape != (len(rows), len(cols)) or not torch.isfinite(values).all() or (values < 0).any():
+        if entity in w._choices:
+            if entity in w.split_slots:
+                raise ValueError(f"Slot {entity!r} is a root alias; request a qualified choice")
+            width = len(w.asset_ir(entity).links)
+        else:
+            _, cols = self._binding(entity, prop)
+            width = len(cols)
+        if values.shape != (len(rows), width) or not torch.isfinite(values).all() or (values < 0).any():
             raise ValueError(f"Expected nonnegative {prop} with shape (selected envs, canonical bodies)")
         if not len(rows):
             return
+        if entity in w._choices:
+            for key, (slot, i) in w._slot_sources.items():
+                if slot == entity:
+                    active = w._choices[slot][rows] == i
+                    if active.any():
+                        self._set(key, prop, values[active], rows[active])
+        else:
+            self._set(entity, prop, values, rows)
+
+    def _set(self, entity, prop, values, rows):
+        w = self.world
+        native, cols = self._binding(entity, prop)
         if prop != "mass":
             if prop == "restitution" and (values > 1).any():
                 raise ValueError("Restitution must lie in [0, 1]")

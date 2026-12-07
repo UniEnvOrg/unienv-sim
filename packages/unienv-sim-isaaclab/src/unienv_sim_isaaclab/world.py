@@ -6,13 +6,15 @@ from types import MappingProxyType
 import numpy as np
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from unienv_sim.state import fields as f
-from unienv_sim.state.layout import slot_asset_key
+from unienv_sim.state.layout import joint_slices, slot_asset_key, slot_entity
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world.index import EntityIndex
 
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
@@ -118,19 +120,15 @@ class IsaacWorld(SimWorld, Renderer):
         for spec in (*scene.robots, *scene.objects):
             yield spec.name, spec, sample.values[spec.name]
         for slot in scene.slots:
-            if self.slot_modes[slot.name] != "reload":
-                raise NotImplementedError(f"Isaac Lab slot {slot.name!r}: only mode='reload' is supported")
-            if slot.name in self.split_slots:
-                raise NotImplementedError(f"Isaac Lab slot {slot.name!r}: choices must share a canonical layout")
             values = sample.values[slot.name]
-            choice = int(values["choice"][0])
-            spec = slot.choices[choice]
-            self._slots[slot.name] = choice
-            from unienv_sim.state.kinematics import compose_pose
-
-            options = dict(values["choices"][spec.name])
-            options["pose"] = compose_pose(values["pose"], options["pose"])
-            yield slot_asset_key(slot.name, spec.name), spec, options
+            self._choices[slot.name] = self._array(values["choice"], torch.int32)
+            for i, spec in enumerate(slot.choices):
+                mode = self.slot_modes[slot.name]
+                if mode == "reload" and int(values["choice"][0]) != i:
+                    continue
+                options = dict(values["choices"][spec.name])
+                options["pose"] = compose_pose(values["pose"], options["pose"])
+                yield slot_asset_key(slot.name, spec.name), spec, options
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._drop()
@@ -145,7 +143,13 @@ class IsaacWorld(SimWorld, Renderer):
         self.scene, self.roles = scene, roles
         self._scales = scene_scales(scene, self.backend_name)
         self._built_asset_irs = {}
-        self._entries, self._rigids, self._slots, self._visuals = {}, {}, {}, {}
+        self._built_asset_scales = dict(self._scales)
+        self._entries, self._rigids, self._choices, self._visuals = {}, {}, {}, {}
+        self._unloaded = {}
+        self._slot_sources = {slot_asset_key(slot.name, spec.name): (slot.name, i)
+                              for slot in scene.slots for i, spec in enumerate(slot.choices)}
+        self._variant_names = {slot_entity(slot.name, spec.name): slot_asset_key(slot.name, spec.name)
+                               for slot in scene.slots for spec in slot.choices}
         self._contact_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
@@ -153,6 +157,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._fixed_visual_paths = {}
         self._sync_state = None
         self._sync_rows = None
+        self._sync_choices = {}
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
@@ -211,7 +216,7 @@ class IsaacWorld(SimWorld, Renderer):
                     suffix = f"/FixedVisual{index}"
                     prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
                     set_pose(prim, poses[0])
-                    self._fixed_visual_paths[owner] = suffix
+                    self._fixed_visual_paths[name] = suffix
                 destinations = {ir.root: prim}
                 for j, (link, local) in enumerate(link_pose_map(ir).items()):
                     if link != ir.root:
@@ -236,7 +241,9 @@ class IsaacWorld(SimWorld, Renderer):
         bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
         self._entries[name] = (cfg, ir, fixed, poses, joints, bodies)
         owner = name.split("/", 1)[0]
-        if any(node.entity == owner for node in self._contact_nodes):
+        if any(node.entity in {owner, name.replace("/", ".")} for node in self._contact_nodes):
+            if name in self._slot_sources:
+                raise NotImplementedError(f"{self.backend_name}: Contact on object slot {owner!r} is not supported")
             sensor_links = links if articulated else {ir.root: links[ir.root]}
             self._contact_paths[owner] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
             if self.physx:
@@ -249,22 +256,21 @@ class IsaacWorld(SimWorld, Renderer):
         from pxr import UsdGeom, UsdPhysics
         from ._usd import attach_visuals, set_pose
 
-        if scene.slots:
-            raise NotImplementedError("Isaac Lab split rendering does not support object slots yet")
-        for i, spec in enumerate((*scene.robots, *scene.objects)):
-            handle = scaled(assets[spec.name], self._scales.get(spec.name, 1.), spec.name)
-            self._visual_irs[spec.name] = handle.ir
-            label = partial(self._cameras.label_visual, spec.name)
+        self._slots_by_name = {slot.name: slot for slot in scene.slots}
+        for i, (name, asset) in enumerate(assets.items()):
+            handle = scaled(asset, self._scales.get(name, 1.), name)
+            self._visual_irs[name] = handle.ir
+            label = partial(self._cameras.label_visual, name)
             for j, link in enumerate(handle.ir.links):
                 suffix = f"/VisualEntity{i}_{j}"
                 prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
                 set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
                 if not self.kit:
-                    UsdPhysics.RigidBodyAPI.Apply(prim)
+                    UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
                     UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
                 attach_visuals(self._sim.stage, handle, {link.name: prim}, label=label)
-                self._visual_paths[spec.name, j] = suffix
-                self._visuals[spec.name, j] = (AssetBaseCfg if self.kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
+                self._visual_paths[name, j] = suffix
+                self._visuals[name, j] = (AssetBaseCfg if self.kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
 
     def prepare(self, mask=None):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, replicate, usd_replicate
@@ -306,78 +312,198 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         self._sim.reset()
         spaces, self._index = {}, {}
+        def schema(ir):
+            return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
+
         for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
-            canonical = next((slot for slot, choice in self._slots.items()
-                              if name == slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)), name)
-            binding = Binding(self, ir, self._native_assets.get(name), fixed, poses, joints, bodies)
-            self._rigids[canonical] = binding
-            self._index[canonical] = binding.index
-            space = spaces[canonical] = entity_state_space(ir, self.batch_size, backend=self.backend,
-                                                           device=self.device, dtype=torch.float32)
-            if canonical in self._slots:
-                names = [obj.name for obj in self._slots_by_name[canonical].choices]
-                space[f.SLOT_CHOICE] = BoxSpace(self.backend, shape=(self.batch_size,), low=0, high=len(names)-1,
-                                               dtype=torch.int32, device=self.device,
-                                               metadata=proprio_metadata(choices=names))
+            bind = self._rigids[name] = Binding(self, ir, self._native_assets[name], fixed, poses, joints, bodies)
+            if name not in self._slot_sources:
+                self._index[name], spaces[name] = bind.index, schema(ir)
+        for slot in self.scene.slots:
+            split = slot.name in self.split_slots
+            space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
+            space[f.SLOT_CHOICE] = BoxSpace(self.backend, shape=(self.batch_size,), low=0, high=len(slot.choices)-1,
+                                           dtype=torch.int32, device=self.device,
+                                           metadata=proprio_metadata(choices=[obj.name for obj in slot.choices]))
+            if split:
+                self._index[slot.name] = EntityIndex((), (slot.name,), (), ())
+            for obj in slot.choices:
+                key = slot_asset_key(slot.name, obj.name)
+                bind = self._rigids.get(key)
+                if split:
+                    name = slot_entity(slot.name, obj.name)
+                    spaces[name] = variant_space = schema(self.asset_ir(key))
+                    if bind is None:
+                        self._unloaded[key] = {field: self._zeros(*variant_space[field].shape) for field in variant_space.keys()}
+                        ir = self.asset_ir(key)
+                        self._index[name] = EntityIndex(tuple(j.name for j in ir.movable_joints),
+                                                        tuple(link.name for link in ir.links), (), ())
+                    else:
+                        self._index[name] = bind.index
+                    variant_space[f.ACTIVE] = BinarySpace(self.backend, (self.batch_size,), device=self.device)
+                elif bind is not None:
+                    self._index.setdefault(slot.name, bind.index)
         self._space = DictSpace(self.backend, spaces, device=self.device)
+
+    def _bindings(self, entity, rows):
+        if entity in self._choices:
+            for i, spec in enumerate(self._slots_by_name[entity].choices):
+                key = slot_asset_key(entity, spec.name)
+                if key in self._rigids:
+                    yield self._rigids[key], self._choices[entity][rows] == i
+        else:
+            key = self._variant_names.get(entity, entity)
+            yield self._rigids[key], torch.ones(len(rows), dtype=torch.bool, device=self.device)
 
     def state(self, mask=None):
         if self._cache is None:
             rows = self._rows(None)
-            self._cache = {key: binding.read(rows) for key, binding in self._rigids.items()}
-            for name, choice in self._slots.items():
-                self._cache[name][f.SLOT_CHOICE] = torch.full((self.batch_size,), choice, dtype=torch.int32, device=self.device)
+            self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
+            for name, choices in self._choices.items():
+                space = self._space[name]
+                alias = {field: self._zeros(*space[field].shape) for field in space.keys() if field != f.SLOT_CHOICE}
+                for i, obj in enumerate(self._slots_by_name[name].choices):
+                    key = slot_asset_key(name, obj.name)
+                    active = choices == i
+                    bind = self._rigids.get(key)
+                    fields = bind.read(rows) if bind is not None else self._unloaded.get(key)
+                    if fields is not None:
+                        for field in alias:
+                            alias[field][active] = fields[field][active]
+                        if name in self.split_slots:
+                            self._cache[slot_entity(name, obj.name)] = {**fields, f.ACTIVE: active}
+                self._cache[name] = {**alias, f.SLOT_CHOICE: choices.clone()}
         if mask is None:
             return self._with_controller_state(self._cache)
         rows = self._rows(mask)
         return self._with_controller_state({name: {key: value[rows] for key, value in data.items()}
                                             for name, data in self._cache.items()}, mask)
 
-    def write_state(self, fields, mask=None):
-        fields, commit = self._stage_controller_write(fields, mask)
-        rows = self._rows(mask)
+    def _checked_state(self, fields, rows):
         updates = {}
         for name, data in fields.items():
-            bind, space = self._rigids[name], self._space[name]
+            space = self._space[name]
             patch = updates[name] = {}
             for key, value in data.items():
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 leaf = space[key]
-                array = self._array(value, leaf.dtype).clone()
+                array = self.backend.asarray(value, device=self.device)
                 if array.shape != (len(rows), *leaf.shape[1:]) or not torch.isfinite(array).all():
                     raise ValueError(f"Invalid shape or nonfinite state for {name}.{key}")
-                if key == f.SLOT_CHOICE:
-                    if (array != self._slots[name]).any():
-                        raise ValueError(f"Slot {name!r} requires a full reload to change choice")
-                    continue
-                if key == f.ROOT_TWIST and bind.fixed and array.any():
-                    raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
+                if key == f.ACTIVE and array.dtype != torch.bool:
+                    raise ValueError(f"{name}.active must be boolean")
+                if key == f.SLOT_CHOICE and ((array != array.to(torch.int32)) | (array < 0) |
+                                             (array >= len(self._slots_by_name[name].choices))).any():
+                    raise ValueError(f"Invalid slot choice for {name!r}")
+                array = array.to(leaf.dtype).clone()
                 norms = [slice(3, 7)] if key == f.ROOT_POSE else []
                 if key == f.JOINT_POS:
-                    norms.extend(slice(p + n - 4, p + n) for p, n, _, _ in bind.slices.values() if n in (4, 7))
+                    norms.extend(slice(p+n-4, p+n) for p, n, _, _ in joint_slices(self.asset_ir(name)).values() if n in (4, 7))
                 for coords in norms:
                     length = array[:, coords].norm(dim=-1, keepdim=True)
                     if (length == 0).any():
                         raise ValueError(f"Zero quaternion for {name}.{key}")
                     array[:, coords] /= length
                 patch[key] = array
-        if len(rows):
+        return updates
+
+    def write_state(self, fields, mask=None):
+        fields, commit = self._stage_controller_write(fields, mask)
+        rows = self._rows(mask)
+        updates = self._checked_state(fields, rows)
+        changes, actions = {}, []
+        for name, patch in updates.items():
+            if name not in self._choices and name not in self._variant_names:
+                actions.append((name, rows, patch, None))
+        for name, slot in self._slots_by_name.items():
+            variants = [updates.get(slot_entity(name, obj.name), {}) for obj in slot.choices]
+            if name not in updates and not any(variants):
+                continue
+            alias = updates.get(name, {})
+            chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
+            assigned = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
+            for i, fields in enumerate(variants):
+                active = fields.get(f.ACTIVE)
+                if active is not None:
+                    if (assigned & active & (chosen != i)).any():
+                        raise ValueError(f"Conflicting active choices in slot {name!r}")
+                    chosen[active] = i
+                    assigned |= active
+            if self.slot_modes[name] == "reload" and (chosen != self._choices[name][rows]).any():
+                raise ValueError(f"Slot {name!r} requires a full reload to change choice")
+            changes[name] = chosen
+            for i, (obj, fields) in enumerate(zip(slot.choices, variants, strict=True)):
+                active = chosen == i
+                if f.ACTIVE in fields and not torch.equal(active, fields[f.ACTIVE]):
+                    raise ValueError(f"Slot {name!r} needs exactly one active choice per environment")
+                key = slot_asset_key(name, obj.name)
+                actual = {k: v for k, v in fields.items() if k != f.ACTIVE}
+                packed = {k: v[active] for k, v in alias.items() if k != f.SLOT_CHOICE}
+                if obj.fixed:
+                    for patch in (actual, packed):
+                        if f.ROOT_TWIST in patch and patch[f.ROOT_TWIST].any():
+                            raise ValueError(f"Cannot set nonzero twist on fixed entity {key!r}")
+                actions.append((key, rows, actual, active))
+                actions.append((key, rows[active], packed, None))
+        for name, _, patch, _ in actions:
+            if name not in self._slot_sources and self._rigids[name].fixed and f.ROOT_TWIST in patch and patch[f.ROOT_TWIST].any():
+                raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
+        if len(rows) and updates:
             self._cache = None
             if self._cameras:
                 self._cameras.invalidate()
-            if updates:
-                self._valid_contacts[rows] = False
-            for name, patch in updates.items():
-                self._rigids[name].write(rows, patch)
-                suffix = self._fixed_visual_paths.get(name)
-                if suffix is not None and f.ROOT_POSE in patch:
-                    self._write_visual_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
+            self._valid_contacts[rows] = False
+            for name, choice in changes.items():
+                self._choices[name][rows] = choice
+            for name, selected, patch, active in actions:
+                bind = self._rigids.get(name)
+                if not len(selected):
+                    continue
+                if bind is None:
+                    for field, values in patch.items():
+                        self._unloaded[name][field][selected] = values
+                    continue
+                if active is not None:
+                    previous = bind.parked[selected].clone() if bind.parked is not None else None
+                    bind.thaw(selected if patch else selected[active])
+                    self._write_binding(name, selected, patch)
+                    self._park(name, selected[~active])
+                    if bind.fixed and previous is not None:
+                        vis = selected[active & previous]
+                        self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
+                else:
+                    self._write_binding(name, selected, patch)
         commit()
 
+    def _write_binding(self, name, rows, patch):
+        if not len(rows) or not patch:
+            return
+        self._rigids[name].write(rows, patch)
+        suffix = self._fixed_visual_paths.get(name)
+        if suffix is not None and f.ROOT_POSE in patch:
+            self._write_visual_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
+
+    def _park(self, key, rows, pose=None):
+        if not len(rows):
+            return
+        slot, i = self._slot_sources[key]
+        bind = self._rigids[key]
+        fresh = rows if bind.parked is None else rows[~bind.parked[rows]]
+        pose = self._park_pose(slot, i, len(rows)) if pose is None else pose
+        bind.freeze(rows, pose)
+        suffix = self._fixed_visual_paths.get(key)
+        if suffix is not None and len(fresh):
+            self._write_visual_xforms(fresh, [(suffix, bind.pose[fresh])])
+
+    def park_slot_choice(self, slot, choice, pose, mask):
+        key = slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)
+        self._park(key, self._rows(mask), pose)
+        self._cache = None
+
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        bind = self._rigids[entity]
-        matching = {i for i, actuator in enumerate(bind.ir.actuators) if actuator.kind == kind}
+        ir = self.asset_ir(entity)
+        matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
         ids = sorted(matching) if actuator_ids is None else list(actuator_ids)
         if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
             raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
@@ -387,8 +513,14 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
         if len(rows) and ids:
             self._cache = None
-            bind.targets[TARGET[kind]][rows[:, None], self._ids_tensor(ids)] = values
-            bind.update_targets(rows)
+            cols = self._ids_tensor(ids)
+            for bind, selected in self._bindings(entity, rows):
+                active = rows[selected]
+                bind.targets[TARGET[kind]][active[:, None], cols] = values[selected]
+                if bind.saved is not None:
+                    bind.saved[TARGET[kind]][active[:, None], cols] = values[selected]
+                if len(active):
+                    bind.update_targets(active)
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
@@ -407,6 +539,10 @@ class IsaacWorld(SimWorld, Renderer):
                 sensor.update(self._dt)
         for native in self._native_assets.values():
             native.update(self._dt)
+        for key in self._slot_sources:
+            bind = self._rigids.get(key)
+            if bind is not None and bind.parked is not None and not bind.fixed:
+                self._park(key, bind.parked.nonzero().flatten())
         self._cache = None
         if self._cameras:
             self._cameras.invalidate()
@@ -419,14 +555,32 @@ class IsaacWorld(SimWorld, Renderer):
         if not len(rows):
             return
         self._sync_rows = rows
-        self._sync_state = {name: self._array(state[name][f.BODY_POSE]) for name in self._visual_irs}
+        self._sync_state, rendered = {}, {}
+        self._sync_choices = {slot: self._array(state[slot][f.SLOT_CHOICE], torch.int32) for slot in self._slots_by_name}
+        for key, ir in self._visual_irs.items():
+            variant = self._slot_sources.get(key)
+            if variant is None:
+                self._sync_state[key] = rendered[key] = self._array(state[key][f.BODY_POSE])
+                continue
+            slot, i = variant
+            obj = self._slots_by_name[slot].choices[i]
+            # Physics determines whether the slot has split state, not the
+            # renderer's visual assets (these may use another source mapping).
+            field = state.get(slot_entity(slot, obj.name), state[slot])
+            body = field.get(f.BODY_POSE)
+            if body is None:
+                body = body_poses_from_joints(ir, self._array(field[f.ROOT_POSE]),
+                    self._array(field[f.JOINT_POS]) if f.JOINT_POS in field else None, backend=self.backend, device=self.device)
+            body = self._sync_state[key] = self._array(body)
+            hidden = body.new_tensor((1.e6, 1.e6, -1.e6, 1., 0., 0., 0.))
+            rendered[key] = torch.where((self._sync_choices[slot] == i)[:, None, None], body, hidden)
         self._cameras.invalidate()
         if self.kit:
-            self._write_visual_xforms(rows, [(suffix, self._sync_state[name][:, i])
+            self._write_visual_xforms(rows, [(suffix, rendered[name][:, i])
                                              for (name, i), suffix in self._visual_paths.items()])
         else:
             for (name, i), obj in self._visuals.items():
-                pose = self._sync_state[name][:, i]
+                pose = rendered[name][:, i]
                 physical = torch.cat((pose[:, :3] + self._origins[rows], xyzw(pose[:, 3:])), dim=1)
                 obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
         self._sim.forward()
@@ -444,21 +598,35 @@ class IsaacWorld(SimWorld, Renderer):
                     set_pose(prim, pose)
 
     def _mount_pose(self, entity, link, rows):
-        from unienv_sim.state.kinematics import compose_pose
-
         fused = "physics" in self.roles
-        ir = self._rigids[entity].ir if fused else self._visual_irs[entity]
-        frame = next((frame for frame in ir.frames if frame.name == link), None)
-        link = frame.link if frame is not None else link
-        idx = next(i for i, item in enumerate(ir.links) if item.name == link)
-        if fused:
-            pose = self.body_poses(entity)[rows, idx]
-        else:
-            pose = self._sync_state[entity][torch.searchsorted(self._sync_rows, rows), idx]
-        if frame is not None:
-            local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
-            pose = compose_pose(pose, local, self.backend)
-        return pose
+        packed = rows if fused else torch.searchsorted(self._sync_rows, rows)
+
+        def resolve(ir, poses, name):
+            frame = next((frame for frame in ir.frames if frame.name == name), None)
+            body = frame.link if frame else name
+            idx = next(i for i, item in enumerate(ir.links) if item.name == body)
+            pose = poses[:, idx]
+            if frame is not None:
+                local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
+                pose = compose_pose(pose, local, self.backend)
+            return pose
+
+        if entity in self._slots_by_name:
+            choices = self._choices if fused else self._sync_choices
+            chosen = choices[entity][packed]
+            out = self._zeros(len(rows), 7)
+            for i, obj in enumerate(self._slots_by_name[entity].choices):
+                active = chosen == i
+                if active.any():
+                    key = slot_asset_key(entity, obj.name)
+                    ir = self.asset_ir(key) if fused else self._visual_irs[key]
+                    poses = self.body_poses(entity) if fused else self._sync_state[key]
+                    out[active] = resolve(ir, poses[packed[active]], link)
+            return out
+        key = self._variant_names.get(entity, entity)
+        ir = self.asset_ir(entity) if fused else self._visual_irs[key]
+        poses = self.body_poses(entity) if fused else self._sync_state[key]
+        return resolve(ir, poses[packed], link)
 
     def apply_reset_sample(self, sample, mask=None):
         from unienv_sim.assets.runtime_overrides import checked_draw
@@ -471,11 +639,11 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError(f"{self.backend_name}: changing ObjectSpec.scale requires a full reload")
         for name, bind in self._rigids.items():
             asset_key = name
-            fields = sample.values.get(name, {})
-            if name in self._slots:
-                choice = self._slots_by_name[name].choices[self._slots[name]].name
-                fields = fields.get("choices", {}).get(choice, {})
-                asset_key = slot_asset_key(name, choice)
+            if name in self._slot_sources:
+                slot, _ = self._slot_sources[name]
+                fields = sample.values.get(slot, {}).get("choices", {}).get(name.split("/", 1)[1], {})
+            else:
+                fields = sample.values.get(name, {})
             for prop in ("mass", "friction", "restitution"):
                 if prop not in fields:
                     continue
@@ -499,6 +667,10 @@ class IsaacWorld(SimWorld, Renderer):
     def update_scene(self, sample, mask=None):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
+
+    def update_render_lighting(self, sample):
+        if self._cameras:
+            self._cameras.update_lighting(sample)
 
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
