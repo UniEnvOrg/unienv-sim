@@ -332,35 +332,37 @@ def _newton_contact_evidence(world, entity):
     pairs = array(data.contact.geom)[:ncon]
     contacts = ((distances < -1e-5) & (array(data.contact.efc_address)[:ncon, 0] >= 0)).nonzero()[0]
     result = {'engine': 'newton_mujoco_warp', 'penetrating_pairs': int(len(contacts)),
+              'candidate_pairs': ncon,
               'deepest': [{'distance_m': float(distances[i]), 'geoms': [model.geom(int(g)).name for g in pairs[i]]}
                           for i in sorted(contacts, key=lambda i: distances[i])[:4]]}
-    if not ncon:
+    if not len(contacts):
+        # Broadphase candidates may remain in the buffer at positive distance.
+        # Inspect the actual EFC rows before excluding an otherwise valid pose.
         layout = bind.native.root_view.frequency_layouts[Model.AttributeFrequency.JOINT_DOF]
         selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
         wanted = selection[array(bind.dofs)] + layout.offset
         native_order = array(solver.mjc_dof_to_newton_dof)[0]
         if len(wanted) == len(native_order) and set(wanted) == set(native_order):
             by_dof = {v: i for i, v in enumerate(native_order)}
-            result['regularization'] = _mjwarp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted])
+            result['regularization'] = _mjwarp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted], result)
+        else:
+            result['impedance_unavailable'] = 'canonical DOF ordering does not address all native rows'
     return result
 
 
-def _mjwarp_constraint_rows(mj, model, data, dofs):
+def _mjwarp_constraint_rows(mj, model, data, dofs, diagnostic):
     rows = int(array(data.nefc)[0])
     if not 0 < rows <= min(data.njmax, 4096):
+        diagnostic['impedance_unavailable'] = f'{rows} native constraint rows, need 1 to 4096'
         return None
     if model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST,
                                     mj.mjtIntegrator.mjINT_IMPLICIT):
+        diagnostic['impedance_unavailable'] = f'native integrator {model.opt.integrator} is not modeled'
         return None
     efc = data.efc
     kind = array(efc.type)[0, :rows]
     equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
     friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
-    if np.any((kind != equality) & (kind != friction)) or np.any(np.abs(array(efc.pos)[0, :rows]) > 1e-6):
-        return None
-    d = array(efc.D)[0, :rows].astype(float)
-    if np.any(d <= 0.) or not np.isfinite(d).all():
-        return None
     if model.is_sparse:
         J = np.zeros((rows, model.nv))
         entries, columns = array(efc.J)[0, 0], array(efc.J_colind)[0, 0]
@@ -371,6 +373,19 @@ def _mjwarp_constraint_rows(mj, model, data, dofs):
         J = array(efc.J)[0, :rows, :model.nv]
     J = J[:, dofs]
     keep = np.linalg.norm(J, axis=1) > 1e-10
+    if np.any(keep & (kind != equality) & (kind != friction)):
+        diagnostic['impedance_unavailable'] = 'native constraints include active contacts, tendon friction, or limits'
+        diagnostic['active_native_constraint_types'] = np.unique(kind[keep]).astype(int).tolist()
+        return None
+    pos = array(efc.pos)[0, :rows]
+    if np.any(np.abs(pos[keep]) > 1e-6):
+        diagnostic['impedance_unavailable'] = 'native affine equality is not at rest'
+        diagnostic['max_abs_native_constraint_position'] = float(np.max(np.abs(pos[keep])))
+        return None
+    d = array(efc.D)[0, :rows].astype(float)
+    if np.any(d[keep] <= 0.) or not np.isfinite(d[keep]).all():
+        diagnostic['impedance_unavailable'] = 'native constraint matrix has invalid diagonal resistance'
+        return None
     loss = array(efc.frictionloss)[0, :rows]
     # GPU packing does not guarantee friction rows follow our joint order.
     drag = np.flatnonzero(keep & (kind == friction))
