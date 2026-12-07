@@ -33,3 +33,10 @@
   checked_with: {isaaclab: '3.0.0', mujoco: '4.0.1'}
   recheck_when: Newton's MuJoCo bridge treats the unlimited budget as unlimited during compilation.
   probe: null
+- feature: asset.usd.collision_groups
+  rung: exact
+  fallback: Lower the portable collision graph to per-shape FilteredPairsAPI entries; leave verbatim native USD untouched.
+  reason: The Newton importer maps collection membership to integer collision groups, whose interaction rules differ from the USD filtered-groups graph. The authored per-shape pair list preserves that graph for generated USD.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The USD importer preserves the filtered-groups graph directly.
+  probe: null
