@@ -478,3 +478,19 @@ def test_mjcf_preserves_explicit_empty_world_and_free_base_edge(tmp_path):
     converted = get_importer("mjcf").load(result.path)
     assert converted.ir.root == "world" and converted.ir.movable_joints[0].name == "root_dof"
     assert "MJCF_FREE_BASE" not in {d.code for d in converted.diagnostics}
+
+
+def test_mjcf_reports_weld_island_collision_loss_for_exact_pair(tmp_path):
+    pytest.importorskip("mujoco")
+    from unienv_sim.assets._corpus_exports import _one_reimport
+
+    shape = Box((1., 1., 1.))
+    ir = AssetIR("welded", "base", (Link("base", collisions=(CollisionGeom("a", shape),)),
+                                     Link("tool", collisions=(CollisionGeom("b", shape),))),
+                 (Joint("fixed", "fixed", "base", "tool"),),
+                 collision_filter=CollisionFilter(parent_child_collisions=True))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    assert any(e.feature == "collision_filter" and e.item == "base/tool" for e in result.loss.entries)
+    ds = _one_reimport(tmp_path / "source.urdf", ir, "mjcf", None, result, "mjcf/both", True)
+    assert any(d.code == "CORPUS_PARITY_LOSS" and d.field == "contact eligibility" for d in ds)
+    assert not any(d.code == "CORPUS_PARITY_MISMATCH" for d in ds)

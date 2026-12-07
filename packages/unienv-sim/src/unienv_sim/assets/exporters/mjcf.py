@@ -18,7 +18,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "5"
+    version = "6"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -147,6 +147,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             body.add_freejoint(name=prefix + "__base_free")
 
     masks, excluded = (collision_policy or collision_masks(out)) if out.physics else ({}, ())
+    collision_geoms = {}
     for link in ir.links:
         body = bodies[link.name]
         offset = pose if flatten_free and link.name == ir.root else Pose()
@@ -156,9 +157,10 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 params = contact_params(out, geom)
                 shape = geom_fields(spec, out, geom.geometry, collision=True)
                 p = compose(offset, geom.origin)
-                body.add_geom(name=f"collision_{len(spec.geoms)}_{geom.name}", pos=p.position,
-                              quat=p.quat, contype=contype, conaffinity=conaffinity, group=3,
-                              rgba=(0., 0., 0., 0.), **shape, **params)
+                name = f"collision_{len(spec.geoms)}_{geom.name}"
+                body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
+                              group=3, rgba=(0., 0., 0., 0.), **shape, **params)
+                collision_geoms.setdefault(link.name, []).append((contype, conaffinity))
         if out.visual:
             for geom in link.visuals:
                 add_visual(spec, body, out, geom, compose(offset, geom.origin))
@@ -166,6 +168,26 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
         add_site(bodies[frame.link], prefix + frame.name,
                  compose(pose, frame.origin) if flatten_free and frame.link == ir.root else frame.origin)
     if out.physics:
+        # Native weld-island filtering cannot be disabled. Do not silently
+        # promise collisions between bodies with no relative degrees of freedom.
+        # Explicit native contact pairs use different contact mixing semantics.
+        islands = {}
+        for link in ir.links:
+            j = by_child.get(link.name)
+            islands[link.name] = islands[j.parent] if j and j.type == "fixed" else link.name
+        excluded_set = {tuple(sorted(pair)) for pair in excluded}
+        from itertools import combinations
+
+        island_links = {}
+        for link in collision_geoms:
+            island_links.setdefault(islands[link], []).append(link)
+        for members in island_links.values():
+            for a, b in combinations(members, 2):
+                if tuple(sorted((a, b))) in excluded_set:
+                    continue
+                if any((ta & ab) or (tb & aa) for ta, aa in collision_geoms[a] for tb, ab in collision_geoms[b]):
+                    out.loss("collision_filter", "/".join(sorted((a, b))),
+                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled")
         for a, b in excluded:
             if bodies[a] != bodies[b]:
                 spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)
@@ -449,8 +471,11 @@ def add_material(spec, out, geom, embedded):
     rough = tex("roughness_texture", "_missing")
     metal = tex("metallic_texture", "_missing")
     if packed or ao or rough or metal:
-        if pbr and (ao or rough or metal):
-            out.loss("texture", geom.name, "packed standalone occlusion/roughness/metallic maps into one MuJoCo ORM layer", "approximated")
+        if pbr and (ao or rough or metal or packed):
+            # glTF only defines G/B for metallic-roughness. In MuJoCo the
+            # corresponding ORM image also carries R = ambient occlusion.
+            out.loss("texture_orm_packing", geom.name,
+                     "standardized glTF G/B and optional separate occlusion into one MuJoCo RGB ORM image", "approximated")
         size = next(img.size for img in (packed, ao, rough, metal) if img is not None)
         white = Image.new("L", size, 255)
         if packed:

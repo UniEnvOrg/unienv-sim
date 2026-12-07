@@ -128,6 +128,10 @@ def _parity(path, target, role, difference, losses):
     # An exporter must name the feature and affected element, not just the format.
     role = role or "both"
     allowed = (difference.feature, *_LOSS_ALIASES.get(difference.feature, ()))
+    if difference.feature == "material" and difference.field in {
+        "PBR.metallic_roughness_texture", "PBR.occlusion_texture", "PBR.roughness_texture", "PBR.metallic_texture"
+    }:
+        allowed += ("texture_orm_packing",)
     items = (difference.item, *difference.loss_items)
     declared = [e for e in losses if e.feature in allowed and e.item in items]
     detail = f"{target}/{role}: {difference}"
