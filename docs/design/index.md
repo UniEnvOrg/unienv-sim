@@ -849,7 +849,7 @@ Every physics backend implements the World interface, so every physics backend g
 | Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | Mass, COM, inertia; joint default position, armature, friction, damping; actuator kp/kd, effort and control range | n/a |
 | Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD cloth and tetrahedral FEM; 🟡 rod via FEM beam | Not exposed (PhysX and Newton have upstream solvers) | ❌ n/a |
 | Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic | Not exposed (upstream Newton MPM) | ❌ n/a |
-| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | CPU and NVIDIA CUDA; experimental AMD ROCm (upstream, not verified here) | NVIDIA CUDA only | ❌ n/a |
+| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | CPU and NVIDIA CUDA; experimental AMD ROCm rigid physics only (upstream, not verified here) | NVIDIA CUDA only | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | 🟡 serial by selected row and camera |

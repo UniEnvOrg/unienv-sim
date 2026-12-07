@@ -398,11 +398,21 @@
   recheck_when: Vertex constraint semantics or the FEM rod section mapping change.
   probe: test_deformables.py::test_rod_beam_build_report
 - feature: sensor.JointTorque
-  rung: approximated
-  fallback: Explicitly select the native implementation to measure output-shaft effort; the default measures command effort.
-  reason: JointTorque includes armature, damping and friction contributions to the actuator load. With armature 0.5, damping 2 and friction 0.5 the sinusoidal command probe measured 6.01 Nm peak and 5.45 Nm RMS error, 254% of peak commanded effort.
+  rung: refused
+  fallback: Do not substitute the native shaft reading for actuator effort; keep JointTorqueNode on the portable provider.
+  reason: >-
+    The [Genesis joint sensor API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/other.html)
+    and installed 1.4.6 engine/sensors/joint_torque.py define shaft effort including armature, damping and friction;
+    [GitHub release notes](https://github.com/Genesis-Embodied-AI/genesis-world/releases) through 1.5.0 do not add an actuator-only mode.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: Native sensor exposes separately selectable shaft and commanded effort.
+  recheck_when: Native sensor exposes separately selectable shaft and actuator effort.
+  probe: test_parity.py::test_native_joint_torque_dynamic_residual
+- feature: sensor.joint_shaft_effort
+  rung: native
+  fallback: Read the Genesis joint_torque NativeElement as a separate native quantity.
+  reason: With armature 0.5, damping 2 and friction 0.5 the shaft reading differs from applied actuator effort by 6.01 Nm peak and 5.45 Nm RMS, or 254% of peak applied actuator effort.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Genesis changes the shaft effort definition.
   probe: test_parity.py::test_native_joint_torque_dynamic_residual
 - feature: sensor.Tactile
   rung: refused
@@ -486,12 +496,12 @@
   probe: null
 - feature: physics.amdgpu
   rung: native
-  fallback: Choose gs.amdgpu when PyTorch's cuda device uses ROCm; keep gs.cuda on NVIDIA.
+  fallback: Choose gs.amdgpu for rigid physics when PyTorch's cuda device uses ROCm; keep gs.cuda on NVIDIA.
   reason: >-
     The 1.4.5 initialization guide (https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html)
     and release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5) document AMD support and fixes.
     The 0.4.0 release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v0.4.0) replaced the incomplete Vulkan physics backend.
-    Installed 1.4.6 genesis/__init__.py and utils/misc.py:get_device select Quadrants 1.4.0 AMDGPU with ROCm torch and report it as experimental. AMD hardware was not verified here.
+    Installed 1.4.6 genesis/__init__.py and utils/misc.py:get_device select Quadrants 1.4.0 AMDGPU with ROCm torch and report it as experimental. The mock probe tests selection only; AMD hardware was not verified here.
   checked_with: {genesis-world: '1.4.6', quadrants: '1.4.0'}
   recheck_when: AMD hardware is available for full Genesis physics conformance on ROCm.
   probe: test_gpu_paths.py::test_genesis_amdgpu_not_vulkan
@@ -531,3 +541,14 @@
   checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
   recheck_when: AMD hardware becomes available for conformance, or the plugin publicly exposes the shared renderer device on the camera.
   probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation
+- feature: physics.amdgpu.nonrigid
+  rung: refused
+  fallback: Select CPU or NVIDIA CUDA for Genesis deformables and particles.
+  reason: >-
+    The [1.4.5 initialization guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html)
+    lists ROCm, while the [1.4.5 GitHub release notes](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5)
+    describe AMD solver fixes for rigid simulation. Installed 1.4.6 genesis/__init__.py labels Quadrants AMDGPU experimental.
+    This is an adapter restriction for lack of non-rigid verification, not a claim that every upstream AMD soft solver is broken.
+  checked_with: {genesis-world: '1.4.6', quadrants: '1.4.0'}
+  recheck_when: An AMD GPU is available to run non-rigid conformance for this backend.
+  probe: test_gpu_paths.py::test_genesis_amdgpu_not_vulkan

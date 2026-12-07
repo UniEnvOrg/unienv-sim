@@ -764,7 +764,7 @@ def test_debug_route_uses_rgb_variant(variant):
 
 
 def test_native_joint_torque_dynamic_residual(world_factory, record_property):
-    from unienv_sim import make_env
+    from unienv_sim import NativeElement, make_env
     from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim.conformance.scenes import host
     from unienv_sim.nodes import JointTorqueNode
@@ -777,16 +777,22 @@ def test_native_joint_torque_dynamic_residual(world_factory, record_property):
     scene = replace(scene, robots=[replace(robot, asset=Asset(replace(ir, joints=(joint,), actuators=(drive,))))])
     world = world_factory(scene)
     command = JointTorqueNode(world, "command", **kwargs)
-    shaft = JointTorqueNode(world, "shaft", impl="unienv-sim-genesis", **kwargs)
-    assert command.computed == "derived" and shaft.computed == "native"
-    env = make_env(world, [command, shaft])
+    assert command.computed == "derived"
+    with pytest.raises(ValueError, match="No enabled provider.*genesis:JointTorque"):
+        JointTorqueNode(world, "shaft", impl="unienv-sim-genesis", **kwargs)
+    world.scene.add(NativeElement("shaft", "genesis:physics", "sensor", {
+        "type": "joint_torque", "entity": "rig", "joints": [joint.name]}))
+    env = make_env(world, [command])
     try:
         env.reset()
+        assert command.observation_space["effort"].metadata["quantity"] == "actuator_effort"
+        shaft = world.native_element("shaft")
         traces = []
         for i in range(120):
             world.set_actuator_targets("rig", "position", [[.6 * np.sin(2.5 * i * world.world_timestep)]])
             world.step()
-            traces.append([float(host(sensor.get_observation()["effort"])[0, 0]) for sensor in (command, shaft)])
+            traces.append((float(host(command.get_observation()["effort"])[0, 0]),
+                           float(host(shaft.read_ground_truth())[0, 0])))
         a, b = np.asarray(traces).T
         peak = float(np.max(abs(b - a)))
         rms = float(np.sqrt(np.mean((b - a)**2)))
@@ -794,8 +800,8 @@ def test_native_joint_torque_dynamic_residual(world_factory, record_property):
         print(f"dynamic torque: peak command {np.max(abs(a)):.6f} Nm; peak difference {peak:.6f} Nm; RMS {rms:.6f} Nm; {relative:.2%} of peak command")
         record_property("joint_torque_dynamic", dict(peak_nm=peak, rms_nm=rms, relative_peak=relative))
         assert peak > 1. and rms > .5 and relative > .10
-        assert any(row["rule_id"] == "physics.genesis.native_joint_torque" and row["category"] == "approximated"
-                   for row in world.build_report()["fallbacks"])
+        assert any(row["feature"] == "sensor.joint_shaft_effort" and row["category"] == "native"
+                   for row in world.build_report()["decisions"])
     finally:
         env.close()
 

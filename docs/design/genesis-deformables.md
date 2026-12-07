@@ -24,10 +24,12 @@ comparison because its deflection is small relative to the free length.
 | 1 MPa | 83.27 | 100.99 | 9.96 | 74.77 | 105.66 |
 | 10 MPa | 8.33 | 13.14 | 1.01 | 8.39 | 13.38 |
 
-Unfitted Genesis is about **8.3–8.4× too stiff** relative to the analytic
-beam. A factor of **0.075** reduces the static error against MuJoCo to
-**4.62%** and **1.86%** at the two loads, but it is not an SI material
-conversion. The factor tuned to the analytic high-E point is instead
+For this fixture, unfitted Genesis is **8.3–8.4× too stiff** relative to the
+analytic beam. The independent sweep across seven geometries measured
+**3.8×–22.8×**, changing with slenderness and keypoint count. On this one
+fixture, fitting `E × 0.075` to MuJoCo leaves **4.62%** and **1.86%**
+static tip-drop error at the two moduli; it is not derived from the section
+geometry or a general material conversion. The factor tuned to the analytic high-E point is instead
 about **0.12**. Use an explicit `material.overrides["genesis"]["E"]` when
 calibrating this quasi-static fixture; do not apply either factor globally.
 The 10 MPa static CLI fit gives **763815 Pa** (factor 0.07638), reducing

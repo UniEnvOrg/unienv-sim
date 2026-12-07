@@ -16,7 +16,7 @@ register_transport_rules("genesis", "physics", "urdf+glb", physics_transport)
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
                               slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", deterministic="per_process", body_pose_in_state=True,
-                              native_batch_checkpoint=True, native_sensor_approximations=frozenset({"JointTorque"}),
+                              native_batch_checkpoint=True,
                               deformables=frozenset({"cloth", "volume", "rod"}),
                               particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
                               deformable_self_collision=frozenset({"cloth"}),
@@ -24,7 +24,7 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
                               loop_closure_kinds=frozenset({"point", "weld"}), tendon_kinds=None, body_properties_per_env=True,
                               actuator_kinds=frozenset({"position", "velocity", "effort"}),
                               adapter_rules=(("deformable", "rod", "deformable.rod.beam",
-                                              "Square sections preserve area; barycentric centreline. Unfitted static sweep is about 8.4x too stiff vs Euler–Bernoulli; no universal modulus fit"),
+                                              "Square sections preserve area; barycentric centreline. Static stiffness was 3.8x–22.8x the Euler–Bernoulli reference across seven geometries, depending on slenderness and keypoint count; no universal modulus factor"),
                                              ("deformable", "volume", "refuse:self_collision",
                                               "Genesis 1.4.6 SAP needs implicit FEM and process-wide f64 in a rigid+FEM-only scene")),
                               per_env_overrides=frozenset(p.value for p in (
@@ -59,8 +59,7 @@ BACKEND = BackendSpec(
         "Contact": "unienv_sim_genesis.components:Contact",
         "BodyProperties": "unienv_sim_genesis.components:BodyProperties",
     }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
-                  "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range",
-                  "JointTorque": "unienv_sim_genesis.sensors:JointTorque"},
+                  "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range"},
         validate_scene="unienv_sim_genesis._asset_parity:validate_scene"),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"), debug_draw_separate_pass=False,
                                       outputs=RASTER.outputs - {"rgb_debug"}, variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),

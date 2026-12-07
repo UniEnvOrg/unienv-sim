@@ -3,7 +3,14 @@ import math
 
 from unienv_sim.world import Renderer
 
+from unienv_sim.scene.parity import ParityRule, ParityRules
+
 from ._asset_parity import PHYSICS_ADAPTER_RULES
+from ._logging import AMD_PHYSICS_DETAIL
+
+_NYX_RULES = ParityRules("render", (
+    ParityRule("render.nyx.gpu_backends", "render.nyx.gpu_backends", "native", "draw using upstream Nyx Vulkan interop"),
+))
 
 
 class WorldReports:
@@ -56,6 +63,11 @@ class WorldReports:
             return PHYSICS_ADAPTER_RULES.decide(f"physics.genesis.{rule}", subject, detail=detail,
                                                   consumer=consumer, role="physics")
 
+        if self.device.type == "cuda":
+            import torch
+
+            if torch.version.hip:
+                yield decision("amdgpu", "physics/amdgpu", AMD_PHYSICS_DETAIL)
         for key, (_, ir, _) in self._loaded.items():
             for link in ir.links:
                 for geom in link.collisions:
@@ -65,8 +77,6 @@ class WorldReports:
             if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
                 yield decision("feedback", f"entity/{key}", f"adapter feedback evaluated once per {self._substeps} substeps")
         for name, sensor in self.sensor_selections.items():
-            if sensor["computed"] == "native" and sensor["kind"] == "JointTorque":
-                yield decision("native_joint_torque", f"sensor/{name}", "Native output shaft includes armature, damping and friction losses")
             if sensor["kind"] == "ForceTorque" and sensor["computed"] == "derived":
                 entity, link = sensor["config"]["mount"]
                 yield decision("wrench", f"sensor/{name}", f"{entity}/{link}: post-step sample excludes unreported "
@@ -82,6 +92,10 @@ class WorldReports:
             for variant in variants:
                 outputs = [out for out, v in routes if v == variant]
                 args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")
+                if outputs and variant == "nyx" and self.graphics_paths[variant][1] == "amd:hip":
+                    item = _NYX_RULES.decide("render.nyx.gpu_backends", f"camera/{camera}",
+                        detail="AMD ROCm/HIP via Vulkan: documented upstream, unverified here", **args)
+                    rows.append({**item.to_metadata(), "outputs": [output_id(camera, out) for out in sorted(outputs)]})
                 if outputs and self._cameras.resampled(camera, variant):
                     item = OUTPUT_RULES.decide("output.camera.intrinsics.resample", f"camera/{camera}",
                         detail="at most half a native pixel of ray displacement per axis", **args)

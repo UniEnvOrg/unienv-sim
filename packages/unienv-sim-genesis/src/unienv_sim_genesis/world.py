@@ -30,7 +30,7 @@ from unienv_sim.world.timing import physics_substep
 from . import _native_options
 from ._asset_parity import mesh_collision_options
 from ._assets import physics_file
-from ._logging import initialize, physics_backend
+from ._logging import initialize, physics_backend, validate_physics_device
 from ._native.description import add_rigid
 from ._native.plane import add_plane
 from ._park import _PARK_ENVELOPE, _PARK_HEIGHT, ParkPlan
@@ -224,6 +224,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def _build(self, scene, sample, physics_assets, visual_assets, roles):
         _validate_structural_properties(scene)
         if "physics" in roles:
+            validate_physics_device(self.device, scene)
             if "park" in self.slot_modes.values() and scene.deformables:
                 raise ValueError("Genesis park slots with deformables cannot guarantee collision isolation; use reload")
             for slot in scene.slots:

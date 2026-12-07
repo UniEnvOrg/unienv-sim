@@ -86,6 +86,7 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
         assert metadata["render_api"] == "vulkan"
         assert metadata["render_device"] == ("amd:hip" if torch.version.hip else "nvidia:cuda")
         assert metadata["render_vendor"] == ("AMD" if torch.version.hip else "NVIDIA")
+        assert metadata["render_path_verified"] is (not torch.version.hip)
         assert metadata["render_hardware"] == torch.cuda.get_device_name(metadata["render_gpu"])
         for output in cam.outputs:
             assert env.observation_space[output].metadata["includes_splats"] == (output == "rgb")

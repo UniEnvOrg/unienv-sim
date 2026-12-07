@@ -22,6 +22,11 @@ def sensor(context, element):
         canonical = tuple(j.name for j in ir.movable_joints)
         selected = [canonical[i] for i in resolve_names(canonical, data["joints"])]
         ids = tuple(int(native.get_joint(names.get(name, (name,))[0]).dofs_idx_local[0]) for name in selected)
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+        context.world._parity.add(PHYSICS_ADAPTER_RULES.decide(
+            "physics.genesis.native_joint_torque", f"native_element/{element.name}", consumer="genesis:physics", role="physics",
+            detail="joint_shaft_effort includes armature, damping and friction terms; not actuator_effort"))
         return context.builder.add_sensor(gs.sensors.JointTorque(entity_idx=native.idx, dofs_idx_local=ids))
     if kind == "contact_component":
         from ._asset_parity import PHYSICS_ADAPTER_RULES

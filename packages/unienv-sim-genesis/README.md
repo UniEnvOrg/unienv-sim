@@ -23,7 +23,7 @@ other backend. The backend returns Torch tensors on its device. Use
 `CUDA_VISIBLE_DEVICES` (NVIDIA) or `ROCR_VISIBLE_DEVICES` (AMD) to control
 compute-device visibility before startup. Genesis pins its device on first
 initialization. Its `gs.amdgpu` physics path uses ROCm PyTorch and is
-experimental upstream and not hardware-verified here.
+experimental upstream, rigid-only in this adapter, and not hardware-verified here.
 
 | Renderer | Outputs | Material support | Device |
 | --- | --- | --- | --- |

@@ -159,8 +159,11 @@ class Nyx(CameraAdapter):
     def graphics_metadata(self, scene):
         device = nyx_render_device(next(iter(self.native.values())))
         api, family = self.cameras.world.graphics_paths[self.name]
+        from ..spec import NYX
+
+        verified = any(g.api == api and family in g.verified for g in NYX.graphics)
         return {"render_api": api, "render_device": family, "render_gpu": device.index,
-                "render_hardware": torch.cuda.get_device_name(device),
+                "render_hardware": torch.cuda.get_device_name(device), "render_path_verified": verified,
                 "render_vendor": "AMD" if family == "amd:hip" else "NVIDIA"}
 
     def finalize(self, scene):

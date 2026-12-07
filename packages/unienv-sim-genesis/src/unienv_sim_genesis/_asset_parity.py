@@ -13,7 +13,9 @@ PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),
     ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
     ParityRule("physics.genesis.contact_force", "sensor.ContactForce", "mapped", "rotate link-local force into world frame"),
-    ParityRule("physics.genesis.native_joint_torque", "sensor.JointTorque", "approximated", "read output-shaft effort instead of commanded effort"),
+    ParityRule("physics.genesis.native_joint_torque", "sensor.joint_shaft_effort", "native", "read native output-shaft effort as a separate measurement"),
+    ParityRule("physics.genesis.amdgpu", "physics.amdgpu", "native", "select experimental upstream AMDGPU rigid physics"),
+    ParityRule("physics.genesis.amdgpu.nonrigid", "physics.amdgpu.nonrigid", "refused", "require CPU or NVIDIA CUDA for deformables or particles"),
     ParityRule("physics.genesis.native_contact_layout", "sensor.ContactForce", "refused", "require build-time rigid links"),
     ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
 ))

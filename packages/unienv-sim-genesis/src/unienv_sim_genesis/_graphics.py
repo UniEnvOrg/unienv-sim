@@ -31,8 +31,9 @@ def setup(backend, variants, options):
     vendor = nyx_vendor(options.get("gpu_vendor")) if "nyx" in variants else None
     family = {"amd": "amd:hip", "nvidia": "nvidia:cuda"}.get(vendor)
 
-    # Normalize the former API spelling. A ROCm runtime selects the supported
-    # but locally unverified HIP path without changing Nyx's default GPU picker.
+    # Normalize the former API spelling. On a ROCm build, the interop path
+    # must be HIP, but that is not a GPU vendor request. The SDK still picks
+    # the GPU with most VRAM unless the user explicitly supplies gpu_vendor.
     options = dict(options)
     graphics = options.get("graphics")
     if isinstance(graphics, Mapping) and graphics.get("nyx") == "nyx":
@@ -41,11 +42,10 @@ def setup(backend, variants, options):
         options["graphics"] = "vulkan"
     device = options.get("device")
     rocm = "nyx" in variants and _rocm()
-    if rocm:
-        if device is None:
-            options["device"] = {"nyx": "amd:hip"}
-        elif isinstance(device, Mapping) and device.get("nyx") is None:
-            options["device"] = {**device, "nyx": "amd:hip"}
+    if rocm and (device is None or isinstance(device, Mapping) and device.get("nyx") is None):
+        # Allow the one upstream-documented interop path available to this
+        # torch build. Do not pin an ordinal or synthesize a vendor option.
+        options["device"] = {**(device or {}), "nyx": "amd:hip"}
 
     def available(variant, api, device):
         if variant in {"batch", "nyx"}:

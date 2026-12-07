@@ -5,7 +5,7 @@ import torch
 
 from genesis.utils.geom import quat_to_R
 from unienv_sim import Asset
-from unienv_sim.nodes import IMUNode, JointTorqueNode, RangeNode
+from unienv_sim.nodes import IMUNode, RangeNode
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import compose_pose
 
@@ -62,22 +62,6 @@ class Range(RangeNode):
     def get_observation(self):
         return {"range": self.cast_sensor_reading("range", self._raycaster.read().distances)}
 
-
-
-class JointTorque(JointTorqueNode):
-    computed = "native"
-    # The shaft estimate includes passive/armature effects; keep command
-    # effort as the default and require explicit selection of this provider.
-    prefer_portable_sensor = staticmethod(lambda world, **kwargs: True)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._element = self.declare_native_sensor_channel("joint_torque", {"type": "joint_torque", "entity": self.entity,
-            "joints": self.world._sensor_choices[self.name]["config"]["joints"]})
-
-    def after_reload(self, **kwargs):
-        super().after_reload(**kwargs)
-        self._read_effort = self.world.native_element(self._element).read_ground_truth
 
 
 def motion(world, entity, link):

@@ -16,6 +16,20 @@ def physics_backend(device):
     return gs.amdgpu if torch.version.hip else gs.cuda
 
 
+AMD_PHYSICS_DETAIL = "AMD: experimental upstream, unverified here; rigid physics only"
+
+
+def validate_physics_device(device, scene):
+    if physics_backend(device) == gs.amdgpu and scene.deformables:
+        from unienv_sim.errors import unsupported
+
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+        raise unsupported(PHYSICS_ADAPTER_RULES, "physics.genesis.amdgpu.nonrigid", "physics/amdgpu",
+                          f"Genesis {AMD_PHYSICS_DETAIL}. Use CPU or NVIDIA CUDA for deformables or particles.",
+                          consumer="genesis:physics", role="physics")
+
+
 def initialize(*, backend, seed=None, **options):
     initialize_native(gs, remove_stale_kernel_cache_lock, backend=backend, **options)
     _seed_scene(seed, cuda=backend in (gs.cuda, gs.amdgpu))

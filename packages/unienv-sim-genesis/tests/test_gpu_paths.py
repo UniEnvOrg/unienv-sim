@@ -39,7 +39,7 @@ def test_nyx_gpu_backends(runtime, monkeypatch):
 def test_genesis_amdgpu_not_vulkan(monkeypatch):
     gs = pytest.importorskip("genesis")
     import torch
-    from unienv_sim_genesis._logging import physics_backend
+    from unienv_sim_genesis._logging import physics_backend, validate_physics_device
 
     device = torch.device("cuda", 2)
     monkeypatch.setattr(torch.version, "hip", None)
@@ -47,3 +47,29 @@ def test_genesis_amdgpu_not_vulkan(monkeypatch):
     monkeypatch.setattr(torch.version, "hip", "7.0")
     assert physics_backend(device) == gs.amdgpu
     assert physics_backend(torch.device("cpu")) == gs.cpu
+    from unienv_sim import DeformableSpec, SceneSpec, VolumeGrid
+    from unienv_sim.errors import UnsupportedError
+
+    scene = SceneSpec(.02, deformables=[DeformableSpec("sample", "volume", VolumeGrid((.1, .1, .1), (2, 2, 2)))])
+    with pytest.raises(UnsupportedError, match="rigid physics only") as refusal:
+        validate_physics_device(device, scene)
+    assert refusal.value.items[0].rule_id == "physics.genesis.amdgpu.nonrigid"
+
+
+def test_amd_paths_are_marked_unverified(monkeypatch):
+    from types import SimpleNamespace
+
+    import torch
+    from unienv_sim_genesis._render import nyx
+    from unienv_sim_genesis._report import WorldReports
+
+    monkeypatch.setattr(torch.version, "hip", "7.0")
+    mock = SimpleNamespace(backend_name="genesis", scene=None, device=torch.device("cuda:0"),
+                           _loaded={}, sensor_selections={}, graphics_paths={"nyx": ("vulkan", "amd:hip")})
+    physics, = WorldReports.physics_adapter_decisions(mock)
+    assert physics.rule_id == "physics.genesis.amdgpu"
+    assert "experimental upstream, unverified here; rigid physics only" in physics.detail
+    monkeypatch.setattr(nyx, "nyx_render_device", lambda _: mock.device)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda _: "Fake AMD")
+    adapter = SimpleNamespace(cameras=SimpleNamespace(world=mock), name="nyx", native={"camera": None})
+    assert nyx.Nyx.graphics_metadata(adapter, None)["render_path_verified"] is False
