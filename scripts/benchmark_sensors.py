@@ -58,6 +58,10 @@ def main():
     args = parser.parse_args()
     status = backends()[args.backend]
     role = status.spec.physics
+    if role is None or not status.enabled:
+        parser.error("select an enabled physics backend")
+    if min(args.steps, args.repeats, *args.envs) < 1 or args.warmup < 0:
+        parser.error("envs, steps and repeats must be positive, and warmup nonnegative")
     for count in args.envs:
         for sensor in args.sensor:
             impls = {**({"native": status.distribution} if sensor in role.overrides else {}),
@@ -67,8 +71,8 @@ def main():
             baseline = run(args.backend, count, sensor, None, args.warmup, args.steps, args.repeats)
             for computed, impl in impls.items():
                 total = run(args.backend, count, sensor, impl, args.warmup, args.steps, args.repeats)
-                print(json.dumps(dict(backend=args.backend, envs=count, sensor=sensor, computed=computed,
-                                      baseline_us=baseline, total_us=total, delta_us=total - baseline)), flush=True)
+                print(json.dumps({"backend": args.backend, "envs": count, "sensor": sensor, "computed": computed,
+                                  "baseline_us": baseline, "total_us": total, "delta_us": total - baseline}), flush=True)
 
 
 if __name__ == "__main__":

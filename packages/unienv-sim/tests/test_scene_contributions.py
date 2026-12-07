@@ -1,12 +1,22 @@
 import json
 
 import pytest
-
-from unienv_sim import (Asset, AssetIR, CameraSpec, Intrinsics, NativeElement, ObjectSpec, PhysicsSpec, SceneOpenError,
-                        SceneSpec, make_env, make_world)
+from unienv_sim import (
+    Asset,
+    AssetIR,
+    CameraSpec,
+    Intrinsics,
+    NativeElement,
+    ObjectSpec,
+    PhysicsSpec,
+    SceneOpenError,
+    SceneSpec,
+    make_env,
+    make_world,
+)
 from unienv_sim.assets.ir import Link
-from unienv_sim.nodes import CameraNode
 from unienv_sim.conformance.scenes import initialize
+from unienv_sim.nodes import CameraNode
 
 
 def test_edits_provenance_and_lazy_observation_space():
@@ -77,4 +87,16 @@ def test_native_escape_hatch_and_nonmatching_elements():
     assert report["local"]["status"] == "built" and not report["local"]["recordable"]
     initialize(world)
     assert calls == ["task", "task"]
+    world.close()
+
+
+def test_restore_recreates_owned_sensor_elements_without_leaving_foreign_ones():
+    from unienv_sim.nodes import RangeNode, sensor_from_config
+
+    world = make_world(SceneSpec(.02), physics="reference")
+    world.scene.add(NativeElement("_sensor_726179_range", "mujoco:physics", "collision_range"), owner="ray")
+    world.scene.add(NativeElement("_sensor_726179_other", "genesis", "anything"), owner="other")
+    node = sensor_from_config(world, "ray", {"kind": "Range", "config": {"mount": ["eye", "eye"]}})
+    assert isinstance(node, RangeNode)
+    assert [element.name for element in world.scene.native_elements] == ["_sensor_726179_other"]
     world.close()

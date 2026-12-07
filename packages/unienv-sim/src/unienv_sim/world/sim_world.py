@@ -143,6 +143,10 @@ class SimWorld(World, ABC):
         ids = self._ids(mask)
         if full:
             self._compiled = False
+            self._native_objects = {}
+            for row in self._native_report.values():
+                if row["status"] == "built":
+                    row["status"] = "pending"
             previous, self._scene_values = self._scene_values, {}
             self._controller_state = ControllerState(self)
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
@@ -177,10 +181,6 @@ class SimWorld(World, ABC):
             raise RuntimeError("Call reload() before after_reload()")
         full, sample, effective_mask = self._pending
         if full:
-            self._native_objects = {}
-            for row in self._native_report.values():
-                if row["status"] == "built":
-                    row["status"] = "pending"
             contributions = apply_native(self)
             self.compile()
             self._native_objects = bind_native(self, contributions)
@@ -446,6 +446,8 @@ class SimWorld(World, ABC):
         return poses
 
     def close(self) -> None:
+        self._compiled = False
+        self._native_objects = {}
         if self.render_pipeline is not None:
             self.render_pipeline._close()
 

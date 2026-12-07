@@ -1,9 +1,10 @@
 """Backend-native scene contributions; the portable form contains only JSON values."""
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from math import isfinite
-import re
-from typing import Any, Callable, Mapping, Optional
+from typing import Any
 
 _KEY = re.compile(r"(?:[\w-]+(?:\.[\w-]+|:(?:physics|render))?|\*)", re.ASCII)
 
@@ -24,7 +25,7 @@ class NativeElement:
     backend: str
     kind: str
     data: dict[str, Any] = field(default_factory=dict)
-    callback: Optional[Callable] = field(default=None, repr=False, compare=False)
+    callback: Callable | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if not isinstance(self.backend, str) or not _KEY.fullmatch(self.backend):
@@ -53,7 +54,7 @@ class NativeBuildContext:
     builder: Any
     world: Any
     owner: str
-    variant: Optional[str] = None
+    variant: str | None = None
 
 
 @dataclass(frozen=True)

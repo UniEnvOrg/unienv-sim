@@ -54,7 +54,6 @@ def effort(world, entity, names):
 
 def tactile(world, entity, link, pose, size, shape, depth):
     import torch
-
     from unienv_sim.nodes.sensors import inverse_rotate
     from unienv_sim.state.kinematics import compose_pose
 

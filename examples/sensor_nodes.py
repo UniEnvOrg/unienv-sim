@@ -1,8 +1,8 @@
 """Read a native IMU and a derived joint effort through portable sensor contracts."""
 
+from _paths import ASSETS
 from unienv_sim import RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.nodes import IMUNode, JointTorqueNode
-from _paths import ASSETS
 
 world = make_world(SceneSpec(.02, robots=[RobotSpec("arm", str(ASSETS / "arm.xml"))]), physics="mujoco")
 imu = IMUNode(world, "imu", mount=("arm", "base"))

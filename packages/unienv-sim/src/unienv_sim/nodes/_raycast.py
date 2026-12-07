@@ -30,7 +30,7 @@ def _cast(sensor: wp.array2d(dtype=wp.float32), directions: wp.array(dtype=wp.ve
     q = wp.quat(sensor[env, 4], sensor[env, 5], sensor[env, 6], sensor[env, 3])
     direction = wp.quat_rotate(q, directions[ray])
     best = far
-    found = bool(False)
+    found = bool(False)  # noqa: UP018 - Warp requires a typed mutable loop variable
     for j in range(ids.shape[0]):
         link = layout[j]
         pos = wp.vec3(poses[env, link, 0], poses[env, link, 1], poses[env, link, 2])

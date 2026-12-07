@@ -5,10 +5,18 @@ from copy import copy, deepcopy
 from dataclasses import fields, is_dataclass
 
 from .native import NativeElement
-from .spec import CameraSpec, DeformableSpec, ObjectSlot, ObjectSpec, PhysicsSpec, RobotSpec, SplatSpec
+from .spec import (
+    CameraSpec,
+    DeformableSpec,
+    ObjectSlot,
+    ObjectSpec,
+    PhysicsSpec,
+    RobotSpec,
+    SplatSpec,
+)
 
-_GROUPS = dict(robots=RobotSpec, objects=ObjectSpec, slots=ObjectSlot, deformables=DeformableSpec,
-               cameras=CameraSpec, splats=SplatSpec, native_elements=NativeElement)
+_GROUPS = {"robots": RobotSpec, "objects": ObjectSpec, "slots": ObjectSlot, "deformables": DeformableSpec,
+           "cameras": CameraSpec, "splats": SplatSpec, "native_elements": NativeElement}
 
 
 class SceneOpenError(RuntimeError):

@@ -11,6 +11,8 @@ from ..scene import NativeElement, Pose
 from ..state.kinematics import _cross, _rotate, compose_pose
 from .generic import _GenericNode, _match
 
+_IDENTITY = Pose()
+
 
 def inverse_rotate(quat, vec, xp):
     return _rotate(xp.concat((quat[..., :1], -quat[..., 1:]), axis=-1), vec, xp)
@@ -48,7 +50,7 @@ class _Sensor(_GenericNode):
         world._scene_checks.append(self._validate)
 
     def _add_native(self, channel, data, *, kind="sensor"):
-        name = f"_sensor_{self.name.encode().hex()}_{channel}"
+        name = f"{_native_prefix(self.name)}{channel}"
         element = NativeElement(name, f"{self.world.backend_name}:physics", kind, data)
         # A recorded scene may already hold this exact element. Claim it only if
         # both payload and provenance match; otherwise the duplicate is an error.
@@ -67,7 +69,7 @@ class _Sensor(_GenericNode):
 
 
 class _Mounted(_Sensor):
-    def __init__(self, world, name, *, mount, pose=Pose()):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
         super().__init__(world, name)
         if isinstance(mount, str) or len(mount) != 2 or any(not isinstance(x, str) or not x for x in mount):
             raise ValueError("mount must be (entity, link)")
@@ -99,11 +101,11 @@ class IMUNode(_Mounted):
     """Specific force [m/s²], angular velocity [rad/s], and sensor-to-world orientation [wxyz]."""
 
     _sensor_kind = _override_kind = "IMU"
-    after_reset_priorities = {0}
-    pre_environment_step_priorities = {-100}
-    post_environment_step_priorities = {0}
+    after_reset_priorities = frozenset({0})
+    pre_environment_step_priorities = frozenset({-100})
+    post_environment_step_priorities = frozenset({0})
 
-    def __init__(self, world, name, *, mount, pose=Pose()):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
         super().__init__(world, name, mount=mount, pose=pose)
         self._register(**self._mount_config())
 
@@ -164,7 +166,7 @@ class ForceTorqueNode(_Mounted):
 
     _sensor_kind = _override_kind = "ForceTorque"
 
-    def __init__(self, world, name, *, mount, pose=Pose()):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY):
         super().__init__(world, name, mount=mount, pose=pose)
         self._register(**self._mount_config())
 
@@ -226,7 +228,7 @@ class RangeNode(_Mounted):
 
     _sensor_kind = _override_kind = "Range"
 
-    def __init__(self, world, name, *, mount, pose=Pose(), directions=((0, 0, 1),), max_range=100.):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY, directions=((0, 0, 1),), max_range=100.):
         super().__init__(world, name, mount=mount, pose=pose)
         rays = np.asarray(directions, dtype=float)
         if rays.ndim != 2 or rays.shape[1] != 3 or not len(rays) or not np.all(np.isfinite(rays)):
@@ -266,7 +268,7 @@ class TactileNode(_Mounted):
 
     _sensor_kind = _override_kind = "Tactile"
 
-    def __init__(self, world, name, *, mount, pose=Pose(), size, shape, depth=.005):
+    def __init__(self, world, name, *, mount, pose=_IDENTITY, size, shape, depth=.005):
         super().__init__(world, name, mount=mount, pose=pose)
         self.size = _vector(size, 2, "size")
         self.shape = tuple(shape)
@@ -275,6 +277,11 @@ class TactileNode(_Mounted):
             raise ValueError("expected positive size (x,y), integer shape (ny,nx), and positive depth")
         self.depth = float(depth)
         self._register(**self._mount_config(), size=list(self.size), shape=list(self.shape), depth=self.depth)
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if scene.deformables:
+            raise ValueError(f"Sensor {self.name!r}: tactile requires rigid-rigid contacts")
 
     def after_reload(self, *, priority=0, mask=None):
         self._bind_mount()
@@ -291,10 +298,26 @@ class TactileNode(_Mounted):
         return {"pressure": self._as_value("pressure", self._read_pressure())}
 
 
+def _native_prefix(name):
+    return f"_sensor_{name.encode().hex()}_"
+
+
 def sensor_from_config(world, name, record, *, impl=None):
     """Recreate a node using a row from ``world.build_report()['sensors']`` on any backend."""
     factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, RangeNode, TactileNode)}
     config = dict(record["config"])
     if "pose" in config:
         config["pose"] = Pose(**config["pose"])
-    return factories[record["kind"]](world, name, impl=impl, **config)
+    factory = factories[record["kind"]]
+    if world.scene_frozen:
+        raise RuntimeError(f"Sensor {name!r}: restore sensors before the scene freezes")
+    if name in world._sensor_choices:
+        raise ValueError(f"Duplicate sensor node name {name!r}")
+    # A recorded native selector can match more than one backend in a family.
+    # When the node is being recreated, replace its generated contributions;
+    # state-only replay, in contrast, retains the authored elements unchanged.
+    scene = world.scene
+    for element in scene.native_elements:
+        if element.name.startswith(_native_prefix(name)) and scene.owners[element.name] == name:
+            scene.remove(element.name, owner=name)
+    return factory(world, name, impl=impl, **config)

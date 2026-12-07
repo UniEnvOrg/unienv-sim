@@ -1,7 +1,6 @@
 """MuJoCo and MJWarp sensor implementations; GPU reads remain on device."""
 
 import numpy as np
-
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 from unienv_sim.state.kinematics import _cross, compose_pose
 
@@ -121,16 +120,13 @@ def wrench(world, entity, link):
     bid = world._ordinary[entity].body_id(model, link)
     root = int(model.body_rootid[bid])
     if world.backend_name == "mjwarp":
+        col = world._sensor_frame_ids[entity, link]
+
         def read():
-            import mujoco_warp as mjw
-            import warp as wp
             import torch
 
-            with wp.ScopedStream(wp.stream_from_torch(torch.cuda.current_stream(world.device))):
-                mjw.rne_postconstraint(world._model, world._data)
-            pose = world.backend.concat((world.tensor("xpos")[:, bid], world.tensor("xquat")[:, bid]), axis=-1)
-            spatial = world.tensor("cfrc_int")[:, bid]
-            return pose, world.tensor("subtree_com")[:, root], spatial[:, 3:], spatial[:, :3]
+            spatial = torch.where(torch.isnan(world._contact[:, :1, 0]), torch.nan, world.tensor("cfrc_int")[:, bid])
+            return world._sensor_frames[:, col], world.tensor("subtree_com")[:, root], spatial[:, 3:], spatial[:, :3]
     else:
         from .model import mj
 

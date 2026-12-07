@@ -2,10 +2,16 @@
 
 from ..plugins.registry import _entries, _pick
 from ..plugins.spec import NATIVE_ELEMENTS_GROUP
-from ..scene.native import AfterCompile, NativeBuildContext
+from ..scene.native import AfterCompile, NativeBuildContext, NativeElement
 
 
 def plan_native(scene, physics, render_specs, variants):
+    if not scene.native_elements:
+        return [], {}
+    handlers = {}
+    if any(element.recordable for element in scene.native_elements):
+        for key, dist, load in _entries(NATIVE_ELEMENTS_GROUP):
+            handlers.setdefault(key, []).append((dist, load))
     consumers = [(physics, "physics", None)]
     consumers.extend((render_specs[name], "render", variant) for name, variant in sorted(variants))
     plan, report = [], {}
@@ -27,8 +33,7 @@ def plan_native(scene, physics, render_specs, variants):
         backend, role, variant = matches[0]
         if role == "render" and (len(matches) != 1 or backend != physics.name):
             raise ValueError(f"{label}: select one fused render variant; split render builds do not expose a native builder")
-        candidates = [(dist, load) for _, dist, load in
-                      _entries(NATIVE_ELEMENTS_GROUP, f"{backend}.{element.kind}")] if element.callback is None else []
+        candidates = handlers.get(f"{backend}.{element.kind}", ()) if element.recordable else ()
         if element.callback is None and not candidates:
             raise ValueError(f"{label}: backend {backend!r} has no handler for kind {element.kind!r}")
         if len(candidates) > 1:
@@ -45,7 +50,8 @@ def apply_native(world):
         try:
             handler = element.callback or _pick(f"{world.backend_name}.{element.kind}", candidates, None)
             context = NativeBuildContext(world.backend_name, role, world.native, world, owner, variant)
-            result[element.name] = handler(context, element)
+            contribution = NativeElement(element.name, element.backend, element.kind, element.data, element.callback)
+            result[element.name] = handler(context, contribution)
         except Exception as exc:
             raise ValueError(f"Native element {element.name!r} (owner {owner!r}): {exc}") from exc
     return result

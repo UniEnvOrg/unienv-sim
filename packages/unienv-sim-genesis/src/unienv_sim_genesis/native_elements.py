@@ -7,7 +7,6 @@ def sensor(context, element):
     import genesis as gs
     from genesis.options.sensors.raycaster import RaycastPattern
     from genesis.utils.geom import quat_to_xyz
-
     from unienv_sim.nodes.sensors import _pose
     from unienv_sim.scene import Pose
 
@@ -28,8 +27,8 @@ def sensor(context, element):
     native, ir, _ = context.world._loaded[entity]
     pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
     euler = quat_to_xyz(np.asarray(pose.quat), rpy=True, degrees=True)
-    opts = dict(entity_idx=native.idx, link_idx_local=native.get_link(link).idx_local,
-                pos_offset=pose.position, euler_offset=tuple(euler))
+    opts = {"entity_idx": native.idx, "link_idx_local": native.get_link(link).idx_local,
+            "pos_offset": pose.position, "euler_offset": tuple(euler)}
     if kind == "imu":
         return context.builder.add_sensor(gs.sensors.IMU(**opts))
     if kind == "contact_force":

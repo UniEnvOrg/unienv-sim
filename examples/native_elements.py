@@ -2,8 +2,8 @@
 
 import json
 
-from unienv_sim import NativeElement, RobotSpec, SceneSpec, make_env, make_world
 from _paths import ASSETS
+from unienv_sim import NativeElement, RobotSpec, SceneSpec, make_env, make_world
 
 scene = SceneSpec(.02, robots=[RobotSpec("arm", str(ASSETS / "arm.xml"))])
 world = make_world(scene, physics="mujoco")

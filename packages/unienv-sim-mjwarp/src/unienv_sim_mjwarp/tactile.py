@@ -11,8 +11,8 @@ def _pressure(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
               dim: wp.array[int], address: wp.array2d[int], world: wp.array[int],
               adhesion: wp.array[float], geom: wp.array[wp.vec2i],
               efc_force: wp.array2d[float], njmax: int, count: wp.array[int],
-              body: wp.array[int], pos: wp.array[wp.vec3], xpos: wp.array2d[wp.vec3],
-              xquat: wp.array2d[wp.quat], bid: int, offset: wp.vec3, local_q: wp.quat,
+              body: wp.array[int], pos: wp.array[wp.vec3], pose: wp.array3d[float],
+              bid: int, frame_id: int, offset: wp.vec3, local_q: wp.quat,
               nx: int, ny: int, sx: float, sy: float, depth: float, out: wp.array3d[float]):
     i = wp.tid()
     if i >= count[0]:
@@ -25,9 +25,8 @@ def _pressure(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
     if a == b:
         return
     row = world[i]
-    wxyz = xquat[row, bid]
-    q = wp.quat(wxyz[1], wxyz[2], wxyz[3], wxyz[0])
-    origin = xpos[row, bid] + wp.quat_rotate(q, offset)
+    q = wp.quat(pose[row, frame_id, 4], pose[row, frame_id, 5], pose[row, frame_id, 6], pose[row, frame_id, 3])
+    origin = wp.vec3(pose[row, frame_id, 0], pose[row, frame_id, 1], pose[row, frame_id, 2]) + wp.quat_rotate(q, offset)
     q = q * local_q
     point = wp.quat_rotate_inv(q, pos[i] - origin)
     ix = int(wp.floor((point[0] / sx + 0.5) * float(nx)))
@@ -46,7 +45,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     ny, nx = shape
     c = d.contact
     args = [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address, c.worldid, c.adhesion, c.geom,
-            d.efc.force, d.njmax, d.nacon, m.geom_bodyid, c.pos, d.xpos, d.xquat, bid,
+            d.efc.force, d.njmax, d.nacon, m.geom_bodyid, c.pos, world._wp_sensor_frames, bid, world._sensor_frame_ids[(entity, link)],
             wp.vec3(*pose.position), wp.quat(x, y, z, w), nx, ny, *size, depth]
 
     def read():
