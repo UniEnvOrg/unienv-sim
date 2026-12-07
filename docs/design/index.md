@@ -1210,7 +1210,7 @@ unienv-sim/
 | Python | Core: `>=3.10`. A backend package may narrow its range to what its simulator supports (Isaac Sim and Blender's `bpy` pin specific Python versions); remote hosting covers the mismatch. |
 | CUDA | `>=12.8` for GPU backends (needed for Blackwell GPUs). |
 | Releases | All packages in the repository are released together, with one version and one tag. |
-| CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on the verification host (scheduled outside GitHub): `scripts/nightly.py` runs each backend serially, with hosted assets, physics drift, render pairing checks and generated evidence. |
+| CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on the verification host (scheduled outside GitHub): `scripts/nightly.py` runs each backend serially, with hosted assets, physics drift, render pairing checks and generated evidence. GPU jobs require per-job memory and utilization headroom; reaching the wait limit defers the job and leaves the previous support snapshot in place. |
 | Performance | Best effort for now; dedicated tuning rounds later. |
 | Tests | Three levels. Core unit tests (`packages/unienv-sim/tests`) for backend-independent logic, importers included on small fixture files. The conformance kit runs one small shared set of reference assets and scenes against every backend (contracts, asset parity, capability probes, drift), so a new backend is covered by registering. Backend packages test only what is specific to them. |
 

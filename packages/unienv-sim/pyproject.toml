@@ -10,8 +10,8 @@ license = "Apache-2.0"
 version = "0.0.1"
 requires-python = ">= 3.10"
 dependencies = [
-    # reload_stage2 (1.0.1), FuncWorldBasedWorld (1.0.2); promote_keys is in the next unienv release.
-    "unienv>=1.0.2",
+    # CombinedWorldNode.promote_keys and the host transport API.
+    "unienv>=1.0.3",
     "numpy",
     "packaging",
     "pillow>=10.1",  # debug text bitmap rasterization
