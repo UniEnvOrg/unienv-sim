@@ -14,6 +14,7 @@ from unienv_sim.world import Renderer, SimWorld
 from . import _native_options
 from . import family
 from ._checkpoint import Checkpoint
+from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
 from ._flex import attach_flexes, configure_flex_integrator
 from .batched import simulation_rows, worker_count
 from .model import mj
@@ -95,7 +96,6 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._build_properties = self._sampled_properties(self.sampled_scene())
 
     def compile(self):
-        from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
 
         if not self._render_only:
             from ._tactile import prepare
@@ -111,48 +111,51 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._render_scratch = mj.MjData(m)
             mj.mj_forward(m, self._render_scratch)
         else:
-            # Set clamp/bias flags on the template before Batch takes its model copy.
-            fields = bind_native_overrides(self, m)
-            self._sim = simulation_rows(m, self.batch_size, self._threads)
-            self._parked = [()] * self.batch_size
-            self._base_collision = {key: getattr(self._model, key).copy()
-                                    for key in ("geom_contype", "geom_conaffinity")}
-            self._body_contacts = False
-            self._contact_valid = np.zeros(self.batch_size, bool)
-            self._contact_dirty = np.zeros(self.batch_size, bool)
-            self._dirty = np.ones(self.batch_size, bool)
-            for part in self._parts.values():
-                part.bind(m)
-                if part.present:
-                    part.q_columns, part.v_columns = _span(part.q, ordered=False), _span(part.v, ordered=False)
-                    bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
-                    native = bids >= 0
-                    part.has_virtual_bodies = not native.all()
-                    part.body_dest = _span(np.flatnonzero(native)) if part.has_virtual_bodies else slice(None)
-                    part.body_source = _span(bids[native], ordered=False)
-                part.parked = np.zeros(self.batch_size, bool)
-                base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
-                                          body_pose=True)
-                part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
-            sample = self.sampled_scene()
-            self._choices = {name: sample.values[name]["choice"].copy().astype(np.int32) for name in self._slots}
-            self._contacts = np.full((self.batch_size, m.nbody, 3), np.nan, np.float64)
-            for parts in self._slots.values():
-                for part in parts:
-                    if self.slot_modes[part.slot] != "park":
-                        continue
-                    if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
-                        raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-            self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
-                                                      "eq_data", "geom_contype", "geom_conaffinity"})
-            self._checkpoint = Checkpoint("mujoco")
-            self._build_state_spaces()
-            self._apply_properties(getattr(self, "_build_properties", ()))
-            apply_native_overrides(self, sample)
-            self._refresh(self._ids(None))
+            self._compile_physics(m)
         if "render" in self.roles:
             self._bind_render()
         self._cached = None
+
+    def _compile_physics(self, m):
+        # Set clamp/bias flags on the template before Batch takes its model copy.
+        fields = bind_native_overrides(self, m)
+        self._sim = simulation_rows(m, self.batch_size, self._threads)
+        self._parked = [()] * self.batch_size
+        self._base_collision = {key: getattr(self._model, key).copy()
+                                for key in ("geom_contype", "geom_conaffinity")}
+        self._body_contacts = False
+        self._contact_valid = np.zeros(self.batch_size, bool)
+        self._contact_dirty = np.zeros(self.batch_size, bool)
+        self._dirty = np.ones(self.batch_size, bool)
+        for part in self._parts.values():
+            part.bind(m)
+            if part.present:
+                part.q_columns, part.v_columns = _span(part.q, ordered=False), _span(part.v, ordered=False)
+                bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
+                native = bids >= 0
+                part.has_virtual_bodies = not native.all()
+                part.body_dest = _span(np.flatnonzero(native)) if part.has_virtual_bodies else slice(None)
+                part.body_source = _span(bids[native], ordered=False)
+            part.parked = np.zeros(self.batch_size, bool)
+            base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
+                                      body_pose=True)
+            part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
+        sample = self.sampled_scene()
+        self._choices = {name: sample.values[name]["choice"].copy().astype(np.int32) for name in self._slots}
+        self._contacts = np.full((self.batch_size, m.nbody, 3), np.nan, np.float64)
+        for parts in self._slots.values():
+            for part in parts:
+                if self.slot_modes[part.slot] != "park":
+                    continue
+                if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
+                    raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
+        self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
+                                                  "eq_data", "geom_contype", "geom_conaffinity"})
+        self._checkpoint = Checkpoint("mujoco")
+        self._build_state_spaces()
+        self._apply_properties(getattr(self, "_build_properties", ()))
+        apply_native_overrides(self, sample)
+        self._refresh(self._ids(None))
 
     def _build_state_spaces(self):
         xp = self.backend
@@ -381,6 +384,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         commit()
 
     def write_state(self, fields, mask=None):
+        """Scatter ordinary patches in bulk; slot changes carry row-local state and parking."""
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
@@ -389,6 +393,19 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             commit_controller()
             return
         ids = self._ids(mask)
+        patches = self._validate_patch(fields, len(ids))
+        choices = self._resolve_choices(patches, ids)
+        self._check_fixed_twist(patches, choices)
+        if not patches or not len(ids):
+            return
+        if patches.keys() <= (self._ordinary.keys() | self._flexes.keys()):
+            self._write_dense(ids, patches)
+            commit_controller()
+            return
+        self._write_slots(ids, patches, choices)
+        commit_controller()
+
+    def _validate_patch(self, fields, n):
         patches = {}
         for name, update in fields.items():
             space = self._space[name]
@@ -396,7 +413,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             for k, value in update.items():
                 arr = _numpy(value)
                 leaf = space[k]
-                if arr.shape != (len(ids), *leaf.shape[1:]):
+                if arr.shape != (n, *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
                 if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any((arr < 0) | (arr >= len(self._slots[name])))):
                     raise ValueError(f"mujoco: invalid choice for {name!r}")
@@ -417,6 +434,9 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                         raise ValueError(f"mujoco: zero quaternion for {name}.{k}")
                     arr[:, coords] /= norm[:, None]
                 writes[k] = arr
+        return patches
+
+    def _resolve_choices(self, patches, ids):
         choices = {}
         for name, parts in self._slots.items():
             chosen = patches.get(name, {}).get(f.SLOT_CHOICE)
@@ -433,7 +453,9 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if self.slot_modes[name] == "reload" and np.any(chosen != self._choices[name][ids]):
                 raise ValueError(f"mujoco: slot {name!r} requires a full reload to change choices")
             choices[name] = chosen
+        return choices
 
+    def _check_fixed_twist(self, patches, choices):
         def check_twist(part, values, selected):
             if part.fixed and f.ROOT_TWIST in values and np.any(values[f.ROOT_TWIST][selected]):
                 raise ValueError(f"mujoco: cannot set nonzero twist on fixed root {part.key!r}")
@@ -445,12 +467,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 check_twist(part, patches.get(name, {}), choices[name] == i)
                 if name in self.split_slots:
                     check_twist(part, patches.get(part.entity, {}), slice(None))
-        if not patches or not len(ids):
-            return
-        if patches.keys() <= (self._ordinary.keys() | self._flexes.keys()):
-            self._write_dense(ids, patches)
-            commit_controller()
-            return
+
+    def _write_slots(self, ids, patches, choices):
         self._refresh(ids)
         for ri, row in enumerate(ids):
             changed = []
@@ -494,7 +512,6 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._dirty[ids] = True
         self._contact_valid[ids] = False
         self._cached = None
-        commit_controller()
 
     def _write_dense(self, rows, patches):
         sim = self._sim

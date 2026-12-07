@@ -253,39 +253,8 @@ def attach_physics(parent, path, part, pose, handle):
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""
     for key in list(child.keys):
         child.delete(key)  # canonical initial state, not asset-global keyframes
-    movable = {part.joint_map.get(j.name, j.name): j for j in part.ir.movable_joints}
-    for j in list(child.joints):
-        if j.type == int(mj.mjtJoint.mjJNT_FREE):
-            canonical = movable.get(j.name)
-            if root is not None and j.parent == root and canonical is None:
-                child.delete(j)  # native free base is represented by the scene wrapper
-            elif canonical is not None and canonical.type == "floating":
-                body, name = j.parent, j.name
-                # Re-express a native top-level free joint as relative translation
-                # and a ball so MjSpec can attach it under the entity placement.
-                labels = tuple(f"{name}__local_{i}" for i in range(3))
-                if any(child.joint(label) is not None for label in labels):
-                    raise ValueError(f"mujoco: reserved floating-joint name collision on {part.key}/{name}")
-                child.delete(j)
-                # Unlike <freejoint/>, these replacement joints would inherit
-                # the asset's defaults (e.g. limited=true with no range).
-                params = dict(limited=False, damping=canonical.damping,
-                              armature=canonical.armature, frictionloss=canonical.friction)
-                for label, axis in zip(labels, np.eye(3)):
-                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, **params)
-                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, **params)
-                part.floating[canonical.name] = labels
-            else:
-                raise ValueError(f"mujoco: unmapped free joint {j.name!r} in {part.key!r}")
-    # MuJoCo's XML writer may omit the tiny inertial authored by the exporter
-    # for an intermediate link; restore it when the link is a real native body.
-    for link in part.ir.links:
-        body = child.body(part.body_map.get(link.name, link.name))
-        if (is_virtual_link(link.name) and link.inertial is None
-                and body is not None and body.joints and not body.geoms and not body.explicitinertial):
-            body.mass = 1e-8 * part.scale**3
-            body.inertia, body.ipos = (1e-10 * part.scale**5,) * 3, (0.,) * 3
-            body.explicitinertial = True
+    _rewrite_free_joints(child, part, root)
+    _restore_virtual_inertials(child, part)
     wrapper = parent.worldbody.add_body(name=part.wrapper, mocap=part.fixed, pos=pose[:3], quat=pose[3:])
     if not part.fixed:
         wrapper.add_freejoint(name=part.wrapper + ":free", align=False)
@@ -311,3 +280,42 @@ def attach_physics(parent, path, part, pose, handle):
                     eq.name1 = part.wrapper
                 if eq.name2 in ("world", ""):
                     eq.name2 = part.wrapper
+
+
+def _rewrite_free_joints(child, part, root):
+    movable = {part.joint_map.get(j.name, j.name): j for j in part.ir.movable_joints}
+    for j in list(child.joints):
+        if j.type == int(mj.mjtJoint.mjJNT_FREE):
+            canonical = movable.get(j.name)
+            if root is not None and j.parent == root and canonical is None:
+                child.delete(j)  # native free base is represented by the scene wrapper
+            elif canonical is not None and canonical.type == "floating":
+                body, name = j.parent, j.name
+                # Re-express a native top-level free joint as relative translation
+                # and a ball so MjSpec can attach it under the entity placement.
+                labels = tuple(f"{name}__local_{i}" for i in range(3))
+                if any(child.joint(label) is not None for label in labels):
+                    raise ValueError(f"mujoco: reserved floating-joint name collision on {part.key}/{name}")
+                child.delete(j)
+                # Unlike <freejoint/>, these replacement joints would inherit
+                # the asset's defaults (e.g. limited=true with no range).
+                params = dict(limited=False, damping=canonical.damping,
+                              armature=canonical.armature, frictionloss=canonical.friction)
+                for label, axis in zip(labels, np.eye(3)):
+                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, **params)
+                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, **params)
+                part.floating[canonical.name] = labels
+            else:
+                raise ValueError(f"mujoco: unmapped free joint {j.name!r} in {part.key!r}")
+
+
+def _restore_virtual_inertials(child, part):
+    # MuJoCo's XML writer may omit the tiny inertial authored by the exporter
+    # for an intermediate link; restore it when the link is a real native body.
+    for link in part.ir.links:
+        body = child.body(part.body_map.get(link.name, link.name))
+        if (is_virtual_link(link.name) and link.inertial is None
+                and body is not None and body.joints and not body.geoms and not body.explicitinertial):
+            body.mass = 1e-8 * part.scale**3
+            body.inertia, body.ipos = (1e-10 * part.scale**5,) * 3, (0.,) * 3
+            body.explicitinertial = True

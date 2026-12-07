@@ -169,6 +169,31 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             part.park_dim = max(len(q), len(v))
 
     def compile(self):
+        m, d, fields = self._compile_host()
+        with self._cuda():
+            self._build_model_and_data(m, d, fields)
+            if "render" in self.roles:
+                self._bind_render()
+            if self._render_only:
+                return
+            self._choices = {name: self._tensor(v["choice"], torch.int32)
+                             for name, v in self.sampled_scene().values.items() if name in self._slots}
+            for part in self._parts.values():
+                self._bind_part(part)
+            self._build_spaces()
+            self._wp_poses = wp.empty((self.batch_size, m.nbody, 7), dtype=float)
+            self._poses = wp.to_torch(self._wp_poses)
+            self._wp_contact = wp.full((self.batch_size, m.nbody), wp.vec3(float("nan")), dtype=wp.vec3)
+            self._contact = wp.to_torch(self._wp_contact)
+            self._wp_reset = wp.zeros(self.batch_size, dtype=bool)
+            self._reset_mask = wp.to_torch(self._wp_reset)
+            self._parked = tuple(p for p in self._parts.values() if hasattr(p, "park_args") and p.park_dim)
+            self._apply_scene_properties(self.sampled_scene(), None)
+            self._prepare_sensor_frames()
+            self._capture_graphs()
+            self._launch(self._graphs["pose"])
+
+    def _compile_host(self):
         from .components import BATCHED_PROPERTIES
         from unienv_sim_mujoco._overrides import bind_native_overrides, prepare_native_drives
 
@@ -204,38 +229,23 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             fields.update(("geom_rgba", *_BATCH_LIGHTS))
             if self._slots:
                 fields.add("mat_rgba")
-        with self._cuda():
-            self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
-            if not self._render_only:
-                _native_options.observe(self, mj, m.opt, "mjwarp", self._model.opt)
-            self._data = mjw.put_data(m, d, nworld=self.batch_size,
+        return m, d, fields
+
+    def _build_model_and_data(self, m, d, fields):
+        self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
+        if not self._render_only:
+            _native_options.observe(self, mj, m.opt, "mjwarp", self._model.opt)
+        self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
                                       if not self._render_only else {})
-            if "render" in self.roles:
-                self._bind_render()
-            if self._render_only:
-                return
-            self._choices = {name: self._tensor(v["choice"], torch.int32)
-                             for name, v in self.sampled_scene().values.items() if name in self._slots}
-            for part in self._parts.values():
-                self._bind_part(part)
-            self._build_spaces()
-            self._wp_poses = wp.empty((self.batch_size, m.nbody, 7), dtype=float)
-            self._poses = wp.to_torch(self._wp_poses)
-            self._wp_contact = wp.full((self.batch_size, m.nbody), wp.vec3(float("nan")), dtype=wp.vec3)
-            self._contact = wp.to_torch(self._wp_contact)
-            self._wp_reset = wp.zeros(self.batch_size, dtype=bool)
-            self._reset_mask = wp.to_torch(self._wp_reset)
-            self._parked = tuple(p for p in self._parts.values() if hasattr(p, "park_args") and p.park_dim)
-            self._apply_scene_properties(self.sampled_scene(), None)
-            self._prepare_sensor_frames()
-            start = time.perf_counter()
-            if not self._defer_step_graph:
-                self._graphs["step"] = self._capture(self._step_graph)
-            self._graphs["pose"] = self._capture(self._refresh_poses)
-            self._graphs["reset"] = self._capture(lambda: mjw.reset_data(self._model, self._data, self._wp_reset))
-            self.graph_capture_seconds = time.perf_counter() - start
-            self._launch(self._graphs["pose"])
+
+    def _capture_graphs(self):
+        start = time.perf_counter()
+        if not self._defer_step_graph:
+            self._graphs["step"] = self._capture(self._step_graph)
+        self._graphs["pose"] = self._capture(self._refresh_poses)
+        self._graphs["reset"] = self._capture(lambda: mjw.reset_data(self._model, self._data, self._wp_reset))
+        self.graph_capture_seconds = time.perf_counter() - start
 
     def _validate_parking_planes(self):
         # Collision masks are unbatched upstream. Ensure world planes face the parking region.

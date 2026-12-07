@@ -78,20 +78,23 @@ def _material(d, rest, backend):
         elastic_thickness = math.sqrt(12 * (1-options["poisson"]**2) * m.bend_stiffness/(young*thickness))
         options["young"] *= thickness / elastic_thickness
         options["thickness"] = elastic_thickness
-    e = rest.elements
-    v = rest.vertices[e]
     if kind == "cloth":
         options["elastic2d"] = 3
     if kind == "volume":
         options["elastic3d"] = 1
+    return options, _vertex_masses(rest, kind, radius, thickness, m.density)
+
+
+def _vertex_masses(rest, kind, radius, thickness, density):
+    e = rest.elements
+    v = rest.vertices[e]
     if kind == "rod":
         size = np.linalg.norm(v[:, 1] - v[:, 0], axis=1) * math.pi * radius**2
     elif kind == "cloth":
         size = .5 * np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1) * thickness
     else:
         size = np.linalg.det(v[:, 1:]-v[:, :1])/6
-    masses = np.bincount(e.ravel(), weights=np.repeat((m.density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
-    return options, masses
+    return np.bincount(e.ravel(), weights=np.repeat((density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
 
 
 def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
