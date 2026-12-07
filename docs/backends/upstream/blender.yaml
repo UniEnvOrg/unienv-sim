@@ -10,12 +10,11 @@
   fallback: Rescale lens and sensor width together to preserve the calibrated projection; reject any remaining RNA clamp.
   reason: >-
     The Blender 5.3 Camera RNA lens minimum is 1 mm, but sensor_width is writable and the adapter preserves their ratio.
-    Installed bpy 5.3.0 RenderSettings pixel_aspect_x/y still hard-clamp to [1, 200].
+    Installed bpy 5.3.0 `RenderSettings.pixel_aspect_x/y` still hard-clamp to [1, 200].
+    See the [5.3 Camera API](https://docs.blender.org/api/5.3/bpy.types.Camera.html),
+    [5.3 RenderSettings API](https://docs.blender.org/api/5.3/bpy.types.RenderSettings.html) and
+    [5.3 camera release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/).
   checked_with: {bpy: '5.3.0'}
-  upstream_docs:
-  - https://docs.blender.org/api/5.3/bpy.types.Camera.html
-  - https://docs.blender.org/api/5.3/bpy.types.RenderSettings.html
-  - https://developer.blender.org/docs/release_notes/5.3/eevee/
   recheck_when: Blender broadens the RNA aspect limits or exposes a complete calibrated projection override.
   probe: test_build_contract.py::test_camera_rescales_lens_without_changing_intrinsics
 - feature: lighting.eevee.textured_dome_occlusion
