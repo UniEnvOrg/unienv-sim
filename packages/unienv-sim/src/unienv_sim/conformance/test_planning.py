@@ -86,11 +86,14 @@ def test_curobo_mpc_receding_horizon(planner_host, create_world, sim_backend, ph
     try:
         with CuRoboPlanner(world, "robot", "tool", host=planner_host) as planner:
             goal = np.array([[-.42, .12], [-.42, -.12]], np.float32)
-            for _ in range(35):
+            for _ in range(20):
                 command = planner.mpc(goal, frame="joint")
                 assert command.success.all() and (command.length > 0).all()
                 assert command.dt == world.scene.control_dt
-                _command(world, env, command.position[:, 0])
+                for step in command.position.transpose(1, 0, 2):
+                    _command(world, env, step)
+                if np.max(np.abs(host(world.state()["robot"]["joint_pos"]) - goal)) < .015:
+                    break
             error = float(np.max(np.abs(host(world.state()["robot"]["joint_pos"]) - goal)))
             record_property("mpc_goal_error_m", error)
             assert error < .03

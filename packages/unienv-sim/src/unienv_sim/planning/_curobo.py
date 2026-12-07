@@ -32,6 +32,7 @@ class Engine:
         self.obstacles = document["obstacles"]
         self._tmp = TemporaryDirectory(prefix="unienv-plan-")
         self._planner = self._mpc = None
+        self._mpc_goal = None
         self._positions = {"plan": None, "mpc": None}
         try:
             folder = Path(self._tmp.name)
@@ -152,7 +153,8 @@ class Engine:
             self._mpc = ModelPredictiveControl(ModelPredictiveControlCfg.create(
                 robot=self._robot, **self._shared, optimization_dt=self.control_dt * 4,
                 scene_model=[{} for _ in range(self.batch)],
-                num_seeds=1, warm_start_optimization_num_iters=25, cold_start_optimization_num_iters=100))
+                num_seeds=1, squared_l2_regularization_weight=[.01, 1., .01, 0., 0.],
+                warm_start_optimization_num_iters=25, cold_start_optimization_num_iters=100))
             if list(self._mpc.joint_names) != self.names:
                 raise ValueError("cuRobo MPC active joints disagree with canonical IR order")
         solver = self._mpc
@@ -160,14 +162,19 @@ class Engine:
         if first:
             solver.setup(start)
         joint_goal = self._state(target) if frame == "joint" else None
-        goal = (solver.compute_kinematics(joint_goal).tool_poses.as_goal([self.tool])
-                if joint_goal is not None else self._goal(target))
-        # The standalone MPC IK has a one-row limit in 0.9.0. Track the TCP
-        # directly, or supply the caller's already-known joint goal explicitly.
-        solver.update_goal_tool_poses(goal, run_ik=False)
+        if self._mpc_goal is None or self._mpc_goal[0] != frame or not np.array_equal(self._mpc_goal[1], target):
+            goal = (solver.compute_kinematics(joint_goal).tool_poses.as_goal([self.tool])
+                    if joint_goal is not None else self._goal(target))
+            # The standalone MPC IK has a one-row limit in 0.9.0. Track the TCP
+            # directly, or supply the caller's already-known joint goal explicitly.
+            solver.update_goal_tool_poses(goal, run_ik=False)
+            if joint_goal is not None:
+                solver.update_goal_state(joint_goal)
+                solver.enable_joint_position_tracking()
+            self._mpc_goal = frame, target.copy()
         if joint_goal is not None:
-            solver.update_goal_state(joint_goal)
-            solver.enable_joint_position_tracking()
+            solver.update_current_state(start)
+            solver.update_seed_trajectory_from_goal_state(joint_goal)
         result = solver.optimize_action_sequence(start)
         path = _numpy(result.action_sequence.position)
         if path.ndim == 4:
@@ -181,6 +188,7 @@ class Engine:
             self._mpc.destroy()
             self._mpc = None
             self._positions["mpc"] = None
+            self._mpc_goal = None
 
     def close(self):
         try:
