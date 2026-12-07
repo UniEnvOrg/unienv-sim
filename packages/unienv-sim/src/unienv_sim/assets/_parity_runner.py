@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from time import monotonic
 
 from ._cache_store import cache_home
 from ._parity_triage import classify_build
@@ -40,7 +41,7 @@ def _files(args):
 
 
 def _publish(out, reports):
-    # Completed pairs survive later worker interruptions or a nightly deadline.
+    # Atomically preserve a usable snapshot on interruptions and deadlines.
     from collections import Counter
 
     failed = sum(r['status'] == 'failed' for r in reports)
@@ -99,6 +100,7 @@ def _run(args):
     args.out.parent.mkdir(parents=True, exist_ok=True)
     reports = []
     interrupted = False
+    last_report = float('-inf')
     with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
         tmp = Path(d)
         for backend in backends:
@@ -116,7 +118,12 @@ def _run(args):
                 reports.append(report)
                 # A completed pair survives a later timeout, crash or overall
                 # nightly deadline. No simulator heap is shared between pairs.
-                _publish(args.out, reports)
+                # Periodic atomic snapshots, not a quadratic rewrite for every pair.
+                now = monotonic()
+                if now - last_report >= 15:
+                    _publish(args.out, reports)
+                    last_report = now
+            _publish(args.out, reports)
     failed, incomplete = _publish(args.out, reports)
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
     return int(bool(failed or interrupted or (args.require_coverage and incomplete)))
@@ -137,11 +144,13 @@ def _run_asset(tmp, config, host_env):
                 from ..remote import HostConfig
                 from ..remote.launch import Session
 
-                host = Session(get_backend(backend), HostConfig(env=host_env, startup_timeout=timeout, call_timeout=timeout))
+                host = Session(get_backend(backend), HostConfig(env=host_env, startup_timeout=timeout, call_timeout=timeout),
+                               kill_on_owner_exit=True)
                 stack.callback(host.close)
                 config = {**config, 'address': host.address}
             request.write_text(json.dumps(config))
-            command = [sys.executable, '-m', 'unienv_sim.assets._parity_runner', str(request), str(result)]
+            command = [sys.executable, '-m', 'unienv_sim.assets._parity_runner', '--owner', str(os.getpid()),
+                       str(request), str(result)]
             with (tmp / 'worker.log').open('w+b') as log:
                 try:
                     _run_process(command, log, timeout)
@@ -159,18 +168,18 @@ def _run_asset(tmp, config, host_env):
 def _run_process(command, log, timeout):
     # The worker may start a compiler/converter. On timeout close the whole
     # worker process group before the next asset, not just the Python parent.
-    with subprocess.Popen(command, stdout=log, stderr=log, start_new_session=os.name == 'posix') as proc:
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log,
+                          start_new_session=os.name == 'posix') as proc:
         try:
             code = proc.wait(timeout=timeout)
-        except BaseException:
+        finally:
             try:
                 if os.name == 'posix':
                     os.killpg(proc.pid, signal.SIGKILL)
-                else:
+                elif proc.poll() is None:
                     proc.kill()
             except ProcessLookupError:
                 pass
-            raise
         if code:
             raise subprocess.CalledProcessError(code, command)
 
@@ -213,7 +222,11 @@ def _finite(value):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
+    p.add_argument('--owner', required=True, type=int)
     p.add_argument('request', type=Path)
     p.add_argument('result', type=Path)
     args = p.parse_args()
+    from .._owned_process import arm_worker
+
+    arm_worker(args.owner)
     _worker(json.loads(args.request.read_text()), args.result)

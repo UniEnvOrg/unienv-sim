@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-
 from unienv_sim.assets import _parity_runner as runner
 
 
@@ -59,3 +58,50 @@ def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     assert runner.run(args) == 0
     args.require_coverage = True
     assert runner.run(args) == 1
+
+
+@pytest.mark.skipif(__import__("sys").platform != "linux", reason="Linux SIGKILL parent-death integration")
+def test_killing_supervisor_kills_active_worker(tmp_path):
+    import os
+    import signal
+    import sys
+    import time
+
+    pid_file = tmp_path / "worker-pid"
+    worker = """
+import os, sys, time
+from pathlib import Path
+from unienv_sim._owned_process import arm_worker
+arm_worker(os.getppid())
+Path(sys.argv[1]).write_text(str(os.getpid()))
+time.sleep(90)
+"""
+    supervisor = """
+import sys
+from unienv_sim.assets._parity_runner import _run_process
+_run_process([sys.executable, '-c', sys.argv[1], sys.argv[2]], sys.stderr, 90)
+"""
+    with subprocess.Popen([sys.executable, "-c", supervisor, worker, str(pid_file)], start_new_session=True) as process:
+        deadline = time.monotonic() + 10
+        try:
+            while not pid_file.exists() and time.monotonic() < deadline:
+                time.sleep(.02)
+            worker_pid = int(pid_file.read_text())
+            os.killpg(process.pid, signal.SIGKILL)
+            assert process.wait(timeout=3) == -signal.SIGKILL
+            from pathlib import Path
+
+            stat = Path(f"/proc/{worker_pid}/stat")
+            deadline = time.monotonic() + 3
+            while stat.exists() and time.monotonic() < deadline:
+                try:
+                    if stat.read_text().rsplit(")", 1)[1].lstrip().startswith("Z"):
+                        break  # Reparented but exited, holding no resources.
+                except FileNotFoundError:
+                    break
+                time.sleep(.02)
+            else:
+                assert not stat.exists(), "supervisor SIGKILL left the worker alive"
+        finally:
+            if process.poll() is None:
+                process.kill()

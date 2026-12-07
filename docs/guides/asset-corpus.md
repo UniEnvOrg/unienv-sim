@@ -118,7 +118,7 @@ non-standalone MJCF fragments; those are retained as failed inputs with a
 `non_standalone_candidate` cause. A missing dependency is an `asset_defect`;
 checks without an established explanation remain `unexplained`. The exit
 status is nonzero on a mismatch, failed load, or worker interruption. An interrupted pair is marked incomplete, not failed; later pairs still run.
-The report is published after each pair. Use
+The report is published periodically during the run, after each backend, and at completion. Use
 `--require-coverage` to also require that all requested observations were available.
 A skipped operation, such as a motor response for a rigid box without actuators,
 is not a missing observation.
