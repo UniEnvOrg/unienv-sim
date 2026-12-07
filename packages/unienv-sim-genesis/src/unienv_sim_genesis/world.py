@@ -69,6 +69,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._observe_contacts = False
         self._contact_snapshot = None
         self._tactile_pads = {}
+        self._wrench_sensors = {}
         self._rigids = {}
         self._visuals = {}
         self._index = {}
@@ -134,6 +135,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._cache = None
         self._contact_snapshot = None
         self._tactile_pads.clear()
+        self._wrench_sensors.clear()
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -548,10 +550,17 @@ class GenesisWorld(SimWorld, Renderer):
 
         return tactile(self, entity, link, pose, size, shape, depth)
 
+    def _sensor_wrench(self, entity, link):
+        from .sensors import wrench
+
+        return wrench(self, entity, link)
+
     def step(self):
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
+        for capture in self._wrench_sensors.values():
+            capture()
         if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's

@@ -206,3 +206,8 @@ def apply_sampled_overrides(world, sample, rows):
             for i, actuator in enumerate(bind.ir.actuators):
                 if actuator.joint == target:
                     bind.set_sampled_drive(i, field, world._array(value), rows)
+
+    for bind in {bind for _, bind, entry, _ in writes if entry.field in {"velocity_limit", "ctrl_range"}}:
+        # Validate after applying both sampled fields: the new pair may be
+        # valid even though one new field with the old other one was not.
+        bind.validate_sampled_bounds(rows)

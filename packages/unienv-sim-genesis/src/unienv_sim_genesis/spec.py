@@ -9,7 +9,7 @@ from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
-PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "JointTorque", "Range", "Tactile"}),
+PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
                               slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
                               loop_closures=True, tendons=True, body_properties_per_env=True,
                               per_env_overrides=frozenset(p.value for p in (
