@@ -38,6 +38,7 @@ BACKEND = BackendSpec(
         components={"Contact": "unienv_sim_mujoco.components:Contact",
                     "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
+        hosted_components=frozenset({"Contact", "BodyProperties"}),
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
     ),
     render=RenderRole(

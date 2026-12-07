@@ -26,11 +26,13 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=()):
         yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, rung == "refused", rung)
 
 
-def comparison_source(expected, actual, joints, bodies):
+def comparison_source(expected, actual, joints, bodies, *, render_only=False):
     """Ignore an empty native world wrapper and importer-synthesized fixed-edge names.
 
     The physical link names remain intact, so verbatim asset attachments need
-    no additional alias. Only a single identity fixed edge can be contracted.
+    no additional alias. Only a single identity edge can be contracted: fixed
+    for physics, or an importer-generated USD free root for render-only use
+    (the root transform is supplied by canonical state).
     """
     from ..scene.spec import Pose
     from ._resources import replace_ir
@@ -38,8 +40,11 @@ def comparison_source(expected, actual, joints, bodies):
     if actual.root == "world" and bodies.get(actual.root, actual.root) != expected.root:
         world = next((link for link in actual.links if link.name == actual.root), None)
         children = [joint for joint in actual.joints if joint.parent == actual.root]
+        detachable = (len(children) == 1 and (children[0].type == "fixed" or
+                      (render_only and children[0].type == "floating" and actual.provenance is not None
+                       and actual.provenance.source_format == "usd" and children[0].name.startswith("__usd_"))))
         if (world is not None and not (world.visuals or world.collisions or world.inertial)
-                and len(children) == 1 and children[0].type == "fixed" and children[0].origin == Pose()
+                and detachable and children[0].origin == Pose()
                 and bodies.get(children[0].child, children[0].child) == expected.root
                 and not any(frame.link == world.name for frame in actual.frames)
                 and not any(world.name in (loop.link_a, loop.link_b) for loop in actual.loop_closures)
