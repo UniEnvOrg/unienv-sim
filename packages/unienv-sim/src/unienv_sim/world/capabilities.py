@@ -6,7 +6,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..assets.runtime_overrides import OVERRIDE_PATHS
 from ..scene.spec import SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
@@ -48,8 +47,11 @@ class PhysicsCapabilities:
     per_env_overrides: FrozenSet[str] = frozenset()
 
     def __post_init__(self):
-        if unknown := self.per_env_overrides - OVERRIDE_PATHS:
-            raise ValueError(f"Unknown per_env_overrides: {sorted(unknown)}")
+        if self.per_env_overrides:
+            from ..assets.runtime_overrides import OVERRIDE_PATHS
+
+            if unknown := self.per_env_overrides - OVERRIDE_PATHS:
+                raise ValueError(f"Unknown per_env_overrides: {sorted(unknown)}")
         unknown = self.slot_modes - set(_SLOT_PRIORITY)
         if unknown:
             raise ValueError(f"Unknown slot_modes: {sorted(unknown)}")
