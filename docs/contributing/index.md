@@ -36,6 +36,6 @@ The backend packages are installed without their simulators: the support matrix 
 | Content | Source | To update |
 | --- | --- | --- |
 | Navigation, API reference | `docs/gen_ref_pages.py` | Add a page to `DOC_ORDER` to place and title it; API pages follow the packages automatically |
-| Support matrix | `docs/gen_support_matrix.py`, from `packages/*/pyproject.toml` entry points and `docs/backends/reports/*.json` | Change a backend's spec, or run `scripts/refresh_conformance_reports.sh` and commit the reports (see [Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site)) |
+| Support matrix | `docs/gen_support_matrix.py`, from `packages/*/pyproject.toml` entry points and `docs/backends/reports/*.json` | Change a backend's spec, or run `python3 scripts/nightly.py` and commit the reports (see [Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site)) |
 | Code examples | `examples/*.py`, included with `--8<--` | Edit the example, run `scripts/run_doc_examples.py --show NAME`, update the output quoted on the page, and confirm with `--check` |
 | Changelog | `CHANGELOG.md` at the repository root | Edit it there |

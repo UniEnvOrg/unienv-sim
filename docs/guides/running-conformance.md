@@ -36,13 +36,59 @@ Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming 
 
 ## Refreshing the reports on this site
 
-The support matrix reads one report per first-party backend, plus a drift report, from `docs/backends/reports/`. To refresh them, on a machine with the MuJoCo and Genesis backends, a headless GL and a CUDA GPU:
+Use the GPU verification entry point on the verification host. It needs no
+self-hosted GitHub runner and does not install packages:
 
 ```bash
-MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 scripts/refresh_conformance_reports.sh            # all, plus drift
-MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 scripts/refresh_conformance_reports.sh genesis    # one backend
+export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
+python3 scripts/nightly.py --output-dir build/nightly
 ```
 
-The script runs the kit once per backend (`<backend>.json`) and once for drift across all physics backends (`drift.json`), then makes absolute paths in messages relative to the package. It exits non-zero if any run failed, but still writes the reports, so a failing backend shows as **failing** in the matrix instead of disappearing. Commit the updated JSON files; the next docs build regenerates the matrix from them.
+Run from any working directory with Python 3.11+ on Linux. Use `--plan` to see
+the backend-to-interpreter mappings. The defaults are Micromamba environments
+`unienv-sim-{mujoco,mjwarp,mjx,genesis,isaac,newton,blender}` in
+`MAMBA_ROOT_PREFIX` (default `~/micromamba`). For this host's existing setup, use
+the absolute paths to the interpreter environments or override a backend with
+`--python mujoco=/path/to/cpu/python`; repeat `--python` for each override.
+Install each backend's documented simulator extra in its environment, and put
+`pytest` and the core's optional export/sensor dependencies there as required.
+The Isaac environments must retain their own upstream MuJoCo/Warp versions;
+install `pytest`, not the `conformance` extra, in those environments. A compatible
+sibling `UniEnvPy` checkout is used automatically; override `--uni-env-source`
+if needed. The runner overlays current checkout code and entry points without
+writing into the environments.
 
-When a new first-party backend package registers a `unienv_sim.backends` entry point in `packages/*/pyproject.toml`, the matrix picks up its spec automatically; add it to the script's default list so it also gets a report.
+The nightly waits for a quiet GPU 0 and a low CPU-load window before each GPU
+job, then runs jobs serially. A global user-level lock prevents overlapping
+verification runs. Use `--dry-run` for a timed smoke run (selected conformance
+cases, drift, parity and pairings), `--backend` to select a subset, or
+`--no-publish` for a complete run without updating the docs inputs. Dry and
+partial runs never publish tiers. Use `--no-idle-wait` only on a dedicated idle
+host; by default a busy host is a reported failure after `--idle-timeout`.
+
+Every run writes `summary.json`, `summary.md`, raw reports and child logs in a
+UTC-dated directory. Stdout is one terse result line with regression names;
+the exit status is nonzero for a failed check or a drift regression. The
+full run refreshes `docs/backends/reports/<backend>.json` and
+`nightly-pairings.json`, including failed results rather than retaining a stale
+passing tier. It does not commit or push them. A release maintainer reviews
+and commits the intended snapshot. See [`baselines/drift.json`](https://github.com/UniEnvOrg/unienv-sim/blob/main/baselines/drift.json)
+for the frozen pre-release inputs; pass `--baseline` for a reviewed release
+snapshot. An isolated conformance invocation remains report-only.
+
+The default parity jobs use the checked-in conformance fixtures and a
+sources-only hosted fixture, plus checked-in asset manifests when present.
+Use `--asset-package` and `--corpus-source` to include other local assets.
+The explicit pairing list exercises in-use split combinations by projecting a
+moving rigid link into the renderer after physics steps. Same-backend fused
+rendering is checked by conformance. Add an in-use pair with
+`--pair PHYSICS=RENDERER.VARIANT`; a passing rigid test is not a deformable
+compatibility claim. Blender is always hosted in its own interpreter.
+
+**Tiers.** Verified requires passing conformance, no unresolved skips,
+all applicable drift covered and within baseline, and passing scheduled asset
+and pairing checks. Best effort allows documented capability skips and
+explicitly unbaselined metrics; experimental means no qualifying full nightly,
+failed conformance/checks, or regressed drift. Renderer-only Blender and the
+MuJoCo anchor do not require a drift comparison against themselves. Reference
+backends are test doubles and do not receive a simulator tier.
