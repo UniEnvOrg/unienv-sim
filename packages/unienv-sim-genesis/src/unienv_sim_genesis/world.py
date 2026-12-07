@@ -477,6 +477,21 @@ class GenesisWorld(SimWorld, Renderer):
         apply_sampled_properties(self, sample, rows)
         apply_sampled_overrides(self, sample, rows)
 
+    def _sensor_motion(self, entity, link):
+        from .sensors import motion
+
+        return motion(self, entity, link)
+
+    def _sensor_joint_effort(self, entity, names):
+        from .sensors import effort
+
+        return effort(self, entity, names)
+
+    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+        from .sensors import tactile
+
+        return tactile(self, entity, link, pose, size, shape, depth)
+
     def step(self):
         for bind in self._rigids.values():
             bind.apply_combined_forces()

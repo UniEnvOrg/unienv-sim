@@ -100,6 +100,7 @@ class IMUNode(_Mounted):
 
     _sensor_kind = _override_kind = "IMU"
     after_reset_priorities = {0}
+    pre_environment_step_priorities = {-100}
     post_environment_step_priorities = {0}
 
     def __init__(self, world, name, *, mount, pose=Pose()):
@@ -142,6 +143,11 @@ class IMUNode(_Mounted):
 
     def _values(self, acc, gyro, quat):
         return {key: self._as_value(key, value) for key, value in zip(("specific_force", "angular_velocity", "orientation"), (acc, gyro, quat))}
+
+    def pre_environment_step(self, dt, *, priority=0):
+        if self.computed == "derived":
+            # Take the baseline after any state writes, not from a preceding episode.
+            _, self._velocity, _ = self._motion()
 
     def post_environment_step(self, dt, *, priority=0):
         if self.computed == "derived":
@@ -229,10 +235,18 @@ class RangeNode(_Mounted):
         scale = np.max(abs(rays), axis=-1, keepdims=True)
         if np.any(scale == 0) or not math.isfinite(max_range) or not 0 < max_range <= np.finfo(np.float32).max:
             raise ValueError("expected nonzero directions and a positive finite max_range representable in float32")
-        rays = rays / scale
-        self.directions = rays / np.linalg.norm(rays, axis=-1, keepdims=True)
+        scaled = rays / scale
+        norms = np.linalg.norm(scaled, axis=-1, keepdims=True)
+        unit = np.isclose(scale, 1. / norms, atol=1e-15, rtol=1e-15)
+        # A recorded unit ray should survive another constructor bit for bit.
+        self.directions = np.where(unit, rays, scaled / norms)
         self.max_range = float(max_range)
         self._register(**self._mount_config(), directions=self.directions.tolist(), max_range=self.max_range)
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if scene.slots or scene.deformables:
+            raise ValueError(f"Sensor {self.name!r}: range is restricted to ordinary rigid collision geometry")
 
     def after_reload(self, *, priority=0, mask=None):
         self._bind_mount()

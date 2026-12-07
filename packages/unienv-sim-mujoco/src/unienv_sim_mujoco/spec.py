@@ -24,7 +24,7 @@ BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(derived_sensors=frozenset(_SENSORS), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
+        PhysicsCapabilities(derived_sensors=frozenset((*_SENSORS, "Tactile")), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
                             per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
         ("mjcf",),

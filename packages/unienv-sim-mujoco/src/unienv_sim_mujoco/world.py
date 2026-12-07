@@ -523,6 +523,11 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
         return wrench(self, entity, link)
 
+    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+        from .sensors import tactile
+
+        return tactile(self, entity, link, pose, size, shape, depth)
+
     def step(self):
         if any(self._parked):
             # Parked parts are independent collision-free subtrees. Put them

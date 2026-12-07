@@ -313,6 +313,11 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
         return wrench(self, entity, link)
 
+    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+        from .tactile import tactile
+
+        return tactile(self, entity, link, pose, size, shape, depth)
+
     def step(self):
         self._launch(self._graphs["step"])
         self._cached = None

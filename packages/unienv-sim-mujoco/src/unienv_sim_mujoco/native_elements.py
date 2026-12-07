@@ -98,7 +98,10 @@ def sensor(context, element):
                             type=mj.mjtGeom.mjGEOM_BOX, size=size, rgba=[0, 0, 0, 0])
         objtype = mj.mjtObj.mjOBJ_SITE
     name_in_model = f"__unienv_sensor:{element.name}"
-    spec.add_sensor(name=name_in_model, type=getattr(mj.mjtSensor, "mjSENS_" + enum), objtype=objtype, objname=name)
+    native = spec.add_sensor(name=name_in_model, type=getattr(mj.mjtSensor, "mjSENS_" + enum),
+                             objtype=objtype, objname=name)
+    if kind == "rangefinder":
+        native.intprm[0] = 1 << int(mj.mjtRayDataField.mjRAYDATA_DIST)
     return AfterCompile(lambda world: _address(world, name_in_model))
 
 
@@ -141,8 +144,11 @@ def collision_range(context, element):
         entity, link = element.data["mount"]
         mount = world._ordinary[entity].body_id(model, link)
         # MJWarp uses a transparent dummy geom when its renderer needs a BVH.
-        if np.any(((geom_alpha != 0) != collidable) & (model.geom_bodyid != mount)):
-            raise ValueError("native range requires visible collision geoms and invisible render-only geoms; use impl='generic'")
+        invalid = np.flatnonzero(((geom_alpha != 0) != collidable) & (model.geom_bodyid != mount))
+        if len(invalid):
+            examples = [model.geom(int(i)).name for i in invalid[:3]]
+            raise ValueError("native range requires visible collision geoms and invisible render-only geoms; "
+                             f"incompatible geoms: {examples}; use impl='generic'")
         return tuple(channel.bind(world).address for channel in channels)
 
     return AfterCompile(bind)

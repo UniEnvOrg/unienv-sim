@@ -1,0 +1,146 @@
+"""Analytic checks for every declared sensor implementation and backend."""
+
+import numpy as np
+import pytest
+from pathlib import Path
+
+from unienv_sim import Asset, AssetIR, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env
+from unienv_sim.assets.ir import Actuator, Box, CollisionGeom, Inertial, Joint, Link
+from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode, TactileNode
+from unienv_sim.plugins import backends
+from unienv_sim.state import fields as f
+
+from .scenes import host
+
+MASS, G, ARM = 2., 9.81, .25
+CASES = {"IMU": IMUNode, "ForceTorque": ForceTorqueNode, "JointTorque": JointTorqueNode,
+         "Range": RangeNode, "Tactile": TactileNode}
+
+
+def _inertia(mass=MASS, com=(0., 0., 0.)):
+    return Inertial(mass, com, (.03, .03, .03, 0., 0., 0.))
+
+
+def _block(name, size=None):
+    shapes = () if size is None else (CollisionGeom("collision", Box(size)),)
+    return Asset(AssetIR(name, name, (Link(name, _inertia(), collisions=shapes),)))
+
+
+def _tree(kind):
+    joint = Joint("pivot", kind, "base", "load", axis=(0., 1., 0.) if kind == "revolute" else (0., 0., 1.))
+    com = (ARM, 0., 0.) if kind != "continuous" else (0., 0., 0.)
+    links = (Link("base", _inertia()), Link("load", _inertia(com=com)))
+    actuators = (Actuator("drive", "pivot", "position", kp=4000., kd=20.),) if kind == "revolute" else ()
+    return Asset(AssetIR("rig", "base", links, (joint,), actuators=actuators))
+
+
+def sensor_case(kind):
+    if kind == "Range":
+        path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
+        wall = Asset.load({"*": path, "mujoco": path})
+        return SceneSpec(.01, objects=(ObjectSpec("eye", _block("eye"), fixed=True),
+                                      ObjectSpec("wall", wall, Pose((2.1, 0., 0.)), fixed=True))), {
+                                          "mount": ("eye", "eye"), "directions": [(1, 0, 0), (-1, 0, 0)]}
+    if kind == "Tactile":
+        return SceneSpec(.01, objects=(ObjectSpec("pad", _block("pad", (.8, .8, .1)), fixed=True),
+                                      ObjectSpec("box", _block("box", (.14, .14, .14)), Pose((.18, .18, .122))))), {
+                                          "mount": ("pad", "pad"), "pose": Pose((0., 0., .05)),
+                                          "size": (.8, .8), "shape": (2, 2), "depth": .03}
+    joint = {"IMU": "continuous", "ForceTorque": "fixed", "JointTorque": "revolute"}[kind]
+    params = {"entity": "rig", "joints": ["pivot"]} if kind == "JointTorque" else {"mount": ("rig", "load")}
+    return SceneSpec(.01, robots=(RobotSpec("rig", _tree(joint)),)), params
+
+
+@pytest.mark.parametrize("kind", list(CASES))
+@pytest.mark.parametrize("implementation", ["native", "derived"])
+def test_sensor_analytics(sim_backend, physics, create_world, kind, implementation, record_property):
+    if implementation == "native" and kind not in physics.overrides:
+        pytest.skip("no native contract implementation declared")
+    if implementation == "derived" and kind not in physics.capabilities.derived_sensors:
+        pytest.skip("no derived contract implementation declared")
+    scene, params = sensor_case(kind)
+    world = create_world(scene, num_envs=2)
+    impl = backends()[sim_backend].distribution if implementation == "native" else "generic"
+    node = CASES[kind](world, "sensor", impl=impl, **params)
+    env = make_env(world, [node])
+    errors = {}
+
+    def check(obs, key, target, atol):
+        observed = host(obs[key])
+        target = np.broadcast_to(target, observed.shape)
+        assert observed.shape == node.observation_space[key].shape
+        # Assert masks separately to avoid inf - inf in the error record.
+        np.testing.assert_array_equal(np.isposinf(observed), np.isposinf(target))
+        finite = np.isfinite(target)
+        errors[key] = max(errors.get(key, 0.), float(np.max(abs(observed[finite] - target[finite]), initial=0)))
+        record_property("sensor_errors", errors)
+        np.testing.assert_allclose(observed, target, atol=atol, rtol=0)
+        assert node.observation_space[key].metadata["computed"] == implementation
+
+    try:
+        record_property("sensor_build", world.build_report())
+        assert world.build_report()["sensors"]["sensor"]["computed"] == implementation
+        env.reset()
+        if kind == "IMU":
+            obs = env.step(None)[0]
+            check(obs, "specific_force", [0., 0., G], .02)
+            check(obs, "orientation", [1., 0., 0., 0.], .001)
+            world.write_state({"rig": {f.JOINT_VEL: world.backend.asarray([[1.75], [1.75]],
+                                                                           dtype=world.backend.default_floating_dtype,
+                                                                           device=world.device)}})
+            obs = env.step(None)[0]
+            check(obs, "angular_velocity", [0., 0., 1.75], .001)
+            check(obs, "specific_force", [0., 0., G], .02)
+        elif kind == "ForceTorque":
+            check(env.step(None)[0], "wrench", [0., 0., MASS * G, 0., -MASS * G * ARM, 0.], .03)
+        elif kind == "JointTorque":
+            for _ in range(100):
+                obs = env.step(None)[0]
+            check(obs, "effort", [-MASS * G * ARM], .06)
+        elif kind == "Range":
+            check(env.step(None)[0], "range", [2., np.inf], .001)
+        else:
+            for _ in range(100):
+                obs = env.step(None)[0]
+            check(obs, "pressure", [[0., 0.], [0., MASS * G / .16]], 2.5)
+    finally:
+        env.close()
+
+
+def test_native_sensor_scene_recording(create_world, physics, sim_backend):
+    import json
+
+    from unienv_sim import NativeElement
+    from unienv_sim.nodes import sensor_from_config
+
+    if "IMU" not in physics.overrides:
+        pytest.skip("native IMU is not declared")
+    path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
+    scene = SceneSpec(.01)
+    world = create_world(scene)
+    world.scene.add_object(ObjectSpec("wall", str(path), fixed=True), owner="task")
+    world.scene.add(NativeElement("foreign", "foreign-backend", "opaque", {"_tuple": [1]}), owner="other")
+    node = IMUNode(world, "imu", mount=("wall", "wall"))
+    env = make_env(world, [node])
+    try:
+        record = json.loads(json.dumps({"scene": world.scene.to_dict(), "build": world.build_report()}, allow_nan=False))
+        provenance = record["scene"]["owners"]
+        assert provenance["wall"] == "task"
+        rows = record["build"]["native_elements"]
+        assert rows["foreign"]["status"] == "ignored"
+        assert all(row["status"] == "built" and row["owner"] == "imu" for key, row in rows.items() if key != "foreign")
+        env.step(None)
+        original = host(node.get_observation()["specific_force"]).copy()
+    finally:
+        env.close()
+    replay = create_world(SceneSpec.from_dict(record["scene"]))
+    recreated = sensor_from_config(replay, "imu", record["build"]["sensors"]["imu"])
+    env = make_env(replay, [recreated])
+    try:
+        assert replay.scene.owners == provenance
+        assert replay.build_report()["native_elements"] == rows
+        assert replay.scene.native_elements[0].data == {"_tuple": [1]}
+        env.step(None)
+        np.testing.assert_allclose(host(recreated.get_observation()["specific_force"]), original, atol=.0001)
+    finally:
+        env.close()

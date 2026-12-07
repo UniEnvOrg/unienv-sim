@@ -30,7 +30,7 @@ def _cast(sensor: wp.array2d(dtype=wp.float32), directions: wp.array(dtype=wp.ve
     q = wp.quat(sensor[env, 4], sensor[env, 5], sensor[env, 6], sensor[env, 3])
     direction = wp.quat_rotate(q, directions[ray])
     best = far
-    found = False
+    found = bool(False)
     for j in range(ids.shape[0]):
         link = layout[j]
         pos = wp.vec3(poses[env, link, 0], poses[env, link, 1], poses[env, link, 2])
@@ -71,7 +71,7 @@ class RayScene:
         values = world.sampled_scene().values
         link_index = 0
         for obj in (*world.scene.robots, *world.scene.objects):
-            ir = world.asset_ir(obj.name)
+            ir = world.physics_assets[obj.name].ir
             if not ir:
                 continue
             memo = SimpleNamespace(ir=ir, memo={}, fail=lambda code, text, **_: ValueError(f"{code}: {text}"))
