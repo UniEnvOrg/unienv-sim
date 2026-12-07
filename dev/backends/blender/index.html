@@ -7612,6 +7612,14 @@
 <td>EEVEE supports a World lighting path with scene-occluded environment illumination.</td>
 <td>—</td>
 </tr>
+<tr>
+<td><code>render.in_memory_geometry_passes</code></td>
+<td><strong>mapped</strong>: Export exact render passes through Blender's compositor File Output node to a private EXR in temporary storage (RAM-backed where available), then decode it.</td>
+<td>The public headless bpy API does not expose the depth, normals and raw Cryptomatte pass buffers as directly readable in-memory arrays. The fallback preserves pass values but adds encoding, decoding and temporary storage overhead.</td>
+<td><code>bpy 5.3.0</code></td>
+<td>The public headless bpy API exposes render-pass pixels directly, including exact Cryptomatte IDs and metadata.</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 
