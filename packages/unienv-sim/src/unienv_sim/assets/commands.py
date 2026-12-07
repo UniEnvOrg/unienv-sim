@@ -96,6 +96,8 @@ def warm(args):
 
 
 def parity(args):
+    from ..scene.alternatives import Alternatives
+    from .asset import _read
     from .corpus import CorpusSource, run_corpus
 
     manifests = package_manifests(args.package)
@@ -104,9 +106,20 @@ def parity(args):
         try:
             with warnings.catch_warnings(record=True) as found:
                 asset = manifest.load()
+            ranked = []
+            for key, source in asset.sources.items():
+                if not isinstance(source, Alternatives):
+                    continue
+                roles = ("render",) if key.endswith(":render") or "." in key else ("physics", "render")
+                for option in source.options:
+                    result = _read(option.value.resolve(), cached=True)
+                    for role in roles:
+                        consistency = asset._ranked_consistency(result, option.value.resolve(), key, role)
+                        ranked.append({"source_key": key, "option": option.label(), "role": role,
+                                       "eligible": consistency.ok, "problems": consistency.problems})
             checks.append({"manifest": str(manifest.path), "warnings": [str(w.message) for w in found],
-                           "consistency": [{"source_key": key, "ok": report.ok, "problems": report.problems}
-                                           for key, report in asset.consistency.items()]})
+                           "consistency": [{"source_key": key, "ok": result.ok, "problems": result.problems}
+                                           for key, result in asset.consistency.items()], "ranked_options": ranked})
         except Exception as exc:
             checks.append({"manifest": str(manifest.path), "error": str(exc)})
             error = True
