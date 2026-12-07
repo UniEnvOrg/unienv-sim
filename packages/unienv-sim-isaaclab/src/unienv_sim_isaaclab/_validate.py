@@ -112,6 +112,20 @@ def newton_scene(scene, assets):
         if obj.restitution is not None and not _always_zero(obj.restitution):
             raise ValueError(f"{NEWTON_RESTITUTION}: {name!r}, ObjectSpec.restitution")
     for name, asset in assets.items():
+        source = asset.source_path
+        if source is not None and source.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"}:
+            # Inspect supplied native physics opinions before constructing the
+            # kit-less context. Do not import the plugin runtime on a host.
+            try:
+                from pxr import Usd
+            except ImportError:
+                pass  # The runtime also checks the actual selected file.
+            else:
+                from ._usd import validate_newton_usd
+
+                native = Usd.Stage.Open(str(source))
+                if native and native.GetDefaultPrim():
+                    validate_newton_usd(source, native)
         for link in asset.ir.links:
             for geom in link.collisions:
                 if geom.contact.restitution not in (None, 0.):

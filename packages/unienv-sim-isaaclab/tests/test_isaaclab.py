@@ -690,3 +690,33 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
     camera.outputs["depth"] = None
     with pytest.raises(ValueError, match="'depth' is not available with Gaussian splats"):
         make_world(spec, physics="isaaclab-newton", num_envs=2).freeze_scene()
+
+
+def test_newton_refuses_native_usd_restitution_at_freeze(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires standalone USD in the Newton process")
+    from pxr import Usd, UsdPhysics, UsdShade
+    from unienv_sim import Asset, ObjectSpec, SceneSpec, make_world
+
+    canonical = tmp_path / "box.urdf"
+    canonical.write_text('''<robot name="box"><link name="box"><collision>
+        <geometry><box size=".2 .2 .2"/></geometry></collision></link></robot>''')
+    path = Asset.load(canonical).export("usd", tmp_path, role="physics").path
+    stage = Usd.Stage.Open(str(path))
+    collider = next(prim for prim in stage.Traverse() if prim.HasAPI(UsdPhysics.CollisionAPI))
+    material = UsdShade.Material.Define(stage, stage.GetDefaultPrim().GetPath().AppendChild("PhysMaterial"))
+    UsdPhysics.MaterialAPI.Apply(material.GetPrim()).CreateRestitutionAttr(.65)
+    UsdShade.MaterialBindingAPI.Apply(collider).Bind(material, materialPurpose="physics")
+    stage.GetRootLayer().Save()
+    # Use the unmodified USD as the canonical physics source so its wrapper
+    # and body names match regardless of the portable importer's conventions.
+    before = tmp_path / "canonical.usda"
+    restitution = UsdPhysics.MaterialAPI(material.GetPrim()).GetRestitutionAttr()
+    restitution.Clear()
+    stage.GetRootLayer().Export(str(before))
+    restitution.Set(.65)
+    stage.GetRootLayer().Save()
+    model = Asset.load({"*": before, "isaaclab-newton:physics": path})
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("native", model)]), physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="MuJoCo Warp solver does not consume rigid restitution.*PhysMaterial"):
+        world.freeze_scene()

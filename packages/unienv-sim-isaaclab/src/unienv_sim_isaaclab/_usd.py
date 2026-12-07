@@ -177,29 +177,33 @@ def _kinematic_planes(root):
         UsdGeom.Cube(prim).CreateSizeAttr(1.)
 
 
+def validate_newton_usd(source, asset):
+    # A verbatim USD can carry native material opinions absent from the
+    # canonical IR. Inspect the source before authoring anything on stage.
+    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP
+
+    for p in Usd.PrimRange(asset.GetDefaultPrim()):
+        if p.IsA(UsdPhysics.Joint):
+            for attr in p.GetAuthoredAttributes():
+                if (attr.GetName() in {"physxJoint:maxJointVelocity", "newton:velocityLimit"}
+                        or (attr.GetName().startswith("physxJointAxis:") and
+                            attr.GetName().endswith(":maxJointVelocity"))):
+                    if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
+                        raise ValueError(f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+        if not p.HasAPI(UsdPhysics.CollisionAPI):
+            continue
+        material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
+        api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
+        if api:
+            attr = api.GetRestitutionAttr()
+            if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
+                raise ValueError(f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+
+
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
     source, asset = open_asset(handle)
     if newton and handle.supplied:
-        # A verbatim USD can carry native material opinions absent from the
-        # canonical IR. Inspect the source before authoring anything on stage.
-        from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP
-
-        for p in Usd.PrimRange(asset.GetDefaultPrim()):
-            if p.IsA(UsdPhysics.Joint):
-                for attr in p.GetAuthoredAttributes():
-                    if (attr.GetName() in {"physxJoint:maxJointVelocity", "newton:velocityLimit"}
-                            or (attr.GetName().startswith("physxJointAxis:") and
-                                attr.GetName().endswith(":maxJointVelocity"))):
-                        if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                            raise ValueError(f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
-            if not p.HasAPI(UsdPhysics.CollisionAPI):
-                continue
-            material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
-            api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
-            if api:
-                attr = api.GetRestitutionAttr()
-                if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                    raise ValueError(f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+        validate_newton_usd(source, asset)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
     root = stage.DefinePrim(base + "/Asset", "Xform")
