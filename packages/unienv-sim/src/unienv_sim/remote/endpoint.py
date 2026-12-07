@@ -27,8 +27,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Host nodes, read-only loaded parity and the split sync/render command.
-_WIRE = 14
+# Includes sync_render and the edit-aware render_synced split render operations.
+_WIRE = 16
 
 
 class MainThread:
@@ -156,6 +156,10 @@ class Endpoint(DataTransformation):
             self.obj.sync(state, mask=state_mask)
             # Share dispatch below with standalone renders and their hooks.
             op, args, kw = "render", (requests,), dict(mask=render_mask)
+        if op == "sync_render" and self.roles == {"render"}:
+            state, sync_mask, requests = args
+            self.obj.sync(state, mask=sync_mask)
+            return self.dispatch("render", (self.lease, requests), kw)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "loaded_parity" and "physics" in self.roles:

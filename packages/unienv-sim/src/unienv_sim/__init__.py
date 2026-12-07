@@ -3,12 +3,49 @@
 See docs/design/index.md in the repository for the design.
 """
 
-from .scene import *  # noqa: F401,F403
-from .world import (SimWorld, Renderer, RenderPipeline, PhysicsCapabilities, RenderCapabilities, Graphics, LightingCapabilities,
-                    EntityIndex, IndexMaps, make_world, make_env)
-from .assets import Asset, AssetHandle, Assets, AssetIR, AssetSelection, AssetError, Diagnostic, MeshImport, RestGeometry, rest_geometry
-from .remote import HostConfig
+from typing import TYPE_CHECKING as _TYPE_CHECKING
+
+from ._lazy import resolve as _resolve
 
 __version__ = "0.0.1"
 
-from .nodes.native import HostNode, NativeNode, NodeVariants
+if _TYPE_CHECKING:
+    from .scene import *  # noqa: F401,F403
+    from .world import (SimWorld, Renderer, RenderPipeline, PhysicsCapabilities, RenderCapabilities, Graphics,
+                        LightingCapabilities, EntityIndex, IndexMaps, make_world, make_env)
+    from .assets import (Asset, AssetHandle, Assets, AssetIR, AssetSelection, AssetError, Diagnostic,
+                         MeshImport, RestGeometry, rest_geometry)
+    from .remote import HostConfig
+    from .nodes.native import HostNode, NativeNode, NodeVariants
+
+_exports = {
+    name: f"{module}:{name}"
+    for module, names in {
+        ".scene": """Dist Fixed Uniform Normal Choice Value ResampleOn Pose AssetSource RobotSpec ObjectSpec
+            ObjectSlot DeformableRepresentation ParticleKind Rod ClothGrid VolumeGrid ParticleBlock
+            DeformableSource DeformableMaterial Attachment DeformableSpec CameraOutput SegmentationLevel
+            Intrinsics CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
+            Background DomeLight Lighting SplatSpec Backdrop SplatBackdrop MeshBackdrop HDRIBackdrop PhysicsSpec
+            RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
+            SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement
+            NativeBuildContext AfterCompile SceneContributions SceneOpenError""",
+        ".world": """SimWorld Renderer RenderPipeline PhysicsCapabilities RenderCapabilities Graphics
+            LightingCapabilities EntityIndex IndexMaps make_world make_env""",
+        ".assets": "Asset AssetHandle Assets AssetIR AssetSelection AssetError Diagnostic MeshImport RestGeometry rest_geometry",
+        ".remote": "HostConfig",
+        ".nodes.native": "HostNode NativeNode NodeVariants",
+    }.items()
+    for name in names.split()
+}
+# Public submodule access also works after a bare import, without loading them.
+_exports.update({name: f".{name}" for name in "scene state assets viz plugins remote world recording nodes".split()})
+_exports.update({name: f".scene.{name}" for name in "dist alternatives native spec sample intrinsics contributions".split()})
+__all__ = tuple(_exports)
+
+
+def __getattr__(name):
+    return _resolve(globals(), _exports, name)
+
+
+def __dir__():
+    return sorted(set(globals()) | _exports.keys())

@@ -242,3 +242,22 @@ def test_same_named_l1_controller_coordinates_must_match():
     finally:
         for env in envs:
             env.close()
+
+
+def test_analytic_pose_jacobian_matches_central_difference():
+    from unienv_sim.controllers._numpy_ik import residual_jacobian
+    from unienv_sim.controllers.ik import _residual
+
+    solver = NumpyDampedLeastSquaresIK(rotation_weight=.7)
+    solver.setup(_branches(), ("left_tcp", "right"), ("right", "left"))
+    q = np.array([[.19, .3], [.16, .5], [.11, .67]])
+    fixed = np.broadcast_to(solver.model.default, (len(q), len(solver.model.default)))
+    fk = solver._kinematics
+    pose, linear, angular = fk.forward(q, fixed, jacobian=True)
+    target = compose_pose(pose, np.array([.2, 0., -.1, .5, .5, .5, .5]))
+    weight = solver.rotation_weight
+    jac = residual_jacobian(_residual(pose, target, np, weight), linear, angular, weight)
+    for col, h in enumerate(np.eye(q.shape[-1]) * 1e-6):
+        up = _residual(fk.forward(q + h, fixed), target, np, weight)
+        down = _residual(fk.forward(q - h, fixed), target, np, weight)
+        np.testing.assert_allclose(jac[..., col], (up - down) / 2e-6, rtol=1e-7, atol=1e-8)

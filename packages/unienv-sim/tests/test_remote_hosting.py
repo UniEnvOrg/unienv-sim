@@ -35,16 +35,25 @@ def test_remote_world_state_and_masked_writes(backend):
     assert proc.returncode == 0
 
 
-def test_split_remote_render_mask_and_labels():
+def test_split_remote_render_mask_and_labels(monkeypatch):
     scene = _projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
                        render_mask=np.array([False, True, False]), render_host=HostConfig(),
                        render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
     world.freeze_scene()
-    proc = world.render_pipeline.renderers["reference-camera"]._session.process
+    renderer = world.render_pipeline.renderers["reference-camera"]
+    proc = renderer._session.process
     try:
         initialize(world)
+        call, calls = renderer._call, []
+
+        def record(op, *args, **kw):
+            calls.append(op)
+            return call(op, *args, **kw)
+
+        monkeypatch.setattr(renderer, "_call", record)
         images = world.render_pipeline.render(["camera"])["camera"]
+        assert calls == ["sync_render"]
         assert images["depth"].shape == (1, 80, 112)
         assert images["seg_link"].dtype == np.int32
         metadata = world.render_pipeline.output_metadata("camera", "depth")
@@ -571,13 +580,16 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             cam = scene.cameras[0].name
             pipe.schedule(cam, ['depth', 'seg_link'])
             result = pipe.observation(cam, ['depth', 'seg_link'])
-            assert result['depth'].flags.owndata
+            assert pipe._cache[cam, 'depth'].flags.owndata
+            seg_cache = pipe._cache[cam, 'seg_link']
+            assert seg_cache.flags.owndata and seg_cache.base is None
             stale = result['seg_link']
-            assert stale.flags.owndata and stale.base is None
             expected = stale.copy()
             del result
             pipe.schedule(cam, ['depth'])
-            assert pipe.observation(cam, ['depth', 'seg_link'])['seg_link'] is stale
+            seg = pipe.observation(cam, ['depth', 'seg_link'])['seg_link']
+            assert np.shares_memory(seg, stale)
+            assert pipe._cache[cam, 'seg_link'] is seg_cache
             np.testing.assert_array_equal(stale, expected)
         finally:
             world.close()
@@ -590,3 +602,16 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             proc.wait()
             raise
     assert proc.returncode == 0
+
+
+@pytest.mark.parametrize('peer', [14, 15, 17])
+def test_render_host_rejects_other_wire_versions(peer):
+    from unienv_sim import __version__
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
+
+    endpoint = Endpoint(get_backend('reference-camera'), MainThread())
+    assert _WIRE == 16
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 16'):
+        endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
+    assert endpoint.lease is endpoint.obj is None
