@@ -6,9 +6,14 @@ import sys
 import pytest
 
 
-spec = importlib.util.spec_from_file_location("nightly", Path(__file__).resolve().parents[1] / "nightly.py")
-nightly = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(nightly)
+scripts = Path(__file__).resolve().parents[1]
+with pytest.MonkeyPatch.context() as setup:
+    setup.syspath_prepend(str(scripts))
+    import nightly_gpu
+
+    spec = importlib.util.spec_from_file_location("nightly", scripts / "nightly.py")
+    nightly = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nightly)
 
 
 def rows(values, candidate="mjx", metric="box.root_translation_m"):
@@ -78,18 +83,18 @@ def test_overlay_carries_all_entry_point_groups(tmp_path, monkeypatch):
     assert handlers == {"isaaclab.sensor", "isaaclab-newton.sensor"}
 
 
-def test_execute_records_timeout_and_honors_idle_guard(tmp_path, monkeypatch):
+def test_execute_records_timeout_and_defers_busy_gpu(tmp_path, monkeypatch):
     args = nightly.parse_args(["--job-timeout", ".1"])
     waiting = []
 
-    def blocked(*_):
+    def blocked(*_, **kw):
         waiting.append(True)
-        raise TimeoutError("GPU busy")
+        raise nightly.Deferred("GPU busy")
 
-    monkeypatch.setattr(nightly, "idle_window", blocked)
+    monkeypatch.setattr(nightly, "admit", blocked)
     command = [sys.executable, "-c", "import time; time.sleep(30)"]
-    never = nightly.execute("busy", command, tmp_path, {}, args, gpu=True)
-    assert waiting and never["status"] == "failed" and "GPU busy" in never["reason"]
+    never = nightly.execute("busy", command, tmp_path, {}, args, gpu=nightly.need("mujoco"))
+    assert waiting and never["status"] == "deferred" and "GPU busy" in never["reason"]
     timed = nightly.execute("timeout", command, tmp_path, {}, args)
     assert timed["status"] == "failed" and "timed out" in timed["reason"]
 
@@ -101,10 +106,10 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     assert not (tmp_path / "absent").exists()
 
 
-def test_missing_report_does_not_hide_idle_failure(tmp_path):
-    job = {"status": "failed", "reason": "idle guard: GPU busy"}
+def test_missing_report_does_not_hide_admission_failure(tmp_path):
+    job = {"status": "failed", "reason": "GPU admission: nvidia-smi not found"}
     assert nightly.conformance_report("isaaclab", tmp_path / "no-report.json", job) is None
-    assert job["reason"] == "idle guard: GPU busy"
+    assert job["reason"] == "GPU admission: nvidia-smi not found"
 
 
 def test_required_renderer_cannot_hide_in_skips(tmp_path):
@@ -116,3 +121,75 @@ def test_required_renderer_cannot_hide_in_skips(tmp_path):
     job = {"status": "passed"}
     nightly.conformance_report("mujoco", path, job)
     assert job["status"] == "failed" and "no passing projection" in job["reason"]
+
+
+def test_relative_admission_prefers_primary_then_falls_back(monkeypatch):
+    primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 13312, 40)
+    spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 16384, 2)
+    monkeypatch.setattr(nightly_gpu, "probe", lambda **_: {0: primary, 1: spare})
+    args = dict(preferred=0, fallbacks=(1,), threshold=50, timeout=.1, poll=.01)
+    assert nightly_gpu.admit(nightly.need("genesis"), **args)[0] == primary
+    assert nightly_gpu.admit(nightly.need("genesis", "mujoco"), **args)[0] == spare
+    assert nightly_gpu.admit(nightly.need("mjwarp"), **{**args, "threshold": 39})[0] == spare
+
+
+def test_kit_and_kit_pair_ignore_fallback_even_with_other_preferred(monkeypatch):
+    primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 16000, 10)
+    spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 50000, 0)
+    monkeypatch.setattr(nightly_gpu, "probe", lambda **_: {0: primary, 1: spare})
+    for requirement in (nightly.need("isaaclab"), nightly.need("mujoco", "isaaclab")):
+        with pytest.raises(nightly.Deferred, match=r"GPU 0: 16000 MiB free, 10% busy") as exc:
+            nightly_gpu.admit(requirement, preferred=1, fallbacks=(0,), threshold=50, timeout=.015, poll=.005)
+        assert "GPU 1" not in str(exc.value)
+
+
+def test_gpu_selection_is_passed_to_child(tmp_path, monkeypatch):
+    spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 16000, 2)
+    monkeypatch.setattr(nightly, "admit", lambda *_, **__: (spare, 1.25))
+    program = "import json, os; print(json.dumps([os.environ[k] for k in " \
+              "('CUDA_VISIBLE_DEVICES', 'MUJOCO_EGL_DEVICE_ID', 'EGL_DEVICE_ID')]))"
+    job = nightly.execute("selected", [sys.executable, "-c", program], tmp_path, {}, nightly.parse_args([]),
+                          gpu=nightly.need("mjwarp"))
+    assert job["status"] == "passed" and job["gpu"] == 1 and job["wait_seconds"] == 1.25
+    assert job["admission"] == {"free_mib": 16000, "utilization": 2}
+    assert json.loads((tmp_path / job["log"]).read_text()) == ["GPU-second", "0", "1"]
+
+
+def test_gpu_telemetry_ignores_devices_with_unavailable_counters(monkeypatch):
+    seen = []
+
+    def smi(command, *, timeout, text):
+        seen.append((command, timeout, text))
+        return '0, GPU-first, "GPU, primary", 0x2BB410DE, 12288, 25\n1, GPU-next, GPU second, 0x220610DE, N/A, 3\n'
+
+    monkeypatch.setattr(nightly_gpu.subprocess, "check_output", smi)
+    rows = nightly_gpu.probe(timeout=2.)
+    assert set(rows) == {0} and rows[0].name == "GPU, primary" and rows[0].free_mib == 12288
+    assert seen[0][0][0] == "nvidia-smi" and seen[0][1:] == (2., True)
+
+
+def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, monkeypatch, capsys):
+    args = nightly.parse_args(["--reports-dir", str(tmp_path / "support")])
+    directory = tmp_path / "run"
+    directory.mkdir()
+    args.reports_dir.mkdir()
+    snapshot = args.reports_dir / "isaaclab.json"
+    snapshot.write_text("previous evidence")
+    specs = {name: {"physics": name != "blender", "renderers": []} for name in nightly.DEFAULT_ENVS}
+    for physics, selection in args.pairs:
+        renderer, variant = selection.split(".")
+        specs[renderer]["renderers"].append(variant)
+    monkeypatch.setattr(nightly, "full_specs", lambda *_: specs)
+    monkeypatch.setattr(nightly, "run_assets", lambda *_: [])
+
+    def defer(name, command, cwd, env, args, *, gpu):
+        return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
+                "seconds": 0., "wait_seconds": 60.}
+
+    monkeypatch.setattr(nightly, "execute", defer)
+    assert nightly.run(args, directory) == 0
+    outcome = nightly.load_json(directory / "summary.json")
+    assert outcome["status"] == "deferred" and not outcome["failures"] and not outcome["regressions"]
+    assert outcome["backends"]["isaaclab"]["drift"]["status"] == "deferred"
+    assert snapshot.read_text() == "previous evidence" and len(list(args.reports_dir.iterdir())) == 1
+    assert "DEFERRED nightly" in capsys.readouterr().out
