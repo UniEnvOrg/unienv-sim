@@ -204,10 +204,12 @@ def limitation_rows(path, spec):
             if not isinstance(probe, str):
                 raise ValueError(f"{where}: probe must be a test node id or null")
             file, _, test = probe.partition("::")
-            fixture = _CONFORMANCE / file
-            if Path(file).name != file or not file.startswith("test_") or not fixture.is_file() or not any(
-                    isinstance(node, ast.FunctionDef) and node.name == test
-                    for node in ast.parse(fixture.read_text(encoding="utf-8")).body):
+            # Shared conformance tests first, then backend package tests (backend-specific limitations).
+            candidates = [_CONFORMANCE / file, *sorted(Path("packages").glob(f"*/tests/{file}"))]
+            if Path(file).name != file or not file.startswith("test_") or not any(
+                    fixture.is_file() and any(isinstance(node, ast.FunctionDef) and node.name == test
+                                              for node in ast.parse(fixture.read_text(encoding="utf-8")).body)
+                    for fixture in candidates):
                 raise ValueError(f"{where}: unknown conformance probe {probe!r}")
         cells = (f"`{feature}`", f"**{row['rung']}**: {row['fallback']}", row["reason"],
                  ", ".join(f"`{name} {v}`" for name, v in versions.items()), row["recheck_when"],

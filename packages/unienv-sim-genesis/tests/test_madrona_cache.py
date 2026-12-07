@@ -1,0 +1,40 @@
+import os
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from unienv_sim_genesis import _madrona_cache as cache
+
+
+def test_madrona_cache_separates_kernel_compile_targets(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    props = SimpleNamespace(major=12, minor=0, multi_processor_count=188)
+    path = cache._cache_dir(props, "0.0.10", "13.0")
+    assert path == tmp_path / "unienv_sim/genesis-madrona/0.0.10-cuda13.0/sm_120-188sms"
+    assert cache._cache_dir(props, "0.0.11", "13.0") != path
+    assert cache._cache_dir(props, "0.0.10", "13.1") != path
+    assert cache._cache_dir(SimpleNamespace(**{**vars(props), "multi_processor_count": 170}), "0.0.10", "13.0") != path
+    assert cache._cache_dir(SimpleNamespace(major=8, minor=6, multi_processor_count=68), "0.0.10", "13.0") != path
+
+
+@pytest.mark.parametrize("old", [None, "/legacy"])
+def test_madrona_cache_scopes_native_root_and_restores_it_on_error(tmp_path, monkeypatch, old):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    if old is None:
+        monkeypatch.delenv(cache._CACHE_ENV, raising=False)
+    else:
+        monkeypatch.setenv(cache._CACHE_ENV, old)
+    props = SimpleNamespace(major=8, minor=6, multi_processor_count=68)
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(
+        cuda=SimpleNamespace(get_device_properties=lambda device: props if device == "cuda:0" else None),
+        version=SimpleNamespace(cuda="13.0")))
+    monkeypatch.setitem(sys.modules, "gs_madrona", SimpleNamespace(renderer_gs=object()))
+    monkeypatch.setattr(cache, "version", lambda _: "0.0.10")
+    with pytest.raises(RuntimeError, match="native build"):
+        with cache.madrona_kernel_cache("cuda:0"):
+            path = cache._cache_dir(props, "0.0.10", "13.0")
+            assert os.environ[cache._CACHE_ENV] == str(path)
+            assert (path / "build.lock").is_file()
+            raise RuntimeError("native build")
+    assert os.environ.get(cache._CACHE_ENV) == old

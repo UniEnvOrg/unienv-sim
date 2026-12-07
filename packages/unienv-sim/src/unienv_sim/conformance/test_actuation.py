@@ -32,7 +32,7 @@ def test_velocity_target_tracks_analytic_response(create_world, physics):
 
 
 def test_l1_replay_multiple_drives_per_joint(create_world, physics):
-    if not {"position", "velocity", "effort"} <= set((physics.capabilities.actuator_kinds or ())):
+    if not {"position", "velocity", "effort"} <= set(physics.capabilities.actuator_kinds or ()):
         pytest.skip("all three command kinds must be separately claimed")
     scene = _slide((Actuator("hold", "slide", "position", kp=2., ctrl_range=(-.125, .125)),
                     Actuator("go", "slide", "velocity", kd=8., ctrl_range=(-.25, .25)),

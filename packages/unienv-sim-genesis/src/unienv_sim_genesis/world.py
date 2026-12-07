@@ -284,7 +284,7 @@ class GenesisWorld(SimWorld, Renderer):
             self._add_backdrop(folder)
             self._cameras.add(self._scene)
         if "physics" not in roles:
-            self._scene.build(n_envs=self.batch_size)
+            self._build_native_scene()
             self._cameras.finalize(self._scene)
             self._sync_state = {}
 
@@ -319,8 +319,17 @@ class GenesisWorld(SimWorld, Renderer):
         # Genesis allocates its batched solver in build(), after node prepare hooks.
         pass
 
+    def _build_native_scene(self):
+        if self._cameras and "batch" in self._cameras.variants:
+            from ._madrona_cache import madrona_kernel_cache
+
+            with madrona_kernel_cache(self.device):
+                self._scene.build(n_envs=self.batch_size)
+        else:
+            self._scene.build(n_envs=self.batch_size)
+
     def compile(self):
-        self._scene.build(n_envs=self.batch_size)
+        self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
         self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
