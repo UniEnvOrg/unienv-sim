@@ -7,7 +7,6 @@ insertion point for native ball joints, scalar couplings and explicit exclusions
 from collections import defaultdict
 from dataclasses import fields
 from xml.etree import ElementTree as ET
-import warnings
 
 import genesis as gs
 import numpy as np
@@ -109,6 +108,38 @@ def tendon_couplings(ir, entity):
     return rows
 
 
+def _apply_contact(info, contact, subject, substep_dt):
+    if contact.backends.get("genesis"):
+        raise ValueError(f"Genesis {subject}: unsupported Genesis-specific contact settings: "
+                         f"{sorted(contact.backends['genesis'])}")
+    if contact.friction is not None:
+        if not np.isfinite(contact.friction) or contact.friction < 0.:
+            raise ValueError(f"Genesis {subject}: friction must be finite and nonnegative")
+        info["friction"] = max(gs.EPS, contact.friction)
+    if contact.restitution is not None:
+        e = contact.restitution
+        if not 0. <= e < 1.:
+            raise ValueError(f"Genesis {subject}: mapped restitution must be in [0, 1)")
+        params = np.array(info.get("sol_params", gu.default_solver_params()), copy=True)
+        log = -np.log(e) if e else 0.
+        params[1] = log / np.hypot(np.pi, log) if e else 1.
+        # Native defaults normally floor the time constant at 2*dt. A much
+        # smaller ratio stiffens the spring and can inject energy discretely
+        # even with that floor. Bound the effective spring timescale instead.
+        if e:
+            params[0] = max(params[0], 2. * substep_dt / params[1])
+        info["sol_params"] = params
+
+
+def _plane_info(geom, scale):
+    from genesis.utils.mesh import create_plane
+
+    _, mesh = create_plane(plane_size=tuple(x * scale if x else 1000. for x in geom.geometry.size))
+    return dict(type=gs.GEOM_TYPE.PLANE, data=np.array([0., 0., 1.]),
+                mesh=gs.Mesh.from_trimesh(mesh, surface=gs.surfaces.Collision()), contype=1, conaffinity=1,
+                pos=np.asarray(geom.origin.position) * scale, quat=np.asarray(geom.origin.quat))
+
+
 def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
     """Use native infinite collision for a standalone floor, not a URDF mesh proxy."""
     from genesis.utils.mesh import create_plane
@@ -131,14 +162,6 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
     if not fixed:
         raise ValueError(f"Genesis plane {name!r} must be fixed")
 
-    if collider is not None:
-        contact = collider.contact
-        if contact.restitution not in {None, 0.0}:
-            warnings.warn(f"Genesis has no rigid-rigid restitution coefficient; ignored on {name!r}: {ir.root}",
-                          stacklevel=2)
-        if contact.backends.get("genesis"):
-            warnings.warn(f"Genesis ignored backend-specific contact settings for {name!r}: {ir.root}", stacklevel=2)
-
     def extent(geom):
         # The mesh extent is only for visualization; collision is analytic.
         return tuple(x * scale if x else 1000. for x in geom.geometry.size)
@@ -157,8 +180,9 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
             for info in g_infos:
                 geom = collider if "mesh" in info else surface_geom
                 info.update(pos=np.asarray(geom.origin.position) * scale, quat=np.asarray(geom.origin.quat))
-                if geom is collider and geom.contact.friction is not None:
-                    info["friction"] = max(gs.EPS, geom.contact.friction)
+                if geom is collider:
+                    info["mesh"].metadata["unienv_collision"] = f"{ir.root}/{geom.name}"
+                    _apply_contact(info, geom.contact, f"{name}/{ir.root}/{geom.name}", scene.options.sim.dt / scene.options.sim.substeps)
                 if geom is surface_geom:
                     mesh, _ = create_plane(plane_size=extent(geom), color_or_texture=(
                         material.base_color if material is not None else (.7, .7, .7, 1.)))
@@ -172,7 +196,7 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
     return scene._sim._add_entity(desc=desc)
 
 
-def add_rigid(scene, morph, name, ir):
+def add_rigid(scene, morph, name, ir, sampled_friction=()):
     joints = {j.name: j for j in ir.movable_joints}
     special = {name: j for name, j in joints.items() if j.type in {"spherical", "floating", "planar"}}
     native_names = {}
@@ -218,6 +242,14 @@ def add_rigid(scene, morph, name, ir):
             replacements[child] = group
         model.write(morph.file, encoding="utf-8", xml_declaration=True)
     excluded = _exclusions(ir)
+    sampled_links = {target.rsplit("/", 1)[0] for target in sampled_friction}
+    authored = {link.name: link.collisions for link in ir.links}
+    settings = {link: geoms for link, geoms in authored.items() if link in sampled_links or any(
+        geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends.get("genesis")
+        or isinstance(geom.geometry, Plane) for geom in geoms)}
+    planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
+    if planes and (not morph.fixed or len(ir.links) != 1 or ir.joints):
+        raise ValueError(f"Genesis {name}: an analytic plane requires a standalone fixed link")
 
     class Description(RigidEntityDescription):
         def _parse_scene(self, morph, resolution):
@@ -226,6 +258,37 @@ def add_rigid(scene, morph, name, ir):
                 if link["name"] == alias:
                     link["name"] = ir.root
                 link_name = link["name"]
+                if link_name in settings:
+                    cols = [g for g in geoms[i] if g["contype"] or g["conaffinity"]]
+                    from_assets = settings[link_name]
+                    if len(from_assets) == 1 and isinstance(from_assets[0].geometry, Plane):
+                        # Keep the authored visual (including textures) from the
+                        # URDF parser, replacing only its meshed plane collider.
+                        cols = [_plane_info(from_assets[0], morph.scale)]
+                        geoms[i] = [g for g in geoms[i] if not (g["contype"] or g["conaffinity"])] + cols
+                    # Genesis's unified parser retains the compiled source
+                    # name on each collision mesh. A legacy parse can split
+                    # one source into several pieces but carries no such name;
+                    # safely broadcast only on a single-source link.
+                    if len(from_assets) == 1:
+                        ordered = from_assets * len(cols)
+                    else:
+                        by_name = {g.name: g for g in from_assets}
+                        names = [info["mesh"].metadata.get("name") for info in cols]
+                        if set(names) != by_name.keys():
+                            raise ValueError(f"Genesis {name}/{link_name}: cannot map named collision sources "
+                                             f"{names!r} to {list(by_name)!r}")
+                        ordered = [by_name[n] for n in names]
+                    if not cols:
+                        raise ValueError(f"Genesis {name}/{link_name}: cannot map contact settings to native collisions")
+                    for info, geom in zip(cols, ordered, strict=True):
+                        if isinstance(geom.geometry, Plane) and info["type"] != gs.GEOM_TYPE.PLANE:
+                            analytic = _plane_info(geom, morph.scale)
+                            info.clear()
+                            info.update(analytic)
+                        target = f"{link_name}/{geom.name}"
+                        info["mesh"].metadata["unienv_collision"] = target
+                        _apply_contact(info, geom.contact, f"{name}/{target}", scene.options.sim.dt / scene.options.sim.substeps)
                 if link_name in replacements:
                     infos[i] = group = replacements[link_name]
                 if replacements:
@@ -240,34 +303,34 @@ def add_rigid(scene, morph, name, ir):
                             info[f"dofs_{field}"] = np.full(info["n_dofs"], val)
             return links, infos, geoms, []
 
+        def _resolve_geoms(self, morph, geoms, is_robot):
+            # An independently sampled coefficient must not share a solver
+            # geom even if today's authored values happen to match. Keep each
+            # sampled source in its own cooking group; all its subpieces may
+            # still coalesce. Ordinary links keep native cooking unchanged.
+            groups = defaultdict(list)
+            for info in geoms:
+                key = None
+                if "mesh" in info:
+                    key = info["mesh"].metadata.get("unienv_collision")
+                    if key is not None and key not in sampled_friction:
+                        # Do not let the native allclose comparator fuse
+                        # distinct authored coefficients with one another.
+                        params = tuple(info["sol_params"]) if "sol_params" in info else None
+                        key = (info.get("friction"), info.get("friction_torsional"), info.get("friction_rolling"), params)
+                groups[key].append(info)
+            collisions, visuals = [], []
+            for group in groups.values():
+                cs, vs = super()._resolve_geoms(morph, group, is_robot)
+                collisions.extend(cs)
+                visuals.extend(vs)
+            return collisions, visuals
+
     solver = scene.rigid_solver
     desc = Description.resolve([morph], gs.materials.Rigid(), gs.surfaces.Default(vis_mode="visual"),
                                solver._options, solver._enable_mujoco_compatibility, name=name)
-    canonical_links = {link.name: link for link in ir.links}
-    unsupported_contacts = []
-    restitution = []
     for link in desc.links:
         link.contact_exclusions.extend(sorted(excluded[link.name]))
-        authored = canonical_links.get(link.name)
-        if authored is None:
-            continue
-        contact = [geom.contact for geom in authored.collisions]
-        if any(c.restitution not in {None, 0.0} for c in contact):
-            restitution.append(link.name)
-        if any(c.backends.get("genesis") for c in contact):
-            unsupported_contacts.append(link.name)
-        friction = {c.friction for c in contact}
-        if len(friction) == 1 and (value := next(iter(friction))) is not None:
-            for geom in link.geoms:
-                geom.friction = max(value, gs.EPS)  # allows a later per-env coefficient via friction ratios
-        elif friction - {None}:
-            warnings.warn(f"Genesis cannot map distinct geom friction on {name}/{link.name} after convexification", stacklevel=2)
-    if restitution:
-        warnings.warn(f"Genesis has no rigid-rigid restitution coefficient; ignored on {name!r}: "
-                      f"{', '.join(restitution)}", stacklevel=2)
-    if unsupported_contacts:
-        warnings.warn(f"Genesis ignored backend-specific contact settings for {name!r}: "
-                      f"{', '.join(unsupported_contacts)}", stacklevel=2)
     for equality_name, c in tendon_couplings(ir, name):
         follower, leader = joints[c.follower], joints.get(c.leader)
         if c.follower in special or c.leader in special:

@@ -41,9 +41,9 @@ def _used_channels(material):
 
 
 class MaterialResolver:
-    def __init__(self, consumer, keys, channels, *, classic=False, alpha_test=False, texture_path=None):
+    def __init__(self, consumer, keys, channels, *, classic=False, alpha_test=False, texture_path=None, authored=False):
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
-        self.classic, self.alpha_test = classic, alpha_test
+        self.classic, self.alpha_test, self.authored = classic, alpha_test, authored
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
         self.report = {}
 
