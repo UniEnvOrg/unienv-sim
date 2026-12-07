@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, initialize
+from .scenes import asset, host, initialize
 
 
 @pytest.fixture
@@ -33,12 +33,13 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
     render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
     devices = []
     for variant in caps.renderers:
-        outputs = caps.outputs & {"rgb", "depth", "seg"}
+        variant_caps = caps.variants.get(variant, caps)
+        outputs = variant_caps.outputs & {"rgb", "depth", "seg"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
         scene = _projection_scene(f"{render}.{variant}", outputs)
         physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
-        world = make_world(scene, physics=physics, render=render, num_envs=2 if caps.batched else 1)
+        world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1)
         try:
             initialize(world)
             # Render only the second row (when batched) and check its projection
@@ -46,7 +47,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
             mask = np.arange(world.batch_size) == world.batch_size - 1
             marker_pose = np.array([[.18, .30, 1.8, *scene.objects[0].pose.quat]])
             world.write_state({"marker": {"root_pose": marker_pose}}, mask)
-            frames = world.render_pipeline.render(["camera"], mask)["camera"]
+            frames = {k: host(v) for k, v in world.render_pipeline.render(["camera"], mask)["camera"].items()}
             empty = world.render_pipeline.render(["camera"], mask & False)["camera"]
             for key in outputs:
                 assert empty[key].shape[0] == 0
@@ -72,7 +73,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
                     lo, hi = np.min(corners, axis=0), np.max(corners, axis=0)
                     np.testing.assert_allclose([xx.min(), yy.min()], lo, atol=1.6)
                     np.testing.assert_allclose([xx.max(), yy.max()], hi, atol=1.6)
-                if "rgb" in frames and caps.pbr != "none":
+                if "rgb" in frames and variant_caps.pbr != "none":
                     color = frames["rgb"][0, round(v), round(u)]
                     assert color[0] > color[1] and color[0] > color[2]  # the authored orange base color
                 if "depth" in frames:
@@ -113,9 +114,10 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
 
 def test_depth_tested_debug_overlay(sim_backend, render_role):
     caps = render_role.capabilities
-    if not {"rgb", "depth"} <= caps.outputs:
-        pytest.skip("overlay requires RGB and optical-axis depth")
-    for variant in caps.renderers:
+    variants = [variant for variant in caps.renderers if {"rgb", "depth"} <= caps.variants.get(variant, caps).outputs]
+    if not variants:
+        pytest.skip("overlay probe requires a variant with both RGB and optical-axis depth")
+    for variant in variants:
         route = f"{sim_backend}.{variant}"
         camera = CameraSpec("camera", (96, 72), Intrinsics(80, 80, 48, 36), near=.04, far=5,
                             outputs={"rgb": route, "depth": route, "rgb_debug": "overlay"})
@@ -125,7 +127,7 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
         world = initialize(make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
-            clean = pipeline.render(["camera"])["camera"]
+            clean = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             n = world.batch_size
             mask = np.arange(n) == n - 1
             assert world.viz.enabled
@@ -133,14 +135,14 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
             assert 1.2 < clean["depth"][-1, 36, 48] < 1.5
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             world.viz.arrow((-.6, 0, 2), (.6, 0, 2), width=.045, mask=mask, name="behind")
-            behind = pipeline.render(["camera"])["camera"]
+            behind = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(behind["rgb"], clean["rgb"])
             np.testing.assert_array_equal(behind["rgb_debug"][~mask], clean["rgb"][~mask])
             np.testing.assert_array_equal(behind["rgb_debug"][-1, 36, 48], clean["rgb"][-1, 36, 48])
             assert np.any(behind["rgb_debug"][-1] != clean["rgb"][-1])
             world.viz.clear("behind")
             world.viz.arrow((-.25, 0, 1), (.25, 0, 1), width=.045, mask=mask, color=(0, 1, 0, 1))
-            front = pipeline.render(["camera"])["camera"]
+            front = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(front["rgb"], clean["rgb"])
             np.testing.assert_array_equal(front["rgb_debug"][-1, 36, 48], [0, 255, 0])
         finally:
@@ -190,7 +192,7 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
     if not caps.env_map_lighting:
         pytest.skip("image-based lighting not advertised")
     physics = sim_backend if get_backend(sim_backend).physics else "reference"
-    for variant in caps.env_map_renderers or caps.renderers:
+    for variant in [v for v in caps.renderers if caps.variants.get(v, caps).env_map_lighting]:
         pixels = []
         for name, color in [("red", (255,0,0)), ("blue", (0,0,255))]:
             path = tmp_path / (name + ".png")
@@ -201,7 +203,7 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
                               lighting=Lighting(env_map=str(path), env_map_intensity=2.))
             world = initialize(make_world(scene, physics=physics, render=sim_backend))
             try:
-                rgb = world.render_pipeline.render(["camera"])["camera"]["rgb"]
+                rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"]).astype(np.float64)
                 pixels.append(rgb[0, 38:42, 46:50].mean(axis=(0,1)))
             finally:
                 world.close()

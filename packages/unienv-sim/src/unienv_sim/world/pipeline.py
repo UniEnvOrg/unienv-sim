@@ -16,7 +16,7 @@ from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
 
-def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None):
+def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
     """Validate the wiring using specs alone; no simulator import is needed."""
     routes = {}
     for camera in scene.cameras:
@@ -41,10 +41,13 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             variant = variant if sep else caps.renderers[0]
             if variant not in caps.renderers:
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+            backend_caps, caps = caps, caps.variants.get(variant, caps)
+            if backend == fused and fused_device is not None and fused_device not in caps.devices:
+                raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             if (scene.lighting.env_map is not None and output in {"rgb", "rgb_debug"}
-                    and caps.env_map_renderers and variant not in caps.env_map_renderers):
+                    and backend_caps.env_map_lighting and not caps.env_map_lighting):
                 raise ValueError(f"Renderer {backend}.{variant}: environment-map lighting needed by {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
