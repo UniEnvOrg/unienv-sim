@@ -47,12 +47,19 @@ def _format(path):
     return _FORMATS.get(suffix, suffix)
 
 
-def _read(path):
+def _read(path, *, cached=False):
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 
         return read(path)
     importer = get_importer(path.suffix.lower().lstrip("."))
+    if cached and _format(path) == "mjcf":
+        from .importers.mjcf import MJCFImporter
+
+        if type(importer) is MJCFImporter:
+            from ._import_cache import load_mjcf
+
+            return load_mjcf(importer, path)
     return importer.load(path)
 
 
@@ -130,7 +137,7 @@ class Asset:
         unknown = (maps[0].keys() | maps[1].keys()) - sources.keys()
         if unknown:
             raise ValueError(f"Unknown source keys in name maps: {', '.join(sorted(unknown))}")
-        imported = _read(sources[canonical])
+        imported = _read(sources[canonical], cached=True)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
@@ -149,7 +156,7 @@ class Asset:
             if not supplied:
                 break
             try:
-                result = imported if path == sources[canonical] else _read(path)
+                result = imported if path == sources[canonical] else _read(path, cached=True)
                 asset._imports[key] = result
                 problems = compare(ir, result.ir, maps[0].get(key), maps[1].get(key),
                                    physics=not key.endswith(":render")) if key != canonical or any(key in m for m in maps) else ()

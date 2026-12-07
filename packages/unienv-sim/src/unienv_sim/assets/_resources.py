@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shlex
 import struct
+from time import time_ns
 from urllib.parse import unquote, urlsplit
 
 from .ir import Mesh
@@ -98,21 +99,43 @@ def resource_files(path):
     return visited
 
 
-def fingerprint(ir):
+def _resource_hashes(path, root):
+    """Memoize side-file enumeration and content SHA by stat, not by mtime alone."""
+    from . import _stat_cache as cache
+    from .ir import _file_hash
+
+    manifest = cache.entry(root, f"1:{path}") if root is not None else None
+    data = cache.read(manifest) if manifest else None
+    if isinstance(data, list):
+        try:
+            if data and all(cache.snapshot(Path(p)) == s for p, s, digest in data):
+                return [(p, digest) for p, _, digest in data]
+        except (OSError, ValueError, TypeError):
+            pass
+    result = []
+    # Dependency enumeration reads the source too. Don't retain a digest
+    # after a concurrent edit that could have changed the dependency graph.
+    started = time_ns()
+    for relative, file in sorted(resource_files(path).items()):
+        state = cache.snapshot(relative) if manifest else None
+        try:
+            digest = _file_hash(file)
+        except FileNotFoundError:
+            digest = None
+        result.append((str(relative), state, digest))
+    if manifest and all(cache.snapshot(Path(p)) == state and (state is None or state[-1] <= started)
+                        for p, state, _ in result):
+        cache.write(manifest, result)
+    return [(p, digest) for p, _, digest in result]
+
+
+def fingerprint(ir, *, resource_cache=None):
     # Hash exact IR data because the lossless export includes provenance. Also hash
     # side files and bundle-resolved bytes (the shared IR hash may not cover these).
     h = sha256(json.dumps(ir.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
-        for relative, file in sorted(resource_files(path).items()):
+        for relative, digest in _resource_hashes(path, resource_cache):
             h.update(os.path.relpath(relative, path.parent).encode())
-            try:
-                digest = sha256()
-                with file.open("rb") as stream:
-                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                        digest.update(chunk)
-            except FileNotFoundError:
-                h.update(b"missing\0")
-            else:
-                h.update(digest.digest())
+            h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
     return h.hexdigest()
