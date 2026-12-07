@@ -622,10 +622,9 @@ def test_rtx_ranked_mdl_and_preview_emissive_reach_pixels(tmp_path, isaac_backen
     rendered = pipe.render([camera.name for camera in cameras])
     centers = {name: host(rendered[f"cam_{name}"]["rgb"])[0, 14:18, 14:18].mean((0, 1)) for name in names}
     source = pipe.output_metadata("cam_native", "rgb")["asset_sources"]["native"]
-    assert source["option"] == "mdl", source
-    # The asset report now includes informational native decisions alongside
-    # losses. Verify the MDL is retained, not that the provenance list is empty.
-    assert all(item["category"] in {"native", "exact", "mapped"} for item in source["fallback_items"]), source
+    assert source["option"] == "mdl" and not source["fallback_items"], source
+    assert any(item["rule_id"] == "asset.mdl_material.native_source" and item["category"] == "native"
+               for item in source["decisions"]), source
     preview = pipe.output_metadata("cam_preview", "rgb")["materials"]["preview"]["base/panel"]
     assert preview["option"] == "emissive" and not preview["fallback_items"], preview
     assert centers["native"][1] > 30 + max(centers["native"][0], centers["native"][2]), centers
