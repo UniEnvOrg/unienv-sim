@@ -39,7 +39,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                 ids = world._ids_tensor((body,))
                 scale = world._scales.get(asset_key, 1.)
                 if override.field == "mass":
-                    body_properties._set_mass(bind.native, (body,), rows, world._array(values * scale**3)[:, None],
+                    body_properties.set_mass(bind.native, (body,), rows, world._array(values * scale**3)[:, None],
                                               scale_inertia=override.scale_inertia)
                     continue
                 if override.field == "com":

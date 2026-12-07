@@ -104,8 +104,8 @@ class ForceTorque(ForceTorqueNode):
         if native_name not in self._wrench.body_names:
             raise ValueError(f"{w.backend_name}: no independent joint wrench for {entity}/{link}")
         self._column = self._wrench.body_names.index(native_name)
-        source = w.native.stage.GetPrimAtPath(w._numbered_path(w._entries[entity][0].prim_path, 0))
-        child_path = w._numbered_path(w._sensor_paths[entity][link], 0)
+        source = w.native.stage.GetPrimAtPath(w.numbered_path(w.native_entry(entity).cfg.prim_path, 0))
+        child_path = w.numbered_path(w.sensor_paths(entity)[link], 0)
         cut = next((joint for prim in Usd.PrimRange(source) if (joint := UsdPhysics.Joint(prim))
                     and (paths := joint.GetBody1Rel().GetTargets()) and str(paths[0]) == child_path
                     and not joint.GetExcludeFromArticulationAttr().Get()), None)

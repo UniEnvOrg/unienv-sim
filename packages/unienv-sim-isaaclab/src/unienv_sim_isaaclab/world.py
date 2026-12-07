@@ -17,7 +17,7 @@ from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
-from ._binding import Binding, TARGET, xyzw
+from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import launch
@@ -202,7 +202,7 @@ class IsaacWorld(SimWorld, Renderer):
                     if not np.isfinite(pose).all() or (np.linalg.norm(pose[:, 3:], axis=1) <= 0.).any():
                         raise ValueError(f"Newton Warp splat {spec.name!r} needs a finite pose and nonzero quaternion")
                     suffix = f"/UniEnvSplat{i}"
-                    author(self._sim.stage, _ENV0 + suffix, spec, pose[0])
+                    author(self._sim.stage, _ENV0 + suffix, spec, pose.cfg)
                     self._splat_poses[spec.name] = self._array(pose).clone()
                     self._splats[spec.name] = RigidObjectCfg(prim_path=_REGEX + suffix, spawn=None)
             if "physics" in roles:
@@ -303,21 +303,33 @@ class IsaacWorld(SimWorld, Renderer):
                }) if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
-        self._entries[name] = (cfg, ir, fixed, poses, joints, bodies)
+        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies)
         sensor_links = links if articulated else {ir.root: links[ir.root]}
         self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 
+    def native_entry(self, entity):
+        """Return the pending native config for a build-scoped sensor."""
+        return self._entries.get(entity)
+
+    def sensor_paths(self, entity):
+        """Native sensor mount paths are available only for ordinary entities."""
+        return None if entity in self._slot_sources else self._sensor_paths.get(entity)
+
+    @property
+    def native_sensor_count(self):
+        return len(self._native_sensors)
+
     @staticmethod
-    def _numbered_path(path, index):
+    def numbered_path(path, index):
         return path.replace(_REGEX, _ENV.format(index), 1)
 
-    def _activate_contact(self, path):
+    def activate_contact(self, path):
         from isaaclab.sim.schemas import activate_contact_sensors
 
         for i in range(self.batch_size):
-            activate_contact_sensors(self._numbered_path(path, i), stage=self._sim.stage)
+            activate_contact_sensors(self.numbered_path(path, i), stage=self._sim.stage)
 
-    def _track_native_sensor(self, sensor):
+    def track_native_sensor(self, sensor):
         self._native_sensors.append(sensor)
         return sensor
 
@@ -335,7 +347,7 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
         from isaaclab.utils import instantiate
 
-        cfgs = [e[0] for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
+        cfgs = [e.cfg for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))
@@ -343,7 +355,7 @@ class IsaacWorld(SimWorld, Renderer):
         positions[:, 1] = np.arange(self.batch_size) // width * self._spacing
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
-        self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items()}
+        self._native_assets = {k: instantiate(e.cfg) for k, e in self._entries.items()}
         self._mirror.instantiate(instantiate)
         self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
@@ -380,9 +392,10 @@ class IsaacWorld(SimWorld, Renderer):
         def schema(ir):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
 
-        for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
+        for name, entry in self._entries.items():
+            ir = entry.ir
             bind = self._rigids[name] = Binding(
-                self, ir, self._native_assets[name], fixed, poses, joints, bodies,
+                self, entry, self._native_assets[name],
                 overrides=self._override_plans.get(name, ()))
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]

@@ -1,8 +1,10 @@
 """Canonical coordinates and actuation for one cloned USD entity."""
 import math
+from typing import NamedTuple
 
 import torch
 
+from unienv_sim.assets import AssetIR
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world.index import EntityIndex
@@ -43,9 +45,19 @@ def command(a, value, joint, ctrl_range):
     return (value / ratio).clamp(*ctrl_range) * ratio if ctrl_range is not None else value
 
 
+class NativeEntry(NamedTuple):
+    cfg: object
+    ir: AssetIR
+    fixed: bool
+    poses: object
+    joints: dict[str, str]
+    bodies: dict[str, str]
+
+
 class Binding:
-    def __init__(self, world, ir, native, fixed, pose, joints, bodies, *, overrides=()):
-        self.w, self.ir, self.native, self.fixed = world, ir, native, fixed
+    def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
+        _, ir, fixed, pose, joints, bodies = entry
+        self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
         names = tuple(j.name for j in ir.movable_joints)
@@ -84,7 +96,7 @@ class Binding:
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
 
     def positions(self, rows):
-        full = rows is self.w._all_rows
+        full = rows is self.world._all_rows
         q = self.native.data.joint_pos.torch if full else self.native.data.joint_pos.torch[rows]
         q = q[:, self.dof_read]
         if self.scalar:
@@ -96,14 +108,14 @@ class Binding:
         if not len(rows):
             return
         if self.saved is None:
-            self.saved = self.read(self.w._rows(None))
-            self.parked = torch.zeros(self.w.batch_size, dtype=torch.bool, device=self.w.device)
+            self.saved = self.read(self.world._rows(None))
+            self.parked = torch.zeros(self.world.batch_size, dtype=torch.bool, device=self.world.device)
         fresh = ~self.parked[rows]
         if fresh.any():
             for field, value in self.read(rows[fresh]).items():
                 self.saved[field][rows[fresh]] = value
         self.parked[rows] = True
-        self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.w._zeros(len(rows), 6)})
+        self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.world._zeros(len(rows), 6)})
 
     def thaw(self, rows):
         if self.parked is not None:
@@ -113,11 +125,11 @@ class Binding:
                 self.write(rows, {field: value[rows] for field, value in self.saved.items()})
 
     def read(self, rows):
-        full = rows is self.w._all_rows
+        full = rows is self.world._all_rows
         selected = slice(None) if full else rows
         physical = self.native.data.root_link_pose_w.torch[selected]
-        pose = torch.cat((physical[:, :3] - self.w._origins[selected], wxyz(physical[:, 3:])), dim=1)
-        velocity = self.w._zeros(len(rows), 6) if self.fixed else (
+        pose = torch.cat((physical[:, :3] - self.world._origins[selected], wxyz(physical[:, 3:])), dim=1)
+        velocity = self.world._zeros(len(rows), 6) if self.fixed else (
             self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
         out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
                **{k: a.clone() if full else a[rows] for k, a in self.targets.items()}}
@@ -138,7 +150,7 @@ class Binding:
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
-            native = torch.cat((pose[:, :3] + self.w._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            native = torch.cat((pose[:, :3] + self.world._origins[rows], xyzw(pose[:, 3:])), dim=1)
             self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)
@@ -161,14 +173,14 @@ class Binding:
             if field == "effort_limit" and name in self.servo:
                 self.native.write_joint_effort_limit_to_sim_index(
                     limits=values.clamp_max(bound(getattr(j.limits, "effort", None)))[:, None],
-                    joint_ids=self.w._ids_tensor((dof,)), env_ids=rows)
+                    joint_ids=self.world._ids_tensor((dof,)), env_ids=rows)
                 continue
             key = (i, field)
             if key not in self._actuator_draws:
                 default = getattr(a, field)
                 if default is None:
                     default = (-float("inf"), float("inf")) if field == "ctrl_range" else float("inf")
-                self._actuator_draws[key] = self.w._array(default).expand(self.w.batch_size, *values.shape[1:]).clone()
+                self._actuator_draws[key] = self.world._array(default).expand(self.world.batch_size, *values.shape[1:]).clone()
             self._actuator_draws[key][rows] = values
 
     def _ctrl_range(self, i, a, rows):
@@ -181,7 +193,7 @@ class Binding:
         return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
 
     def update_targets(self, rows):
-        selected = slice(None) if rows is self.w._all_rows else rows
+        selected = slice(None) if rows is self.world._all_rows else rows
         for kind, (batch, dofs) in self._servo_groups.items():
             value = torch.stack([command(a, self.targets[TARGET[kind]][selected, i], j, self._ctrl_range(i, a, selected))
                                  for i, a, _, j in batch], -1)

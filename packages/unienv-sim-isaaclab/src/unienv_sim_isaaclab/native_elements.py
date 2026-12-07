@@ -17,8 +17,8 @@ def _joint_effort(context, data):
     world = context.world
     if context.role != "physics" or world.uses_kit or set(data) != {"type", "entity"}:
         raise ValueError("Joint effort element requires the Newton physics role and an entity")
-    entry = world._entries.get(data["entity"])
-    if entry is None or not entry[4]:
+    entry = world.native_entry(data["entity"])
+    if entry is None or not entry.joints:
         raise ValueError("Joint effort needs a native articulation")
     world.native.physics_manager.request_extended_state_attribute("mujoco:qfrc_actuator")
     return {"entity": data["entity"], "attribute": "mujoco:qfrc_actuator"}
@@ -40,10 +40,10 @@ def _resolve_mount(context, data, kind):
     if not isinstance(mount, list) or len(mount) != 2 or any(not isinstance(s, str) for s in mount):
         raise ValueError("mount must be [entity, link]")
     entity, link = mount
-    if entity not in world._sensor_paths or entity in world._slot_sources:
+    paths = world.sensor_paths(entity)
+    if paths is None:
         raise ValueError(f"Expected an ordinary rigid entity, got {entity!r}")
     pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
-    paths = world._sensor_paths[entity]
     if link in paths:
         path = paths[link]
     elif kind in {"imu", "range"}:
@@ -52,7 +52,7 @@ def _resolve_mount(context, data, kind):
         from unienv_sim.assets.importers._common import compose
         from unienv_sim.state.kinematics import link_pose_map
 
-        ir = world._entries[entity][1]
+        ir = world.native_entry(entity).ir
         frames = link_pose_map(ir)
         if link not in frames:
             raise ValueError(f"Unknown link {entity!r}/{link!r}")
@@ -74,17 +74,17 @@ def _contact_force(world, data, entity, link, path, pose):
     from isaaclab.sensors import ContactSensorCfg
 
     if world.uses_kit:
-        world._activate_contact(path)
+        world.activate_contact(path)
     return ContactSensorCfg(prim_path=path)
 
 
 def _joint_wrench(world, data, entity, link, path, pose):
     from isaaclab.sensors import JointWrenchSensorCfg
 
-    cfg_asset, ir, _, _, joints, _ = world._entries[entity]
-    if not joints or link == ir.root:
+    entry = world.native_entry(entity)
+    if not entry.joints or link == entry.ir.root:
         raise ValueError("Joint wrench requires a child link of a native articulation")
-    return JointWrenchSensorCfg(prim_path=cfg_asset.prim_path)
+    return JointWrenchSensorCfg(prim_path=entry.cfg.prim_path)
 
 
 def _range(world, data, entity, link, path, pose):
@@ -101,9 +101,9 @@ def _range(world, data, entity, link, path, pose):
         raise ValueError("Expected unit directions with shape (R,3) and positive float32 max_range")
     # Native raycasters track an Xform, not a rigid body. The group name is
     # independent of the scene-facing sensor name and safe as a USD token.
-    frame = path + f"/UniEnvRay{len(world._native_sensors)}"
+    frame = path + f"/UniEnvRay{world.native_sensor_count}"
     for i in range(world.batch_size):
-        prim = UsdGeom.Xform.Define(world.native.stage, world._numbered_path(frame, i)).GetPrim()
+        prim = UsdGeom.Xform.Define(world.native.stage, world.numbered_path(frame, i)).GetPrim()
         set_pose(prim, (*pose.position, *pose.quat))
     args = dict(prim_path=frame, spawn=None, max_distance=far,
                 pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
@@ -135,7 +135,7 @@ def sensor(context, element):
         raise ValueError(f"Unsupported Isaac Lab sensor type {kind!r}")
     mount = _resolve_mount(context, data, kind)
     cfg = _BUILDERS[kind](context.world, data, *mount)
-    return context.world._track_native_sensor(instantiate(cfg))
+    return context.world.track_native_sensor(instantiate(cfg))
 
 
 def _contact_group(context, data):
@@ -148,9 +148,9 @@ def _contact_group(context, data):
     if context.role != "physics" or data.keys() != {"type", "entity", "bodies"}:
         raise ValueError("Contact group requires entity and bodies in the physics role")
     entity = data["entity"]
-    if entity not in world._sensor_paths or entity in world._slot_sources:
+    paths = world.sensor_paths(entity)
+    if paths is None:
         raise ValueError(f"Contact on {entity!r} requires an ordinary rigid entity")
-    paths = world._sensor_paths[entity]
     selectors = data["bodies"] if data["bodies"] is not None else tuple(paths)
     if not isinstance(selectors, (tuple, list)) or any(not isinstance(p, str) for p in selectors):
         raise ValueError("Contact bodies must be a sequence of link names or patterns")
@@ -164,6 +164,6 @@ def _contact_group(context, data):
     for name, path in paths.items():
         if name in selected:
             if world.uses_kit:
-                world._activate_contact(path)
-            result[name] = world._track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
+                world.activate_contact(path)
+            result[name] = world.track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
     return result

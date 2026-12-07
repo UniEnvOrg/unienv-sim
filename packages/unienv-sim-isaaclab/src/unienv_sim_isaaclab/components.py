@@ -154,9 +154,9 @@ class BodyProperties(BodyPropertiesContract):
 
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
-        self._set_mass(native, cols, rows, values)
+        self.set_mass(native, cols, rows, values)
 
-    def _set_mass(self, native, cols, rows, values, *, scale_inertia=True):
+    def set_mass(self, native, cols, rows, values, *, scale_inertia=True):
         if (values <= 0).any():
             raise ValueError("Mass must be strictly positive")
         old_mass = native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
