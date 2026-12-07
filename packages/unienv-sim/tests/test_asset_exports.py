@@ -420,3 +420,33 @@ def test_ir_json_preserves_native_contact_tuple(arm, tmp_path):
     ir = replace(arm, links=(arm.links[0], replace(link, collisions=(geom,)), arm.links[2]))
     result = Asset(ir).export("ir-json", tmp_path)
     assert Asset.load(result.path).ir == ir
+
+
+def test_glb_stores_authored_float_base_color_without_8bit_rounding(tmp_path):
+    g = pytest.importorskip("pygltflib")
+    pytest.importorskip("trimesh")
+    rgba = (.11, .22, .34, .81)
+    ir = AssetIR("paint", "base", (Link("base", visuals=(VisualGeom(
+        "panel", Box((1., 1., 1.)), material=PBRMaterial("green", base_color=rgba, alpha_mode="blend")),)),))
+    for target in ("gltf", "urdf+glb"):
+        result = get_exporter(target).export(ir, tmp_path / target)
+        glb = next(p for p in result.files if p.suffix == ".glb")
+        m, = g.GLTF2().load(str(glb)).materials
+        assert m.name == "green" and tuple(m.pbrMetallicRoughness.baseColorFactor) == rgba
+
+
+def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+
+    inertia = Inertial(1.0, inertia=(1., 1., 1., 0., 0., 0.))
+    ir = AssetIR("drive", "base", (Link("base"), Link("a", inertia), Link("b", inertia)), (
+        Joint("passive", "continuous", "base", "a", damping=1.23),
+        Joint("driven", "prismatic", "a", "b", default_position=.23),
+    ), actuators=(Actuator("motor", "driven", "position", 20., 3., effort_bias=2.7),))
+    result = get_exporter("usd").export(ir, tmp_path)
+    reloaded, _ = _normalize_world(ir, get_importer("usd").load(result.path).ir, "usd")
+    assert reloaded.joints[0].damping == pytest.approx(1.23)
+    actuator, = reloaded.actuators
+    assert actuator.name == "motor" and actuator.effort_bias == pytest.approx(2.7)

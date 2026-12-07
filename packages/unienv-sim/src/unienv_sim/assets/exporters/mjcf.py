@@ -18,7 +18,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "3"
+    version = "4"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -220,7 +220,7 @@ def collision_masks(out):
     unique = tuple(dict.fromkeys(signatures.values()))
     excluded = {tuple(sorted(pair)) for pair in filt.exclude_pairs}
     if not filt.parent_child_collisions:
-        excluded.update(tuple(sorted((j.parent, j.child))) for j in ir.joints)
+        excluded.update(tuple(sorted((j.parent, j.child))) for j in ir.joints if j.parent != "world")
     if not filt.group_exclusions:
         return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
     if len(unique) <= 31:

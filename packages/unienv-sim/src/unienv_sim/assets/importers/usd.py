@@ -557,7 +557,7 @@ class _Reader:
                     self.loss(prim, "usd_joint_loop", "non-tree joint cannot be expressed as a rigid IR loop")
                 continue
             origin = self.pose(np.linalg.solve(self.frames[a], self.frames[b]))
-            axis, limits, ref = (0., 0., 1.), None, 0.
+            axis, limits, ref, damping = (0., 0., 1.), None, 0., 0.
             if kind in ("prismatic", "revolute", "spherical"):
                 typed = cls(prim)
                 coordinate = np.eye(3)["XYZ".index(str(typed.GetAxisAttr().Get()))]
@@ -580,12 +580,14 @@ class _Reader:
                     if kind == "revolute" and limits is None:
                         kind = "continuous"
                     drive = self.drive(prim, name, kind == "prismatic", units, reversed_)
-                    if drive:
+                    if drive and prim.GetCustomDataByKey("unienvSimPassiveDamping") is True:
+                        damping = drive.kd
+                    elif drive:
                         drives.append(drive)
                 elif any(attr.HasAuthoredValueOpinion() and attr.Get() >= 0 for attr in
                          (typed.GetConeAngle0LimitAttr(), typed.GetConeAngle1LimitAttr())):
                     self.loss(prim, "usd_spherical_limits", "spherical cone angles are not representable as a scalar joint range")
-            joints.append(Joint(name, kind, parent, child, origin, axis, limits, default_position=ref, pivot=pb.position,
+            joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim))))
             incoming.add(child)
             existing[child] = parent
@@ -613,7 +615,8 @@ class _Reader:
         raw_kp, raw_kd = float(drive.GetStiffnessAttr().Get()), float(drive.GetDampingAttr().Get())
         force = float(drive.GetMaxForceAttr().Get()) * effort_scale
         bias = effort_scale * (raw_kp*float(drive.GetTargetPositionAttr().Get()) + raw_kd*float(drive.GetTargetVelocityAttr().Get()))
-        return Actuator(name, name, "position" if raw_kp else ("velocity" if raw_kd else "effort"),
+        actuator_name = prim.GetCustomDataByKey("unienvSimActuatorName") or name
+        return Actuator(actuator_name, name, "position" if raw_kp else ("velocity" if raw_kd else "effort"),
                         raw_kp*effort_scale/units, raw_kd*effort_scale/units, force if isfinite(force) else None,
                         effort_bias=-bias if reversed_ else bias, source=self.f.source(_loc(prim)))
 

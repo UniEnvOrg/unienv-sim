@@ -150,6 +150,9 @@ def visuals(out, geom):
             if alpha.size != base.size:
                 out.loss("texture_resolution", geom.name, "resampled opacity into base color alpha", "approximated")
             base.putalpha(ImageChops.multiply(alpha.resize(base.size, Image.Resampling.BILINEAR), base.getchannel("A")))
+        # trimesh's PBR setter stores colors as uint8; glTF supports exact
+        # floating factors. Restore the authored factor on the JSON material
+        # without changing trimesh's vertex/color conventions.
         mat = t.visual.material.PBRMaterial(
             name=pbr.name or geom.name, baseColorFactor=pbr.base_color,
             metallicFactor=pbr.metallic, roughnessFactor=pbr.roughness, emissiveFactor=pbr.emissive,
@@ -160,6 +163,11 @@ def visuals(out, geom):
             emissiveTexture=image(out, pbr.emissive_texture) if pbr.emissive_texture else None,
             alphaMode=pbr.alpha_mode.upper(), alphaCutoff=pbr.alpha_cutoff,
         )
+        if out.target in ("gltf", "urdf+glb"):
+            exact_names = out.memo.setdefault("glb_exact_pbr_factors", {})
+            marker = f"__unienv_{id(out):x}_pbr_{len(exact_names)}"
+            exact_names[marker] = mat.name, list(map(float, pbr.base_color))
+            mat.name = marker
         for mesh in meshes:
             if getattr(mesh.visual, "uv", None) is None and any(
                 getattr(mat, k) is not None for k in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture",
@@ -181,7 +189,7 @@ def material_color(mat):
     return tuple(np.asarray(mat.baseColorFactor, dtype=float) / 255) if mat.baseColorFactor is not None else (1.,)*4
 
 
-def glb_bytes(scene):
+def glb_bytes(scene, pbr_factors=None):
     import trimesh
 
     # trimesh rejects a completely empty scene; a camera-less, empty glTF scene is valid.
@@ -192,7 +200,15 @@ def glb_bytes(scene):
         body = json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{}]}, separators=(",", ":")).encode()
         body += b" " * (-len(body) % 4)
         return struct.pack("<4sIIII", b"glTF", 2, 20 + len(body), len(body), 0x4E4F534A) + body
-    return trimesh.exchange.gltf.export_glb(scene)
+    def restore_factors(tree):
+        for material in tree.get("materials", ()):
+            entry = pbr_factors.get(material.get("name"))
+            if entry:
+                name, rgba = entry
+                material["name"] = name
+                material.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = rgba
+
+    return trimesh.exchange.gltf.export_glb(scene, tree_postprocessor=restore_factors if pbr_factors else None)
 
 
 def visual_glb(out, geom):
@@ -210,4 +226,4 @@ def visual_glb(out, geom):
     scene = t.Scene()
     for mesh in visuals(out, geom):
         scene.add_geometry(mesh, transform=Y_TO_Z.T)
-    return glb_bytes(scene)
+    return glb_bytes(scene, out.memo.get("glb_exact_pbr_factors"))

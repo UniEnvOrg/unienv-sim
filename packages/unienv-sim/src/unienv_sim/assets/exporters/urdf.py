@@ -18,7 +18,7 @@ from ._mesh import geometry, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "1"
+    version = "2"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
