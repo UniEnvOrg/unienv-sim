@@ -50,7 +50,7 @@
 - feature: performance.mjs_texture_constructor
   rung: exact
   fallback: Construct the texture without data, then set its public data property from bytes.
-  reason: MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. A standalone patch to the upstream generator is prepared at realquantumcookie/mujoco:perf/mjs-byte-vec-constructor; this project does not depend on it.
+  reason: MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. An upstream generator patch built against MuJoCo 4.1.1 accepts contiguous unsigned-byte buffers (including NumPy); see realquantumcookie/mujoco:perf/mjs-byte-vec-constructor. This project does not depend on it.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The constructor accepts a contiguous byte payload without element-by-element Python conversion.
   probe: null
