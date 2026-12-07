@@ -206,6 +206,11 @@ class RuntimeRenderControl:
                 if spec is None or not hasattr(spec, field):
                     raise ValueError(f"{label} has no field {field!r} in lighting option index {path[2]}")
                 specs[path] = spec
+            if snapshot:
+                try:
+                    _leaf(tree, path)
+                except KeyError as exc:
+                    raise ValueError(f"Recorded render field {'.'.join(map(str, path))} has no target value") from exc
             targets[path] = label, stream
             if isinstance(value, Dist) and not isinstance(value, Fixed):
                 dist[stream] = value

@@ -9,7 +9,7 @@ from unienv_interface.space import DictSpace, TupleSpace
 
 from ..state import fields as f
 from ..state.compat import check_compatible
-from .episode import numpy_tree, singleton_space
+from .episode import NP, numpy_tree, singleton_space
 
 
 def _array_tree(value, backend, device, *, batch):
@@ -49,21 +49,29 @@ class StateReplay:
     rebuild. The recorded batch size and the target batch size may differ.
     """
 
-    def __init__(self, world, episode, *, env_index=0, restore_render=True):
+    def __init__(self, world, episode, *, env_index=0, restore_render=True, verify_assets=True):
         if not 0 <= env_index < world.batch_size:
             raise IndexError(env_index)
         self.world, self.episode, self.restore_render = world, episode, restore_render
         mask = np.arange(world.batch_size) == env_index
         self.mask = None if world.batch_size == 1 else world.backend.asarray(mask, device=world.device)
+        self._verify_assets, self._checked_handles = verify_assets, None
         self.preflight()
 
     def preflight(self):
         _compatible(self.episode.state_space, singleton_space(self.world.state_space))
+        if self._verify_assets and self._checked_handles is not self.world.physics_assets:
+            from ..assets._resources import fingerprint
+
+            for name, asset in self.episode.metadata["assets"]["physics"].items():
+                if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
+                    raise ValueError(f"Incompatible replay asset {name!r}: canonical content hash differs")
+            self._checked_handles = self.world.physics_assets
         snapshot = self.episode.initial
         if self.restore_render and "render" in snapshot:
             if self.world.render_pipeline is None:
                 raise ValueError("A recording with render state needs a render pipeline, or restore_render=False")
-            packet = _array_tree(snapshot["render"], np_backend(), None, batch=True)
+            packet = _array_tree(snapshot["render"], NP, None, batch=True)
             self.world.render_pipeline.validate_render_state(packet, mask=self.mask)
 
     def seek(self, index):
@@ -74,15 +82,9 @@ class StateReplay:
         physics = _writeable(packet["physics"], w.state_space)
         target = {"physics": _array_tree(physics, w.backend, w.device, batch=True)}
         if self.restore_render and "render" in packet:
-            target["render"] = _array_tree(packet["render"], np_backend(), None, batch=True)
+            target["render"] = _array_tree(packet["render"], NP, None, batch=True)
         w.write_record_state(target, mask=self.mask)
         return frame
-
-
-def np_backend():
-    from .episode import NP
-
-    return NP
 
 
 def _action_check(episode, env):
@@ -122,7 +124,7 @@ class ReplayResult:
     state_trace: tuple
 
 
-def action_replay(env, episode, *, noop=False, noop_action=None, seed=None):
+def action_replay(env, episode, *, noop=False, noop_action=None, seed=None, restore_render=True):
     """Reset and re-simulate an episode in a one-row task env from its initial packet.
 
     If zero actions are not a no-op (e.g. absolute joint targets), provide
@@ -132,10 +134,12 @@ def action_replay(env, episode, *, noop=False, noop_action=None, seed=None):
     if env.world.batch_size != 1:
         raise ValueError("Action replay requires a one-environment task factory")
     _action_check(episode, env)
-    StateReplay(env.world, episode, restore_render=False)  # fail on incompatible spaces before reset
-    seed = episode.metadata["seed"]["world"] if seed is None else seed
+    StateReplay(env.world, episode, restore_render=restore_render)  # fail on incompatible spaces before reset
+    if seed is None:
+        seeds = episode.metadata["seed"]
+        seed = seeds.get("reset") if seeds.get("reset") is not None else seeds["world"]
     env.reset(seed=seed)
-    StateReplay(env.world, episode, restore_render=False).seek(None)
+    StateReplay(env.world, episode, restore_render=restore_render).seek(None)
     rewards, success_trace, states = [], [], []
     terminated = truncated = False
     w = env.world
@@ -194,6 +198,8 @@ def replay_gate(make_task_env, episodes, *, threshold=.8, noop_action=None, atol
         try:
             if env.world.backend_name != ep.metadata["backends"]["physics"]:
                 raise ValueError("Replay gate must run on the demonstrations' source physics backend")
+            if noop and env.action_space is not None and noop_action is None:
+                raise ValueError("Provide noop_action(env) for an actionful task; a zero action may change the task")
             return action_replay(env, ep, noop=noop, noop_action=noop_action)
         finally:
             env.close()

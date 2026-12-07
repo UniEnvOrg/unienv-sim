@@ -496,7 +496,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 paths[name, i] = setup(name, selected, local_options)
 
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
-    roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
+    roles = frozenset() if playback_modes is not None else frozenset(
+        {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
         world_class = _load(spec.physics.world)
         if playback_modes is None:
@@ -611,7 +612,7 @@ class _SimWorldEnv(WorldEnv):
         finally:
             self._inside_reset = False
         for recorder in self._recorders:
-            recorder._reset(self, None if rebuilt else mask, rebuilt=rebuilt)
+            recorder._reset(self, None if rebuilt else mask, rebuilt=rebuilt, seed=seed)
         return result
 
     def reload(self, **kwargs):
@@ -621,7 +622,7 @@ class _SimWorldEnv(WorldEnv):
             if not self._inside_reset:
                 mask = kwargs.get("mask")
                 for recorder in self._recorders:
-                    recorder._reset(self, mask, rebuilt=mask is None)
+                    recorder._reset(self, mask, rebuilt=mask is None, seed=kwargs.get("seed"))
         return result
 
     def step(self, action):

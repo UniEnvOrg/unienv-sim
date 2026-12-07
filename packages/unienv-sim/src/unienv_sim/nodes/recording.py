@@ -65,6 +65,7 @@ def _build_metadata(world):
     return {"schema_version": SCHEMA_VERSION, "scene": scene.to_dict(), "core_version": __version__,
             "backends": roles, "backend_versions": versions, "build_report": world.build_report(),
             "asset_selections": world.asset_report(), "assets": manifests, "slot_modes": world.slot_modes,
+            "lighting": pipe.lighting_report() if pipe else {},
             "timing": {"control_dt": scene.control_dt, "world_dt": world.world_timestep}, "owners": scene.owners}
 
 
@@ -106,7 +107,7 @@ class RecordingNode(WorldNode):
             space = DictSpace(space.backend, {k: space[k] for k in keys}, device=space.device)
         return None if (subset := keep(space)) is None else singleton_space(subset)
 
-    def _begin(self, env, ids):
+    def _begin(self, env, ids, *, reset_seed=None):
         if not ids:
             return
         w = self.world
@@ -125,10 +126,15 @@ class RecordingNode(WorldNode):
         if (space := self._observation_schema(env)) is not None:
             step["observation"] = space
         if self.video:
+            fps = round(1 / w.scene.control_dt)
+            if fps < 1 or not np.isclose(fps * w.scene.control_dt, 1):
+                raise ValueError("Recording video requires an integer control frame rate")
             cameras = {c.name: c for c in w.scene.cameras}
             for name in self.video:
                 if name not in cameras or "rgb" not in cameras[name].outputs:
                     raise ValueError(f"Recording video camera {name!r} must request rgb")
+                if any(size % 2 for size in cameras[name].resolution):
+                    raise ValueError(f"Recording video camera {name!r} requires even resolution")
                 allowed = w.render_pipeline.output_metadata(name, "rgb")["render_env_ids"]
                 if set(ids) - set(allowed):
                     raise ValueError(f"Recording video camera {name!r} does not render all recorded rows")
@@ -138,7 +144,7 @@ class RecordingNode(WorldNode):
         step_space = DictSpace(NP, step)
         for i in ids:
             path = self.directory / f"env-{i}-{uuid4().hex}"
-            seeds = {"world": w.sampler.seed, "stream_key": int(w.sampler._seeds[i]),
+            seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
                      "simulator_env": w.sampler.env_seed(i), "simulator_global": w.sampler.global_seed,
                      "phase_counters": w.sampler._counts[:, i].tolist()}
             sampled = row(phase, i)
@@ -154,14 +160,14 @@ class RecordingNode(WorldNode):
         self._begin(env, ids)
         return numpy_tree(action, self.world.backend) if self._active else None
 
-    def _reset(self, env, mask, *, rebuilt=False):
+    def _reset(self, env, mask, *, rebuilt=False, seed=None):
         if rebuilt:
             self._metadata = None
         ids = sorted(set(self.world._ids(self.mask)) & set(self.world._ids(mask)))
         for i in ids:
             self._finish(i, "reload" if rebuilt else "reset")
             self._finished.discard(i)
-        self._begin(env, list(map(int, ids)))
+        self._begin(env, list(map(int, ids)), reset_seed=seed)
 
     def _step(self, action, result):
         if not self._active:

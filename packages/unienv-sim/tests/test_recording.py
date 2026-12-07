@@ -1,11 +1,12 @@
+from dataclasses import replace
 import json
 
 import numpy as np
 import pytest
 from unienv_interface.world import WorldNode
 
-from unienv_sim import CameraSpec, Intrinsics, NativeNode, NodeVariants, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.conformance.scenes import asset
+from unienv_sim import Asset, AssetIR, CameraSpec, Intrinsics, NativeNode, NodeVariants, Pose, RobotSpec, SceneSpec, make_env, make_world
+from unienv_sim.assets.ir import Actuator, Box, Inertial, Joint, JointLimits, Link, VisualGeom
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, RecordingNode, TaskNode, TaskSignals
 from unienv_sim.recording import Episode, EpisodeRenderer, StateReplay, action_replay, export_lerobot, replay_gate
 
@@ -17,7 +18,15 @@ class Reach(TaskNode):
 
 
 def scene():
-    return SceneSpec(.02, robots=[RobotSpec("arm", asset("arm.xml"))], cameras=[
+    visual = (VisualGeom("bar", Box((.25, .05, .05))),)
+    mass = Inertial(.2, inertia=(.01, .01, .01, 0., 0., 0.))
+    ir = AssetIR("arm", "base", (Link("base", mass, visual), Link("upper", mass, visual), Link("tip", mass, visual)),
+                 (Joint("shoulder", "revolute", "base", "upper", limits=JointLimits(-1., 1.)),
+                  Joint("elbow", "revolute", "upper", "tip", origin=Pose((.25, 0, 0)),
+                        default_position=.15, limits=JointLimits(-1., 1.))),
+                 actuators=(Actuator("elbow-drive", "elbow", "position", kp=20., kd=1.),
+                            Actuator("shoulder-drive", "shoulder", "position", kp=20., kd=1.)))
+    return SceneSpec(.02, robots=[RobotSpec("arm", Asset(ir))], cameras=[
         CameraSpec("front", (32, 24), Intrinsics(15, 15, 16, 12), runtime_control=True, outputs={"rgb": None})])
 
 
@@ -174,3 +183,28 @@ def test_nonmatching_eager_mutation_cannot_leak_into_frozen_scene():
     with pytest.raises(ValueError, match="already contributed"):
         make_env(world, [Eager(world, "look")])
     assert not world.scene_frozen
+
+
+def test_l1_state_replay_on_different_backend(demo):
+    pytest.importorskip("mujoco")
+    target = make_env(make_world(replace(demo.scene(), cameras=()), physics="mujoco"), [])
+    try:
+        StateReplay(target.world, demo, restore_render=False).seek(0)
+        recorded = demo.frame(0)["state"]["physics"]["arm"]
+        for key in ("joint_pos", "joint_vel", "actuator_target_pos"):
+            np.testing.assert_allclose(target.world.state()["arm"][key][0], recorded[key], atol=1e-6)
+    finally:
+        target.close()
+
+
+def test_invalid_render_packet_does_not_write_physics(demo):
+    env, _ = task_env(demo.scene())
+    try:
+        before = env.world.state()["arm"]["joint_pos"].copy()
+        snapshot = {"physics": {"arm": {"joint_pos": np.array([[.1, .4]])}},
+                    "render": {"cameras": {"front": np.full((1, 7), np.nan)}}}
+        with pytest.raises(ValueError, match="finite"):
+            env.world.write_record_state(snapshot)
+        np.testing.assert_array_equal(before, env.world.state()["arm"]["joint_pos"])
+    finally:
+        env.close()

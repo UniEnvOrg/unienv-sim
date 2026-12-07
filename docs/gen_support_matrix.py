@@ -264,7 +264,7 @@ w("Only tasks exercised in a committed report are listed; `non-portable` refers 
 tasks = []
 for name, report in sorted(reports.items()):
     for result in report.get("results", ()):
-        if result.get("backend") not in (None, name) or result.get("outcome") != "passed":
+        if result.get("backend") not in (None, name):
             continue
         disposition = result.get("task_portability")
         if not disposition:
