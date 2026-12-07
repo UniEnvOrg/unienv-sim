@@ -179,3 +179,13 @@ def test_selected_backend_handler_reports_invalid_data_with_owner():
             initialize(world)
     finally:
         world.close()
+
+
+def test_split_render_native_element_stops_at_freeze():
+    from unienv_sim import CameraSpec, Intrinsics
+
+    world = make_world(SceneSpec(.02, cameras=[CameraSpec("cam", (16, 16), Intrinsics(8, 8, 8, 8),
+                                                         outputs={"rgb": "reference-camera"})]), physics="reference")
+    world.scene.add(NativeElement("post", "reference-camera:render", "custom", {}), owner="task")
+    with pytest.raises(ValueError, match="Native element 'post'.*owner 'task'.*split render builds"):
+        world.freeze_scene()

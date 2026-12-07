@@ -2,37 +2,47 @@
 
 from __future__ import annotations
 
-from abc import ABCMeta
 import re
-from typing import Literal, Optional, Sequence
+from abc import ABCMeta
+from collections.abc import Sequence
+from typing import Literal
 
 import numpy as np
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import (
-    action_metadata, depth_metadata, image_metadata, metadata, proprio_metadata,
+    action_metadata,
+    depth_metadata,
+    image_metadata,
+    metadata,
+    proprio_metadata,
 )
 from unienv_interface.world import WorldNode
 
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
-from ..world.segmentation import SEG_OUTPUTS
 from ..world.pipeline import _output_spec
+from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
 
 class _NodeKind(ABCMeta):
     def __call__(cls, world, *args, impl=None, **kwargs):
-        from ..plugins import resolve_override
+        from ..plugins.registry import _override_provider
 
         kind = cls.__dict__.get("_override_kind")
         backend = getattr(world, "backend_name", None)
+        distribution, selected = "generic", cls
         if kind and backend and impl != "generic":
-            override = resolve_override(backend, kind, impl=impl)
-            if override is not None and override is not cls:
-                return override(world, *args, **kwargs)
-        return super().__call__(world, *args, **kwargs)
+            distribution, override = _override_provider(backend, kind, impl=impl)
+            selected = override or cls
+        node = super().__call__(world, *args, **kwargs) if selected is cls else selected(world, *args, **kwargs)
+        if "_sensor_kind" in cls.__dict__:
+            world._sensor_choices[node.name]["provider"] = distribution
+            nodes = getattr(world, "_composed_sensor_nodes", None)
+            if nodes is not None:
+                nodes[node.name] = node
+        return node
 
 
 class _GenericNode(WorldNode, metaclass=_NodeKind):
@@ -90,7 +100,7 @@ class JointStateNode(_GenericNode):
 
     _override_kind = "JointState"
 
-    def __init__(self, world: SimWorld, name: str, entity: str, joints: Optional[Sequence[str]] = None):
+    def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None):
         super().__init__(world, name)
         self.entity, self.joints = entity, joints
 
@@ -205,7 +215,7 @@ class ActuatorTargetNode(_GenericNode):
     pre_environment_step_priorities = {0}
     reset_priorities = {0}
 
-    def __init__(self, world: SimWorld, name: str, entity: str, joints: Optional[Sequence[str]] = None,
+    def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None,
                  kind: ActuatorTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
                  normalized: bool = False):
         super().__init__(world, name)
@@ -327,7 +337,7 @@ class CameraNode(_GenericNode):
     after_reset_priorities = {-50}
     post_environment_step_priorities = {-50}
 
-    def __init__(self, world: SimWorld, name: str, camera: str, outputs: Optional[Sequence[str]] = None):
+    def __init__(self, world: SimWorld, name: str, camera: str, outputs: Sequence[str] | None = None):
         super().__init__(world, name)
         self._camera_name = camera
         self._requested_outputs = None if outputs is None else tuple(outputs)

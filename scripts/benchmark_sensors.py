@@ -12,14 +12,15 @@ import json
 import statistics
 import time
 
-from unienv_sim import make_env, make_world
+from unienv_sim import HostConfig, make_env, make_world
 from unienv_sim.conformance.test_sensors import CASES, sensor_case
 from unienv_sim.plugins import backends
 
 
-def run(backend, count, sensor, impl, warmup, steps, repeats):
+def run(backend, count, sensor, impl, warmup, steps, repeats, *, hosted=False, read_state=False):
     scene, params = sensor_case(sensor, backend)
-    world = make_world(scene, physics=backend, num_envs=count)
+    world = make_world(scene, physics=backend, num_envs=count,
+                       physics_host=HostConfig(call_timeout=300.) if hosted else None)
     nodes = [] if impl is None else [CASES[sensor](world, "sensor", impl=impl, **params)]
     env = make_env(world, nodes)
     try:
@@ -46,6 +47,8 @@ def run(backend, count, sensor, impl, warmup, steps, repeats):
             start = time.perf_counter_ns()
             for _ in range(steps):
                 reading = env.step(None)[0]
+                if read_state:
+                    world.state()
             if getattr(world.device, "platform", None) in {"cpu", "gpu", "cuda"}:
                 jax.block_until_ready(reading)
             sync()
@@ -63,7 +66,10 @@ def main():
     parser.add_argument("--warmup", type=int, default=100)
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--hosted", action="store_true", help="Use a local RPC physics host")
+    parser.add_argument("--read-state", action="store_true", help="Also read state on each timed step")
     args = parser.parse_args()
+    options = {"hosted": args.hosted, "read_state": args.read_state}
     status = backends()[args.backend]
     role = status.spec.physics
     if role is None or not status.enabled:
@@ -76,11 +82,11 @@ def main():
                      **({"derived": "generic"} if sensor in role.capabilities.derived_sensors else {})}
             if not impls:
                 continue
-            baseline = run(args.backend, count, sensor, None, args.warmup, args.steps, args.repeats)
+            baseline = run(args.backend, count, sensor, None, args.warmup, args.steps, args.repeats, **options)
             for computed, impl in impls.items():
-                total = run(args.backend, count, sensor, impl, args.warmup, args.steps, args.repeats)
+                total = run(args.backend, count, sensor, impl, args.warmup, args.steps, args.repeats, **options)
                 print(json.dumps({"backend": args.backend, "envs": count, "sensor": sensor, "computed": computed,
-                                  "baseline_us": baseline, "total_us": total, "delta_us": total - baseline}), flush=True)
+                                  **options, "baseline_us": baseline, "total_us": total, "delta_us": total - baseline}), flush=True)
 
 
 if __name__ == "__main__":

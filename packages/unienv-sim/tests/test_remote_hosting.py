@@ -1,8 +1,6 @@
 import numpy as np
 import pytest
-
 from unienv_interface.remote import RemoteError
-
 from unienv_sim import HostConfig, make_world
 from unienv_sim.conformance.scenes import arm_scene, initialize
 from unienv_sim.conformance.test_render import _projection_scene
@@ -194,8 +192,16 @@ def test_remote_rejects_unavailable_drawing_device_on_host():
 
 
 def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_path):
-    from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics,
-                            ObjectSpec, Pose, SceneSpec)
+    from unienv_sim import (
+        Alternative,
+        Alternatives,
+        Asset,
+        CameraSpec,
+        Intrinsics,
+        ObjectSpec,
+        Pose,
+        SceneSpec,
+    )
 
     paths = [tmp_path / (name + ".urdf") for name in ("point", "box")]
     paths[0].write_text('<robot name="prop"><link name="base"/></robot>')
@@ -233,3 +239,34 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
         assert np.count_nonzero(frames["flat"]["seg_link"]) > np.count_nonzero(frames["points"]["seg_link"])
     finally:
         world.close()
+
+
+def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
+    from unienv_sim import make_env
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.nodes import IMUNode
+
+    pytest.importorskip("mujoco")
+    scene, _ = sensor_case("IMU", "mujoco")
+    world = make_world(scene, physics="mujoco", num_envs=2, physics_host=HostConfig())
+    mount = ("rig", "load")
+    native = IMUNode(world, "native", mount=mount)
+    derived = IMUNode(world, "derived", mount=mount, impl="generic")
+    env = make_env(world, [native, derived])
+    try:
+        env.reset()
+        wrapped, calls = world._call, []
+
+        def call(op, *args, **kwargs):
+            calls.append(op)
+            return wrapped(op, *args, **kwargs)
+
+        monkeypatch.setattr(world._composed_world, "_call", call)
+        env.step(None)
+        assert calls and set(calls) == {"step"}
+        np.testing.assert_allclose(native.get_observation()["specific_force"],
+                                   derived.get_observation()["specific_force"], atol=.02)
+        assert world.state()["rig"]["joint_pos"].shape == (2, 1)
+        assert set(calls) == {"step"}
+    finally:
+        env.close()

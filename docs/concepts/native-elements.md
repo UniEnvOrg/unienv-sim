@@ -13,7 +13,7 @@ native channels: 4
 replay disposition: ignored
 ```
 
-The `backend` selector uses override keys: backend name, declared backend family, `backend:physics` or `backend:render` (also for families), routed `backend.variant`, or `*`. A bare name, family or wildcard uses the physics role when it matches. A render-only selection must resolve to one fused render variant; split renderer builders aren't exposed through this API. If no consumer matches, the element is ignored, not validated as if it targeted the current simulator. An active kind with no handler is an error.
+The `backend` selector uses override keys: backend name, declared backend family, `backend:physics` or `backend:render` (also for families), routed `backend.variant`, or `*`. A bare name, family or wildcard uses the physics role when it matches. A render-only selection must resolve to one fused render variant; split renderer builders are not exposed through this API. A split renderer can own multiple variant-specific instances, potentially in different processes. Those instances have no shared pre-compile build phase or portable live handle to return. Use a renderer's documented options for render-specific configuration; do not use a native element as a post-processing hook. If no consumer matches, the element is ignored, not validated as if it targeted the current simulator. An active kind with no handler is an error.
 
 ## Build handlers
 
