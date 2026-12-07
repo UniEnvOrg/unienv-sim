@@ -92,6 +92,7 @@ class RecordingNode(WorldNode):
         self.episodes = []
         self._active, self._finished = {}, set()
         self._metadata = None
+        self._spool = None
 
     def _observation_schema(self, env):
         def keep(space):
@@ -113,7 +114,10 @@ class RecordingNode(WorldNode):
     def _begin(self, env, ids, *, reset_seed=None):
         if not ids:
             return
-        from ..recording._batch import EpisodeBlocks
+        from ..recording._batch import EpisodeBlocks, RecordingSpool
+
+        if self._spool is None:
+            self._spool = RecordingSpool(self.directory)
 
         w = self.world
         if self._metadata is None:
@@ -157,11 +161,12 @@ class RecordingNode(WorldNode):
             sampled = row(phase, i)
             meta = {**self._metadata, "env_index": i, "source_batch_size": w.batch_size, "seed": seeds,
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
+            manifest = json_text(meta)
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
-                                           "manifest": TextSpace(NP, len(json_text(meta)) + 1024), "initial": state_space})
-            self._active[i] = dict(blocks=EpisodeBlocks(step_space, byte_limit=byte_limit), path=path,
-                                   metadata=meta, initial=row(packet, i, copy=True),
-                                   step_space=step_space, episode_space=episode_space, success=False, reward=0., render=include)
+                                           "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})
+            self._active[i] = dict(blocks=EpisodeBlocks(self._spool, path, step_space, episode_space, byte_limit=byte_limit), path=path,
+                                   manifest=manifest, initial=row(packet, i, copy=True),
+                                   step_space=step_space, success=False, reward=0., render=include)
 
     def _before_step(self, env, action):
         ids = [int(i) for i in self.world._ids(self.mask) if i not in self._active and i not in self._finished]
@@ -231,15 +236,6 @@ class RecordingNode(WorldNode):
             if end or timeout:
                 self._finish(i, "terminated" if end else "truncated")
 
-    @staticmethod
-    def _open_buffer(active):
-        from unienv_data.replay_buffer import ReplayBuffer
-        from unienv_data.storages.hdf5 import HDF5Storage
-
-        return ReplayBuffer.create(HDF5Storage, active["step_space"], cache_path=active["path"], capacity=None,
-                                   compression="lzf", episode_space=active["episode_space"],
-                                   episode_storage_cls=HDF5Storage, episode_capacity=1)
-
     def _finish(self, i, reason):
         active = self._active.pop(i, None)
         if active is None:
@@ -249,18 +245,11 @@ class RecordingNode(WorldNode):
         count = blocks.length
         try:
             if count:
-                from ..recording._batch import EpisodeBlockWriter
-
-                buffer = self._open_buffer(active)
-                try:
-                    outcome = {"reason": reason, "success": active["success"], "return": active["reward"], "steps": count}
-                    buffer.commit_segment(EpisodeBlockWriter(buffer.storage, blocks), episode_data={
-                        "episode_index": i, "manifest": json_text({**active["metadata"], "outcome": outcome}),
-                        "initial": active["initial"],
-                    })
-                    buffer.dumps(active["path"])
-                finally:
-                    buffer.close()
+                outcome = {"reason": reason, "success": active["success"], "return": active["reward"], "steps": count}
+                blocks.publish(active["path"], {
+                    "episode_index": i, "manifest": active["manifest"][:-1] + ',"outcome":' + json_text(outcome) + "}",
+                    "initial": active["initial"],
+                })
         finally:
             blocks.close()
         if count:
@@ -274,12 +263,17 @@ class RecordingNode(WorldNode):
 
     def _close_episodes(self):
         failure = None
-        for i in list(self._active):
-            try:
-                self._finish(i, "closed")
-            except Exception as exc:
-                # A failed publication must not strand the other rows' spools.
-                if failure is None:
-                    failure = exc
+        try:
+            for i in list(self._active):
+                try:
+                    self._finish(i, "closed")
+                except Exception as exc:
+                    # A failed publication must not strand the other rows' spools.
+                    if failure is None:
+                        failure = exc
+        finally:
+            if self._spool is not None:
+                self._spool.close()
+                self._spool = None
         if failure is not None:
             raise failure

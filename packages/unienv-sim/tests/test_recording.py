@@ -224,8 +224,12 @@ def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
         for i in range(70):
             values[2, 1] = .1 * i / 70
             env.step(values)
-        assert staged._blocks > 2
-        spool = staged._spool
+        assert 0 < staged._written < 70
+        assert staged._written > 50
+        spool = staged._directory
+        assert spool.parent.parent == tmp_path
+        assert (spool / "storage.hdf5").is_file()
+        assert not (spool / "metadata.json").exists()
         values.fill(-.3)
         env.reset(mask=[False, False, True])
         assert not spool.exists()
@@ -257,3 +261,28 @@ def test_recording_schema_uses_no_physics_snapshot(monkeypatch):
         assert set(space["render"].keys()) == packet["render"].keys()
     finally:
         env.close()
+
+
+def test_recording_spool_reaps_orphans_but_not_live_recorders(tmp_path):
+    from uuid import uuid4
+
+    from unienv_sim.recording._batch import RecordingSpool
+
+    orphan = tmp_path / (".unienv-recording-" + uuid4().hex)
+    orphan.mkdir()
+    (orphan / "owner.lock").touch()
+    (orphan / "unfinished.hdf5").touch()
+    unrelated = tmp_path / ".unienv-recording-ordinary-directory"
+    unrelated.mkdir()
+    first = RecordingSpool(tmp_path)
+    try:
+        assert not orphan.exists()
+        second = RecordingSpool(tmp_path)
+        try:
+            assert first.path.is_dir()
+            assert unrelated.is_dir()
+        finally:
+            second.close()
+    finally:
+        first.close()
+    assert not first.path.exists() and not second.path.exists()
