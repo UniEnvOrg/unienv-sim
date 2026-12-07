@@ -35,6 +35,12 @@ from ._render_only import RenderOnly
 from .spec import BACKEND, PHYSICS
 
 
+def _default_timestep(control_dt):
+    # Ceiling enforces the 2 ms upper bound even when the nearest divisor
+    # (as used by the MuJoCo family) would take a larger physics step.
+    return control_dt / max(1, math.ceil(control_dt / .002))
+
+
 def _validate_structural_properties(scene):
     objects = [(obj.name, obj) for obj in scene.objects]
     objects.extend((slot_asset_key(slot.name, obj.name), obj) for slot in scene.slots for obj in slot.choices)
@@ -124,7 +130,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._substeps = 1
         _native_options.validate_world_keys(self.options)
         if scene is not None:
-            self.world_timestep = float(self.options.get("timestep", scene.control_dt / max(1, math.ceil(scene.control_dt / .002))))
+            self.world_timestep = float(self.options.get("timestep", _default_timestep(scene.control_dt)))
             self._substeps = self.options.get("substeps", 1)
             if type(self._substeps) is not int or self._substeps < 1:
                 raise ValueError("Genesis substeps must be a positive integer")

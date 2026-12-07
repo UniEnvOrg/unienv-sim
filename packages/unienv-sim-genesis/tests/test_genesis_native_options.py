@@ -29,3 +29,12 @@ def test_noslip_reaches_genesis_and_changes_box_creep(genesis_device):
         finally:
             world.close()
     assert travel[0] - travel[1] > .0002, travel
+
+
+def test_default_scene_step_uses_a_divisor_no_larger_than_two_ms():
+    pytest.importorskip("genesis")
+    from unienv_sim_genesis.world import _default_timestep
+
+    for hz, steps in ((10, 50), (20, 25), (25, 20), (30, 17), (40, 13), (50, 10),
+                      (60, 9), (80, 7), (100, 5), (120, 5), (125, 4), (200, 3)):
+        assert _default_timestep(1 / hz) == (1 / hz) / steps
