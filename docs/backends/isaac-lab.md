@@ -18,14 +18,16 @@ package's README for commands, NVIDIA's EULA setting and pinned versions.
   from canonical URDF, MJCF and other supported sources. Fixed supports and
   fixed-base robots can be moved per environment; collisions and attached
   links follow. Uniform object scaling is baked into the USD export.
-- The backends support `Contact`, `BodyProperties`, and the Isaac Lab
-  differential IK override for `EEFPoseController`. Object slots use `park`
-  or `reload`; native masked topology switching is not advertised.
-- Cameras produce RGB, optical-axis depth and all four core segmentation
-  levels. Warp also supplies geometric camera-space normals. RTX uses native
-  UsdLux lights; Warp supports distant lights and uniform dome illumination.
-  Camera poses can vary by environment at runtime; lights and domes are shared
-  across the batch.
+- The backends support `Contact`, `BodyProperties`, native joint-cut F/T, and
+  the Isaac Lab differential IK override for `EEFPoseController`. Newton adds
+  solver-reported torque for implicit servos. Newton refuses nonzero rigid-body
+  restitution and physical joint speed caps. Object slots use `park` or
+  `reload`; native masked topology switching is not advertised.
+- Rigid scenes support RGB, optical-axis depth and all four core segmentation
+  levels; Warp also supplies geometric camera-space normals. Warp supports
+  degree-zero Gaussian splats in RGB only. RTX preserves native MDL bindings
+  and uses shared native UsdLux lights. Warp supports distant lights, uniform
+  domes and backgrounds with per-row edits. Both allow masked camera poses.
 - Only one Isaac Lab world can be live per process. Split rendering works
   with local compatible physics or with [remote hosting](../guides/remote-hosting.md)
   to separate the Isaac and CPU MuJoCo runtimes. PhysX does not bind internal
