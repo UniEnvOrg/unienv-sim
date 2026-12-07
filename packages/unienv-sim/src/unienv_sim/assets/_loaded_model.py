@@ -174,7 +174,7 @@ def _genesis(world, entity):
     geoms = {}
     for name, l in zip(bind.index.body_names, bind.links):
         geoms[name] = [geometry(str(g.type.name), g.init_pos, g.init_quat, vertices=g.init_verts) for g in l.geoms]
-    result = dict(bodies=bodies, joints=joints, geoms=geoms)
+    result = dict(bodies=bodies, joints=joints, geoms=geoms, float32_inertia=inertia.dtype == np.float32)
     pairs = getattr(world.native.rigid_solver.collider, '_valid_collision_pairs', None)
     if pairs is None:
         result['unavailable'] = {'collision_filter': 'Genesis solver does not expose its cooked pair table'}

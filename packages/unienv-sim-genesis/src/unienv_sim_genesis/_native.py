@@ -298,6 +298,11 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
                         info["dofs_invweight"] = np.full(info["n_dofs"], -1.0)
                     joint = joints.get(info["name"])
                     if joint is not None and joint.name not in special:
+                        if joint.limits is None and info["n_dofs"] == 1:
+                            # URDF requires finite prismatic stops; the core
+                            # writer uses ±1e10 for missing stops. Restore the
+                            # canonical absence of a stop to the native joint.
+                            info["dofs_limit"] = np.array([[-np.inf, np.inf]])
                         for field, val in (("armature", joint.armature), ("damping", joint.damping),
                                            ("frictionloss", joint.friction)):
                             info[f"dofs_{field}"] = np.full(info["n_dofs"], val)

@@ -12,6 +12,7 @@ def classify_build(backend, detail, *, imported=True):
     ):
         return 'upstream'
     if backend == 'genesis' and ('only an exact fixed length can become an equality' in text
+                                 or 'spatial tendon is not represented in the rigid asset ir' in text
                                  or '<spatial> is not represented in the rigid asset ir' in text
                                  or ('does not reduce to one scalar coordinate' in text and 'tendon' in text)):
         return 'upstream'
