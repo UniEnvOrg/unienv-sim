@@ -59,6 +59,12 @@ class Rigid:
         self._qs_global = self.qs + native.q_start
         self._dofs_global = self.dofs + native.dof_start
         self._root_dofs_global = self.root_dofs + native.dof_start
+        self._root_qs_global = self.root_qs + native.q_start
+        def native_ids(indices):
+            return indices if len(indices) != 1 else int(indices.cpu().item())
+        self._write_qs = native_ids(self._qs_global)
+        self._write_dofs = native_ids(self._dofs_global)
+        self._write_root_and_joints_vel = torch.cat((self._root_dofs_global, self._dofs_global))
         self._park_qs = torch.cat((self.root_qs, self.qs))
         self._park_qs_global = self._park_qs + native.q_start
         self._park_dofs_global = self.ids(range(native.dof_start, native.dof_end))
@@ -289,32 +295,46 @@ class Rigid:
         return data
 
     def write(self, rows, data):
-        if not len(rows):
+        if rows is not None and not len(rows):
             return
         n = self.native
+        solver = n._solver
         twist = data.get(f.ROOT_TWIST)
-        if f.ROOT_POSE in data:
-            pose = data[f.ROOT_POSE]
-            if twist is None and len(self.root_dofs):
-                v = n.get_dofs_velocity(self.root_dofs, rows)
-                twist = torch.cat((v[:, :3], rotate(self.root.get_quat(rows), v[:, 3:])), dim=-1)
-            if len(self.root_dofs):
-                # A root FREE joint uses world position and quaternion regardless of the articulation.
-                n.set_qpos(pose, self.root_qs, rows, zero_velocity=False)
-            else:
-                n.set_pos(pose[:, :3], rows, zero_velocity=False, skip_forward=True)
-                n.set_quat(pose[:, 3:], rows, zero_velocity=False)
-        if f.JOINT_POS in data:
-            n.set_qpos(data[f.JOINT_POS], self.qs, rows, zero_velocity=False)
-        if twist is not None and len(self.root_dofs):
-            q = self.root.get_quat(rows)
+        root_pose, joints = data.get(f.ROOT_POSE), data.get(f.JOINT_POS)
+        velocity = data.get(f.JOINT_VEL)
+        root_free = len(self.root_dofs) != 0
+        if root_pose is not None and not root_free:
+            n.set_pos(root_pose[:, :3], rows, zero_velocity=False, skip_forward=True)
+            n.set_quat(root_pose[:, 3:], rows, zero_velocity=False)
+        if root_pose is not None and root_free:
+            if twist is None:
+                # Preserve world angular velocity across the base rotation.
+                old = solver.get_dofs_velocity(self._root_dofs_global, rows)
+                twist = torch.cat((old[:, :3], rotate(self.root.get_quat(rows), old[:, 3:])), dim=-1)
+            qpos, qs = ((root_pose, self._root_qs_global) if joints is None else
+                        (torch.cat((root_pose, joints), dim=-1), self._park_qs_global))
+        else:
+            qpos, qs = joints, self._write_qs
+        if qpos is not None:
+            # When the velocity write is the last mutation its native setter
+            # updates velocities only, so FK must still run on qpos.
+            solver.set_qpos(qpos, qs, rows)
+        if twist is not None and root_free:
+            q = self.root.get_quat(rows) if root_pose is None else root_pose[:, 3:]
             local = rotate(torch.cat((q[:, :1], -q[:, 1:]), dim=-1), twist[:, 3:])
-            n.set_dofs_velocity(torch.cat((twist[:, :3], local), dim=-1), self.root_dofs, rows)
-        if f.JOINT_VEL in data:
-            n.set_dofs_velocity(self._free_linear_frames(data[f.JOINT_VEL], to_parent=False), self.dofs, rows)
-        for key in self.targets.keys() & data.keys():
-            self.targets[key][rows] = data[key]
-        if self.targets.keys() & data.keys():
+            base = torch.cat((twist[:, :3], local), dim=-1)
+            if velocity is None:
+                solver.set_dofs_velocity(base, self._root_dofs_global, rows)
+            else:
+                vel = self._free_linear_frames(velocity, to_parent=False)
+                solver.set_dofs_velocity(torch.cat((base, vel), dim=-1), self._write_root_and_joints_vel, rows)
+        elif velocity is not None:
+            solver.set_dofs_velocity(self._free_linear_frames(velocity, to_parent=False), self._write_dofs, rows)
+        index = slice(None) if rows is None else rows
+        target_keys = self.targets.keys() & data.keys()
+        for key in target_keys:
+            self.targets[key][index] = data[key]
+        if target_keys:
             self.apply_targets(rows)
 
     def repin(self, rows, pose):

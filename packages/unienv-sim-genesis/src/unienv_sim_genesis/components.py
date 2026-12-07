@@ -28,7 +28,10 @@ class Contact(ContactContract):
                 raise ValueError(f"Unknown Genesis contact body {pattern!r}")
             select.update(matches)
         self._ids = sorted(select)
-        self.world._observe_contacts = True
+        self.world._contact_observers.append(self)
+        self._forces = {}
+        self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start)
+                                for bind, _ in self.world._bindings(self.entity, self.world._rows(None))}
         dtype = self.world.state_space[self.entity]["root_pose"].dtype
         body_names = [names[i] for i in self._ids]
         shape = (self.world.batch_size, len(self._ids))
@@ -36,10 +39,7 @@ class Contact(ContactContract):
             dtype=dtype, device=self.device, metadata=proprio_metadata(frame="world", body_names=body_names, units=["N"] * 3))}
         if self.max_points:
             self.world._observe_contact_points = True
-            self.world._contact_observers.append(self)
             self._snapshot = None
-            self._point_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start)
-                                 for bind, _ in self.world._bindings(self.entity, self.world._rows(None))}
             spaces["points"] = BoxSpace(self.backend, low=-float("inf"), high=float("inf"),
                 shape=(*shape, self.max_points, 6), dtype=dtype, device=self.device,
                 metadata=proprio_metadata(frame="link", body_names=body_names, units=["m"] * 3 + ["1"] * 3,
@@ -53,11 +53,9 @@ class Contact(ContactContract):
             chosen = rows[selector]
             if len(chosen):
                 local = bind.body_ids[self._ids]
-                snapshot = self.world._contact_snapshot
-                if snapshot is None:
-                    force = bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
-                else:
-                    force = snapshot[chosen[:, None], local[None, :] + bind.native.link_start]
+                snapshot = self._forces.get(bind)
+                force = (bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
+                         if snapshot is None else snapshot[chosen])
                 if bind.last_parked is not None:
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
@@ -66,6 +64,9 @@ class Contact(ContactContract):
         if self.max_points:
             output["points"] = self._points(rows)
         return output
+
+    def capture_forces(self, forces):
+        self._forces = {bind: forces[:, glob] for bind, (_, glob) in self._observed_links.items()}
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""
@@ -77,7 +78,7 @@ class Contact(ContactContract):
             rows = self.world._rows(None)
             order = torch.arange(data["link_a"].shape[-1], device=out.device)
             for bind, select in self.world._bindings(self.entity, rows):
-                local, ids = self._point_links[bind]
+                local, ids = self._observed_links[bind]
                 a, b = (data[f"link_{k}"][:, None] == ids[None, :, None] for k in ("a", "b"))
                 hits = (a | b) & valid[:, None]
                 if bind.last_parked is not None:

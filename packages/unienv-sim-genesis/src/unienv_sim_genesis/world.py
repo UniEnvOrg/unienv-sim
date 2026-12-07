@@ -99,10 +99,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._target_columns = {}
         self._cameras = None
         self._space = None
-        self._observe_contacts = False
         self._observe_contact_points = False
         self._contact_observers = []
-        self._contact_snapshot = None
         self._tactile_pads = {}
         self._wrench_sensors = {}
         self._park_bounds = None
@@ -179,8 +177,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._soft_scene = None
         self._cameras = None
         self._cache = None
-        self._contact_snapshot = None
         self._contact_observers.clear()
+        self._observe_contact_points = False
         self._tactile_pads.clear()
         self._wrench_sensors.clear()
         self._park_bounds = None
@@ -642,7 +640,7 @@ class GenesisWorld(SimWorld, Renderer):
         for name, data in updates.items():
             if name not in self._slots_by_name and name not in self._owner:
                 if name in self._rigids:
-                    self._rigids[name].write(rows, data)
+                    self._rigids[name].write(None if mask is None else rows, data)
                 elif name in self._soft:
                     self._soft[name].write(rows, data)
                 elif f.ACTIVE not in data or torch.any(data[f.ACTIVE]):
@@ -829,16 +827,19 @@ class GenesisWorld(SimWorld, Renderer):
             valid = valid_contacts(contacts, counts)
             if self._observe_contact_points:
                 for observer in self._contact_observers:
-                    observer.capture_points(contacts, valid)
+                    if observer.max_points:
+                        observer.capture_points(contacts, valid)
             for capture, _ in self._wrench_sensors.values():
                 capture(contacts, valid)
         if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's
             # contacts before pinning inactive variants back at their park poses.
-            if self._observe_contacts:
-                self._contact_snapshot = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
-                                                      transpose=True, copy=True)
+            if self._contact_observers:
+                forces = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
+                                     transpose=True, copy=False)
+                for observer in self._contact_observers:
+                    observer.capture_forces(forces)
             for pad in self._tactile_pads.values():
                 pad.capture()
         self._repin_slots()

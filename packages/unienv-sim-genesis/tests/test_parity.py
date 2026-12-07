@@ -475,7 +475,7 @@ def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
     from unienv_sim.conformance.scenes import asset
 
     scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
-                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200.)]),
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose((0., 0., 0.), (0., 1., 0., 0.)))]),
                       cameras=[CameraSpec('camera', (64, 48), Intrinsics(50., 50., 32., 24.),
                                           outputs={'rgb': f'genesis.{variant}'})])
     options = {'genesis': {'nyx_spp': 1, 'nyx_denoise': False}} if variant == 'nyx' else None
@@ -490,9 +490,10 @@ def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
         world.write_state({'marker': {'root_pose': [[.32, 0., 1., 1., 0., 0., 0.]]}}, mask=mask)
         moved = frame(mask)
         assert np.mean(initial[1] != moved[0]) > .005
-        np.testing.assert_array_equal(frame()[0], initial[0])
+        # Nyx can dither by one 8-bit unit between valid frames.
+        np.testing.assert_allclose(frame()[0], initial[0], atol=1, rtol=0)
         world.reset(mask=mask)
-        np.testing.assert_array_equal(frame(mask), initial[1:])
+        np.testing.assert_allclose(frame(mask), initial[1:], atol=1, rtol=0)
         # Runtime edits must still be visible after the camera and geometry
         # uploads are cached. For batch this also exercises the CUDA rebuild.
         pipe.set_light('key', illuminance=50.)
