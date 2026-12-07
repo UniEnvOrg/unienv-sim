@@ -4,7 +4,7 @@ UniEnv Sim (`unienv-sim`) gives simulated robot environments one scene descripti
 
 It is built so the same task code can span:
 
-- several simulators (today MuJoCo and Genesis), chosen when the world is built rather than in the task
+- several simulators (today MuJoCo, MuJoCo Warp and Genesis), chosen when the world is built rather than in the task
 - a physics backend paired with a separate renderer, or one backend doing both
 - simulation and real robots, which share the per-environment schema of observations and actions
 - state recorded on one backend and replayed or re-rendered on another
@@ -24,7 +24,7 @@ Wrapping many simulators behind one interface is easy to start and hard to keep 
 | [Reference](backends/reference.md) | `unienv-sim` | physics + render, render-only camera | Available. An in-memory kinematic contract test double, not a simulator. |
 | [MuJoCo](backends/mujoco.md) | `unienv-sim-mujoco` | physics + render | Available. CPU physics (native batched stepping), classic GL and Filament renderers. |
 | [Genesis](backends/genesis.md) | `unienv-sim-genesis` | physics + render | Available. Rigid physics on CUDA or CPU; raster, batch and Nyx renderers. |
-| [MuJoCo Warp](backends/mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render | In progress, not on `main` yet. |
+| [MuJoCo Warp](backends/mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render | Available. Batched CUDA physics and a ray tracer with Gaussian splats. |
 | [MJX](backends/mjx.md) | `unienv-sim-mjx` | physics | In progress, not on `main` yet. |
 | [Isaac Lab](backends/isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | In progress, not on `main` yet. |
 | [Blender](backends/blender.md) | `unienv-sim-blender` | render | In progress, not on `main` yet. |

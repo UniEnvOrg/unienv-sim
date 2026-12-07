@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate the conformance reports the docs' support matrix reads (docs/backends/reports/).
-# Needs unienv-sim[conformance], unienv-sim-mujoco[sim] and unienv-sim-genesis[sim] installed,
-# a headless GL, and a CUDA GPU for Genesis:
+# Needs unienv-sim[conformance], unienv-sim-mujoco[sim], unienv-sim-genesis[sim] and unienv-sim-mjwarp[sim] installed,
+# a headless GL, and a CUDA GPU for Genesis and MuJoCo Warp:
 #
 #   MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 scripts/refresh_conformance_reports.sh
 #
@@ -18,12 +18,12 @@ run() {  # report name, backend list, extra pytest arguments
   local rc=$?
   [ "$rc" -eq 0 ] || status=$rc
 }
-backends=("${@:-reference mujoco genesis}")
+backends=("${@:-reference mujoco genesis mjwarp}")
 for name in ${backends[*]}; do
   run "$name" "$name"
 done
 if [ $# -eq 0 ]; then
-  run drift mujoco,reference,genesis -k test_report_only_drift
+  run drift mujoco,reference,genesis,mjwarp -k test_report_only_drift
 fi
 python - "$out" <<'PY'
 import json, re, sys

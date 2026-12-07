@@ -9,12 +9,13 @@ UniEnv Sim is a set of packages in one repository: the core, `unienv-sim`, and o
 ```bash
 git clone git@github.com:UniEnvOrg/unienv-sim.git
 cd unienv-sim
-pip install -e packages/unienv-sim                 # core + the reference backend
-pip install -e "packages/unienv-sim-mujoco[sim]"   # the MuJoCo backend and MuJoCo itself
-pip install -e "packages/unienv-sim-genesis[sim]"  # optional: Genesis (Python 3.12+, CUDA or CPU)
+pip install -e packages/unienv-sim                  # core + reference backend
+pip install -e "packages/unienv-sim-mujoco[sim]"    # MuJoCo
+pip install -e "packages/unienv-sim-genesis[sim]"   # optional: Genesis
+pip install -e "packages/unienv-sim-mjwarp[sim]"    # optional: MuJoCo Warp
 ```
 
-The core needs Python 3.10 or newer and [UniEnv](https://unienvorg.github.io/UniEnv/) 1.0.2 or newer. Optional extras of `unienv-sim`:
+The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo Warp run on CUDA GPUs) and [UniEnv](https://unienvorg.github.io/UniEnv/) 1.0.2 or newer. Optional extras of `unienv-sim`:
 
 | Extra | Installs | Needed for |
 | --- | --- | --- |
@@ -121,7 +122,7 @@ success:    [ True  True]
 
 ![The first MuJoCo frame of env 0](img/first-scene-mujoco.png)
 
-Only the backend name changed between the two examples. The nodes, the task, the action and observation spaces and the state layout are the same contract on both.
+Only the backend name changed between the two examples. The same scene also runs on [Genesis](backends/genesis.md#the-getting-started-scene-on-genesis) and [MuJoCo Warp](backends/mujoco-warp.md#the-getting-started-scene-on-mujoco-warp) by changing the backend name and passing `device="cuda"`; those backends return PyTorch tensors, which is why the task above uses the world's array backend (`self.backend`) instead of NumPy. The nodes, the task, the action and observation spaces and the state layout are the same contract on both.
 
 !!! note "Spaces exist after the first reset"
     `make_world` only checks and records; the scene is built on the first `env.reset()`. Until then `env.observation_space` and `env.action_space` are `None`.
@@ -135,7 +136,7 @@ Only the backend name changed between the two examples. The nodes, the task, the
 
 ## Running the examples and building these docs
 
-Every Python example on this site is a file in the repository's `examples/` directory, included verbatim. `scripts/run_doc_examples.py` runs all of them (it needs the MuJoCo backend, `MUJOCO_GL=egl` and `MENAGERIE_DIR`).
+Every Python example on this site is a file in the repository's `examples/` directory, included verbatim. `scripts/run_doc_examples.py` runs all of them, and `--check` compares their output with what the pages quote (it needs the MuJoCo backend, `MUJOCO_GL=egl` and `MENAGERIE_DIR`).
 
 To build the site locally:
 

@@ -1,12 +1,102 @@
 # MuJoCo Warp
 
-!!! warning "In progress"
-    `unienv-sim-mjwarp` is being built on its own branch and is not on `main`. Nothing on this page is available yet; `make_world(..., physics="mjwarp")` fails with the list of installed backends.
+`unienv-sim-mjwarp` runs [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) on NVIDIA GPUs: one native model simulating every environment (`nworld = num_envs`), with a batched ray tracer for cameras. It shares the MuJoCo backend's scene assembly and MJCF exports (the `mujoco` asset family), so assets supplied for `mujoco` are used here too.
 
-[MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) runs MuJoCo on NVIDIA GPUs with Warp. The planned package provides both roles:
+```bash
+pip install -e "packages/unienv-sim-mjwarp[sim]"   # mujoco 4.0.1, mujoco-warp 4.0.1, warp-lang, torch
+```
 
-- **Physics**: batched GPU physics from the same MJCF exports the MuJoCo backend uses (the `mujoco` asset family), with `Contact` and `BodyProperties`. Its first conformance target is the drift comparison against MuJoCo CPU, the first backend pair in the design.
-- **Rendering**: Warp's batched ray tracer, cheap per camera, with Gaussian splats. It uses base color plus one texture, so it ignores the other PBR layers.
-- **Overrides**: native `LinkPose` and `JointState` nodes reading straight from the GPU arrays.
+The tested stack is MuJoCo 4.0.1, MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA PyTorch. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
 
-Like every backend, it will register a `BackendSpec` and appear in the [support matrix](support-matrix.md) automatically once it is merged. See the [design document](../design/index.md#backends) for the capability research behind these plans.
+## The Getting Started scene on MuJoCo Warp
+
+```python
+--8<-- "examples/first_scene_mjwarp.py"
+```
+
+Output:
+
+```text
+Tensor cuda:0
+cube start: [[0.439 0.155 0.3  ]
+ [0.538 0.174 0.3  ]]
+cube end:   [[0.439 0.155 0.025]
+ [0.538 0.174 0.025]]
+success:    [ True  True]
+torch.Size([2, 240, 320, 3]) mjwarp.raytrace
+```
+
+The cube starts where it did on MuJoCo: scene draws come from the core's per-environment streams, not the backend, so the same seed gives the same scene on every backend.
+
+## Physics
+
+- `step` (with all substeps, body poses and net contact forces) and the native reset run as CUDA graphs. Masks are `(N,)` boolean arrays; selected rows are packed in environment order.
+- `world.tensor(name)` gives zero-copy, **live** PyTorch views of native buffers for extensions; they are not snapshots. Use `write_state` to set canonical state and refresh derived poses. Use a world on one ordered CUDA stream at a time.
+- Options: `timestep`, `substeps`, `iterations`, `integrator`, `cone`, `impratio`, and the MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`, `njmax_nnz`. A capacity warning from MJWarp means the model needs larger buffers to simulate without dropping contacts or constraints.
+- **Randomization and determinism.** Scene draws are the core's, per environment. MJWarp exposes no seeded RNG (`seeding="none"`) and offers no determinism guarantee (`deterministic="none"`).
+- **Components.** `Contact`, and `BodyProperties` with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (a `solref` damping-ratio parameterization, not an exact bounce ratio). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.
+- **Overrides.** Native `LinkPose` and `JointState` nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (`impl="generic"` forces the generic ones).
+- **Slots.** `park` and batch-wide `reload`. Native collision masks, geometry types and body topology are shared by the whole native batch, so neither native heterogeneous slots nor masked reload is declared. Parked variants are frozen, hidden from rays and spatially separated: reserve the parking region, keep contact planes on fixed +Z normals, and avoid explicit contact pairs or infinite planes in parked variants.
+- Not declared: deformables, particles, native IK, native L2 replay. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
+
+## Rendering
+
+One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics):
+
+- HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity / link segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.
+- Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.
+- Skyboxes give a background only, no image-based lighting: author an MJCF skybox or pass a shared 2:1 RGB image as `Lighting.env_map`. Area lights are not supported.
+- **Gaussian splats.** `SplatSpec` accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. A segmentation request in a splat scene raises, because native ids describe rigid geoms, not the visible splats. Splat transforms and skyboxes are fixed at full reload.
+- Debug drawing uses the core's depth-tested overlay; there is no native debug pass.
+
+## Measurements
+
+From the package's `VALIDATION.md`, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.0.1, Warp 1.19.0.
+
+**Drift from CPU MuJoCo**, both with a 2 ms physics step and a 20 ms control interval, from identical L1 state and actuator targets:
+
+| Scene | Signal | RMS | Max abs. |
+|---|---|---:|---:|
+| two_link_arm (50 ticks) | Joint angle (rad) | 3.46e-08 | 1.49e-07 |
+| two_link_arm (50 ticks) | Joint velocity (rad/s) | 4.7e-07 | 1.85e-06 |
+| box_drop (30 ticks) | Translation (m) | 1.49e-07 | 1.78e-07 |
+| box_drop (30 ticks) | Rotation (rad) | 2.47e-07 | 9.36e-07 |
+| box_drop (30 ticks) | Linear velocity (m/s) | 8.29e-07 | 2.42e-06 |
+| box_drop (30 ticks) | Angular velocity (rad/s) | 7.46e-06 | 2.57e-05 |
+
+These do not establish bitwise determinism or long-horizon parity in contact-rich tasks.
+
+**Real assets.** 17 of 17 Menagerie cases passed `Asset.load`, build and graph capture, masked reset, and finite state after 10 steps on two CUDA worlds: FR3, Panda, iiwa 14, UR5e, Go2, ANYmal C, Barkour v0, Spot, Spot Arm, Shadow Hand, Robotiq 2F-85, Allegro, Crazyflie 2, Skydio X2, Robot Soccer Kit, a manipulation box and the RealSense D435i mesh. This measures loading, reset and stepping, not task success.
+
+**Physics throughput**, Menagerie FR3 with a box and floor, cached kernels, `dt = 0.002 s`, no observations or actions in the timed loop:
+
+| Envs | Batch steps/s | Env-steps/s | Build s | Capture s | Process VRAM MiB |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 3,487 | 3,487 | 4.12 | 0.96 | 750 |
+| 64 | 2,943 | 188,367 | 4.07 | 1.17 | 750 |
+| 1,024 | 2,597 | 2,659,370 | 4.08 | 1.12 | 1,134 |
+| 4,096 | 2,130 | 8,726,210 | 4.30 | 0.99 | 2,384 |
+
+With an empty Warp cache, a one-env build took 84 s, almost all graph capture and JIT compilation.
+
+**Rendering**, one camera with RGB, depth and segmentation together, including BVH refit and device-side packing, no host readback:
+
+| Envs | Resolution | Batch renders/s | Frames/s | First render s | Process VRAM MiB |
+|---:|:---|---:|---:|---:|---:|
+| 1 | 320×240 | 52.5 | 52 | 5.68 | 752 |
+| 64 | 160×120 | 81.4 | 5,210 | 0.27 | 824 |
+| 64 | 320×240 | 79.1 | 5,060 | 0.39 | 928 |
+| 64 | 640×480 | 60.2 | 3,854 | 0.27 | 1,492 |
+| 1,024 | 128×96 | 60.3 | 61,769 | 0.30 | 1,240 |
+
+The workstation is shared; these are observations, not guarantees. `VALIDATION.md` lists the commands, including `packages/unienv-sim-mjwarp/tools/validate.py` for the corpus and the benchmarks.
+
+## Conformance
+
+```bash
+CUDA_VISIBLE_DEVICES=0 pytest packages/unienv-sim-mjwarp/tests        # backend-specific tests
+CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp --reference-backend mujoco \
+  --report mjwarp.json
+```
+
+See the [support matrix](support-matrix.md#mjwarp) for the latest committed report.

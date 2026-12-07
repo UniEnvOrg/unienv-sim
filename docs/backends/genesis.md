@@ -18,6 +18,20 @@ Only the backend name and the device change from the [MuJoCo version](../getting
 --8<-- "examples/first_scene_genesis.py"
 ```
 
+Output:
+
+```text
+Tensor cuda:0
+cube start: [[0.439 0.155 0.3  ]
+ [0.538 0.174 0.3  ]]
+cube end:   [[0.439 0.155 0.025]
+ [0.538 0.174 0.025]]
+success:    [ True  True]
+torch.Size([2, 240, 320, 3]) genesis.raster
+```
+
+The cube starts where it did on MuJoCo: scene draws come from the core's per-environment streams, not the backend, so the same seed gives the same scene on every backend.
+
 ## Physics
 
 - State is in canonical IR order; root twists and contact forces are in world coordinates. Spherical joints keep their quaternion coordinates; internal floating and planar joints map to grouped native translation and rotation DOFs.

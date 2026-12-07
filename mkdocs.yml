@@ -1,7 +1,7 @@
 site_name: UniEnv Sim
 site_description: One scene, state, action and visualization contract across simulators, built on UniEnv
 # The repository is private; the built site is published from the public UniEnvOrg/unienv-sim-docs
-# repository (see docs/maintainers.md).
+# repository (see docs/contributing/).
 site_url: https://unienvorg.github.io/unienv-sim-docs/
 repo_url: https://github.com/UniEnvOrg/unienv-sim
 repo_name: UniEnvOrg/unienv-sim

@@ -1,29 +1,16 @@
 name: Docs
 
-# Build the site strictly on every push and pull request. Publish it with mike to the public
-# repository UniEnvOrg/unienv-sim-docs (gh-pages), served at https://unienvorg.github.io/unienv-sim-docs/:
-#   push to main      -> /dev/  (the site root redirects to dev until the first release)
-#   release published -> /<tag>/, and the `latest` alias + site root point at it
-#   manual run        -> any version name, optionally made `latest` (use it to backfill)
-# This repository is private and Pages can't serve it, hence the separate repository. Publishing
-# needs the secret DOCS_DEPLOY_KEY (a write deploy key of unienv-sim-docs); without it the deploy
-# job is skipped and the build still runs. One-time setup: docs/maintainers.md.
+# Builds the site strictly on every push and pull request, and on pushes to main deploys it as
+# the `dev` version with mike to the public repository UniEnvOrg/unienv-sim-docs (gh-pages),
+# served at https://unienvorg.github.io/unienv-sim-docs/. Releases are deployed by
+# docs-release.yml. This repository is private and Pages can't serve it, hence the separate
+# repository. Deploying needs the secret DOCS_DEPLOY_KEY (an SSH deploy key with write access to
+# unienv-sim-docs); without it the deploy job is skipped and the build still runs.
+# See docs/contributing/docs-versions.md.
 
 on:
   push:
   pull_request:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Version to deploy from this ref, e.g. 0.0.1 (empty: dev)"
-        required: false
-        default: ""
-      latest:
-        description: "Point `latest` and the site root at this version"
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -56,16 +43,14 @@ jobs:
       - name: Install documentation dependencies
         run: >
           python -m pip install -e "packages/unienv-sim[docs]"
-          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp
 
       - name: Build (strict)
         run: mkdocs build --strict
 
   # Jobs can't read secrets in `if:`, so this job reports whether the deploy key exists.
   deploy-key:
-    if: >
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
-      || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       present: ${{ steps.check.outputs.present }}
@@ -77,13 +62,14 @@ jobs:
           if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
           else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCS_DEPLOY_KEY is not set; skipping deploy"; fi
 
-  deploy:
+  deploy-dev:
     needs: [build, deploy-key]
     if: needs.deploy-key.outputs.present == 'true'
     runs-on: ubuntu-latest
+    # Shared with docs-release.yml: deploys to gh-pages queue instead of racing.
     concurrency:
       group: docs-gh-pages
-      cancel-in-progress: false  # every run commits to gh-pages; queue them
+      cancel-in-progress: false
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -104,7 +90,7 @@ jobs:
       - name: Install documentation dependencies
         run: >
           python -m pip install -e "packages/unienv-sim[docs]"
-          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp
 
       - name: Load the deploy key
         uses: webfactory/ssh-agent@v0.9.0
@@ -119,45 +105,10 @@ jobs:
           # mike builds on the existing gh-pages history; on the first deploy there is none yet.
           git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages" || echo "No gh-pages yet: first deploy"
 
-      - name: Deploy with mike
-        env:
-          EVENT: ${{ github.event_name }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_LATEST: ${{ inputs.latest }}
+      - name: Deploy dev
         run: |
-          mike_() { mike "$@" --remote docs --branch gh-pages --push; }
-          if [ "$EVENT" = release ]; then
-            version="$RELEASE_TAG"; latest=true
-          elif [ -n "$INPUT_VERSION" ]; then
-            version="$INPUT_VERSION"; latest="$INPUT_LATEST"
-          else
-            version=dev; latest=false
-          fi
-          version="${version#v}"
-          if [ "$latest" = true ]; then
-            mike_ deploy --alias-type=copy --update-aliases "$version" latest
-            mike_ set-default latest
-          else
-            mike_ deploy "$version"
-            # Until a release exists, the site root redirects to this version.
-            if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
-              mike_ set-default "$version"
-            fi
-          fi
-
-      # The shared 404 page sends links without a version segment to /latest/. Before the first
-      # release there is no `latest`, and it would redirect in a loop, so it waits for one.
-      - name: Redirect unversioned links to latest
-        run: |
-          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages"
+          mike deploy --remote docs --branch gh-pages --push dev
+          # Until a release has set `latest`, the site root redirects to dev.
           if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
-            echo "No latest version yet; root 404 page left as is"; exit 0
-          fi
-          git worktree add --detach "$RUNNER_TEMP/gh-pages" docs/gh-pages
-          if ! cmp -s .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"; then
-            cp .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"
-            git -C "$RUNNER_TEMP/gh-pages" add 404.html
-            git -C "$RUNNER_TEMP/gh-pages" commit -m "Root 404: send unversioned links to latest"
-            git -C "$RUNNER_TEMP/gh-pages" push docs HEAD:gh-pages
+            mike set-default --remote docs --branch gh-pages --push dev
           fi

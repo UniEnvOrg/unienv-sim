@@ -23,7 +23,7 @@ import mkdocs_gen_files
 REPORTS = Path("docs/backends/reports")
 OUT = Path("backends/support-matrix.md")
 PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md"}
+         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -138,7 +138,7 @@ w("!!! info \"Generated at build time\"\n"
   "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
 w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
-  "a spec but no report, and **failing** otherwise. Backends that are still being built (MuJoCo Warp, MJX, "
+  "a spec but no report, and **failing** otherwise. Backends that are still being built (MJX, "
   "Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md).\n\n")
 
 w("## Overview\n\n")
@@ -193,10 +193,17 @@ for name in names:
     w(f"[`{report['file']}`](reports/{report['file']}): `{info['distribution']}` {info.get('version') or ''}, "
       f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
       f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
-    devices = {str(d) for r in report["results"] for d in ([r["render_devices"]] if isinstance(r.get("render_devices"), str)
-                                                          else r.get("render_devices") or ())}
+    devices = set()
+    for r in report["results"]:
+        entries = r.get("render_devices") or ()
+        for entry in ([entries] if isinstance(entries, (str, dict)) else entries):
+            if isinstance(entry, dict):
+                where = " ".join(str(entry[k]) for k in ("render_api", "render_device") if entry.get(k))
+                devices.add(f"`{entry.get('renderer', '?')}`" + (f" ({where})" if where else ""))
+            else:
+                devices.add(str(entry))
     if devices:
-        w(f"Render devices: {', '.join(sorted(devices))}.\n\n")
+        w(f"Renderers exercised: {', '.join(sorted(devices))}.\n\n")
     w(f'??? note "{sum(report["counts"].values())} tests: '
       + ", ".join(f"{v} {k}" for k, v in sorted(report["counts"].items())) + '"\n\n')
     body = table(["Test", "Outcome", "Reason"], outcome_rows(report, name))

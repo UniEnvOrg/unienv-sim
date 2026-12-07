@@ -32,7 +32,8 @@ class CubeOnFloor(TaskNode):
                            terminated=xp.zeros_like(resting), success=resting)
 
 
-world = make_world(scene, physics="genesis", device="cuda", num_envs=2, seed=0)
+# logging_level="error" hides Genesis warnings (its own asset checks print to stdout).
+world = make_world(scene, physics="genesis", device="cuda", num_envs=2, seed=0, options={"logging_level": "error"})
 env = make_env(world, [
     JointStateNode(world, "fr3_state", entity="fr3"),
     RootPoseNode(world, "cube_pose", entity="cube"),

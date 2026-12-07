@@ -10,7 +10,7 @@ Each is a Python entry-point group. A package may provide any subset.
 
 | Entry-point group | Key → value | Registered on `main` |
 | --- | --- | --- |
-| `unienv_sim.backends` | backend name → a `BackendSpec` | `reference`, `reference-camera` (core), `mujoco` (`unienv-sim-mujoco`), `genesis` (`unienv-sim-genesis`) |
+| `unienv_sim.backends` | backend name → a `BackendSpec` | `reference`, `reference-camera` (core), `mujoco` (`unienv-sim-mujoco`), `genesis` (`unienv-sim-genesis`), `mjwarp` (`unienv-sim-mjwarp`) |
 | `unienv_sim.components` | `"<backend>:<Kind>"` → a component, or an override of a generic node, for a backend the package doesn't own | none |
 | `unienv_sim.asset_importers` | format → importer | `urdf`, `mjcf`, `usd`, `gltf` |
 | `unienv_sim.asset_exporters` | target → exporter returning files and a loss report | `mjcf`, `urdf-glb`, `usd`, `gltf`, `ir-json` |
