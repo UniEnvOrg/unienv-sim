@@ -259,3 +259,56 @@ def test_masked_slot_switch_changes_segmentation(split):
         assert table[ids[0]].startswith("slot.front/") and table[ids[1]].startswith("slot.back/"), table
     finally:
         world.close()
+
+
+def test_recordable_native_wrench_and_ray_caster():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.assets.ir import CollisionGeom, Inertial, Link, TriangleMesh
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.conformance.test_sensors import sensor_case
+
+    import trimesh
+
+    # Use a closed, thick mesh: the MJWarp solver rejects planar trimeshes.
+    mesh = trimesh.creation.box(extents=(8., .1, 4.))
+    wall_shape = TriangleMesh(tuple(map(tuple, mesh.vertices)), tuple(map(tuple, mesh.faces)))
+    wall = Asset(AssetIR("wall", "wall", (Link("wall", Inertial(1.), collisions=(
+        CollisionGeom("surface", wall_shape, mesh_approximation="convex_hull"),)),)))
+    scene, _ = sensor_case("JointTorque")
+    scene.objects = (ObjectSpec("wall", wall, Pose((0., 2.05, .5)), fixed=True),)
+    world = make_world(scene, physics=backend, num_envs=2)
+    caster = {"type": "range", "mount": ["rig", "base"], "position": [0., 0., .5],
+              "directions": [[0., 1., 0.], [0., -1., 0.]], "max_range": 5.}
+
+    world.scene.add_native_element(NativeElement("load_cell", backend, "sensor",
+                                                {"type": "joint_wrench", "mount": ["rig", "load"]}))
+    if backend == "isaaclab":
+        # The explicit USD target is part of Kit's native (nonportable) API.
+        caster["mesh_prim_path"] = "/World/envs/env_0/Entity1/Asset/Asset/L0_wall/C0_surface"
+    world.scene.add_native_element(NativeElement("rays", backend, "sensor", caster))
+    try:
+        initialize(world)
+        for _ in range(12):
+            world.step()
+        wrench = world.native_element("load_cell")
+        assert len(wrench.body_names) >= 1
+        force = host(wrench.data.force.torch)
+        assert force.shape[0] == 2 and np.max(np.linalg.norm(force, axis=-1)) > 1.
+        ray = world.native_element("rays")
+        if backend == "isaaclab":
+            # Upstream Kit's mesh raycaster returns world hit points.
+            depth = np.linalg.norm(host(ray.data.ray_hits_w.torch) - host(ray.data.pos_w.torch)[:, None], axis=-1)
+        else:
+            depth = host(ray.data.ray_distances.torch)
+        np.testing.assert_allclose(depth[:, 0], 2., atol=.01)
+        assert np.isposinf(depth[:, 1]).all()
+        assert all(row["status"] == "built" for row in world.build_report()["native_elements"].values())
+        if backend == "isaaclab-newton":
+            world.write_state({"wall": {"root_pose": [[0., 3.05, .5, 1., 0., 0., 0.]]}}, mask=[False, True])
+            ray.update(0., force_recompute=True)
+            np.testing.assert_allclose(host(ray.data.ray_distances.torch)[:, 0], [2., 3.], atol=.01)
+    finally:
+        world.close()

@@ -120,6 +120,40 @@ radians. The EEF override uses Isaac Lab's differential IK math over the
 canonical chain without perturbing native physics for intermediate IK
 iterations. Set `solver="portable"` to opt out of the override.
 
+## Sensors and native scene elements
+
+Add sensor nodes and `NativeElement`s before the scene freezes. Both backends
+provide native and derived `IMUNode` and derived `RangeNode`. Kit-less Newton
+also provides a native `RangeNode` when the mounting body has no collision
+geometry to exclude. Set `impl="generic"` for the derived range implementation
+on a colliding mount or when you need the same range method on both backends.
+
+For backend-specific readings, register a recordable element and read the
+native Isaac Lab sensor after the world is built:
+
+```python
+from unienv_sim import NativeElement
+
+world.scene.add_native_element(NativeElement(
+    "imu_raw", f"{world.backend_name}:physics", "sensor",
+    {"type": "imu", "mount": ["robot", "base_link"]},
+))
+# After initialization:
+imu = world.native_element("imu_raw")
+```
+
+`type` also accepts `contact_force`, `joint_wrench`, and `range`. A joint
+wrench handle exposes the articulation's incoming joint wrenches and its
+native `body_names`; it needs a non-root child of an articulation. Range
+requires unit `directions` and a positive `max_range`; Kit additionally needs
+an explicit static `mesh_prim_path`, whereas Newton queries its scene BVH.
+The IMU and range accept optional `position` and `quat` offsets in the link
+frame (`wxyz`). These are process-local handles, recreated on full reload.
+The raw wrench is not shipped as a portable `ForceTorqueNode` (which must
+also handle cuts in collapsed welds). Portable `JointTorqueNode` and
+`TactileNode` are not declared: commanded/estimated effort and net body force
+are not solver actuator torque and taxel pressures.
+
 ## Split physics and hosted Isaac RTX
 
 In the CPU MuJoCo task process, make the Isaac plugin declaration available

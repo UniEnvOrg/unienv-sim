@@ -1,9 +1,9 @@
 """Batched native contact forces and runtime inertial properties."""
-import re
-
 import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
+from unienv_sim import NativeElement
+from unienv_sim.nodes.sensors import _native_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
 
@@ -12,23 +12,16 @@ class Contact(ContactContract):
 
     def __init__(self, world, name, entity, bodies=None):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
-        world._contact_nodes.append(self)
-
-    def configure(self, paths):
-        from isaaclab.sensors import ContactSensorCfg
-        from isaaclab.utils import instantiate
-
-        selectors = self.bodies if self.bodies is not None else tuple(paths)
-        selectors = (selectors,) if isinstance(selectors, str) else selectors
-        matches = {pattern: [name for name in paths if re.fullmatch(pattern, name) or pattern == name]
-                   for pattern in selectors}
-        if any(not names for names in matches.values()):
-            raise ValueError(f"Unknown contact body for {self.entity!r}: {selectors}")
-        selected = {name for names in matches.values() for name in names}
-        self._names = tuple(name for name in paths if name in selected)
-        self._sensors = [instantiate(ContactSensorCfg(prim_path=paths[name], update_period=0.)) for name in self._names]
+        selectors = (bodies,) if isinstance(bodies, str) else None if bodies is None else list(bodies)
+        self._element = _native_prefix(name) + "contact"
+        element = NativeElement(self._element, f"{world.backend_name}:physics", "sensor",
+                                {"type": "contact_group", "entity": entity, "bodies": selectors})
+        if not (world.scene.owners.get(self._element) == self.name and element in world.scene.native_elements):
+            world.scene.add_native_element(element, owner=self)
 
     def after_reload(self, *, priority=0, mask=None):
+        group = self.world.native_element(self._element)
+        self._names, self._sensors = tuple(group), tuple(group.values())
         space = BoxSpace(self.backend, low=-torch.inf, high=torch.inf, dtype=torch.float32, device=self.device,
                          shape=(self.world.batch_size, len(self._names), 3), metadata=proprio_metadata(
                              frame="world", body_names=list(self._names), units=["N"] * 3))
@@ -36,7 +29,7 @@ class Contact(ContactContract):
 
     def get_observation(self, mask=None):
         rows = self.world._rows(mask)
-        if not len(rows) or not self.world._did_step:
+        if not len(rows) or not self._names or not self.world._did_step:
             force = torch.full((len(rows), len(self._names), 3), torch.nan, device=self.device)
         else:
             force = torch.cat([sensor.data.net_forces_w.torch[rows] for sensor in self._sensors], dim=1)

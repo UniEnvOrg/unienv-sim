@@ -53,7 +53,7 @@ class IsaacWorld(SimWorld, Renderer):
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
         self.world_timestep = self._dt
-        self._contact_nodes = []
+        self._native_sensors = []
         self._native_assets = {}
         self._sim = self._cameras = None
         self._cache = None
@@ -102,8 +102,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._rigids = {}
             self._visuals = {}
             self._native_assets = {}
-            for node in self._contact_nodes:
-                node._sensors = []
+            self._native_sensors.clear()
             self._cameras = None
             self._cache = None
             self._sync_state = None
@@ -150,7 +149,7 @@ class IsaacWorld(SimWorld, Renderer):
                               for slot in scene.slots for i, spec in enumerate(slot.choices)}
         self._variant_names = {slot_entity(slot.name, spec.name): slot_asset_key(slot.name, spec.name)
                                for slot in scene.slots for spec in slot.choices}
-        self._contact_paths = {}
+        self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
         self._visual_irs = {}
@@ -240,16 +239,32 @@ class IsaacWorld(SimWorld, Renderer):
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
         self._entries[name] = (cfg, ir, fixed, poses, joints, bodies)
-        owner = name.split("/", 1)[0]
-        if any(node.entity in {owner, name.replace("/", ".")} for node in self._contact_nodes):
-            if name in self._slot_sources:
-                raise NotImplementedError(f"{self.backend_name}: Contact on object slot {owner!r} is not supported")
-            sensor_links = links if articulated else {ir.root: links[ir.root]}
-            self._contact_paths[owner] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
-            if self.physx:
-                from isaaclab.sim.schemas import activate_contact_sensors
+        sensor_links = links if articulated else {ir.root: links[ir.root]}
+        self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 
-                activate_contact_sensors(path, stage=self._sim.stage)
+    @staticmethod
+    def _numbered_path(path, index):
+        return path.replace(_REGEX, _ENV.format(index), 1)
+
+    def _activate_contact(self, path):
+        from isaaclab.sim.schemas import activate_contact_sensors
+
+        for i in range(self.batch_size):
+            activate_contact_sensors(self._numbered_path(path, i), stage=self._sim.stage)
+
+    def _track_native_sensor(self, sensor):
+        self._native_sensors.append(sensor)
+        return sensor
+
+    def _sensor_motion(self, entity, link):
+        bind = self._rigids[entity]
+        col = bind.index.body_names.index(link)
+        pose = self.body_poses(entity)[:, col]
+        if bind.fixed and not bind.joints:
+            zero = self._zeros(self.batch_size, 3)
+            return pose, zero, zero
+        twist = bind.native.data.body_link_vel_w.torch[:, bind.index.native_body_ids[col]]
+        return pose, twist[:, :3], twist[:, 3:]
 
     def _spawn_visuals(self, scene, assets):
         from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
@@ -273,7 +288,7 @@ class IsaacWorld(SimWorld, Renderer):
                 self._visuals[name, j] = (AssetBaseCfg if self.kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
 
     def prepare(self, mask=None):
-        from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, replicate, usd_replicate
+        from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
         from isaaclab.utils import instantiate
 
         cfgs = [e[0] for e in self._entries.values()] + list(self._visuals.values())
@@ -291,9 +306,7 @@ class IsaacWorld(SimWorld, Renderer):
         # Clone the authored env tree for USD-backed sensors and the RTX stage.
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
-        replicate(plan)
-        for node in self._contact_nodes:
-            node.configure(self._contact_paths[node.entity])
+        self._clone_plan = plan
         if self.physx and self.batch_size > 1 and self._entries:
             from isaaclab.cloner import filter_collisions
 
@@ -310,6 +323,10 @@ class IsaacWorld(SimWorld, Renderer):
             raise
 
     def _compile(self):
+        from isaaclab.cloner import replicate
+
+        # Build-scoped native contributions have now registered their Newton sites.
+        replicate(self._clone_plan)
         self._sim.reset()
         if "physics" not in self.roles:
             return
@@ -528,6 +545,8 @@ class IsaacWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         for asset in self._native_assets.values():
             asset.reset(env_ids=rows)
+        for sensor in self._native_sensors:
+            sensor.reset(env_ids=rows)
         self._cache = None
 
     def step(self):
@@ -536,9 +555,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim.step(render=False)
         self._did_step = True
         self._valid_contacts.fill_(True)
-        for node in self._contact_nodes:
-            for sensor in node._sensors:
-                sensor.update(self._dt)
+        for sensor in self._native_sensors:
+            sensor.update(self._dt)
         for native in self._native_assets.values():
             native.update(self._dt)
         for key in self._slot_sources:

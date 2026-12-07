@@ -19,12 +19,15 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendons=True, loop_closures=True,
+            derived_sensors=frozenset({"IMU", "Range"}),
             unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else {"floating"}),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.JOINT_DEFAULT_POSITION}),
         ), ("usd",), {
             "Contact": "unienv_sim_isaaclab.components:Contact",
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",
         }, overrides={
+            "IMU": "unienv_sim_isaaclab.sensors:IMU",
+            **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange"} if renderer == "warp" else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
         }),
         # RTX's Replicator annotator exposes shading normals, not the
