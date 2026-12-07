@@ -493,6 +493,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
+    from ..remote.launch import HostCallUncertain
     from ..conformance.scenes import initialize
 
     if not isinstance(samples, int) or samples < 1:
@@ -530,6 +531,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
 
         try:
             model = read_model()
+        except HostCallUncertain:
+            raise
         except Exception as exc:
             a.item('model', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
             model = {'unavailable': {'model': 'native snapshot unavailable'}}
@@ -542,6 +545,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                 else contact_evidence(adapter, 'asset'), seed=seed))]:
             try:
                 check()
+            except HostCallUncertain:
+                raise
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
         if visual:
@@ -554,8 +559,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                     from ._loaded_visual import collect
 
                     collect(a, world, state)
+            except HostCallUncertain:
+                raise
             except Exception as exc:
                 a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+    except HostCallUncertain:
+        raise
     except Exception as exc:
         from ._parity_triage import classify_build
 

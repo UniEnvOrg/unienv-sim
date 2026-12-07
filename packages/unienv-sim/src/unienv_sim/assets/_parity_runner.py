@@ -136,7 +136,7 @@ def run(args):
 def _worker(config, journal):
     from ..plugins import get_backend
     from ..remote import HostConfig
-    from ..remote.launch import Session
+    from ..remote.launch import HostCallUncertain, Session
     from .asset import Asset
     from .loaded_parity import run_loaded
 
@@ -158,6 +158,10 @@ def _worker(config, journal):
                         r = run_loaded(asset, backend, device=config['device'], host=host,
                                        samples=config['samples'], seed=config['seed'], visual=config['visual'])
                         r['source'] = path
+                    except HostCallUncertain as exc:
+                        # An attached client cannot safely continue on a lease
+                        # whose previous build/step may still be running.
+                        raise RuntimeError(f'Parity host interrupted while auditing {path}') from exc
                     except Exception as exc:
                         r = _error(path, backend, f'{type(exc).__name__}: {exc}')
                 log.write(json.dumps(_finite(r), allow_nan=False) + '\n')
