@@ -23,7 +23,7 @@ from .scaling import scale_ir
 from ._scene_sample import OneEnv
 from .asset import Asset
 from .convert import AssetError, ExportResult, get_exporter
-from .exporters.primitives import Output, token
+from .exporters.primitives import Output, usd_identifier
 from .ir import AssetIR, CollisionFilter, Inertial
 
 SceneTarget = Literal["mjcf", "usd", "urdf+glb", "ir-json"]
@@ -202,7 +202,7 @@ def _mjcf(scene, out, entities, sampler):
 
     combined = []
     for index, (name, ir, *_) in enumerate(entities):
-        prefix = f"e{index}_{token(name)}__"
+        prefix = f"e{index}_{usd_identifier(name)}__"
         temp = rename_ir(ir, {}, {l.name: prefix+l.name for l in ir.links})
         f = temp.collision_filter
         links = tuple(replace(l, collisions=tuple(replace(g, groups=tuple(prefix+x for x in g.groups))
@@ -217,7 +217,7 @@ def _mjcf(scene, out, entities, sampler):
     masks, excluded = mjcf.collision_masks(_with_asset(out, pseudo))
     mounted, initial = {}, {}
     for index, (name, ir, pose, fixed, q, _, _) in enumerate(entities):
-        prefix = f"e{index}_{token(name)}__"
+        prefix = f"e{index}_{usd_identifier(name)}__"
         asset_masks = {(l.name, i): masks[prefix+l.name, i] for l in ir.links for i, _ in enumerate(l.collisions)}
         asset_excludes = [(a[len(prefix):], b[len(prefix):]) for a, b in excluded if a.startswith(prefix) and b.startswith(prefix)]
         # Re-reference the scalar coordinates at the sampled startup pose. This
@@ -284,12 +284,12 @@ def _usd(scene, out, entities, sampler):
         out.loss("physics_option", f"{backend}.{key}", "not mapped to standard UsdPhysics")
     mounted = {}
     for index, (name, ir, pose, fixed, q, _, _) in enumerate(entities):
-        base = f"/World/E{index}_{token(name)}"
+        base = f"/World/E{index}_{usd_identifier(name)}"
         paths = usd.add_asset(stage, _with_asset(out, ir), base, pose=pose, fixed=fixed, initial_positions=q)
         mounted.update({(name, link): path for link, path in paths.items()})
     for i, (camera, pose, k) in enumerate(_cameras(scene, sampler, out)):
         parent = mounted[tuple(camera.mount)] if camera.mount else "/World"
-        cam = UsdGeom.Camera.Define(stage, f"{parent}/Camera_{i}_{token(camera.name)}")
+        cam = UsdGeom.Camera.Define(stage, f"{parent}/Camera_{i}_{usd_identifier(camera.name)}")
         cam.GetPrim().SetDisplayName(camera.name)
         usd.transform(cam, pose)
         w, h = camera.resolution
@@ -362,7 +362,7 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
         return result.path.relative_to(out.root).as_posix()
 
     for i, (name, ir, pose, fixed, q, choice, scale) in enumerate(entities):
-        path = register(exporter.export(ir, out.root / "entities" / f"{i}_{token(name)}"))
+        path = register(exporter.export(ir, out.root / "entities" / f"{i}_{usd_identifier(name)}"))
         placements.append(dict(name=name, file=path, pose=dict(position=pose.position, quat=pose.quat), fixed=fixed,
                                initial_joint_positions=q, choice=choice, scale=scale))
     data = dict(version=1, env_id=int(env_id), seed=seed, control_dt=scene.control_dt,
