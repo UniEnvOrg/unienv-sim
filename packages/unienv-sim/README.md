@@ -194,7 +194,7 @@ Install `unienv-sim[conformance]` and the backend you want to test, then run:
 ```sh
 pytest --pyargs unienv_sim.conformance --backend reference --report reference.json
 MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,reference --report drift.json
+MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,genesis -k test_report_only_drift --report drift.json
 ```
 
 By default the kit writes `conformance-<backend(s)>.json` in the directory
@@ -204,7 +204,7 @@ overrides that location. Ordinary pytest runs that do not collect the kit do
 not create a report. The report includes core/plugin versions, capabilities,
 test outcomes and skip reasons, and render-device metadata where available. With two names, the kit compares L0 trajectories from the same L1
 start and actuator commands at matching control ticks; MuJoCo is the default
-anchor when present. Use `--reference-backend NAME` to select the anchor
+anchor when present. Use `--drift-anchor NAME` to select the anchor
 explicitly. Drift RMS and maximum errors are **reported, not gated**. The
 `reference` backend is a kinematic contract test double, not another physical
 engine: discrepancies such as the reference box not falling are expected.

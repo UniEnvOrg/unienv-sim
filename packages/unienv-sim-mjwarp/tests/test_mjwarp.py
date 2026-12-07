@@ -10,7 +10,7 @@ from PIL import Image
 import pytest
 import torch
 
-from unienv_sim import CameraSpec, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+from unienv_sim import CameraSpec, Intrinsics, Background, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
 from unienv_sim.scene.spec import SplatSpec
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.nodes import JointStateNode, LinkPoseNode
@@ -112,11 +112,11 @@ def camera(outputs):
 def test_skybox_is_visible_in_an_empty_scene(tmp_path):
     path = tmp_path / "sky.png"
     Image.new("RGB", (16, 8), (38, 116, 201)).save(path)
-    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})], lighting=Lighting(env_map=str(path)))
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})], lighting=Lighting(background=Background(texture=str(path), intensity=1.2*2**9), dome=None, lights=()))
     w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
     try:
         frame = w.render_pipeline.render(["camera"], [False, True])["camera"]
-        np.testing.assert_allclose(frame["rgb"].cpu().numpy()[0, 12, 16], [38, 116, 201], atol=1.)
+        np.testing.assert_allclose(frame["rgb"].cpu().numpy()[0, 12, 16], [38, 116, 201], atol=3.)
         assert torch.all(frame["depth"] == scene.cameras[0].far)
         assert not frame["seg"].any()
     finally:

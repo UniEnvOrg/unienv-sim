@@ -84,6 +84,10 @@ class SimWorld(World, ABC):
         self._pending = None
         self._controller_state = ControllerState(self)
 
+    def lighting(self, variant: str):
+        """The build-time lighting plan for a routed variant of this fused world."""
+        return self._lighting_plans[variant]
+
     def _ids(self, mask):
         if mask is not None and self.backend.is_backendarray(mask):
             mask = self.backend.to_numpy(mask)
@@ -138,6 +142,8 @@ class SimWorld(World, ABC):
             sample = self._sample("build", seed, self._ids(None))
             self._pending = (True, sample, None)
             self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
+            if self.render_pipeline is not None:
+                self.render_pipeline._warn_lighting()
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
             if self.render_pipeline is not None:
                 self.render_pipeline._build(sample)

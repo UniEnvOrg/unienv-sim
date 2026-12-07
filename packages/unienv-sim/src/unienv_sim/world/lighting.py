@@ -1,0 +1,415 @@
+"""Resolve ranked lighting without importing a simulator. See design §3 for the vocabulary.
+
+Unitless Lambertian renderers multiply albedo by irradiance divided by pi and
+by the camera saturation luminance (1.2 * 2**EV100 nits). Convert lux with
+``diffuse_gain``; for a local light apply it to candela and use 1/r² native
+attenuation. A uniform dome illuminates a surface with pi * radiance lux.
+Physical PBR APIs which already apply the Lambertian 1/pi must not apply it again.
+"""
+from __future__ import annotations
+
+import math
+from functools import cached_property
+from dataclasses import dataclass, replace
+from typing import Sequence
+
+import numpy as np
+
+from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
+from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
+from ..scene.sample import SceneSample, _plain
+from ..scene.spec import (AnyLight, Background, DiskLight, DistantLight, DomeLight, Lighting, PointLight, Pose,
+                          RectLight, SpotLight)
+from .capabilities import LightingCapabilities
+from .light_texture import LUMA, bake_gradient, generated_texture, linear_texture, reduce_texture
+
+_KINDS = {DistantLight: "distant", PointLight: "point", SpotLight: "spot", RectLight: "rect", DiskLight: "disk"}
+
+
+def light_kind(light: AnyLight) -> str:
+    return _KINDS[type(light)]
+
+
+def saturation_luminance(ev100: float) -> float:
+    return 1.2 * math.exp2(ev100) if hasattr(math, "exp2") else 1.2 * 2. ** ev100
+
+
+def diffuse_gain(lux, ev100: float):
+    return lux / (math.pi * saturation_luminance(ev100))
+
+
+def radiance_gain(nits, ev100: float):
+    return nits / saturation_luminance(ev100)
+
+
+def spot_exponent(angle: float, softness: float) -> float:
+    """Cosine-power cone: 0 is flat and 1 reaches a Lambertian hemisphere at 90°."""
+    return float(softness) * 90. / max(float(angle), 1e-6)
+
+
+def spot_solid_angle(angle: float, softness: float) -> float:
+    """Integral of the axis-normalized cosine-power profile over the cone, in sr."""
+    n = spot_exponent(angle, softness) + 1.
+    cos_cutoff = max(0., math.cos(math.radians(angle)))
+    return 2*math.pi * (1. if cos_cutoff == 0 else -math.expm1(n * math.log(cos_cutoff))) / n
+
+
+def candela(light: PointLight | RectLight | DiskLight) -> float:
+    """On-axis luminous intensity (lumens per effective steradian)."""
+    if isinstance(light, SpotLight):
+        omega = spot_solid_angle(light.cone_angle, light.cone_softness)
+    else:
+        omega = math.pi if isinstance(light, (RectLight, DiskLight)) else 4*math.pi
+    return float(light.power) / omega
+
+
+def direction(pose: Pose):
+    """World-space direction along the light's local -Z axis (wxyz quaternion)."""
+    w, x, y, z = pose.quat
+    return np.array((-2*(x*z+w*y), -2*(y*z-w*x), 2*(x*x+y*y)-1))
+
+
+def _key_pose(toward):
+    x, y, z = toward
+    q = np.asarray((1+z, -y, x, 0.))  # rotate +Z to source; light shines back along -Z
+    n = np.linalg.norm(q)
+    return Pose(quat=tuple(q/n) if n > 1e-12 else (0., 1., 0., 0.))
+
+
+def temperature_rgb(kelvin: float):
+    """Planckian locus (CIE 1931 xy, Kang et al.) to linear sRGB, peak normalized.
+
+    Kelvin sets chromaticity, not strength. Out-of-gamut components are clipped;
+    the locus approximation is defined from 1667 to 25000 K.
+    """
+    if not math.isfinite(kelvin) or kelvin <= 0:
+        raise ValueError("Light temperature must be a positive finite kelvin value")
+    t = min(25000., max(1667., kelvin))
+    if t < 4000:
+        x = -.2661239e9/t**3 - .2343580e6/t**2 + .8776956e3/t + .179910
+    else:
+        x = -3.0258469e9/t**3 + 2.1070379e6/t**2 + .2226347e3/t + .240390
+    a, b, c, d = ((-1.1063814, -1.34811020, 2.18555832, -.20219683) if t < 2222 else
+                  (-.9549476, -1.37418593, 2.09137015, -.16748867) if t < 4000 else
+                  (3.0817580, -5.87338670, 3.75112997, -.37001483))
+    y = ((a*x + b)*x + c)*x + d
+    matrix = np.array(((3.2404542, -1.5371385, -.4985314), (-.9692660, 1.8760108, .0415560),
+                       (.0556434, -.2040259, 1.0572252)))
+    rgb = np.maximum(0, matrix @ (x/y, 1., (1-x-y)/y))
+    return tuple(rgb / rgb.max())
+
+
+def _varies(value):
+    if isinstance(value, Fixed):
+        return False
+    if isinstance(value, Choice):
+        choices = value.options if value.p is None else [v for v, p in zip(value.options, value.p) if p > 0]
+        return bool(choices) and any(not np.array_equal(v, choices[0]) for v in choices[1:])
+    if isinstance(value, Uniform):
+        return bool(np.any(np.asarray(value.low) != value.high))
+    if isinstance(value, Normal):
+        return (bool(np.any(np.asarray(value.std) != 0)) and
+                not (value.low is not None and value.high is not None and np.array_equal(value.low, value.high)))
+    return isinstance(value, Dist)
+
+
+def _varying_fields(spec, names):
+    return [name for name in names if _varies(getattr(spec, name, None))]
+
+
+def _image_fields(spec):
+    # Rotation of a solid sky is an exact no-op, not per-environment variation.
+    return ("texture", "intensity", "rotation") if spec and spec.texture is not None else ("intensity",)
+
+
+def _dome_kind(dome):
+    return "uniform" if dome.texture is None else "texture"
+
+
+def _dome_background(option, caps):
+    return bool(option.dome and _dome_kind(option.dome) in caps.dome and caps.dome_background_coupled)
+
+
+def _background(option, caps):
+    if option.background is not None:
+        return option.background
+    dome = option.dome
+    if dome is None or not dome.visible or _dome_background(option, caps):
+        return None
+    # Dome tint is applied separately when materializing its implicit background.
+    return Background(color=dome.color if dome.texture is None else None, texture=dome.texture,
+                      rotation=dome.rotation, intensity=dome.intensity, layout=dome.layout)
+
+
+def _shadows(caps, kind):
+    return caps.shadows and (caps.shadow_lights is None or kind in caps.shadow_lights)
+
+
+def _convert_light(light, caps, report):
+    subject = f"light {light.name!r}"
+
+    def fallback(feature, action):
+        report(FallbackItem("light." + feature, subject, action))
+
+    if type(light) in (RectLight, DiskLight) and light_kind(light) not in caps.lights:
+        fallback(light_kind(light), "spot")
+        light = SpotLight(light.name, light.pose, light.color, light.temperature_k, light.cast_shadows,
+                          light.power, cone_angle=90., cone_softness=1.)
+    if isinstance(light, SpotLight) and "spot" not in caps.lights:
+        fallback("spot", "point" if "point" in caps.lights else "drop")
+        if "point" not in caps.lights:
+            return None
+        # Keep on-axis candela. The isotropic emitter therefore has more total lumens.
+        power = 4*math.pi*candela(light) if not isinstance(light.power, Dist) else light.power
+        light = PointLight(light.name, light.pose, light.color, light.temperature_k, light.cast_shadows,
+                           power, light.radius)
+    if light_kind(light) not in caps.lights:
+        fallback(light_kind(light), "drop")
+        return None
+    if isinstance(light, PointLight) and light.radius and not caps.soft_shadows:
+        fallback("radius", "ideal")
+        light = replace(light, radius=0.)
+    if isinstance(light, DistantLight) and light.angle and not caps.soft_shadows:
+        fallback("angle", "ideal")
+        light = replace(light, angle=0.)
+    if light.cast_shadows and not _shadows(caps, light_kind(light)):
+        fallback("shadows", "off")
+        light = replace(light, cast_shadows=False)
+    return light
+
+
+def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True) -> list[FallbackItem]:
+    """Describe required fallbacks without opening textures or sampling distributions."""
+    items: list[FallbackItem] = []
+    def block(part, subject, fields):
+        if fields and not any(it.feature == f"per_env.{part}" and it.subject == subject for it in items):
+            items.append(FallbackItem(f"per_env.{part}", subject, "unsupported", ", ".join(fields), True))
+
+    sky = _background(lighting, caps)
+    if per_env:
+        for part, name, varied in (
+            *(("lights", f"light {l.name!r}", _varying_fields(l, ("pose", "power", "illuminance")))
+              for l in lighting.lights),
+            ("dome", "dome", _varying_fields(lighting.dome, _image_fields(lighting.dome))),
+            ("background", "background", _varying_fields(sky, _image_fields(sky))),
+        ):
+            if part not in caps.per_env:
+                block(part, name, varied)
+    lights = []
+    for light in lighting.lights:
+        converted = _convert_light(light, caps, items.append)
+        if converted is not None:
+            lights.append(converted)
+        elif per_env:
+            block("lights", f"light {light.name!r}", _varying_fields(light, ("pose", "power", "illuminance")))
+    dome = lighting.dome
+    key = False
+    if dome is not None:
+        kind = _dome_kind(dome)
+        if kind not in caps.dome:
+            ambient = kind == "texture" and "uniform" in caps.dome
+            key = kind == "texture" and "distant" in caps.lights
+            action = "+".join(s for keep, s in ((ambient, "ambient"), (key, "key")) if keep) or "drop"
+            items.append(FallbackItem(f"dome.{kind}", "dome", action))
+            if key and dome.cast_shadows is True and not _shadows(caps, "distant"):
+                items.append(FallbackItem("light.shadows", "dome key", "off"))
+            if per_env:
+                varied = _varying_fields(dome, _image_fields(dome))
+                if not (key or ambient) or (key and "lights" not in caps.per_env):
+                    block("dome", "dome", varied)
+                elif not key and "rotation" in varied:
+                    block("dome", "dome", ["rotation is lost in ambient reduction"])
+        else:
+            if _dome_background(lighting, caps) and (not dome.visible or lighting.background is not None):
+                items.append(FallbackItem("dome.visibility", "dome", "visible", "native sky cannot be hidden"))
+            mode = caps.texture_dome_shadows
+            if (kind == "texture" and mode != "toggle" and dome.cast_shadows is not None
+                    and dome.cast_shadows != (mode == "always")):
+                items.append(FallbackItem("dome.shadows", "dome", "on" if mode == "always" else "off"))
+    maximum = caps.max_lights
+    if maximum is not None and len(lights) + int(key) > maximum:
+        items.append(FallbackItem("light.count", "lights", "keep brightest", f"capacity {maximum}"))
+    background = sky
+    if background is not None:
+        kind = "color" if background.color is not None else "texture"
+        if kind not in caps.background or _dome_background(lighting, caps):
+            action = "average color" if kind == "texture" and "color" in caps.background else "drop"
+            if _dome_background(lighting, caps):
+                action = "drop"
+            items.append(FallbackItem(f"background.{kind}", "background", action))
+            if per_env:
+                varied = _varying_fields(background, _image_fields(background))
+                if action == "drop":
+                    block("background", "background", varied)
+                elif "rotation" in varied:
+                    block("background", "background", ["rotation is lost when averaging the texture"])
+    return items
+
+
+def _representative(value):
+    if isinstance(value, Fixed):
+        return value.value
+    if isinstance(value, Choice):
+        return value.options[0 if value.p is None else int(np.argmax(value.p))]
+    if isinstance(value, Uniform):
+        return (np.asarray(_plain(value.low)) + _plain(value.high)) * .5
+    if isinstance(value, Normal):
+        low = -np.inf if value.low is None else _plain(value.low)
+        high = np.inf if value.high is None else _plain(value.high)
+        return np.clip(_plain(value.mean), low, high)
+    if isinstance(value, Dist):
+        return value.sample(np.random.default_rng(0), 1)[0]
+    return value
+
+
+def _concrete(spec, values, row, keys):
+    if spec is None:
+        return None
+    fields = {}
+    for k in keys:
+        if (source := getattr(spec, k)) is None:
+            continue
+        v = values[k][row] if k in values else _representative(source)
+        if k == "pose" and (not isinstance(v, Pose) or isinstance(source, Dist)):
+            pose = np.asarray(_plain(v), dtype=float)
+            q = pose[3:]
+            n = np.linalg.norm(q)
+            if not np.isfinite(pose).all() or not np.isfinite(n) or n == 0.:
+                raise ValueError(f"Light {spec.name!r} needs a finite pose and nonzero quaternion")
+            v = Pose(tuple(pose[:3]), tuple(q / n))
+        fields[k] = v.item() if isinstance(v, np.generic) else v
+    return replace(spec, **fields)
+
+
+def sampled_lighting(lighting: Lighting, values, row: int = 0):
+    """Read a concrete authored rig from one option's draws (no fallbacks)."""
+    return replace(lighting,
+                   background=_concrete(lighting.background, values.get("background", {}), row,
+                                        ("texture", "rotation", "intensity")),
+                   dome=_concrete(lighting.dome, values.get("dome", {}), row, ("texture", "rotation", "intensity")),
+                   lights=tuple(_concrete(l, values.get("lights", {}).get(l.name, {}), row,
+                                          ("pose", "illuminance" if isinstance(l, DistantLight) else "power"))
+                                for l in lighting.lights))
+
+
+def _brightness(light):
+    """Incident lux at scene origin, perpendicular to the incoming ray, weighted by RGB Y."""
+    if isinstance(light, DistantLight):
+        lux = light.illuminance
+    else:
+        p = np.asarray(light.pose.position)
+        r2 = p @ p
+        lux = candela(light) / max(r2, 1e-12)
+        if r2 > 0 and isinstance(light, (SpotLight, RectLight, DiskLight)):
+            cos_theta = float(direction(light.pose) @ (-p / math.sqrt(r2)))
+            if isinstance(light, SpotLight):
+                lux *= max(cos_theta, 0.) ** spot_exponent(light.cone_angle, light.cone_softness) if (
+                    cos_theta >= max(0., math.cos(math.radians(light.cone_angle)))) else 0.
+            else:
+                lux *= max(cos_theta, 0.)
+    return lux * (np.asarray(light.color) @ LUMA)
+
+
+def _apply(lighting, caps):
+    lights = []
+    for source in lighting.lights:
+        if source.temperature_k is not None:
+            source = replace(source, color=temperature_rgb(source.temperature_k), temperature_k=None)
+        if (light := _convert_light(source, caps, lambda _: None)) is not None:
+            lights.append(light)
+    background = _background(lighting, caps)
+    dome = lighting.dome
+    native_coupled = _dome_background(lighting, caps)
+    if background is not None and not native_coupled:
+        if background.gradient is not None and caps.background:
+            background = replace(background, gradient=None, texture=bake_gradient(background.gradient), layout="latlong")
+        kind = "color" if background.color is not None else "texture"
+        if kind == "texture" and kind in caps.background and lighting.background is None and tuple(dome.color) != (1., 1., 1.):
+            tinted = linear_texture(background.texture, background.layout) * dome.color
+            background = replace(background, texture=generated_texture(tinted, exr=False))
+        if kind not in caps.background:
+            if kind == "texture" and "color" in caps.background:
+                rgb = np.asarray(reduce_texture(background.texture, background.layout).average)
+                if lighting.background is None:
+                    rgb *= dome.color
+                background = Background(color=tuple(rgb), intensity=background.intensity)
+            else:
+                background = None
+    else:
+        background = None
+    if dome is not None and _dome_kind(dome) not in caps.dome:
+        if dome.texture is not None and ("uniform" in caps.dome or "distant" in caps.lights):
+            reduction = reduce_texture(dome.texture, dome.layout)
+            if reduction.key_direction is not None and "distant" in caps.lights:
+                x, y, z = reduction.key_direction
+                c, s = math.cos(dome.rotation), math.sin(dome.rotation)
+                rgb = np.asarray(reduction.key_lux) * dome.color
+                peak = float(rgb.max())
+                if peak and dome.intensity:
+                    key = "__dome_key"
+                    while key in {l.name for l in lighting.lights}:
+                        key += "_"
+                    lights.append(DistantLight(key, _key_pose((c*x-s*y, s*x+c*y, z)), tuple(rgb/peak),
+                                               cast_shadows=dome.cast_shadows is not False and _shadows(caps, "distant"),
+                                               illuminance=peak*dome.intensity, angle=0.))
+            rgb = np.asarray(reduction.average) * dome.color
+            dome = DomeLight(color=tuple(rgb), intensity=dome.intensity, visible=False, cast_shadows=False) if (
+                "uniform" in caps.dome) else None
+        else:
+            dome = None
+    if dome is not None:
+        mode = caps.texture_dome_shadows
+        if dome.texture is not None and mode != "toggle":
+            shadow = mode == "always"
+        else:
+            shadow = dome.cast_shadows is not False  # None: occlusion on where the renderer can toggle it
+        dome = replace(dome, visible=native_coupled, cast_shadows=shadow)
+    if caps.max_lights is not None and len(lights) > caps.max_lights:
+        keep = set(sorted(range(len(lights)), key=lambda i: -_brightness(lights[i]))[:caps.max_lights])
+        lights = [l for i, l in enumerate(lights) if i in keep]
+    return Lighting(background, dome, tuple(lights), lighting.exposure_ev100)
+
+
+@dataclass(frozen=True)
+class ResolvedLighting:
+    """A capability-only selection and a recipe for an environment-local native rig."""
+    selection: Selection[Lighting]
+    capabilities: LightingCapabilities
+
+    @property
+    def lighting(self) -> Lighting:
+        """Native rig at fixed values (representative values for distributions).
+
+        Renderers use ``at`` with the actual sample. The recipe reads the *source*
+        option and names first, so substitutions cannot lose the sample stream.
+        """
+        return _apply(sampled_lighting(self.selection.value, {}), self.capabilities)
+
+    @cached_property
+    def resamples(self) -> bool:
+        """Whether any authored field in this option can change across reloads."""
+        value = self.selection.value
+        return (any(_varying_fields(l, ("pose", "power", "illuminance")) for l in value.lights)
+                or bool(_varying_fields(value.background, _image_fields(value.background)))
+                or bool(_varying_fields(value.dome, _image_fields(value.dome))))
+
+    def at(self, sample: SceneSample, row: int = 0) -> Lighting:
+        """Native rig for a packed sample row. Only the selected textures are opened."""
+        values = sample.values["_lighting"]["options"][str(self.selection.index)]
+        return _apply(sampled_lighting(self.selection.value, values, row), self.capabilities)
+
+
+    def batch(self, sample: SceneSample) -> tuple[Lighting, ...]:
+        """Materialize all rows, sharing one immutable-by-convention rig for fixed values."""
+        n = len(sample.env_ids)
+        if n == 0:
+            return ()
+        return tuple(self.at(sample, i) for i in range(n)) if self.resamples else (self.at(sample),) * n
+
+
+def resolve(value: Lighting | Alternatives[Lighting], caps: LightingCapabilities, *, consumer: str,
+            override_keys: Sequence[str] = (), num_envs: int = 2) -> ResolvedLighting:
+    """Choose a plan from specs alone; materialization is deferred until a build sample exists."""
+    selection = choose(value, lambda lighting: evaluate(lighting, caps, per_env=num_envs > 1),
+                       consumer=consumer, override_keys=override_keys)
+    return ResolvedLighting(selection, caps)

@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, host, initialize
+from .scenes import asset, grey_card, host, initialize
 
 
 @pytest.fixture
@@ -174,44 +174,41 @@ def test_geometric_normals(sim_backend, render_role):
             world.close()
 
 
-def _rgb_png(path, color):
-    # Keep the fixtures self-contained and independent of an image-library extra.
-    import struct
-    import zlib
-
-    def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
-
-    w, h = 64, 32
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",w,h,8,2,0,0,0)) +
-                     chunk(b"IDAT", zlib.compress((b"\x00" + bytes(color)*w)*h)) + chunk(b"IEND", b""))
-
-
 def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
-    from unienv_sim import Lighting
+    from PIL import Image
+    from unienv_sim import DomeLight, Lighting
 
     caps = render_role.capabilities
-    if not caps.env_map_lighting:
+    variants = {v: caps.variants.get(v, caps).lighting for v in caps.renderers
+                if "texture" in caps.variants.get(v, caps).lighting.dome}
+    if not variants:
         pytest.skip("image-based lighting not advertised")
     physics = sim_backend if get_backend(sim_backend).physics else "reference"
-    for variant in [v for v in caps.renderers if caps.variants.get(v, caps).env_map_lighting]:
-        pixels = []
-        for name, color in [("red", (255,0,0)), ("blue", (0,0,255))]:
-            path = tmp_path / (name + ".png")
-            _rgb_png(path, color)
-            scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"), fixed=True, pose=Pose((0,0,1)))],
-                              cameras=[CameraSpec("camera", (96,80), Intrinsics(120,120,47.5,39.5),
-                                                  outputs={"rgb": f"{sim_backend}.{variant}"})],
-                              lighting=Lighting(env_map=str(path), env_map_intensity=2.))
-            world = initialize(make_world(scene, physics=physics, render=sim_backend))
-            try:
-                rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"]).astype(np.float64)
-                pixels.append(rgb[0, 38:42, 46:50].mean(axis=(0,1)))
-            finally:
-                world.close()
-        # Inspect only the box surface. A change confined to a skybox fails.
-        red, blue = pixels
-        assert red[0] > blue[0] and blue[2] > red[2], (variant, red, blue)
+    # The sky is red in the world's upper hemisphere and blue in the lower
+    # one. Check the card itself, not just the sky, from both sides.
+    path = tmp_path / "hemispheres.png"
+    image = np.zeros((32, 64, 3), np.uint8)
+    image[:16, :, 0], image[16:, :, 2] = 255, 255
+    Image.fromarray(image).save(path)
+    card = grey_card(tmp_path / "env-card.urdf")
+    for variant, lighting_caps in variants.items():
+        cameras = [CameraSpec(name, (48, 48), Intrinsics(48, 48, 24, 24), pose=pose,
+                              outputs={"rgb": f"{sim_backend}.{variant}"})
+                   for name, pose in (("above", Pose((0, 0, 2), (0, 1, 0, 0))), ("below", Pose((0, 0, -2))))]
+        scene = SceneSpec(.02, objects=[card], cameras=cameras,
+                          lighting=Lighting(dome=DomeLight(texture=str(path), intensity=250.,
+                                            cast_shadows=lighting_caps.texture_dome_shadows != "never"), lights=()))
+        world = make_world(scene, physics=physics, render=sim_backend)
+        try:
+            initialize(world)
+            frames = world.render_pipeline.render(["above", "below"])
+            above, below = (host(frames[n]["rgb"])[0] for n in ("above", "below"))
+            red, blue = (frame[22:26, 22:26].mean(axis=(0, 1)) for frame in (above, below))
+            assert red[0] > red[2] + 10 and blue[2] > blue[0] + 10, (variant, red, blue)
+            # The rays that miss geometry point into the opposite hemisphere.
+            assert above[1, 1, 2] > above[1, 1, 0] and below[1, 1, 0] > below[1, 1, 2]
+        finally:
+            world.close()
 
 
 @pytest.mark.parametrize("pass_kind", ["native", "overlay"])

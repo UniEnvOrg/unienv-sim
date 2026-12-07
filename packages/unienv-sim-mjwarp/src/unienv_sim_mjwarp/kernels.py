@@ -50,6 +50,13 @@ def gather_poses(xpos: wp.array2d[wp.vec3], xquat: wp.array2d[wp.quat],
         out[row, body, i + 3] = q[i]
 
 
+@wp.func
+def _srgb(raw: wp.uint32):
+    x = wp.float32(raw & wp.uint32(255)) / 255.0
+    encoded = 12.92 * x if x <= 0.0031308 else 1.055 * wp.pow(x, 1.0/2.4) - 0.055
+    return wp.uint8(wp.round(wp.clamp(encoded, 0., 1.) * 255.0))
+
+
 @wp.kernel
 def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.array2d[wp.vec2i],
                 rows: wp.array[wp.int32], labels: wp.array[wp.int32], width: int, near: float, far: float,
@@ -68,7 +75,7 @@ def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.ar
         out_depth[i, y, x] = far if clipped or not hit else z
     if out_rgb.shape[0] > 0:
         rgba = wp.uint32(0) if clipped else rgb[row, rgb_at+pixel]
-        out_rgb[i, y, x] = wp.vec3ub(wp.uint8(rgba >> wp.uint32(16)), wp.uint8(rgba >> wp.uint32(8)), wp.uint8(rgba))
+        out_rgb[i, y, x] = wp.vec3ub(_srgb(rgba >> wp.uint32(16)), _srgb(rgba >> wp.uint32(8)), _srgb(rgba))
     if out_seg.shape[0] > 0:
         gid = -1 if clipped else seg[row, seg_at+pixel][0]
         out_seg[i, y, x] = labels[gid] if gid >= 0 else 0

@@ -53,8 +53,9 @@ Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_target
 | --- | --- | --- | --- |
 | `genesis.raster` (default) | RGB, metric optical-axis depth, link segmentation | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU; offscreen OpenGL |
 | `genesis.batch` | RGB, depth, segmentation | Base color and albedo | CUDA; Madrona raster mode |
-| `genesis.nyx` | RGB only | Albedo, scalar roughness / metallic; HDRI lighting from `Lighting.env_map` | CUDA; Nyx plugin |
+| `genesis.nyx` | RGB only | Albedo, scalar roughness / metallic | CUDA; Nyx plugin |
 
+- **Lighting.** Raster has up to four distant or point lights, a uniform dome, and a color background. Madrona batch supports distant, point and spot lights with shadows, but no adjustable dome or background. Nyx supports distant, point and spot lights and uniform or textured domes. Its dome illuminates the scene and is visible as the sky; it cannot be hidden or given an independent background. The Nyx Python SDK does not expose authored area-emitter dimensions. Lighting is shared across Genesis environments; use [ranked alternatives](../concepts/lighting-and-alternatives.md) to choose per variant.
 - For Nyx RGB with depth and segmentation, route those outputs to `genesis.raster` in `CameraSpec.outputs`.
 - For throughput, route all outputs to `genesis.batch` explicitly: the full-PBR raster variant renders environments one by one (its grid mode is one shared viewpoint, not independent cameras), and nothing silently downgrades `genesis.raster` materials. Madrona needs equal native render sizes within a scene and renders the full native batch before masks apply.
 - Camera transforms follow OpenCV; the rasterizer uses the pinhole projection directly. For non-centered or non-square-pixel intrinsics, batch and Nyx render a wider supersampled image and pick the nearest ray per output pixel.

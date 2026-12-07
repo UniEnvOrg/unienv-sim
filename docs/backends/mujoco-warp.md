@@ -45,7 +45,7 @@ One variant, `mjwarp.raytrace` (fused by default; also usable as a separate rend
 
 - HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity / link segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.
 - Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.
-- Skyboxes give a background only, no image-based lighting: author an MJCF skybox or pass a shared 2:1 RGB image as `Lighting.env_map`. Area lights are not supported.
+- **Lighting.** Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture `Background` uses a shared skybox and never illuminates geometry. Textured domes and area lights use [reported fallbacks](../concepts/lighting-and-alternatives.md).
 - **Gaussian splats.** `SplatSpec` accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. A segmentation request in a splat scene raises, because native ids describe rigid geoms, not the visible splats. Splat transforms and skyboxes are fixed at full reload.
 - Debug drawing uses the core's depth-tested overlay; there is no native debug pass.
 
@@ -95,7 +95,7 @@ The workstation is shared; these are observations, not guarantees. `VALIDATION.m
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 pytest packages/unienv-sim-mjwarp/tests        # backend-specific tests
-CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp --reference-backend mujoco \
+CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp --drift-anchor mujoco \
   --report mjwarp.json
 ```
 

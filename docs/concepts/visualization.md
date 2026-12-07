@@ -48,6 +48,8 @@ The `rgb_debug` output is produced in one of two ways:
 
 `"rgb_debug": None` uses the default renderer's separate pass when it has one, and the overlay otherwise; `"rgb_debug": "overlay"` forces the overlay; a renderer name forces that renderer's native pass. Both paths draw with 2×2 coverage sampling, and only the nearest debug surface at each sample blends with the scene image.
 
+Native passes use the [lighting rig selected for their renderer variant](lighting-and-alternatives.md). The overlay does not light the primitives; it inherits the clean RGB image and its lighting metadata, even if a different variant supplies depth. Browser scene meshes are a separate view; use the viewer's camera panels to inspect the backend's lit RGB output.
+
 ## The viewer
 
 `Viewer(world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=False, cameras=..., plots=...)` opens a viser server, by default on `127.0.0.1`. It builds one mesh per link from the visual assets (exported once as GLB) and updates link poses from `body_pose`, or from forward kinematics when a backend doesn't fill it. So it shows any backend the same way, including a remote one.

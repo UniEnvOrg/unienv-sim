@@ -56,9 +56,9 @@ Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in
 Each role declares a frozen dataclass of capabilities that `make_world` checks before importing the simulator:
 
 - `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `slot_modes`, `per_env_overrides`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`, `body_properties_per_env`.
-- `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `batched`, `pbr`, `env_map_lighting`, `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
+- `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `batched`, `pbr`, `lighting` (`LightingCapabilities`), `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
 
-The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, the device of a fused backend, and environment-map lighting when the scene sets `Lighting.env_map`.
+The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, and the device of a fused backend. Each routed variant selects its own [lighting rig](lighting-and-alternatives.md) from the scene and its declared lighting capabilities. `world.render_pipeline.lighting_report()` exposes these choices, and `output_metadata(camera, "rgb")["lighting"]` includes the choice, reason and fallbacks.
 
 A scene that needs what a backend lacks fails in `make_world` with the backend and the feature named. The [support matrix](../backends/support-matrix.md) is generated from these declarations.
 

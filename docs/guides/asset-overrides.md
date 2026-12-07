@@ -38,7 +38,8 @@ Output:
 {'elbow': 56.0, 'shoulder': 80.0}
 ['tcp', 'camera_mount']
 ['OVERRIDE_NO_MATCH']
-{'links': {'lower': {'mass': array([0.2791619 , 0.31512287, 0.2745585 ])}}}
+masses at build: [0.263 0.369 0.249]
+masked reset:    [0.279 0.369 0.249]
 {"links": {"upper": {"mass": 0.8, "com": null, "inertia": null, "friction": null, "restitution": null, "material": null} ...
 ```
 

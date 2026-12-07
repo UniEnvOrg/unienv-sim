@@ -72,7 +72,7 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     # Drift is only meaningful between simulators: testing backends (the kinematic reference
     # double) are never compared, neither as the anchor nor as a candidate.
     names = [name for name in requested_backends(pytestconfig) if get_backend(name).purpose == "simulator"]
-    baseline = pytestconfig.getoption("--reference-backend")
+    baseline = pytestconfig.getoption("--drift-anchor")
     if baseline and get_backend(baseline).purpose != "simulator":
         pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
     if not baseline:
@@ -86,5 +86,5 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
             result = _drift(reference, candidate, factory(), duration)
         except (ValueError, RuntimeError, NotImplementedError, KeyError) as exc:
             result = {"error": f"{type(exc).__name__}: {exc}"}
-        results.append({"reference": reference, "candidate": candidate, "scene": scene_name, **result})
+        results.append({"anchor": reference, "candidate": candidate, "scene": scene_name, **result})
     record_property("drift", results)

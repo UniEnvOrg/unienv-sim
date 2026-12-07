@@ -45,11 +45,23 @@ RENDER_ROWS = {
     "outputs": "Camera outputs",
     "batched": "Batched cameras",
     "pbr": "PBR materials",
-    "env_map_lighting": "Environment-map lighting",
     "splats": "Gaussian splats",
     "deformable_surfaces": "Deformable surfaces",
     "debug_draw_separate_pass": "Separate debug pass",
     "devices": "Devices",
+}
+
+LIGHTING_ROWS = {
+    "lights": "Direct light types",
+    "max_lights": "Direct light limit",
+    "shadows": "Direct-light shadows",
+    "shadow_lights": "Direct light types with shadows",
+    "soft_shadows": "Light size for soft shadows",
+    "dome": "Dome lighting",
+    "texture_dome_shadows": "Textured-dome occlusion",
+    "dome_background_coupled": "Dome coupled to visible sky",
+    "background": "Independent background",
+    "per_env": "Per-environment lighting",
 }
 
 
@@ -93,6 +105,17 @@ def cell(value):
     if isinstance(value, (list, tuple, set, frozenset)):
         return ", ".join(f"`{v}`" for v in sorted(value)) if value else "none"
     return f"`{value}`"
+
+
+def lighting_cell(caps, key):
+    value = getattr(caps, key)
+    if key == "max_lights" and value is None:
+        return "No fixed limit declared"
+    if key == "shadow_lights":
+        return cell((caps.lights if value is None else value) if caps.shadows else ())
+    if key == "texture_dome_shadows" and "texture" not in caps.dome:
+        return "—"
+    return cell(value)
 
 
 def table(header, rows):
@@ -183,9 +206,15 @@ w("\n## Render role\n\n")
 w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
   "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
   "render another backend's physics.\n\n")
+header = ["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)]
 rows = [[label] + [cell(getattr(caps, key)) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
-w(table(["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)],
-        rows))
+w(table(header, rows))
+
+w("\n## Lighting by renderer variant\n\n")
+w("These are native capabilities. See [Lighting and Alternatives](../concepts/lighting-and-alternatives.md) "
+  "for selection, fallback, and reporting. An independent background does not provide illumination.\n\n")
+rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
+w(table(header, rows))
 
 w("\n## Conformance reports\n\n")
 for name in names + testing:
@@ -220,14 +249,15 @@ if drift:
       "matching control ticks on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
     rows = []
     for pair in drift["drift"]:
-        if pair.get("reference") in testing or pair.get("candidate") in testing:
+        pair = {("anchor" if k == "reference" else k): v for k, v in pair.items()}  # reports before the rename
+        if pair.get("anchor") in testing or pair.get("candidate") in testing:
             continue
         steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
         if "error" in pair:
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", "",
+            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", "",
                          "not compared", pair["error"].replace("|", "\\|"), ""])
         for field, values in pair.get("metrics", {}).items():
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", steps,
+            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
     w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
 

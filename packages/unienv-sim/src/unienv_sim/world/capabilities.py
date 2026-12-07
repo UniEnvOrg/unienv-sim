@@ -4,7 +4,7 @@ before importing the simulator, and the generated support matrix is built from t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import FrozenSet, Literal, Mapping, Tuple
+from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
 from ..assets.runtime_overrides import OVERRIDE_PATHS
 from ..scene.spec import SlotMode
@@ -12,6 +12,7 @@ from ..scene.spec import SlotMode
 _SLOT_PRIORITY = ("native", "park", "reload")
 
 DeformableKind = Literal["rod", "cloth", "volume"]
+LightKind = Literal["distant", "point", "spot", "rect", "disk"]
 ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
 
 
@@ -71,6 +72,32 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
 
 
 @dataclass(frozen=True)
+class LightingCapabilities:
+    """What a renderer variant draws natively. Anything else in a ``Lighting`` option is a
+    fallback item (see ``scene.alternatives``), resolved through the core's fixed table."""
+    #: Light types drawn natively.
+    lights: FrozenSet[LightKind] = frozenset({"distant", "point", "spot"})
+    #: Most lights drawn at once (``None``: no limit). Extra lights are a fallback (dimmest dropped).
+    max_lights: Optional[int] = None
+    shadows: bool = True
+    #: Honors a light's size (``PointLight.radius``, ``DistantLight.angle``) for soft shadows.
+    soft_shadows: bool = False
+    #: Background kinds drawn natively; a gradient is baked into a texture by the core (exact).
+    background: FrozenSet[Literal["color", "texture"]] = frozenset({"color"})
+    #: Dome lighting: "uniform" (an ambient term, no texture) and/or "texture" (image-based lighting).
+    dome: FrozenSet[Literal["uniform", "texture"]] = frozenset({"uniform"})
+    #: Which lighting parts may differ between environments. Per-environment variation the
+    #: renderer can't express changes meaning, so an option that needs it is never chosen.
+    per_env: FrozenSet[Literal["lights", "background", "dome"]] = frozenset()
+    #: Optional restriction when only some native types cast shadows.
+    shadow_lights: Optional[FrozenSet[LightKind]] = None
+    #: The native environment map is also visible to camera rays and cannot be hidden.
+    dome_background_coupled: bool = False
+    #: Whether occlusion of image-based lighting can be controlled.
+    texture_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
+
+
+@dataclass(frozen=True)
 class RenderCapabilities:
     #: Renderers this backend offers, addressed as "<backend>.<renderer>" in CameraSpec.outputs
     #: (the first is the default), e.g. ("raster", "nyx", "batch") for Genesis.
@@ -78,7 +105,7 @@ class RenderCapabilities:
     outputs: FrozenSet[str] = frozenset({"rgb", "depth", "seg"})
     batched: bool = True
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
-    env_map_lighting: bool = False
+    lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
     deformable_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".

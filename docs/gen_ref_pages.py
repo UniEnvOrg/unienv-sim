@@ -26,6 +26,7 @@ DOC_ORDER = {
     "concepts/assets.md": "Assets",
     "concepts/state.md": "State",
     "concepts/worlds-and-renderers.md": "Worlds and Renderers",
+    "concepts/lighting-and-alternatives.md": "Lighting and Alternatives",
     "concepts/nodes-and-components.md": "Nodes and Components",
     "concepts/controllers.md": "Controllers",
     "concepts/visualization.md": "Visualization",

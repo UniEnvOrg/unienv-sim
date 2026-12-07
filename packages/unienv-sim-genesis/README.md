@@ -39,6 +39,16 @@ a scene and published as names in the output metadata. For `rgb_debug`, use
 the core depth-tested overlay with RGB and depth outputs; Genesis does not
 provide a separate native debug pass.
 
+**Lighting.** Raster has four distant or point lights, a uniform ambient
+term and a color background. Madrona batch supports distant, point and spot
+lights with native shadow controls, but not an adjustable ambient dome or
+background. Nyx accepts physical distant (lux) and local (candela derived from
+lumens) lights, and uniform or textured domes. It cannot separate the visible
+sky from IBL, or set authored area emitter dimensions through the current SDK.
+Lighting is shared across Genesis environments. Use ranked `Alternatives` for
+different looks and inspect `world.render_pipeline.lighting_report()` for the
+chosen option and any approximations.
+
 **Rigid physics.** State is in canonical IR order; base twists and contact forces
 are in world coordinates. Spherical joints keep their quaternion coordinates.
 Internal floating and planar joints are resolved as grouped native translation

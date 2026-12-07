@@ -12,7 +12,9 @@ from pathlib import Path
 def pytest_addoption(parser):
     group = parser.getgroup("unienv-sim conformance")
     group.addoption("--backend", action="append", default=None, help="installed backend(s) to check; repeat or separate by commas")
-    group.addoption("--reference-backend", default=None, help="add a report-only drift comparison against this backend")
+    group.addoption("--drift-anchor", default=None,
+                     help="simulator backend the others are compared against in the report-only drift test "
+                          "(default: mujoco when requested); testing backends are never compared")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 
@@ -53,7 +55,7 @@ class _Results:
                 if report.skipped and isinstance(report.longrepr, tuple):
                     row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
         props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices") if key in props})
+        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices", "lighting", "brightness") if key in props})
 
 
 def _register(config):
@@ -94,7 +96,7 @@ def pytest_sessionfinish(session, exitstatus):
         installed = {}
         discovery_error = f"{type(exc).__name__}: {exc}"
     backends = {}
-    for name in (*requested_backends(config), config.getoption("--reference-backend")):
+    for name in (*requested_backends(config), config.getoption("--drift-anchor")):
         if name in installed:
             status = installed[name]
             backends[name] = {"distribution": status.distribution, "version": _version(status.distribution),
@@ -106,6 +108,13 @@ def pytest_sessionfinish(session, exitstatus):
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
               "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}
+    # A combined invocation reports ratios across backends too. Separate
+    # invocations have a common analytic denominator for offline comparison.
+    brightness = {variant: values for row in rows for variant, values in row.get("brightness", {}).items()}
+    report["lighting_brightness_ratios"] = {
+        f"{a}/{b}": {kind: va[kind]["pixel"] / vb[kind]["pixel"] for kind in sorted(va.keys() & vb.keys())
+                     if vb[kind]["pixel"] > 0}
+        for a, va in sorted(brightness.items()) for b, vb in sorted(brightness.items()) if a < b}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, default=_json_default, allow_nan=False) + "\n", encoding="utf-8")
     terminal = config.pluginmanager.get_plugin("terminalreporter")

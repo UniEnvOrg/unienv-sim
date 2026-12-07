@@ -27,7 +27,7 @@ A test of an unclaimed capability is skipped with the reason (`"tendons not clai
 
 ## Drift is reported, not gated
 
-With two backends (`--backend mujoco,reference`), the kit runs the same scenes on both from the same L1 start, with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. MuJoCo is the anchor when present; `--reference-backend NAME` picks another. Physics differs between engines, so drift is a measurement, not a pass/fail.
+With two simulator backends (`--backend mujoco,genesis`), the kit runs the same scenes on both from the same L1 start, with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. MuJoCo is the anchor when present; `--drift-anchor NAME` picks another. Physics differs between engines, so drift is a measurement, not a pass/fail. Testing backends (the kinematic reference double, `purpose="testing"`) are never compared.
 
 ## The report
 

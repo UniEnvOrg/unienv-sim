@@ -23,7 +23,7 @@ for name in ${backends[*]}; do
   run "$name" "$name"
 done
 if [ $# -eq 0 ]; then
-  run drift mujoco,reference,genesis,mjwarp -k test_report_only_drift
+  run drift mujoco,genesis,mjwarp -k test_report_only_drift  # simulators only: testing backends are never compared
 fi
 python - "$out" <<'PY'
 import json, re, sys

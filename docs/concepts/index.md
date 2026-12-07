@@ -16,6 +16,7 @@ UniEnv Sim is easiest to understand as five layers, each written once and shared
 | [Assets](assets.md) | One IR from any format, overrides, the canonical IR JSON, per-role exports, diagnostics |
 | [State](state.md) | The nested state dictionary, generalized coordinates, levels, the compatibility rule |
 | [Worlds and Renderers](worlds-and-renderers.md) | Physics and render roles, fused and paired backends, the render pipeline |
+| [Lighting and Alternatives](lighting-and-alternatives.md) | Typed lights, backgrounds and domes; renderer-specific choices and fallbacks |
 | [Nodes and Components](nodes-and-components.md) | Generic nodes, tasks and success, components, native nodes |
 | [Controllers](controllers.md) | Joint targets and the standard end-effector controller |
 | [Visualization](visualization.md) | Opt-in debug drawing, the overlay, the browser viewer |

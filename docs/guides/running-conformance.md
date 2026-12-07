@@ -14,7 +14,7 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 | --- | --- |
 | `--backend NAME` | The backend(s) to check; repeat or separate by commas. Default: `reference`. |
 | `--report PATH` | Where to write the JSON report. Without it, the kit writes `conformance-<backends>.json` in the invocation directory. |
-| `--reference-backend NAME` | Add a report-only drift comparison against this backend |
+| `--drift-anchor NAME` | Add a report-only drift comparison against this backend |
 
 Ordinary pytest options work as usual: `-k test_report_only_drift` runs only the drift test, `-rfs` lists failures and skip reasons, `-x` stops at the first failure.
 
@@ -23,15 +23,15 @@ Ordinary pytest options work as usual: `-k test_report_only_drift` runs only the
 Name two or more backends to also compare them:
 
 ```bash
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,reference,genesis \
+MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,genesis,mjwarp \
   -k test_report_only_drift --report drift.json
 ```
 
-MuJoCo is the anchor when it is in the list; `--reference-backend NAME` picks another. Each pair runs the kit's arm and box-drop scenes from the same L1 start with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. Drift is reported, not gated.
+MuJoCo is the anchor when it is in the list; `--drift-anchor NAME` picks another. Each pair runs the kit's arm and box-drop scenes from the same L1 start with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. Drift is reported, not gated. Only simulators are compared: backends whose `BackendSpec.purpose` is `"testing"` (the reference backends) are left out even when requested.
 
 ## Reading the report
 
-Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming what was not claimed (`"tendons not claimed"`) or not available (`"drift requires two backends"`). Controller tests record tracking errors under `controller`, render tests the graphics devices used under `render_devices`, and drift tests the comparisons under `drift`. The [support matrix](../backends/support-matrix.md) shows the committed reports in full.
+Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming what was not claimed (`"tendons not claimed"`) or not available (`"drift requires two simulator backends"`). Controller tests record tracking errors under `controller`, render tests the graphics devices used under `render_devices`, and drift tests the comparisons under `drift`. The [support matrix](../backends/support-matrix.md) shows the committed reports in full.
 
 ## Refreshing the reports on this site
 

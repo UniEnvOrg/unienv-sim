@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
+from .alternatives import Alternatives
 from .dist import Dist, ResampleOn, Value
 
 Vec3 = Tuple[float, float, float]
@@ -182,23 +183,142 @@ class CameraSpec:
     resample_on: ResampleOn = "reset"
 
 
+Vec2 = Tuple[float, float]
+
+
+# --- Lighting -------------------------------------------------------------------------------
+# Modelled on UsdLux (USD is the main export), with physical units:
+#   * DistantLight: illuminance in lux on a surface facing the light (a light at infinity has
+#     no finite total power).
+#   * Point, spot, rect and disk lights: total emitted power in lumens, so a light keeps its
+#     brightness when its shape or radius changes.
+#   * Backgrounds and dome lights: radiance in nits (cd/m^2) per texel value (or per unit of
+#     ``color`` when untextured).
+# Lights emit along their local -Z axis (as in USD). Colors are linear RGB.
+# ``Lighting.exposure_ev100`` is the shared camera exposure that maps these units to pixels;
+# renderers with unitless lights convert through it so that a grey card under the same light
+# gives about the same pixel value everywhere. Lighting values are sampled per environment at
+# build and reload.
+
+
 @dataclass
-class LightSpec:
-    kind: Literal["directional", "point", "spot", "area"]
+class Light:
+    """Fields shared by every light. Not used on its own: use one of the subclasses."""
+    name: str
     pose: Value[Pose] = field(default_factory=Pose)
     color: Vec3 = (1.0, 1.0, 1.0)
-    intensity: Value[float] = 1.0
+    #: Color temperature in kelvin; when set it replaces ``color`` (converted to linear RGB).
+    temperature_k: Optional[float] = None
     cast_shadows: bool = True
 
 
 @dataclass
+class DistantLight(Light):
+    """A light at infinity (the sun): parallel rays along the pose's -Z axis."""
+    illuminance: Value[float] = 1000.0           # lux
+    #: Angular diameter in degrees (the sun is about 0.53); 0 gives hard shadows.
+    angle: float = 0.53
+
+
+@dataclass
+class PointLight(Light):
+    """A sphere light; ``radius = 0`` is an ideal point light."""
+    power: Value[float] = 800.0                  # lumens (about a 60 W incandescent bulb)
+    radius: float = 0.0                          # m
+
+
+@dataclass
+class SpotLight(PointLight):
+    """A sphere light restricted to a cone around the pose's -Z axis."""
+    cone_angle: float = 45.0                     # half-angle, degrees
+    #: 0 is a hard cone edge; 1 fades from the axis to the edge.
+    cone_softness: float = 0.0
+
+
+@dataclass
+class RectLight(Light):
+    """A one-sided rectangular area light in the pose's XY plane, emitting along -Z."""
+    power: Value[float] = 800.0                  # lumens
+    size: Vec2 = (0.5, 0.5)                      # m, along local X and Y
+
+
+@dataclass
+class DiskLight(Light):
+    """A one-sided disk area light in the pose's XY plane, emitting along -Z."""
+    power: Value[float] = 800.0                  # lumens
+    radius: float = 0.25                         # m
+
+
+AnyLight = Union[DistantLight, SpotLight, PointLight, RectLight, DiskLight]
+
+
+@dataclass
+class Gradient:
+    """A vertical sky gradient (linear RGB): zenith to horizon above, horizon to ground below."""
+    zenith: Vec3 = (0.25, 0.45, 0.85)
+    horizon: Vec3 = (0.8, 0.85, 0.9)
+    ground: Vec3 = (0.3, 0.28, 0.25)
+
+
+@dataclass
+class Background:
+    """What camera rays that hit nothing see (a skybox). Exactly one of ``color``, ``gradient`` or
+    ``texture``. It never lights the scene; use a ``DomeLight`` for that."""
+    color: Optional[Vec3] = None
+    gradient: Optional[Gradient] = None
+    #: An image file: lat-long (equirectangular) by default, or a cubemap cross.
+    texture: Optional[Value[str]] = None
+    layout: Literal["latlong", "cubemap"] = "latlong"
+    rotation: Value[float] = 0.0                 # about +Z, rad
+    intensity: Value[float] = 1.0                # nits per texel value / color unit
+
+    def __post_init__(self):
+        if sum(x is not None for x in (self.color, self.gradient, self.texture)) != 1:
+            raise ValueError("Background needs exactly one of color, gradient or texture")
+
+
+@dataclass
+class DomeLight:
+    """Image-based lighting from a surrounding environment (an HDRI), or a uniform sky without a
+    texture (equivalent to an ambient term). With ``visible`` and no ``Lighting.background``,
+    cameras also see it as the background."""
+    texture: Optional[Value[str]] = None
+    layout: Literal["latlong", "cubemap"] = "latlong"
+    color: Vec3 = (1.0, 1.0, 1.0)                # tint (or the uniform sky color without a texture)
+    intensity: Value[float] = 1.0                # nits per texel value / color unit
+    rotation: Value[float] = 0.0                 # about +Z, rad
+    visible: bool = True
+    #: Occlusion of the dome's light. ``None`` (default): the renderer's own behaviour, never a
+    #: fallback item; ``True`` / ``False``: required, so a renderer that can't honor it needs a fallback.
+    cast_shadows: Optional[bool] = None
+
+
+def _default_lights() -> Tuple[AnyLight, ...]:
+    # A key light 45 degrees above the horizon, shining from the +X+Y side toward the origin.
+    return (DistantLight("key", pose=Pose(quat=(0.9238795, -0.2705981, 0.2705981, 0.0)), illuminance=1000.0),)
+
+
+@dataclass
 class Lighting:
-    """Scene lighting: an optional environment map (image-based lighting where the renderer
-    supports it, a background otherwise) plus explicit lights."""
-    env_map: Optional[Value[str]] = None
-    env_map_intensity: Value[float] = 1.0
-    env_map_rotation: Value[float] = 0.0         # about +Z, rad
-    lights: Sequence[LightSpec] = ()
+    """One complete lighting setup. ``SceneSpec.lighting`` takes one, or ranked ``Alternatives``
+    of several, chosen per renderer (see ``scene.alternatives``). The default is a key light
+    plus a dim uniform sky; the resolved rig reports restrictions on those features.
+
+    A renderer gets the highest-priority option it supports natively; otherwise the option
+    needing the fewest fallbacks, approximated through the fixed table documented in the design
+    (rect / disk light -> spot, dome texture -> ambient + key light, background texture ->
+    average color, ...). Every choice and approximation is reported in the build report and in
+    each camera output's metadata (``"lighting"``)."""
+    background: Optional[Background] = None
+    dome: Optional[DomeLight] = field(default_factory=lambda: DomeLight(intensity=60.0))
+    lights: Sequence[AnyLight] = field(default_factory=_default_lights)
+    #: Camera exposure (EV at ISO 100); saturation luminance is 1.2 * 2**exposure_ev100 nits.
+    exposure_ev100: float = 9.0
+
+    def __post_init__(self):
+        names = [light.name for light in self.lights]
+        if len(set(names)) != len(names) or not all(names):
+            raise ValueError(f"Light names must be unique and non-empty, got {names}")
 
 
 @dataclass
@@ -228,7 +348,7 @@ class SceneSpec:
     slots: Sequence[ObjectSlot] = ()
     deformables: Sequence[DeformableSpec] = ()
     cameras: Sequence[CameraSpec] = ()
-    lighting: Lighting = field(default_factory=Lighting)
+    lighting: Union[Lighting, Alternatives[Lighting]] = field(default_factory=Lighting)
     splats: Sequence[SplatSpec] = ()
     physics: PhysicsSpec = field(default_factory=PhysicsSpec)
     metadata: Mapping[str, Any] = field(default_factory=dict)

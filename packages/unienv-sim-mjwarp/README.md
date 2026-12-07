@@ -44,10 +44,12 @@ world.close()
   links/sites. Native Phong shading uses base color plus one texture, not PBR;
   texture opacity is not used. Native procedural textures require a verbatim
   source such as `Asset.load({"mujoco": path}, canonical="mujoco")`: the current
-  asset IR cannot round-trip them. Skyboxes give background only (no IBL).
-  Author an MJCF skybox or provide a
-  shared 2:1 RGB image through `Lighting.env_map`. Use the core overlay for
-  debug drawings. Area lights are not supported.
+  asset IR cannot round-trip them. Use the core overlay for debug drawings.
+- **Lighting:** Distant, point and spot lights (hard shadows) and a uniform
+  ambient dome can vary per environment. A color or texture `Background` uses
+  MJWarp's shared skybox and never illuminates the scene. Textured domes and
+  area emitters use reported `Lighting` fallbacks; use ranked `Alternatives`
+  to pick a separate native lighting rig for this renderer.
 - **Splats:** `SplatSpec` accepts standard 3DGS PLY (positions, log-scales, wxyz
   rotations, opacity logits and DC color; not USD or higher-order SH). Native
   RGB compositing and occlusion use the full batch; only requested rows are

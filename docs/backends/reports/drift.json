@@ -138,76 +138,6 @@
       },
       "counts": {}
     },
-    "reference": {
-      "distribution": "unienv-sim",
-      "version": "0.0.1",
-      "enabled": true,
-      "spec": {
-        "name": "reference",
-        "contracts": {
-          "World": ">=1,<2",
-          "Renderer": ">=1,<2"
-        },
-        "physics": {
-          "world": "unienv_sim._reference.backend:ReferenceWorld",
-          "capabilities": {
-            "parallel_envs": "batched",
-            "devices": [
-              "cpu"
-            ],
-            "seeding": "none",
-            "deterministic": "per_process",
-            "heterogeneous_slots": false,
-            "masked_reload": true,
-            "body_pose_in_state": false,
-            "per_env_collision_toggle": false,
-            "loop_closures": false,
-            "tendons": false,
-            "deformables": [],
-            "particles": [],
-            "body_properties_per_env": false
-          },
-          "asset_targets": [],
-          "components": {},
-          "overrides": {},
-          "world_type": "world"
-        },
-        "render": {
-          "renderer": "unienv_sim._reference.backend:ReferenceWorld",
-          "capabilities": {
-            "renderers": [
-              "points",
-              "flat"
-            ],
-            "outputs": [
-              "depth",
-              "rgb",
-              "seg"
-            ],
-            "batched": true,
-            "pbr": "none",
-            "env_map_lighting": false,
-            "splats": false,
-            "deformable_surfaces": false,
-            "debug_draw_separate_pass": false,
-            "devices": [
-              "cpu"
-            ],
-            "variants": {}
-          },
-          "asset_targets": [],
-          "components": {}
-        },
-        "families": [],
-        "hosting": {
-          "python": ">=3.10",
-          "extras": null,
-          "docker": null
-        },
-        "native_handle": ""
-      },
-      "counts": {}
-    },
     "genesis": {
       "distribution": "unienv-sim-genesis",
       "version": "0.0.1",
@@ -446,44 +376,7 @@
       "seconds": 16.622856221045367,
       "drift": [
         {
-          "reference": "mujoco",
-          "candidate": "reference",
-          "scene": "two_link_arm",
-          "steps": 50,
-          "control_dt_s": 0.02,
-          "physics_dt_s": {
-            "mujoco": 0.002,
-            "reference": 0.02
-          },
-          "metrics": {
-            "arm.root_translation_m": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "arm.root_rotation_rad": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "arm.root_linear_velocity_m_s": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "arm.root_angular_velocity_rad_s": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "arm.joint_position_rad": {
-              "rms": 0.08489671818392923,
-              "max_abs": 0.14556239545345306
-            },
-            "arm.joint_velocity_rad_s": {
-              "rms": 0.7705300401161007,
-              "max_abs": 4.880833625793457
-            }
-          }
-        },
-        {
-          "reference": "mujoco",
+          "anchor": "mujoco",
           "candidate": "genesis",
           "scene": "two_link_arm",
           "steps": 50,
@@ -520,7 +413,7 @@
           }
         },
         {
-          "reference": "mujoco",
+          "anchor": "mujoco",
           "candidate": "mjwarp",
           "scene": "two_link_arm",
           "steps": 50,
@@ -584,52 +477,7 @@
       "seconds": 2.616539612004999,
       "drift": [
         {
-          "reference": "mujoco",
-          "candidate": "reference",
-          "scene": "box_drop",
-          "steps": 30,
-          "control_dt_s": 0.02,
-          "physics_dt_s": {
-            "mujoco": 0.002,
-            "reference": 0.02
-          },
-          "metrics": {
-            "floor.root_translation_m": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "floor.root_rotation_rad": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "floor.root_linear_velocity_m_s": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "floor.root_angular_velocity_rad_s": {
-              "rms": 0.0,
-              "max_abs": 0.0
-            },
-            "box.root_translation_m": {
-              "rms": 0.038515943829101604,
-              "max_abs": 0.0449768528342247
-            },
-            "box.root_rotation_rad": {
-              "rms": 2.6164650696352305e-07,
-              "max_abs": 9.86643954092796e-07
-            },
-            "box.root_linear_velocity_m_s": {
-              "rms": 0.20195595053647564,
-              "max_abs": 0.7847999930381775
-            },
-            "box.root_angular_velocity_rad_s": {
-              "rms": 7.73814794502151e-06,
-              "max_abs": 2.6866840926231816e-05
-            }
-          }
-        },
-        {
-          "reference": "mujoco",
+          "anchor": "mujoco",
           "candidate": "genesis",
           "scene": "box_drop",
           "steps": 30,
@@ -674,7 +522,7 @@
           }
         },
         {
-          "reference": "mujoco",
+          "anchor": "mujoco",
           "candidate": "mjwarp",
           "scene": "box_drop",
           "steps": 30,
@@ -761,44 +609,7 @@
   ],
   "drift": [
     {
-      "reference": "mujoco",
-      "candidate": "reference",
-      "scene": "two_link_arm",
-      "steps": 50,
-      "control_dt_s": 0.02,
-      "physics_dt_s": {
-        "mujoco": 0.002,
-        "reference": 0.02
-      },
-      "metrics": {
-        "arm.root_translation_m": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "arm.root_rotation_rad": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "arm.root_linear_velocity_m_s": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "arm.root_angular_velocity_rad_s": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "arm.joint_position_rad": {
-          "rms": 0.08489671818392923,
-          "max_abs": 0.14556239545345306
-        },
-        "arm.joint_velocity_rad_s": {
-          "rms": 0.7705300401161007,
-          "max_abs": 4.880833625793457
-        }
-      }
-    },
-    {
-      "reference": "mujoco",
+      "anchor": "mujoco",
       "candidate": "genesis",
       "scene": "two_link_arm",
       "steps": 50,
@@ -835,7 +646,7 @@
       }
     },
     {
-      "reference": "mujoco",
+      "anchor": "mujoco",
       "candidate": "mjwarp",
       "scene": "two_link_arm",
       "steps": 50,
@@ -872,52 +683,7 @@
       }
     },
     {
-      "reference": "mujoco",
-      "candidate": "reference",
-      "scene": "box_drop",
-      "steps": 30,
-      "control_dt_s": 0.02,
-      "physics_dt_s": {
-        "mujoco": 0.002,
-        "reference": 0.02
-      },
-      "metrics": {
-        "floor.root_translation_m": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "floor.root_rotation_rad": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "floor.root_linear_velocity_m_s": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "floor.root_angular_velocity_rad_s": {
-          "rms": 0.0,
-          "max_abs": 0.0
-        },
-        "box.root_translation_m": {
-          "rms": 0.038515943829101604,
-          "max_abs": 0.0449768528342247
-        },
-        "box.root_rotation_rad": {
-          "rms": 2.6164650696352305e-07,
-          "max_abs": 9.86643954092796e-07
-        },
-        "box.root_linear_velocity_m_s": {
-          "rms": 0.20195595053647564,
-          "max_abs": 0.7847999930381775
-        },
-        "box.root_angular_velocity_rad_s": {
-          "rms": 7.73814794502151e-06,
-          "max_abs": 2.6866840926231816e-05
-        }
-      }
-    },
-    {
-      "reference": "mujoco",
+      "anchor": "mujoco",
       "candidate": "genesis",
       "scene": "box_drop",
       "steps": 30,
@@ -962,7 +728,7 @@
       }
     },
     {
-      "reference": "mujoco",
+      "anchor": "mujoco",
       "candidate": "mjwarp",
       "scene": "box_drop",
       "steps": 30,

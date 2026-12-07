@@ -2,6 +2,7 @@
 
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
+from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 
 BACKEND = BackendSpec(
@@ -18,7 +19,8 @@ BACKEND = BackendSpec(
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         RenderCapabilities(renderers=("raytrace",), devices=("cuda",), batched=True,
-                           pbr="base_color", env_map_lighting=False, splats=True),
+                           pbr="base_color", lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
+                               per_env=frozenset({"lights", "dome"})), splats=True),
         ("mjcf",),
     ),
     families=("mujoco",),
