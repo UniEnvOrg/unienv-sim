@@ -273,19 +273,20 @@ class Cameras:
         # debug overlay must not change the sensor frame at the same state.
         if self._frame_cache is not None:
             old_requests, old_rows, frames = self._frame_cache
-            if torch.equal(rows, old_rows) and all(
+            if (rows is old_rows or torch.equal(rows, old_rows)) and all(
                 name in old_requests and all(old_requests[name].get(key) == variant for key, variant in outputs.items())
                 for name, outputs in requests.items()
             ):
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
+        select = slice(None) if rows is w._all_rows else rows
         rotations = {}
         if len(rows):
             for name, spec in chosen.items():
-                pose = self.poses[name][rows]
+                pose = self.poses[name][select]
                 if spec.mount:
                     pose = compose_pose(w._mount_pose(*spec.mount, rows), pose, w.backend)
-                    self.cameras[name].set_world_poses(pose[:, :3] + w._origins[rows], xyzw(pose[:, 3:]),
+                    self.cameras[name].set_world_poses(pose[:, :3] + w._origins[select], xyzw(pose[:, 3:]),
                                                       env_ids=rows, convention="ros")
                 elif name in self._dirty_poses:
                     # A camera's native work is batched, even for masked output.
@@ -320,17 +321,19 @@ class Cameras:
             if self.splats and "rgb" in requests[name]:
                 import warp as wp
 
-                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[rows, 0].long()
+                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
                 gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
                 gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
+            valid = depth = None
+            if {"rgb", "depth", "normals"}.intersection(requests[name]):
+                depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
+                valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
             for key in requests[name]:
                 native = _OUTPUTS[key]
                 if key == "rgb":
-                    depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
-                    valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = self._color(data, rows, valid)
                     if gaussian_hit is not None:
-                        native_rgb = data.output["rgb"].torch[rows, ..., :3]
+                        native_rgb = data.output["rgb"].torch[select, ..., :3]
                         image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
                 else:
                     image = data.output[native].torch[rows]
@@ -341,8 +344,6 @@ class Cameras:
                     inverse[:, 1:] *= -1
                     image = _rotate(inverse[:, None, None], image, w.backend)
                 if key in {"depth", "normals"}:
-                    depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
-                    valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
                 cam[key] = image
         self._frame_cache = (requests, rows, result)
