@@ -57,11 +57,12 @@ done
 | `isaaclab` | 48 | 0 | 13 | 11 pass, 2 capability skips |
 | `isaaclab-newton` | 48 | 0 | 13 | 13 pass |
 
-The table includes the full capability suite plus the focused ranked-source
-and graphics-path checks on current `main`. The graphics-path interface groups
-its fused and split projection checks into one pytest item. Those projection
-checks are verified on `isaaclab.rtx/rtx/nvidia:rtx` and
-`isaaclab-newton.warp/warp/nvidia:cuda`. The JSON reports contain each test's
+Both builds pass ranked-source resolution and native gripper coupling in the
+same process. A pre-graphics full Kit run passed 49 tests with 13 skips; the
+current graphics-path interface groups its formerly separate fused and split
+projection checks into one pytest item. Each backend passed an eight-test
+focused run with `--graphics-path` explicitly pinned to
+`isaaclab.rtx/rtx/nvidia:rtx` or `isaaclab-newton.warp/warp/nvidia:cuda`. The JSON reports contain each test's
 result and skip reason. The package's own
 regressions additionally check native fixed-plane/weld collision after masked
 teleport, segmentation and depth immediately after a masked slot switch,
