@@ -10,10 +10,11 @@ from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import joint_slices, split_slot_assets
-from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
+from ._flex import attach_flexes
 from .batched import SimulationBatch, worker_count
 from .model import mj
 from .render import ClassicGL, rotation
@@ -98,6 +99,14 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco")
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
+        if self._flexes and not self._render_only:
+            integrator = str(self.options.get("integrator", "discrete")).lower()
+            if integrator not in {"discrete", "euler"}:
+                raise ValueError("Elastic flexes require the discrete integrator or Euler with small timesteps")
+            self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + integrator.upper()]
+            if integrator == "discrete" and any(flex.anchors for flex in self._flexes.values()):
+                self._spec.option.solver = mj.mjtSolver.mjSOL_CG
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if self._render_only:
@@ -114,6 +123,8 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if not self._render_only:
             prepare_native_drives(self)
         self._model = m = self._spec.compile()
+        for flex in self._flexes.values():
+            flex.bind(m)
         if self._render_only:
             self._render_scratch = mj.MjData(m)
             mj.mj_forward(m, self._render_scratch)
@@ -182,6 +193,8 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 old = space[f.JOINT_POS]
                 space[f.JOINT_POS] = BoxSpace(xp, low=np.minimum.reduce([b.low for b in bounds]),
                     high=np.maximum.reduce([b.high for b in bounds]), shape=old.shape, dtype=old.dtype, metadata=old.metadata)
+        for name, flex in self._flexes.items():
+            spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, dtype=xp.float32)
         self._space = DictSpace(xp, spaces)
 
     @property
@@ -311,6 +324,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     state[name][k][selected] = part.values[k][ids[selected]]
                 if split:
                     state[part.entity] = {f.ACTIVE: selected, **{k: arr[ids] for k, arr in part.values.items()}}
+        if self._flexes:
+            qpos, qvel = (self._sim.pack(ids, "qpos"), self._sim.pack(ids, "qvel")) if len(ids) else (None, None)
+            for name, flex in self._flexes.items():
+                shape = (len(ids), len(flex.origin), 3)
+                state[name] = {f.VERTEX_POS: (qpos[:, flex.q] + flex.origin).astype(np.float32) if len(ids) else np.empty(shape, np.float32),
+                               f.VERTEX_VEL: qvel[:, flex.v].astype(np.float32) if len(ids) else np.empty(shape, np.float32)}
         for ent in state.values():
             for arr in ent.values():
                 arr.flags.writeable = False
@@ -407,6 +426,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         values.update(alias)
                     self._write_part(part, row, values, park=i != new)
                     changed.append(part)
+            for name, flex in self._flexes.items():
+                update = patches.get(name, {})
+                if f.VERTEX_POS in update:
+                    self._sim.field(row, "qpos")[flex.q] = update[f.VERTEX_POS][ri] - flex.origin
+                if f.VERTEX_VEL in update:
+                    self._sim.field(row, "qvel")[flex.v] = update[f.VERTEX_VEL][ri]
             self._sim.field(row, "qacc_warmstart")[:] = 0
             self._update_park_model(row)
             # Publish FK of inactive variants in their logical, not parked, coordinates.
@@ -424,6 +449,22 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._contact_valid[ids] = False
         self._cached = None
         commit_controller()
+
+    def bind_deformable_attachments(self, mask=None):
+        ids = self._ids(mask)
+        state = self.state(mask)
+        for name, flex in self._flexes.items():
+            for vertex, entity, link, eq in flex.equalities:
+                part = self._ordinary[entity]
+                pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
+                delta = state[name][f.VERTEX_POS][:, vertex] - pose[:, :3]
+                local = _rotate(pose[:, 3:] * (1, -1, -1, -1), delta, self.backend)
+                for row, offset in zip(ids, local):
+                    current = self._sim.models[row]
+                    if not np.allclose(current.eq_data[eq, 3:6], offset, rtol=0, atol=1e-7):
+                        self._private_model(row).eq_data[eq, 3:6] = offset
+        self._sim.rebind_models()
+        self._sim.forward(ids)
 
     def _write_part(self, part, row, values, park=False):
         state = part.values

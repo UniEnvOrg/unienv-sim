@@ -66,6 +66,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
+            if any(d.representation == "particles" for d in scene.deformables) and not caps.particle_surfaces:
+                raise ValueError(f"Renderer {backend}.{variant}: particle surfaces are unsupported")
             if scene.deformables and not caps.deformable_surfaces:
                 raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {scene.deformables[0].name!r}")
             selected[output] = backend, variant

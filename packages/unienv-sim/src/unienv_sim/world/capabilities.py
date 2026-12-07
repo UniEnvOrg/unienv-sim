@@ -140,6 +140,7 @@ class RenderCapabilities:
     lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
     deformable_surfaces: bool = False
+    particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
     #: Where the renderer returns its native image arrays; unrelated to drawing hardware.

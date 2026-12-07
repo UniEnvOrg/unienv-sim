@@ -359,3 +359,32 @@ def validate_deformable(spec, ir, assets, rigid_entities):
             if not isinstance(i, (int, np.integer)) or isinstance(i, bool) or not 0 <= i < count or i in used:
                 raise ValueError(f"{spec.name!r}: invalid or repeated attachment vertex ID {i!r}")
             used.add(i)
+
+
+def surface_mesh(rest, positions, radius=.005, sides=8):
+    """Return world-space display vertices and faces without changing the state topology.
+
+    Rod segments use capped tubes; cloth and volume use their canonical surface.
+    """
+    p = np.asarray(positions)
+    if p.shape != rest.vertices.shape:
+        raise ValueError(f"Expected vertex_pos shape {rest.vertices.shape}, got {p.shape}")
+    if rest.representation != "rod":
+        return p, rest.faces
+    p0, p1 = p[rest.elements].transpose(1, 0, 2)
+    axis = p1 - p0
+    length = np.linalg.norm(axis, axis=1, keepdims=True)
+    axis = np.where(length > 0, axis / np.maximum(length, 1e-30), (1., 0., 0.))
+    u = np.cross(axis, np.eye(3)[np.argmin(np.abs(axis), axis=1)])
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    v = np.cross(axis, u)
+    theta = np.arange(sides) * 2*np.pi/sides
+    delta = radius * (u[:, None] * np.cos(theta)[None, :, None] + v[:, None] * np.sin(theta)[None, :, None])
+    vertices = np.concatenate((p0[:, None] + delta, p1[:, None] + delta, p0[:, None], p1[:, None]), axis=1)
+    j = np.arange(sides)
+    k = (j + 1) % sides
+    triangles = np.column_stack((j, k, j+sides, k, k+sides, j+sides,
+                                 k, j, np.full(sides, 2*sides), j+sides, k+sides, np.full(sides, 2*sides+1)))
+    triangles = triangles.reshape(-1, 3)
+    offsets = np.arange(len(axis)) * (2*sides+2)
+    return vertices.reshape(-1, 3), (offsets[:, None, None] + triangles).reshape(-1, 3).astype(np.int32)

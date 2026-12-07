@@ -99,6 +99,7 @@ class SimulationBatch:
         if self.batch is None:
             data = self._live[row]
             if render:
+                mj.mj_kinematics(model, data)
                 mj.mj_comPos(model, data)
                 mj.mj_camlight(model, data)
             return data

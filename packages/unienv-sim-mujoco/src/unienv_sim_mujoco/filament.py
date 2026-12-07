@@ -5,6 +5,7 @@ import struct
 
 import numpy as np
 
+from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
@@ -38,7 +39,7 @@ def _sky_ktx(rgb, gain):
     return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 class Filament:
-    def __init__(self, model, option, gpu, device):
+    def __init__(self, model, option, gpu, device, flexes=()):
         from mujoco import mjrf
 
         self.api = mjrf
@@ -60,6 +61,49 @@ class Filament:
         self._ibl = OrderedDict()
         self._active_ibl = None
         self.context.set_clear_color(np.zeros(3, dtype=np.float32))
+        self._flex = []
+        self._flex_added = set()
+        for flex in flexes:
+            if flex.spec.color[3] == 0:
+                continue
+            radius = model.flex_radius[flex.id]
+            _, f = surface_mesh(flex.rest, flex.origin, radius)
+            # Flat face normals, with explicit backfaces for thin cloth.
+            if flex.spec.representation == "cloth":
+                f = np.concatenate((f, f[:, ::-1]))
+            n = f.size
+            api = self.api
+            attrs = [api.VertexAttribute(usage=getattr(api.VertexAttributeUsage, "VERTEX_ATTRIBUTE_USAGE_"+usage),
+                                         type=api.VertexAttributeType.VERTEX_ATTRIBUTE_TYPE_FLOAT3)
+                     for usage in ("POSITION", "NORMAL")]
+            attrs.append(api.VertexAttribute(usage=api.VertexAttributeUsage.VERTEX_ATTRIBUTE_USAGE_UV,
+                                             type=api.VertexAttributeType.VERTEX_ATTRIBUTE_TYPE_FLOAT2))
+            config = api.MeshConfig(max_vertices=n, max_indices=n, attributes=attrs, interleaved=False,
+                                    index_type=api.IndexType.INDEX_TYPE_U32,
+                                    primitive_type=api.MeshPrimitiveType.MESH_PRIMITIVE_TYPE_TRIANGLES)
+            mesh = self.context.create_mesh(config)
+            drawable = self.context.create_renderable(api.RenderableParams(cast_shadow=True, receive_shadow=True))
+            drawable.set_material(api.Material(color=np.asarray(flex.spec.color, np.float32),
+                                    roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
+            self._flex.append((flex, radius, f, config, mesh, drawable))
+
+    def _update_flex(self, data):
+        for flex, radius, faces, config, mesh, drawable in self._flex:
+            vertices, _ = surface_mesh(flex.rest, data.flexvert_xpos[flex.vertices], radius)
+            tri = vertices[faces].astype(np.float32)
+            normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+            normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
+            packed = (tri.tobytes() + np.broadcast_to(normal[:, None], tri.shape).tobytes()
+                      + np.zeros((faces.size, 2), np.float32).tobytes())
+            upload = self.api.MeshData(compute_bounds=True)
+            upload.set_vertices(config, packed)
+            upload.set_indices(config, np.arange(faces.size, dtype=np.uint32).tobytes())
+            mesh.upload(upload)
+            drawable.set_mesh(mesh, 0, faces.size)
+            if flex.id not in self._flex_added:
+                self.scene.add_renderable(drawable)
+                self._flex_added.add(flex.id)
+
 
     def _target(self, w, h, output):
         api = self.api
@@ -130,6 +174,7 @@ class Filament:
             if len(self._sky) > 16:
                 self._sky.popitem(last=False)
         self.renderables.update(data)
+        self._update_flex(data)
         hidden = set(np.flatnonzero((model.geom_group == 5) & (self.groups < 3)).tolist())
         for gid in self._hidden ^ hidden:
             renderable = self.renderables.get_renderable(mj.mjtObj.mjOBJ_GEOM, gid)

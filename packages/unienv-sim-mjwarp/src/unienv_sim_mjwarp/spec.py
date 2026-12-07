@@ -7,14 +7,18 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 
 BACKEND = BackendSpec(
-    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
+    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
+        PhysicsCapabilities(deformables=frozenset({"rod", "cloth", "volume"}),
+                            deformable_attachments=frozenset({"rod", "cloth", "volume"}),
+                            deformable_self_collision=frozenset({"rod", "cloth", "volume"}), slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
                             body_pose_in_state=True, loop_closures=True, tendons=True,
                             body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
-        components={kind: f"unienv_sim_mjwarp.components:{kind}" for kind in ("Contact", "BodyProperties")},
+        components={"Contact": "unienv_sim_mjwarp.components:Contact",
+                    "BodyProperties": "unienv_sim_mjwarp.components:BodyProperties",
+                    "Deformables": "unienv_sim.components.contracts:Deformables"},
         overrides={kind: f"unienv_sim_mjwarp.nodes:{kind}" for kind in ("LinkPose", "JointState")},
     ),
     render=RenderRole(

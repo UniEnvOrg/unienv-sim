@@ -74,8 +74,49 @@ def test_deformable_attachment_follows_link(create_world, physics, kind):
     before = host(world.state()["soft"][f.VERTEX_POS]).copy()
     mask = np.array([False, True])
     world.write_state({"mount": {f.ROOT_POSE: [[-.3, .03, 1., 1., 0., 0., 0.]]}}, mask=mask)
-    for _ in range(12):
+    for _ in range(round(.12 / world.world_timestep)):
         world.step()
     after = host(world.state()["soft"][f.VERTEX_POS])
     assert np.isfinite(after).all()
     assert_close(after[:, 0] - before[:, 0], [[0., 0., 0.], [0., .03, 0.]], rtol=0, atol=.006)
+
+
+def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
+    from unienv_sim import CameraSpec, Intrinsics, make_world
+    from unienv_sim.plugins import get_backend
+
+    role = get_backend(sim_backend).render
+    if role is None or not role.capabilities.deformable_surfaces and not any(
+            v.deformable_surfaces for v in role.capabilities.variants.values()):
+        pytest.skip("deformable surface rendering not declared")
+    if "cloth" not in physics.capabilities.deformables:
+        pytest.skip("requires cloth physics to probe rendering")
+    d = DeformableSpec("soft", "cloth", ClothGrid((.5, .5), (4, 4)), pose=Pose((0., 0., 1.)), semantic="cloth")
+    caps = role.capabilities
+    variants = [v for v in caps.renderers if caps.variants.get(v, caps).deformable_surfaces
+                and {"rgb", "depth", "seg_visual"} <= caps.variants.get(v, caps).outputs]
+    if not variants:
+        pytest.skip("needs RGB, depth and visual IDs from a deformable-surface renderer")
+    cams = [CameraSpec(v, (64, 60), Intrinsics(60, 60, 32, 30),
+                       outputs=dict.fromkeys(("rgb", "depth", "seg_visual", "seg_entity", "seg_class"), f"{sim_backend}.{v}"))
+            for v in variants if {"seg_class", "seg_entity"} <= caps.variants.get(v, caps).outputs]
+    if not cams:
+        pytest.skip("needs visual and derived segmentation levels")
+    world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), physics=sim_backend, num_envs=2)
+    try:
+        initialize(world)
+        mask = np.array([False, True])
+        positions = host(world.state(mask)["soft"][f.VERTEX_POS]).copy()
+        positions[..., 0] += .40
+        world.write_state({"soft": {f.VERTEX_POS: positions}}, mask=mask)
+        frames = world.render_pipeline.render([c.name for c in cams])
+        for name, im in frames.items():
+            for level, label in (("visual", "soft/surface/surface"), ("entity", "soft"), ("class", "cloth")):
+                seg = host(im[f"seg_{level}"])
+                labels = world.render_pipeline.segmentation_labels(name, level)
+                assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
+                assert seg[1, 30, 32] == 0
+            assert 0.97 < host(im["depth"])[1, 30, 55] < 1.03
+            assert np.isinf(host(im["depth"])[1, 30, 32])
+    finally:
+        world.close()

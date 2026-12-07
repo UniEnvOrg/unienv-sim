@@ -377,6 +377,8 @@ class SimWorld(World, ABC):
                                                          self._scene_values[spec.name]["pose"][ids])
         if fields:
             self.write_state(fields, mask=mask)
+        if any(spec.attachments for spec in self.scene.deformables):
+            self.bind_deformable_attachments(mask=mask)
 
         for slot in self.scene.slots:
             if self.slot_modes[slot.name] != "park":
@@ -478,6 +480,13 @@ class SimWorld(World, ABC):
         """Apply reset-time non-state overrides (mass, scale, actuator gains, deformable pose, etc.).
 
         Canonical rigid poses/joints/targets are restored separately by write_state.
+        """
+
+    def bind_deformable_attachments(self, mask: Any = None) -> None:
+        """Bind the initial vertex offsets after the core writes selected initial state.
+
+        Backends with fixed native bindings may do this at build instead if they
+        reject scene poses that cannot be represented by those bindings.
         """
 
     def park_slot_choice(self, slot: str, choice: int, pose: Any, mask: Any) -> None:

@@ -39,8 +39,12 @@ def classic_geometry(renderer, outputs, model, labels):
     if color is not None:
         palette = np.zeros(scene.ngeom + 1, np.int32)
         for geom in renderer._unienv_geoms[:scene.ngeom]:
-            if geom.segid >= 0 and geom.objtype == int(mj.mjtObj.mjOBJ_GEOM):
+            if geom.segid < 0:
+                continue
+            if geom.objtype == int(mj.mjtObj.mjOBJ_GEOM):
                 palette[geom.segid + 1] = labels[geom.objid]
+            elif geom.objtype == int(mj.mjtObj.mjOBJ_FLEX):
+                palette[geom.segid + 1] = labels[model.ngeom + geom.objid]
         px = color.astype(np.int32)
         seg = palette[px[..., 0] | px[..., 1] << 8 | px[..., 2] << 16]
         result["seg"] = seg[::-1] if renderer._gl_context is not None else seg
