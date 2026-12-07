@@ -35,6 +35,7 @@ BACKEND = BackendSpec(
                             adapter_rules=(
                                 ("deformable", "rod", "deformable.rod.axial",
                                             "native point flex bending with near-inextensible axial constraints"),
+                                ("slot", "park", "slot.park.filtered", "per-row geom margin plus spatial separation"),
                             ),
                             native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),
                             deformables=frozenset({"rod", "cloth", "volume"}),
