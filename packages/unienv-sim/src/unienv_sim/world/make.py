@@ -535,23 +535,29 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                                       caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
+    def refuse_asset(feature, entity, message):
+        item = ASSET_RULES.decide(f"asset.{feature}.dropped", f"entity/{entity}", subject=entity,
+                                  detail=message, consumer=f"{physics}:physics", role="physics")
+        raise SelectionError(message, items=(item,))
+
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
-        unsupported = spec.physics.capabilities.unsupported_internal_joints
-        missing = sorted({joint.type for joint in ir.movable_joints} & unsupported) if unsupported else []
-        if missing:
-            raise ValueError(f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
         caps = spec.physics.capabilities
-        for feature, have, wanted in (
-            ("actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
-            ("loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),
-            ("tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
+        missing = sorted({joint.type for joint in ir.movable_joints} & caps.unsupported_internal_joints)
+        if missing:
+            refuse_asset("joint_type", entity,
+                         f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
+        for feature, label, have, wanted in (
+            ("actuator", "actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
+            ("loop_closure", "loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),
+            ("tendon", "tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
         ):
             if have is not None and (missing_kinds := wanted - have):
-                raise ValueError(f"Backend {physics!r}: unsupported {feature} kinds {sorted(missing_kinds)} in {entity!r}")
-        for feature in ("loop_closures", "tendons"):
-            if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
-                raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
+                refuse_asset(feature, entity,
+                             f"Backend {physics!r}: unsupported {label} kinds {sorted(missing_kinds)} in {entity!r}")
+        for feature in ("loop_closure", "tendon"):
+            if getattr(ir, feature + "s") and not getattr(caps, feature + "s"):
+                refuse_asset(feature, entity, f"Backend {physics!r}: {feature}s needed by {entity!r}")
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if playback_modes is None else {}
     split = split_slot_assets(scene, handles[physics][0])

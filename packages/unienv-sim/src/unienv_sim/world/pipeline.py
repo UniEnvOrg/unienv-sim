@@ -75,7 +75,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                        f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
                        f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
-                raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
+                refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
@@ -109,7 +110,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if not {"rgb", "depth"} <= selected.keys():
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
             if scene.splats and not _variant_caps(capabilities, selected["depth"]).draws_splats("depth"):
-                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
+                refuse("output.splats.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
                     or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
