@@ -8,16 +8,22 @@ import sys
 _log = logging.getLogger(__name__)
 _preallocate = "XLA_PYTHON_CLIENT_PREALLOCATE"
 
+
 def _has_initialized_gpu_client() -> bool:
     # JAX provides no public non-initializing query. Guard the public
     # `backends()` call with JAX's own read-only initialization predicate:
     # calling `backends()` unconditionally could start CUDA just to log a warning.
-    from jax._src.xla_bridge import backends_are_initialized
-    from jax.extend.backend import backends
+    try:
+        from jax._src.xla_bridge import backends_are_initialized
+        from jax.extend.backend import backends
 
-    return backends_are_initialized() and any(
-        client.platform in {"gpu", "cuda", "rocm"} for client in backends().values()
-    )
+        return backends_are_initialized() and any(
+            client.platform in {"gpu", "cuda", "rocm"} for client in backends().values()
+        )
+    except Exception:
+        # This warning is best-effort; changes to JAX's diagnostic API must not
+        # prevent the runtime from loading or cause GPU initialization here.
+        return False
 
 
 if not (any(key.startswith("XLA_PYTHON_CLIENT_") for key in os.environ) or "XLA_CLIENT_MEM_FRACTION" in os.environ):

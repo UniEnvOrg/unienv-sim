@@ -30,6 +30,22 @@ assert os.environ.get('XLA_PYTHON_CLIENT_PREALLOCATE') == {expected!r}
     assert all("DEBUG:" in line and "defaulted" in line for line in out)
 
 
+def test_jax_allocator_default_survives_missing_initialization_probe():
+    out = _run_python({}, """
+from unittest.mock import patch
+from jax._src import xla_bridge
+
+if hasattr(xla_bridge, 'backends_are_initialized'):
+    del xla_bridge.backends_are_initialized
+with patch('jax.extend.backend.backends') as backends:
+    from unienv_sim_mjx import functional
+    backends.assert_not_called()
+assert os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] == 'false'
+""")
+    assert len(out) == 1
+    assert "DEBUG:" in out[0] and "defaulted" in out[0]
+
+
 def test_make_world_mjx_defaults_before_gpu_client_creation():
     out = _run_python({}, """
 from unienv_sim import SceneSpec, make_world
