@@ -97,7 +97,7 @@ def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
     path = str(tmp_path / "checkpoint.npz")
     for mode in ("capture", "restore"):
         result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._native_state_process", mode,
-                                 sim_backend, path], capture_output=True, text=True, timeout=240.)
+                                 sim_backend, path], capture_output=True, text=True, timeout=240., check=False)
         assert result.returncode == 0, result.stdout + result.stderr
 
 def test_native_batch_checkpoint(create_world, sim_backend, physics, record_property):

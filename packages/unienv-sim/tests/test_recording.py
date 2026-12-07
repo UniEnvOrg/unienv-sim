@@ -468,13 +468,14 @@ def test_restore_effective_asset_irs_uses_uniform_recorded_scale_only(scale, exp
 
 
 def test_native_only_episode_replays_without_portable_recording(tmp_path):
+    pytest.importorskip("h5py")
     pytest.importorskip("mujoco")
     pytest.importorskip("unienv_data")
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.recording import NativeReplay
 
-    spec = replace(scene(), cameras=[])
-    world = make_world(spec, physics="mujoco", num_envs=2)
+    spec = scene()
+    world = make_world(spec, physics="mujoco", render="reference-camera", num_envs=2)
     recorder = RecordingNode(world, directory=tmp_path, level="L2", canonical=False)
     env = make_env(world, [recorder])
     try:
@@ -485,16 +486,18 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             saved.append(world.state()["arm"]["joint_pos"].copy())
     finally:
         env.close()
-    target = initialize(make_world(spec, physics="mujoco", num_envs=3))
+    target = initialize(make_world(spec, physics="mujoco", render="reference-camera", num_envs=3))
     try:
         with Episode(recorder.episodes[0]) as episode:
             assert "physics" not in episode.buffer.single_space["state"].keys()
             assert episode.metadata["native_state"]["backend"] == "mujoco"
             with pytest.raises(ValueError, match="NativeReplay"):
                 StateReplay(target, episode)
-            replay = NativeReplay(target, episode, env_index=2)
+            replay = NativeReplay(target, episode, env_index=2, restore_render=False)
             for i, expected in enumerate(saved):
                 replay.seek(i)
                 np.testing.assert_array_equal(replay.state()["arm"]["joint_pos"], expected[:1])
+            with EpisodeRenderer(episode, "reference-camera", native_replay=replay) as renderer:
+                assert renderer.seek(1)["front"]["rgb"].shape == (1, 24, 32, 3)
     finally:
         target.close()

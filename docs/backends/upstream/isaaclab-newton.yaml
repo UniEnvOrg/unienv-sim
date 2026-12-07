@@ -124,3 +124,17 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: Isaac Lab exposes a native GPU-batched camera extrinsics path that also keeps the portable camera data current.
   probe: test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes
+- feature: physics.native_state
+  rung: approximated
+  fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Invalidate contact-derived outputs instead of returning stale forces.
+  reason: >-
+    Installed Isaac Lab 3.0.0 NewtonManager exposes get_state_0/get_state_1/get_control, not a supported solver checkpoint.
+    Newton 1.6.1 SolverMuJoCo.reset documents qacc_warmstart, activations and applied forces outside State.
+    The [State and Control docs](https://newton-physics.github.io/newton/latest/api/newton.html),
+    [solver docs](https://newton-physics.github.io/newton/latest/api/newton_solvers.html),
+    [v1.6.1 GitHub release notes](https://github.com/newton-physics/newton/releases/tag/v1.6.1), and
+    [v1.6.1 changelog](https://github.com/newton-physics/newton/blob/v1.6.1/CHANGELOG.md) provide no supported full solver restore API.
+    The adapter does not access the private solver object. Row remapping between translated clones also incurs float32 roundoff.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: Isaac Lab Newton exposes a row-addressable checkpoint for the active solver and its contact/sensor history.
+  probe: test_isaaclab.py::test_native_state_public_restore

@@ -138,7 +138,9 @@ class RecordingNode(WorldNode):
         include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
         packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
-        state_space = singleton_space(storage_space(w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)))
+        schema = w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)
+        state_space = singleton_space(storage_space(schema))
+        native_metadata = schema["native"].metadata.to_dict() if self.level == "L2" else None
         step = {"state": state_space, "info": TextSpace(NP, 16384), "success": BinarySpace(NP, shape=()),
                 "terminated": BinarySpace(NP, shape=()), "truncated": BinarySpace(NP, shape=()), "reward": BoxSpace(NP, shape=(), dtype=NP.float64, low=-np.inf, high=np.inf)}
         if env.action_space is not None:
@@ -172,9 +174,9 @@ class RecordingNode(WorldNode):
             sampled = row(phase, i)
             meta = {**self._metadata, "env_index": i, "source_batch_size": w.batch_size, "seed": seeds,
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
-            if self.level == "L2":
+            if native_metadata is not None:
                 meta["canonical"] = self.canonical
-                meta["native_state"] = w.native_state_space.metadata.to_dict()
+                meta["native_state"] = native_metadata
             manifest = json_text(meta)
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
                                            "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})

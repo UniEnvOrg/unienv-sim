@@ -1,0 +1,79 @@
+"""Two-process public tensor checkpoint probe, including a settled contact."""
+import sys
+from dataclasses import replace
+
+import numpy as np
+from unienv_sim import make_env, make_world
+from unienv_sim.conformance.scenes import arm_scene, contact_scene, host
+from unienv_sim.plugins import resolve_component
+
+mode, backend, fname = sys.argv[1:]
+scene = replace(contact_scene(), robots=arm_scene().robots)
+world = make_world(scene, physics=backend, num_envs=1)
+touch = resolve_component(backend, 'Contact')(world, 'touch', 'box')
+env = make_env(world, [touch])
+
+def flatten(tree):
+    return {f'{entity}/{key}':host(v).copy() for entity,fields in tree.items() for key,v in fields.items()}
+
+try:
+    env.reset()
+    if mode == 'capture':
+        world.set_actuator_targets('arm','position',[[.85]],actuator_ids=[1])
+        for _ in range(37):
+            world.step()
+        if backend == 'isaaclab-newton':
+            from unienv_sim.conformance._native_state_process import _flatten
+
+            save = {f'native/{k}': v.copy() for k, v in _flatten(world.native_state())}
+            assert world.native_state_space.metadata['rung'] == 'approximated'
+        else:
+            save = {}
+        save.update({f'portable/{k}':v for k,v in flatten(world.state()).items()})
+        save['sensor'] = host(touch.get_observation()['net_force']).copy()
+        assert save['sensor'][0,0,2] > 0
+        world.step()
+        save.update({f'next/{k}':v for k,v in flatten(world.state()).items()})
+        save['next_sensor'] = host(touch.get_observation()['net_force']).copy()
+        np.savez(fname, **save)
+        print('CAPTURE', backend, 'candidate physics bytes',sum(v.nbytes for k,v in save.items() if k.startswith('native/')), 'contact N',save['sensor'].tolist(),flush=True)
+    else:
+        with np.load(fname, allow_pickle=False) as file:
+            portable = {}
+            for key in file.files:
+                if key.startswith('portable/'):
+                    _, e, k = key.split('/')
+                    portable.setdefault(e,{})[k] = file[key]
+            if backend == 'isaaclab-newton':
+                from unienv_sim.conformance._native_state_process import (
+                    _unflatten,
+                    fill_from_space,
+                )
+
+                native = _unflatten((k.removeprefix('native/'), file[k]) for k in file.files if k.startswith('native/'))
+                fill_from_space(native, world.native_state_space)
+                world.write_native_state(native)
+            else:
+                from unienv_sim.errors import UnsupportedError
+
+                try:
+                    world.native_state()
+                except UnsupportedError as error:
+                    assert error.items[0].rule_id == 'world.native.state'
+                else:
+                    raise AssertionError('PhysX must not advertise a partial restore as a checkpoint')
+                world.write_state(portable)
+            live = flatten(world.state())
+            live_force = host(touch.get_observation()['net_force'])
+            world.step()
+            after = flatten(world.state())
+            force = host(touch.get_observation()['net_force'])
+            for label, delta in [('pose',[(k,live[k],file['portable/'+k]) for k in live]),('step', [(k,after[k],file['next/'+k]) for k in after])]:
+                differences = {k:float(np.max(np.abs(a-b))) for k,a,b in delta if a.tobytes()!=b.tobytes()}
+                print('PROBE', label, differences, flush=True)
+            assert np.isnan(live_force).all() and not np.isnan(force).any()
+            for key, value in live.items():
+                np.testing.assert_allclose(value, file['portable/'+key], atol=2e-7, rtol=0)
+            print('PROBE', 'contact restored',live_force.tolist(),'expected',file['sensor'].tolist(),'next-frame expected/actual',file['next_sensor'].tolist(),force.tolist(),flush=True)
+finally:
+    env.close()

@@ -557,17 +557,21 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         native, updates = self._controller_state.stage(fields, mask)
         return native, lambda: self._controller_state.commit(updates)
 
-    def _require_native_state(self, detail=None):
+    def _require_native_state(self, detail=None, *, implemented=True):
         from ..errors import unsupported
         from .build_report import WORLD_RULES
 
         if detail is None:
-            if self.hosted_physics:
+            if "physics" not in self.roles:
+                detail = "this world has no physics role"
+            elif self.hosted_physics:
                 detail = "hosted physics does not transfer native state"
             elif not self._compiled:
                 detail = "compile the world before requesting native state"
             elif not self.capabilities.native_checkpoint:
                 detail = "no native state contract is declared"
+            elif not implemented:
+                detail = "native state is not implemented"
             else:
                 return
         raise unsupported(WORLD_RULES, "world.native.state", "physics/native_state",
@@ -576,18 +580,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     @property
     def native_state_space(self) -> DictSpace:
         """Fixed-shape, device-native checkpoint schema for the compiled model."""
-        self._require_native_state("native state space is not implemented" if self._compiled and
-                                   not self.hosted_physics and self.capabilities.native_checkpoint else None)
+        self._require_native_state(implemented=False)
 
     def native_state(self, mask: Any = None) -> StateDict:
         """Checkpoint packed rows without extracting portable state."""
-        self._require_native_state("native state capture is not implemented" if self._compiled and
-                                   not self.hosted_physics and self.capabilities.native_checkpoint else None)
+        self._require_native_state(implemented=False)
 
     def write_native_state(self, native: StateDict, mask: Any = None) -> None:
         """Restore native state without applying the portable setters."""
-        self._require_native_state("native state restore is not implemented" if self._compiled and
-                                   not self.hosted_physics and self.capabilities.native_checkpoint else None)
+        self._require_native_state(implemented=False)
 
     def native_controller_arrays(self, mask=None):
         """Core-owned leaves for backends building a native checkpoint."""

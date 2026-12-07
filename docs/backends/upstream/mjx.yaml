@@ -54,3 +54,10 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.
   probe: test_sensors.py::test_sensor_analytics
+- feature: physics.native_state
+  rung: exact
+  fallback: Retain immutable device PyTree leaves; validate and scatter when restoring a mask.
+  reason: The functional state already contains the per-row integration history and last-solve inputs. The compiled model and tree schema are fingerprinted separately.
+  checked_with: {mujoco: '4.0.1', mujoco-mjx: '4.0.1'}
+  recheck_when: The MJX functional state schema or engine version changes.
+  probe: test_checkpoint.py::test_native_checkpoint_cross_process

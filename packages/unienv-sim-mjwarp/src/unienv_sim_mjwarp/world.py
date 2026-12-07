@@ -220,6 +220,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._reset_mask = wp.to_torch(self._wp_reset)
             self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
+            self._checkpoint_sensors = {}
+            self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
             self._prepare_sensor_frames()
             self._checkpoint = Checkpoint(self, m, self._checkpoint_layout())
             self._capture_graphs()
@@ -357,6 +359,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     bind_tactile_reader = tactile
 
     def step(self):
+        self._native_sensor_rows.zero_()
         if "step" not in self._graphs:
             # CUDA capture records launches without executing them. Launch the
             # recorded graph exactly once below, as with eager capture.
@@ -375,6 +378,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         else:
             self._reset_mask.copy_(self._mask(mask))
             self._contact[self._reset_mask] = torch.nan
+        self._native_sensor_rows[self._reset_mask] = False
         self._launch(self._graphs["reset"])
         self._invalidate_render_transforms()
         self._cached = None
@@ -547,7 +551,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             return {k: copy(v) if isinstance(v, dict) else v.clone() if mask is None else v[rows]
                     for k, v in tree.items()}
 
-        return self._checkpoint.pack(copy(self._checkpoint_layout()), self.batch_size if mask is None else len(rows))
+        layout = self._checkpoint_layout()
+        layout["solved_sensors"] = {k: sensor() for k, sensor in self._checkpoint_sensors.items()}
+        return self._checkpoint.pack(copy(layout), self.batch_size if mask is None else len(rows))
 
     def _checkpoint_layout(self):
         return {
@@ -560,6 +566,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             "controllers": self.native_controller_arrays(),
             "contact_force": self._contact,
             "sensor_inputs": self._checkpoint_sensor_inputs(),
+            "solved_sensors": {k: sensor.saved for k, sensor in self._checkpoint_sensors.items()},
         }
 
     def _checkpoint_sensor_inputs(self):
@@ -589,6 +596,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     target[k][rows] = v
 
         restore(layout, payload)
+        self._native_sensor_rows[rows] = True
         for parts in self._slots.values():
             for part in parts:
                 self._set_visibility(part, rows)
@@ -680,6 +688,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self._data_view("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
+        self._native_sensor_rows[rows] = False
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()
         self._cached = None

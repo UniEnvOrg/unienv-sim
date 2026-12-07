@@ -1330,3 +1330,17 @@ def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs, layers
     print(f"Kit cloth scale: environments={num_envs}; cloths per env={layers}; pairs={capacity}; "
           f"FDs={resources['open_files']}; setup={setup:.2f} s; peak RSS="
           f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.2f} GiB")
+
+
+def test_native_state_public_restore(isaac_backend, tmp_path):
+    """Compare the public checkpoint boundaries in fresh simulator processes."""
+    import os
+    from pathlib import Path
+
+    probe = Path(__file__).with_name('_native_state_process.py')
+    checkpoint = tmp_path / 'state.npz'
+    upstream = {**os.environ, 'OMNI_KIT_ACCEPT_EULA': 'YES'}
+    for mode in ('capture', 'restore'):
+        proc = subprocess.run([sys.executable, str(probe), mode, isaac_backend, str(checkpoint)],
+                              env=upstream, capture_output=True, text=True, timeout=240, check=False)
+        assert proc.returncode == 0, proc.stdout + proc.stderr

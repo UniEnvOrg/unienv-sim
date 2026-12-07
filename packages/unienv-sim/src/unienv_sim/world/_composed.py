@@ -125,6 +125,26 @@ class _ComposedWorld:
             raise _native_binding_unavailable(self.backend_name, entity)
         return world.native_binding(entity, env_id)
 
+    def _native_state_world(self):
+        from ..errors import unsupported
+        from .build_report import WORLD_RULES
+
+        if self._composed_world is None:
+            raise unsupported(WORLD_RULES, "world.native.state", "physics/native_state",
+                              f"{self.backend_name}: compile the world before requesting native state",
+                              consumer=self.backend_name, role="physics")
+        return self._composed_world
+
+    @property
+    def native_state_space(self):
+        return self._native_state_world().native_state_space
+
+    def native_state(self, mask=None):
+        return self._native_state_world().native_state(mask)
+
+    def write_native_state(self, native, mask=None):
+        return self._native_state_world().write_native_state(native, mask)
+
     @property
     def sensor_selections(self):
         """Declarations collected before the native world is bound."""

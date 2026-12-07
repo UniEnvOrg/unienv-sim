@@ -133,3 +133,18 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Isaac Lab adds a public PhysX cable asset with per-segment or vertex state.
   probe: test_isaaclab.py::test_deformable_rod_refusal
+
+- feature: physics.native_state
+  rung: refused
+  fallback: Record L0/L1 with StateReplay, or capture on a backend that exposes a native checkpoint.
+  reason: >-
+    Isaac Sim 6.2.0.0 ships omni.physics.tensors 110.4.4: installed api.py exposes ArticulationView/RigidBodyView setters for state
+    and targets and RigidContactView contact getters, but no contact-history or warm-start setters.
+    The [Omniverse tensor API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/latest/extensions/runtime/source/omni.physics.tensors/docs/api/python.html),
+    [PhysX GitHub releases](https://github.com/NVIDIA-Omniverse/PhysX/releases), and
+    [Isaac Sim release notes](https://docs.isaacsim.omniverse.nvidia.com/6.0.0/overview/release_notes.html)
+    document no public tensor checkpoint. In the fresh-process contact probe, L1 restored bitwise but a recorded 19.62 N
+    contact sample was unavailable until step, and subsequent linear velocity differed by up to 2.06e-6 m/s.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: A supported same-model PhysX tensor checkpoint includes solver and contact history.
+  probe: test_isaaclab.py::test_native_state_public_restore

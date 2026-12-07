@@ -57,9 +57,34 @@ The `joint_pos` metadata carries `joint_names` and `joint_slices`, `name -> [q_s
 | --- | --- | --- |
 | **L0** kinematic | Root poses and twists, joint positions and velocities, body poses, slot choices, deformable vertices, particles | Yes |
 | **L1** actuation | L0 plus actuator targets and controller state | Yes |
-| **L2** native | Everything under `state["_native"][backend]`: solver warm starts, contact caches | No, same backend only |
+| **L2** native | Backend-specific integration buffers, model parameters, adapter and controller state | No, same compiled model and engine versions only |
 
 `select(state, "L0")` and `select(state, "L1")` (in `unienv_sim.state`) return the part of a state at a level, sharing the arrays.
+
+## Native checkpoints
+
+After compiling a local physics world, `world.native_state_space` describes its fixed-size checkpoint leaves.
+`world.native_state(mask)` captures only `{"_native": {backend: …}}`, without constructing L0/L1 or
+transferring physics arrays to host memory. `world.write_native_state(packet, mask)` restores the packed rows.
+`world.state()` then derives L0/L1 when requested. `state(include_native=True)` is a compatibility alias
+for returning both trees; prefer the native-only call in a capture loop. An older live-world checkpoint with a
+random UUID cannot be read by the new format.
+
+The checkpoint fingerprint covers the native model, compiler/solver options, canonical actuator and slot
+layout, per-row parameter schema and engine versions. It excludes the environment count. A compatible
+second process may restore a saved batch into another batch size using a destination mask with the same
+number of selected rows. The checkpoint carries a `controllers` tree; construct the same controllers and
+sensor declarations before building the replay world. Scene files alone do not instantiate task code.
+
+| Backend | Native restore |
+| --- | --- |
+| MuJoCo, MJWarp, MJX | Bit-identical portable state and tested sensor outputs across processes. A separate contact solve at the integrated pose is **not** the previous substep's contact sample: where necessary the checkpoint retains last-solve inputs and reconstructs kinematics independently. On MJWarp, later resimulation is subject to GPU reduction order. |
+| Isaac Lab Newton | Approximate. Saves public Newton `State` / `Control` and runtime model/adapter data. Repositioning to a different clone involves float32 translation. Solver warm starts are unavailable; last-step contact, acceleration and incoming wrench samples are invalid until the next step. |
+| Isaac Lab Kit/PhysX | No native checkpoint. Portable L0/L1 is supported but the public tensor view cannot restore the solver's last contact manifold or warm start. |
+
+Renderer-only worlds, reference physics, and hosted physics do not expose L2. Requesting unavailable
+native state raises `UnsupportedError` with a `world.native.state` decision. See the
+[recording guide](../guides/recording.md#native-only-recording-and-two-pass-rendering) for persistent L2.
 
 ## Masks
 

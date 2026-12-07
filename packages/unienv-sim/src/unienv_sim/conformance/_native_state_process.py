@@ -1,7 +1,7 @@
 """The two independent processes used by the native checkpoint conformance probe."""
+import sys
 from dataclasses import replace
 from pathlib import Path
-import sys
 
 import numpy as np
 
@@ -10,7 +10,8 @@ from unienv_sim.nodes import IMUNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
 
-from .scenes import arm_scene, contact_scene, host
+from .helpers import CASES, sensor_case
+from .scenes import arm_scene, host
 
 
 def _flatten(tree, stem=()):
@@ -33,13 +34,22 @@ def _unflatten(columns):
     return tree
 
 
+def fill_from_space(tree, spec):
+    for key, space in spec.spaces.items():
+        if hasattr(space, "spaces"):
+            fill_from_space(tree.setdefault(key, {}), space)
+
+
 def main(mode, backend, path):
-    scene = replace(contact_scene(), robots=arm_scene().robots)
+    tactile_scene, tactile_params = sensor_case("Tactile", backend)
+    scene = replace(tactile_scene, robots=arm_scene().robots)
     size = 2 if mode == "capture" else 3
     world = make_world(scene, physics=backend, num_envs=size)
     imu = IMUNode(world, "imu", mount=("box", "box"))
     touch = resolve_component(backend, "Contact")(world, "touch", "box")
-    env = make_env(world, [imu, touch])
+    tactile = CASES["Tactile"](world, "pad", impl="generic", **tactile_params)
+    wrench = CASES["ForceTorque"](world, "wrench", impl="generic", mount=("arm", "lower"))
+    env = make_env(world, [imu, touch, tactile, wrench])
     try:
         env.reset()
         xp, dev = world.backend, world.device
@@ -57,7 +67,9 @@ def main(mode, backend, path):
                 world.step()
             truth = touch.get_observation()["net_force"]
             assert np.all(host(truth)[:, 0, 2] > 0.)
-            record = dict(native=world.native_state(), portable=world.state(), imu=imu.get_observation(), contact=touch.get_observation())
+            assert np.max(host(tactile.get_observation()["pressure"])) > 0
+            record = {"native": world.native_state(), "portable": world.state(), "imu": imu.get_observation(),
+                      "contact": touch.get_observation(), "tactile": tactile.get_observation(), "wrench": wrench.get_observation()}
             np.savez(path, **dict(_flatten(record)))
         else:
             mask = np.array([True, False, True])
@@ -65,15 +77,12 @@ def main(mode, backend, path):
                 expected = _unflatten(file.items())
             # NPZ omits empty groups. Restore those from the already validated
             # scene schema (other leaves must be present in the recording).
-            def fill(tree, spec):
-                for k, space in spec.spaces.items():
-                    if hasattr(space, "spaces"):
-                        fill(tree.setdefault(k, {}), space)
-            fill(expected["native"], world.native_state_space)
+            fill_from_space(expected["native"], world.native_state_space)
             untouched = dict(_flatten(world.state(~mask)))
             world.write_native_state(expected["native"], mask)
-            actual = dict(portable=world.state(mask), imu=imu.get_observation(), contact=touch.get_observation(mask))
-            actual["imu"] = {k: v[mask] for k, v in actual["imu"].items()}
+            actual = {"portable": world.state(mask), "contact": touch.get_observation(mask)}
+            for name, sensor in (("imu", imu), ("tactile", tactile), ("wrench", wrench)):
+                actual[name] = {k: v[mask] for k, v in sensor.get_observation().items()}
             for key, value in _flatten(actual):
                 canonical = dict(_flatten(expected))[key]
                 np.testing.assert_array_equal(value.view(np.uint8), np.ascontiguousarray(canonical).view(np.uint8), err_msg=key)

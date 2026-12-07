@@ -82,6 +82,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
+        self._native_checkpoint = None
+        self._native_asset_digests = {}
 
     @property
     def native(self):
@@ -289,6 +291,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._splats = {}
         self._splat_poses = {}
         self._did_step = False
+        self._native_checkpoint = None
+        self._native_asset_digests = {}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
 
     def _scale_asset(self, handle, scale, name):
@@ -306,6 +310,10 @@ class IsaacWorld(SimWorld, Renderer):
         from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
+        if not self.uses_kit:
+            from unienv_sim.assets.ir import file_hash
+
+            self._native_asset_digests[name] = file_hash(handle.file("usd"))
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
@@ -543,6 +551,14 @@ class IsaacWorld(SimWorld, Renderer):
             spaces[name] = deformable_state_space(spec, self.rest_geometry(name), self.batch_size,
                                                   backend=self.backend, device=self.device, dtype=torch.float32)
         self._space = DictSpace(self.backend, spaces, device=self.device)
+        if not self.uses_kit:
+            # Park buffers must exist even when this compile's initial draw
+            # happens to activate this variant in every row.
+            for key, (slot, _) in self._slot_sources.items():
+                if self.slot_modes[slot] == "park":
+                    binding = self._rigids[key]
+                    binding.saved = binding.read(self._rows(None))
+                    binding.parked = torch.zeros_like(self._valid_contacts)
 
     def _bindings(self, entity, rows):
         if entity in self._choices:
@@ -554,7 +570,9 @@ class IsaacWorld(SimWorld, Renderer):
             key = self._variant_names.get(entity, entity)
             yield self._rigids[key], None
 
-    def state(self, mask=None):
+    def state(self, mask=None, *, include_native=False):
+        if include_native:
+            return {**self.state(mask), **self.native_state(mask)}
         if self._cache is None:
             rows = self._rows(None)
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
@@ -567,6 +585,9 @@ class IsaacWorld(SimWorld, Renderer):
                                             for name, data in self._cache.items()}, mask)
 
     def write_state(self, fields, mask=None):
+        if f.NATIVE in fields:
+            self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
+            return
         fields, commit = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
         checks = []
@@ -799,5 +820,27 @@ class KitWorld(IsaacWorld):
 
 
 class NewtonWorld(IsaacWorld):
+    def _checkpoint(self):
+        self._require_native_state()
+        if self._native_checkpoint is None:
+            from ._native_checkpoint import NewtonCheckpoint
+
+            try:
+                self._native_checkpoint = NewtonCheckpoint(self, self._native_asset_digests)
+            except (AttributeError, ValueError) as error:
+                self._require_native_state(f"unsupported public Newton checkpoint layout: {error}")
+        return self._native_checkpoint
+
+    @property
+    def native_state_space(self):
+        checkpoint = self._checkpoint()
+        return checkpoint.space(checkpoint.layout())
+
+    def native_state(self, mask=None):
+        return self._checkpoint().capture(self._rows(mask))
+
+    def write_native_state(self, native, mask=None):
+        self._checkpoint().restore(native, self._rows(mask), mask)
+
     uses_kit = False
     spec = NEWTON

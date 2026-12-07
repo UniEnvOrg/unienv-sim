@@ -22,7 +22,7 @@ print(record.episodes)
 
 ## Episode contract
 
-Each completed row has its own on-disk buffer. Masked resets close only the selected rows; they do not split another row's episode. An episode can end at a reset, reload, termination, truncation or close. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. There is no L2 simulator checkpoint.
+Each completed row has its own on-disk buffer. Masked resets close only the selected rows; they do not split another row's episode. An episode can end at a reset, reload, termination, truncation or close. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. `level="L2"` adds a same-backend native checkpoint.
 
 The episode manifest records the versioned frozen `SceneSpec` and element ownership, asset content hashes and selected sources, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
@@ -46,6 +46,34 @@ State replay compares per-env spaces with `check_compatible()` before writes, in
 `EpisodeRenderer` composes only the selected renderer roles. It takes batched L0 poses, uses canonical FK when necessary, restores camera/light values and builds the same render pipeline as split rendering. The source physics simulator is never constructed or stepped; renderers may still use their own internal dependencies. `outputs={"front": {"rgb": None, "depth": None}}` requests passes beyond RGB. Capabilities and fallback policies still apply, and native physics or fused-only compositor contributions are not replayed. Use a `HostConfig` for Blender's Python environment as for any split renderer.
 
 `Viewer.from_episode(ep, port=8080)` opens a frame slider, with `-1` for the initial state. It can display saved RGB or accept `renderer=playback` for fresh camera images. The caller owns both the `Episode` and the optional `EpisodeRenderer`; keep them open until the viewer closes.
+
+## Native-only recording and two-pass rendering
+
+Use `RecordingNode(world, directory=..., level="L2", canonical=False)` to store native checkpoints
+without extracting portable physics every step. Camera/light snapshots, step metadata and any explicitly
+requested observations or video are still recorded. The native capture is device-native; the HDF5 writer
+necessarily transfers recorded data to host storage. To keep ordinary cross-backend playback available,
+leave `canonical=True` (the default) to record both native and canonical state.
+
+```python
+from unienv_sim.recording import Episode, EpisodeRenderer, NativeReplay
+
+# Build a local physics world matching the episode's backend, options, assets,
+# sensors and controller layout. It need not have the original batch size.
+with Episode(path) as ep:
+    replay = NativeReplay(physics_world, ep, env_index=0, restore_render=False)
+    replay.seek(0)            # no physics step
+    portable = replay.state() # derives L0/L1 for the restored row
+    with EpisodeRenderer(ep, "blender.cycles", render_host=blender_host,
+                         native_replay=replay) as renderer:
+        image = renderer.seek(0)["front"]["rgb"][0]
+```
+
+`NativeReplay` checks the recorded backend, model fingerprint, versions, and native field schema before
+restoring a frame. The last solver sample is available to sensors when the backend's
+[native-state coverage](../concepts/state.md#native-checkpoints) permits it. `StateReplay` and the action
+replay gate require a portable packet. For native-only playback, `EpisodeRenderer` gets portable geometry
+from the supplied `NativeReplay` and restores the camera/light packet itself.
 
 ## Action replay and the task gate
 

@@ -147,5 +147,13 @@ def wrench(world, entity, link):
             mj.mj_rnePostConstraint(row_model, data)
             poses[row, :3], poses[row, 3:] = data.xpos[bid], data.xquat[bid]
             reference[row], spatial[row] = data.subtree_com[root], data.cfrc_int[bid]
-        return poses, reference, spatial[:, 3:], spatial[:, :3]
-    return read
+        return np.concatenate((poses, reference, spatial[:, 3:], spatial[:, :3]), axis=1)
+
+    from ._checkpoint_sensor import SolvedSensor
+
+    sample = SolvedSensor(world, f"wrench/{entity}/{link}".replace("/", ":"), (16,), read, dtype=np.float64)
+
+    def unpack():
+        value = sample()
+        return value[:, :7], value[:, 7:10], value[:, 10:13], value[:, 13:]
+    return unpack

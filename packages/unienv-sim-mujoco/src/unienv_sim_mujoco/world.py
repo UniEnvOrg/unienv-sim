@@ -183,6 +183,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                     raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
         self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
                                                   "eq_data", "geom_contype", "geom_conaffinity"})
+        self._checkpoint_sensors = {}
         self._native_sensor_rows = np.zeros(self.batch_size, bool)
         observed = ({"sensordata"} if m.nsensordata else set())
         if self.sensor_selections:
@@ -383,6 +384,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if self._contact_valid[row]:
                 contact[i] = self._contact_forces(row)
         payload["contact_force"] = contact
+        payload["solved_sensors"] = {k: sensor()[ids] for k, sensor in self._checkpoint_sensors.items()}
         payload["sensor_inputs"] = {k: self.sensor_field(k)[ids] for k in self._native_sensor_data}
         for group in ("choices", "parked"):
             payload[group] = {k: v[ids] for k, v in payload[group].items()}
@@ -405,6 +407,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             "contact_valid": self._contact_valid,
             "contact_force": self._contacts,
             "sensor_inputs": self._native_sensor_data,
+            "solved_sensors": {k: s.saved for k, s in self._checkpoint_sensors.items()},
             "controllers": self.native_controller_arrays(),
         }
 
@@ -443,6 +446,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._contact_dirty[ids] = False
         for name, data in payload["sensor_inputs"].items():
             self._native_sensor_data[name][ids] = data
+        for name, data in payload["solved_sensors"].items():
+            self._checkpoint_sensors[name].saved[ids] = data
         self._native_sensor_rows[ids] = True
         self._cached = None
         commit()
