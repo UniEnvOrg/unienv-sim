@@ -460,6 +460,11 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
         a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
+        if asset.ir.provenance is not None:
+            a.evidence['canonical'] = asdict(asset.ir.provenance)
+        a.evidence['asset_selection'] = {key: values['asset'].to_metadata()
+                                         for key, values in world.asset_report().items()
+                                         if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
         def read_model():
             return adapter._loaded_parity('asset', 'model') if host is not None else snapshot(adapter, 'asset')
