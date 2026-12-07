@@ -13,6 +13,9 @@ UniEnv Sim is easiest to understand as five layers, each written once and shared
 | Page | Read it to learn |
 | --- | --- |
 | [Scene Description](scene-description.md) | Specs, distributions, `resample_on`, object slots, JSON |
+| [Scene Composition](scene-composition.md) | Node contributions, scene freeze and ownership |
+| [Native Elements](native-elements.md) | Backend-specific contributions installed before compile |
+| [Sensor Nodes](sensors.md) | Portable sensor contracts and native versus derived readings |
 | [Assets](assets.md) | One IR from any format, overrides, the canonical IR JSON, per-role exports, diagnostics |
 | [State](state.md) | The nested state dictionary, generalized coordinates, levels, the compatibility rule |
 | [Worlds and Renderers](worlds-and-renderers.md) | Physics and render roles, fused and paired backends, the render pipeline |

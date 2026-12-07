@@ -1,5 +1,7 @@
 """Record L1 state with UniEnv's ReplayBuffer, then replay it by state on another backend."""
 
+import json
+from pathlib import Path
 import tempfile
 
 import numpy as np
@@ -8,7 +10,7 @@ from unienv_data.replay_buffer import ReplayBuffer
 from unienv_data.storages.hdf5 import HDF5Storage
 from unienv_interface.space.space_utils import batch_utils as sbu
 from unienv_sim import Asset, CameraSpec, Intrinsics, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.nodes import ActuatorTargetNode, CameraNode
+from unienv_sim.nodes import ActuatorTargetNode, CameraNode, IMUNode
 from unienv_sim.state import select
 
 from _paths import ASSETS
@@ -20,12 +22,16 @@ scene = SceneSpec(0.02, robots=[RobotSpec("arm", Asset.load(ASSETS / "arm.xml"),
 
 # Record on MuJoCo: per step, the action and the L1 state of every env.
 world = make_world(scene, physics="mujoco", num_envs=2, seed=0)
-env = make_env(world, [ActuatorTargetNode(world, "targets", "arm")])
+env = make_env(world, [ActuatorTargetNode(world, "targets", "arm"), IMUNode(world, "imu", mount=("arm", "base"))])
 env.reset(seed=0)
 
 # The buffer stores one env's state per step: the per-env schema of the batched state space.
 single = next(iter(sbu.unbatch_spaces(world.state_space)))
-buffer = ReplayBuffer.create(HDF5Storage, single, cache_path=tempfile.mkdtemp() + "/episode", capacity=1000)
+episode = Path(tempfile.mkdtemp())
+buffer = ReplayBuffer.create(HDF5Storage, single, cache_path=str(episode / "episode"), capacity=1000)
+# Save the frozen scene, not the base SceneSpec, with the state data.
+manifest = episode / "scene.json"
+manifest.write_text(json.dumps({"scene": world.scene.to_dict(), "build": world.build_report()}, allow_nan=False))
 
 actions = np.stack([np.linspace([0, 0], [0.8, -1.0], 40)] * 2, axis=1).astype(np.float32)   # (T, N, A)
 for action in actions:
@@ -39,7 +45,8 @@ env.close()
 
 # State replay: write the recorded states back on another backend and render them.
 # Exact on any backend, since nothing is re-simulated.
-replay = make_world(scene, physics="reference", num_envs=1)
+recording = json.loads(manifest.read_text())
+replay = make_world(SceneSpec.from_dict(recording["scene"]), physics="reference", num_envs=1)
 cam_env = make_env(replay, [CameraNode(replay, "cam", camera="front")])
 cam_env.reset(seed=0)
 frames = []

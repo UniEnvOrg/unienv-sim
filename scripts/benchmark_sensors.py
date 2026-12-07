@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Time synchronized control steps with and without each sensor, in a dedicated process.
+
+One invocation benchmarks one backend. Run in the sim environment with the same
+worktree and GPU selectors as conformance. Results are JSON lines; times cover
+physics, the node (if applicable), and observation assembly, but exclude build,
+asset I/O, rendering, and warm-up. The baseline has the identical scene.
+"""
+
+import argparse
+import json
+import statistics
+import time
+
+from unienv_sim import make_env, make_world
+from unienv_sim.conformance.test_sensors import CASES, sensor_case
+from unienv_sim.plugins import backends
+
+
+def run(backend, count, sensor, impl, warmup, steps, repeats):
+    scene, params = sensor_case(sensor)
+    world = make_world(scene, physics=backend, num_envs=count)
+    nodes = [] if impl is None else [CASES[sensor](world, "sensor", impl=impl, **params)]
+    env = make_env(world, nodes)
+    try:
+        env.reset()
+        if str(world.device).startswith("cuda"):
+            import torch
+
+            def sync():
+                torch.cuda.synchronize(world.device)
+        else:
+            def sync():
+                pass
+        for _ in range(warmup):
+            env.step(None)
+        samples = []
+        for _ in range(repeats):
+            sync()
+            start = time.perf_counter_ns()
+            for _ in range(steps):
+                env.step(None)
+            sync()
+            samples.append((time.perf_counter_ns() - start) / steps / 1000)
+        return statistics.median(samples)
+    finally:
+        env.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=sorted(backends()))
+    parser.add_argument("--envs", nargs="+", type=int, default=[1, 1024])
+    parser.add_argument("--sensor", nargs="+", choices=CASES, default=list(CASES))
+    parser.add_argument("--warmup", type=int, default=100)
+    parser.add_argument("--steps", type=int, default=100)
+    parser.add_argument("--repeats", type=int, default=5)
+    args = parser.parse_args()
+    status = backends()[args.backend]
+    role = status.spec.physics
+    for count in args.envs:
+        for sensor in args.sensor:
+            impls = {**({"native": status.distribution} if sensor in role.overrides else {}),
+                     **({"derived": "generic"} if sensor in role.capabilities.derived_sensors else {})}
+            if not impls:
+                continue
+            baseline = run(args.backend, count, sensor, None, args.warmup, args.steps, args.repeats)
+            for computed, impl in impls.items():
+                total = run(args.backend, count, sensor, impl, args.warmup, args.steps, args.repeats)
+                print(json.dumps(dict(backend=args.backend, envs=count, sensor=sensor, computed=computed,
+                                      baseline_us=baseline, total_us=total, delta_us=total - baseline)), flush=True)
+
+
+if __name__ == "__main__":
+    main()

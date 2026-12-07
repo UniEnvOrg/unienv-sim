@@ -40,6 +40,7 @@ PHYSICS_ROWS = {
     "deformables": "Deformables",
     "particles": "Particles",
     "body_properties_per_env": "Per-env body properties",
+    "derived_sensors": "Derived sensor nodes",
 }
 RENDER_ROWS = {
     "outputs": "Camera outputs",
