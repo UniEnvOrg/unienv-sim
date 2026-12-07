@@ -2,6 +2,7 @@
 
 from copy import copy
 from dataclasses import dataclass
+from typing import Protocol
 
 import mujoco_warp as mjw
 import numpy as np
@@ -11,7 +12,8 @@ from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials, explicit_rgba
 from unienv_sim_mujoco._scene import bind_backdrop_ids
-from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
+from unienv_sim_mujoco._segmentation import palettes
+from unienv_sim_mujoco.family import RenderHost, add_camera, bind_mounts, bind_part_geoms
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from unienv_sim.scene.spec import SpotLight
 from unienv_sim.world.lighting import direction, spot_exponent
@@ -43,7 +45,17 @@ class Batch:
     packed: dict
 
 
+class RayHost(RenderHost, Protocol):
+    _host: mj.MjModel
+    _model: mjw.Model
+    _data: mjw.Data
+
+    def _tensor(self, values, dtype): ...
+    def _cuda(self): ...
+
+
 class RayRenderer:
+    """Warp ray rendering for a RayHost, with fused or external poses."""
     def _dispose_render(self):
         self._synced = {}
         self._render_transform_rows = {}
@@ -70,15 +82,7 @@ class RayRenderer:
         for i, c in enumerate(self._cameras.values()):
             if any(key in SEG_OUTPUTS for key, _ in self._render_routes.get(c.name, ())):
                 self._check_splat_segmentation(c.name)
-            k = c.intrinsics
-            w, h = c.resolution
-            if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (
-                0 < c.near < c.far and min(k.fx, k.fy, w, h) > 0
-            ):
-                raise ValueError(f"mjwarp: camera {c.name!r} needs valid explicit pinhole intrinsics and clipping planes")
-            self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
-                                            sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
-                                            principal_pixel=(w/2-k.cx-.5, h/2-k.cy-.5))
+            add_camera(self._spec, i, c, "mjwarp")
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
@@ -116,43 +120,13 @@ class RayRenderer:
         # Normalize groups for the ray tracer: Menagerie uses 0-2 for display, 3+
         # for collision. Do not render proxy geoms in role-specific physics files.
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
-        visual_by_key = {v.part.key: v for v in self._visuals}
-        self._host_render_geoms = []
-        self._material_geoms = {}
         self._geom_labels_host = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels_host)
-        for p in self._parts.values():
-            if not p.present:
-                continue
-            visual = visual_by_key.get(p.key)
-            if visual is not None and not self._render_only:
-                # Unnamed geoms still carry an entity-scoped body name.
-                for bid in range(m.nbody):
-                    name = m.body(bid).name
-                    if name.startswith(p.prefix) and not name.startswith(visual.prefix):
-                        m.geom_group[m.geom_bodyid == bid] = 5
-            all_gids = []
-            for i, link in enumerate(p.ir.links):
-                if visual:
-                    source = visual.body_map.get(link.name, link.name)
-                    name = visual.prefix + ("root" if source == visual.root_name else source)
-                    bid = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, name)
-                else:
-                    try:
-                        bid = p.body_id(m, link.name)
-                    except ValueError:
-                        if not link.name.startswith("__mj_intermediate_"):
-                            raise
-                        bid = -1
-                if bid < 0:
-                    continue
-                gids = np.flatnonzero((m.geom_bodyid == bid) & (m.geom_group == 0))
-                all_gids.extend(gids)
-                bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids, visual)
-                if visual is not None and len(gids):
-                    self._host_render_geoms.append((p, i, gids))
-            self._material_geoms[p.key] = visual or p, np.asarray(all_gids, dtype=np.intp)
-            p.draw_gids = np.asarray(all_gids, dtype=np.intp)
+        self._host_render_geoms, self._material_geoms = bind_part_geoms(
+            m, self._parts.values(), self._visuals, self.segmentation, self._geom_labels_host,
+            raytrace=True, render_only=self._render_only)
+        for key, (_, gids) in self._material_geoms.items():
+            self._parts[key].draw_gids = gids.copy()
         for p in self._parts.values():
             if not p.present or not p.slot:
                 continue
@@ -199,18 +173,7 @@ class RayRenderer:
                 self._render_views[k] = wp.to_torch(a)
         self._render_geoms = [(p, i, self._tensor(gids, torch.long), self._tensor(np.c_[m.geom_pos[gids], m.geom_quat[gids]], torch.float32))
                               for p, i, gids in self._host_render_geoms]
-        self._mounts = {}
-        for name, c in self._cameras.items():
-            if not c.mount:
-                continue
-            entity, link = c.mount
-            entries = []
-            for p in self._entity_parts(entity):
-                frame = next((fr for fr in p.ir.frames if fr.name == link), None)
-                index = tuple(l.name for l in p.ir.links).index(frame.link if frame else link)
-                offset = None if frame is None else self._tensor((*frame.origin.position, *frame.origin.quat), torch.float32)
-                entries.append((p, index, offset))
-            self._mounts[name] = entity, entries
+        self._mounts = bind_mounts(self._cameras, self._entity_parts, lambda offset: self._tensor(offset, torch.float32))
         self._synced_rows = np.zeros(self.batch_size, bool)
         sample = self._render_sample
         self._camera_pose_samples = {name: self._tensor(sample.values[name]["pose"], torch.float32) for name in self._cameras}

@@ -127,7 +127,7 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
                                  solref=(.006, 1.), solimp=(.99, .999, .0001, .5, 2.))
             for attachment in d.attachments:
                 p = parts[attachment.entity]
-                target = p.wrapper if attachment.link == p.root_name else p.prefix + p.body_map.get(attachment.link, attachment.link)
+                target = p.body_name(attachment.link)
                 for j in attachment.vertex_ids:
                     key = f"{name}:pin:{j}"
                     mjs.add_equality(name=key, type=mj.mjtEq.mjEQ_CONNECT, objtype=mj.mjtObj.mjOBJ_BODY,

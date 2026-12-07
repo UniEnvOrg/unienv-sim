@@ -12,6 +12,7 @@ from unienv_sim.world import EntityIndex
 from unienv_sim.world.native_options import read_schema
 
 from . import _native_options, sensors
+from ._render_bind import add_camera, bind_mounts, bind_part_geoms, RenderHost, validate_camera
 from ._scale import check_built_scale
 from .model import Part, mj
 

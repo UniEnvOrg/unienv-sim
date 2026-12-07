@@ -1,6 +1,7 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
 from contextlib import ExitStack
+from typing import Protocol
 
 import numpy as np
 
@@ -12,8 +13,9 @@ from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms
 from ._scene import bind_backdrop_ids
-from ._segmentation import bind_geom_ids, palettes
+from ._segmentation import palettes
 from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
 from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
@@ -31,7 +33,15 @@ def rotation(quat):
     return mat.reshape(3, 3)
 
 
+class ClassicHost(RenderHost, Protocol):
+    _model: mj.MjModel
+
+    def _refresh(self, rows): ...
+    def _render_data(self, row): ...
+
+
 class ClassicGL:
+    """Classic GL and Filament drawing for a ClassicHost."""
     def _add_cameras_lights(self, scene, sample):
         self._gl = {}
         self._render_metadata = {}
@@ -50,15 +60,7 @@ class ClassicGL:
         if "render" not in self.roles:
             return
         for i, c in enumerate(scene.cameras):
-            k = c.intrinsics
-            if isinstance(k, str) or not np.all(np.isfinite((k.fx, k.fy, k.cx, k.cy, c.near, c.far))) or not (
-                0 < c.near < c.far and min(k.fx, k.fy, *c.resolution) > 0
-            ):
-                raise ValueError(f"mujoco.gl: camera {c.name!r} needs valid explicit pinhole intrinsics and clipping planes")
-            w, h = c.resolution
-            self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
-                                            sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
-                                            principal_pixel=(w/2 - k.cx - .5, h/2 - k.cy - .5))
+            add_camera(self._spec, i, c, "mujoco")
         if scene.cameras:
             self._spec.visual.global_.offwidth = max(c.resolution[0] for c in scene.cameras)
             self._spec.visual.global_.offheight = max(c.resolution[1] for c in scene.cameras)
@@ -102,56 +104,19 @@ class ClassicGL:
         self._geom_labels = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels)
         self._normal_geom_ids = np.arange(1, m.ngeom + m.nflex + 1, dtype=np.int32)
-        self._visual_only = []
-        self._material_geoms = {}
         self._material_colors = {}
-        visual_by_key = {v.part.key: v for v in self._visuals}
-        for part in self._parts.values():
-            if not part.present:
-                continue
-            visual = visual_by_key.get(part.key)
-            if visual:
-                body_ids = []
-                for link in part.ir.links:
-                    source = visual.body_map.get(link.name, link.name)
-                    name = visual.prefix + ("root" if source == visual.root_name else source)
-                    if link.name.startswith("__mj_intermediate_"):
-                        body_ids.append(mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, name))
-                    else:
-                        body_ids.append(native_id(m, "body", name))
-            else:
-                body_ids = part.index.native_body_ids
-            selected_geoms = []
-            for i, (bid, link) in enumerate(zip(body_ids, part.ir.links)):
-                gids = np.flatnonzero(m.geom_bodyid == bid)
-                # Collision-only geoms (groups 3+) are not displayed. With a
-                # role-specific visual model, the physics geoms stay hidden.
-                visible = gids[m.geom_group[gids] < 3]
-                selected_geoms.extend(visible)
-                bind_geom_ids(self.segmentation, self._geom_labels, m, part, link.name, visible, visual)
-                if visual:
-                    self._visual_only.append((part, i, gids))
-            self._material_geoms[part.key] = visual or part, np.asarray(selected_geoms, dtype=np.intp)
-            if visual:
-                visual.ids = (np.flatnonzero(np.isin(m.geom_bodyid, body_ids)), body_ids)
+        self._visual_only, self._material_geoms = bind_part_geoms(
+            m, self._parts.values(), self._visuals, self.segmentation, self._geom_labels,
+            raytrace=False, render_only=self._render_only)
         for level, palette in self._geom_labels.items():
             self._geom_labels[level] = np.r_[palette, np.zeros(m.nflex, np.int32)]
             for name, flex in self._flexes.items():
                 self._geom_labels[level][m.ngeom + flex.id] = self.segmentation.geom_id(level, name, "surface", "surface")
         self._geom_ids_with_background = {level: np.r_[np.int32(0), palette]
                                           for level, palette in self._geom_labels.items()}
-        self._mounts = {}
-        for name, camera in self._cameras.items():
-            if camera.mount is None:
-                continue
-            entity, link = camera.mount
-            parts = self._entity_parts(entity)
-            entries = {}
-            for part in parts:
-                offset = next((fr for fr in part.ir.frames if fr.name == link), None)
-                idx = tuple(l.name for l in part.ir.links).index(offset.link if offset is not None else link)
-                entries[part.key] = idx, (None if offset is None else np.asarray((*offset.origin.position, *offset.origin.quat)))
-            self._mounts[name] = (entity, entries)
+        mounts = bind_mounts(self._cameras, self._entity_parts, np.asarray)
+        self._mounts = {name: (entity, {p.key: (index, offset) for p, index, offset in entries})
+                        for name, (entity, entries) in mounts.items()}
 
     def update_scene(self, sample, mask=None):
         for name in self._cameras:

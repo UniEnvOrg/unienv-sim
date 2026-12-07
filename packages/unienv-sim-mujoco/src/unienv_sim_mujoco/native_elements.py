@@ -38,10 +38,6 @@ def part_for(context, entity):
     return part
 
 
-def body_name(part, link):
-    return part.wrapper if link == part.root_name else part.prefix + part.body_map.get(link, link)
-
-
 @dataclass(frozen=True)
 class SensorAddress:
     id: int
@@ -84,7 +80,7 @@ def sensor(context, element):
         else:
             fields(data, required={"type", "mount"}, optional={"position", "quat", "size"})
             entity, link = reference(data["mount"])
-            parent = spec.body(body_name(part_for(context, entity), link))
+            parent = spec.body(part_for(context, entity).body_name(link))
             if parent is None:
                 raise ValueError(f"no link {link!r} on {entity!r}")
             name = f"__unienv_sensor_site:{element.name}"

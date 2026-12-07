@@ -1,11 +1,11 @@
 """Resolve sampled overrides to MuJoCo array writes, shared with MJWarp."""
-import re
 
 import numpy as np
 
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
+from ._segmentation import canonical_geom_name
 from .components import _geoms
 from .model import mj
 
@@ -67,9 +67,13 @@ def bind_native_overrides(world, model):
             elif scope == "geom":
                 link, geom = target.rsplit("/", 1)
                 bid = part.index.native_body_ids[part.index.body_names.index(link)]
-                pattern = re.compile(re.escape(part.prefix) + r"(?:collision_\d+_)?" + re.escape(geom))
-                hits = [g for g in _geoms(model, bid)
-                        if pattern.fullmatch(mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, int(g)) or "")]
+                hits = []
+                for gid in _geoms(model, bid):
+                    name = model.geom(int(gid)).name
+                    if name.startswith(part.prefix):
+                        name = name.removeprefix(part.prefix)
+                        if name == geom or canonical_geom_name(name, generated=True, collision=True) == geom:
+                            hits.append(gid)
                 if len(hits) != 1:
                     raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
                 gid = hits[0]

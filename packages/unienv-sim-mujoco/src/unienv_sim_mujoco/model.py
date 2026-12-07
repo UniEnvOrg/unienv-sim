@@ -13,6 +13,10 @@ from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
 
 
+def is_virtual_link(name: str) -> bool:
+    return name.startswith("__mj_intermediate_")
+
+
 def native_id(model, kind, name):
     code = getattr(mj.mjtObj, f"mjOBJ_{kind.upper()}")
     idx = mj.mj_name2id(model, code, name)
@@ -75,8 +79,11 @@ class Part:
     values: dict = field(default_factory=dict)
     generated_geom_names: bool = False
 
+    def body_name(self, link: str) -> str:
+        return self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link)
+
     def body_id(self, model, link):
-        return native_id(model, "body", self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link))
+        return native_id(model, "body", self.body_name(link))
 
     def bind(self, model):
         joints = tuple(j.name for j in self.ir.movable_joints)
@@ -95,7 +102,7 @@ class Part:
             try:
                 bids.append(self.body_id(model, link))
             except ValueError:
-                if not link.startswith("__mj_intermediate_"):
+                if not is_virtual_link(link):
                     raise
                 bids.append(-1)  # virtual frame in a supplied multi-joint body
         bids = tuple(bids)
@@ -274,7 +281,7 @@ def attach_physics(parent, path, part, pose, handle):
     # for an intermediate link; restore it when the link is a real native body.
     for link in part.ir.links:
         body = child.body(part.body_map.get(link.name, link.name))
-        if (link.name.startswith("__mj_intermediate_") and link.inertial is None
+        if (is_virtual_link(link.name) and link.inertial is None
                 and body is not None and body.joints and not body.geoms and not body.explicitinertial):
             body.mass = 1e-8 * part.scale**3
             body.inertia, body.ipos = (1e-10 * part.scale**5,) * 3, (0.,) * 3

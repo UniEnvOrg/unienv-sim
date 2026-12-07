@@ -2,7 +2,6 @@
 import numpy as np
 
 from .model import mj
-from .native_elements import body_name
 
 # The found field contains the full count (including contacts beyond the array).
 # Dense storage is bounded independently of the number of geoms in the scene;
@@ -20,7 +19,7 @@ def prepare(world):
         entity, link = key = tuple(setting["config"]["mount"])
         if key in names:
             continue
-        body = body_name(world._ordinary[entity], link)
+        body = world._ordinary[entity].body_name(link)
         prefix = f"__unienv_tactile:{len(names)}:"
         names[key] = tuple(prefix + s for s in ("contacts", "position", "quaternion"))
         contact = world._spec.add_sensor(name=names[key][0], type=mj.mjtSensor.mjSENS_CONTACT,

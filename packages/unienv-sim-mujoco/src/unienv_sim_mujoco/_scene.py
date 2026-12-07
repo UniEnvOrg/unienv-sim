@@ -12,7 +12,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.world.segmentation import BACKDROP
 
 from ._scale import sampled_scale, scale_spec, validate_scene_scales
-from .model import Part, attach_physics, native_spec
+from .model import Part, attach_physics, is_virtual_link, native_spec
 
 
 @dataclass
@@ -24,6 +24,11 @@ class Visual:
     ids: tuple = ()
     body_map: dict = None
     generated_geom_names: bool = False
+
+
+    def body_name(self, link: str) -> str:
+        source = self.body_map.get(link, link)
+        return self.prefix + ("root" if source == self.root_name else source)
 
 
 def attach_visual(parent, path, part, handle, *, pose=None):
@@ -112,10 +117,9 @@ def bind_backdrop_ids(renderer, model, labels):
     from ._segmentation import bind_geom_ids
 
     for link in backdrop.part.ir.links:
-        source = backdrop.body_map.get(link.name, link.name)
-        name = backdrop.prefix + ("root" if source == backdrop.root_name else source)
+        name = backdrop.body_name(link.name)
         bid = mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, name)
-        if bid < 0 and not link.name.startswith("__mj_intermediate_"):
+        if bid < 0 and not is_virtual_link(link.name):
             raise ValueError(f"Backdrop link {link.name!r} has no native body in {type(renderer).__name__}")
         gids = np.flatnonzero((model.geom_bodyid == bid) & (model.geom_group < 3))
         bind_geom_ids(renderer.segmentation, labels, model, backdrop.part, link.name, gids, backdrop)
