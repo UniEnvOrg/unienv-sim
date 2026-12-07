@@ -2,9 +2,24 @@
 from dataclasses import replace
 
 from unienv_sim.world.lighting import register_exposure_mapping
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, RenderCapabilities, RenderRole
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+LIGHTING_RULES = ParityRules("lighting", (
+    ParityRule("lighting.blender.spot", "light.spot_profile", "approximated", "match on-axis intensity"),
+    ParityRule("lighting.blender.uniform_shadows", "dome.uniform_shadows", "approximated", "preserve geometric occlusion"),
+    ParityRule("lighting.blender.cubemap", "dome.cubemap", "baked", "resample to lat-long"),
+))
+MATERIAL_RULES = ParityRules("material", (
+    ParityRule("material.blender.ao", "material.occlusion_texture", "dropped", "omit unshaded AO map"),
+))
+
+SURFACE_RULES = ParityRules("output", (
+    ParityRule("output.blender.particles.liquid", "render.particle_surface", "approximated", "voxel isosurface"),
+    ParityRule("output.blender.particles.discrete", "render.particle_surface", "approximated", "icospheres at active slots"),
+))
 
 _CYCLES = RenderCapabilities(
     renderers=("cycles", "eevee"), output_devices=("cpu",),

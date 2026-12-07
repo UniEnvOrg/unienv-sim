@@ -73,7 +73,7 @@ class RayRenderer:
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
-        if self.scene.splats or getattr(self, "_backdrop_geometry", {}).get("splat"):
+        if self.scene.splats or self._backdrop_geometry.get("splat"):
             raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
                              "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the segmentation output "
                              "or render a scene without splats.")
@@ -87,7 +87,7 @@ class RayRenderer:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        plan = getattr(self, "_lighting_plans", {}).get("raytrace")
+        plan = self._lighting_plans.get("raytrace")
         self._rigs = plan.batch(sample) if plan is not None else ()
         self._light_names = {}
         self._shadows = False
@@ -106,7 +106,7 @@ class RayRenderer:
             skybox = self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                             width=size, height=6*size, nchannel=3)
             skybox.data = texture.tobytes()
-        backdrop = getattr(self, "_backdrop_geometry", {}).get("splat")
+        backdrop = self._backdrop_geometry.get("splat")
         self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
 

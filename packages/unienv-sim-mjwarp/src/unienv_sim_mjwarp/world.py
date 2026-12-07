@@ -49,6 +49,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         if scene is not None:
             validate_scene_scales(scene, "mjwarp")
+        self._init_render_inputs()
         self._render_only = scene is None
         self._spec = self._model = self._data = None
         self._graphs = {}
@@ -95,7 +96,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,
-            backdrop_geometry=getattr(self, "_backdrop_geometry", None))
+            backdrop_geometry=self._backdrop_geometry)
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only,
                                      flex_factory=WarpFlex)
         if self._flexes and not self._render_only:

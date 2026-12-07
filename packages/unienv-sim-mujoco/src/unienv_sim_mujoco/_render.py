@@ -73,7 +73,7 @@ class ClassicGL:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        for variant, plan in getattr(self, "_lighting_plans", {}).items():
+        for variant, plan in self._lighting_plans.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}
             for rig in plan.batch(sample, uncapped=True) if plan.capabilities.max_lights is not None else rigs:

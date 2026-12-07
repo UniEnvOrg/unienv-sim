@@ -19,7 +19,6 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.world.sim_world import Role
 from unienv_sim import Intrinsics, rest_geometry
 from unienv_sim.assets.deformables import surface_mesh
-from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, link_pose_map
@@ -38,21 +37,7 @@ from ._color import _display_rgb, _rgb
 from ._passes import _ENGINE, _passes, add_rgb_compositor, decode_frame
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .particles import make_particle_surface
-from .spec import BACKEND
-
-_BLENDER_LIGHTING_RULES = ParityRules("lighting", (
-    ParityRule("lighting.blender.spot", "light.spot_profile", "approximated", "match on-axis intensity"),
-    ParityRule("lighting.blender.uniform_shadows", "dome.uniform_shadows", "approximated", "preserve geometric occlusion"),
-    ParityRule("lighting.blender.cubemap", "dome.cubemap", "baked", "resample to lat-long"),
-))
-_BLENDER_MATERIAL_RULES = ParityRules("material", (
-    ParityRule("material.blender.ao", "material.occlusion_texture", "dropped", "omit unshaded AO map"),
-))
-
-_BLENDER_SURFACE_RULES = ParityRules("output", (
-    ParityRule("output.blender.particles.liquid", "render.particle_surface", "approximated", "voxel isosurface"),
-    ParityRule("output.blender.particles.discrete", "render.particle_surface", "approximated", "icospheres at active slots"),
-))
+from .spec import BACKEND, LIGHTING_RULES, MATERIAL_RULES, SURFACE_RULES
 
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
 _DATA = ('objects', 'collections', 'meshes', 'materials', 'textures', 'images', 'lights', 'cameras',
@@ -109,9 +94,9 @@ class BlenderRenderer(Renderer):
         self._bpy, self._exr = bpy, OpenEXR
         self._Matrix, self._Quaternion = Matrix, Quaternion
         # RGB sampling is independent of the exact geometry passes.
-        self._cycles_samples = _positive_int('UNIENV_BLENDER_CYCLES_SAMPLES', 8)
-        self._eevee_samples = _positive_int('UNIENV_BLENDER_EEVEE_SAMPLES', 16)
-        self._threads = _positive_int('UNIENV_BLENDER_THREADS', min(8, os.cpu_count() or 1))
+        self._cycles_samples = _positive_int('UNIENVCYCLES_SAMPLES', 8)
+        self._eevee_samples = _positive_int('UNIENVEEVEE_SAMPLES', 16)
+        self._threads = _positive_int('UNIENVTHREADS', min(8, os.cpu_count() or 1))
         self._tmp = self._scene = None
         self._owned = []
         self._paths = {}
@@ -126,6 +111,9 @@ class BlenderRenderer(Renderer):
         self._particle_fallbacks = []
         self._ids_by_object, self._luts = {}, {}
         self._rgb_compositors = defaultdict(list)
+        # Core supplies routing inputs after construction; keep direct instances valid.
+        self._lighting_plans, self._backdrop_geometry, self._requested_render_options = {}, {}, {}
+        self._render_routes = None
         self._native_view_defaults, self._native_view_variant = {}, None
         self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
@@ -248,7 +236,7 @@ class BlenderRenderer(Renderer):
         self._material_fallbacks = []
         self._sample = sample
         for camera in scene.cameras:
-            if camera.name in getattr(self, "_render_routes", self._cameras):
+            if self._render_routes is None or camera.name in self._render_routes:
                 self._set_camera(camera, sample.values[camera.name]['pose'][0])
         self._validate_lights(sample)
         self._pass_key = None
@@ -343,7 +331,7 @@ class BlenderRenderer(Renderer):
     def _build_splats(self, scene):
         for spec in scene.splats:
             self._splats[spec.name] = import_splat(self, spec)
-        self._splat_backdrop = getattr(self, '_backdrop_geometry', {}).get('splat')
+        self._splat_backdrop = self._backdrop_geometry.get('splat')
         if self._splat_backdrop is not None:
             self._splats[BACKDROP] = import_splat(self, self._splat_backdrop)
 
@@ -572,21 +560,21 @@ class BlenderRenderer(Renderer):
             args = dict(consumer=f"blender.{variant}", role="render")
             for name, liquid, radius in self._particle_fallbacks:
                 rule = "output.blender.particles.liquid" if liquid else "output.blender.particles.discrete"
-                rows.append(_BLENDER_SURFACE_RULES.decide(rule, f"deformable/{name}", subject=name,
+                rows.append(SURFACE_RULES.decide(rule, f"deformable/{name}", subject=name,
                     detail=f"Geometry Nodes; particle radius {radius:g} m; not a solver surface", **args).to_metadata())
             for subject in self._material_fallbacks:
-                rows.append(_BLENDER_MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
+                rows.append(MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
             plan = self.lighting(variant)
             for rig in plan.batch(sample):
                 for light in rig.lights:
                     if light_kind(light) == 'spot':
-                        rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.spot", f"light/{light.name}",
+                        rows.append(LIGHTING_RULES.decide("lighting.blender.spot", f"light/{light.name}",
                             subject=light.name, detail="Blender spot falloff differs from the canonical profile", **args).to_metadata())
                 if rig.dome is not None and rig.dome.texture is not None and rig.dome.layout == 'cubemap':
-                    rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.cubemap", "dome", **args).to_metadata())
+                    rows.append(LIGHTING_RULES.decide("lighting.blender.cubemap", "dome", **args).to_metadata())
             authored = plan.selection.value.dome
             if variant == 'cycles' and authored is not None and authored.texture is None and authored.cast_shadows is False:
-                rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.uniform_shadows", "dome",
+                rows.append(LIGHTING_RULES.decide("lighting.blender.uniform_shadows", "dome",
                         detail="Cycles World always sees geometric occlusion", **args).to_metadata())
         return rows
 

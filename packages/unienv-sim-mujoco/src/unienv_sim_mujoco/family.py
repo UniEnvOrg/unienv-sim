@@ -186,6 +186,13 @@ def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_or
 class FamilyWorldMixin:
     """Backend-side hooks shared by the MuJoCo family worlds."""
 
+    def _init_render_inputs(self) -> None:
+        # Declared locally until core Renderer owns the composer inputs.
+        self._backdrop_geometry = {}
+        self._lighting_plans = {}
+        self._render_routes = {}
+        self._requested_render_options = {}
+
     _sensor_motion = sensors.motion
     _sensor_joint_effort = sensors.joint_effort
 
