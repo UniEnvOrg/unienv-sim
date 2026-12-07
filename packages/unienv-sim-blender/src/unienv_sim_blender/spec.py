@@ -28,5 +28,6 @@ BACKEND = BackendSpec(
                       replace(_CYCLES, variants={"cycles": replace(_CYCLES, renderers=("cycles",)), "eevee": _EEVEE}),
                       ("gltf", "usd"), graphics_setup="unienv_sim_blender._graphics:setup",
                       native_elements={"compositor": "unienv_sim_blender.native_elements:compositor"}),
+    native_options_schema="unienv_sim_blender:native_options_blender.json",
     hosting=Hosting(python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
 )

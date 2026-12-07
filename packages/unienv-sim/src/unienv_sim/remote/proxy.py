@@ -120,6 +120,9 @@ class _Remote:
                                            dict(p.data) if f.name == "data" else getattr(p, f.name))
                                    for f in fields(DebugPrimitive)} for p in primitives], mask=mask)
 
+    def _remote_native_options(self):
+        return self._call("native_options")
+
     def output_metadata(self, camera, output, renderer):
         return self._call("output_metadata", camera, output, renderer)
 

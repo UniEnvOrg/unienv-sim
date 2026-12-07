@@ -1,0 +1,329 @@
+{
+  "backend": "mujoco",
+  "physics": {
+    "option": {
+      "ccd_iterations": {
+        "default": 35,
+        "description": "MuJoCo mjOption.ccd_iterations; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ccd_tolerance": {
+        "default": 1e-06,
+        "description": "MuJoCo mjOption.ccd_tolerance; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "cone": {
+        "default": "pyramidal",
+        "description": "MuJoCo mjOption.cone; see the MuJoCo XML option reference.",
+        "enum": [
+          "pyramidal",
+          "elliptic"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "density": {
+        "default": 0.0,
+        "description": "MuJoCo mjOption.density; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "disableactuator": {
+        "default": 0,
+        "description": "MuJoCo mjOption.disableactuator; see the MuJoCo XML option reference.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "disableflags": {
+        "default": [],
+        "description": "MuJoCo mjOption.disableflags; see the MuJoCo XML option reference.",
+        "items": {
+          "enum": [
+            "constraint",
+            "equality",
+            "frictionloss",
+            "limit",
+            "contact",
+            "spring",
+            "damper",
+            "gravity",
+            "clampctrl",
+            "warmstart",
+            "filterparent",
+            "actuation",
+            "refsafe",
+            "sensor",
+            "midphase",
+            "eulerdamp",
+            "autoreset",
+            "nativeccd",
+            "island",
+            "multiccd"
+          ],
+          "type": "string"
+        },
+        "needs_rebuild": true,
+        "type": "array",
+        "uniqueItems": true
+      },
+      "enableflags": {
+        "default": [],
+        "description": "MuJoCo mjOption.enableflags; see the MuJoCo XML option reference.",
+        "items": {
+          "enum": [
+            "override",
+            "energy",
+            "fwdinv",
+            "invdiscrete",
+            "sleep",
+            "diagexact",
+            "ipc",
+            "speculative"
+          ],
+          "type": "string"
+        },
+        "needs_rebuild": true,
+        "type": "array",
+        "uniqueItems": true
+      },
+      "gravity": {
+        "default": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "description": "MuJoCo mjOption.gravity; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends.",
+        "type": "array"
+      },
+      "impratio": {
+        "default": 1.0,
+        "description": "MuJoCo mjOption.impratio; see the MuJoCo XML option reference.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "integrator": {
+        "default": "implicitfast",
+        "description": "MuJoCo mjOption.integrator; see the MuJoCo XML option reference.",
+        "enum": [
+          "euler",
+          "rk4",
+          "implicit",
+          "implicitfast",
+          "discrete"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "iterations": {
+        "default": 100,
+        "description": "MuJoCo mjOption.iterations; see the MuJoCo XML option reference.",
+        "minimum": 1,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "jacobian": {
+        "default": "auto",
+        "description": "MuJoCo mjOption.jacobian; see the MuJoCo XML option reference.",
+        "enum": [
+          "dense",
+          "sparse",
+          "auto"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "ls_iterations": {
+        "default": 50,
+        "description": "MuJoCo mjOption.ls_iterations; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ls_tolerance": {
+        "default": 0.01,
+        "description": "MuJoCo mjOption.ls_tolerance; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "magnetic": {
+        "default": [
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "description": "MuJoCo mjOption.magnetic; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "noslip_iterations": {
+        "default": 0,
+        "description": "MuJoCo mjOption.noslip_iterations; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "noslip_tolerance": {
+        "default": 1e-06,
+        "description": "MuJoCo mjOption.noslip_tolerance; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "o_friction": {
+        "default": [
+          1.0,
+          1.0,
+          0.005,
+          0.0001,
+          0.0001
+        ],
+        "description": "MuJoCo mjOption.o_friction; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 5,
+        "minItems": 5,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "o_margin": {
+        "default": 0.0,
+        "description": "MuJoCo mjOption.o_margin; see the MuJoCo XML option reference.",
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "o_solimp": {
+        "default": [
+          0.9,
+          0.95,
+          0.001,
+          0.5,
+          2.0
+        ],
+        "description": "MuJoCo mjOption.o_solimp; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 5,
+        "minItems": 5,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "o_solref": {
+        "default": [
+          0.02,
+          1.0
+        ],
+        "description": "MuJoCo mjOption.o_solref; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "sdf_initpoints": {
+        "default": 40,
+        "description": "MuJoCo mjOption.sdf_initpoints; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "sdf_iterations": {
+        "default": 10,
+        "description": "MuJoCo mjOption.sdf_iterations; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "sleep_tolerance": {
+        "default": 0.001,
+        "description": "MuJoCo mjOption.sleep_tolerance; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "solver": {
+        "default": "newton",
+        "description": "MuJoCo mjOption.solver; see the MuJoCo XML option reference.",
+        "enum": [
+          "pgs",
+          "cg",
+          "newton"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "timestep": {
+        "default": 0.002,
+        "description": "MuJoCo mjOption.timestep; see the MuJoCo XML option reference.",
+        "needs_rebuild": true,
+        "reserved": "Use the top-level backend timestep; it must divide the scene control period.",
+        "type": "number"
+      },
+      "tolerance": {
+        "default": 1e-08,
+        "description": "MuJoCo mjOption.tolerance; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "viscosity": {
+        "default": 0.0,
+        "description": "MuJoCo mjOption.viscosity; see the MuJoCo XML option reference.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "wind": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "MuJoCo mjOption.wind; see the MuJoCo XML option reference.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      }
+    }
+  },
+  "physics_adapter_keys": [
+    "cone",
+    "impratio",
+    "integrator",
+    "iterations",
+    "render_gpu",
+    "substeps",
+    "threads",
+    "timestep"
+  ],
+  "schema_version": 1,
+  "versions": {
+    "mujoco": "4.0.1"
+  }
+}
