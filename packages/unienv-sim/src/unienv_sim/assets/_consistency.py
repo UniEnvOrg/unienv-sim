@@ -28,9 +28,16 @@ class Difference:
 
 
 def value_text(value):
-    if isinstance(value, np.ndarray):
-        value = value.tolist()
-    return repr(value)
+    def plain(v):
+        if isinstance(v, (np.ndarray, np.generic)):
+            return v.tolist()
+        if isinstance(v, tuple):
+            return tuple(plain(item) for item in v)
+        if isinstance(v, list):
+            return [plain(item) for item in v]
+        return v
+
+    return repr(plain(value))
 
 
 def _diff(feature, item, field, expected, actual, *, obj=None, tolerance="exact", detail="", loss_items=()):

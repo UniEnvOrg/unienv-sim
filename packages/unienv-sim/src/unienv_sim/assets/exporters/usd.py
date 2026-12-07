@@ -16,7 +16,7 @@ from ._mesh import geometry, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "2"
+    version = "3"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -94,7 +94,11 @@ def transform(prim, pose, scale=None):
 
     x = UsdGeom.Xformable(prim)
     x.AddTranslateOp().Set(Gf.Vec3d(*map(float, pose.position)))
-    x.AddOrientOp(UsdGeom.XformOp.PrecisionFloat).Set(quat(pose.quat))
+    # A Quatf's real component rounds to 1 for small but meaningful angles.
+    # Some USD transform evaluation paths then treat it as an identity rotation.
+    q = np.asarray(pose.quat, dtype=float)
+    w, xq, yq, zq = map(float, q / np.linalg.norm(q))
+    x.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(w, Gf.Vec3d(xq, yq, zq)))
     if scale is not None:
         x.AddScaleOp(UsdGeom.XformOp.PrecisionFloat).Set(vector(scale))
 

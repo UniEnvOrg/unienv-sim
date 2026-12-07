@@ -494,3 +494,21 @@ def test_mjcf_reports_weld_island_collision_loss_for_exact_pair(tmp_path):
     ds = _one_reimport(tmp_path / "source.urdf", ir, "mjcf", None, result, "mjcf/both", True)
     assert any(d.code == "CORPUS_PARITY_LOSS" and d.field == "contact eligibility" for d in ds)
     assert not any(d.code == "CORPUS_PARITY_MISMATCH" for d in ds)
+
+
+def test_usd_preserves_submilliradian_body_rotation(tmp_path):
+    from math import cos, sin
+
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+    from unienv_sim.assets._consistency import compare_structure
+
+    angle = .0002
+    ir = AssetIR("small", "root", (Link("root"), Link("child"), Link("tip")), (
+        Joint("small", "fixed", "root", "child", Pose(quat=(cos(angle / 2), sin(angle / 2), 0., 0.))),
+        Joint("offset", "fixed", "child", "tip", Pose((0., 1., 0.))),
+    ))
+    output = get_exporter("usd").export(ir, tmp_path)
+    exported, aliases = _normalize_world(ir, get_importer("usd").load(output.path).ir, "usd")
+    assert not compare_structure(ir, exported, body_map=aliases)
