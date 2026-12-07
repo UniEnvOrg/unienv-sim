@@ -1,42 +1,63 @@
-# Recording and Replay
+# Recording and replay
 
-State is the source of truth for recordings: per step, the action and the [L0 / L1 state](../concepts/state.md); images only when you ask for them, since state plus scene can regenerate them. Recordings use UniEnv's replay buffers and storage, which already carry spaces and metadata.
+Use `RecordingNode` with `make_env`. The node stores **state as the source of truth** in UniEnvPy's segmented `ReplayBuffer`. Install the `unienv-sim[recording]` extra and use a UniEnvPy release or checkout with ReplayBuffer episode records and the LeRobot writer. Recording-only dependencies are loaded when you record or export, not when you import the simulator.
 
-!!! note "No recording node yet"
-    A dedicated recording node (per-episode scene, asset hashes, seeds, backend versions and outcome, with LeRobot export through `unienv_data`) is designed but not on `main`. Today you record with the pieces below: `world.record_state()`, `world.write_record_state()` and UniEnv's `ReplayBuffer`.
+```python
+from unienv_sim.nodes import RecordingNode
 
-## Two kinds of replay
+record = RecordingNode(world, directory="runs/reach", observations=True, level="L1",
+                       task="Reach the joint target")
+env = make_env(world, [controller, task, record])
+# Normal reset()/step() calls. A mask can select which environments to record.
+env.reset(seed=4)
+env.step(action)
+env.close()  # finalize open episodes; terminal/truncated rows finalize independently
+print(record.episodes)
+```
 
-- **State replay** writes each recorded state back and renders it. It is exact on any backend, because nothing is re-simulated, so the same episode can be re-rendered with any renderer at any time.
-- **Action replay** starts from the first recorded state and re-simulates the recorded actions. It diverges across backends, as physics differs; on the same MuJoCo binary and settings, a clean reset replays bitwise.
+## Episode contract
 
-The [compatibility rule](../concepts/state.md#the-compatibility-rule) says when a state recorded on one backend can be written to another: `check_compatible(recorded_space, world.state_space)` before you start.
+Each completed row has its own on-disk buffer. Masked resets close only the selected rows; they do not split another row's episode. An episode can end at a reset, reload, termination, truncation or close. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. There is no L2 simulator checkpoint.
 
-If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files), record the selections as well as the scene. `world.asset_report()` returns the choice for each physics or renderer consumer and entity. Call `selection.to_metadata()` on each source entry for a JSON-ready record. The optional `materials` report is already JSON-ready. Camera output metadata already includes the relevant choices under `asset_sources`; a replay on another backend can legitimately choose a different source with the same canonical state layout.
+The episode manifest records the versioned frozen `SceneSpec` and element ownership, asset content hashes and selected sources, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
-## Example
+## State replay and rendering without physics
 
-Record the L1 state and a moving camera in env 0 on MuJoCo into an HDF5-backed `ReplayBuffer`, then replay it by state on the reference backend and render segmentation frames:
+```python
+from unienv_sim.recording import Episode, EpisodeRenderer, StateReplay
+
+with Episode(record.episodes[0]) as ep:
+    # target_world is built and can use a different physics backend.
+    replay = StateReplay(target_world, ep, env_index=0)
+    replay.seek(None)  # initial state
+    replay.seek(0)     # after the first recorded action; does not step
+
+    with EpisodeRenderer(ep, "blender.cycles", render_host=blender_host) as renderer:
+        rgb = renderer.seek(0)["front"]["rgb"][0]
+```
+
+State replay compares per-env spaces with `check_compatible()` before writes, including coordinates, units, masks and metadata for slot and deformable state. Canonical asset content hashes are also checked by default (`verify_assets=False` opts out), and optional derived fields are not written into another solver. Render snapshots are separately validated before applying state. Use `restore_render=False` if the target world intentionally has other or no cameras. A valid state replay is exact in canonical coordinates, not in pixels or native solver internals. Some valid state transitions still require a compatible slot/reload mode.
+
+`EpisodeRenderer` composes only the selected renderer roles. It takes batched L0 poses, uses canonical FK when necessary, restores camera/light values and builds the same render pipeline as split rendering. The source physics simulator is never constructed or stepped; renderers may still use their own internal dependencies. `outputs={"front": {"rgb": None, "depth": None}}` requests passes beyond RGB. Capabilities and fallback policies still apply, and native physics or fused-only compositor contributions are not replayed. Use a `HostConfig` for Blender's Python environment as for any split renderer.
+
+`Viewer.from_episode(ep, port=8080)` opens a frame slider, with `-1` for the initial state. It can display saved RGB or accept `renderer=playback` for fresh camera images. The caller owns both the `Episode` and the optional `EpisodeRenderer`; keep them open until the viewer closes.
+
+## Action replay and the task gate
+
+`action_replay(env, ep)` resets a compatible one-row task environment, writes the initial state, then applies each action in order. It does not overwrite intermediate physics with recorded poses. The environment factory must reproduce task/controller configuration and non-state randomized physics properties; the recorded sampled values and seed provenance are available for that purpose. Replay does not restore native contacts, warm-start buffers or hidden simulator RNG. Use an L1 demonstration for tasks with controller state.
+
+`replay_gate(make_task_env, episodes, noop_action=hold)` runs each demonstration twice on its **source** physics backend and once with a task-appropriate no-op. The default success threshold is 0.8; any no-op success fails the gate. The two action replays must agree on success/termination, rewards and L0 traces within the requested tolerance. `make_task_env(ep)` returns a fresh environment without another recorder. Supply a true neutral action for your task: e.g. hold the current joint positions in **actuator order**, not necessarily zero absolute targets. Use `record_property("replay_gate", asdict(result))` in a pytest conformance test to publish the metrics.
+
+## Video and LeRobot
+
+No RGB streams are stored unless requested. `RecordingNode(..., video=("front",))` captures RGB from that camera for recorded rows; on completion the same UniEnv writer produces a LeRobot video bundle in the episode's `video/` directory. Keep requested RGB resolutions even and the control rate an integer FPS for encoding. The underlying RGB samples remain in the episode buffer so you can export them with other features or view them later.
+
+`export_lerobot([ep, ...], output_dir, videos=True)` exports compatible episode spaces via `unienv_data.integrations.lerobot_writer`, with task text and `meta/unienv_episodes.json` provenance. The UniEnv buffer retains the authoritative state/info when the LeRobot format lacks a feature. `features=` selects a projection, e.g. a policy's action and observation fields rather than all eligible arrays.
+
+## Runnable example
 
 ```python
 --8<-- "examples/recording.py"
 ```
 
-Output:
-
-```text
-recorded steps: 40
-replayed: [-0.906  0.703] recorded: [-0.906  0.703]
-frames: 40 (64, 96)
-replayed camera x: 0.59
-```
-
-Notes on the example:
-
-- The episode manifest stores the [frozen scene](../concepts/scene-composition.md), including element owners, and the build report with native element dispositions and sensor configuration. State replay on the reference backend ignores the MuJoCo IMU elements.
-- The buffer's sample space is the **per-environment** schema: `next(iter(sbu.unbatch_spaces(world.record_state_space())))` from `unienv_interface.space.space_utils.batch_utils`. `buffer.extend` takes a batch of rows, here one row for env 0.
-- `record_state(level="L1")` keeps joint targets and controller warm starts, so control can resume mid-episode; `level="L0"` is enough for re-rendering. Runtime camera and lighting values are stored under `render`, alongside the transferable `physics` state. If you first edit the render state during recording (without `runtime_control=True`), pass `include_render=True` to both `record_state_space` and `record_state` to keep the schema fixed.
-- `buffer[t:t + 1]` is a batch of one state, written to a one-env world as is via `write_record_state`. Use the same camera and lighting definitions in the replay world; a different renderer may still choose a different lighting alternative.
-- The render pipeline's `schedule` and `observation` are what `CameraNode` calls after a step; calling them directly renders a written state without stepping.
-
-Recordings are ordinary UniEnv replay buffers, so everything in UniEnv's [replay buffer and storage guide](https://unienvorg.github.io/UniEnv/guides/replay-buffers-and-storage/) applies: other storages, episode records, samplers and dataset adapters.
+Run `python examples/recording.py` for the reference backend. Add `--video --lerobot` for export, or `--renderer blender.cycles --render-python /path/to/blender-environment/bin/python` for render-only hosted Blender.

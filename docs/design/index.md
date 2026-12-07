@@ -298,7 +298,7 @@ Each renderer variant declares `LightingCapabilities`. The table records the ada
 | Genesis batch (Madrona) | distant, point, spot | no fixed limit | direct lights | — | — | — |
 | Genesis Nyx | distant, point, spot | no fixed limit | direct lights; dome occlusion always on | uniform, texture (visible sky) | — | — |
 | Isaac (UsdLux; prospective) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
-| Blender (prospective) | sun, point, spot, area | — | — | uniform, texture | World | — |
+| Blender | distant → Sun; point, spot, rect/disk → Area | Cycles; EEVEE direct lights | yes | uniform, texture (World) | independent composited background | yes (serial rows) |
 
 Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
 
@@ -392,7 +392,7 @@ Asset.load({
 | MuJoCo CPU / MJX / MJWarp | MJCF via `mjSpec` (OBJ / STL meshes + PNG texture layers) | ✅ Filament: full layers | MJWarp's batch renderer uses base color plus one texture (Phong shading), so it ignores the other layers. |
 | Genesis | **URDF + GLB visuals** (or USD PreviewSurface) | ✅ full (rasterizer) | Genesis's MJCF importer keeps base color only, so never hand Genesis an MJCF when looks matter. Nyx still uses only scalar roughness / metallic. |
 | Isaac Sim / Lab | USD (UsdPhysics + UsdPreviewSurface) | ✅ full (RTX) | Joints with no limit or drive, generic D6 joints, and mimic joints need the PhysX schema mapping. |
-| Blender | glTF / GLB, or USD import | ✅ full (Principled BSDF) | Kinematic only: driven by poses from a physics world. |
+| Blender | glTF / GLB, or USD import | 🟡 Principled BSDF; AO not shaded by the stock importers | Kinematic only: driven by poses from a physics world. |
 | PyRoki / cuRobo | URDF (+ sphere YAML for cuRobo) | ❌ not needed | Generated from the same IR, so kinematics match the simulator by construction. |
 
 > **Loss report.** Every export returns what it dropped or approximated, for example "tendon `finger_coupling` → mimic joint (linear approximation)" or "occlusion map not used by Nyx". The report is stored with the asset, shown at build time when the active backend drops something the task depends on, and checked in CI.
@@ -422,6 +422,30 @@ A backend receives a lazy `Assets` handle per role rather than finished files. A
 | **Render** | Kinematic tree (to place links from poses), visual meshes, PBR materials, environment maps, Gaussian splats, deformable surface meshes | Collision geometry, convex decomposition, inertia, actuators | CoACD decomposition and collision processing, which only physics needs |
 
 A physics-only backend that wants visuals for its own debug viewer asks for `proxy()`: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.
+
+### Versioned asset packages (our asset library's standard)
+
+This is a publishing standard for **our own** hosted asset library (ported from `unienv-genesis`, published on Hugging Face), not a feature of unienv-sim: it lives in the asset library's repository and tooling. unienv-sim provides only the generic pieces it uses: loading a package from a path or manifest, and the consistency checks that compare two versions of an asset. The library's packages carry a `major.minor.revision` version, like a software package, with fixed rules for what each level may change. The rules protect what users depend on: kinematics (state layout, replay), collision geometry (behavior) and element structure (segmentation labels, collision identities).
+
+| Bump | Kinematics | Collision | Visual | Dynamics parameters |
+| --- | --- | --- | --- | --- |
+| **revision** `x.y.Z` | identical | same elements per link (count, names, order); each element the same shape within tolerance (e.g. a tuned or simplified collision mesh) | same elements per link; each element the same shape within tolerance (more or less detailed meshes, smaller files); textures and materials free | each within 5% of the previous value (mass, inertia, joint damping / friction / armature, actuator gains, contact parameters) |
+| **minor** `x.Y.0` | identical | elements may be added, removed or split (e.g. a different convex decomposition), as long as each link's collision union keeps its shape within tolerance | anything | anything |
+| **major** `X.0.0` | anything | anything | anything | anything |
+
+- **Kinematics identical** means the same joint and link names, tree, joint types, axes and limits, and forward kinematics at random configurations equal within floating-point tolerance.
+- **Dynamics parameters within 5%** means every scalar (and each component of vectors and matrices such as inertia) differs by at most 5% relative to the previous version's value; a parameter that was zero must stay zero, and a larger change requires a minor bump.
+- **Same shape within tolerance** means a two-sided Hausdorff distance of at most **max(1 cm, 2% of the link's size)** and a volume within **5%** of the previous version's. A package may tighten these in its manifest, never loosen them.
+- **Publishing checks the bump.** The library's publish script and CI on the asset repository diff the new version against the latest published one with the consistency checks, compute the smallest bump the changes require, and refuse to publish a version that is too small. The diff and parity results go into the package's changelog. Per-backend variants inside a package follow the same rules.
+- **Consequences for users:** a revision keeps every segmentation label at every level and every collision identity; a minor bump keeps entity and link labels but may change collision identities and visual-level labels; L1 state replay needs the same major version (kinematics), and a different minor or revision is allowed and reported (with a warning when the recording uses `seg_visual`).
+
+```python
+Asset.load("hf://unienv/robots/franka_robotiq@1.2")     # latest 1.2.x
+Asset.load("hf://unienv/robots/franka_robotiq@^1.2")    # latest 1.x at or above 1.2
+Asset.load("hf://unienv/robots/franka_robotiq@1.2.4")   # exact
+```
+
+The `hf://…@spec` references are resolved by a small resolver plugin shipped with the asset library, not by the core. Each published version is an immutable tag on the Hugging Face repository. The resolved exact version and content hash go into the build report and every recording, and the local cache keys everything by exact version and hash.
 
 ### Loose meshes as assets
 
@@ -604,7 +628,7 @@ Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex 
 - `PointCloudNode` exposes canonical points and the optional particle activity mask. `DeformableKeypointsNode` selects stable IDs; `export_deformable_mesh` writes an OBJ from one environment.
 - The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp and Genesis Madrona renderers do not declare deformable surfaces; Genesis raster and Nyx do.
 
-The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
+The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE per channel. Volume fits also report held-out loads or release heights; `CalibrationResult.apply()` rejects any channel over the default 10% gate unless the caller explicitly accepts the approximation. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
 
 <a id="obs"></a>
 
@@ -656,7 +680,7 @@ See the [end-effector control guide](../guides/eef-control.md) and
 
 ### Native nodes
 
-A node can be written for one or more specific backends. It declares `backends = {"blender"}` and receives the native handle (`world.native`: the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). The composer:
+A node can be written for one or more specific backends and declares e.g. `backends = {"blender"}`. In-process code can access the backend’s native handle (the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). Hosted native handles stay on the host: task-side nodes can contribute supported JSON native elements without receiving those handles. The composer:
 
 - Accepts it only on matching backends. Elsewhere, either an error (`required=True`) or skipped with a note (`required=False`, for looks-only nodes).
 - Supports **variants**: `NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)` picks per backend, for example rich lighting in Blender and a plain default elsewhere.
@@ -813,10 +837,10 @@ Every physics backend implements the World interface, so every physics backend g
 | Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
-| Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
-| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
+| Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | 🟡 serial by selected row and camera |
+| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | 🟡 full metallic/roughness model except imported AO |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
-| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | ✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate |
 | Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | host arrays |
 | Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
@@ -872,7 +896,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 | MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
 | Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `VisualMaterials`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
 | Isaac Sim / Lab | renderers RTX tiled, Newton; `Contact`, `BodyProperties`, `VisualMaterials`, `Deformables` | `LinkPose`, `JointState` |
-| Blender | renderers Cycles / EEVEE; `VisualMaterials`; render role only | n/a (no physics World) |
+| Blender | renderers Cycles / EEVEE; render role only; `VisualMaterials` not yet shipped | n/a (no physics World) |
 
 <a id="process"></a>
 
@@ -1108,7 +1132,7 @@ The JSON report (plugin version, core version, environment, results) ships with 
 
 ### Backends that run in another environment
 
-The spec's `hosting` field says what the simulator needs. The user's environment installs the plugin *without* its heavy extra (spec only); the hosting environment, Docker image or machine installs it *with* it and runs `python -m unienv_sim host drake`, a UniEnv `RemoteServer` for that backend. `make_world(scene, "drake", host="tcp://...")` then returns a remote World. Generic nodes run on the host next to it, so the batched snapshot never crosses the network; only observations and actions do. This is how Isaac Sim (pinned Python) and Blender (`bpy` on Python 3.13) fit next to a Genesis or MJWarp process.
+The spec's `hosting` field says what the simulator needs. The user's environment installs the plugin *without* its heavy extra (spec only); the hosting environment, Docker image or machine installs it *with* it and runs `python -m unienv_sim host drake`, a UniEnv `RemoteServer` for that backend. `make_world(scene, "drake", host="tcp://...")` then returns a remote World. The current composer runs generic nodes in the task process using packed state from the remote World; supported native sensors and components execute on the physics host. This is how Isaac Sim (pinned Python) and Blender (`bpy` on Python 3.13) fit next to a Genesis or MJWarp process.
 
 > **What a plugin author does.** (1) For a physics role, write the World: build from SceneSpec, the lifecycle, `state()`, `write_state()`, joint targets and index maps. That alone gives joint state, end-effector control, tasks, recording and the viewer, and it can be paired with any existing renderer. For a render role, write the renderer: build visuals, `sync()`, `render()`; it can then render any existing physics backend. (2) Add components for what each role offers (contacts, extra camera outputs, ...). (3) Write a spec module and one entry point. (4) Pick an asset target the core already exports, or register an exporter. (5) Run the conformance kit and ship its report. Nothing in the core changes.
 
@@ -1221,6 +1245,7 @@ unienv-sim/
 | Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
 | Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
 | Feature parity | Per-feature ad hoc fallbacks, or one policy | Decided: one ladder (native → exact → mapped → baked → approximated → dropped → refused) with a rule table per domain; every rung below native is a reported `FallbackItem` with its category; meaning-changing rules are opt-in; derived artifacts are cached; conformance checks exact and mapped claims and measures approximations. |
+| Asset versions (our library) | Unversioned, or semantic versions with checked rules | Decided, as our asset library's own standard (its repository and tooling, not unienv-sim): `major.minor.revision`; a revision keeps kinematics, element structure and shapes (within max(1 cm, 2% of link size) Hausdorff and 5% volume) and may change textures, mesh detail and dynamics parameters within 5%; a minor may change visual geometry freely and collision elements as long as each link's collision union keeps its shape; a major is anything. Publishing computes the required bump and refuses a smaller one. |
 
 ---
 
