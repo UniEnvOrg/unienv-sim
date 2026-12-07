@@ -267,14 +267,82 @@ def _newton_contact_evidence(world, entity):
             or not bind.fixed or len(world.index) != 1 or len(bind.dofs) != solver.mj_model.nv):
         return None  # The inspected carrier must match the live contact path and entity.
     model = solver.mj_model
-    data = mj.MjData(model)
-    # Use the very same coordinate bridge as the live Newton solver, but put
-    # the current state in a scratch MjData. Neither data nor dynamics advance.
-    solver._update_mjc_data(data, solver.model, NewtonManager.get_state_0())
-    # For now only observe contacts. The device and CPU bridge's stiffness
-    # and dissipation tables can differ after actuator config is applied, so
-    # don't use the CPU model to certify a Newton actuator approximation.
-    return _mujoco_contacts(mj, model, data, set(range(model.ngeom)), engine='newton_mujoco_bridge')
+    state = NewtonManager.get_state_0()
+    if solver.use_mujoco_cpu:
+        data = mj.MjData(model)
+        solver._update_mjc_data(data, solver.model, state)
+        return _mujoco_contacts(mj, model, data, set(range(model.ngeom)), engine='newton_mujoco_bridge')
+
+    # Constraint parameters in the live MJWarp model may differ from the
+    # CPU template. Compute position-dependent rows in scratch storage on
+    # the same device/solver, not by replaying the integration on the CPU.
+    import warp as wp
+    from newton import Model
+
+    live, live_data, mjw = solver.mjw_model, solver.mjw_data, solver._mujoco_warp
+    if (live_data.nworld != 1 or model.nv > 256 or solver.enable_sleeping
+            or not live.opt.run_collision_detection):
+        return None
+    with wp.ScopedDevice(solver.model.device), solver._scoped_mujoco_warp_execution():
+        data = mjw.make_data(model, nworld=1, njmax=min(live_data.njmax, 4096),
+                             naconmax=min(live_data.naconmax, 4096))
+        solver._update_mjc_data(data, solver.model, state)
+        wp.copy(data.eq_active, live_data.eq_active)
+        mjw.fwd_position(live, data, factorize=False)
+    ncon = int(array(data.nacon)[0])
+    if ncon > data.naconmax or int(array(data.nefc)[0]) > data.njmax:
+        return None  # A truncated contact buffer cannot certify the pose.
+    distances = array(data.contact.dist)[:ncon]
+    pairs = array(data.contact.geom)[:ncon]
+    contacts = ((distances < -1e-5) & (array(data.contact.efc_address)[:ncon, 0] >= 0)).nonzero()[0]
+    result = {'engine': 'newton_mujoco_warp', 'penetrating_pairs': int(len(contacts)),
+              'deepest': [{'distance_m': float(distances[i]), 'geoms': [model.geom(int(g)).name for g in pairs[i]]}
+                          for i in sorted(contacts, key=lambda i: distances[i])[:4]]}
+    if not ncon:
+        layout = bind.native.root_view.frequency_layouts[Model.AttributeFrequency.JOINT_DOF]
+        selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
+        wanted = selection[array(bind.dofs)] + layout.offset
+        native_order = array(solver.mjc_dof_to_newton_dof)[0]
+        if len(wanted) == len(native_order) and set(wanted) == set(native_order):
+            by_dof = {v: i for i, v in enumerate(native_order)}
+            result['regularization'] = _mjwarp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted])
+    return result
+
+
+def _mjwarp_constraint_rows(mj, model, data, dofs):
+    rows = int(array(data.nefc)[0])
+    if not 0 < rows <= min(data.njmax, 4096):
+        return None
+    if model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST,
+                                    mj.mjtIntegrator.mjINT_IMPLICIT):
+        return None
+    efc = data.efc
+    kind = array(efc.type)[0, :rows]
+    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
+    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
+    if np.any((kind != equality) & (kind != friction)) or np.any(np.abs(array(efc.pos)[0, :rows]) > 1e-6):
+        return None
+    d = array(efc.D)[0, :rows].astype(float)
+    if np.any(d <= 0.) or not np.isfinite(d).all():
+        return None
+    if model.is_sparse:
+        J = np.zeros((rows, model.nv))
+        entries, columns = array(efc.J)[0, 0], array(efc.J_colind)[0, 0]
+        for i, (offset, count) in enumerate(zip(array(efc.J_rowadr)[0, :rows], array(efc.J_rownnz)[0, :rows])):
+            span = slice(offset, offset + count)
+            J[i, columns[span]] = entries[span]
+    else:
+        J = array(efc.J)[0, :rows, :model.nv]
+    J = J[:, dofs]
+    keep = np.linalg.norm(J, axis=1) > 1e-10
+    loss = array(efc.frictionloss)[0, :rows]
+    # GPU packing does not guarantee friction rows follow our joint order.
+    drag = np.flatnonzero(keep & (kind == friction))
+    if len(drag):
+        drag = drag[np.argmax(np.abs(J[drag]), axis=1).argsort()]
+    order = np.r_[np.flatnonzero(keep & (kind == equality)), drag]
+    return {'jacobian': J[order].tolist(), 'resistance': (1. / d[order]).tolist(),
+            'friction_bounds': [None if kind[i] == equality else float(loss[i]) for i in order]}
 
 
 def _mujoco_contacts(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
