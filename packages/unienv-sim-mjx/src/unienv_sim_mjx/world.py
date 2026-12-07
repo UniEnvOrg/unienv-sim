@@ -196,8 +196,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
-        self._checkpoint = Checkpoint("mjx")
         self.world_state = self.func_world.initial()
+        self._checkpoint = Checkpoint(self, host, {"leaves": self._checkpoint_leaves()[0]})
         self._apply_sample(self.sampled_scene(), None)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
@@ -287,11 +287,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self.env_ids(mask)
-            leaves, _ = self._checkpoint_leaves()
-            if len(ids) != self.batch_size:
-                leaves = self._gather_packed(leaves, ids)
-            return self._checkpoint.pack(self.state(mask), {"leaves": leaves}, len(ids))
+            return {**self.state(mask), **self.native_state(mask)}
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
@@ -321,18 +317,34 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fw = self.func_world
         return fw.entities[fw.aliases.get(name, name)]
 
+    @property
+    def native_state_space(self):
+        self._require_native_state()
+        return self._checkpoint.space({"leaves": self._checkpoint_leaves()[0],
+                                       "controllers": self.native_controller_arrays()})
+
+    def native_state(self, mask=None):
+        self._require_native_state()
+        ids = self.env_ids(mask)
+        leaves, _ = self._checkpoint_leaves()
+        if len(ids) != self.batch_size:
+            leaves = self._gather_packed(leaves, ids)
+        # Immutable JAX arrays are safe snapshots until a later state replaces them.
+        return self._checkpoint.pack({"leaves": leaves, "controllers": self.native_controller_arrays(mask)}, len(ids))
+
     def _checkpoint_leaves(self):
         # Static metadata stays in the compiled tree. Store only row-batched arrays,
         # including all solver memory and model parameters in the functional state.
         leaves, layout = jax.tree.flatten(self._require_state())
         return {str(i): value for i, value in enumerate(leaves)}, layout
 
-    def _restore_checkpoint(self, fields, mask):
+    def write_native_state(self, fields, mask=None):
+        self._require_native_state()
         ids = self.env_ids(mask)
         leaves, layout = self._checkpoint_leaves()
-        native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
+        native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves, "controllers": self.native_controller_arrays()},
             lambda value: jax.device_put(value, self.device))
-        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        commit = self.stage_native_controller_write(native["controllers"], mask)
         if not len(ids):
             return
         updates = native["leaves"]
@@ -347,7 +359,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def write_state(self, fields: StateDict, mask: jax.Array | np.ndarray | None = None) -> None:
         if f.NATIVE in fields:
-            self._restore_checkpoint(fields, mask)
+            self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
         ids = self.env_ids(mask)
         if not len(ids):

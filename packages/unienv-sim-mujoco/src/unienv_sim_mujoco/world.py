@@ -183,7 +183,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                     raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
         self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
                                                   "eq_data", "geom_contype", "geom_conaffinity"})
-        self._checkpoint = Checkpoint("mujoco")
+        self._native_sensor_rows = np.zeros(self.batch_size, bool)
+        observed = ({"sensordata"} if m.nsensordata else set())
+        if self.sensor_selections:
+            observed.update(("xpos", "xquat", "cvel", "subtree_com", "qfrc_actuator"))
+        self._native_sensor_data = {k: np.empty_like(self._sim.sensor_field(k)) for k in sorted(observed)}
+        self._checkpoint = Checkpoint(self, m, self._checkpoint_layout())
         self._build_state_spaces()
         self._apply_properties(getattr(self, "_build_properties", ()))
         apply_native_overrides(self, sample)
@@ -324,18 +329,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def state(self, mask: np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self.env_ids(mask)
-            if self._host.nplugin or self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
-                raise ValueError("mujoco: native checkpoints do not support plugins or sleeping")
-            state = self.state(mask)
-            payload = self._checkpoint_layout()
-            payload["integration"] = self._sim.integration_state(ids)
-            payload["parameters"] = {k: self._sim.model_values(k, ids).copy() for k in payload["parameters"]}
-            for group in ("choices", "parked"):
-                payload[group] = {k: v[ids] for k, v in payload[group].items()}
-            payload["values"] = {k: {field: v[ids] for field, v in item.items()}
-                                   for k, item in payload["values"].items()}
-            return self._checkpoint.pack(state, payload, len(ids))
+            return {**self.state(mask), **self.native_state(mask)}
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
         ids = self.env_ids(mask)
@@ -367,6 +361,36 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._cached = state
         return self.overlay_controller_state(state, mask)
 
+    def _require_checkpoint(self):
+        self._require_native_state()
+        if self._host.nplugin or self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
+            self._require_native_state("native checkpoints do not support plugins or sleeping")
+
+    @property
+    def native_state_space(self):
+        self._require_checkpoint()
+        return self._checkpoint.space(self._checkpoint_layout())
+
+    def native_state(self, mask=None):
+        self._require_checkpoint()
+        ids = self.env_ids(mask)
+        payload = self._checkpoint_layout()
+        payload["integration"] = self._sim.integration_state(ids)
+        payload["parameters"] = {k: self._sim.model_values(k, ids).copy() for k in payload["parameters"]}
+        payload["contact_valid"] = self._contact_valid[ids]
+        contact = np.full_like(self._contacts[ids], np.nan)
+        for i, row in enumerate(ids):
+            if self._contact_valid[row]:
+                contact[i] = self._contact_forces(row)
+        payload["contact_force"] = contact
+        payload["sensor_inputs"] = {k: self.sensor_field(k)[ids] for k in self._native_sensor_data}
+        for group in ("choices", "parked"):
+            payload[group] = {k: v[ids] for k, v in payload[group].items()}
+        for group in ("values", "controllers"):
+            payload[group] = {k: {field: v[ids] for field, v in item.items()}
+                              for k, item in payload[group].items()}
+        return self._checkpoint.pack(payload, len(ids))
+
     def _checkpoint_layout(self):
         size = mj.mj_stateSize(self._host, mj.mjtState.mjSTATE_INTEGRATION)
         park = [p for name, parts in self._slots.items() if self.slot_modes[name] == "park" for p in parts]
@@ -376,13 +400,19 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                            for k in self._checkpoint_fields for v in (getattr(self._host, k),)},
             "choices": self._choices,
             "parked": {p.key: p.parked for p in park},
-            "values": {p.key: p.values for p in self._parts.values()},
+            "values": {p.key: p.values if p.slot else {key: v for key, v in p.values.items()
+                                              if key in f.ACTUATOR_TARGET_FIELDS.values()} for p in self._parts.values()},
+            "contact_valid": self._contact_valid,
+            "contact_force": self._contacts,
+            "sensor_inputs": self._native_sensor_data,
+            "controllers": self.native_controller_arrays(),
         }
 
-    def _restore_checkpoint(self, fields, mask):
+    def write_native_state(self, fields, mask=None):
+        self._require_checkpoint()
         ids = self.env_ids(mask)
         payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), to_numpy)
-        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not len(ids):
             return
         for k, v in payload["choices"].items():
@@ -408,15 +438,19 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.set_const(ids[constants])
         self._sim.set_integration_state(ids, payload["integration"])
         self._dirty[ids] = True
-        self._contact_valid[ids] = False
-        self._contact_dirty[ids] = True
+        self._contact_valid[ids] = payload["contact_valid"]
+        self._contacts[ids] = payload["contact_force"]
+        self._contact_dirty[ids] = False
+        for name, data in payload["sensor_inputs"].items():
+            self._native_sensor_data[name][ids] = data
+        self._native_sensor_rows[ids] = True
         self._cached = None
         commit()
 
     def write_state(self, fields: StateDict, mask: np.ndarray | None = None) -> None:
         """Scatter ordinary patches in bulk; slot changes carry row-local state and parking."""
         if f.NATIVE in fields:
-            self._restore_checkpoint(fields, mask)
+            self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
         fields, commit_controller = self.stage_controller_write(fields, mask)
         if not fields:
@@ -538,6 +572,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._update_park_models(ids)
         self._sim.forward(ids)
         self._dirty[ids] = True
+        self._native_sensor_rows[ids] = False
         self._contact_valid[ids] = False
         self._cached = None
 
@@ -580,6 +615,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         sim.set_data_field(rows, "qacc_warmstart", (), 0)
         sim.forward(rows)
         self._dirty[rows] = True
+        self._native_sensor_rows[rows] = False
         self._contact_valid[rows] = False
         self._cached = None
 
@@ -666,16 +702,22 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def reset_envs(self, mask: np.ndarray | None = None) -> None:
         ids = self.env_ids(mask)
         self._sim.reset(ids)
+        self._native_sensor_rows[ids] = False
         self._contact_valid[ids] = False
         self._cached = None
 
     def sensor_field(self, key: str) -> np.ndarray:
-        return self._sim.sensor_field(key)
+        native = self._sim.sensor_field(key)
+        if key in self._native_sensor_data and self._native_sensor_rows.any():
+            native = native.copy()
+            native[self._native_sensor_rows] = self._native_sensor_data[key][self._native_sensor_rows]
+        return native
 
     bind_mount_wrench_reader = wrench
     bind_tactile_reader = tactile
 
     def step(self):
+        self._native_sensor_rows.fill(False)
         if any(self._parked):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.

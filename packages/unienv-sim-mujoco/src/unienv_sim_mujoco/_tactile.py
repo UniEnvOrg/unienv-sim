@@ -46,7 +46,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     ragged = _ragged_tactile(world, entity, link, pose, size, shape, depth)
 
     def read():
-        data = world._sim.sensor_field("sensordata")
+        data = world.sensor_field("sensordata")
         contact, pos, quat = (data[:, s] for s in slices)
         contact = contact.reshape(world.batch_size, _SLOTS, _WIDTH)
         valid = world._contact_valid

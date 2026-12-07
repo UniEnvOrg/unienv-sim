@@ -59,7 +59,12 @@ class StateReplay:
         self.preflight()
 
     def preflight(self):
+        if self.episode.metadata.get("canonical") is False:
+            raise ValueError("Native-only episode requires NativeReplay with a compiled same-backend world")
         _compatible(self.episode.state_space, singleton_space(self.world.state_space))
+        self._check_sources()
+
+    def _check_sources(self):
         if self._verify_assets and self._checked_handles is not self.world.physics_assets:
             from ..assets._resources import fingerprint
 
@@ -85,6 +90,44 @@ class StateReplay:
             target["render"] = _array_tree(packet["render"], NP, None, batch=True)
         w.write_record_state(target, mask=self.mask)
         return frame
+
+
+
+class NativeReplay(StateReplay):
+    """Seek a native episode in a compiled same-backend world without stepping."""
+
+    def preflight(self):
+        expected = self.episode.metadata.get("native_state")
+        if expected is None:
+            raise ValueError("Episode has no native L2 recording")
+        space = self.world.native_state_space
+        if expected != space.metadata.to_dict():
+            raise ValueError("Native replay backend, engine version or compiled model fingerprint differs")
+        _compatible(self.episode.buffer.single_space["state"]["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
+        self._check_sources()
+
+    def seek(self, index):
+        self.preflight()
+        frame = None if index is None else self.episode.frame(index)
+        packet = self.episode.initial if frame is None else frame["state"]
+        world = self.world
+
+        def groups(value, space):
+            # HDF5 may omit empty groups. Only restore those declared by the schema.
+            if not isinstance(space, DictSpace):
+                return _array_tree(value, world.backend, world.device, batch=True)
+            return {k: groups(value.get(k, {}) if isinstance(space[k], DictSpace) else value[k], space[k])
+                    for k in space.keys()}
+
+        target = {"native": groups(packet["native"], world.native_state_space)}
+        if self.restore_render and "render" in packet:
+            target["render"] = _array_tree(packet["render"], NP, None, batch=True)
+        world.write_record_state(target, mask=self.mask)
+        return frame
+
+    def state(self):
+        """The selected row's derived portable state on the physics device."""
+        return self.world.state(self.mask)
 
 
 def _action_check(episode, env):

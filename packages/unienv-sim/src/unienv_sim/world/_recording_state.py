@@ -24,7 +24,7 @@ class RecordingState:
             physics = replace(physics, backends={**physics.backends, key: section})
         return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
 
-    def record_state(self, mask=None, *, level="L1", include_render=None):
+    def record_state(self, mask=None, *, level="L1", canonical=True, include_render=None):
         """Pack transferable physics state and, when controlled, runtime rendering values.
 
         Set ``include_render=True`` up front for a recording whose cameras or
@@ -33,7 +33,13 @@ class RecordingState:
         """
         from ..state.compat import select
 
-        out = {"physics": select(self.state(mask=mask), level)}
+        if not canonical and level != "L2":
+            raise ValueError("canonical=False requires recording level L2")
+        out = {}
+        if level == "L2":
+            out["native"] = self.native_state(mask)
+        if canonical:
+            out["physics"] = select(self.state(mask=mask), "L1" if level == "L2" else level)
         render = self._record_render_state(mask, include_render)
         if render is not None:
             out["render"] = render
@@ -51,7 +57,7 @@ class RecordingState:
 
         return convert(pipe.render_state(mask))
 
-    def record_state_space(self, *, level="L1", include_render=None):
+    def record_state_space(self, *, level="L1", canonical=True, include_render=None):
         """Batched schema suitable for a UniEnv replay buffer (unbatch when recording one env)."""
         from ..state.compat import select
 
@@ -64,10 +70,17 @@ class RecordingState:
 
         # A backend's schema defines the canonical fields. No native read or
         # full-batch transfer is necessary just to allocate recording storage.
-        source = self.state_space
-        selected = select({entity: fields.spaces for entity, fields in source.spaces.items()}, level)
-        out = {"physics": DictSpace(xp, {entity: DictSpace(xp, fields, device=device)
-                                        for entity, fields in selected.items()}, device=device)}
+        if not canonical and level != "L2":
+            raise ValueError("canonical=False requires recording level L2")
+        out = {}
+        if level == "L2":
+            out["native"] = self.native_state_space
+        if canonical:
+            source = self.state_space
+            selected = select({entity: fields.spaces for entity, fields in source.spaces.items()},
+                              "L1" if level == "L2" else level)
+            out["physics"] = DictSpace(xp, {entity: DictSpace(xp, fields, device=device)
+                                           for entity, fields in selected.items()}, device=device)
         render = self._record_render_state(None, include_render)
         if render is not None:
             out["render"] = spaces(render)
@@ -79,6 +92,9 @@ class RecordingState:
             if self.render_pipeline is None:
                 raise ValueError("Recording carries render state but this world has no render pipeline")
             self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
-        self.write_state(snapshot["physics"], mask=mask)
+        if "native" in snapshot:
+            self.write_native_state(snapshot["native"], mask=mask)
+        else:
+            self.write_state(snapshot["physics"], mask=mask)
         if "render" in snapshot:
             self.render_pipeline.write_render_state(snapshot["render"], mask=mask)

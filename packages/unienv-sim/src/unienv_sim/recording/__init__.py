@@ -2,6 +2,7 @@
 from .episode import Episode, export_lerobot
 from .render import EpisodeRenderer
 from .replay import (
+    NativeReplay,
     ReplayGateResult,
     ReplayResult,
     StateReplay,
@@ -13,6 +14,7 @@ __all__ = (
     'Episode',
     'export_lerobot',
     'EpisodeRenderer',
+    'NativeReplay',
     'ReplayGateResult',
     'ReplayResult',
     'StateReplay',

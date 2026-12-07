@@ -78,10 +78,27 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     world.write_state(world.state(empty, include_native=True), empty)
     initialize(world)
     before = world.state(include_native=True)
+    foreign = all_saved[f.NATIVE][sim_backend].copy()
+    foreign["model"] = host(foreign["model"]).copy()
+    foreign["model"][0, 0] ^= 1
     with pytest.raises(ValueError, match="compiled model"):
-        world.write_state(all_saved)
+        world.write_native_state({f.NATIVE: {sim_backend: foreign}})
     _assert_tree(world.state(include_native=True), before)
+    world.write_state(all_saved)
+    _assert_tree(world.state(), {key: value for key, value in all_saved.items() if key != f.NATIVE})
 
+
+def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
+    if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
+        pytest.skip("native checkpoint process fixture uses MuJoCo-family sensors")
+    import subprocess
+    import sys
+
+    path = str(tmp_path / "checkpoint.npz")
+    for mode in ("capture", "restore"):
+        result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._native_state_process", mode,
+                                 sim_backend, path], capture_output=True, text=True, timeout=240.)
+        assert result.returncode == 0, result.stdout + result.stderr
 
 def test_native_batch_checkpoint(create_world, sim_backend, physics, record_property):
     if not physics.capabilities.native_batch_checkpoint:

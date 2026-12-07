@@ -89,12 +89,15 @@ class RecordingNode(WorldNode):
 
     interval_fusable = True
 
-    def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
+    def __init__(self, world, name="recording", *, directory, mask=None, level="L1", canonical=True, observations=False,
                  video=(), include_render=None, task=""):
-        if level not in {"L0", "L1"}:
-            raise ValueError("Recording level must be L0 or L1")
+        if level not in {"L0", "L1", "L2"}:
+            raise ValueError("Recording level must be L0, L1 or L2")
+        if not canonical and level != "L2":
+            raise ValueError("canonical=False requires recording level L2")
         self.world, self.name = world, name
         self.directory, self.mask, self.level = Path(directory), mask, level
+        self.canonical = canonical
         self.video = (video,) if isinstance(video, str) else tuple(dict.fromkeys(video))
         self.observations, self.include_render, self.task = observations, include_render, task
         self.episodes = []
@@ -133,9 +136,9 @@ class RecordingNode(WorldNode):
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
         include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
-        packet = storage_packet(numpy_tree(w.record_state(level=self.level, include_render=include), w.backend))
+        packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
-        state_space = singleton_space(storage_space(w.record_state_space(level=self.level, include_render=include)))
+        state_space = singleton_space(storage_space(w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)))
         step = {"state": state_space, "info": TextSpace(NP, 16384), "success": BinarySpace(NP, shape=()),
                 "terminated": BinarySpace(NP, shape=()), "truncated": BinarySpace(NP, shape=()), "reward": BoxSpace(NP, shape=(), dtype=NP.float64, low=-np.inf, high=np.inf)}
         if env.action_space is not None:
@@ -169,6 +172,9 @@ class RecordingNode(WorldNode):
             sampled = row(phase, i)
             meta = {**self._metadata, "env_index": i, "source_batch_size": w.batch_size, "seed": seeds,
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
+            if self.level == "L2":
+                meta["canonical"] = self.canonical
+                meta["native_state"] = w.native_state_space.metadata.to_dict()
             manifest = json_text(meta)
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
                                            "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})
@@ -219,7 +225,7 @@ class RecordingNode(WorldNode):
             if len(selected_ids) != w.batch_size:
                 mask = np.zeros(w.batch_size, dtype=bool)
                 mask[selected_ids] = True
-            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, include_render=include))
+            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, canonical=self.canonical, include_render=include))
         rgb = {}
         if self.video:
             frames, _ = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=valid)

@@ -465,3 +465,36 @@ def test_restore_effective_asset_irs_uses_uniform_recorded_scale_only(scale, exp
             assert world.asset_ir("box").links[0].inertial.mass == original.links[0].inertial.mass * expected**3
     finally:
         world.close()
+
+
+def test_native_only_episode_replays_without_portable_recording(tmp_path):
+    pytest.importorskip("mujoco")
+    pytest.importorskip("unienv_data")
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.recording import NativeReplay
+
+    spec = replace(scene(), cameras=[])
+    world = make_world(spec, physics="mujoco", num_envs=2)
+    recorder = RecordingNode(world, directory=tmp_path, level="L2", canonical=False)
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        saved = []
+        for _ in range(4):
+            env.step(None)
+            saved.append(world.state()["arm"]["joint_pos"].copy())
+    finally:
+        env.close()
+    target = initialize(make_world(spec, physics="mujoco", num_envs=3))
+    try:
+        with Episode(recorder.episodes[0]) as episode:
+            assert "physics" not in episode.buffer.single_space["state"].keys()
+            assert episode.metadata["native_state"]["backend"] == "mujoco"
+            with pytest.raises(ValueError, match="NativeReplay"):
+                StateReplay(target, episode)
+            replay = NativeReplay(target, episode, env_index=2)
+            for i, expected in enumerate(saved):
+                replay.seek(i)
+                np.testing.assert_array_equal(replay.state()["arm"]["joint_pos"], expected[:1])
+    finally:
+        target.close()
