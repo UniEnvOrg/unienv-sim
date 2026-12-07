@@ -309,6 +309,19 @@
       }
     }
   },
+  "physics_adapter_keys": [
+    "cone",
+    "defer_step_graph",
+    "impratio",
+    "integrator",
+    "iterations",
+    "nccdmax",
+    "nconmax",
+    "njmax",
+    "njmax_nnz",
+    "substeps",
+    "timestep"
+  ],
   "schema_version": 1,
   "versions": {
     "mujoco": "4.0.1",

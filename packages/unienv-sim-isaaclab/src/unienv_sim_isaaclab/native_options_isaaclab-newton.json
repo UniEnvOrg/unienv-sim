@@ -201,6 +201,10 @@
       }
     }
   },
+  "physics_adapter_keys": [
+    "env_spacing",
+    "timestep"
+  ],
   "schema_version": 1,
   "versions": {
     "isaaclab": "3.0.0",

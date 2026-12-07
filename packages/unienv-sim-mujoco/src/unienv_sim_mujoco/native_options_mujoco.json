@@ -312,6 +312,16 @@
       }
     }
   },
+  "physics_adapter_keys": [
+    "cone",
+    "impratio",
+    "integrator",
+    "iterations",
+    "render_gpu",
+    "substeps",
+    "threads",
+    "timestep"
+  ],
   "schema_version": 1,
   "versions": {
     "mujoco": "4.0.1"

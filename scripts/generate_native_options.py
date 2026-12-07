@@ -17,6 +17,17 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 from unienv_sim.world.native_options import json_value
 
 ROOT = Path(__file__).resolve().parents[1]
+# Legacy adapter controls are not simulator properties. Declare the existing
+# names so misspelled flat keys also fail before importing a backend.
+_ADAPTER_KEYS = {
+    'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu'),
+    'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph',
+               'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
+    'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
+            'compilation_cache_dir'),
+    'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level'),
+    'isaaclab': ('timestep', 'env_spacing'), 'isaaclab-newton': ('timestep', 'env_spacing'),
+}
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
                   'pbd': 'PBDOptions', 'fem': 'FEMOptions', 'coupler': 'LegacyCouplerOptions'}
 MANAGED = {'dt': 'Derived from the scene control period and top-level timestep/substeps.',
@@ -274,6 +285,8 @@ def main():
     package = name.removesuffix('-newton')
     path = args.output or ROOT / f'packages/unienv-sim-{package}/src/unienv_sim_{package}/native_options_{name}.json'
     schema = {'schema_version': 1, 'backend': name, 'versions': {v: metadata.version(v) for v in versions}, **roles}
+    if 'physics' in roles:
+        schema['physics_adapter_keys'] = sorted(_ADAPTER_KEYS[name])
     path.write_text(json.dumps(schema, indent=2, allow_nan=False, sort_keys=True) + '\n', encoding='utf-8')
     print(f'{name}: {sum(len(f) for gs in roles.values() for f in gs.values())} fields, {path.stat().st_size:,} bytes')
 

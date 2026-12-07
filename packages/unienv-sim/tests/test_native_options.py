@@ -45,6 +45,11 @@ def test_validation(declared, value, match):
         resolve(declared['mujoco'], 'physics', {'mujoco': {'option': value}})
 
 
+def test_unknown_legacy_adapter_key_fails_at_resolution(declared):
+    with pytest.raises(ValueError, match=r'mujoco.*unknown top-level.*misprint'):
+        resolve(declared['mujoco'], 'physics', {'mujoco': {'misprint': 3}})
+
+
 def test_default_and_variant_settings_are_recordable(declared):
     sections = {'blender': {'cycles': {'samples': 8}, 'eevee': {'taa_render_samples': 32}},
                 'blender.cycles': {'cycles': {'samples': 3}}, '*:render': {'view': {'exposure': 0.5}}}

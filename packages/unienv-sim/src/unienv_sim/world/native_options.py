@@ -150,6 +150,10 @@ def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_grou
             if field not in fields:
                 raise ValueError(f"{path} from {origins[group, field]!r}: unknown or unsupported field")
             values[field] = validate(value, fields[field], path)
+    if role == "physics" and spec.native_options_schema:
+        adapter = read_schema(spec.native_options_schema).get("physics_adapter_keys", ())
+        if unknown := legacy.keys() - set(adapter):
+            raise ValueError(f"{spec.name}: unknown top-level physics options {sorted(unknown)}")
     effective_sections = {name for name in origins.values()}
     effective_sections.update(legacy_origins.values())
     dispositions = {name: ("applied" if name in effective_sections else "not applied") for name in sections}
