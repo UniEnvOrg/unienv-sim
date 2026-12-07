@@ -22,21 +22,23 @@ STRUCTURE = frozenset({
     "body", "joint", "joint_coupling", "joint_default", "joint_layout", "joint_limits", "joint_pivot", "joint_type",
     "composite", "custom_data", "deformable", "deformable_rest", "flex", "frame", "geometry", "gltf_animations",
     "gltf_extensions", "gltf_primitive", "gltf_skin_morph", "height_field", "infinite_plane", "inline_mesh", "plugins",
-    "root_link", "scale", "supplied_source", "usd_animation", "usd_disabled_joint", "usd_geometry", "usd_joint",
+    "root_link", "joint_pivot_helper", "render_joint_projection", "render_frame_projection", "planar_dof_decomposition",
+    "planar_dynamics_decomposition", "unbounded_drive_transport", "scale", "supplied_source", "usd_animation", "usd_disabled_joint", "usd_geometry", "usd_joint",
     "usd_joint_limits", "usd_joint_loop", "usd_mesh", "usd_mesh_face", "usd_primitive_transform", "usd_spherical_limits",
     "usd_subdivision", "articulation_membership",
 })
 AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
-EXACT = frozenset({"root_link", "body", "joint_pivot", "texture_alpha_unused", "texture_orm_packing"})
+EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing",
+                   "render_joint_projection", "render_frame_projection", "planar_dof_decomposition"})
 MAPPED = frozenset({"restitution"})
 BAKED = frozenset({"texture_emissive_layer"})
 # Defined substitutes only. Actual omissions are not approximations. These
 # approximations may be selected only with consent, not by diagnostic severity.
 PHYSICAL_APPROXIMATIONS = frozenset({
     "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "inertia",
-    "infinite_plane", "joint_effort_limit", "joint_limits", "joint_type", "joint_velocity_limit", "mesh_collision",
+    "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_type", "joint_velocity_limit", "mesh_collision",
     "object_mass", "tendon_actuator", "usd_collision_approximation", "usd_joint", "usd_joint_limits",
-    "usd_primitive_transform", "usd_subdivision",
+    "usd_primitive_transform", "usd_subdivision", "unbounded_drive_transport",
 })
 
 
@@ -70,6 +72,7 @@ for _feature in sorted(APPEARANCE | PHYSICS_ONLY | STRUCTURE):
     if _feature in EXACT:
         _ASSET_RULES.append(ParityRule(f"{feat}.exact", feat, "exact", "exact"))
     _ASSET_RULES.append(ParityRule(f"{feat}.restored", feat, "exact", "restore from canonical IR"))
+    _ASSET_RULES.append(ParityRule(f"{feat}.native_source", feat, "native", "retain feature in native source"))
 
 # Successful-parser diagnostics that add information not already represented by
 # a LossEntry. Malformed-input and missing-dependency errors are captured as
@@ -82,6 +85,7 @@ DIAGNOSTIC_RULES = {
     "URDF_MASSLESS_INERTIAL": ("exact", "canonicalize explicit massless inertial"),
     "MJCF_FREE_BASE": ("exact", "store free base as entity root"),
     "MJCF_MULTI_JOINT_BODY": ("exact", "preserve canonical joint coordinates"),
+    "URDF_EXTENSION_IGNORED": ("refused", "ignore unsupported URDF extension"),
     "INERTIA_REPAIRED": ("approximated", "recompute inertial from collision volumes"),
     "MJCF_COLLISION_MESH_REPAIRED": ("approximated", "repair collision mesh for the solver"),
     "GLTF_RIGID_MESH": ("approximated", "derive default canonical collision and inertia"),
@@ -102,3 +106,21 @@ _ASSET_RULES.extend((
     ParityRule("asset.canonical_mismatch", "asset.canonical_mismatch", "refused", "reject", refusal_code="inconsistent"),
 ))
 ASSET_RULES = ParityRules("asset", _ASSET_RULES)
+
+
+_TRANSPORT = {}
+
+
+def register_transport_rules(backend, role, target, resolver):
+    """Backend-owned proof of what this adapter restores from IR after export.
+
+    The pure resolver receives the IR and returns a predicate over its transport
+    losses. Registration is in the lightweight spec, not the simulator module.
+    No rule can make a missing feature in the portable import exact by this path.
+    """
+    _TRANSPORT[backend, role, target] = resolver
+
+
+def transport_rules(backend, role, target, ir):
+    resolver = _TRANSPORT.get((backend, role, target))
+    return resolver(ir) if resolver else None

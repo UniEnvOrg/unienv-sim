@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "4"
+    version = "5"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -161,7 +161,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         transform(mount, frame.origin)
     if not out.physics:
         for j in ir.movable_joints:
-            out.loss("joint", j.name, "render hierarchy is authored at the requested configuration", "approximated")
+            out.loss("render_joint_projection", j.name, "render hierarchy is authored at the requested configuration", "approximated")
         return paths
     if articulated and fixed:
         fixed_joint = UsdPhysics.FixedJoint.Define(stage, joint_paths + "/FixedBase")

@@ -12,17 +12,17 @@ from .ir import Provenance
 from ._loss_policy import APPEARANCE, ASSET_RULES, DIAGNOSTIC_RULES, PHYSICS_ONLY
 
 
-def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=(), accepted=(), consumer=None):
+def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=None, accepted=(), consumer=None):
     """Project typed loss decisions to the consuming role, not to the file extension."""
     for loss in report.entries:
         feature = loss.feature
         if role == "physics" and feature in APPEARANCE or role == "render" and feature in PHYSICS_ONLY:
             continue
-        if feature in native_features:
-            continue
         base = f"asset.{feature}"
         rule_id = f"{base}.{loss.action}"
-        if feature in restored:
+        if feature in native_features:
+            rule_id = f"{base}.native_source"
+        elif restored is not None and restored(loss):
             rule_id = f"{base}.restored"
         elif loss.category in {"exact", "mapped"} and f"{base}.{loss.category}" in ASSET_RULES.rules:
             rule_id = f"{base}.{loss.category}"
@@ -42,7 +42,7 @@ def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=()):
         if code not in DIAGNOSTIC_RULES:
             continue
         if role == "render" and code in {"INERTIA_REPAIRED", "GLTF_RIGID_MESH", "USD_INERTIA_COMPUTED",
-                                         "MJCF_COLLISION_MESH_REPAIRED"}:
+                                         "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED"}:
             continue
         rule = "asset.diagnostic." + code.lower()
         yield ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,

@@ -215,7 +215,9 @@ def test_native_mdl_declaration_only_applies_to_verbatim_render_input(tmp_path, 
     asset._backends['reference'] = replace(BACKEND, render=replace(BACKEND.render, asset_targets=("urdf+glb",),
                                                                   native_asset_features=frozenset({"mdl_material"})))
     handle = asset.handle('reference', 'render')
-    assert handle.file('urdf+glb') == preferred and not handle.provenance.selection.fallbacks
+    assert handle.file('urdf+glb') == preferred
+    item, = handle.provenance.selection.fallbacks
+    assert item.category == 'native' and not item.counted
     handle.file('ir-json')
     assert handle.source_path == portable  # A material the exporter cannot see is still lost on conversion.
 

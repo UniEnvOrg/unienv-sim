@@ -2,11 +2,16 @@
 from dataclasses import replace
 
 from unienv_sim.assets import OverridePath as P
+from unienv_sim.assets._loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from ._asset_parity import physics_transport
+
+register_transport_rules("genesis", "physics", "urdf+glb", physics_transport)
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "JointTorque", "Range", "Tactile"}),

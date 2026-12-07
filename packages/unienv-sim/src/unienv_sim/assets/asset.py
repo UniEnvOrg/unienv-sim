@@ -20,7 +20,7 @@ from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare_cached, compare_features
-from ._loss_policy import ASSET_RULES
+from ._loss_policy import ASSET_RULES, transport_rules
 from ._source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
@@ -488,7 +488,7 @@ class AssetHandle:
         if source is not None:
             items.extend(loss_fallbacks(source.loss, self.role, native_features=native_features, **args))
         if result is not None and not native:
-            restored = getattr(spec.physics, "restored_asset_losses", {}).get(target, ()) if spec and self.role == "physics" else ()
+            restored = transport_rules(self._backend, self.role, target, self.ir)
             items.extend(loss_fallbacks(result.loss, self.role, proxy=proxy, restored=restored, **args))
         if source is not None:
             items.extend(diagnostic_fallbacks(source.diagnostics, self.role, **args))
@@ -499,7 +499,8 @@ class AssetHandle:
         return tuple(dict.fromkeys(items))
 
     def _explicit_items(self, source, result, native, target, path, *, proxy=False):
-        check = self._asset._reports.get(self._key)
+        check = (self._asset._ranked_consistency(source, path, self._key, self.role)
+                 if source is not None and self._key is not None and self.role is not None else None)
         if check is not None and self.role is not None and not check.ok:
             return tuple(self._refusal("canonical_mismatch", detail, path) for detail in check.problems)
         return self._decisions(source, result, native, target, proxy=proxy)
