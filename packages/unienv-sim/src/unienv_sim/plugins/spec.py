@@ -35,6 +35,9 @@ class PhysicsRole:
     #: Component contracts exercised through the typed simulator RPC adapters.
     hosted_components: FrozenSet[str] = frozenset()
     host_nodes: Mapping[str, str] = field(default_factory=dict)
+    #: Optional simulator-free "module:callable" accepting (scene, physics_assets).
+    #: Invoked at freeze before prepare_assets or importing the native world.
+    validate_scene: Optional[str] = None
 
 
 @dataclass(frozen=True)
