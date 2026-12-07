@@ -3804,6 +3804,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3947,6 +3957,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -4003,6 +4069,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -4011,6 +4105,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -7475,24 +7625,22 @@
 <h1 id="collision-aware-motion-planning">Collision-aware motion planning<a class="headerlink" href="#collision-aware-motion-planning" title="Permanent link">&para;</a></h1>
 <p><code>unienv_sim.planning.CuRoboPlanner</code> is an optional CUDA service for global trajectories and receding-horizon control. It is independent of the physics backend and does not replace the default end-effector controller or its PyRoki IK fallback. Open one planner for a built world and reuse it. It does not step the simulator or send commands on its own.</p>
 <h2 id="install-and-run">Install and run<a class="headerlink" href="#install-and-run" title="Permanent link">&para;</a></h2>
-<p>Use a dedicated environment for NVIDIA cuRobo <strong>0.9.0</strong>. This Linux/CUDA 13 setup installs Python 3.12.16, PyTorch 2.14.1+cu130, and the dependencies for verifying with MuJoCo, MuJoCo Warp, Genesis, and MJX. It assumes <code>micromamba</code>, a CUDA 13-compatible NVIDIA driver, and sibling checkouts of <code>UniEnvPy</code> and <code>XBArray</code>. Use the stable <code>unienv-sim</code> checkout for the editable installs so the environment keeps working after temporary Git worktrees are removed.</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/Documents/Projects/UniEnvDev/unienv-sim"</span>
+<p>Use a dedicated environment for NVIDIA cuRobo <strong>0.9.0</strong>. This Linux/CUDA 13 setup installs Python 3.12.16, PyTorch 2.14.1+cu130, and the dependencies for verifying with MuJoCo, MuJoCo Warp, Genesis, and MJX. It assumes a CUDA 13-compatible NVIDIA driver, a C++ compiler, and sibling checkouts of <code>UniEnvPy</code> and <code>XBArray</code>. Set <code>planner_python</code> to the absolute path of a dedicated Python 3.12.16 interpreter with pip. Use the stable <code>unienv-sim</code> checkout for the editable installs so the environment keeps working after temporary Git worktrees are removed.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Run from the repository root.</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">unset</span><span class="w"> </span>PYTHONPATH
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONNOUSERSITE</span><span class="o">=</span><span class="m">1</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-curobo<span class="w"> </span>--override-channels<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12.16<span class="w"> </span>pip<span class="w"> </span>cxx-compiler
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nv">planner_python</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>micromamba<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>unienv-sim-curobo<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sys; print(sys.executable)'</span><span class="k">)</span><span class="s2">"</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu130<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="s1">'torch==2.14.1+cu130'</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'numpy==2.3.5'</span><span class="w"> </span><span class="s1">'warp-lang==1.19.0'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="s1">'cuda-bindings==13.5.0'</span><span class="w"> </span><span class="s1">'cuda-core[cu13]==1.3.1'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="s1">'nvidia-curobo[cu13] @ git+https://github.com/NVlabs/curobo.git@v0.9.0'</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>../XBArray<span class="w"> </span>-e<span class="w"> </span><span class="s1">'../UniEnvPy[network]'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim[conformance]'</span><span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mujoco[sim]'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjwarp[sim]'</span><span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-genesis[sim]'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjx[sim]'</span><span class="w"> </span><span class="s1">'mujoco==4.0.1'</span><span class="w"> </span><span class="s1">'genesis-world==1.4.6'</span><span class="w"> </span><span class="s1">'jax[cuda13]==0.12.0.1'</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">planner_python</span><span class="o">=</span><span class="s2">"/path/to/planner/python"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu130<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="s1">'torch==2.14.1+cu130'</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'numpy==2.3.5'</span><span class="w"> </span><span class="s1">'warp-lang==1.19.0'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="s1">'cuda-bindings==13.5.0'</span><span class="w"> </span><span class="s1">'cuda-core[cu13]==1.3.1'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="s1">'nvidia-curobo[cu13] @ git+https://github.com/NVlabs/curobo.git@v0.9.0'</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>../XBArray<span class="w"> </span>-e<span class="w"> </span><span class="s1">'../UniEnvPy[network]'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim[conformance]'</span><span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mujoco[sim]'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjwarp[sim]'</span><span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-genesis[sim]'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjx[sim]'</span><span class="w"> </span><span class="s1">'mujoco==4.0.1'</span><span class="w"> </span><span class="s1">'genesis-world==1.4.6'</span><span class="w"> </span><span class="s1">'jax[cuda13]==0.12.0.1'</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="s2">"</span><span class="nv">$planner_python</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
 </code></pre></div>
 <p>Use <code>HostConfig(interpreter=...)</code> as <code>host=</code> with the absolute <code>planner_python</code> path to run the planner in a separate process. You can also run <code>"$planner_python" -m unienv_sim host curobo</code> and pass the printed endpoint to <code>host=</code>. Use the same UniEnv Sim release on both sides. As with <a href="../remote-hosting/">simulator hosting</a>, the server is for trusted clients. No filesystem paths to simulator assets are sent; the client sends a portable kinematics and collision bundle once, then a batch of goals, joint states and obstacle poses per request.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.planning</span><span class="w"> </span><span class="kn">import</span> <span class="n">CuRoboPlanner</span>

@@ -3696,6 +3696,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3839,6 +3849,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -3895,6 +3961,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -3903,6 +3997,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -10014,7 +10164,7 @@ can force a documented path for verification.</p>
 </table>
 <p><a id="process"></a></p>
 <h2 id="11-processes-and-environments">11. Processes and environments<a class="headerlink" href="#11-processes-and-environments" title="Permanent link">&para;</a></h2>
-<p>These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's <code>bpy</code> wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse's answer is one conda env per simulator and never mixing them. UniEnv already has <strong>remote execution</strong>, so mixing is the design:</p>
+<p>These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's <code>bpy</code> wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse uses isolated Python environments and avoids mixing simulators. UniEnv already has <strong>remote execution</strong>, so mixing is the design:</p>
 <ul>
 <li>Each backend package runs in its own env, or Docker image, and can be hosted by a <code>RemoteServer</code>.</li>
 <li>The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.</li>

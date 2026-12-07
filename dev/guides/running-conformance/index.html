@@ -3776,6 +3776,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3919,6 +3929,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -3975,6 +4041,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -3983,6 +4077,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -7418,11 +7568,13 @@
 
 <h1 id="running-the-conformance-kit">Running the Conformance Kit<a class="headerlink" href="#running-the-conformance-kit" title="Permanent link">&para;</a></h1>
 <p>The <a href="../../concepts/conformance/">conformance kit</a> is a pytest plugin installed with <code>unienv-sim</code>. Run it on any installed backend:</p>
+<p>Use the <code>unienv_sim_conformance</code> pytest entry point, not its Python module
+name. This works with or without pytest plugin autoload.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim[conformance]"</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>reference<span class="w"> </span>--report<span class="w"> </span>reference.json
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mujoco<span class="w"> </span>--report<span class="w"> </span>mujoco.json
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>genesis<span class="w"> </span>--report<span class="w"> </span>genesis.json
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pytest<span class="w"> </span>-p<span class="w"> </span>unienv_sim_conformance<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>reference<span class="w"> </span>--report<span class="w"> </span>reference.json
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>pytest<span class="w"> </span>-p<span class="w"> </span>unienv_sim_conformance<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mujoco<span class="w"> </span>--report<span class="w"> </span>mujoco.json
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>-p<span class="w"> </span>unienv_sim_conformance<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>genesis<span class="w"> </span>--report<span class="w"> </span>genesis.json
 </code></pre></div>
 <table>
 <thead>
@@ -7453,7 +7605,7 @@
 <p>Ordinary pytest options work as usual: <code>-k test_report_only_drift</code> runs only the drift test, <code>-rfs</code> lists failures and skip reasons, <code>-x</code> stops at the first failure.</p>
 <h2 id="drift-between-backends">Drift between backends<a class="headerlink" href="#drift-between-backends" title="Permanent link">&para;</a></h2>
 <p>Name two or more backends to also compare them:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mujoco,genesis,mjwarp<span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>pytest<span class="w"> </span>-p<span class="w"> </span>unienv_sim_conformance<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mujoco,genesis,mjwarp<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>-k<span class="w"> </span>test_report_only_drift<span class="w"> </span>--report<span class="w"> </span>drift.json
 </code></pre></div>
 <p>MuJoCo is the anchor when it is in the list; <code>--drift-anchor NAME</code> picks another. Each pair runs the kit's arm and box-drop scenes from the same L1 start with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. Drift is reported, not gated. Only simulators are compared: backends whose <code>BackendSpec.purpose</code> is <code>"testing"</code> (the reference backends) are left out even when requested.</p>
@@ -7462,22 +7614,23 @@
 <h2 id="refreshing-the-reports-on-this-site">Refreshing the reports on this site<a class="headerlink" href="#refreshing-the-reports-on-this-site" title="Permanent link">&para;</a></h2>
 <p>Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:</p>
+<p>Configure one executable per backend under <code>[python]</code> in
+<code>$XDG_CONFIG_HOME/unienv-sim/nightly.toml</code> (default: <code>~/.config/unienv-sim/nightly.toml</code>).
+For example, <code>mujoco = "/absolute/path/to/bin/python"</code>. <code>--config</code> selects another
+file; repeat <code>--python BACKEND=/absolute/path/to/bin/python</code> to supply or override
+entries. <code>--plan</code> validates the configuration without starting simulators.
+The remote Blender benchmark uses <code>[python].blender</code> or <code>--host-python</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
 </code></pre></div>
-<p>Run from any working directory with Python 3.11+ on Linux. Use <code>--plan</code> to see
-the backend-to-interpreter mappings. The defaults are Micromamba environments
-<code>unienv-sim-{mujoco,mjwarp,mjx,genesis,isaac,newton,blender}</code> in
-<code>MAMBA_ROOT_PREFIX</code> (default <code>~/micromamba</code>). For this host's existing setup, use
-the absolute paths to the interpreter environments or override a backend with
-<code>--python mujoco=/path/to/cpu/python</code>; repeat <code>--python</code> for each override.
-Install each backend's documented simulator extra in its environment, and put
-<code>pytest</code> and the core's optional export/sensor dependencies there as required.
-The Isaac environments must retain their own upstream MuJoCo/Warp versions;
-install <code>pytest</code>, not the <code>conformance</code> extra, in those environments. A compatible
-sibling <code>UniEnvPy</code> checkout is used automatically; override <code>--uni-env-source</code>
-if needed. The runner overlays current checkout code and entry points without
-writing into the environments.</p>
+<p>Run from any working directory with Python 3.11+ on Linux. Install each backend's
+documented simulator extra and <code>pytest</code> in the corresponding interpreter. The
+Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
+<code>pytest</code>, not the <code>conformance</code> extra, there. The runner overlays this checkout's
+code and entry points without writing to the environments. If needed, set the
+optional top-level <code>uni_env_source = "/path/to/UniEnvPy"</code> before <code>[python]</code>, or
+pass <code>--uni-env-source</code> to use a compatible UniEnv source checkout instead of
+the installed UniEnv.</p>
 <p>GPU jobs run serially under one user-level lock. A GPU can admit a job while
 other work is running if it has enough free VRAM and its utilization is at or
 below <code>--max-gpu-utilization</code> (default 50%). <code>--plan</code> shows the per-backend
@@ -7518,9 +7671,8 @@ corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
 manifests. Loaded parity requires coverage: a mismatch, failed load, or
-unavailable requested observation fails that backend's check. Named Micromamba
-environments run through <code>--host-env</code>; an explicit <code>--python</code> path runs the
-parity worker in that interpreter. Use <code>--asset-package</code> and <code>--corpus-source</code>
+unavailable requested observation fails that backend's check. Nightly runs each
+loaded-parity job in the configured backend interpreter. Use <code>--asset-package</code> and <code>--corpus-source</code>
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
@@ -7535,6 +7687,9 @@ explicitly unbaselined metrics; experimental means no qualifying full nightly,
 failed conformance/checks, or regressed drift. Renderer-only Blender and the
 MuJoCo anchor do not require a drift comparison against themselves. Reference
 backends are test doubles and do not receive a simulator tier.</p>
+<p>When adding tests, use <code>record_property("backend.&lt;backend&gt;.&lt;key&gt;", value)</code> for
+backend-specific observations. The report groups those under <code>backend_extensions</code>
+without requiring a change to the conformance plugin.</p>
 
 
 

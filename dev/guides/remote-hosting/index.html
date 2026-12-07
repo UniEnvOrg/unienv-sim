@@ -3793,6 +3793,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3936,6 +3946,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -3992,6 +4058,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -4000,6 +4094,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -7455,7 +7605,7 @@
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostConfig</span><span class="p">,</span> <span class="n">make_world</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">(</span><span class="n">env</span><span class="o">=</span><span class="s2">"unienv-sim-blender"</span><span class="p">))</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">(</span><span class="n">interpreter</span><span class="o">=</span><span class="s2">"/opt/blender-env/bin/python"</span><span class="p">))</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7468,10 +7618,6 @@
 <tr>
 <td><code>HostConfig()</code></td>
 <td>New process, current Python interpreter</td>
-</tr>
-<tr>
-<td><code>HostConfig(env="unienv-sim-blender")</code></td>
-<td>New process, <code>micromamba run -n …</code></td>
 </tr>
 <tr>
 <td><code>HostConfig(interpreter="/opt/blender-env/bin/python")</code></td>
@@ -7490,7 +7636,7 @@
 <p>Pass <code>physics_host=</code> to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use <code>resolve_component(world, kind)</code> from <code>unienv_sim.plugins</code>. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The <code>device=</code> passed to a hosted physics world selects the <strong>host</strong> physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure <code>FuncWorld</code> and JIT rollouts stay in the host process.</p>
 <p>For multiple renderer backends or to reuse configuration, put a table per backend in <code>unienv_sim.toml</code> in the task's working directory. Explicit arguments take precedence for the corresponding role.</p>
 <div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[hosting.blender]</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"unienv-sim-blender"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">interpreter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/opt/blender-env/bin/python"</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">startup_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">90.0</span>
 </code></pre></div>
 <p>Renderer <code>render_options</code> are sent to the render host, which selects and validates graphics paths against its own hardware before loading the renderer. For example <code>render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}</code> selects OptiX in the Blender environment, not in the task interpreter. Use matching client and host checkouts for the wire contract.</p>

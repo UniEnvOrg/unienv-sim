@@ -3823,6 +3823,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3966,6 +3976,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -4022,6 +4088,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -4030,6 +4124,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -7512,7 +7662,7 @@
 <p><code>unienv-sim-blender</code> is a render-only plugin. Choose <code>blender.cycles</code> for path-traced frames or <code>blender.eevee</code> for rasterized frames. Pair either with a physics world or re-render a <a href="../../guides/recording/">state recording</a>. <code>bpy</code> 5.3 uses Python 3.13; see the package README for install commands, then use <a href="../../guides/remote-hosting/">remote hosting</a> from your task environment.</p>
 <h2 id="drawing-hardware-and-output-arrays">Drawing hardware and output arrays<a class="headerlink" href="#drawing-hardware-and-output-arrays" title="Permanent link">&para;</a></h2>
 <p>Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA, OptiX and CPU passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.</p>
-<p>For example, <code>make_world(..., render="blender", render_host=HostConfig(env="unienv-sim-blender"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})</code> selects OptiX on the host. The default is the first available verified path; select <code>"cpu"</code> explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.</p>
+<p>For example, <code>make_world(..., render="blender", render_host=HostConfig(interpreter="/opt/blender-env/bin/python"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})</code> selects OptiX on the host. The default is the first available verified path; select <code>"cpu"</code> explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.</p>
 <p>CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and <code>VK_DRIVER_FILES</code> pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.</p>
 <p>Cycles and EEVEE render rods, cloth and volumes from the physics world's canonical <code>vertex_pos</code>. The hosted renderer receives updated vertices for each selected environment; <code>seg_visual</code> labels the surface as <code>entity/surface/surface</code>. Particle systems use canonical <code>pos</code> and <code>active</code> instead. Geometry Nodes reconstructs a liquid isosurface (points → density volume → mesh); granular, snow and elastoplastic particles draw as icospheres. These are visual approximations, not native solver surfaces or a physically calibrated liquid shader. Depth, normals and labels describe the visible reconstructed surface; only active slots contribute.</p>
 <h2 id="camera-outputs">Camera outputs<a class="headerlink" href="#camera-outputs" title="Permanent link">&para;</a></h2>
@@ -7529,7 +7679,8 @@
 </code></pre></div>
 <p>The explicit <code>output="rgb"</code> opts the route into the effect. The subgroup survives pass reconfiguration and cannot affect depth, normals or segmentation. The disposition is in <code>world.build_report()</code>; the live subgroup is only accessible in the renderer process. For an installed host-side node that can access the real <code>bpy</code> scene, see <a href="../../guides/remote-hosting/#run-configured-nodes-on-the-host"><code>HostNode</code> with <code>NodeVariants</code></a>.</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Render one selected row using MuJoCo locally and Blender in Python 3.13."""</span>
+<p>Set <code>BLENDER_PYTHON</code> to the absolute path to the Blender host interpreter.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Render one selected row using MuJoCo locally and Blender in Python 3.13. Set BLENDER_PYTHON to its executable."""</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
@@ -7547,7 +7698,7 @@
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">)</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">])</span>
 <a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">render_mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">(</span><span class="n">env</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BLENDER_ENV"</span><span class="p">,</span> <span class="s2">"unienv-sim-blender"</span><span class="p">)))</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">(</span><span class="n">interpreter</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"BLENDER_PYTHON"</span><span class="p">]))</span>
 <a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="k">try</span><span class="p">:</span>
 <a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
 <a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>

@@ -169,6 +169,14 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/drift_contract/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/helpers/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/parity_evidence/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -177,7 +185,19 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/published_reports/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/pytest_plugin/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/render_probes/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/resources/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>

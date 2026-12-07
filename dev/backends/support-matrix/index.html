@@ -3978,6 +3978,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -4121,6 +4131,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
@@ -4177,6 +4243,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    published_reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
@@ -4185,6 +4279,62 @@
     
   
     pytest_plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    resources
   
 
     
@@ -7889,8 +8039,8 @@
 <td>Conformance</td>
 <td>52 passed, 64 skipped</td>
 <td>87 passed, 42 skipped</td>
-<td>6 passed</td>
-<td>1 passed</td>
+<td>94 passed, 69 skipped</td>
+<td>101 passed, 62 skipped</td>
 <td>109 passed, 18 skipped</td>
 <td>70 passed, 57 skipped</td>
 <td>113 passed, 17 skipped</td>
@@ -8144,7 +8294,7 @@
 </tbody>
 </table>
 <h2 id="render-role">Render role<a class="headerlink" href="#render-role" title="Permanent link">&para;</a></h2>
-<p>One column per renderer variant, as selected in <code>CameraSpec.outputs</code> (<code>"&lt;backend&gt;.&lt;variant&gt;"</code>); the first variant of a backend is its default. A fused backend renders with its own physics; any of these can also render another backend's physics. <strong>Outputs on</strong> is array placement; <strong>Draws with</strong> is the graphics API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.</p>
+<p>One column per renderer variant, as selected in <code>CameraSpec.outputs</code> (<code>"&lt;backend&gt;.&lt;variant&gt;"</code>); the first variant of a backend is its default. A fused backend renders with its own physics; any of these can also render another backend's physics. <strong>Outputs on</strong> is array placement; <strong>Draws with</strong> is the graphics API and hardware. ✓ marks a path exercised successfully on the verification host (✓† for an archived run).</p>
 <table>
 <thead>
 <tr>
@@ -8296,14 +8446,14 @@
 <td>Draws with</td>
 <td><code>cycles</code>: <code>nvidia:cuda</code>, <code>nvidia:optix</code>, <code>cpu</code>, <code>amd:hip</code>, <code>intel:oneapi</code>, <code>apple:metal</code></td>
 <td><code>eevee</code>: <code>gpu:vulkan</code>, <code>gpu:opengl</code></td>
-<td><code>opengl-egl</code>: <code>gpu:opengl</code><br><code>opengl-osmesa</code>: <code>cpu</code></td>
-<td><code>madrona</code>: <code>nvidia:cuda</code></td>
-<td><code>nyx</code>: <code>nvidia:cuda</code></td>
+<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓†<br><code>opengl-osmesa</code>: <code>cpu</code></td>
+<td><code>madrona</code>: <code>nvidia:cuda</code> ✓†</td>
+<td><code>nyx</code>: <code>nvidia:cuda</code> ✓†</td>
 <td><code>rtx</code>: <code>nvidia:rtx</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code></td>
-<td><code>warp</code>: <code>nvidia:cuda</code></td>
-<td><code>opengl-egl</code>: <code>gpu:opengl</code><br><code>opengl-osmesa</code>: <code>cpu</code></td>
-<td><code>vulkan</code>: <code>gpu:vulkan</code>, <code>cpu</code></td>
+<td><code>warp</code>: <code>nvidia:cuda</code> ✓†</td>
+<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓†<br><code>opengl-osmesa</code>: <code>cpu</code></td>
+<td><code>vulkan</code>: <code>gpu:vulkan</code> ✓†, <code>cpu</code> ✓†</td>
 </tr>
 </tbody>
 </table>
@@ -8459,7 +8609,7 @@
 </tbody>
 </table>
 <h2 id="feature-parity-ladder">Feature parity ladder<a class="headerlink" href="#feature-parity-ladder" title="Permanent link">&para;</a></h2>
-<p>Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report with current source fingerprints; unmarked cells are declarations, not test evidence. A refused feature cannot be supplied by the evaluated route.</p>
+<p>Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report with current source fingerprints. ✓† is a match in an archived full report, not verification of this checkout. Unmarked cells are declarations, not test evidence. A refused feature cannot be supplied by the evaluated route.</p>
 <table>
 <thead>
 <tr>
@@ -8481,27 +8631,27 @@
 <td>Lighting: distant</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
 </tr>
 <tr>
 <td>Lighting: point</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>native</code></td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
 </tr>
 <tr>
 <td>Lighting: spot</td>
@@ -8572,53 +8722,53 @@
 <td>Segmentation (standalone): entity</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Segmentation (standalone): link</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Segmentation (standalone): visual</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Segmentation (standalone): class</td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
-<td><code>exact</code></td>
-<td><code>exact</code></td>
+<td><code>exact</code> ✓†</td>
+<td><code>exact</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
-<td><code>exact</code></td>
-<td><code>exact</code></td>
-<td><code>exact</code></td>
+<td><code>exact</code> ✓†</td>
+<td><code>exact</code> ✓†</td>
+<td><code>exact</code> ✓†</td>
 </tr>
 <tr>
 <td>Scene splats: rgb</td>
@@ -8626,10 +8776,10 @@
 <td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 </tr>
@@ -8670,7 +8820,7 @@
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Materials: occlusion map</td>
@@ -8683,7 +8833,7 @@
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Materials: separate ORM</td>
@@ -8732,72 +8882,72 @@
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>ForceTorque (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
 </tr>
 <tr>
 <td>IMU (native)</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>IMU (derived)</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
 </tr>
 <tr>
 <td>JointTorque (native)</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>JointTorque (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
 </tr>
 <tr>
 <td>Range (native)</td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Range (derived)</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
 </tr>
 <tr>
 <td>Tactile (native)</td>
@@ -8810,12 +8960,12 @@
 </tr>
 <tr>
 <td>Tactile (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
+<td><code>approximated</code> ✓†</td>
 </tr>
 </tbody>
 </table>
@@ -8956,6 +9106,34 @@
 <tr>
 <td>recording/native-fixture</td>
 <td><code>genesis</code></td>
+<td><strong>non-portable</strong></td>
+<td>native-fixture</td>
+<td>not run</td>
+</tr>
+<tr>
+<td>recording/reach</td>
+<td><code>isaaclab</code></td>
+<td>portable</td>
+<td>—</td>
+<td>passed</td>
+</tr>
+<tr>
+<td>recording/native-fixture</td>
+<td><code>isaaclab</code></td>
+<td><strong>non-portable</strong></td>
+<td>native-fixture</td>
+<td>not run</td>
+</tr>
+<tr>
+<td>recording/reach</td>
+<td><code>isaaclab-newton</code></td>
+<td>portable</td>
+<td>—</td>
+<td>passed</td>
+</tr>
+<tr>
+<td>recording/native-fixture</td>
+<td><code>isaaclab-newton</code></td>
 <td><strong>non-portable</strong></td>
 <td>native-fixture</td>
 <td>not run</td>
@@ -9604,6 +9782,7 @@
 </details>
 <h3 id="genesis">genesis<a class="headerlink" href="#genesis" title="Permanent link">&para;</a></h3>
 <p><a href="../reports/genesis.json"><code>genesis.json</code></a>: <code>unienv-sim-genesis</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>69e44d9f7c82</code>.</p>
 <p>Renderers exercised: <code>genesis.batch</code> (madrona nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>genesis.nyx</code> (nyx nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>genesis.raster</code> (opengl-egl gpu:opengl NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2).</p>
 <details class="note">
 <summary>129 tests: 87 passed, 42 skipped</summary>
@@ -10265,9 +10444,10 @@
 </table>
 </details>
 <h3 id="isaaclab">isaaclab<a class="headerlink" href="#isaaclab" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/isaaclab-drift.json"><code>isaaclab-drift.json</code></a>: <code>unienv-sim-isaaclab</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.5.5, MuJoCo 3.12.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p><a href="../reports/isaaclab.json"><code>isaaclab.json</code></a>: <code>unienv-sim-isaaclab</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.5.5, MuJoCo 3.12.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Renderers exercised: <code>isaaclab.rtx</code> (rtx nvidia:rtx).</p>
 <details class="note">
-<summary>6 tests: 6 passed</summary>
+<summary>163 tests: 94 passed, 69 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -10277,6 +10457,176 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>test_velocity_target_tracks_analytic_response[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_l1_replay_multiple_drives_per_joint[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ranked_sources_reach_physics_and_renderer[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ranked_material_reaches_the_render_role[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_imported_material_channels_reach_routed_renderers[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>renderer does not resolve unranked authored materials</td>
+</tr>
+<tr>
+<td><code>test_tendon_and_coupling[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_declared_extensions_have_probes[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>declared, no fixture probe in this kit yet: pbr:rtx:scalar</td>
+</tr>
+<tr>
+<td><code>test_loop_closure[isaaclab-point]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_loop_closure[isaaclab-weld]</code></td>
+<td>⏭️ skipped</td>
+<td>weld loop closures not separately claimed</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[isaaclab-JointState]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[isaaclab-LinkPose]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_branch[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>native checkpoints not claimed</td>
+</tr>
+<tr>
+<td><code>test_contact_lifecycle_space_and_mask[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_body_properties[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_body_restitution_changes_bounce[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_action_contract[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_tracks_reference_paths[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_optional_l1_replay[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-rod]</code></td>
+<td>⏭️ skipped</td>
+<td>rod not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-cloth]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-volume]</code></td>
+<td>⏭️ skipped</td>
+<td>volume not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-liquid]</code></td>
+<td>⏭️ skipped</td>
+<td>liquid not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-granular]</code></td>
+<td>⏭️ skipped</td>
+<td>granular not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-snow]</code></td>
+<td>⏭️ skipped</td>
+<td>snow not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-elastoplastic]</code></td>
+<td>⏭️ skipped</td>
+<td>elastoplastic not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-rod]</code></td>
+<td>⏭️ skipped</td>
+<td>rod attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-cloth]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-volume]</code></td>
+<td>⏭️ skipped</td>
+<td>volume attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[isaaclab-fused]</code></td>
+<td>⏭️ skipped</td>
+<td>deformable surface rendering not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[isaaclab-split]</code></td>
+<td>⏭️ skipped</td>
+<td>split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer</td>
+</tr>
+<tr>
+<td><code>test_deformable_cloth_collides_with_rigid_support[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_rod_cantilever_bends_without_stretching[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>rod attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_volume_relaxes_after_compression[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>volume not declared</td>
+</tr>
 <tr>
 <td><code>test_report_only_drift[two_link_arm-arm_scene-1.0]</code></td>
 <td>✅ passed</td>
@@ -10288,7 +10638,572 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-base_color_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-emissive_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-normal_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-occlusion_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-metallic_roughness_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_card_photometry[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_spot_axis_and_cone[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ranked_rigs_variants_and_pins[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_per_env_blocking_item[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_per_env_sampled_light_reaches_native_rows[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>renderer lights are shared or absent</td>
+</tr>
+<tr>
+<td><code>test_direct_shadow_on_grey_card[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family shadow paths</td>
+</tr>
+<tr>
+<td><code>test_hdr_reduction_reports_integrated_ambient_and_key[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family HDR fallback</td>
+</tr>
+<tr>
+<td><code>test_sampled_mass_changes_acceleration_and_only_selected_rows[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_sampled_drive_and_joint_dynamics[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_initial_coordinate_survives_until_its_phase[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_contact_coefficients_use_link_or_geom_target[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>link.friction override not declared</td>
+</tr>
+<tr>
+<td><code>test_sampled_velocity_limit_clamps_native_drive[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>actuator.velocity_limit override not declared</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-link.mass]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.mass probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-link.com]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.com probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-link.inertia]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.inertia probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-link.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-link.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-geom.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-geom.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-joint.damping]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.damping probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-joint.armature]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.armature probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-joint.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-joint.default_position]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.default_position probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-actuator.kp]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kp probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-actuator.kd]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kd probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-actuator.effort_limit]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.effort_limit probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-actuator.ctrl_range]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.ctrl_range probe</td>
+</tr>
+<tr>
+<td><code>test_curobo_plan_executes_without_contacts[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>opt in to CUDA planning with --curobo</td>
+</tr>
+<tr>
+<td><code>test_curobo_mpc_receding_horizon[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>opt in to CUDA planning with --curobo</td>
+</tr>
+<tr>
+<td><code>test_record_and_replay_task[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_node_task_is_marked_nonportable[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_projection_metric_depth_and_labels[isaaclab.rtx/rtx/nvidia:rtx]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_debug_pass_does_not_contaminate_rgb[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>separate debug pass not declared</td>
+</tr>
+<tr>
+<td><code>test_depth_tested_debug_overlay[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_geometric_normals[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>camera-space normals not advertised</td>
+</tr>
+<tr>
+<td><code>test_env_map_illuminates_geometry[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_debug_arrow_projection[isaaclab-native]</code></td>
+<td>⏭️ skipped</td>
+<td>no renderer supports the native debug pass</td>
+</tr>
+<tr>
+<td><code>test_debug_arrow_projection[isaaclab-overlay]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_native_and_derived[isaaclab-default]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_native_and_derived[isaaclab-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_agrees_across_renderers</code></td>
+<td>⏭️ skipped</td>
+<td>cross-renderer comparison needs at least two segmentation renderers</td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[entity-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[entity-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[slot-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[slot-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[choice-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[choice-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[camera-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[camera-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[output-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[output-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_gaussian_splats[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>Gaussian splats not claimed</td>
+</tr>
+<tr>
+<td><code>test_runtime_camera_projection[isaaclab-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_camera_projection[isaaclab-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_light_photometry[isaaclab-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_light_photometry[isaaclab-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_dome_tint[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_material_base_color_is_row_local[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>VisualMaterials not claimed</td>
+</tr>
+<tr>
+<td><code>test_runtime_lighting_reports_applied_rows[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family lighting limits</td>
+</tr>
+<tr>
+<td><code>test_uniform_object_scale_collision_and_mass[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_scaled_object_rendered_size[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-native-IMU]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-native-ForceTorque]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-native-JointTorque]</code></td>
+<td>⏭️ skipped</td>
+<td>no native contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-native-Range]</code></td>
+<td>⏭️ skipped</td>
+<td>no native contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-native-Tactile]</code></td>
+<td>⏭️ skipped</td>
+<td>no native contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-derived-IMU]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-derived-ForceTorque]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-derived-JointTorque]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-derived-Range]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-derived-Tactile]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_native_sensor_scene_recording[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_disabled_viz_does_not_touch_arguments[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_generic_nodes[isaaclab-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_generic_nodes[isaaclab-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_park_slots[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_canonical_order_fk_and_actuator_mask[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_state_transfer_and_reload_stages[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_seed_and_determinism[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_planar_initial_coordinates[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>backend does not implement internal planar joint coordinates</td>
+</tr>
+<tr>
+<td><code>test_floating_root_coordinates[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_floating_internal_coordinates[isaaclab]</code></td>
+<td>⏭️ skipped</td>
+<td>backend does not implement internal floating joint coordinates</td>
+</tr>
+<tr>
+<td><code>test_reload_slot_is_batch_wide_and_immutable_until_reload[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_root_writes_move_links_and_collisions[isaaclab]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_solver_values</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_requires_per_step_state_sync[0]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_requires_per_step_state_sync[2]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_disabled_sensors_conflict_before_solver_launch[imu]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_disabled_sensors_conflict_before_solver_launch[joint_wrench]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_discovery_without_simulator</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ball_rotation_vector_roundtrip</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_normal_in_camera_frame</code></td>
+<td>⏭️ skipped</td>
+<td>the renderer has no geometric normals</td>
+</tr>
+<tr>
+<td><code>test_camera_mounted_on_moved_body[False]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_camera_mounted_on_moved_body[True]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_overlapping_clones_do_not_collide</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_fixed_box_teleport_moves_collision</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_fixed_robot_teleport_survives_step</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_planar_native_kinematics</code></td>
+<td>⏭️ skipped</td>
+<td>Newton/MJWarp D6 planar path</td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_plane_and_welded_support[plane-0.0-0.09]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_plane_and_welded_support[weld-0.4-0.18]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_slot_switch_changes_segmentation[False]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_slot_switch_changes_segmentation[True]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_recordable_native_wrench_and_ray_caster</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[object]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[distribution]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[geometry]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[runtime]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_rejects_physical_speed_limit_at_freeze</code></td>
 <td>✅ passed</td>
 <td></td>
 </tr>
@@ -10303,6 +11218,56 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_physx_refuses_unverified_tendon_forms_at_freeze[config0-interval of spring rest lengths]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_physx_refuses_unverified_tendon_forms_at_freeze[config1-fixed tendon limits]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_passive_tendon_force_damping_and_limit[prismatic]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_passive_tendon_force_damping_and_limit[revolute]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_inherited_usd_material_outside_visual_subtree_keeps_shader</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_warp_masked_light_edit_keeps_neighbor_pixels</code></td>
+<td>⏭️ skipped</td>
+<td>requires Newton/Warp</td>
+</tr>
+<tr>
+<td><code>test_masked_inertial_and_scalar_joint_draws_change_acceleration</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_rtx_ranked_mdl_and_preview_emissive_reach_pixels</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid</code></td>
+<td>⏭️ skipped</td>
+<td>requires Newton/Warp</td>
+</tr>
+<tr>
+<td><code>test_newton_refuses_native_usd_restitution_at_freeze</code></td>
+<td>⏭️ skipped</td>
+<td>requires standalone USD in the Newton process</td>
+</tr>
+<tr>
 <td><code>test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in</code></td>
 <td>✅ passed</td>
 <td></td>
@@ -10311,9 +11276,10 @@
 </table>
 </details>
 <h3 id="isaaclab-newton">isaaclab-newton<a class="headerlink" href="#isaaclab-newton" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/isaaclab-newton-usd-preflight.json"><code>isaaclab-newton-usd-preflight.json</code></a>: <code>unienv-sim-isaaclab</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.5.5, MuJoCo 3.12.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p><a href="../reports/isaaclab-newton.json"><code>isaaclab-newton.json</code></a>: <code>unienv-sim-isaaclab</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.5.5, MuJoCo 3.12.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Renderers exercised: <code>isaaclab-newton.warp</code> (warp nvidia:cuda NVIDIA GeForce RTX 3080).</p>
 <details class="note">
-<summary>1 tests: 1 passed</summary>
+<summary>163 tests: 101 passed, 62 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -10324,15 +11290,826 @@
 </thead>
 <tbody>
 <tr>
+<td><code>test_velocity_target_tracks_analytic_response[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_l1_replay_multiple_drives_per_joint[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ranked_sources_reach_physics_and_renderer[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ranked_material_reaches_the_render_role[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_imported_material_channels_reach_routed_renderers[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>renderer does not resolve unranked authored materials</td>
+</tr>
+<tr>
+<td><code>test_tendon_and_coupling[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_declared_extensions_have_probes[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_loop_closure[isaaclab-newton-point]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_loop_closure[isaaclab-newton-weld]</code></td>
+<td>⏭️ skipped</td>
+<td>weld loop closures not separately claimed</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[isaaclab-newton-JointState]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[isaaclab-newton-LinkPose]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_branch[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>native checkpoints not claimed</td>
+</tr>
+<tr>
+<td><code>test_contact_lifecycle_space_and_mask[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_body_properties[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_body_restitution_changes_bounce[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_action_contract[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_tracks_reference_paths[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_eef_optional_l1_replay[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-rod]</code></td>
+<td>⏭️ skipped</td>
+<td>rod not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-cloth]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-volume]</code></td>
+<td>⏭️ skipped</td>
+<td>volume not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-liquid]</code></td>
+<td>⏭️ skipped</td>
+<td>liquid not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-granular]</code></td>
+<td>⏭️ skipped</td>
+<td>granular not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-snow]</code></td>
+<td>⏭️ skipped</td>
+<td>snow not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_l0_round_trip[isaaclab-newton-elastoplastic]</code></td>
+<td>⏭️ skipped</td>
+<td>elastoplastic not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-newton-rod]</code></td>
+<td>⏭️ skipped</td>
+<td>rod attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-newton-cloth]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_attachment_follows_link[isaaclab-newton-volume]</code></td>
+<td>⏭️ skipped</td>
+<td>volume attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[isaaclab-newton-fused]</code></td>
+<td>⏭️ skipped</td>
+<td>deformable surface rendering not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[isaaclab-newton-split]</code></td>
+<td>⏭️ skipped</td>
+<td>split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer</td>
+</tr>
+<tr>
+<td><code>test_deformable_cloth_collides_with_rigid_support[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_rod_cantilever_bends_without_stretching[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>rod attachments not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>cloth self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_volume_relaxes_after_compression[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>volume not declared</td>
+</tr>
+<tr>
+<td><code>test_report_only_drift[two_link_arm-arm_scene-1.0]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-newton-base_color_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-newton-emissive_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-newton-normal_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-newton-occlusion_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[isaaclab-newton-metallic_roughness_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_card_photometry[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_spot_axis_and_cone[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>no native spot lights</td>
+</tr>
+<tr>
+<td><code>test_ranked_rigs_variants_and_pins[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_per_env_blocking_item[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>all lighting fields can vary per environment on every variant</td>
+</tr>
+<tr>
+<td><code>test_per_env_sampled_light_reaches_native_rows[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_direct_shadow_on_grey_card[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family shadow paths</td>
+</tr>
+<tr>
+<td><code>test_hdr_reduction_reports_integrated_ambient_and_key[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family HDR fallback</td>
+</tr>
+<tr>
+<td><code>test_sampled_mass_changes_acceleration_and_only_selected_rows[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_drive_and_joint_dynamics[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_initial_coordinate_survives_until_its_phase[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sampled_contact_coefficients_use_link_or_geom_target[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>link.friction override not declared</td>
+</tr>
+<tr>
+<td><code>test_sampled_velocity_limit_clamps_native_drive[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>actuator.velocity_limit override not declared</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-link.mass]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.mass probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-link.com]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.com probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-link.inertia]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.inertia probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-link.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-link.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-geom.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-geom.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-joint.damping]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.damping probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-joint.armature]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.armature probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-joint.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-joint.default_position]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.default_position probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-actuator.kp]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kp probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-actuator.kd]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kd probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-actuator.effort_limit]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.effort_limit probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[isaaclab-newton-actuator.ctrl_range]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.ctrl_range probe</td>
+</tr>
+<tr>
+<td><code>test_curobo_plan_executes_without_contacts[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>opt in to CUDA planning with --curobo</td>
+</tr>
+<tr>
+<td><code>test_curobo_mpc_receding_horizon[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>opt in to CUDA planning with --curobo</td>
+</tr>
+<tr>
+<td><code>test_record_and_replay_task[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_node_task_is_marked_nonportable[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_projection_metric_depth_and_labels[isaaclab-newton.warp/warp/nvidia:cuda]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_debug_pass_does_not_contaminate_rgb[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>separate debug pass not declared</td>
+</tr>
+<tr>
+<td><code>test_depth_tested_debug_overlay[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_geometric_normals[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_env_map_illuminates_geometry[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>image-based lighting not advertised</td>
+</tr>
+<tr>
+<td><code>test_debug_arrow_projection[isaaclab-newton-native]</code></td>
+<td>⏭️ skipped</td>
+<td>no renderer supports the native debug pass</td>
+</tr>
+<tr>
+<td><code>test_debug_arrow_projection[isaaclab-newton-overlay]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_native_and_derived[isaaclab-newton-default]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_native_and_derived[isaaclab-newton-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_agrees_across_renderers</code></td>
+<td>⏭️ skipped</td>
+<td>cross-renderer comparison needs at least two segmentation renderers</td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[entity-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[entity-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[slot-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[slot-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[choice-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[choice-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[camera-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[camera-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[output-bad.name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_segmentation_scene_key_validation[output-bad/name]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_gaussian_splats[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_camera_projection[isaaclab-newton-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_camera_projection[isaaclab-newton-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_light_photometry[isaaclab-newton-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_light_photometry[isaaclab-newton-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_dome_tint[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_runtime_material_base_color_is_row_local[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>VisualMaterials not claimed</td>
+</tr>
+<tr>
+<td><code>test_runtime_lighting_reports_applied_rows[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family lighting limits</td>
+</tr>
+<tr>
+<td><code>test_uniform_object_scale_collision_and_mass[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_scaled_object_rendered_size[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-native-IMU]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-native-ForceTorque]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-native-JointTorque]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-native-Range]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-native-Tactile]</code></td>
+<td>⏭️ skipped</td>
+<td>no native contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-derived-IMU]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-derived-ForceTorque]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-derived-JointTorque]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-derived-Range]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_sensor_analytics[isaaclab-newton-derived-Tactile]</code></td>
+<td>⏭️ skipped</td>
+<td>no derived contract implementation declared</td>
+</tr>
+<tr>
+<td><code>test_native_sensor_scene_recording[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_disabled_viz_does_not_touch_arguments[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_generic_nodes[isaaclab-newton-fused]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_generic_nodes[isaaclab-newton-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_park_slots[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_canonical_order_fk_and_actuator_mask[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_state_transfer_and_reload_stages[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_seed_and_determinism[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_planar_initial_coordinates[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_floating_root_coordinates[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_floating_internal_coordinates[isaaclab-newton]</code></td>
+<td>⏭️ skipped</td>
+<td>backend does not implement internal floating joint coordinates</td>
+</tr>
+<tr>
+<td><code>test_reload_slot_is_batch_wide_and_immutable_until_reload[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_root_writes_move_links_and_collisions[isaaclab-newton]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_solver_values</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_requires_per_step_state_sync[0]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_requires_per_step_state_sync[2]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_disabled_sensors_conflict_before_solver_launch[imu]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_disabled_sensors_conflict_before_solver_launch[joint_wrench]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_discovery_without_simulator</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_ball_rotation_vector_roundtrip</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_normal_in_camera_frame</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_camera_mounted_on_moved_body[False]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_camera_mounted_on_moved_body[True]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_overlapping_clones_do_not_collide</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_fixed_box_teleport_moves_collision</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_fixed_robot_teleport_survives_step</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_planar_native_kinematics</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_plane_and_welded_support[plane-0.0-0.09]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_fixed_plane_and_welded_support[weld-0.4-0.18]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_slot_switch_changes_segmentation[False]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_slot_switch_changes_segmentation[True]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_recordable_native_wrench_and_ray_caster</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[object]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[distribution]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[geometry]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_restitution_refuses_without_a_simulator[runtime]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_newton_rejects_physical_speed_limit_at_freeze</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_scalar_joint_dynamics_in_si[prismatic]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_scalar_joint_dynamics_in_si[revolute]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_physx_refuses_unverified_tendon_forms_at_freeze[config0-interval of spring rest lengths]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_physx_refuses_unverified_tendon_forms_at_freeze[config1-fixed tendon limits]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_passive_tendon_force_damping_and_limit[prismatic]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_passive_tendon_force_damping_and_limit[revolute]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_inherited_usd_material_outside_visual_subtree_keeps_shader</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_warp_masked_light_edit_keeps_neighbor_pixels</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_masked_inertial_and_scalar_joint_draws_change_acceleration</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_rtx_ranked_mdl_and_preview_emissive_reach_pixels</code></td>
+<td>⏭️ skipped</td>
+<td>requires Kit/RTX</td>
+</tr>
+<tr>
+<td><code>test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_newton_refuses_native_usd_restitution_at_freeze</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in</code></td>
+<td>⏭️ skipped</td>
+<td>requires PhysX</td>
 </tr>
 </tbody>
 </table>
 </details>
 <h3 id="mjwarp">mjwarp<a class="headerlink" href="#mjwarp" title="Permanent link">&para;</a></h3>
 <p><a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>: <code>unienv-sim-mjwarp</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>9cff9c80826a</code>.</p>
 <p>Renderers exercised: <code>mjwarp.raytrace</code> (warp nvidia:cuda NVIDIA GeForce RTX 3080).</p>
 <details class="note">
 <summary>127 tests: 109 passed, 18 skipped</summary>
@@ -10985,6 +12762,7 @@
 </details>
 <h3 id="mjx">mjx<a class="headerlink" href="#mjx" title="Permanent link">&para;</a></h3>
 <p><a href="../reports/mjx.json"><code>mjx.json</code></a>: <code>unienv-sim-mjx</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>9cff9c80826a</code>.</p>
 <details class="note">
 <summary>127 tests: 70 passed, 57 skipped</summary>
 <table>
@@ -11636,6 +13414,7 @@
 </details>
 <h3 id="mujoco">mujoco<a class="headerlink" href="#mujoco" title="Permanent link">&para;</a></h3>
 <p><a href="../reports/mujoco.json"><code>mujoco.json</code></a>: <code>unienv-sim-mujoco</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>9cff9c80826a</code>.</p>
 <p>Renderers exercised: <code>mujoco.filament</code> (vulkan cpu llvmpipe (LLVM 20.1.2, 256 bits)), <code>mujoco.filament</code> (vulkan gpu:vulkan NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>mujoco.gl</code> (opengl-egl gpu:opengl NVIDIA GeForce RTX 3080/PCIe/SSE2).</p>
 <details class="note">
 <summary>130 tests: 113 passed, 17 skipped</summary>
@@ -12638,102 +14417,6 @@
 </thead>
 <tbody>
 <tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_position_rad</code></td>
-<td>3.52e-08</td>
-<td>1.49e-07</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>genesis</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_velocity_rad_s</code></td>
-<td>4.39e-07</td>
-<td>1.73e-06</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_position_rad</code></td>
-<td>3.19e-08</td>
-<td>1.19e-07</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_velocity_rad_s</code></td>
-<td>4.28e-07</td>
-<td>1.7e-06</td>
-</tr>
-<tr>
 <td><code>box_drop</code></td>
 <td><code>mujoco</code> → <code>genesis</code></td>
 <td>30 × 0.02 s</td>
@@ -12798,72 +14481,8 @@
 <td>7.76e-05</td>
 </tr>
 <tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_translation_m</code></td>
-<td>1.92e-07</td>
-<td>2.29e-07</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_rotation_rad</code></td>
-<td>3.35e-07</td>
-<td>1.14e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_linear_velocity_m_s</code></td>
-<td>1.13e-06</td>
-<td>3.6e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_angular_velocity_rad_s</code></td>
-<td>1.86e-05</td>
-<td>7.66e-05</td>
-</tr>
-<tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_translation_m</code></td>
 <td>0</td>
@@ -12871,7 +14490,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_rotation_rad</code></td>
 <td>0</td>
@@ -12879,7 +14498,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_linear_velocity_m_s</code></td>
 <td>0</td>
@@ -12887,7 +14506,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_angular_velocity_rad_s</code></td>
 <td>0</td>
@@ -12895,19 +14514,19 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_position_rad</code></td>
-<td>0.00103</td>
-<td>0.00204</td>
+<td>3.52e-08</td>
+<td>1.49e-07</td>
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab</code></td>
+<td><code>mujoco</code> → <code>genesis</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_velocity_rad_s</code></td>
-<td>0.00754</td>
-<td>0.0169</td>
+<td>4.39e-07</td>
+<td>1.73e-06</td>
 </tr>
 <tr>
 <td><code>box_drop</code></td>
@@ -12975,7 +14594,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_translation_m</code></td>
 <td>0</td>
@@ -12983,7 +14602,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_rotation_rad</code></td>
 <td>0</td>
@@ -12991,7 +14610,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_linear_velocity_m_s</code></td>
 <td>0</td>
@@ -12999,7 +14618,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_angular_velocity_rad_s</code></td>
 <td>0</td>
@@ -13007,19 +14626,19 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_position_rad</code></td>
-<td>0.00134</td>
-<td>0.00244</td>
+<td>0.00103</td>
+<td>0.00204</td>
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
+<td><code>mujoco</code> → <code>isaaclab</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_velocity_rad_s</code></td>
-<td>0.0125</td>
-<td>0.027</td>
+<td>0.00754</td>
+<td>0.0169</td>
 </tr>
 <tr>
 <td><code>box_drop</code></td>
@@ -13087,7 +14706,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_translation_m</code></td>
 <td>0</td>
@@ -13095,7 +14714,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_rotation_rad</code></td>
 <td>0</td>
@@ -13103,7 +14722,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_linear_velocity_m_s</code></td>
 <td>0</td>
@@ -13111,7 +14730,7 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.root_angular_velocity_rad_s</code></td>
 <td>0</td>
@@ -13119,19 +14738,131 @@
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_position_rad</code></td>
-<td>3.4e-08</td>
-<td>1.49e-07</td>
+<td>0.00134</td>
+<td>0.00244</td>
 </tr>
 <tr>
 <td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
+<td><code>mujoco</code> → <code>isaaclab-newton</code></td>
 <td>50 × 0.02 s</td>
 <td><code>arm.joint_velocity_rad_s</code></td>
-<td>4.89e-07</td>
-<td>2e-06</td>
+<td>0.0125</td>
+<td>0.027</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>floor.root_translation_m</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>floor.root_rotation_rad</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>floor.root_linear_velocity_m_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>floor.root_angular_velocity_rad_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>box.root_translation_m</code></td>
+<td>1.92e-07</td>
+<td>2.29e-07</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>box.root_rotation_rad</code></td>
+<td>3.35e-07</td>
+<td>1.14e-06</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>box.root_linear_velocity_m_s</code></td>
+<td>1.13e-06</td>
+<td>3.6e-06</td>
+</tr>
+<tr>
+<td><code>box_drop</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>30 × 0.02 s</td>
+<td><code>box.root_angular_velocity_rad_s</code></td>
+<td>1.86e-05</td>
+<td>7.66e-05</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_translation_m</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_rotation_rad</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_linear_velocity_m_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_angular_velocity_rad_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.joint_position_rad</code></td>
+<td>3.19e-08</td>
+<td>1.19e-07</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjwarp</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.joint_velocity_rad_s</code></td>
+<td>4.28e-07</td>
+<td>1.7e-06</td>
 </tr>
 <tr>
 <td><code>box_drop</code></td>
@@ -13196,6 +14927,54 @@
 <td><code>box.root_angular_velocity_rad_s</code></td>
 <td>0.000122</td>
 <td>0.000364</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_translation_m</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_rotation_rad</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_linear_velocity_m_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.root_angular_velocity_rad_s</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.joint_position_rad</code></td>
+<td>3.4e-08</td>
+<td>1.49e-07</td>
+</tr>
+<tr>
+<td><code>two_link_arm</code></td>
+<td><code>mujoco</code> → <code>mjx</code></td>
+<td>50 × 0.02 s</td>
+<td><code>arm.joint_velocity_rad_s</code></td>
+<td>4.89e-07</td>
+<td>2e-06</td>
 </tr>
 </tbody>
 </table>

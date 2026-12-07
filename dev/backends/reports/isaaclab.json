@@ -1,4 +1,6 @@
 {
+  "kind": "conformance-suite",
+  "backend": "isaaclab",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
@@ -1211,7 +1213,7 @@
           "anchor_subprocess": true,
           "candidate": "isaaclab",
           "scene": "two_link_arm",
-          "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+          "anchor_python": "$PATH/python",
           "steps": 50,
           "control_dt_s": 0.02,
           "physics_dt_s": {
@@ -1277,7 +1279,7 @@
           "anchor_subprocess": true,
           "candidate": "isaaclab",
           "scene": "box_drop",
-          "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+          "anchor_python": "$PATH/python",
           "steps": 30,
           "control_dt_s": 0.02,
           "physics_dt_s": {
@@ -3068,7 +3070,7 @@
       "anchor_subprocess": true,
       "candidate": "isaaclab",
       "scene": "two_link_arm",
-      "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+      "anchor_python": "$PATH/python",
       "steps": 50,
       "control_dt_s": 0.02,
       "physics_dt_s": {
@@ -3107,7 +3109,7 @@
       "anchor_subprocess": true,
       "candidate": "isaaclab",
       "scene": "box_drop",
-      "anchor_python": "/home/quantumcookie/micromamba/envs/unienv-sim/bin/python",
+      "anchor_python": "$PATH/python",
       "steps": 30,
       "control_dt_s": 0.02,
       "physics_dt_s": {

@@ -1,4 +1,6 @@
 {
+  "kind": "conformance-suite",
+  "backend": "genesis",
   "source_revision": "69e44d9f7c82ee2c7c0fd45f993046a41e12e9a2",
   "schema_version": 1,
   "core_version": "0.0.1",
