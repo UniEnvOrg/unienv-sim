@@ -9,7 +9,7 @@ from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, Sce
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
 from unienv_sim_mjx.components import FuncBodyProperties, FuncContact
-from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode
+from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode, FuncRootPoseNode
 
 
 def test_pure_rollout_matches_adapter_and_masked_lifecycle():
@@ -17,6 +17,10 @@ def test_pure_rollout_matches_adapter_and_masked_lifecycle():
     try:
         pure = world.func_world
         start = pure.initial()
+        root = FuncRootPoseNode(pure, "root", "arm")
+        root_read = jax.jit(root.get_observation)(start)
+        for key, field in (("pose", "root_pose"), ("twist", "root_twist")):
+            np.testing.assert_array_equal(root_read[key], world.state()["arm"][field])
         position = FuncJointStateNode(pure, "joints", "arm", joints=".*")
         target = FuncActuatorTargetNode(pure, "act", "arm", normalized=True, mode="delta")
         observation = FuncLinkPoseNode(pure, "tip", "arm", links=["tcp"], frame="base")

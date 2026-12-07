@@ -4,16 +4,15 @@ import os
 import numpy as np
 import pytest
 
-from unienv_sim import (CameraSpec, DeformableMaterial, DeformableSpec, HostConfig, Intrinsics,
+from unienv_sim import (CameraSpec, DeformableMaterial, DeformableSpec, Intrinsics,
                         ParticleBlock, PhysicsSpec, Pose, SceneSpec, make_world)
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields as f
 
 
-@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
 @pytest.mark.parametrize('solver,kind,variant', [('sph', 'liquid', 'cycles'), ('mpm', 'liquid', 'eevee'),
                                                   ('mpm', 'granular', 'cycles')])
-def test_genesis_particle_surfaces_over_rpc(solver, kind, variant):
+def test_genesis_particle_surfaces_over_rpc(solver, kind, variant, blender_host):
     pytest.importorskip('genesis')
     torch = pytest.importorskip('torch')
     device = os.getenv('UNIENV_GENESIS_TEST_DEVICE', 'cuda' if torch.cuda.is_available() else 'cpu')
@@ -25,7 +24,7 @@ def test_genesis_particle_surfaces_over_rpc(solver, kind, variant):
     scene = SceneSpec(.01, deformables=[particles], cameras=[cam], physics=PhysicsSpec(gravity=(0., 0., 0.)))
     world = make_world(scene, physics='genesis', device=device, num_envs=2, render='blender',
                        render_options={'blender': {'device': {'cycles': 'cpu'}}} if variant == 'cycles' else None,
-                       render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+                       render_host=blender_host)
     try:
         initialize(world)
         keep = np.array([False, True])

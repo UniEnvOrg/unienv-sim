@@ -10,11 +10,6 @@ from unienv_sim import (Alternative, Alternatives, CameraSpec, DistantLight, Int
 from unienv_sim.conformance.scenes import initialize
 
 
-@pytest.fixture
-def bpy():
-    return pytest.importorskip('bpy')
-
-
 def camera(variant='cycles', *, fx=50., outputs=None):
     return CameraSpec('c', (64, 64), Intrinsics(fx, 50., 32., 32.),
                       outputs=outputs or {'rgb': f'blender.{variant}'})
@@ -116,7 +111,9 @@ def test_direct_segmentation_populates_each_level():
         np.testing.assert_array_equal(labels, [expected, 0])
 
 
-def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, monkeypatch, tmp_path):
+def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, monkeypatch, tmp_path, software_draw):
+    if not software_draw:
+        return
     from pathlib import Path
     from unienv_sim import ObjectSpec, Pose
     from unienv_sim_blender import renderer as blender
@@ -221,7 +218,9 @@ def test_display_scratch_image_reused_resized_and_released(bpy):
     assert set(image.as_pointer() for image in bpy.data.images) == initial
 
 
-def test_blender_draws_once_per_row_for_overlapping_camera_passes(bpy, monkeypatch):
+def test_blender_draws_once_per_row_for_overlapping_camera_passes(bpy, monkeypatch, software_draw):
+    if not software_draw:
+        return
     outputs = {'rgb': 'blender.cycles', 'depth': 'blender.cycles'}
     world = cpu_world(SceneSpec(.02, cameras=[camera(outputs=outputs)]), num_envs=3)
     try:

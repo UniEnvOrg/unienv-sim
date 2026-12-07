@@ -22,8 +22,8 @@ import pytest
 def test_jax_allocator_import_policy(settings, prepare, expected, log_count):
     out = _run_python(settings, f"""
 {prepare}
-from unienv_sim_mjx import functional
-from unienv_sim_mjx import functional
+from unienv_sim_mjx import _jax
+from unienv_sim_mjx import _jax
 assert os.environ.get('XLA_PYTHON_CLIENT_PREALLOCATE') == {expected!r}
 """)
     assert len(out) == log_count
@@ -38,7 +38,7 @@ from jax._src import xla_bridge
 if hasattr(xla_bridge, 'backends_are_initialized'):
     del xla_bridge.backends_are_initialized
 with patch('jax.extend.backend.backends') as backends:
-    from unienv_sim_mjx import functional
+    from unienv_sim_mjx import _jax
     backends.assert_not_called()
 assert os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] == 'false'
 """)
