@@ -108,15 +108,17 @@ class MjxFuncWorld(FuncWorld):
         """
         if len(controls) != len(targets):
             raise ValueError("mjx: expected one value array per control")
-        normalized = []
+        normalized, arrays = [], []
         for (entity, kind, ids), values in zip(controls, targets):
             if kind not in TARGET_FIELDS:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.actuator_indices(entity, kind, ids)
+            values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
             if values.shape != (self.batch_size, len(ids)):
                 raise ValueError(f"mjx: expected full-batch targets of shape {(self.batch_size, len(ids))}")
             normalized.append((entity, kind, tuple(ids)))
-        updated, observation = self._command_tick(state, tuple(normalized), targets, self._mask(mask), fields)
+            arrays.append(values)
+        updated, observation = self._command_tick(state, tuple(normalized), tuple(arrays), self._mask(mask), fields)
         return updated, self.world_timestep, observation
 
     def _command_tick(self, state, controls, targets, mask, fields):
