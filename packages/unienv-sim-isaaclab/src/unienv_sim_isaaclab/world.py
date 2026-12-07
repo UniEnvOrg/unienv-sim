@@ -17,7 +17,7 @@ from unienv_sim.world import Renderer, SimWorld
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
 from ._scale import scaled, scene_scales
-from .spec import KIT, NEWTON
+from .spec import HYBRID, KIT, NEWTON
 
 _ENV = "/World/envs/env_{}"
 _ENV0 = _ENV.format(0)
@@ -134,7 +134,10 @@ class IsaacWorld(SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._drop()
-        physics = launch(kit=self.kit, physx=self.physx, device=self.device)
+        # A split RTX renderer is USD-only. MJWarp cannot initialize an
+        # empty physics model, so the render-only context uses Kit's manager.
+        physx = self.physx or (self.kit and "physics" not in roles)
+        physics = launch(kit=self.kit, physx=physx, device=self.device)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -153,7 +156,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
-        if not self.physx:
+        if not physx:
             physics.load_visual_shapes = not self.kit and bool(self._cameras and self._cameras.configs)
         self._sim = SimulationContext(SimulationCfg(
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
@@ -518,3 +521,9 @@ class KitWorld(IsaacWorld):
 class NewtonWorld(IsaacWorld):
     kit = physx = False
     spec = NEWTON
+
+
+class NewtonKitWorld(IsaacWorld):
+    kit = True
+    physx = False
+    spec = HYBRID

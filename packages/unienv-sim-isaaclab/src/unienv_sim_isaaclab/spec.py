@@ -37,3 +37,5 @@ def _backend(name, world, extra, renderer, pbr, lighting):
 
 KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", "base_color", _RTX)
 NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", "base_color", _WARP)
+
+HYBRID = _backend("isaaclab-newton-rtx", "NewtonKitWorld", "kit", "rtx", "base_color", _RTX)

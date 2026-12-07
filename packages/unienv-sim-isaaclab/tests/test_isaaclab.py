@@ -12,13 +12,14 @@ def test_discovery_without_simulator():
 import sys
 from unienv_sim.plugins import get_backend
 before = set(sys.modules)
-for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp')]:
+for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('isaaclab-newton-rtx', 'rtx')]:
     spec = get_backend(name)
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
     assert spec.render.capabilities.renderers == (variant,)
     assert spec.physics.capabilities.slot_modes == frozenset({'reload'})
     assert spec.physics.capabilities.seeding == 'none'
+    assert spec.physics.capabilities.worlds_per_process == 1
 assert not ({'isaaclab', 'omni', 'torch', 'newton', 'pxr'}.intersection(sys.modules) - before)
 """
     subprocess.run([sys.executable, "-c", code], check=True)
