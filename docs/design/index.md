@@ -680,7 +680,7 @@ See the [end-effector control guide](../guides/eef-control.md) and
 
 ### Native nodes
 
-A node can be written for one or more specific backends. It declares `backends = {"blender"}` and receives the native handle (`world.native`: the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). The composer:
+A node can be written for one or more specific backends and declares e.g. `backends = {"blender"}`. In-process code can access the backend’s native handle (the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). Hosted native handles stay on the host: task-side nodes can contribute supported JSON native elements without receiving those handles. The composer:
 
 - Accepts it only on matching backends. Elsewhere, either an error (`required=True`) or skipped with a note (`required=False`, for looks-only nodes).
 - Supports **variants**: `NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)` picks per backend, for example rich lighting in Blender and a plain default elsewhere.
