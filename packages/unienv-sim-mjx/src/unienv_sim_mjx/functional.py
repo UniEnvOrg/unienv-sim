@@ -65,10 +65,11 @@ class MjxFuncWorld(FuncWorld):
 
     backend = JaxComputeBackend
 
-    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, capacity=None):
+    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, *, capacity=None, flexes=None):
         self.model, self.state_space, self.device = model, space, device
         self.host_template = host
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
+        self.flexes = flexes or {}
         self.batch_size = next(iter(parameters.values())).shape[0]
         self.world_subtimestep = float(host.opt.timestep)
         self.world_timestep = self.world_subtimestep * substeps
@@ -217,6 +218,11 @@ class MjxFuncWorld(FuncWorld):
             poses = jnp.concatenate((x, q), axis=-1)
         out = {}
         for name, k in keys:
+            if name in self.flexes:
+                flex = self.flexes[name]
+                value = d.qpos[:, flex.q] + flex.origin if k == f.VERTEX_POS else d.qvel[:, flex.v]
+                out.setdefault(name, {})[k] = value
+                continue
             entity = self.aliases.get(name, name)
             p = self.entities[entity]
             if k == f.SLOT_CHOICE:
@@ -304,6 +310,14 @@ class MjxFuncWorld(FuncWorld):
             return a.at[:, idx].set(value)
 
         for name, patch in fields.items():
+            if name in self.flexes:
+                flex = self.flexes[name]
+                if f.VERTEX_POS in patch:
+                    d = d.replace(qpos=put(d.qpos, flex.q, patch[f.VERTEX_POS] - flex.origin))
+                if f.VERTEX_VEL in patch:
+                    d = d.replace(qvel=put(d.qvel, flex.v, patch[f.VERTEX_VEL]))
+                dirty |= bool(patch)
+                continue
             entity = self.aliases.get(name, name)
             p = self.entities[entity]
             changes = {k: v for k, v in patch.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}

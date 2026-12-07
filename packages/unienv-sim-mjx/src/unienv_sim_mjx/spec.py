@@ -1,4 +1,6 @@
 """MJX capabilities, discoverable without importing JAX or MuJoCo."""
+from dataclasses import replace
+
 from unienv_sim.assets.loss_policy import register_verbatim_asset
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
 from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
@@ -8,7 +10,7 @@ _NATIVE_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 register_verbatim_asset("mjx", "physics", "mjcf")
 
 BACKEND = BackendSpec(
-    "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties")},
+    "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjx.world:MjxWorld",
         PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -18,11 +20,26 @@ BACKEND = BackendSpec(
                             body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES,
                             seeding="none", deterministic="per_process"),
         ("mjcf",), world_type="funcworld",
+        select_capabilities="unienv_sim_mjx.spec:select_capabilities",
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _NATIVE_SENSORS},
-        components={kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties")},
+        components={**{kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties")},
+                    "Deformables": "unienv_sim.components.contracts:Deformables"},
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),
     native_options_schema="unienv_sim_mjx:native_options_mjx.json",
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
     verified_with={"mujoco": "4.0.1", "mujoco-mjx": "4.0.1", "jax": "0.12.0.1"},
 )
+
+
+def select_capabilities(base, options):
+    """Describe the active implementation, not the union of incompatible features."""
+    if options.get('impl') != 'warp':
+        return base
+    return replace(base, devices=('cuda',), native_checkpoint=False, deterministic='none',
+                   derived_sensors=base.derived_sensors - {'Tactile'},
+                   deformables=frozenset({'rod', 'cloth', 'volume'}),
+                   deformable_attachments=frozenset({'rod', 'cloth', 'volume'}),
+                   deformable_self_collision=frozenset({'cloth'}),
+                   adapter_rules=(*base.adapter_rules, ('deformable', 'rod', 'deformable.rod.axial',
+                                  'native flex bending with near-inextensible or calibrated axial constraints')))

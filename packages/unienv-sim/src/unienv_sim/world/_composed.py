@@ -46,7 +46,8 @@ class _ComposedWorld:
 
     @property
     def capabilities(self):
-        return self._composed_spec.physics.capabilities
+        world = self._composed_world
+        return self._composed_spec.physics.capabilities if world is None else world.capabilities
 
     @property
     def batch_size(self):

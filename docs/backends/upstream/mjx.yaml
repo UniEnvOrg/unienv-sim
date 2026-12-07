@@ -10,16 +10,16 @@
   recheck_when: The adapter exposes the native Warp render context with canonical camera routing and mask semantics.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: deformable.flex
-  rung: refused
-  fallback: Use the MuJoCo CPU or MJWarp adapters for canonical flex vertices and attachments.
+  rung: mapped
+  fallback: Select `impl="warp"` for rods, cloth and volumes with canonical vertex state and link attachments.
   reason: >-
     The [MJX 4.0.1 feature table](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
     [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) distinguish the two implementations.
-    Installed `_src/io.py` rejects flex on JAX; installed Warp has native flex state, but this adapter does not yet map its
-    topology, vertex pose/velocity, and attachments to portable state. This is not an upstream Warp refusal.
+    Installed `_src/io.py` rejects flex on JAX. Warp integrates the existing MuJoCo-family point-DOF flex bindings
+    with canonical positions, velocities, masked resets and equality attachments.
   checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: The MJX adapter has tested canonical flex lifecycle and vertex state mappings for Warp.
-  probe: test_deformables.py::test_deformable_l0_round_trip
+  recheck_when: JAX implements flex topology, contact and vertex state through forward and step.
+  probe: test_mjx.py::test_mjx_warp_flex_lifecycle_and_attachment
 - feature: physics.particles
   rung: refused
   fallback: Select a backend with native particle materials.

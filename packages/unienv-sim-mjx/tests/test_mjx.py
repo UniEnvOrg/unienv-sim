@@ -412,3 +412,38 @@ def test_mjx_per_world_geom_margin_masks_dynamic_pair(impl):
     stepped = jax.jit(jax.vmap(lambda row, margin: mjx.step(model.replace(geom_margin=margin), row)))(data, margins)
     assert float(stepped.qvel[0, 2]) > 0
     assert float(stepped.qvel[1, 2]) == pytest.approx(-9.81 * native.opt.timestep, abs=1e-6)
+
+
+@pytest.mark.parametrize('kind', ['rod', 'cloth', 'volume'])
+def test_mjx_warp_flex_lifecycle_and_attachment(kind):
+    from unienv_sim import Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Rod, VolumeGrid
+    from unienv_sim.errors import UnsupportedError
+
+    _require_mjx_warp()
+    geometry = {'rod': Rod(.2, 5), 'cloth': ClothGrid((.2, .2), (3, 3)), 'volume': VolumeGrid((.2, .2, .2), (2, 2, 2))}
+    mount = ObjectSpec('mount', asset('box.urdf'), fixed=True, pose=Pose((-.3, 0, .8)))
+    soft = DeformableSpec('soft', kind, geometry[kind], pose=Pose((0, 0, .8)),
+                          attachments=[Attachment([0], 'mount', 'box')])
+    scene = SceneSpec(.002, objects=[mount], deformables=[soft], physics=PhysicsSpec(gravity=(0, 0, 0)))
+    default = make_world(scene, physics='mjx')
+    with pytest.raises(UnsupportedError, match='deformables'):
+        default.freeze_scene()
+    world = initialize(make_world(scene, physics='mjx', options={'adapter': {'impl': 'warp'}}, num_envs=2))
+    try:
+        initial = world.state()['soft']
+        assert kind in world.capabilities.deformables
+        assert not world.capabilities.native_checkpoint
+        mask = np.array([False, True])
+        moved = initial['vertex_pos'][1:] + jnp.array([.0, .03, .0])
+        world.write_state({'soft': {'vertex_pos': moved}}, mask=mask)
+        np.testing.assert_allclose(world.state(mask)['soft']['vertex_pos'], moved, atol=1e-7)
+        np.testing.assert_array_equal(world.state()['soft']['vertex_pos'][0], initial['vertex_pos'][0])
+        world.reset(mask=mask)
+        np.testing.assert_allclose(world.state()['soft']['vertex_pos'], initial['vertex_pos'], atol=1e-7)
+        world.write_state({'mount': {'root_pose': [[-.3, .03, .8, 1, 0, 0, 0]]}}, mask=mask)
+        pure = world.func_world
+        final = jax.jit(lambda st: jax.lax.fori_loop(0, 70, lambda _, s: pure.step(s)[0], st))(world.native[1])
+        positions = pure.state(final)['soft']['vertex_pos']
+        np.testing.assert_allclose(positions[:, 0] - initial['vertex_pos'][:, 0], [[0, 0, 0], [0, .03, 0]], atol=.008)
+    finally:
+        world.close()

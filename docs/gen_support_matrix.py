@@ -458,6 +458,8 @@ def section_physics_parity(w, specs, present, link, evidence):
             cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
         rows.append([f"Slot: {mode}", *cells])
     w("\n### Deformable and slot policies\n\n")
+    if "mjx" in present:
+        w("MJX cells describe its default JAX implementation; see [MJX](mjx.md) for the separate CUDA Warp option and its flex probes.\n\n")
     w(table(["Capability", *(link[n] for n in present)], rows))
 
     rows = []

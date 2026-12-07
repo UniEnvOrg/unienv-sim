@@ -37,6 +37,9 @@ class PhysicsRole:
     #: Optional simulator-free "module:callable" accepting (scene, physics_assets).
     #: Invoked at freeze before prepare_assets or importing the native world.
     validate_scene: Optional[str] = None
+    #: Optional pure "module:callable" mapping (base capabilities, resolved options)
+    #: to the active declaration for a selectable implementation of this role.
+    select_capabilities: Optional[str] = None
 
 
 @dataclass(frozen=True)

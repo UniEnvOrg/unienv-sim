@@ -49,6 +49,14 @@ def _refuse(rules, rule, subject, message, *, consumer, role):
     raise unsupported(rules, rule, subject, message, consumer=consumer, role=role)
 
 
+def _select_physics_spec(spec, options):
+    selector = spec.physics.select_capabilities
+    if selector is None:
+        return spec
+    caps = load_symbol(selector)(spec.physics.capabilities, options)
+    return spec if caps is spec.physics.capabilities else replace(spec, physics=replace(spec.physics, capabilities=caps))
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
@@ -443,6 +451,9 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
 def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, render_mask, options,
              render_options, checks, sensor_choices, sensor_nodes, ledger):
     _validate_scene(scene)
+    if spec.physics.select_capabilities is not None:
+        resolved, _, _ = physics_options(spec, _group_physics_options(scene.physics.backends), options)
+        spec = _select_physics_spec(spec, resolved)
     _physics_checks(scene, spec, num_envs, device)
     modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
     return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,

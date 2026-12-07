@@ -93,8 +93,7 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   period must be a multiple of the physics step times substeps. Native feature
   support depends on implementation. Warp supports zero-DoF worlds and
   cylinder/ellipsoid against box, mesh and hfield; JAX rejects those pairs in
-  4.0.1. Hfield is not a portable IR collider. Native MJX-Warp rendering and flex
-  exist upstream but are not wired into the adapter. The Warp tactile reducer is
+  4.0.1. Hfield is not a portable IR collider. Rods, cloth and volumes use the native Warp flex solver, with separate canonical vertex position and velocity arrays. Masked reset retains the other rows, and rigid-body equality attachments follow sampled link poses. The native upstream MJX-Warp renderer is not routed by this adapter. The Warp tactile reducer is
   not yet available because it needs the separate batch-global contact layout.
 
 Pure MJX exposes `FuncSensorNode` for precompiled native IMU, force/torque,

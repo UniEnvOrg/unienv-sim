@@ -21,12 +21,14 @@ from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.layout import quaternion_slices
+from unienv_sim.state.spaces import deformable_state_space
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
+from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.contacts import body_contact_geoms
 from unienv_sim_mujoco.options import (
     apply_physics_options,
@@ -163,6 +165,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
             render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, 'mjx', False)
+        configure_flex(self._spec, self._flexes, self.options)
         self._record_built_assets()
 
     def _build_spaces(self):
@@ -181,6 +185,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 entities.update((p.entity, p) for p in self._slots[name])
             else:
                 entities[name] = part
+        for name, flex in self._flexes.items():
+            spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, backend=self.backend,
+                                                 device=self.device, dtype=self._dtype)
         self._index = MappingProxyType(index)
         self._space = DictSpace(self.backend, spaces, device=self.device)
         return entities, aliases, choices
@@ -191,6 +198,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         for p in self._parts.values():
             p.bind(host)
         fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref"}
+        for flex in self._flexes.values():
+            flex.bind(host)
+            if flex.equalities:
+                fields.add('eq_data')
         try:
             model = mjx.put_model(host, device=self.device, impl=self.impl)
         except (NotImplementedError, ValueError) as exc:
@@ -203,7 +214,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps, self._capacity)
+                                           params, self.device, self._substeps, capacity=self._capacity, flexes=self._flexes)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()
@@ -414,7 +425,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fields, commit = self.stage_controller_write(fields, mask)
         updates = {}
         for name, values in fields.items():
-            part = self._part(name)
+            part = None if name in self._flexes else self._part(name)
             patch = {}
             for k, v in values.items():
                 leaf = self._space[name][k]
@@ -430,7 +441,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 value = self._packed(v, ids, leaf.shape[1:], leaf.dtype)
                 if not bool(jnp.isfinite(value).all()):
                     raise ValueError(f"mjx: nonfinite state {name}.{k}")
-                if k == f.ROOT_TWIST and part.fixed and bool(jnp.any(value != 0)):
+                if k == f.ROOT_TWIST and part is not None and part.fixed and bool(jnp.any(value != 0)):
                     raise ValueError(f"mjx: {name!r} is fixed; its root twist must be zero")
                 ranges = [slice(3, 7)] if k == f.ROOT_POSE else []
                 if k == f.JOINT_POS:
@@ -458,6 +469,23 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self.world_state = self.func_world.set_actuator_targets(self._require_state(), entity, kind, value,
                                                                   tuple(ids), self._mask(mask))
             self._cached = None
+
+    def bind_deformable_attachments(self, mask=None):
+        ids = self.env_ids(mask)
+        if not len(ids):
+            return
+        from unienv_sim.state.kinematics import rotate
+
+        state = self.state(mask)
+        writes = []
+        for name, flex in self._flexes.items():
+            for vertex, entity, link, eq in flex.equalities:
+                part = self._ordinary[entity]
+                pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
+                inverse = pose[:, 3:] * jnp.array([1., -1., -1., -1.])
+                offset = rotate(inverse, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
+                writes.append(('eq_data', (eq, slice(3, 6)), offset))
+        self._edit_parameters(writes, ids, mask)
 
     def _apply_sample(self, sample, mask):
         ids = sample.env_ids

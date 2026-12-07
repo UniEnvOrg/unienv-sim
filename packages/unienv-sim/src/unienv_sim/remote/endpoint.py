@@ -246,7 +246,9 @@ class Endpoint(LeasedEndpoint):
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
-            from ..world._compose import _check_world_class
+            from ..world._compose import _check_world_class, _select_physics_spec
+
+            spec = _select_physics_spec(spec, options or {})
 
             cls = load_symbol(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:

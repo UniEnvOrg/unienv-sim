@@ -23,3 +23,16 @@ def test_option_reaches_compiled_jax_model():
         assert report['effective']['option']['solver'] == 'cg'
     finally:
         world.close()
+
+
+def test_mjx_warp_requires_cuda_and_scopes_capacity_to_impl():
+    pytest.importorskip('mujoco.mjx')
+    for options, match in (({'impl': 'warp'}, 'does not support device'),
+                           ({'impl': 'jax', 'naconmax': 64}, 'only for impl'),
+                           ({'impl': 'auto'}, 'impl must be')):
+        world = make_world(arm_scene(), physics='mjx', device='cpu', options=options)
+        try:
+            with pytest.raises(ValueError, match=match):
+                world.freeze_scene()
+        finally:
+            world.close()
