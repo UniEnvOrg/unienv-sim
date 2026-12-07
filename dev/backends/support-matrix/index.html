@@ -7888,7 +7888,7 @@
 <tr>
 <td>Conformance</td>
 <td>52 passed, 64 skipped</td>
-<td>82 passed, 13 skipped</td>
+<td>87 passed, 42 skipped</td>
 <td>6 passed</td>
 <td>1 passed</td>
 <td>109 passed, 18 skipped</td>
@@ -8296,14 +8296,14 @@
 <td>Draws with</td>
 <td><code>cycles</code>: <code>nvidia:cuda</code>, <code>nvidia:optix</code>, <code>cpu</code>, <code>amd:hip</code>, <code>intel:oneapi</code>, <code>apple:metal</code></td>
 <td><code>eevee</code>: <code>gpu:vulkan</code>, <code>gpu:opengl</code></td>
-<td><code>opengl-egl</code>: <code>gpu:opengl</code><br><code>opengl-osmesa</code>: <code>cpu</code></td>
-<td><code>madrona</code>: <code>nvidia:cuda</code></td>
-<td><code>nyx</code>: <code>nvidia:cuda</code></td>
+<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓<br><code>opengl-osmesa</code>: <code>cpu</code></td>
+<td><code>madrona</code>: <code>nvidia:cuda</code> ✓</td>
+<td><code>nyx</code>: <code>nvidia:cuda</code> ✓</td>
 <td><code>rtx</code>: <code>nvidia:rtx</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code></td>
-<td><code>warp</code>: <code>nvidia:cuda</code> ✓</td>
-<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓<br><code>opengl-osmesa</code>: <code>cpu</code></td>
-<td><code>vulkan</code>: <code>gpu:vulkan</code> ✓, <code>cpu</code> ✓</td>
+<td><code>warp</code>: <code>nvidia:cuda</code></td>
+<td><code>opengl-egl</code>: <code>gpu:opengl</code><br><code>opengl-osmesa</code>: <code>cpu</code></td>
+<td><code>vulkan</code>: <code>gpu:vulkan</code>, <code>cpu</code></td>
 </tr>
 </tbody>
 </table>
@@ -8481,27 +8481,27 @@
 <td>Lighting: distant</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
+<td><code>mapped</code> ✓</td>
+<td><code>mapped</code> ✓</td>
+<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
+<td><code>mapped</code></td>
 </tr>
 <tr>
 <td>Lighting: point</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>mapped</code></td>
-<td><code>native</code></td>
+<td><code>mapped</code> ✓</td>
+<td><code>mapped</code> ✓</td>
+<td><code>native</code> ✓</td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
+<td><code>mapped</code></td>
+<td><code>mapped</code></td>
+<td><code>mapped</code></td>
 </tr>
 <tr>
 <td>Lighting: spot</td>
@@ -8572,53 +8572,53 @@
 <td>Segmentation (standalone): entity</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓</td>
+<td><code>native</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Segmentation (standalone): link</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓</td>
+<td><code>native</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Segmentation (standalone): visual</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓</td>
+<td><code>native</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Segmentation (standalone): class</td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
-<td><code>exact</code></td>
-<td><code>exact</code></td>
+<td><code>exact</code> ✓</td>
+<td><code>exact</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
-<td><code>exact</code> ✓</td>
-<td><code>exact</code> ✓</td>
-<td><code>exact</code> ✓</td>
+<td><code>exact</code></td>
+<td><code>exact</code></td>
+<td><code>exact</code></td>
 </tr>
 <tr>
 <td>Scene splats: rgb</td>
@@ -8626,10 +8626,10 @@
 <td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 </tr>
@@ -8670,7 +8670,7 @@
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Materials: occlusion map</td>
@@ -8683,7 +8683,7 @@
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Materials: separate ORM</td>
@@ -8732,72 +8732,72 @@
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>ForceTorque (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code> ✓</td>
 <td><code>approximated</code></td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
 </tr>
 <tr>
 <td>IMU (native)</td>
-<td><code>native</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
 <td><code>native</code> ✓</td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>IMU (derived)</td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
 <td><code>approximated</code> ✓</td>
 <td><code>approximated</code></td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
 </tr>
 <tr>
 <td>JointTorque (native)</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>JointTorque (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code> ✓</td>
 <td><code>approximated</code></td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
 </tr>
 <tr>
 <td>Range (native)</td>
-<td><code>native</code></td>
+<td><code>native</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 </tr>
 <tr>
 <td>Range (derived)</td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
-<td><code>approximated</code></td>
 <td><code>approximated</code> ✓</td>
 <td><code>approximated</code></td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
 </tr>
 <tr>
 <td>Tactile (native)</td>
@@ -8810,12 +8810,12 @@
 </tr>
 <tr>
 <td>Tactile (derived)</td>
-<td><code>approximated</code></td>
+<td><code>approximated</code> ✓</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>approximated</code> ✓</td>
 <td><code>approximated</code></td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code></td>
+<td><code>approximated</code></td>
 </tr>
 </tbody>
 </table>
@@ -9606,7 +9606,7 @@
 <p><a href="../reports/genesis.json"><code>genesis.json</code></a>: <code>unienv-sim-genesis</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
 <p>Renderers exercised: <code>genesis.batch</code> (madrona nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>genesis.nyx</code> (nyx nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>genesis.raster</code> (opengl-egl gpu:opengl NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2).</p>
 <details class="note">
-<summary>95 tests: 82 passed, 13 skipped</summary>
+<summary>129 tests: 87 passed, 42 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -9616,6 +9616,16 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>test_velocity_target_tracks_analytic_response[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>velocity command kind not separately claimed</td>
+</tr>
+<tr>
+<td><code>test_l1_replay_multiple_drives_per_joint[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>all three command kinds must be separately claimed</td>
+</tr>
 <tr>
 <td><code>test_ranked_sources_reach_physics_and_renderer[genesis]</code></td>
 <td>✅ passed</td>
@@ -9642,9 +9652,29 @@
 <td></td>
 </tr>
 <tr>
-<td><code>test_loop_closure[genesis]</code></td>
+<td><code>test_loop_closure[genesis-point]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_loop_closure[genesis-weld]</code></td>
+<td>⏭️ skipped</td>
+<td>weld loop closures not separately claimed</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[genesis-JointState]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[genesis-LinkPose]</code></td>
+<td>⏭️ skipped</td>
+<td>requires an MJWarp CUDA node override</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_branch[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>native checkpoints not claimed</td>
 </tr>
 <tr>
 <td><code>test_contact_lifecycle_space_and_mask[genesis]</code></td>
@@ -9653,6 +9683,11 @@
 </tr>
 <tr>
 <td><code>test_body_properties[genesis]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_body_restitution_changes_bounce[genesis]</code></td>
 <td>✅ passed</td>
 <td></td>
 </tr>
@@ -9722,9 +9757,14 @@
 <td></td>
 </tr>
 <tr>
-<td><code>test_deformable_surface_follows_state_and_labels[genesis]</code></td>
+<td><code>test_deformable_surface_follows_state_and_labels[genesis-fused]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[genesis-split]</code></td>
+<td>⏭️ skipped</td>
+<td>split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer</td>
 </tr>
 <tr>
 <td><code>test_deformable_cloth_collides_with_rigid_support[genesis]</code></td>
@@ -9748,13 +9788,38 @@
 </tr>
 <tr>
 <td><code>test_report_only_drift[two_link_arm-arm_scene-1.0]</code></td>
-<td>⏭️ skipped</td>
-<td>drift requires two simulator backends (testing backends are not compared)</td>
+<td>✅ passed</td>
+<td></td>
 </tr>
 <tr>
 <td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[genesis-base_color_texture]</code></td>
 <td>⏭️ skipped</td>
-<td>drift requires two simulator backends (testing backends are not compared)</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[genesis-emissive_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[genesis-normal_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[genesis-occlusion_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[genesis-metallic_roughness_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
 </tr>
 <tr>
 <td><code>test_card_photometry[genesis]</code></td>
@@ -9780,6 +9845,16 @@
 <td><code>test_per_env_sampled_light_reaches_native_rows[genesis]</code></td>
 <td>⏭️ skipped</td>
 <td>renderer lights are shared or absent</td>
+</tr>
+<tr>
+<td><code>test_direct_shadow_on_grey_card[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family shadow paths</td>
+</tr>
+<tr>
+<td><code>test_hdr_reduction_reports_integrated_ambient_and_key[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family HDR fallback</td>
 </tr>
 <tr>
 <td><code>test_sampled_mass_changes_acceleration_and_only_selected_rows[genesis]</code></td>
@@ -9810,6 +9885,81 @@
 <td><code>test_sampled_velocity_limit_clamps_native_drive[genesis]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-link.mass]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.mass probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-link.com]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.com probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-link.inertia]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.inertia probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-link.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-link.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family link.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-geom.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-geom.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family geom.restitution probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-joint.damping]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.damping probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-joint.armature]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.armature probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-joint.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.friction probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-joint.default_position]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family joint.default_position probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-actuator.kp]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kp probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-actuator.kd]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.kd probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-actuator.effort_limit]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.effort_limit probe</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[genesis-actuator.ctrl_range]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family actuator.ctrl_range probe</td>
 </tr>
 <tr>
 <td><code>test_curobo_plan_executes_without_contacts[genesis]</code></td>
@@ -9972,6 +10122,16 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_runtime_material_base_color_is_row_local[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>VisualMaterials not claimed</td>
+</tr>
+<tr>
+<td><code>test_runtime_lighting_reports_applied_rows[genesis]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family lighting limits</td>
+</tr>
+<tr>
 <td><code>test_uniform_object_scale_collision_and_mass[genesis]</code></td>
 <td>✅ passed</td>
 <td></td>
@@ -10042,17 +10202,27 @@
 <td></td>
 </tr>
 <tr>
-<td><code>test_generic_nodes_and_slots[genesis-fused]</code></td>
+<td><code>test_generic_nodes[genesis-fused]</code></td>
 <td>✅ passed</td>
 <td></td>
 </tr>
 <tr>
-<td><code>test_generic_nodes_and_slots[genesis-split]</code></td>
+<td><code>test_generic_nodes[genesis-split]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_park_slots[genesis]</code></td>
 <td>✅ passed</td>
 <td></td>
 </tr>
 <tr>
 <td><code>test_canonical_order_fk_and_actuator_mask[genesis]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_state_mapping_is_not_the_world_cache[genesis]</code></td>
 <td>✅ passed</td>
 <td></td>
 </tr>
@@ -12454,7 +12624,7 @@
 </table>
 </details>
 <h2 id="drift-between-backends">Drift between backends<a class="headerlink" href="#drift-between-backends" title="Permanent link">&para;</a></h2>
-<p>From <a href="../reports/drift.json"><code>drift.json</code></a>, <a href="../reports/isaaclab-newton.json"><code>isaaclab-newton.json</code></a>, <a href="../reports/isaaclab.json"><code>isaaclab.json</code></a>, <a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>, <a href="../reports/mjx.json"><code>mjx.json</code></a>: the same L1 start and the same actuator commands at matching control ticks on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.</p>
+<p>From <a href="../reports/genesis.json"><code>genesis.json</code></a>, <a href="../reports/isaaclab-newton.json"><code>isaaclab-newton.json</code></a>, <a href="../reports/isaaclab.json"><code>isaaclab.json</code></a>, <a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>, <a href="../reports/mjx.json"><code>mjx.json</code></a>: the same L1 start and the same actuator commands at matching control ticks on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.</p>
 <table>
 <thead>
 <tr>
@@ -12608,8 +12778,8 @@
 <td><code>mujoco</code> → <code>genesis</code></td>
 <td>30 × 0.02 s</td>
 <td><code>box.root_rotation_rad</code></td>
-<td>2.6e-07</td>
-<td>9.81e-07</td>
+<td>3.19e-07</td>
+<td>1.11e-06</td>
 </tr>
 <tr>
 <td><code>box_drop</code></td>
@@ -12624,8 +12794,8 @@
 <td><code>mujoco</code> → <code>genesis</code></td>
 <td>30 × 0.02 s</td>
 <td><code>box.root_angular_velocity_rad_s</code></td>
-<td>7.8e-06</td>
-<td>2.72e-05</td>
+<td>1.88e-05</td>
+<td>7.76e-05</td>
 </tr>
 <tr>
 <td><code>box_drop</code></td>

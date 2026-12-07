@@ -1855,6 +1855,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Measurements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#runtime-edits-and-batch-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime edits and batch memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7508,6 +7525,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Measurements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#runtime-edits-and-batch-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime edits and batch memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7921,6 +7955,43 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 environments. Process VRAM was <strong>1886 / 1907 / 1965 MiB</strong>, 184 MiB over the
 corresponding empty-scene baselines. <code>examples/benchmark_splats.py</code> regenerates
 the cloud and measures the full batch; the asset is not checked in.</p>
+<h3 id="runtime-edits-and-batch-memory">Runtime edits and batch memory<a class="headerlink" href="#runtime-edits-and-batch-memory" title="Permanent link">&para;</a></h3>
+<p>Live Madrona lighting changes use the same architecture-scoped kernel cache as initial build. Multiple edits coalesce, and the instance rebuilds Madrona only when a batch frame is requested. The next batch frame still pays for that rebuild: the installed native API has no light-only update. On an RTX 3080, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py</code>. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low. A batch draw that needs to rebuild lighting raises <code>GraphicsUnavailable</code> if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (<code>EGL_BAD_CONTEXT</code>). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.</p>
+<p>Nyx refreshes visual state before reading a frame after a portable pose write or reset, even if the simulation has not stepped.</p>
+<p>Raster's OpenGL readback still draws the configured batch and decodes segmentation on the host. UniEnv Sim uploads only the requested rows for sparse camera outputs, but this does not reduce drawing or decode cost. Nyx particle reconstruction still runs on the CPU. See the <a href="../support-matrix/#genesis">upstream limitation register</a> for the interfaces that would remove these costs.</p>
+<p>The default PBD and SPH hash tables are sized from per-row particle capacity and capped by the old 0.32 m grid. The resulting cell counts, cell size, slots per environment, and whether the grid was automatic or explicit are in the world build report under <code>genesis_hash_grids</code>. Hashing wraps across cells and native distance checks still determine physical neighbours. An explicit <code>options={"pbd": {"hash_grid_res": (...)}}</code> or equivalent <code>sph</code> option still takes precedence. The compiler, simulation state, and renderer allocate memory independently. On a shared GPU, size the scene and batch from <strong>process</strong> memory, not just <code>torch.cuda.max_memory_allocated()</code>: that counter does not include the engine's hash buffers, Madrona, or Nyx allocations.</p>
+<p>For one 25-vertex PBD cloth per environment on an RTX 3080, comparing the old 0.32 m default with the capacity-sized grid (79,507 → 729 slots per environment):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Environments</th>
+<th style="text-align: right;">Step before → after (ms)</th>
+<th style="text-align: right;">Peak host RSS before → after (MiB)</th>
+<th style="text-align: right;">Sampled process VRAM before → after (MiB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">1.70 → 0.32</td>
+<td style="text-align: right;">1726 → 1794</td>
+<td style="text-align: right;">591 → 559</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">7.95 → 0.33</td>
+<td style="text-align: right;">1767 → 1771</td>
+<td style="text-align: right;">719 → 559</td>
+</tr>
+<tr>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">34.05 → 0.70</td>
+<td style="text-align: right;">1727 → 1785</td>
+<td style="text-align: right;">1201 → 593</td>
+</tr>
+</tbody>
+</table>
+<p>Host peaks include interpreter and native imports. Device peaks were sampled using <code>nvidia-smi</code>; the two native 32-bit slot fields alone went from 636,056 to 5,832 bytes per environment, excluding fixed overhead and particle fields. No motion was observed in the zero-gravity rest probe with either grid. Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_cloth_grid.py</code> (run each batch size in a fresh process, with and without <code>--legacy-grid</code>). Contact-rich cloth is not asserted to be bitwise identical between grids; use the cloth conformance and calibration fixtures for physical checks.</p>
 <h2 id="conformance">Conformance<a class="headerlink" href="#conformance" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim-genesis/tests<span class="w">        </span><span class="c1"># backend-specific regressions</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>genesis<span class="w"> </span>--report<span class="w"> </span>genesis.json
@@ -8031,6 +8102,62 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <td><code>genesis-world 1.4.6</code></td>
 <td>Raster supports independent camera extrinsics/intrinsics in a batched render call.</td>
 <td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
+</tr>
+<tr>
+<td><code>render.raster.segmentation_decode</code></td>
+<td><strong>mapped</strong>: Use Genesis's decoded IDs and map them into the canonical label table on the output device.</td>
+<td>The public raster API expands RGB segmentation to int64 on the CPU and does not return the raw ID buffer. This dominates some large raster batches.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Genesis ships a faster decode or offers a public raw ID buffer.</td>
+<td><code>test_render.py::test_segmentation_native_and_derived</code></td>
+</tr>
+<tr>
+<td><code>render.raster.sparse_batch_draw</code></td>
+<td><strong>exact</strong>: Slice the rendered batch and preserve portable sparse-mask semantics.</td>
+<td>The public raster camera call does not take an arbitrary environment subset; a single requested row can still render the whole batch.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Raster can draw an arbitrary selected set of environments without rendering or reading back the other rows.</td>
+<td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
+</tr>
+<tr>
+<td><code>render.nyx.sparse_batch_draw_and_particle_surfaces</code></td>
+<td><strong>exact</strong>: Slice Nyx's batched RGB result; use the existing active-particle surface adapter.</td>
+<td>Nyx updates and renders every camera/environment and reconstructs particle surfaces on the CPU. No supported per-row dirty or reconstruction-cache API was found.</td>
+<td><code>gs-nyx-plugin 0.1.10</code>, <code>gs-nyx 0.1.9</code></td>
+<td>The plugin accepts a draw mask and exposes active-particle surface reconstruction with dirty tracking.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>lighting.madrona_runtime_rebuild</code></td>
+<td><strong>exact</strong>: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.</td>
+<td>The native renderer only accepts lights at initialization. Each changed rig requires a synchronous rebuild.</td>
+<td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Madrona supports in-place light updates.</td>
+<td><code>test_runtime_render.py::test_runtime_light_photometry</code></td>
+</tr>
+<tr>
+<td><code>lighting.madrona_rebuild_vram_retention</code></td>
+<td><strong>exact</strong>: Rebuild on demand; warn once after eight rebuilds per renderer. Monitor process VRAM and restart the renderer host when necessary.</td>
+<td>Five successive rebuilds retained about 96 MiB per rebuild on an RTX 3080 (process VRAM 5359 to 5835 MiB, Torch allocator flat). The native API does not expose a safe light-only update or allocation reuse.</td>
+<td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Madrona supports in-place light updates or releases its native allocations on rebuild.</td>
+<td><code>test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once</code></td>
+</tr>
+<tr>
+<td><code>lighting.madrona_egl_coexistence</code></td>
+<td><strong>refused</strong>: Keep batch lighting static or use a separate simulator host process for each renderer. Raster-only frames remain available after a refused rebuild.</td>
+<td>Madrona destroy/rebuild invalidates live Genesis EGL raster contexts in the same process, even for a different world. Rebinding the old context fails with EGL_BAD_CONTEXT.</td>
+<td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Madrona can update lights without destroying renderer state, or rebuilding Madrona leaves existing EGL contexts usable.</td>
+<td><code>test_parity.py::test_raster_survives_refused_madrona_rebuild</code></td>
+</tr>
+<tr>
+<td><code>sensor.contact_field_selection</code></td>
+<td><strong>exact</strong>: Fetch the padded native contact batch once for joint cuts and point observers, and retain only selected results.</td>
+<td>Genesis's padded collider getter avoids a count-related host synchronization but does not accept field or link selection; it can still gather unused columns.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>The collider getter can select contact fields and relevant links on-device.</td>
+<td><code>test_sensors.py::test_sensor_analytics</code></td>
 </tr>
 </tbody>
 </table>
