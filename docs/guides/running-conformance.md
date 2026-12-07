@@ -13,6 +13,7 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 | Option | Meaning |
 | --- | --- |
 | `--backend NAME` | The backend(s) to check; repeat or separate by commas. Default: `reference`. |
+| `--graphics-path BACKEND.VARIANT/API/DEVICE` | Force a specific documented projection/render path, even if unverified (e.g. `mujoco.filament/vulkan/cpu`). Repeat for several paths. Without it, the probe runs once per verified local path, including fused and split arrangements. An unavailable forced path fails with its reason. |
 | `--report PATH` | Where to write the JSON report. Without it, the kit writes `conformance-<backends>.json` in the invocation directory. |
 | `--drift-anchor NAME` | Add a report-only drift comparison against this backend |
 
@@ -31,7 +32,7 @@ MuJoCo is the anchor when it is in the list; `--drift-anchor NAME` picks another
 
 ## Reading the report
 
-Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming what was not claimed (`"tendons not claimed"`) or not available (`"drift requires two simulator backends"`). Controller tests record tracking errors under `controller`, render tests the graphics devices used under `render_devices`, and drift tests the comparisons under `drift`. The [support matrix](../backends/support-matrix.md) shows the committed reports in full.
+Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming what was not claimed (`"tendons not claimed"`) or not available (`"drift requires two simulator backends"`). Controller tests record tracking errors under `controller`, render tests the graphics devices used under `render_devices` (also summarized under `graphics_paths`), and drift tests the comparisons under `drift`. The [support matrix](../backends/support-matrix.md) shows the committed reports in full.
 
 ## Refreshing the reports on this site
 

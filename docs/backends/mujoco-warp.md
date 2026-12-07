@@ -42,7 +42,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 
 ## Rendering
 
-One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics):
+One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:
 
 - HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity, link, visual or semantic-class segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.
 - Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.

@@ -33,13 +33,16 @@ def test_remote_world_state_and_masked_writes():
 def test_split_remote_render_mask_and_labels():
     scene = _projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
-                       render_mask=np.array([False, True, False]), render_host=HostConfig())
+                       render_mask=np.array([False, True, False]), render_host=HostConfig(),
+                       render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
     proc = world.render_pipeline.renderers["reference-camera"]._session.process
     try:
         initialize(world)
         images = world.render_pipeline.render(["camera"])["camera"]
         assert images["depth"].shape == (1, 80, 112)
         assert images["seg_link"].dtype == np.int32
+        metadata = world.render_pipeline.output_metadata("camera", "depth")
+        assert (metadata["render_api"], metadata["render_device"], metadata["render_gpu"]) == ("numpy", "cpu", None)
         assert set(np.unique(images["seg_link"])) <= {0, 1, 2}
     finally:
         world.close()
@@ -127,6 +130,14 @@ def test_host_functional_mjx_as_stateful_world():
         w.close()
 
 
+def test_remote_rejects_unavailable_drawing_device_on_host():
+    scene = _projection_scene("reference-camera", ("rgb",))
+    with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
+        make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(),
+                   render_options={"reference-camera": {"device": "gpu:vulkan"}})
+    assert err.value.type == "GraphicsUnavailable"
+
+
 def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_path):
     from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics,
                             ObjectSpec, Pose, SceneSpec)
@@ -142,7 +153,9 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
                           "rgb": f"reference-camera.{v}", "seg_link": f"reference-camera.{v}"}) for v in ("points", "flat")])
     with pytest.raises(ValueError, match="separate renderer instances"):
         make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(address="tcp://127.0.0.1:1"))
-    world = make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig())
+    world = make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(), render_options={"reference-camera": {
+                           "graphics": {"flat": "numpy", "points": "numpy"},
+                           "device": {"flat": "cpu", "points": "cpu"}}})
     try:
         initialize(world)
         pipe = world.render_pipeline
@@ -150,6 +163,9 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
         assert instances[0]._session.process.pid != instances[1]._session.process.pid
         frames = pipe.render(["points", "flat"])
         for renderer, variant, option in zip(instances, ("points", "flat"), ("point", "box")):
+            assert renderer.graphics_paths == {variant: ("numpy", "cpu")}
+            meta = pipe.output_metadata(variant, "rgb")
+            assert (meta["render_api"], meta["render_device"], meta["render_gpu"]) == ("numpy", "cpu", None)
             doc = renderer._archive[1]["render"]["prop"]
             assert isinstance(doc["ir"], str) and doc["ir"].endswith(".json")
             assert doc["selection"] == pipe.output_metadata(variant, "rgb")["asset_sources"]["prop"]
