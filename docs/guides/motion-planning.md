@@ -56,15 +56,17 @@ Supported robots have a fixed base and finite position and speed limits on scala
 
 ## Verify the installation
 
-From the same checkout and shell, run the conformance cases first in-process, then with a separate cuRobo host. `UNIENV_CUROBO_PYTHON` tells the conformance tests which interpreter to use for that host; it does not change the test runner's interpreter.
+From the same checkout and shell, run the conformance cases first in-process, then with a separate cuRobo host. Run each physics backend in a fresh test process. This isolates their CUDA runtimes and avoids cross-backend CUDA graph capture failures. `UNIENV_CUROBO_PYTHON` tells the conformance tests which interpreter to use for the host; it does not change the test runner's interpreter.
 
 ```sh
 mkdir -p build
 export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
 export XLA_PYTHON_CLIENT_PREALLOCATE=false TORCHINDUCTOR_COMPILE_THREADS=1
 unset UNIENV_CUROBO_PYTHON
-"$planner_python" -m pytest --pyargs unienv_sim.conformance \
-  --backend mujoco,mjwarp,genesis,mjx --curobo -k curobo --report build/persistent-curobo-local.json
+for backend in mujoco mjwarp genesis mjx; do
+  "$planner_python" -m pytest --pyargs unienv_sim.conformance \
+    --backend "$backend" --curobo -k curobo --report "build/persistent-curobo-$backend.json" || break
+done
 UNIENV_CUROBO_PYTHON="$planner_python" "$planner_python" -m pytest --pyargs unienv_sim.conformance \
   --backend mujoco --curobo -k curobo --report build/persistent-curobo-hosted.json
 ```
