@@ -459,6 +459,8 @@ class RenderPipeline(RuntimeRenderControl):
                         selected[camera, output] = rows
                 continue
             self._flush_runtime(renderer)
+            native_debug = any("rgb_debug" in keys for keys in requests.values())
+            sync_render = getattr(renderer, "_sync_render", None) if separate and not native_debug else None
             if separate:
                 if split not in snapshots:
                     state = world.state(mask=call_mask)
@@ -467,8 +469,9 @@ class RenderPipeline(RuntimeRenderControl):
                         if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                             fields[BODY_POSE] = world.body_poses(entity, state)
                     snapshots[split] = snapshot
-                renderer.sync(snapshots[split], mask=call_mask)
-            if any("rgb_debug" in keys for keys in requests.values()):
+                if sync_render is None:
+                    renderer.sync(snapshots[split], mask=call_mask)
+            if native_debug:
                 # An empty snapshot also clears the native debug pass.
                 renderer.draw_debug(primitives, mask=call_mask)
             # A class route can need the same internal geometric output name as
@@ -486,8 +489,10 @@ class RenderPipeline(RuntimeRenderControl):
                     else:
                         batches.append({camera: {source: variant}})
             frames = {}
-            for batch in batches:
-                for camera, images in renderer.render(batch, mask=call_mask).items():
+            for i, batch in enumerate(batches):
+                images_by_camera = (sync_render(snapshots[split], batch, mask=call_mask) if i == 0 and sync_render is not None
+                                    else renderer.render(batch, mask=call_mask))
+                for camera, images in images_by_camera.items():
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:

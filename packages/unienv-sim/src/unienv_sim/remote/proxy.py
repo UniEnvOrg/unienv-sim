@@ -81,6 +81,12 @@ class _Remote:
             self._native_report = report
 
     def render(self, requests, mask=None):
+        return self._render_chunks(requests, mask, self._draw)
+
+    def _draw(self, requests, mask):
+        return self._call("render", requests, mask=mask)
+
+    def _render_chunks(self, requests, mask, draw):
         # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
         # response would exceed it; ordinary requests preserve the direct wire buffers.
         sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
@@ -88,10 +94,10 @@ class _Remote:
                         for cam, outputs in requests.items())
         limit = 240 * 1024**2
         if not row_bytes or row_bytes * self.batch_size <= limit:
-            return self._call("render", requests, mask=mask)
+            return draw(requests, mask)
         ids = _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
         if row_bytes * len(ids) <= limit:
-            return self._call("render", requests, mask=mask)
+            return draw(requests, mask)
         take = limit // row_bytes
         if take == 0:
             raise ValueError("A single camera row exceeds the remote frame limit; request fewer outputs per call")
@@ -100,7 +106,7 @@ class _Remote:
         for lo in range(0, len(ids), take):
             hi = min(lo + take, len(ids))
             batch_mask[ids[lo:hi]] = True
-            frame = self._call("render", requests, mask=batch_mask)
+            frame = draw(requests, batch_mask)
             if result is None:
                 result = {cam: {key: np.empty((len(ids), *a.shape[1:]), dtype=a.dtype)
                                 for key, a in images.items()} for cam, images in frame.items()}
@@ -155,12 +161,27 @@ class RemoteRenderer(_Remote, Renderer):
             raise NotImplementedError(f"Native element {name!r} lives in the renderer host")
         return super().native_element(name)
 
-    def sync(self, state, mask=None):
+    def _sync_state(self, state):
         if self._sync_fields is not None:
             # A host can narrow its own transfer without changing Renderer.sync.
-            state = {name: {k: v for k, v in data.items() if k in self._sync_fields}
-                     for name, data in state.items()}
-        self._call("sync", state, mask=mask)
+            return {name: {k: v for k, v in data.items() if k in self._sync_fields}
+                    for name, data in state.items()}
+        return state
+
+    def sync(self, state, mask=None):
+        self._call("sync", self._sync_state(state), mask=mask)
+
+    def _sync_render(self, state, requests, mask=None):
+        pending = True
+
+        def draw(requests, chunk_mask):
+            nonlocal pending
+            if pending:
+                pending = False
+                return self._call("sync_render", self._sync_state(state), mask, requests, mask=chunk_mask)
+            return self._draw(requests, chunk_mask)
+
+        return self._render_chunks(requests, mask, draw)
 
     def close(self):
         self._close_host()

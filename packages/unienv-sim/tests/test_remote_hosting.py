@@ -35,16 +35,25 @@ def test_remote_world_state_and_masked_writes(backend):
     assert proc.returncode == 0
 
 
-def test_split_remote_render_mask_and_labels():
+def test_split_remote_render_mask_and_labels(monkeypatch):
     scene = _projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
                        render_mask=np.array([False, True, False]), render_host=HostConfig(),
                        render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
     world.freeze_scene()
-    proc = world.render_pipeline.renderers["reference-camera"]._session.process
+    renderer = world.render_pipeline.renderers["reference-camera"]
+    proc = renderer._session.process
     try:
         initialize(world)
+        call, calls = renderer._call, []
+
+        def record(op, *args, **kw):
+            calls.append(op)
+            return call(op, *args, **kw)
+
+        monkeypatch.setattr(renderer, "_call", record)
         images = world.render_pipeline.render(["camera"])["camera"]
+        assert calls == ["sync_render"]
         assert images["depth"].shape == (1, 80, 112)
         assert images["seg_link"].dtype == np.int32
         metadata = world.render_pipeline.output_metadata("camera", "depth")

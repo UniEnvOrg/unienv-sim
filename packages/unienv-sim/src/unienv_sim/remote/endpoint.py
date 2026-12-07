@@ -27,8 +27,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Host nodes travel in builds and steps; parity exposes read-only native observations.
-_WIRE = 13
+# Includes one ordered sync + first draw call for split renderer leases.
+_WIRE = 14
 
 
 class MainThread:
@@ -145,6 +145,10 @@ class Endpoint(DataTransformation):
                 self.sensors.phase("post", post)
             return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
                 self.nodes.observations() if self.nodes is not None else None)
+        if op == "sync_render" and self.roles == {"render"}:
+            state, sync_mask, requests = args
+            self.obj.sync(state, mask=sync_mask)
+            return self.dispatch("render", (self.lease, requests), kw)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "loaded_parity" and "physics" in self.roles:
