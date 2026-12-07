@@ -12,7 +12,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
 
-from .ir import AssetIR
+from .ir import AssetIR, SourceLocation
 
 Role = Literal["physics", "render"]
 
@@ -41,13 +41,31 @@ Severity = Literal["info", "warning", "error"]
 
 
 @dataclass(frozen=True)
+class NativeDiagnostic:
+    """Original library text, without rephrasing; exceptions optionally name their type."""
+    library: str
+    text: str
+    exception_type: Optional[str] = None
+
+
+def native_exception(library: str, exc: BaseException) -> Tuple[NativeDiagnostic, ...]:
+    """Outermost exception first, then explicit causes or unsuppressed contexts."""
+    messages, seen = [], set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        messages.append(NativeDiagnostic(library, str(exc), type(exc).__name__))
+        exc = exc.__cause__ or (None if exc.__suppress_context__ else exc.__context__)
+    return tuple(messages)
+
+
+@dataclass(frozen=True)
 class Diagnostic:
     """One finding while parsing or converting an asset, reported like a compiler / simulator parser does.
 
     ``code`` is a stable identifier (e.g. "URDF_MISSING_INERTIAL", "MESH_NOT_FOUND",
     "JOINT_LIMIT_INVERTED", "UNSUPPORTED_ELEMENT") so reports can be grouped and filtered;
     ``element`` is the path to the offending element (e.g. "robot/link[@name='hand']/inertial");
-    ``hint`` says how to fix it. ``__str__`` renders ``file:line: severity [code] message (element) -- hint``.
+    ``hint`` says how to fix it. ``__str__`` renders ``file:line:col: severity [code] message (element) -- hint``.
     """
     severity: Severity
     code: str
@@ -57,13 +75,43 @@ class Diagnostic:
     element: Optional[str] = None
     hint: Optional[str] = None
 
+    column: Optional[int] = None
+    stage: Optional[str] = None
+    native: Tuple[NativeDiagnostic, ...] = ()
+    target: Optional[str] = None
+    role: Optional[str] = None
+    field: Optional[str] = None
+    expected: Optional[str] = None
+    actual: Optional[str] = None
+    tolerance: Optional[str] = None
+
+    def __post_init__(self):
+        # Reports and export cache manifests decode Python tuples as JSON arrays.
+        if not isinstance(self.native, tuple) or any(isinstance(n, dict) for n in self.native):
+            object.__setattr__(self, "native", tuple(NativeDiagnostic(**n) if isinstance(n, dict) else n for n in self.native))
+
+    @classmethod
+    def at(cls, severity, code, message, source: Optional[SourceLocation], *, file=None, element=None, **kwargs):
+        """Prefer an element's source pointer over the caller's asset-level fallback."""
+        return cls(severity, code, message, source.file or file if source else file,
+                   source.line if source else None, source.element_path or element if source else element,
+                   column=source.column if source else None, **kwargs)
+
     def __str__(self) -> str:
-        where = f"{self.file}:{self.line}: " if self.file and self.line else (f"{self.file}: " if self.file else "")
-        out = f"{where}{self.severity} [{self.code}] {self.message}"
+        where = self.file or ""
+        if self.line is not None:
+            where += f":{self.line}"
+            if self.column is not None:
+                where += f":{self.column}"
+        out = f"{where + ': ' if where else ''}{self.severity} [{self.code}] {self.message}"
         if self.element:
             out += f" ({self.element})"
         if self.hint:
             out += f" -- {self.hint}"
+        for index, detail in enumerate(self.native):
+            cause = "caused by " if index and detail.exception_type else ""
+            kind = f" {detail.exception_type}" if detail.exception_type else ""
+            out += f"\n  {cause}{detail.library}{kind}: " + detail.text.replace("\n", "\n    ")
         return out
 
 

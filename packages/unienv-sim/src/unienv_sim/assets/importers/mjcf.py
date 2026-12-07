@@ -11,7 +11,7 @@ from xml.parsers.expat import ExpatError
 import numpy as np
 
 from ...scene.spec import Pose
-from ..convert import AssetError
+from ..convert import AssetError, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointCoupling, JointLimits, Link,
                   LoopClosure, Mesh, PBRMaterial, Plane, Sphere, Tendon, VisualGeom)
@@ -20,7 +20,7 @@ from ._common import Findings, Location, compose, inverse, name_for, read_xml, r
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
         findings = Findings(path)
@@ -38,7 +38,7 @@ class MJCFImporter:
         except Exception as exc:
             # An error outside native compilation should remain distinguishable in corpus reports.
             findings.add("error", "MJCF_CONVERSION_ERROR", f"{type(exc).__name__}: {exc}", reader.current,
-                         "Report this model and diagnostic to the MJCF importer maintainer.")
+                         "Report this model and diagnostic to the MJCF importer maintainer.", native=native_exception("MuJoCo", exc))
             findings.check()
 
 
@@ -57,6 +57,7 @@ class _Reader:
         self.mj = mj
         self.current = None
         self.locations = defaultdict(list)
+        self.kind_locations = defaultdict(list)
         self.geometry = {}
         self.materials = {}
         self.textures = {}
@@ -75,8 +76,9 @@ class _Reader:
             candidates = self.locations.get(name, ())
             located = [item for item in candidates if line_no is None or item.line == line_no]
             loc = located[0] if len(located) == 1 else Location(name or "mujoco", line_no)
-            self.f.add("error", "MJCF_COMPILE_ERROR", message, loc,
-                       "Correct the reported element or dependency and retry with MuJoCo 4. For an include fragment, load its top-level model.")
+            self.f.add("error", "MJCF_COMPILE_ERROR", "MuJoCo rejected the MJCF specification", loc,
+                       "Correct the reported element or dependency and retry with MuJoCo 4. For an include fragment, load its top-level model.",
+                       native=native_exception("MuJoCo", exc))
             self.f.check()
         m = self.model
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
@@ -96,8 +98,10 @@ class _Reader:
                    "nonzero contact masks mark collision geoms; geoms in default-visible groups 0–2 with nonzero alpha "
                    "are visual (a geom can be both); explicit contact pairs require separate support",
                    Location("mujoco/worldbody"), "Use contact masks and geom groups to separate visuals from collisions.")
+        self.native_locations = self.match_locations()
         links, joints = self.links_and_joints()
-        frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])))
+        frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])),
+                             self.f.source(self.loc("site", i)))
                        for i, name in enumerate(self.names["site"]))
         actuators = self.actuators()
         couplings, loops = self.equalities()
@@ -129,11 +133,25 @@ class _Reader:
                 continue
             seen.add(path)
             try:
-                _, index = read_xml(path)
+                root, index = read_xml(path)
             except (OSError, ValueError, ExpatError):
                 continue  # native parse supplies the authoritative diagnostic
+            parents = {child: owner for owner in root.iter() for child in owner}
+            in_world = {}
+            owners = {}
             for item, loc in index.items():
+                owner = parents.get(item)
+                owners[item] = (owner.get("name", "") if owner.tag == "body" else owners[owner]) if owner is not None else "world"
+                in_world[item] = item.tag in ("worldbody", "body") or in_world.get(owner, False)
                 self.locations[item.tag].append(loc)
+                kind = item.tag
+                if owner is not None and owner.tag in ("actuator", "equality", "tendon"):
+                    kind = owner.tag
+                elif kind == "freejoint":
+                    kind = "joint"
+                if (kind in ("geom", "body", "site", "joint") and in_world[item]
+                    or kind in ("actuator", "equality", "tendon", "mesh", "material", "texture")):
+                    self.kind_locations[kind].append((loc, item.get("name", ""), owners[item]))
                 if item.get("name") and item.get("name") != item.tag:
                     self.locations[item.get("name")].append(loc)
                 if item.tag == "include" and item.get("file"):
@@ -142,22 +160,41 @@ class _Reader:
                 if item.tag in _XML_UNSUPPORTED and not (item.tag == "flex" and loc.element.endswith("/deformable/flex")):
                     self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
+    def match_locations(self):
+        """Map compiled objects to original XML rather than the expanded include text.
+
+        MuJoCo usually returns line 0 for includes. Authored names, owning bodies and
+        order disambiguate ordinary unnamed elements. Replicated/generated objects
+        that cannot be mapped unambiguously retain an explicit compiled index.
+        """
+        result = {}
+        body_fields = {"geom": self.model.geom_bodyid, "site": self.model.site_bodyid,
+                       "joint": self.model.jnt_bodyid}
+        for kind, by_id in self.spec_by_id.items():
+            hits = defaultdict(list)
+            for loc, name, owner in self.kind_locations[kind]:
+                hits[name or owner if kind in body_fields else name].append((loc, name, owner))
+            claims = set()
+            for i, item in sorted(by_id.items()):
+                line = re.search(r"\bline ([1-9]\d*)", item.info)
+                line = int(line[1]) if line else None
+                name = item.name
+                owner = self.names["body"][body_fields[kind][i]] if kind in body_fields else None
+                candidates = [loc for loc, authored, parent in hits[name or owner if kind in body_fields else name]
+                              if loc not in claims and authored == name
+                              and (line is None or loc.line == line)
+                              and (owner is None or name or parent == owner)]
+                if len(candidates) == 1 or (candidates and not name):
+                    result[kind, i] = loc = candidates[0]
+                    claims.add(loc)
+                else:
+                    result[kind, i] = Location(f"mujoco/{kind}[{i}]" + (f"[@name={name!r}]" if name else ""), line)
+        if self.locations["worldbody"]:
+            result["body", 0] = self.locations["worldbody"][0]
+        return result
+
     def loc(self, kind, i):
-        item = self.spec_by_id[kind].get(i)
-        if item is not None:
-            match = re.search(r"\bline (\d+)", item.info)
-            line = (int(match[1]) or None) if match else None
-            if item.name:
-                candidates = self.locations.get(item.name, ())
-                same = [p for p in candidates if line is None or p.line == line]
-                if len(same) == 1:
-                    return same[0]
-            line_matches = [p for p in self.locations[kind] if line is not None and p.line == line]
-            if len(line_matches) == 1:
-                return line_matches[0]
-        else:
-            line = None
-        return Location(f"mujoco/{kind}[{i}]", line)
+        return self.native_locations.get((kind, i), Location(f"mujoco/{kind}[{i}]"))
 
     def unsupported(self, feature, message, loc):
         self.f.loss("UNSUPPORTED_ELEMENT", feature, message, loc,
@@ -177,13 +214,14 @@ class _Reader:
             geoms[int(body)].append(i)
         # Compiled body IDs are depth-first; several joints in a body are evaluated in authored order.
         for i, name in enumerate(self.names["body"]):
-            self.current = self.loc("body", i)
+            self.current = body_loc = self.loc("body", i)
             if i:
                 parent = self.names["body"][m.body_parentid[i]]
                 pose = Pose(vec(m.body_pos[i]), vec(m.body_quat[i]))
                 start, count = int(m.body_jntadr[i]), int(m.body_jntnum[i])
                 if not count:
-                    joints.append(Joint(name_for(f"__mj_fixed_{name}", self.joint_names_used), "fixed", parent, name, pose))
+                    joints.append(Joint(name_for(f"__mj_fixed_{name}", self.joint_names_used), "fixed", parent, name, pose,
+                                        source=self.f.source(body_loc)))
                 if count > 1:
                     self.f.add("info", "MJCF_MULTI_JOINT_BODY", f"inserted {count-1} massless intermediate link(s)", self.current,
                                "The intermediate links share the authored body's frame at the reference configuration.")
@@ -192,7 +230,7 @@ class _Reader:
                     child = name if last else name_for(f"__mj_intermediate_{name}_{index-start+1}", self.body_names_used)
                     joints.append(self.joint(index, parent, child, pose))
                     if not last:
-                        links.append(Link(child))
+                        links.append(Link(child, source=self.f.source(self.loc("joint", index))))
                     parent, pose = child, Pose()
                 if m.body_mocapid[i] >= 0:
                     self.unsupported("mocap", "mocap body is represented as a fixed link", self.current)
@@ -212,7 +250,7 @@ class _Reader:
             if collisions:
                 self.collision_bodies.add(i)
                 self.link_groups[name] = {g.groups[0] for g in collisions}
-            links.append(Link(name, inertial, tuple(visuals), tuple(collisions)))
+            links.append(Link(name, inertial, tuple(visuals), tuple(collisions), self.f.source(body_loc)))
         return links, joints
 
     def joint(self, i, parent, child, pose):
@@ -230,7 +268,7 @@ class _Reader:
         if np.any(m.jnt_stiffness[i]) or np.any(m.dof_dampingpoly[dof]):
             self.unsupported("joint_passive_force", "joint springs or nonlinear damping were not carried into the IR", self.loc("joint", i))
         return Joint(self.names["joint"][i], kind, parent, child, pose, axis, limits, float(m.dof_damping[dof]),
-                     float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]))
+                     float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]), self.f.source(self.loc("joint", i)))
 
     def geom(self, i, visuals, collisions):
         m, G = self.model, self.mj.mjtGeom
@@ -270,7 +308,7 @@ class _Reader:
                 "condim": int(m.geom_condim[i]), "margin": float(m.geom_margin[i]), "gap": float(m.geom_gap[i]),
                 "priority": int(m.geom_priority[i]), "solmix": float(m.geom_solmix[i]),
             }})
-            collisions.append(CollisionGeom(name, shape, pose, params, (group,)))
+            collisions.append(CollisionGeom(name, shape, pose, params, (group,), source=self.f.source(self.current)))
         if m.geom_group[i] < 3:
             rgba = vec(m.geom_rgba[i])
             mat_id = int(m.geom_matid[i])
@@ -279,9 +317,9 @@ class _Reader:
                 if rgba != (0.5, 0.5, 0.5, 1.):
                     material = replace(material, base_color=rgba, alpha_mode="blend" if rgba[3] < 1 else material.alpha_mode)
             else:
-                material = PBRMaterial(base_color=rgba, alpha_mode="blend" if rgba[3] < 1 else "opaque")
+                material = PBRMaterial(base_color=rgba, alpha_mode="blend" if rgba[3] < 1 else "opaque", source=self.f.source(self.current))
             if material.base_color[3] > 0:
-                visuals.append(VisualGeom(name, shape, pose, material))
+                visuals.append(VisualGeom(name, shape, pose, material, self.f.source(self.current)))
 
     def model_path(self, address):
         if address < 0:
@@ -356,7 +394,7 @@ class _Reader:
                 emissive_texture=emissive,
                 alpha_mode="blend" if rgba[3] < 1 or opacity or ids[int(r.mjTEXROLE_RGBA)] >= 0 else "opaque",
                 metallic_texture=metallic, roughness_texture=layer(r.mjTEXROLE_ROUGHNESS),
-                opacity_texture=opacity)
+                opacity_texture=opacity, source=self.f.source(self.loc("material", i)))
         return self.materials[i]
 
     def actuators(self):
@@ -389,7 +427,8 @@ class _Reader:
                 self.unsupported("actuator_dynamics", "actuator delay, armature or passive damping was not converted", self.current)
             out.append(Actuator(name, self.names["joint"][j], kind, kp * gear**2, kd * gear**2, force,
                                 ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
-                                gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear))
+                                gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
+                                source=self.f.source(self.current)))
         return out
 
     def equalities(self):
@@ -411,7 +450,7 @@ class _Reader:
                 if b >= 0:
                     offset -= multiplier * m.qpos0[m.jnt_qposadr[b]]
                 couplings.append(JointCoupling(self.names["joint"][a], self.names["joint"][b] if b >= 0 else None,
-                                               multiplier, float(offset)))
+                                               multiplier, float(offset), self.f.source(self.current)))
             elif typ in (int(mj.mjtEq.mjEQ_CONNECT), int(mj.mjtEq.mjEQ_WELD)):
                 kind = "point" if typ == int(mj.mjtEq.mjEQ_CONNECT) else "weld"
                 if kind == "weld" and data[10] == 0:
@@ -423,7 +462,7 @@ class _Reader:
                     pa, pb = Pose(vec(data[:3])), Pose(vec(data[3:6]))
                 else:
                     pa, pb = Pose(vec(data[3:6]), vec(data[6:10])), Pose(vec(data[:3]))
-                loops.append(LoopClosure(name, self.names["body"][a], self.names["body"][b], pa, pb, kind))
+                loops.append(LoopClosure(name, self.names["body"][a], self.names["body"][b], pa, pb, kind, self.f.source(self.current)))
             else:
                 self.unsupported("equality", f"equality type {mj.mjtEq(int(typ)).name} is not represented", self.current)
         return couplings, loops
@@ -447,7 +486,7 @@ class _Reader:
             out.append(Tendon(name, tuple((self.names["joint"][m.wrap_objid[j]], float(m.wrap_prm[j])) for j in ids),
                               float(m.tendon_stiffness[i]), float(m.tendon_damping[i]),
                               vec(m.tendon_range[i]) if m.tendon_limited[i] else None,
-                              vec(m.tendon_lengthspring[i])))
+                              vec(m.tendon_lengthspring[i]), self.f.source(self.current)))
         return out
 
     def collision_filter(self):

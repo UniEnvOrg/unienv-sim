@@ -85,13 +85,19 @@ def test_invalid_gltf_reports_empty_scene_and_missing_buffer(tmp_path):
     assert {d.code for d in exc.value.diagnostics} == {'GLTF_NO_TRIANGLES','GLTF_BUFFER_NOT_FOUND'}
 
 
-def test_usd_reports_unresolved_composition(tmp_path):
+def test_usd_reports_unresolved_composition(tmp_path, capfd):
     pytest.importorskip('pxr')
     p = tmp_path/'asset.usda'
     p.write_text('#usda 1.0\n(\n subLayers = [@missing.usda@]\n)\ndef Xform "x" {}\n')
     with pytest.raises(AssetError) as exc:
         get_importer('usd').load(p)
-    assert {d.code for d in exc.value.diagnostics} == {'USD_COMPOSITION_ERROR'}
+    diagnostics = {d.code: d for d in exc.value.diagnostics}
+    assert diagnostics['USD_COMPOSITION_ERROR'].file == str(p)
+    from pxr import Tf
+    if hasattr(Tf, "DiagnosticTrap"):
+        warning = diagnostics['USD_NATIVE_WARNING']
+        assert warning.native[0].library == "OpenUSD Tf" and "missing.usda" in warning.native[0].text
+        assert "missing.usda" not in capfd.readouterr().err
 
 
 def test_corpus_timeout_reports_import_stage(tmp_path):

@@ -1,9 +1,9 @@
 from .ir import (
     Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh, TriangleMesh, Geometry, PBRMaterial, VisualGeom, ContactParams,
-    CollisionGeom, Inertial, Link, JointLimits, JointType, Joint, Frame, Actuator, JointCoupling,
+    CollisionGeom, Inertial, SourceLocation, Link, JointLimits, JointType, Joint, Frame, Actuator, JointCoupling,
     LoopClosure, Tendon, CollisionFilter, Provenance, AssetIR,
 )
-from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, AssetError, ImportResult, ExportResult,
+from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, NativeDiagnostic, AssetError, ImportResult, ExportResult,
                       Importer, Exporter, get_importer, get_exporter)
 from .asset import Asset, AssetHandle, Assets, ConsistencyReport
 from .overrides import (MaterialOverride, LinkOverride, GeomOverride, JointOverride, ActuatorOverride,

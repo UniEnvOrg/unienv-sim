@@ -7,6 +7,7 @@ import numpy as np
 
 from ...scene.spec import Pose
 from .._kinematics import inverse, matrix
+from ..convert import native_exception
 from .._resources import resolve
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 
@@ -48,7 +49,8 @@ def geometry(out, shape):
                     raise ValueError("mesh contains no triangles")
                 out.memo[key] = meshes
             except Exception as exc:
-                raise out.fail("MESH_CONVERSION", f"{source}: {exc}", element=shape.path) from exc
+                raise out.fail("MESH_CONVERSION", "could not decode mesh triangles", element=shape.path, file=str(source),
+                               native=native_exception("trimesh", exc)) from exc
         return [mesh.copy() for mesh in out.memo[key]]
     if type(shape).__name__ == "TriangleMesh":  # Inline geometry from newer importers.
         vertices = np.asarray(shape.vertices)
@@ -83,11 +85,13 @@ def geometry(out, shape):
 def image(out, ref):
     from PIL import Image
 
+    path = resolve(out.ir, ref)
     try:
-        with Image.open(resolve(out.ir, ref)) as img:
+        with Image.open(path) as img:
             return img.copy()
     except (OSError, ValueError) as exc:
-        raise out.fail("TEXTURE_READ", str(exc), element=ref) from exc
+        raise out.fail("TEXTURE_READ", "could not decode texture pixels", element=ref, file=str(path),
+                       native=native_exception("Pillow", exc)) from exc
 
 
 def uv_for(mesh):

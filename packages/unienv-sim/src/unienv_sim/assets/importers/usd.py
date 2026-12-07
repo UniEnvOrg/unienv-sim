@@ -1,15 +1,17 @@
 """UsdPhysics and UsdPreviewSurface import through the composed USD stage."""
 
 from collections import defaultdict
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from math import atan2, isfinite, pi
 import os
 from pathlib import Path
+import re
 
 import numpy as np
 
 from ...scene.spec import Pose
-from ..convert import AssetError
+from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure,
                   PBRMaterial, Plane, Sphere, TriangleMesh, VisualGeom)
@@ -19,36 +21,82 @@ from ._common import Findings, Location, compose, inverse, name_for, rotation, t
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "1"
+    version = "2"
 
     def load(self, path: Path):
         f = Findings(path)
         try:
-            from pxr import Gf, Usd, UsdGeom, UsdPhysics, UsdShade
+            from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
         except ImportError as exc:
             f.add("error", "USD_DEPENDENCY_UNAVAILABLE", str(exc), None, "Install unienv-sim[usd].")
             f.check()
         try:
-            stage = Usd.Stage.Open(str(f.path))
-            if not stage:
-                raise ValueError("could not open the composed stage")
-            for error in stage.GetCompositionErrors():
-                f.add("error", "USD_COMPOSITION_ERROR", str(error), Location("/"),
-                      "Resolve the referenced layers and prim paths before importing this USD stage.")
+            with _capture_usd(f, Tf):
+                stage = Usd.Stage.Open(str(f.path))
+                if not stage:
+                    raise ValueError("could not open the composed stage")
+                for error in stage.GetCompositionErrors():
+                    text = str(error)
+                    f.add("error", "USD_COMPOSITION_ERROR", "could not compose USD layer or prim", _native_loc(text),
+                          "Resolve the referenced layers and prim paths before importing this USD stage.",
+                          native=(NativeDiagnostic("OpenUSD Pcp", text),))
+                f.check()
+                result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade).load(self.version)
             f.check()
-            return _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade).load(self.version)
-        except AssetError:
+            return replace(result, diagnostics=tuple(f.diagnostics))
+        except AssetError as exc:
+            # The trap can flush additional warnings while unwinding an AssetError.
+            if exc.diagnostics == tuple(f.diagnostics):
+                raise
+            f.check()
             raise
         except Exception as exc:
-            f.add("error", "USD_READ_ERROR", f"{type(exc).__name__}: {exc}", Location("/"),
-                  "Check the USD stage and make sure all referenced layers and assets are available.")
+            native = native_exception("OpenUSD", exc)
+            f.add("error", "USD_READ_ERROR", "could not read USD stage", _native_loc(str(exc)),
+                  "Check the USD stage and make sure all referenced layers and assets are available.", native=native)
             f.check()
+
+
+@contextmanager
+def _capture_usd(f, tf):
+    # DiagnosticTrap is the Python-facing Tf diagnostic delegate. Clear it after
+    # reading so diagnostics are not reposted to stderr at scope exit.
+    trap_factory = getattr(tf, "DiagnosticTrap", None)
+    with (trap_factory() if trap_factory else nullcontext()) as trap:
+        try:
+            yield
+        finally:
+            if trap is not None:
+                for severity, code, values in (("error", "USD_NATIVE_ERROR", trap.GetErrors()),
+                                               ("warning", "USD_NATIVE_WARNING", trap.GetWarnings()),
+                                               ("info", "USD_NATIVE_STATUS", trap.GetStatuses())):
+                    for value in values:
+                        text = str(value)
+                        f.add(severity, code, value.commentary, _native_loc(value.commentary),
+                              "Inspect the indicated layer, prim or USD schema.",
+                              native=(NativeDiagnostic("OpenUSD Tf", text),))
+                trap.Clear()
+
+
+def _native_loc(text):
+    # Sdf parser diagnostics can name the USDA location as :line:col: before
+    # the layer. Do not confuse Tf's C++ source context with the authored file.
+    parser = re.search(r"(?:^|['\"])([^'\"\n]+?):(\d+):(\d+):\s+parse error", text)
+    layer = re.search(r"(?:of layer|in layer|for layer) @([^@]+)@", text)
+    prim = re.search(r"<(/[^>]*)>", text)
+    return Location(prim[1] if prim else "/", int(parser[2]) if parser else None,
+                    parser[1] if parser else layer[1] if layer else None, int(parser[3]) if parser else None)
 
 
 def _loc(prim):
-    stack = prim.GetPrimStack()
-    path = stack[0].layer.realPath if stack else None
-    return Location(str(prim.GetPath()), file=path or None)
+    stack = prim.GetPrimStack() if prim else ()
+    spec = stack[0] if stack else None
+    layer = spec.layer if spec is not None else None
+    # Sdf.PrimSpec in usd-core does not expose source line numbers for most
+    # layers. Retain the strongest spec's layer identifier when no path exists.
+    line = getattr(spec, "lineNumber", None) if spec is not None else None
+    return Location(str(prim.GetPath()) if prim else "/", line,
+                    (layer.realPath or layer.identifier) if layer else None)
 
 
 def _name(prim):
@@ -173,7 +221,8 @@ class _Reader:
             collisions = tuple(replace(geom, groups=tuple(geom_groups.get(prim_path, ())))
                                for prim_path, geom in self.collisions[path])
             inertial = self.inertial(path, collisions) if path != self.world else None
-            links.append(Link(name, inertial, tuple(self.visuals[path]), collisions))
+            links.append(Link(name, inertial, tuple(self.visuals[path]), collisions,
+                              self.f.source(_loc(self.stage.GetPrimAtPath(path)))))
             stack.extend((c.child, c) for c in reversed(by_parent[name]))
         self.f.check()
         if len(links) != len(self.link_names):
@@ -196,7 +245,7 @@ class _Reader:
             if prim.IsA(self.g.Xform) and path not in self.link_names and self.owner(path) != self.world:
                 owner = self.owner(path)
                 local = np.linalg.solve(self.frames[owner], self.affine(prim))
-                frames.append(Frame(name_for(_name(prim), names), self.link_names[owner], self.pose(local)))
+                frames.append(Frame(name_for(_name(prim), names), self.link_names[owner], self.pose(local), self.f.source(_loc(prim))))
         return tuple(frames)
 
     def inertial(self, path, collisions):
@@ -250,7 +299,7 @@ class _Reader:
         visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
                    and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
         if visible:
-            self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim)))
+            self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
         if prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
             approx = None
             if prim.HasAPI(p.MeshCollisionAPI):
@@ -266,7 +315,8 @@ class _Reader:
                 dynamic = float(api.GetDynamicFrictionAttr().Get())
                 contact = ContactParams(dynamic, float(api.GetRestitutionAttr().Get()), {"usd": {"static_friction": static}})
             self.geom_owners[path] = owner
-            self.collisions[owner].append((path, CollisionGeom(name, shape, pose, contact, mesh_approximation=approx)))
+            self.collisions[owner].append((path, CollisionGeom(name, shape, pose, contact, mesh_approximation=approx,
+                                                             source=self.f.source(_loc(prim)))))
 
     def geometry(self, prim, linear):
         g = self.g
@@ -391,7 +441,8 @@ class _Reader:
                             _loc(mat.GetPrim()), "Bake MDL to UsdPreviewSurface textures or author displayColor.")
             elif mat:
                 self.loss(mat.GetPrim(), "usd_shader", "unsupported surface shader; using displayColor when available")
-            return PBRMaterial(base_color=(*fallback, alpha), alpha_mode="blend" if alpha < 1 else "opaque") if fallback else None
+            return PBRMaterial(base_color=(*fallback, alpha), alpha_mode="blend" if alpha < 1 else "opaque",
+                               source=self.f.source(_loc(prim))) if fallback else None
 
         def value(attr, default):
             i = shader.GetInput(attr)
@@ -439,7 +490,8 @@ class _Reader:
                            emissive=vec(emission_scale[:3] if emission_scale is not None else value("emissiveColor", (1.,)*3 if emission else (0.,)*3)),
                            emissive_texture=emission, alpha_mode="mask" if threshold else ("blend" if alpha < 1 or opacity_path else "opaque"),
                            alpha_cutoff=threshold or .5, metallic_texture=metal if not packed else None,
-                           roughness_texture=rough if not packed else None, opacity_texture=opacity_path)
+                           roughness_texture=rough if not packed else None, opacity_texture=opacity_path,
+                           source=self.f.source(_loc(mat.GetPrim())))
 
     def endpoint(self, prim, rel):
         paths = rel.GetTargets()
@@ -492,13 +544,15 @@ class _Reader:
                               if prim.IsA(cls)), (None, "floating"))
             excluded = bool(api.GetExcludeFromArticulationAttr().Get())
             if excluded and kind in ("fixed", "spherical"):
-                loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point"))
+                loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point",
+                                             self.f.source(_loc(prim))))
                 continue
             if cls is None and (str(prim.GetTypeName()) != "PhysicsJoint" or any(str(label).startswith(("PhysicsLimitAPI:", "PhysicsDriveAPI:")) for label in prim.GetAppliedSchemas())):
                 self.loss(prim, "usd_joint", f"unsupported joint {prim.GetTypeName()!s}; approximated as unconstrained motion", action="approximated")
             if child in incoming or _cycle(existing, parent, child):
                 if kind in ("fixed", "spherical"):
-                    loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point"))
+                    loops.append(LoopClosure(name, parent, child, pa, pb, "weld" if kind == "fixed" else "point",
+                                             self.f.source(_loc(prim))))
                 else:
                     self.loss(prim, "usd_joint_loop", "non-tree joint cannot be expressed as a rigid IR loop")
                 continue
@@ -531,7 +585,8 @@ class _Reader:
                 elif any(attr.HasAuthoredValueOpinion() and attr.Get() >= 0 for attr in
                          (typed.GetConeAngle0LimitAttr(), typed.GetConeAngle1LimitAttr())):
                     self.loss(prim, "usd_spherical_limits", "spherical cone angles are not representable as a scalar joint range")
-            joints.append(Joint(name, kind, parent, child, origin, axis, limits, default_position=ref, pivot=pb.position))
+            joints.append(Joint(name, kind, parent, child, origin, axis, limits, default_position=ref, pivot=pb.position,
+                                source=self.f.source(_loc(prim))))
             incoming.add(child)
             existing[child] = parent
         for path, name in self.link_names.items():
@@ -543,7 +598,7 @@ class _Reader:
             api = p.RigidBodyAPI(prim)
             floating = prim.HasAPI(p.RigidBodyAPI) and api.GetRigidBodyEnabledAttr().Get() and not api.GetKinematicEnabledAttr().Get()
             joints.append(Joint(name_for(f"__usd_{name}", names), "floating" if floating else "fixed", parent, name,
-                                self.pose(np.linalg.solve(self.frames[owner], self.frames[path]))))
+                                self.pose(np.linalg.solve(self.frames[owner], self.frames[path])), source=self.f.source(_loc(prim))))
         return joints, drives, loops, excludes
 
     def drive(self, prim, name, linear, units, reversed_):
@@ -560,7 +615,7 @@ class _Reader:
         bias = effort_scale * (raw_kp*float(drive.GetTargetPositionAttr().Get()) + raw_kd*float(drive.GetTargetVelocityAttr().Get()))
         return Actuator(name, name, "position" if raw_kp else ("velocity" if raw_kd else "effort"),
                         raw_kp*effort_scale/units, raw_kd*effort_scale/units, force if isfinite(force) else None,
-                        effort_bias=-bias if reversed_ else bias)
+                        effort_bias=-bias if reversed_ else bias, source=self.f.source(_loc(prim)))
 
     def filter(self, excludes):
         p = self.p

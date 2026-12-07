@@ -21,7 +21,7 @@ The report groups results by stage and diagnostic code, so a change to an import
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import partial
 import hashlib
 import json
@@ -194,8 +194,7 @@ def _worker(path, stages, runners, channel, continue_partial_exports):
                 ok = False
                 diagnostics = (Diagnostic("error", "CORPUS_STAGE_EXCEPTION", f"{type(exc).__name__}: {exc}",
                                           hint="Report this asset and exception to the stage maintainer."),)
-            diagnostics = tuple(d if d.file else Diagnostic(d.severity, d.code, d.message, str(path),
-                                                             d.line, d.element, d.hint) for d in diagnostics)
+            diagnostics = tuple(replace(d, stage=stage, file=d.file or str(path)) for d in diagnostics)
             # Continuing after a partial result is useful. Continuing with the
             # *previous* stage's state after an exception would cause spurious failures.
             stop = not ok and not (continue_partial_exports and stage in ("export", "reimport") and returned)
@@ -392,7 +391,7 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                     message = (f"worker exited without a stage result (exit code {process.exitcode})" if closed
                                else f"asset did not complete within {timeout:g} seconds")
                     running.record(stages[running.finished], False, (Diagnostic(
-                        "error", code, message, str(running.job[2]),
+                        "error", code, message, str(running.job[2]), stage=stages[running.finished],
                         hint="Run this asset in isolation and inspect the stage, its inputs and native dependencies.",
                     ),))
                 process.join(0.05)
