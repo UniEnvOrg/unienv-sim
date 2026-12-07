@@ -154,6 +154,54 @@ def test_mjcf_converts_ascii_stl_collision_to_obj(tmp_path):
     assert mj.MjModel.from_xml_path(str(exported.path)).nmesh == 1
 
 
+@pytest.mark.parametrize("file_backed", [False, True])
+def test_mjcf_thickens_planar_collision_but_does_not_change_visual_faces(tmp_path, file_backed):
+    mj = pytest.importorskip("mujoco")
+    pytest.importorskip("trimesh")
+    from unienv_sim.assets.ir import TriangleMesh, SourceLocation
+
+    source = SourceLocation(str(tmp_path / "source.urdf"), 3, 6, "robot/link/collision")
+    triangle = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    if file_backed:
+        (tmp_path / "triangle.obj").write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+    shape = Mesh("triangle.obj") if file_backed else triangle
+    ir = AssetIR("plate", "plate", (Link("plate", visuals=(VisualGeom("tri", shape),),
+                                        collisions=(CollisionGeom("collider", shape, source=source),)),),
+                 provenance=Provenance(source.file, "urdf", "hash", "fixture", "1"))
+    result = get_exporter("mjcf").export(ir, tmp_path / "out")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    visual = model.geom("visual_1_tri").dataid[0]
+    assert model.mesh_facenum[visual] == 1
+    assert any(entry.item == "collider" and "thickened" in entry.detail for entry in result.loss.entries)
+    if file_backed:
+        d, = result.diagnostics
+        assert d.code == "MJCF_COLLISION_MESH_REPAIRED"
+        assert (d.file, d.line, d.column, d.element) == (source.file, 3, 6, source.element_path)
+        assert "at least 4 vertices required" in d.native[0].text
+
+
+def test_mjcf_preserves_tensor_precision_and_clamps_only_roundoff_at_triangle_boundary(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets._kinematics import tensor
+
+    rotated = Inertial(1., inertia=(.010256788548111484, .0021109968780327125, .010243220732287303,
+                                   -.000560578975088342, -.00013043215541005222, -.0006426336552609748))
+    boundary = Inertial(1., inertia=(.1, .1, .200000000000005, 0., 0., 0.))
+    almost_singular = Inertial(1., inertia=(5e-17, .215, .215, 0., 0., 0.))
+    ir = AssetIR("bolt", "root", (Link("root"), Link("rotated", rotated), Link("boundary", boundary),
+                                  Link("almost_singular", almost_singular)),
+                 (Joint("first", "continuous", "root", "rotated"), Joint("second", "continuous", "root", "boundary"),
+                  Joint("third", "continuous", "root", "almost_singular")))
+    result = get_exporter("mjcf").export(ir, tmp_path / "out")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    body = model.body("rotated")
+    axes = rotation(body.iquat)
+    np.testing.assert_allclose((axes * body.inertia) @ axes.T, tensor(rotated.inertia), rtol=0, atol=1e-15)
+    assert any(entry.item == "boundary" and "triangle boundary" in entry.detail for entry in result.loss.entries)
+    assert min(model.body("almost_singular").inertia) > mj.mjMINVAL
+    assert any(entry.item == "almost_singular" and "minimum" in entry.detail for entry in result.loss.entries)
+
+
 def test_mjcf_planar_decomposition_matches_core_fk(tmp_path):
     mj = pytest.importorskip("mujoco")
     platform = Link("platform", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)))
