@@ -10,13 +10,14 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import validate_scene_scales
 from unienv_sim_mujoco.model import mj
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import joint_slices, split_slot_assets
-from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from . import kernels
@@ -105,6 +106,9 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
+        if self._flexes and not self._render_only:
+            configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if "render" in roles:
@@ -160,6 +164,9 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 space[f.JOINT_POS] = BoxSpace(self.backend, low=torch.stack([b.low for b in bounds]).amin(0),
                     high=torch.stack([b.high for b in bounds]).amax(0), shape=old.shape, dtype=old.dtype,
                     device=self.device, metadata=old.metadata)
+        for name, flex in self._flexes.items():
+            spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, backend=self.backend,
+                                                  device=self.device, dtype=torch.float32)
         self._space = DictSpace(self.backend, spaces, device=self.device)
 
     def _indexer(self, a):
@@ -231,7 +238,14 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._validate_parking_planes()
         d = mj.MjData(m)
         mj.mj_forward(m, d)
+        for flex in self._flexes.values():
+            flex.bind(m)
+            flex.q_flat = self._indexer(flex.q.ravel())
+            flex.v_flat = self._indexer(flex.v.ravel())
+            flex.origin_gpu = self._tensor(flex.origin, torch.float32)
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
+        if any(flex.equalities for flex in self._flexes.values()):
+            fields.add("eq_data")
         if "render" in self.roles and self._slots:
             fields.update(("geom_rgba", "mat_rgba"))
         if "render" in self.roles:
@@ -420,6 +434,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         rows = self._rows(mask)
         out = {}
         for name in self._space.keys():
+            if (flex := self._flexes.get(name)) is not None:
+                out[name] = {f.VERTEX_POS: self.tensor("qpos")[:, flex.q_flat][rows].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
+                             f.VERTEX_VEL: self.tensor("qvel")[:, flex.v_flat][rows].reshape(-1, *flex.origin.shape)}
+                continue
             out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
                              self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else
                              self._read_entity(name, k, rows)) for k in self._space[name].keys()}
@@ -577,11 +595,29 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 for k, value in merged.items():
                     p.values[k][rows] = value
                 self._pack_slot(p, rows)
+        for name, flex in self._flexes.items():
+            patch = patches.get(name, {})
+            if f.VERTEX_POS in patch:
+                self._put(self.tensor("qpos"), rows, flex.q_flat, (patch[f.VERTEX_POS] - flex.origin_gpu).reshape(n, -1))
+            if f.VERTEX_VEL in patch:
+                self._put(self.tensor("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self.tensor("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
         self._launch(self._graphs["pose"])
         self._cached = None
         commit()
+
+    def bind_deformable_attachments(self, mask=None):
+        rows = self._rows(mask)
+        state = self.state(mask)
+        with self._cuda():
+            eq_data = wp.to_torch(self._model.eq_data)
+            for name, flex in self._flexes.items():
+                for vertex, entity, link, eq in flex.equalities:
+                    part = self._ordinary[entity]
+                    pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
+                    q = torch.cat((pose[:, 3:4], -pose[:, 4:]), dim=-1)
+                    eq_data[rows, eq, 3:6] = _rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
     def _park_pose(self, slot, choice, nrows):
         # The conventional ground plane faces +Z; park above it.

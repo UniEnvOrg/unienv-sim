@@ -29,19 +29,15 @@ def test_declared_extensions_have_probes(sim_backend):
     pending = []
     if spec.physics:
         caps = spec.physics.capabilities
-        pending.extend(f"deformables:{kind}" for kind in caps.deformables)
-        pending.extend(f"particles:{kind}" for kind in caps.particles)
         if "native" in caps.slot_modes:
             pending.append("slot:native")
-        for kind in spec.physics.components.keys() - {"Contact", "BodyProperties"}:
+        for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
         pending.extend(f"override:{kind}" for kind in spec.physics.overrides)
     if spec.render:
         caps = spec.render.capabilities
         if caps.pbr in {"scalar", "full"}:
             pending.append(f"pbr:{caps.pbr}")
-        if caps.deformable_surfaces:
-            pending.append("deformable_surfaces")
         pending.extend(f"component:{kind}" for kind in spec.render.components)
     if pending:
         pytest.skip("declared, no fixture probe in this kit yet: " + ", ".join(sorted(pending)))

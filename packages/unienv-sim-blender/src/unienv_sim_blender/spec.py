@@ -11,7 +11,7 @@ _CYCLES = RenderCapabilities(
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
                        ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, material_channels=MATERIAL_CHANNELS,
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
-    seg_levels=frozenset({"entity", "link", "visual"}),
+    deformable_surfaces=True, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
                                   dome=frozenset({"uniform", "texture"}), texture_dome_shadows="always",

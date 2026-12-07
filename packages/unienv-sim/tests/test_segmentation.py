@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from unienv_sim import (Asset, AssetIR, CameraSpec, DeformableSpec, Intrinsics,
+from unienv_sim import (Asset, AssetIR, CameraSpec, ClothGrid, DeformableSpec, Intrinsics,
                         ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world)
 from unienv_sim.assets import AssetOverrides, LinkOverride
 from unienv_sim.assets.ir import Box, Joint, Link, VisualGeom
@@ -24,7 +24,7 @@ def test_scene_codec_and_canonical_ids():
     scene = SceneSpec(.02, robots=[RobotSpec("arm", asset, semantic="override-me", overrides=patch)],
         objects=[ObjectSpec("cup", asset, semantic="cup")],
         slots=[ObjectSlot("target", [ObjectSpec("a", asset), ObjectSpec("b", asset, semantic="bowl")])],
-        deformables=[DeformableSpec("cloth", "cloth", asset, semantic="fabric")],
+        deformables=[DeformableSpec("cloth", "cloth", ClothGrid((.2, .3), (3, 4)), semantic="fabric")],
         cameras=[CameraSpec("camera", (30, 20), Intrinsics(20, 20, 15, 10),
                             outputs={"seg_entity": None, "seg_link": None, "seg_visual": None, "seg_class": None})])
     round_trip = SceneSpec.from_dict(json.loads(json.dumps(scene.to_dict())))
@@ -42,6 +42,7 @@ def test_scene_codec_and_canonical_ids():
     assert table.labels["link"][7] == "target.b/body"
     assert table.labels["visual"][8] == "target.a/body/detail"
     assert table.labels["visual"][11] == "target.b/body/detail"
+    assert "cloth/surface/surface" in table.labels["visual"].values()
     assert table.lookups["visual", "entity"][[8, 11]].tolist() == [3, 3]
     assert table.lookups["visual", "link"][[8, 11]].tolist() == [5, 7]
     assert table.lookups["visual", "class"][[0, 1, 3, 8, 11]].tolist() == [0, 5, 4, 0, 1]

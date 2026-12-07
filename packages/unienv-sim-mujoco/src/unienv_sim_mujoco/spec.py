@@ -19,18 +19,23 @@ _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
 _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
-                             debug_draw_separate_pass=True, lighting=_GL_LIGHTING)
+                             debug_draw_separate_pass=True, deformable_surfaces=True, lighting=_GL_LIGHTING)
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(
-    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
+    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(derived_sensors=frozenset((*_SENSORS, "Tactile")), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
+        PhysicsCapabilities(derived_sensors=frozenset((*_SENSORS, "Tactile")),
+                            deformables=frozenset({"rod", "cloth", "volume"}),
+                            deformable_attachments=frozenset({"rod", "cloth", "volume"}),
+                            deformable_self_collision=frozenset({"rod", "cloth", "volume"}), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
                             per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
         ("mjcf",),
-        components={kind: f"unienv_sim_mujoco.components:{kind}" for kind in ("Contact", "BodyProperties")},
+        components={"Contact": "unienv_sim_mujoco.components:Contact",
+                    "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
+                    "Deformables": "unienv_sim.components.contracts:Deformables"},
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
     ),
     render=RenderRole(
