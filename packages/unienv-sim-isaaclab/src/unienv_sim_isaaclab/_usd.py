@@ -1,4 +1,5 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
+import hashlib
 import math
 
 import numpy as np
@@ -64,12 +65,32 @@ def _joint_axis(prim):
     raise NotImplementedError(f"Isaac mimic requires scalar joints: {prim.GetPath()}")
 
 
+
+def _joint_dynamics(prim, joint, *, newton):
+    """Author physical DOF parameters, not drive-command limits."""
+    from ._validate import physical_speed_cap
+
+    armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
+    if newton:
+        if armature or friction:
+            prim.AddAppliedSchema("NewtonJointAPI")
+        for field, value in (("armature", armature), ("friction", friction)):
+            if value:
+                prim.CreateAttribute(f"newton:{field}", Sdf.ValueTypeNames.Float).Set(float(value))
+    else:
+        if armature or speed is not None:
+            prim.AddAppliedSchema("PhysxJointAPI")
+        if armature:
+            prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float).Set(float(armature))
+        if speed is not None:
+            angular = joint.type != "prismatic"
+            prim.CreateAttribute("physxJoint:maxJointVelocity", Sdf.ValueTypeNames.Float).Set(
+                math.degrees(speed) if angular else float(speed))
+        # Checked SI friction is written through the indexed articulation view.
+
+
 def _couplings(ir, prims, *, newton):
-    # Affine scalar mimic constraints are native. A passive fixed tendon must
-    # not be silently dropped if its IR declares spring, damping or limits.
-    for tendon in ir.tendons:
-        if tendon.stiffness or tendon.damping or tendon.range is not None:
-            raise NotImplementedError(f"Isaac Lab: fixed tendon dynamics are not supported for {tendon.name!r}")
+    # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
         if c.leader is None:
             raise NotImplementedError(f"Isaac Lab: constant joint coupling for {c.follower!r} is not supported")
@@ -161,9 +182,16 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     if newton and handle.supplied:
         # A verbatim USD can carry native material opinions absent from the
         # canonical IR. Inspect the source before authoring anything on stage.
-        from ._validate import NEWTON_RESTITUTION
+        from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP
 
         for p in Usd.PrimRange(asset.GetDefaultPrim()):
+            if p.IsA(UsdPhysics.Joint):
+                for attr in p.GetAuthoredAttributes():
+                    if (attr.GetName() in {"physxJoint:maxJointVelocity", "newton:velocityLimit"}
+                            or (attr.GetName().startswith("physxJointAxis:") and
+                                attr.GetName().endswith(":maxJointVelocity"))):
+                        if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
+                            raise ValueError(f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
             if not p.HasAPI(UsdPhysics.CollisionAPI):
                 continue
             material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -205,6 +233,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
                 if name in _source_names(handle.joint_map, j.name):
                     joints[j.name] = p.GetName()
                     joint_prims[j.name] = p
+                    _joint_dynamics(p, j, newton=newton)
                     if newton and j.type == "planar":
                         _newton_planar(p, j)
             # The plugin owns drive dispatch, including multiple actuators per joint.
@@ -227,6 +256,10 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
         if set(joints) != {j.name for j in handle.ir.movable_joints}:
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
         _couplings(handle.ir, joint_prims, newton=newton)
+        if handle.ir.tendons:
+            from ._tendons import author_tendons
+
+            author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
     else:
         joints = {}
         if len(links) != 1 and not fixed:
@@ -262,6 +295,35 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     return root, links, joints
 
 
+def _copy_material_binding(stage, file, source, target):
+    # References to a Gprim don't include ancestor bindings or binding targets
+    # outside that Gprim. Resolve on the *source* stage, then reference the
+    # material under a stage-local library and rebind the composed visual.
+    source_binding = UsdShade.MaterialBindingAPI(source)
+    for purpose in (UsdShade.Tokens.allPurpose, UsdShade.Tokens.full, UsdShade.Tokens.preview):
+        material, relation = source_binding.ComputeBoundMaterial(materialPurpose=purpose)
+        if not material or not relation:
+            continue
+        # Don't promote a fallback all-purpose binding to full or preview.
+        rel = relation.GetName().split(":")
+        declared = (rel[3] if len(rel) == 5 else "") if "collection" in rel else (rel[2] if len(rel) == 3 else "")
+        if declared != purpose:
+            continue
+        if material.GetPath().HasPrefix(source.GetPath()):
+            path = target.GetPath().AppendPath(material.GetPath().MakeRelativePath(source.GetPath()))
+            native = UsdShade.Material.Get(stage, path)
+        else:
+            name = hashlib.sha256(f"{file}\0{material.GetPath()}".encode()).hexdigest()[:24]
+            path = Sdf.Path(f"/World/UniEnvRenderMaterials/M_{name}")
+            native = UsdShade.Material.Get(stage, path)
+            if not native:
+                UsdGeom.Scope.Define(stage, path.GetParentPath())
+                native = UsdShade.Material.Define(stage, path)
+                native.GetPrim().GetReferences().AddReference(file, material.GetPath())
+        if native:
+            UsdShade.MaterialBindingAPI.Apply(target).Bind(native, materialPurpose=purpose)
+
+
 def attach_visuals(stage, handle, destinations, *, label=None):
     file, asset = open_asset(handle)
     source = find_links(asset, asset.GetDefaultPrim(), handle)
@@ -274,5 +336,10 @@ def attach_visuals(stage, handle, destinations, *, label=None):
                 continue
             target = stage.DefinePrim(f"{parent.GetPath()}/Visual_{i}")
             target.GetReferences().AddReference(file, child.GetPath())
+            _copy_material_binding(stage, file, child, target)
+            for subset in UsdShade.MaterialBindingAPI(child).GetMaterialBindSubsets():
+                subset_target = target.GetChild(subset.GetPrim().GetName())
+                if subset_target:
+                    _copy_material_binding(stage, file, subset.GetPrim(), subset_target)
             if label is not None:
                 label(target, key, child.GetDisplayName() or child.GetName())

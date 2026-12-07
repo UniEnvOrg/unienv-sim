@@ -7,6 +7,7 @@ _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect"
                             soft_shadows=True, dome=frozenset({"uniform", "texture"}),
                             dome_background_coupled=True, texture_dome_shadows="always")
 _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
+                             per_env=frozenset({"lights", "dome", "background"}),
                              texture_dome_shadows="never")
 
 
@@ -19,6 +20,9 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendons=True, loop_closures=True,
+            fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
+                                           | ({"limits", "rest_interval"} if renderer == "warp" else set())),
+            mimic_forms=frozenset({"affine_scalar"}),
             derived_sensors=frozenset({"IMU", "Range"}),
             unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else {"floating"}),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.JOINT_DEFAULT_POSITION}),
@@ -27,7 +31,9 @@ def _backend(name, world, extra, renderer, pbr, lighting):
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",
         }, overrides={
             "IMU": "unienv_sim_isaaclab.sensors:IMU",
-            **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange"} if renderer == "warp" else {}),
+            "ForceTorque": "unienv_sim_isaaclab.sensors:ForceTorque",
+            **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange",
+                "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if renderer == "warp" else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
         }, validate_scene=f"unienv_sim_isaaclab._validate:{extra}_scene"),
         # RTX's Replicator annotator exposes shading normals, not the

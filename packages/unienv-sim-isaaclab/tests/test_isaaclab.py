@@ -339,3 +339,182 @@ def test_newton_restitution_refuses_without_a_simulator(source):
                        physics="isaaclab-newton")
     with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
         world.freeze_scene()
+
+
+def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
+    from unienv_sim import Asset, Pose
+    from unienv_sim.assets.ir import Actuator, AssetIR, CollisionGeom, Inertial, Joint, JointLimits, Link, Sphere
+
+    inertia = Inertial(1., inertia=(1., 1., 1., 0., 0., 0.))
+    links = (Link("base", inertia, collisions=(CollisionGeom("base", Sphere(.05)),)),
+             Link("load", inertia, collisions=(CollisionGeom("load", Sphere(.05)),)))
+    joint = Joint("joint", joint_type, "base", "load", Pose((0, 0, .3)), axis=(1., 0., 0.),
+                  limits=JointLimits(-1., 1., velocity=speed), friction=friction, armature=armature)
+    return Asset(AssetIR(name, "base", links, (joint,), actuators=(Actuator("motor", "joint", "effort"),),
+                         tendons=tendons))
+
+
+def test_newton_rejects_physical_speed_limit_at_freeze():
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+
+    a = _scalar_joint_asset("limited", "prismatic", speed=.1)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="isaaclab-newton.*physical joint.velocity_limit.*limited/joint"):
+        world.freeze_scene()
+
+
+@pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
+def test_scalar_joint_dynamics_in_si(joint_type):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    params = {"bare": {}, "inertial": {"armature": 1.}, "friction": {"friction": 2.}}
+    if backend == "isaaclab":
+        params["limit"] = {"speed": .1}
+    objects = [ObjectSpec(name, _scalar_joint_asset(name, joint_type, **props), Pose((i, 0, .5)), fixed=True)
+               for i, (name, props) in enumerate(params.items())]
+    world = make_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        world.set_actuator_targets("friction", "effort", [[1.], [-1.]])
+        for _ in range(12):
+            world.step()
+        np.testing.assert_allclose(host(world.state()["friction"]["joint_vel"]), 0., atol=.014)
+        world.write_state({"friction": {"joint_pos": [[0.], [0.]], "joint_vel": [[0.], [0.]]}})
+        for name in params:
+            world.set_actuator_targets(name, "effort", [[4.], [-4.]])
+        for _ in range(12):
+            world.step()
+        state = world.state()
+        for name, expected in (("bare", .24), ("inertial", .12), ("friction", .12), ("limit", .1)):
+            if name in params:
+                np.testing.assert_allclose(host(state[name]["joint_vel"])[:, 0], [expected, -expected], atol=.02,
+                                           err_msg=f"{backend} {joint_type} {name}")
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize(("config", "error"), [
+    ({"stiffness": 20., "spring_length": (0., .1)}, "interval of spring rest lengths"),
+    ({"range": (-.3, .3)}, "fixed tendon limits"),
+])
+def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+
+    a = _scalar_joint_asset("slider", "prismatic", tendons=(Tendon("spring", (("joint", 1.),), **config),))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("slider", a, fixed=True)]), physics="isaaclab")
+    with pytest.raises(ValueError, match=f"isaaclab: slider/spring.*{error}"):
+        world.freeze_scene()
+
+
+@pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
+def test_passive_tendon_force_damping_and_limit(joint_type):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    variants = {"spring": {"stiffness": 20., "spring_length": (.1, .1)},
+                "damper": {"damping": 2.5}, "bare": {}}
+    if backend == "isaaclab-newton":
+        variants["limit"] = {"range": (-.3, .3)}
+    objects = []
+    for i, (name, cfg) in enumerate(variants.items()):
+        tendons = (Tendon(name, (("joint", 2.),), **cfg),) if cfg else ()
+        objects.append(ObjectSpec(name, _scalar_joint_asset(name, joint_type, tendons=tendons),
+                                  Pose((i, 0, .5)), fixed=True))
+    world = make_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}})
+        for _ in range(8):
+            world.step()
+        state = world.state()
+        # Stiffness 20 along a tendon with gearing 2 and initially +/- .3
+        # length error gives +/-12 N or N*m at each (unit-inertia) DOF.
+        np.testing.assert_allclose(host(state["spring"]["joint_vel"])[:, 0], [-.47, .47], atol=.075)
+        # Tendon damping transforms with gearing squared; both rows decay.
+        np.testing.assert_allclose(host(state["damper"]["joint_vel"])[:, 0], [.67, -.67], atol=.09)
+        if "limit" in variants:
+            for name in ("bare", "limit"):
+                world.set_actuator_targets(name, "effort", [[3.], [-3.]])
+            for _ in range(125):
+                world.step()
+            state = world.state()
+            np.testing.assert_allclose(host(state["limit"]["joint_pos"])[:, 0], [.15, -.15], atol=.035)
+            assert (np.abs(host(state["bare"]["joint_pos"])) > .4).all()
+    finally:
+        world.close()
+
+
+def test_inherited_usd_material_outside_visual_subtree_keeps_shader(tmp_path):
+
+    # Isolate pxr in its own subprocess; importing standalone USD into the Kit
+    # test process before AppLauncher would use the wrong native ABI.
+    code = """
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
+from unienv_sim.assets.ir import AssetIR, Link
+from unienv_sim_isaaclab._usd import attach_visuals
+
+file = sys.argv[1]
+src = Usd.Stage.CreateNew(file)
+UsdGeom.SetStageUpAxis(src, "Z")
+UsdGeom.SetStageMetersPerUnit(src, 1.)
+root = UsdGeom.Xform.Define(src, "/Model").GetPrim()
+src.SetDefaultPrim(root)
+body = UsdGeom.Xform.Define(src, "/Model/body").GetPrim()
+shape = UsdGeom.Cube.Define(src, "/Model/body/shape").GetPrim()
+mat = UsdShade.Material.Define(src, "/Model/Looks/MDL")
+shader = UsdShade.Shader.Define(src, "/Model/Looks/MDL/Shader")
+shader.SetSourceAsset(Sdf.AssetPath("OmniPBR.mdl"), "mdl")
+mat.CreateSurfaceOutput("mdl").ConnectToSource(shader.CreateOutput("out", Sdf.ValueTypeNames.Token))
+UsdShade.MaterialBindingAPI.Apply(body).Bind(mat)
+src.GetRootLayer().Save()
+dst = Usd.Stage.CreateInMemory()
+parent = UsdGeom.Xform.Define(dst, "/Render/body").GetPrim()
+handle = SimpleNamespace(ir=AssetIR("sample", "body", (Link("body"),)), body_map={}, file=lambda target: file)
+attach_visuals(dst, handle, {"body": parent})
+shape = dst.GetPrimAtPath("/Render/body/Visual_0")
+material, _ = UsdShade.MaterialBindingAPI(shape).ComputeBoundMaterial()
+assert material
+connected = material.GetSurfaceOutput("mdl").GetConnectedSource()
+assert connected and UsdShade.Shader(connected[0].GetPrim()).GetSourceAsset("mdl").path == "OmniPBR.mdl"
+"""
+    # Use the Kit USD runtime only if its interpreter does not expose standalone
+    # pxr; the supported Newton test environment always does.
+    if subprocess.run([sys.executable, "-c", "from pxr import Usd"], capture_output=True).returncode:
+        pytest.skip("standalone USD unavailable in this interpreter")
+    subprocess.run([sys.executable, "-c", code, str(tmp_path / "native.usda")], check=True)
+
+
+def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires Newton/Warp")
+    from unienv_sim import CameraSpec, DistantLight, Intrinsics, Lighting, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")],
+                      cameras=[CameraSpec("camera", (32, 32), Intrinsics(32., 32., 16., 16.),
+                                          pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={"rgb": None})],
+                      lighting=Lighting(dome=None, lights=[DistantLight("sun", illuminance=450., angle=0.,
+                                                                        cast_shadows=False)]))
+    world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        before = host(pipe.render(["camera"])["camera"]["rgb"]).copy()
+        pipe.set_light("sun", illuminance=900., mask=[False, True])
+        after = host(pipe.render(["camera"])["camera"]["rgb"])
+        np.testing.assert_array_equal(after[0], before[0])
+        assert after[1, 15:17, 15:17].mean() > before[1, 15:17, 15:17].mean() + 20
+    finally:
+        world.close()

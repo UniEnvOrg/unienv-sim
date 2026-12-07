@@ -1,7 +1,7 @@
 """Portable sensor bindings backed by batched Isaac Lab views."""
 import torch
 
-from unienv_sim.nodes import IMUNode, RangeNode
+from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 
 
 class IMU(IMUNode):
@@ -52,3 +52,96 @@ class NewtonRange(RangeNode):
         # Refresh the native BVH after a teleport even without a physics step.
         self._rays.update(0., force_recompute=True)
         return {"range": self._as_value("range", self._rays.data.ray_distances.torch)}
+
+
+class ForceTorque(ForceTorqueNode):
+    """Incoming articulation wrench shifted from the native joint anchor to the sensor."""
+
+    computed = "native"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._element = self._add_native("joint_wrench", {"type": "joint_wrench", "mount": self.mount})
+
+    def _validate(self, scene, assets):
+        super()._validate(scene, assets)
+        if not assets[self.mount[0]].ir.movable_joints:
+            raise ValueError(f"{self.world.backend_name}: force/torque needs an uncollapsed articulation cut "
+                             f"at {self.mount[0]}/{self.mount[1]}")
+
+    def after_reload(self, **kwargs):
+        from pxr import Usd, UsdPhysics
+
+        super().after_reload(**kwargs)
+        w = self.world
+        entity, link = self.mount
+        self._wrench = w.native_element(self._element)
+        bind = w._rigids[entity]
+        self._body_dof = bind.index.native_body_ids[self._mount_index]
+        native_name = bind.native.body_names[self._body_dof]
+        if native_name not in self._wrench.body_names:
+            raise ValueError(f"{w.backend_name}: no independent joint wrench for {entity}/{link}")
+        self._column = self._wrench.body_names.index(native_name)
+        source = w.native.stage.GetPrimAtPath(w._numbered_path(w._entries[entity][0].prim_path, 0))
+        child_path = w._numbered_path(w._sensor_paths[entity][link], 0)
+        cut = next((joint for prim in Usd.PrimRange(source) if (joint := UsdPhysics.Joint(prim))
+                    and (paths := joint.GetBody1Rel().GetTargets()) and str(paths[0]) == child_path
+                    and not joint.GetExcludeFromArticulationAttr().Get()), None)
+        if cut is None:
+            raise ValueError(f"{w.backend_name}: cannot locate the native joint frame for {entity}/{link}")
+        pos, quat = cut.GetLocalPos1Attr().Get(), cut.GetLocalRot1Attr().Get()
+        self._anchor = w._array((*pos, quat.GetReal(), *quat.GetImaginary())).expand(w.batch_size, -1)
+
+    def get_observation(self):
+        from unienv_sim.state.kinematics import _rotate, compose_pose
+        from ._binding import wxyz
+
+        w = self.world
+        raw_pose = w._rigids[self.mount[0]].native.data.body_link_pose_w.torch[:, self._body_dof]
+        pose = torch.cat((raw_pose[:, :3], wxyz(raw_pose[:, 3:])), dim=-1)
+        joint = compose_pose(pose, self._anchor, self.backend)
+        data = self._wrench.data
+        force = _rotate(joint[:, 3:], data.force.torch[:, self._column], self.backend)
+        torque = _rotate(joint[:, 3:], data.torque.torch[:, self._column], self.backend)
+        wrench = self._local_wrench(pose, joint[:, :3], force, torque)["wrench"]
+        return {"wrench": torch.where(w._valid_contacts[:, None], wrench, torch.nan)}
+
+
+class NewtonJointTorque(JointTorqueNode):
+    """Solver-reported generalized actuator effort for ordinary Newton servo drives."""
+
+    computed = "native"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._element = self._add_native("joint_effort", {"type": "joint_effort", "entity": self.entity})
+
+    def _validate(self, scene, assets):
+        from ._binding import drive_plan
+
+        super()._validate(scene, assets)
+        ir = assets[self.entity].ir
+        drives = drive_plan(ir)
+        damping = {j.name: j.damping for j in ir.movable_joints}
+        for joint in self._names:
+            if joint not in drives or damping[joint]:
+                raise ValueError(f"isaaclab-newton: joint effort on {self.entity}/{joint} requires a single native "
+                                 "servo without passive damping; explicit forces are not qfrc_actuator")
+
+    def after_reload(self, **kwargs):
+        import warp as wp
+
+        super().after_reload(**kwargs)
+        bind = self.world._rigids[self.entity]
+        self._native_view = bind.native.root_view
+        self._columns = self.world._ids_tensor([bind.joints[name][0] for name in self._names])
+        if ordering := bind.native.data.joint_ordering:
+            self._columns = wp.to_torch(ordering.user_to_backend)[self._columns].long()
+
+    def get_observation(self):
+        import warp as wp
+
+        w = self.world
+        state = w.native.physics_manager.get_state_0()
+        effort = wp.to_torch(self._native_view.get_attribute("mujoco.qfrc_actuator", state)[:, 0])[:, self._columns]
+        return {"effort": torch.where(w._valid_contacts[:, None], effort, torch.nan)}

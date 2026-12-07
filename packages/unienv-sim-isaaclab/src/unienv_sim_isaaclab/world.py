@@ -336,6 +336,16 @@ class IsaacWorld(SimWorld, Renderer):
 
         for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
             bind = self._rigids[name] = Binding(self, ir, self._native_assets[name], fixed, poses, joints, bodies)
+            if self.physx:
+                dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
+                if dofs:
+                    # PhysX's legacy scalar USD friction input is dimensionless.
+                    # The tensor view's static/dynamic columns are absolute N or N*m.
+                    indices, values = zip(*dofs, strict=True)
+                    friction = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
+                    bind.native.write_joint_friction_coefficient_to_sim_index(
+                        joint_friction_coeff=friction, joint_dynamic_friction_coeff=friction,
+                        joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
                 self._index[name], spaces[name] = bind.index, schema(ir)
         for slot in self.scene.slots:
