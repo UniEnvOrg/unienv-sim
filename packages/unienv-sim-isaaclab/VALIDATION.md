@@ -102,7 +102,9 @@ Cold launch includes first-use compilation and is not a distribution of times.
 | Newton + Kit RTX (not exposed) | Warm Kit, first hybrid run | 9.59 | 62.02 | 86.19 |
 
 The first Kit run used the wrong post-launch import and did not yield a cold
-reset or frames. Reproduction: run the following twice on a fresh install or
+reset or frames. A later warm run of the checked-in probe yielded
+10.63 / 12.60 / 12.95 s for Kit and 1.78 / 5.68 / 7.74 s for Newton.
+Reproduction: run the following twice on a fresh install or
 with isolated caches (`XDG_CACHE_HOME`, `WARP_CACHE_PATH`, and separately Kit's
 user/cache directories; do not remove shared caches). No other Kit process
 should be running in the selected environment.

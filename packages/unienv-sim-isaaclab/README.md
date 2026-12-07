@@ -93,9 +93,11 @@ The adapter uses the role-specific core USD export or a supplied Z-up,
 metre-scale USD override. Supply overrides with `Asset.load({"*": canonical,
 "isaac:physics": physics_usd, "isaac:render": render_usd})`. The USD default
 prim must contain the named canonical body/visual hierarchy; supply body/joint
-maps for a different naming convention. The core USD importer adds a
-synthetic world root to arbitrary stages, so a raw stage as the canonical
-asset is not generally interchangeable with a canonical robot/object file.
+maps for a different naming convention. `Asset.load` checks source agreement
+before dispatching to the plugin. The core USD importer can add a synthetic
+world root, which means some raw stages will not pass strict comparison with
+an equivalent URDF or MJCF. Review those diagnostics rather than treating
+arbitrary USD stages as portable robot or object assets.
 The adapter keeps separate mapping tables for canonical and native
 joint/body names. Scalar joints and floating roots use SI coordinates;
 angular USD drive gains are written per degree and native target writes use
