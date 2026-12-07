@@ -28,7 +28,7 @@ Once `latest` exists, the release workflow also installs the shared theme's root
 
 ## Safety
 
-- Both workflows share the concurrency group `docs-gh-pages` without cancellation, so two deploys never race on `gh-pages`: the second waits for the first.
+- Both workflows share `docs-gh-pages` concurrency: deployments cannot race, and newer runs do not cancel a deployment already in progress.
 - Deploy jobs write the `gh-pages` branch with the repository's `GITHUB_TOKEN`. They then upload that exact tree and publish it with `deploy-pages`. Build-only and PR jobs have read access. See [Contributing to the Docs](index.md#one-time-setup) for the Pages setting.
 - `mike` writes `.nojekyll` on every deploy, so GitHub Pages serves the files as built.
 

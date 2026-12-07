@@ -22,7 +22,8 @@ In `UniEnvOrg/unienv-sim` → Settings → Pages, choose **GitHub Actions** as t
 source. Do not choose **Deploy from a branch**: pushes from the workflow's
 `GITHUB_TOKEN` do not trigger a branch-source Pages build. The deploy jobs
 use that token to write `gh-pages` and publish with `deploy-pages`.
-No SSH deploy key or repository secret is needed.
+If the `github-pages` environment restricts deployment refs, allow `main` and
+release tags. No SSH deploy key or repository secret is needed.
 
 ## Building locally
 
