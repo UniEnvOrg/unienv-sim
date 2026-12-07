@@ -78,7 +78,7 @@ def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     report = json.loads(args.out.read_text())
     row, = report['reports']
     item, = row['items']
-    assert row['status'] == 'passed' and report['incomplete'] == 0
+    assert row['status'] == 'passed_with_documented_gaps' and report['incomplete'] == 0
     assert item['status'] == 'unavailable' and item['coverage'] == 'documented_limitation'
     assert item['limitation'] == limitation
 
@@ -179,3 +179,99 @@ raise SystemExit(runner.run(SimpleNamespace(samples=1, timeout=2, backends=['ref
     report = json.loads(out.read_text())
     assert [r['source'] for r in report['reports']] == ['one', 'two', 'three']
     assert report['failed'] == report['incomplete'] == 0
+
+
+def test_exclusions_need_input_evidence(tmp_path):
+    from unienv_sim.assets._parity_triage import import_exclusion, mjcf_include_sites
+    from unienv_sim.assets.convert import AssetError, Diagnostic
+
+    stray = tmp_path / 'stray.xml'
+    stray.write_text('<mujoco><worldbody><body childclass="typo"/></worldbody></mujoco>')
+    error = AssetError('MJCF compile', (Diagnostic('error', 'MJCF_COMPILE_ERROR',
+                                                  'unknown default class; load the top-level model for an include fragment'),))
+    assert import_exclusion(stray, error, ()) == (None, None)
+    assert runner._error(stray, 'mujoco', str(error), stage='import')['status'] == 'failed'
+    main = tmp_path / 'main.xml'
+    main.write_text('<mujoco><include file="stray.xml"/></mujoco>')
+    sites = mjcf_include_sites([main, stray])
+    cause, evidence = import_exclusion(stray, error, sites[str(stray)])
+    assert cause == 'non_standalone_candidate' and evidence == {'included_by': [str(main)]}
+    assert runner._error(stray, 'mujoco', str(error), stage='import', cause=cause)['items'][0]['category'] is None
+    source = tmp_path / 'item.urdf'
+    source.write_text('<robot name="item"><link name="body"><visual><geometry><mesh filename="body.obj"/>'
+                      '</geometry></visual></link></robot>')
+    error = AssetError('missing', (Diagnostic('error', 'MESH_NOT_FOUND', "could not resolve 'body.obj'"),))
+    assert import_exclusion(source, error, ()) == ('asset_defect', {'missing_local_files': [str(tmp_path / 'body.obj')]})
+    (tmp_path / 'body.obj').touch()
+    assert import_exclusion(source, error, ()) == (None, None)
+    assert runner._error(stray, 'mujoco', 'CUDA error: out of memory')['status'] == 'incomplete'
+
+
+def test_only_empty_structural_mjcf_sections_are_fragments(tmp_path):
+    from unienv_sim.assets._parity_triage import empty_mjcf_fragment
+    from unienv_sim.assets.ir import AssetIR, Link, Provenance
+
+    path = tmp_path / 'section.xml'
+    provenance = Provenance(str(path), 'mjcf', '', 'test', '1')
+    ir = AssetIR('test', 'link', (Link('link'),), provenance=provenance)
+    path.write_text('<mujoco><default/></mujoco>')
+    assert empty_mjcf_fragment(ir)
+    path.write_text('<mujoco><worldbody/></mujoco>')
+    assert not empty_mjcf_fragment(ir)
+
+
+def test_regularized_response_requires_authored_rows_and_rejects_wrong_gain():
+    from unienv_sim.assets.loaded_parity import (_compare_impedance, _contact_free, _explained_response,
+                                                _regularized_response)
+
+    rows = dict(jacobian=[[1., -1.]], resistance=[.5], friction_bounds=[None])
+    assert _compare_impedance(rows, rows)['verified']
+    assert not _compare_impedance(rows, dict(rows, resistance=[.6]))['verified']
+    oracle = _regularized_response(rows, np.eye(2), np.zeros((2, 2)), np.zeros(2), np.ones((2, 1)))
+    assert oracle is not None
+    predicted = oracle(np.array([1., 0.]), .1)[0]
+    assert predicted == pytest.approx(.06)
+    assert _explained_response(.05, predicted, predicted, .002, .30)
+    assert not _explained_response(.05, 1.3 * predicted, predicted, .002, .30)
+    assert _contact_free({'active_contacts': 0})
+    assert not _contact_free({'active_contacts': 1}) and not _contact_free(None)
+
+
+def test_native_inertia_explanations_require_numeric_evidence():
+    from unienv_sim.assets.ir import Box, CollisionGeom, Inertial, Link
+    from unienv_sim.assets.loaded_parity import _newton_inertia_approximation, _unspecified_usd_inertia
+
+    link = Link('base', Inertial(1.), collisions=(CollisionGeom('box', Box((1., 1., 1.))),))
+    ref = np.diag([1e-8, .1, .1])
+    calc = ref + np.eye(3) * (1e-7 - 1e-8 + 1e-6)
+    model = {'newton_version': '1.6.1'}
+    assert _newton_inertia_approximation(model, link, ref, calc)[0] == 'native_inertia_regularization'
+    assert _newton_inertia_approximation(model, link, ref, calc * 1.3) is None
+    opts = {'usd_mass_api': True, 'fixed_links': ['base']}
+    assert _unspecified_usd_inertia(opts, link, np.zeros((3, 3)), np.eye(3)) is not None
+    assert _unspecified_usd_inertia(opts, link, np.zeros((3, 3)), -np.eye(3)) is None
+    assert _unspecified_usd_inertia(dict(opts, fixed_links=[]), link, np.zeros((3, 3)), np.eye(3)) is None
+
+
+def test_reports_refuse_mixed_revisions(tmp_path):
+    def row(commit):
+        return dict(status='passed', items=[], audit_commit=commit)
+    out = tmp_path / 'report.json'
+    with pytest.raises(ValueError, match='different or unstamped commits'):
+        runner._publish(out, [row('a'), row('b')])
+    assert not out.exists()
+    runner._publish(out, [row('a'), row('a')])
+    assert json.loads(out.read_text())['audit_commit'] == 'a'
+
+
+def test_physx_report_link_resolves_to_registered_probe():
+    from pathlib import Path
+    yaml = pytest.importorskip('yaml')
+    import inspect
+    from unienv_sim.assets import _loaded_model
+    root = next(p for p in Path(__file__).resolve().parents if (p / 'docs/backends/upstream').is_dir())
+    path = 'docs/backends/upstream/isaaclab.yaml'
+    rows = yaml.safe_load((root / path).read_text())
+    row, = [r for r in rows if r['feature'] == 'asset_parity.cooked_collision_readback']
+    assert f'{path}:{row["feature"]}' in inspect.getsource(_loaded_model._isaac)
+    assert row['rung'] == 'refused' and row['probe'] == 'test_isaaclab.py::test_physx_cooking_reads_usd_without_physics_tick'

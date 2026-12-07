@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
 from ._cache_store import cache_home
-from ._parity_triage import classify_build, empty_mjcf_fragment
+from ._parity_triage import classify_build, empty_mjcf_fragment, import_exclusion, mjcf_include_sites
 
 
 def _error(path, backend, detail, *, stage="native_build", cause=None):
@@ -19,7 +19,7 @@ def _error(path, backend, detail, *, stage="native_build", cause=None):
     excluded = stage == 'import' and cause in ('non_standalone_candidate', 'asset_defect')
     status = ('excluded' if excluded else 'incomplete' if cause == 'resource_budget' else 'failed')
     return {'source': str(path), 'backend': backend, 'status': status, 'items': [
-        {'check': stage, 'subject': str(path), 'category': 'refused',
+        {'check': stage, 'subject': str(path), 'category': None if excluded else 'refused',
          'status': 'unavailable' if status == 'incomplete' else status, 'cause': cause, 'detail': detail}]}
 
 
@@ -55,6 +55,10 @@ def _publish(out, reports):
     # Atomically preserve a usable snapshot on interruptions and deadlines.
     from collections import Counter
 
+    commits = {r.get('audit_commit') for r in reports}
+    if len(commits) > 1:
+        raise ValueError('Refusing to combine asset parity rows from different or unstamped commits')
+    totals = Counter(r['status'] for r in reports)
     failed = sum(r['status'] == 'failed' for r in reports)
     incomplete = sum(r['status'] == 'incomplete' for r in reports)
     causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
@@ -68,7 +72,8 @@ def _publish(out, reports):
     limitations = Counter(i['limitation'] for r in reports for i in r['items']
                           if i['status'] == 'unavailable' and 'limitation' in i)
     payload = {'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
-               'excluded': sum(r['status'] == 'excluded' for r in reports), 'exclusion_causes': dict(exclusions),
+               'counts': dict(totals), 'audit_commit': next(iter(commits), None),
+               'excluded': totals['excluded'], 'exclusion_causes': dict(exclusions),
                'failure_causes': dict(causes), 'approximation_causes': dict(approximations),
                'incomplete_causes': dict(incomplete_causes), 'documented_unavailable': dict(limitations)}
     with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
@@ -104,6 +109,12 @@ def _run(args):
     if args.samples < 1 or not isfinite(args.timeout) or args.timeout <= 0:
         raise ValueError('Loaded parity requires positive --samples and finite positive --timeout')
     paths = _files(args)
+    xml_files = set(paths)
+    for root in getattr(args, 'source', ()):
+        if root.is_dir():
+            xml_files.update(root.rglob('*.xml'))
+            xml_files.update(root.rglob('*.mjcf'))
+    include_sites = mjcf_include_sites(xml_files)
     backends = _names(args.backends)
     if not backends or not paths:
         raise ValueError('Loaded asset parity needs at least one asset and backend')
@@ -145,7 +156,9 @@ def _run(args):
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:
-                    report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
+                    report = _run_asset(tmp, {**config, 'path': path,
+                                               'included_by': include_sites.get(str(Path(path).resolve()), ())},
+                                        host_envs.get(backend))
                     interrupted |= any(item['status'] == 'unavailable' and item.get('cause') in _WORKER_FAILURES
                                        for item in report['items'])
                     reports.append(report)
@@ -235,11 +248,16 @@ def _worker(config, result):
     try:
         asset = Asset.load(path)
     except Exception as exc:
-        report = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import')
+        cause, evidence = import_exclusion(path, exc, config.get('included_by', ()))
+        report = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import', cause=cause)
+        if evidence is not None:
+            report['evidence'] = {'input_exclusion': evidence}
     else:
         if empty_mjcf_fragment(asset.ir):
             report = _error(path, backend, 'MJCF include sections compile to an empty world; audit the including model',
                             stage='import', cause='non_standalone_candidate')
+            report['evidence'] = {'input_exclusion': {'empty_mjcf_include_sections': True,
+                                                       'included_by': config.get('included_by', ())}}
             result.write_text(json.dumps(report, allow_nan=False))
             return
         from ..remote import HostConfig

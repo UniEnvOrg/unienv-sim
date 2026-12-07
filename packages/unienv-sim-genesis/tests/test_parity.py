@@ -622,3 +622,35 @@ def test_transport_restores_known_contact_and_refuses_unknown_native_settings(ge
         assert world.build_report()["status"] == "failed"
     finally:
         world.close()
+
+
+def test_mjcf_concave_collision_is_one_native_hull(tmp_path, genesis_device):
+    trimesh = pytest.importorskip('trimesh')
+    mj = pytest.importorskip('mujoco')
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets._loaded_model import snapshot
+
+    mesh = trimesh.creation.extrude_triangulation(
+        np.array([(0., 0.), (2., 0.), (2., 1.), (1., 1.), (1., 2.), (0., 2.)]),
+        np.array([(0, 1, 3), (1, 2, 3), (0, 3, 5), (3, 4, 5)]), .3)
+    mesh.export(tmp_path / 'l.obj')
+    xml = tmp_path / 'room.xml'
+    xml.write_text('''<mujoco><asset><mesh name="l" file="l.obj"/></asset>
+      <worldbody><body name="block"><geom type="mesh" mesh="l"/></body></worldbody></mujoco>''')
+    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load(xml), fixed=True)])
+    world = initialize(make_world(scene, physics='genesis', render=False, device=genesis_device))
+    try:
+        model = snapshot(world, 'asset')
+        collider, = [g for shapes in model['geoms'].values() for g in shapes]
+        native = mj.MjModel.from_xml_path(str(xml))
+        authored = native.mesh_vert
+        assert ConvexHull(collider['hull']).volume == pytest.approx(ConvexHull(authored).volume, rel=1e-5)
+    finally:
+        world.close()
+
+
+def test_genesis_unknown_constraint_schema_cannot_certify():
+    from types import SimpleNamespace
+    from unienv_sim_genesis._upstream import audit_constraint_rows
+
+    assert audit_constraint_rows(None, SimpleNamespace()) is None

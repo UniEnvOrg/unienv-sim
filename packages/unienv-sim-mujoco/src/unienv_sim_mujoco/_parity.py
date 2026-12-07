@@ -1,0 +1,101 @@
+"""MuJoCo-family audit probes using only the public MuJoCo API."""
+
+import numpy as np
+
+
+def contact_rows(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
+    mj.mj_fwdPosition(model, data)
+    pairs = {}
+    for c in data.contact[:data.ncon]:
+        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
+            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
+            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
+    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
+    result = {'engine': engine, 'penetrating_pairs': len(pairs),
+              'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
+                          for pair in deepest]}
+    if not data.ncon and dofs is not None:
+        # A diagnostic for the zero-velocity scalar audit, not a second native
+        # integration. Only forward-position data enter the diagnosis.
+        result['regularization'] = constraint_rows(mj, model, data, dofs)
+    return result
+
+
+def constraint_rows(mj, model, data, dofs):
+    if not (0 < data.nefc <= 4096 and 0 < model.nv <= 256) or model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER,
+                                                     mj.mjtIntegrator.mjINT_IMPLICITFAST,
+                                                     mj.mjtIntegrator.mjINT_IMPLICIT):
+        return None
+    kind = data.efc_type
+    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
+    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
+    if np.any((kind != equality) & (kind != friction)) or np.any(np.abs(data.efc_pos) > 1e-6):
+        return None
+    if mj.mj_isSparse(model):
+        jacobian = np.zeros((data.nefc, model.nv))
+        for i, (adr, count) in enumerate(zip(data.efc_J_rowadr, data.efc_J_rownnz)):
+            span = slice(adr, adr + count)
+            jacobian[i, data.efc_J_colind[span]] = data.efc_J[span]
+    else:
+        jacobian = data.efc_J.reshape(data.nefc, model.nv)
+    jacobian = jacobian[:, dofs]
+    live = np.linalg.norm(jacobian, axis=1) > 1e-10
+    return {'jacobian': jacobian[live].tolist(), 'resistance': data.efc_R[live].tolist(),
+            'friction_bounds': [None if t == equality else float(b) for t, b in
+                                zip(kind[live], data.efc_frictionloss[live])]}
+
+
+def authored_model(ir):
+    """Independently compile the original MJCF, never the adapter's export."""
+    import mujoco
+
+    src = ir.provenance
+    if src is None or src.source_format != 'mjcf' or not src.source_path:
+        return None
+    try:
+        return mujoco.MjModel.from_xml_path(src.source_path)
+    except (ValueError, OSError):
+        return None
+
+
+def authored_rows(ir, q, root, *, fixed):
+    import mujoco as mj
+
+    model = authored_model(ir)
+    # Conditioning the original source on the same fixed base is essential:
+    # free-base generalized inertia changes MuJoCo's diagonal resistance.
+    if model is not None and fixed and np.any(model.jnt_type == mj.mjtJoint.mjJNT_FREE):
+        try:
+            source = mj.MjSpec.from_file(ir.provenance.source_path)
+            frees = [j for j in source.joints if j.type == mj.mjtJoint.mjJNT_FREE]
+            if len(frees) != 1:
+                return None
+            for key in list(source.keys):
+                source.delete(key)
+            source.delete(frees[0])
+            model = source.compile()
+        except (OSError, ValueError):
+            return None
+    if model is None or model.nv > 256:
+        return None
+    data = mj.MjData(model)
+    try:
+        ids = [model.joint(j.name).id for j in ir.movable_joints]
+    except KeyError:
+        return None
+    dofs = model.jnt_dofadr[ids]
+    for j, val in zip(ids, q, strict=True):
+        if int(model.jnt_type[j]) not in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE)):
+            return None
+        data.qpos[model.jnt_qposadr[j]] = val
+    free = np.flatnonzero(model.jnt_type == mj.mjtJoint.mjJNT_FREE)
+    if len(free) > 1:
+        return None
+    if len(free):
+        i = int(model.jnt_qposadr[free[0]])
+        data.qpos[i:i+7] = root
+    # Contacts are checked independently on the executed ticks. Exclude them
+    # from this authored equality/friction parameter observation only.
+    model.opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_CONTACT)
+    mj.mj_fwdPosition(model, data)
+    return constraint_rows(mj, model, data, dofs)

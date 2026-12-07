@@ -330,3 +330,22 @@ def test_hosting_tier_is_harmless_until_marker_exists(tmp_path, monkeypatch, cod
     monkeypatch.setattr(nightly, "execute", execute)
     checks = nightly.run_hosting(tmp_path, sys.executable, {}, nightly.parse_args([]))
     assert checks == ([] if code == 5 else [{"name": "core-hosting", "status": status, "returncode": code}])
+
+
+def test_loaded_parity_classifies_exclusion_separately(tmp_path, monkeypatch):
+    args = nightly.parse_args(["--python", f"mujoco={sys.executable}"])
+    package = nightly.make_hosted_fixture(tmp_path)
+
+    def execute(label, command, cwd, env, args, *, gpu):
+        sources = [*(nightly.CORPUS_FIXTURE / name for name in nightly.CORPUS_SUBSET), package / 'manifest.json']
+        statuses = ['excluded'] + ['passed_with_documented_gaps'] * (len(sources) - 1)
+        evidence = [dict(source=str(path), backend='mujoco', status=status)
+                    for path, status in zip(sources, statuses, strict=True)]
+        nightly.write_json(command[command.index('--out') + 1],
+                           dict(schema=1, reports=evidence, failed=0, incomplete=0, excluded=1))
+        return dict(status='passed')
+
+    monkeypatch.setattr(nightly, 'execute', execute)
+    row = nightly.loaded_asset_job(tmp_path, {}, args, 'mujoco', {'physics_devices': ['cpu']}, [package])
+    assert row['status'] == 'failed' and '1 excluded' in row['reason']
+    assert row['counts']['passed_with_documented_gaps'] and 'passed' not in row['counts']

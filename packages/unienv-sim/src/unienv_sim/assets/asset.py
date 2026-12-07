@@ -495,6 +495,12 @@ class AssetHandle:
         return ASSET_RULES.decide(f"asset.{code}", "source", subject=str(path) if path is not None else self.ir.name,
                                   detail=detail, role=self.role, consumer=self._consumer)
 
+    def needs_physics_preflight(self):
+        spec = self._asset._backends.get(self._backend)
+        source = self._asset._imports.get(self._key or self._asset._canonical)
+        return bool(self.role == "physics" and spec and "mujoco" in spec.families and source is not None
+                    and "mocap" in source.loss.features())
+
     def _decisions(self, source, result, native, target, *, proxy=False):
         spec = self._asset._backends.get(self._backend)
         native_features = frozenset()
@@ -504,6 +510,12 @@ class AssetHandle:
         accepted = ("asset.diagnostic.inertia_repaired",) if self._asset._repair == "inertia" else ()
         args = dict(consumer=self._consumer, accepted=accepted, ranked=self.ranked)
         items = []
+        if self.role == "physics" and spec and "mujoco" in spec.families and source is not None:
+            for entry in source.loss.entries:
+                if entry.feature == "mocap":
+                    items.append(ASSET_RULES.decide("asset.mocap.unsupported", entry.item, subject=entry.item,
+                        detail="Embedded mocap bodies must remain direct children of the native world",
+                        role=self.role, consumer=self._consumer))
         if source is not None and portable_import:
             items.extend(loss_fallbacks(source.loss, self.role, native_features=native_features, **args))
         if result is not None and not native:

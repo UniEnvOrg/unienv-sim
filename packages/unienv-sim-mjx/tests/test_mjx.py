@@ -299,3 +299,21 @@ def test_bucketed_checkpoint_packing_and_scatter_preserve_mask_and_order():
         np.testing.assert_array_equal(got[~take], changed[~take])
     finally:
         world.close()
+
+
+def test_refuses_nonfinite_cooked_normals_without_warning(monkeypatch):
+    from types import SimpleNamespace
+    from mujoco import mjx
+    from unienv_sim_mjx._upstream import put_checked_model
+
+    host = SimpleNamespace(nmesh=1, mesh=lambda _: SimpleNamespace(name='bar'))
+    shape = SimpleNamespace(face_normal=np.array([[np.nan, 0., 1.]]), edge_face_normal=np.zeros((1, 2, 3)))
+    model = SimpleNamespace(_impl=SimpleNamespace(mesh_convex=(shape,)))
+    monkeypatch.setattr(mjx, 'put_model', lambda *_a, **_kw: model)
+    with pytest.raises(ValueError, match='non-finite normals.*bar'):
+        put_checked_model(host, None)
+    shape.face_normal[0, 0] = 0.
+    assert put_checked_model(host, None) is model
+    del model._impl.mesh_convex
+    with pytest.raises(ValueError, match='normals unavailable'):
+        put_checked_model(host, None)

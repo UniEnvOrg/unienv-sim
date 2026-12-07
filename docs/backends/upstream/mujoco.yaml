@@ -47,7 +47,7 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.
   probe: null
-- feature: asset_parity.affine_equality_transient
+- feature: physics.actuator_response.constraint_impedance
   rung: approximated
   fallback: Compare the native equality manifold exactly and report a separately corroborated impedance-dependent transient.
   reason: Native equality constraints have diagonal regularization. RBY1's finger-drive delta was 0.01117 m/s at 2 ms; the canonical hard-equality model predicted 0.01731 m/s and the same canonical dynamics with measured equality impedance predicted 0.01118 m/s.
@@ -75,20 +75,20 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.
   probe: null
-- feature: assets.mjcf.attached_fitted_primitive
+- feature: asset.mjcf.attached_fitted_primitive
   rung: exact
   fallback: Compile the source's mesh-to-primitive fit once and attach the resolved primitive in the same local frame.
   reason: MjSpec uses the destination compiler's fitaabb flag for attached geometries. A child fitted to its bounding box can shrink or move when the parent defaults to its inertia-based fit.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The attachment compiler preserves the equivalent source-local primitive fits with mixed fitting flags.
-  probe: null
-- feature: asset.mjcf.embedded_mocap
+  probe: test_native_contract.py::test_attached_mesh_fit_preserves_child_compiler_and_frame
+- feature: asset.mocap.unsupported
   rung: refused
   fallback: Author the target as a separate scene object or native world-level node rather than embedding it inside an entity's MJCF tree.
   reason: A native mocap body has to be a fixed direct child of the world. Entity placement adds a parent; stripping the mocap flag to make that model compile would change its kinematic role. Reproduced with the Menagerie Panda MJX single-cube scene.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: Top-level mocap bodies can be mapped to separate scene nodes with equivalent placement and state.
-  probe: null
+  probe: test_native_contract.py::test_embedded_mocap_refuses_with_typed_decision
 - feature: graphics.classic_gl_context
   rung: exact
   fallback: Build the classic framebuffer on the public EGL or OSMesa GLContext and use MjrContext for paired color and depth reads.

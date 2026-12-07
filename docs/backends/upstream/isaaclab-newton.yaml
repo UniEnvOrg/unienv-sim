@@ -68,7 +68,7 @@
   checked_with: {newton: '1.6.1'}
   recheck_when: Static imports retain link ownership or expose original link identities in the native view.
   probe: null
-- feature: asset_parity.affine_equality_transient
+- feature: physics.actuator_response.constraint_impedance
   rung: approximated
   fallback: Check the equality manifold against canonical kinematics and measure the live MJWarp constraint impedance separately.
   reason: >-
@@ -80,3 +80,13 @@
   checked_with: {newton: '1.6.1'}
   recheck_when: The bridge changes its equality solver or exposes an exact affine constraint mode.
   probe: null
+- feature: asset_parity.live_constraint_rows
+  rung: refused
+  fallback: If the audited Newton solver or row schema is unavailable, withhold the transient explanation, not the mismatch.
+  reason: >-
+    Isaac Lab's NewtonManager has no public live solver getter. The adapter compatibility boundary reads
+    the live SolverMuJoCo model/data and scopes the bridge's MuJoCo Warp scratch forward-position query.
+    Missing fields, inactive MuJoCo contacts, and truncated scratch buffers do not certify a result.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: NewtonManager exposes the active solver and a public constraint readback.
+  probe: test_isaaclab.py::test_newton_missing_solver_schema_cannot_certify

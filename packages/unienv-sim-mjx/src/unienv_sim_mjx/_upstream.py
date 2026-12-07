@@ -15,51 +15,51 @@ def data_field(data, key):
     return getattr(data, key) if key in type(data).__annotations__ else getattr(data._impl, key)
 
 
+# UPSTREAM(asset_parity.convex_cooker_nonfinite_normals)
 def put_checked_model(host, device):
-    """Do not start a simulation with invalid JAX-cooked convex normals."""
-    import warnings
-    from pathlib import Path
-
+    """Refuse invalid JAX-cooked convex normals even when no warning is emitted."""
     import numpy as np
     from mujoco import mjx
+    from ._jax import jax
 
-    # In 4.0.1 an over-decimated facet can have fewer than three corners.
-    # Inspect the uploaded shapes only if that cooker reports an invalid
-    # division; ordinary uploads don't need an extra device round trip.
-    with warnings.catch_warnings(record=True) as emitted:
-        warnings.simplefilter('always', RuntimeWarning)
-        model = mjx.put_model(host, device=device, impl="jax")
-    suspect = False
-    for w in emitted:
-        path = Path(w.filename).parts
-        if (path[-3:] == ('mjx', '_src', 'mesh.py') and issubclass(w.category, RuntimeWarning)
-                and 'encountered in divide' in str(w.message)):
-            suspect = True
-        else:
-            warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
-    if suspect:
+    model = mjx.put_model(host, device=device, impl="jax")
+    if not host.nmesh:
+        return model
+    try:
+        shapes = model._impl.mesh_convex
+        if len(shapes) != host.nmesh:
+            raise ValueError("mesh table does not address every authored mesh")
+        fields = ('face_normal', 'edge_face_normal')
+        normals = jax.device_get([tuple(getattr(shape, field) for field in fields)
+                                  if shape is not None else () for shape in shapes])
         invalid = {}
-        for i, shape in enumerate(model._impl.mesh_convex):
-            if shape is None:
-                continue
-            for field in ('face_normal', 'edge_face_normal'):
-                values = np.asarray(getattr(shape, field))
+        for i, entry in enumerate(normals):
+            for field, values in zip(fields, entry):
+                if values.ndim < 2 or values.shape[-1] != 3:
+                    raise ValueError(f"unknown normal shape for {field}: {values.shape}")
                 count = int(np.count_nonzero(~np.isfinite(values).all(axis=-1)))
                 if count:
                     invalid.setdefault(host.mesh(i).name, {})[field] = count
-        if invalid:
-            raise ValueError(f"non-finite normals in the upstream MJX mesh cooker: {invalid}; "
-                             "use native MuJoCo or supply a valid explicit collision mesh")
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError(f"upstream MJX mesh cooker normals unavailable: {exc}") from exc
+    if invalid:
+        raise ValueError(f"non-finite normals in the upstream MJX mesh cooker: {invalid}; "
+                         "use native MuJoCo or supply a valid explicit collision mesh")
     return model
 
 
-def audit_position_constraints(func, state):
+# UPSTREAM(physics.actuator_response.constraint_impedance)
+def audit_position_constraints(row_model, state):
     """Read the loaded JAX constraint system at rest without a dynamics step."""
     from ._jax import jax
-    from mujoco.mjx._src.forward import fwd_position
+    from mujoco import mjx
+
+    fwd_position = getattr(mjx, "fwd_position", None)
+    if fwd_position is None:
+        return None
 
     def position_rows(data, params):
-        model = func._row_model(data, params)
+        model = row_model(data, params)
         data = fwd_position(model, data)
         return tuple(data_field(data, key) for key in (
             "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
@@ -68,6 +68,21 @@ def audit_position_constraints(func, state):
     # Jacobian is returned: the predictor must use the canonical model.
     return jax.jit(position_rows)(jax.tree.map(lambda a: a[0], state.data),
                                   jax.tree.map(lambda a: a[0], state.parameters))
+
+
+def audit_active_contacts(data):
+    # MJX statically allocates potential contacts. A solver address alone
+    # does not make a slot active; an actual populated constraint row does.
+    import numpy as np
+    from mujoco import mjtConstraint
+    from ._jax import jax
+
+    kind, jac = (data_field(data, key) for key in ('efc_type', 'efc_J'))
+    if jac.size > 1024**2:
+        return None
+    kinds, jacobian = jax.device_get((kind, jac))
+    mask = (kinds >= mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS) & np.any(jacobian != 0, axis=-1)
+    return {'engine': 'mjx', 'active_contacts': int(np.count_nonzero(mask)), 'unit': 'constraint_rows'}
 
 
 def has_initialized_gpu_client() -> bool:

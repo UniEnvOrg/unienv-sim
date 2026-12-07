@@ -78,7 +78,7 @@
     explained by the same law with measured equality rows; the largest prediction residual is 6.5e-5 rad/s.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: The engine changes its constraint law or the portable contract can author its impedance.
-  probe: null
+  probe: test_parity.py::test_genesis_unknown_constraint_schema_cannot_certify
 - feature: render.raster.segmentation_decode
   rung: mapped
   fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.

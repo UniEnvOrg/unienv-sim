@@ -871,3 +871,65 @@ def test_host_state_validation_and_mutable_host_mask(isaac_backend, isaac_world)
     expected[2] -= .04
     np.testing.assert_allclose(host(world.state()["arm"][f.JOINT_POS]), expected, atol=1e-6)
     np.testing.assert_allclose(held, expected[:1], atol=1e-6)
+
+
+def test_newton_missing_solver_schema_cannot_certify(monkeypatch):
+    from types import ModuleType, SimpleNamespace
+    pytest.importorskip("mujoco")
+    from unienv_sim_isaaclab._upstream import audit_newton_contacts, stepped_newton_contacts
+
+    physics = ModuleType('isaaclab_newton.physics')
+    physics.NewtonManager = SimpleNamespace()
+    solvers = ModuleType('newton.solvers')
+    solvers.SolverMuJoCo = object
+    monkeypatch.setitem(sys.modules, 'isaaclab_newton.physics', physics)
+    monkeypatch.setitem(sys.modules, 'newton.solvers', solvers)
+    result = audit_newton_contacts(None, 'asset')
+    assert result['penetrating_pairs'] is None and result['impedance_unavailable']
+    assert stepped_newton_contacts() is None
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_physx_cooking_reads_usd_without_physics_tick(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Link, Mesh
+    from unienv_sim.conformance.scenes import initialize
+
+    p = tmp_path / 'tet.obj'
+    p.write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
+    colliders = (CollisionGeom('hull', Mesh(str(p)), mesh_approximation='convex_hull'),
+                 CollisionGeom('box', Box((.3, .3, .3))))
+    link = Link('root', Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)), collisions=colliders)
+    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset(AssetIR('probe', 'root', (link,))))])
+    world = initialize(isaac_world(scene, physics=isaac_backend, render=False, device='cuda:0'))
+    from omni.physx import get_physx_cooking_interface
+    from pxr import Gf, PhysicsSchemaTools, UsdGeom, UsdPhysics, UsdUtils
+    from unienv_sim.assets._loaded_model import snapshot
+
+    stage = world.native.stage
+    stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
+    cook = get_physx_cooking_interface().request_convex_collision_representation
+
+    def query(prim):
+        hits = []
+        cook(stage_id, PhysicsSchemaTools.sdfPathToInt(str(prim.GetPath())), False,
+             lambda result, hulls: hits.append((str(result), [[tuple(v) for v in h.vertices] for h in hulls])))
+        return hits[0]
+
+    shapes = {p.GetTypeName(): p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)}
+    mesh = shapes['Mesh']
+    result, (points,) = query(mesh)
+    assert result.endswith('RESULT_VALID') and np.ptp(points, axis=0) == pytest.approx([.1] * 3)
+    attr = UsdGeom.Mesh(mesh).GetPointsAttr()
+    original = attr.Get()
+    try:
+        attr.Set([Gf.Vec3f(*(2 * v for v in point)) for point in original])
+        result, (points,) = query(mesh)  # No call to step, flush, or forward.
+        assert result.endswith('RESULT_VALID') and np.ptp(points, axis=0) == pytest.approx([.2] * 3)
+    finally:
+        attr.Set(original)
+    result, hulls = query(shapes['Cube'])
+    assert result.endswith('RESULT_ERROR_UNSUPPORTED_APPROXIMATION') and not hulls
+    observed = snapshot(world, 'asset')
+    assert set(observed['documented_unavailable']) == {'collision_geometry', 'collision_filter'}

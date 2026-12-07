@@ -76,8 +76,8 @@
   reason: WX250S's gripper bar has a finite upstream input hull but MJX 4.0.1 reduces two cooked facets to two distinct corners, producing two non-finite face normals. The adapter refuses the resulting model before the invalid normals can propagate into step results.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: The JAX mesh cooker keeps a valid nondegenerate polygon after merging and resampling coplanar facets.
-  probe: null
-- feature: asset_parity.affine_equality_transient
+  probe: test_mjx.py::test_refuses_nonfinite_cooked_normals_without_warning
+- feature: physics.actuator_response.constraint_impedance
   rung: approximated
   fallback: Keep the canonical equality manifold and explain the loaded response using the JAX solver's measured constraint resistance.
   reason: Across three Menagerie RBY1 models, the finger drives move at about 0.01118 m/s over a 2 ms step, rather than the 0.01731 m/s hard-equality prediction. Using the two active JAX equality rows with canonical inertia and drive gains explains all six measurements within 0.0000084 m/s. The audit does not change the solver.

@@ -532,7 +532,7 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
         counts = Counter(row["status"] for row in rows)
         if (data["schema"] != 1 or not expected <= sources or len(rows) != len(sources)
                 or any(row["backend"] != backend for row in rows)
-                or counts.keys() - {"passed", "failed", "incomplete", "excluded"}
+                or counts.keys() - {"passed", "passed_with_approximation", "passed_with_documented_gaps", "failed", "incomplete", "excluded"}
                 or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]
                 or counts["excluded"] != data.get("excluded", 0)):
             raise ValueError("missing or inconsistent loaded asset parity evidence")

@@ -74,7 +74,9 @@ class Audit:
                    for name in sorted({check for check, _ in self.counts})}
         return {'backend': self.backend, 'asset': self.ir.name,
                 'status': 'failed' if any(status == 'failed' for _, status in self.counts) else
-                          'incomplete' if self.missing_coverage else 'passed',
+                          'incomplete' if self.missing_coverage else
+                          'passed_with_documented_gaps' if any('limitation' in i for i in self.items) else
+                          'passed_with_approximation' if any(i['status'] == 'approximated' for i in self.items) else 'passed',
                 'tolerances': asdict(self.tol), 'checks': summary, 'items': self.items, 'evidence': self.evidence}
 
 
@@ -517,6 +519,43 @@ def _regularized_response(rows, mass, damping, friction, projection, *, passive_
     return predict
 
 
+def _compare_impedance(authored, loaded):
+    """Compare by canonical Jacobian and friction-bound identity, not row order."""
+    if authored is None:
+        return {'verified': False, 'reason': 'independent authored MJCF constraint rows unavailable'}
+    reference, rows = np.asarray(authored['jacobian']), np.asarray(loaded['jacobian'])
+    if reference.shape != rows.shape or not len(rows):
+        return {'verified': False, 'reason': 'native and authored row layouts differ'}
+    unused = set(range(len(rows)))
+    residuals, expected, actual = [], [], []
+    for i, row in enumerate(rows):
+        bound = loaded['friction_bounds'][i]
+        matches = [j for j in unused if ((bound is None and authored['friction_bounds'][j] is None) or
+                   (bound is not None and authored['friction_bounds'][j] is not None and
+                    np.isclose(bound, authored['friction_bounds'][j], atol=1e-9, rtol=1e-6))) and
+                   (np.allclose(reference[j], row, atol=1e-8, rtol=1e-6) or
+                    np.allclose(reference[j], -row, atol=1e-8, rtol=1e-6))]
+        if len(matches) != 1:
+            return {'verified': False, 'reason': 'impedance row has no unique authored equivalent', 'row': i}
+        j, = matches
+        unused.remove(j)
+        expected.append(authored['resistance'][j])
+        actual.append(loaded['resistance'][i])
+        residuals.append(actual[-1] - expected[-1])
+    return {'verified': bool(np.allclose(actual, expected, atol=1e-8, rtol=1e-3)),
+            'expected': expected, 'actual': actual, 'residuals': residuals,
+            'tolerance': {'absolute': 1e-8, 'relative': 1e-3}}
+
+
+def _contact_free(observation):
+    return observation is not None and observation.get('active_contacts') == 0
+
+
+def _explained_response(ideal, measured, prediction, atol, rtol):
+    return (np.isclose(measured, prediction, atol=atol / 4, rtol=rtol / 4)
+            and abs(measured - prediction) <= .25 * abs(measured - ideal))
+
+
 def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None,
                    stepped_contacts=None):
     ir = a.ir
@@ -584,6 +623,13 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         if not evidence['penetrating_pairs']:
             break  # A None value explicitly records that contact wasn't observed.
     a.evidence['actuator_probe_q'] = q[0].tolist()
+    impedance = None
+    if regularization and regularization['jacobian']:
+        from unienv_sim_mujoco._parity import authored_rows
+
+        authored = authored_rows(ir, q[0], np.asarray(initial[f.ROOT_POSE])[0], fixed=world.scene.robots[0].fixed_base)
+        impedance = _compare_impedance(authored, regularization)
+        a.evidence['actuator_probe_impedance'] = {'native': regularization, 'authored': authored, 'comparison': impedance}
     if trials:
         a.evidence['actuator_probe_contacts'] = trials
         if trials[-1]['penetrating_pairs']:
@@ -601,7 +647,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         if native_drives['neutralized']:
             a.item('actuator_response.native_only', entity, 'unavailable', cause='canonical_representation_gap',
                    actual=[item['name'] for item in native_drives['neutralized']],
-                   detail='native-only tendon commands held at zero initial force; no canonical drive to compare')
+                   detail='native-only tendon commands set to an audit-only neutral baseline; no canonical drive to compare')
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
@@ -642,7 +688,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                 return
             damping += term['rate'] * np.outer(velocity, velocity)
     explain = _regularized_response(regularization, matrix, damping, friction, projection,
-                                    passive_damping=passive_damping)
+                                    passive_damping=passive_damping) if impedance and impedance['verified'] else None
     def step(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         for k, entries in by_kind.items():
@@ -658,7 +704,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
     rest, dt = step()
-    if stepped_contacts is not None:
+    if a.backend == 'isaaclab' and stepped_contacts is not None:
         # PhysX exposes solved contact forces, not the contact Jacobian at
         # the written state. Certify only positive contact observations; a
         # zero net force does not prove that a pose was contact-free.
@@ -698,6 +744,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             rest, dt = step()
         a.evidence['actuator_probe_stepped_contacts'] = trials
         a.evidence['actuator_probe_q'] = q[0].tolist()
+    baseline_contacts = stepped_contacts() if explain and stepped_contacts is not None else None
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
             i = col[d.joint]
@@ -767,21 +814,17 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             # tolerance is measured against the observation, not the oracle.
             if not np.isclose(ideal, measured, atol=atol, rtol=rtol):
                 perturbed_contacts = stepped_contacts() if stepped_contacts is not None else None
-                if perturbed_contacts and perturbed_contacts['net_normal_force_n']:
-                    a.item('actuator_response', d.name, 'unavailable', cause='oracle_contact_during_excitation',
-                           expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
-                           detail='PhysX solved nonzero normal forces during the perturbed step; the oracle excludes contact',
-                           explanation=perturbed_contacts)
-                    continue
                 mismatch = {'canonical_delta_velocity': ideal, 'baseline_velocity': float(rest[i]),
-                            'perturbed_velocity': float(observed[i]), 'command_delta': delta, 'elapsed_s': dt}
+                            'perturbed_velocity': float(observed[i]), 'command_delta': delta, 'elapsed_s': dt,
+                            'perturbed_contacts': perturbed_contacts}
                 if regularization:
                     mismatch['native_impedance_rows'] = len(regularization['jacobian'])
                     mismatch['native_impedance_verified'] = explain is not None
                 a.evidence.setdefault('actuator_probe_mismatches', {})[d.name] = mismatch
             else:
                 mismatch = None
-            if explain and mismatch is not None:
+            if (explain and mismatch is not None and _contact_free(baseline_contacts)
+                    and _contact_free(perturbed_contacts)):
                 force = np.zeros(len(joints))
                 force[i] = gain * delta
                 predicted = explain(force, dt)
@@ -790,15 +833,16 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                     mismatch.update(native_prediction=relaxed, native_residual=measured - relaxed)
                     # Certification must be tighter than the gate it explains,
                     # and improve on the ideal law, not just hit a broad band.
-                    if (np.isclose(measured, relaxed, atol=atol / 4, rtol=rtol / 4)
-                            and abs(measured - relaxed) <= .25 * abs(measured - ideal)):
+                    if _explained_response(ideal, measured, relaxed, atol, rtol):
                         a.item('actuator_response', d.name, 'approximated', cause='native_constraint_regularization',
                                expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
                                detail=f'{detail}; regularized prediction {relaxed:.9g} from native constraint impedance',
                                explanation={'model': 'native_diagonal_constraint_impedance', 'prediction': relaxed,
                                             'residual': measured - relaxed, 'canonical_residual': measured - ideal,
                                             'tolerance': {'absolute': atol / 4, 'relative': rtol / 4},
-                                            'command_delta': delta, 'elapsed_s': dt})
+                                            'command_delta': delta, 'elapsed_s': dt,
+                                            'baseline_contacts': baseline_contacts,
+                                            'perturbed_contacts': perturbed_contacts})
                         del a.evidence['actuator_probe_mismatches'][d.name]
                         continue
             a.compare('actuator_response', d.name, ideal, measured, atol=atol, rtol=rtol, detail=detail)
@@ -824,6 +868,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
     kwargs = {'robots':[RobotSpec('asset',asset)]} if asset.ir.movable_joints else {'objects':[ObjectSpec('asset',asset,fixed=True)]}
     observe_stepped = (backend == 'isaaclab' and bool(asset.ir.actuators) and not asset.ir.loop_closures
+                       and len(asset.ir.links) <= 96
                        and all(j.type in ('revolute', 'continuous', 'prismatic') for j in asset.ir.movable_joints))
     elements = (NativeElement('loaded_parity_contacts', 'isaaclab:physics', 'sensor',
                               {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if observe_stepped else ()
@@ -869,7 +914,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                 else neutralize_unprobed_drives(adapter, 'asset'),
                                 stepped_contacts=(lambda: (adapter._loaded_parity('asset', 'stepped_contacts')
                                                   if host is not None else stepped_contact_evidence(adapter, 'asset')))
-                                if observe_stepped else None))]:
+                                if observe_stepped or backend != 'isaaclab' else None))]:
             try:
                 check()
             except HostCallUncertain:

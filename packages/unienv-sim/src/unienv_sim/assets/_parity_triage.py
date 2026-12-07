@@ -24,16 +24,81 @@ def empty_mjcf_fragment(ir):
             (root.tag == 'mujoco' and len(root) > 0 and all(child.tag in include_sections for child in root)))
 
 
+def mjcf_include_sites(paths):
+    """Index literal XML includes, independently of importer error wording."""
+    from collections import defaultdict, deque
+    from pathlib import Path
+    from xml.etree import ElementTree as ET
+
+    pending = deque((p, p.parent) for value in paths if (p := Path(value).resolve()).suffix.lower() in {'.xml', '.mjcf'})
+    sites, seen, documents = defaultdict(set), set(), {}
+    while pending:
+        including, root = pending.popleft()
+        if (including, root) in seen:
+            continue
+        seen.add((including, root))
+        if including not in documents:
+            try:
+                doc = ET.parse(including).getroot()
+                documents[including] = [node.get('file') for node in doc.iter('include') if node.get('file')]
+            except (OSError, ET.ParseError):
+                documents[including] = []
+        for name in documents[including]:
+            # Mirror the loader's local include and main-file fallback;
+            # neither match depends on the compiled error text.
+            local, main = (including.parent / name).resolve(), (root / name).resolve()
+            target = local if local.is_file() else main
+            if target != including and target.is_file():
+                sites[str(target)].add(str(including))
+                pending.append((target, root))
+    return {path: sorted(parents) for path, parents in sites.items()}
+
+
+def import_exclusion(path, error, include_sites):
+    """Return a cause and inspectable evidence, never infer either from a hint."""
+    from ast import literal_eval
+    from pathlib import Path
+    from urllib.parse import unquote
+    from xml.etree import ElementTree as ET
+
+    path = Path(path).resolve()
+    try:
+        tag = ET.parse(path).getroot().tag
+    except (OSError, ET.ParseError):
+        return None, None
+    if tag == 'mujocoinclude':
+        return 'non_standalone_candidate', {'root_tag': tag}
+    if tag == 'mujoco' and include_sites:
+        return 'non_standalone_candidate', {'included_by': include_sites}
+    # The URDF importer reports this diagnostic only for missing resources;
+    # corroborate the source token and resolved path. Do not guess a package
+    # URI's resolution, and do not exclude unrelated parse/import errors.
+    if tag == 'robot':
+        diagnostics = [d for d in getattr(error, 'diagnostics', ()) if d.severity == 'error']
+        if diagnostics and all(d.code == 'MESH_NOT_FOUND' and d.message.startswith('could not resolve ')
+                               for d in diagnostics):
+            missing = []
+            for diagnostic in diagnostics:
+                try:
+                    raw = literal_eval(diagnostic.message.removeprefix('could not resolve '))
+                    if raw.startswith('file://'):
+                        raw = unquote(raw[len('file://'):])
+                    elif '://' in raw:
+                        return None, None
+                    candidate = (path.parent / raw).resolve()
+                    if candidate.exists():
+                        return None, None
+                    missing.append(str(candidate))
+                except (ValueError, SyntaxError, TypeError, OSError, AttributeError):
+                    return None, None
+            return 'asset_defect', {'missing_local_files': sorted(set(missing))}
+    return None, None
+
+
 def classify_build(backend, detail, *, imported=True):
     text = detail.lower()
-    if not imported and any(code in text for code in ('[mesh_not_found]', '[texture_not_found]')):
-        return 'asset_defect'
-    if not imported and '[mjcf_compile_error]' in text and 'include fragment' in text and any(
-        token in text for token in ('unrecognized element', 'unknown default class', 'unknown element',
-                                    'not found in actuator', 'not found in bodypair', 'not found in wrap',
-                                    'invalid qpos size, expected 0')
-    ):
-        return 'non_standalone_candidate'
+    if not imported:
+        return 'unexplained'  # Import exclusions require source evidence, not exception text.
     if backend == 'mjx':
         if ('collisions not implemented' in text or 'scan across model with zero dofs unsupported' in text
                 or ('cannot lower composed scene to the jax implementation' in text

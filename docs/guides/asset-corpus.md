@@ -121,7 +121,9 @@ is available, the item retains its rule ID, consumer and refusal code in
 non-standalone MJCF fragments, including include sections which compile into
 an empty world. They are retained as `excluded` inputs with a
 `non_standalone_candidate` cause. A missing dependency is excluded as an
-`asset_defect`. These are corpus input problems, not simulator mismatches.
+`asset_defect` only when it resolves to an absent local file. An include exclusion
+requires a `<mujocoinclude>` root, a traced `<include>` site, or an empty compiled
+include section. These are corpus input problems, not simulator mismatches.
 Checks without an established explanation remain `unexplained`. The exit
 status is nonzero on a mismatch, failed load, or worker interruption. A timed
 out or resource-limited pair is marked incomplete and later pairs still run.
@@ -134,7 +136,19 @@ also fail on exclusions or unexplained/unapproved gaps in coverage. The PhysX
 cooked-hull and per-pair filter readback limits remain `unavailable` items with
 `coverage: documented_limitation` and a named upstream reference, but do not
 make the asset incomplete. `documented_unavailable` counts such observations
-separately; it does not declare their parity a measured pass.
+separately. Assets with only documented gaps are `passed_with_documented_gaps`,
+not `passed`; verified numerical approximations are counted as
+`passed_with_approximation` when the asset has no other missing coverage.
+
+For a revision-pinned Linux/NVIDIA sweep, use `scripts/asset_parity_sweep.py`
+from a clean checkout under a dedicated cgroup with `MemoryMax=23500000000`
+and `MemorySwapMax=0`. Pass `--source` for each corpus root, `--package` for
+hosted manifests, `--gpu-index` for the dedicated 20 GiB verification GPU,
+and `--host-python backend=/absolute/path/to/python` for each Isaac backend.
+The launcher runs one asset subprocess (plus an isolated host when needed) at
+a time, reserves enough VRAM to keep the device below 20 decimal GB available,
+and records the observed per-process peaks and commit on each row. JSON snapshots
+never combine rows from different revisions. A budget breach is a finding.
 
 Reproduce this upstream limitation on a box with the Isaac Lab interpreter:
 
@@ -145,8 +159,8 @@ OMNI_KIT_ACCEPT_EULA=YES "$ISAAC_PYTHON" -m unienv_sim assets parity \
   --require-coverage --out /tmp/physx-cooked-box.json
 ```
 
-Expect both readbacks to appear as `unavailable` and neither to create an
-incomplete row. A separate missing observation still fails strict coverage.
+Expect both readbacks to appear as `unavailable` and the asset to be
+`passed_with_documented_gaps`, not a measured collision pass. A separate missing observation still fails strict coverage.
 
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
@@ -156,7 +170,7 @@ coverage causes are:
 | Cause | Meaning |
 | --- | --- |
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
-| `oracle_contact_at_all_poses` / `oracle_contact_during_excitation` | Native contact was observed at every tested admissible baseline pose or during the perturbed step. The oracle does not model contact impulses. |
+| `oracle_contact_at_all_poses` | Native contact was observed at every tested admissible baseline pose. A mismatching perturbed step that makes contact remains a failure; its contact evidence is retained. |
 | `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |
 | `oracle_unrepresented_native_drive` | An active native-only drive (such as a plugin) has no verifiable neutral command in the scalar oracle. |
 | `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
@@ -190,19 +204,22 @@ coverage causes are:
   half of the remaining travel to a stop, or 10% of the remaining force budget.
   If no screened pose or sufficiently strong bounded command exists, the probe
   reports missing coverage. A native-only fixed-tendon servo can load verbatim
-  even when it has no canonical command. The probe holds that servo at zero
-  initial force and preserves its verified fixed-tendon damping; it reports
+  even when it has no canonical command. The probe selects an audit-only neutral
+  baseline and verifies the fixed-tendon damping against the original MJCF; it reports
   the missing canonical drive separately instead of treating a biased
   friction baseline as a mismatch of the portable drives. A native plugin
   with no verifiable neutral command refuses the transient probe.
   On MuJoCo, MJWarp, MJX JAX, Genesis 1.4.6, and the Newton MJWarp
   bridge, the audit can also test whether native equality or friction
   impedance explains a contact-free discrepancy. It first verifies
-  the constraint manifold and friction bounds against the IR, then predicts
-  a second transient with the observed diagonal impedance but the same
-  canonical inertia, damping, and commanded force. Only a substantially
+  the constraint manifold and friction bounds against the IR and matches
+  native resistance rows against an independent forward-position compile of
+  the original MJCF. If that evidence cannot certify the resistance, or if the
+  real baseline or perturbed step has active contacts or no contact readback,
+  the mismatch is not waived. Otherwise a second prediction uses the verified
+  impedance with the same canonical inertia, damping, and commanded force. Only a substantially
   better match at a tighter tolerance earns an `approximated` item rather than
-  a failure. The report preserves the ideal prediction and measured response;
+  a failure. The report preserves authored and native rows, their residuals, and the measured response;
   no native parameters are modified.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.

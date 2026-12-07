@@ -35,11 +35,16 @@
   probe: test_render.py::test_geometric_normals
 - feature: asset_parity.cooked_collision_readback
   rung: refused
-  fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
-  reason: The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table, even for a standalone box. See the CLI reproduction in guides/asset-corpus.md.
+  fallback: Report collision geometry and filters as unavailable, not as measured parity.
+  reason: >-
+    Kit 6.2's public request_convex_collision_representation query returned a tetrahedron of extent 0.10 m,
+    then returned a hull of extent 0.20 m immediately after editing USD points, without advancing or flushing
+    the loaded simulation. The same query returned RESULT_ERROR_UNSUPPORTED_APPROXIMATION on its analytic cube.
+    The cooking response describes a USD request, not live solver geometry. The tensor view exposes no cooked
+    vertices or eligible per-pair filter table; overlap and sweep queries do not expose that full pair table.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
-  probe: null
+  recheck_when: The public API exposes live cooked geometry and per-pair filter state.
+  probe: test_isaaclab.py::test_physx_cooking_reads_usd_without_physics_tick
 - feature: performance.usd_frame_view_pose_writes
   rung: exact
   fallback: Avoid redundant camera pose writes; cache authored split-renderer Xform ops and pack link transforms in one transfer.

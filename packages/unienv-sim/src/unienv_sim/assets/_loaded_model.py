@@ -74,21 +74,29 @@ def contact_evidence(world, entity):
         result = {'engine': 'genesis', 'penetrating_pairs': len(pairs),
                   'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
         if not pairs:
-            result['regularization'] = _genesis_constraint_rows(world, world._rigids[entity])
+            from unienv_sim_genesis._upstream import audit_constraint_rows
+
+            result['regularization'] = audit_constraint_rows(world, world._rigids[entity])
+            if result['regularization'] is None:
+                result['impedance_unavailable'] = 'no supported Genesis scalar constraint-row readback'
         return result
     if world.backend_name == 'isaaclab-newton':
-        return _newton_contact_evidence(world, entity)
+        from unienv_sim_isaaclab._upstream import audit_newton_contacts
+
+        return audit_newton_contacts(world, entity)
     if world.backend_name == 'isaaclab':
         return _physx_drive_inputs(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
     if world.batch_size != 1 or tuple(world.scene.entity_names()) != ('asset',) or entity != 'asset':
-        raise ValueError('Native drive neutralization requires a single-entity audit world')
+        raise ValueError('Contact evidence requires a single-entity audit world')
     import mujoco as mj
+
+    from unienv_sim_mujoco._parity import contact_rows
 
     model, data, part = _mujoco_probe_state(mj, world, entity)
     dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
-    result = _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+    result = contact_rows(mj, model, data, set(part.gids), dofs=dofs)
     if (world.backend_name == 'mjx' and not result['penetrating_pairs'] and len(part.v) == model.nv
             and 0 < model.nv <= 256 and (part.ir.couplings or any(j.friction > 0 for j in part.ir.movable_joints))):
         result['regularization'] = _mjx_constraint_rows(mj, world, part.v)
@@ -109,7 +117,10 @@ def _mjx_constraint_rows(mj, world, dofs):
     integrator = model.opt.integrator
     if integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST):
         return None
-    kind, J, D, pos, loss = map(array, audit_position_constraints(world.func_world, state))
+    rows = audit_position_constraints(world.func_world._row_model, state)
+    if rows is None:
+        return None
+    kind, J, D, pos, loss = map(array, rows)
     # A static JAX buffer also includes inactive contacts and limits. Only
     # accept a rest pose where all nonzero rows are affine equality or drag.
     J = J[:, dofs]
@@ -129,60 +140,6 @@ def _mjx_constraint_rows(mj, world, dofs):
             'integration': ('full_velocity_implicit' if integrator == mj.mjtIntegrator.mjINT_IMPLICITFAST
                             else ('explicit' if model.opt.disableflags & mj.mjtDisableBit.mjDSBL_EULERDAMP
                                   else 'passive_damping_implicit'))}
-
-
-def _genesis_constraint_rows(world, bind):
-    """Genesis 1.4.6 at a contact-free, zero-velocity scalar configuration."""
-    import genesis as gs
-
-    native = bind.native
-    names = bind.index.joint_names
-    if (gs.__version__ != '1.4.6' or len(names) != native.n_dofs
-            or any(len(bind.joint_dofs[name]) != 1 for name in names)):
-        return None  # No oracle for floating or non-scalar native coordinates.
-    dofs = [bind.joint_dofs[name][0] for name in names]
-    bound = array(native.get_dofs_frictionloss(dofs)).reshape(-1)
-    rows = np.flatnonzero(bound > gs.EPS)
-    if not len(rows) and not native.n_equalities:
-        return None
-    invweight = array(native.get_dofs_invweight(dofs)).reshape(-1)
-    # Upstream add_frictionloss_constraints uses imp_aref at displacement
-    # zero, so imp = dmin. The resistance is derived from native input
-    # parameters, not fitted to a measured velocity or constraint force.
-    impedance = np.asarray([array(native.get_joint(names[i]).get_sol_params()).reshape(-1, 7)[0, 2]
-                            for i in rows])
-    if not np.isfinite(impedance).all() or np.any((impedance <= 0.) | (impedance >= 1.)):
-        return None
-    jac = list(np.eye(len(names))[rows])
-    resistance = list(np.maximum(invweight[rows] * (1. - impedance) / impedance, gs.EPS))
-    bounds = bound[rows].tolist()
-    if native.n_equalities:
-        index = {jid: i for i, jid in enumerate(bind.index.native_joint_ids)}
-        q = (array(native.get_qpos()).reshape(-1) - array(native.init_qpos).reshape(-1))[array(bind.qs)]
-        for eq in native.equalities:
-            if (eq.type != gs.EQUALITY_TYPE.JOINT or eq.eq_obj1id not in index
-                    or (eq.eq_obj2id >= 0 and eq.eq_obj2id not in index)):
-                return None
-            offset, scale, *higher = eq.eq_data[:5]
-            if any(higher):
-                return None
-            follower, leader = index[eq.eq_obj1id], index.get(eq.eq_obj2id)
-            if abs(q[follower] - offset - (scale * q[leader] if leader is not None else 0.)) > 1e-6:
-                return None  # Nonzero equality preload is not in the oracle.
-            row = np.eye(len(names))[follower]
-            weight = invweight[follower]
-            if leader is not None:
-                row[leader] -= scale
-                weight += invweight[leader]
-            dmin = float(array(eq.get_sol_params()).reshape(-1, 7)[0, 2])
-            if not 0. < dmin < 1.:
-                return None
-            jac.append(row)
-            resistance.append(max(weight * (1. - dmin) / dmin, gs.EPS))
-            bounds.append(None)
-    return {'jacobian': np.asarray(jac).tolist(), 'resistance': [float(v) for v in resistance],
-            'friction_bounds': bounds,
-            'implicit_constraint_mass': world.native.rigid_solver.rigid_config.integrator == gs.integrator.approximate_implicitfast}
 
 
 def _mujoco_probe_state(mj, world, entity):
@@ -226,6 +183,9 @@ def neutralize_unprobed_drives(world, entity):
     mj.mj_transmission(model, data)
     commands, damping, unresolved, neutralized = {}, [], [], []
     joints = dict(zip(part.index.native_joint_ids, part.index.joint_names, strict=True))
+    from unienv_sim_mujoco._parity import authored_model
+
+    authored = authored_model(part.ir)
     for i in unmatched:
         name = model.actuator(i).name.removeprefix(part.prefix)
         adr = int(model.actuator_ctrladr[i])
@@ -249,6 +209,14 @@ def neutralize_unprobed_drives(world, entity):
         # tangent in the oracle only from the authored tendon/joint geometry
         # and bias law corroborated below, never from a fitted response.
         kd = -float(model.actuator_biasprm[i, 2])
+        try:
+            k = authored.actuator(name).id if authored is not None else -1
+        except KeyError:
+            k = -1
+        if (k < 0 or not np.allclose(authored.actuator_biasprm[k], model.actuator_biasprm[i], rtol=1e-7, atol=1e-10)
+                or not np.allclose(authored.actuator_gainprm[k], model.actuator_gainprm[i], rtol=1e-7, atol=1e-10)):
+            unresolved.append(name)
+            continue
         trn = int(model.actuator_trnid[i, 0])
         pos = int(model.tendon_adr[trn]); stop = pos + int(model.tendon_num[trn])
         terms = {}
@@ -260,7 +228,7 @@ def neutralize_unprobed_drives(world, entity):
         else:
             if kd >= 0 and terms:
                 commands[adr] = value
-                damping.append({'name': name, 'rate': kd, 'terms': terms})
+                damping.append({'name': name, 'rate': kd, 'authored_rate': -float(authored.actuator_biasprm[k, 2]), 'terms': terms})
                 neutralized.append({'name': name, 'initial_bias_force': force_at_zero, 'target': value})
                 continue
         unresolved.append(name)
@@ -280,9 +248,43 @@ def neutralize_unprobed_drives(world, entity):
     return {'neutralized': neutralized, 'unresolved': unresolved, 'native_tendon_damping': damping}
 
 
+def warp_active_contacts(data, engine):
+    count = int(array(data.nacon)[0])
+    if count > data.naconmax or int(array(data.nefc)[0]) > data.njmax:
+        return None
+    active = int(np.count_nonzero(array(data.contact.efc_address)[:count, 0] >= 0))
+    return {'engine': engine, 'active_contacts': active}
+
+
 def stepped_contact_evidence(world, entity):
-    """Positive solver contact evidence after an Isaac audit-only tick."""
-    if world.backend_name != 'isaaclab' or entity != 'asset':
+    """Read the contacts of the actual step, not a replay at the final q."""
+    if entity != 'asset' or world.batch_size != 1:
+        return None
+    # A last-substep readback cannot rule out contact in an earlier substep.
+    # PhysX's diagnostic is positive-only and never certifies absence.
+    backend = world.backend_name
+    if backend != 'isaaclab' and getattr(world, '_substeps', 1) != 1:
+        return None
+    try:
+        if backend == 'mujoco':
+            _, (d,) = world.native
+            return {'engine': backend, 'active_contacts': sum(c.efc_address >= 0 for c in d.contact[:d.ncon])}
+        if backend == 'mjwarp':
+            return warp_active_contacts(world.native[1], backend)
+        if backend == 'mjx':
+            from unienv_sim_mjx._upstream import audit_active_contacts
+
+            return audit_active_contacts(world.world_state.data)
+        if backend == 'genesis':
+            contacts = world._rigids[entity].native.get_contacts(is_padded=True, exclude_self_contact=False)
+            return {'engine': backend, 'active_contacts': int(np.count_nonzero(array(contacts['valid_mask'])))}
+        if backend == 'isaaclab-newton':
+            from unienv_sim_isaaclab._upstream import stepped_newton_contacts
+
+            return stepped_newton_contacts()
+    except (ImportError, AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return None  # If the API cannot prove absence, don't certify the mismatch.
+    if backend != 'isaaclab':
         return None
     sensors = world.native_element('loaded_parity_contacts')
     if not sensors:
@@ -317,152 +319,6 @@ def _physx_drive_inputs(world, entity):
     return {'engine': 'physx', 'penetrating_pairs': None,
             'drive_inputs': dict(zip(binding.index.joint_names, map(list, zip(*values.values(), strict=True)), strict=True)),
             'drive_input_fields': list(values)}
-
-
-def _newton_contact_evidence(world, entity):
-    import mujoco as mj
-    from isaaclab_newton.physics import NewtonManager
-    from newton.solvers import SolverMuJoCo
-
-    solver = NewtonManager._solver
-    bind = world._rigids[entity]
-    if (not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts
-            or not bind.fixed or len(world.index) != 1 or len(bind.dofs) != solver.mj_model.nv):
-        return None  # The inspected carrier must match the live contact path and entity.
-    model = solver.mj_model
-    state = NewtonManager.get_state_0()
-    if solver.use_mujoco_cpu:
-        data = mj.MjData(model)
-        solver._update_mjc_data(data, solver.model, state)
-        return _mujoco_contacts(mj, model, data, set(range(model.ngeom)), engine='newton_mujoco_bridge')
-
-    # Constraint parameters in the live MJWarp model may differ from the
-    # CPU template. Compute position-dependent rows in scratch storage on
-    # the same device/solver, not by replaying the integration on the CPU.
-    import warp as wp
-    from newton import Model
-
-    live, live_data, mjw = solver.mjw_model, solver.mjw_data, solver._mujoco_warp
-    if (live_data.nworld != 1 or model.nv > 256 or solver.enable_sleeping
-            or not live.opt.run_collision_detection):
-        return None
-    with wp.ScopedDevice(solver.model.device), solver._scoped_mujoco_warp_execution():
-        data = mjw.make_data(model, nworld=1, njmax=min(live_data.njmax, 4096),
-                             naconmax=min(live_data.naconmax, 4096))
-        solver._update_mjc_data(data, solver.model, state)
-        wp.copy(data.eq_active, live_data.eq_active)
-        mjw.fwd_position(live, data, factorize=False)
-    ncon = int(array(data.nacon)[0])
-    if ncon > data.naconmax or int(array(data.nefc)[0]) > data.njmax:
-        return None  # A truncated contact buffer cannot certify the pose.
-    distances = array(data.contact.dist)[:ncon]
-    pairs = array(data.contact.geom)[:ncon]
-    contacts = ((distances < -1e-5) & (array(data.contact.efc_address)[:ncon, 0] >= 0)).nonzero()[0]
-    result = {'engine': 'newton_mujoco_warp', 'penetrating_pairs': int(len(contacts)),
-              'candidate_pairs': ncon,
-              'deepest': [{'distance_m': float(distances[i]), 'geoms': [model.geom(int(g)).name for g in pairs[i]]}
-                          for i in sorted(contacts, key=lambda i: distances[i])[:4]]}
-    if not len(contacts):
-        # Broadphase candidates may remain in the buffer at positive distance.
-        # Inspect the actual EFC rows before excluding an otherwise valid pose.
-        layout = bind.native.root_view.frequency_layouts[Model.AttributeFrequency.JOINT_DOF]
-        selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
-        wanted = selection[array(bind.dofs)] + layout.offset
-        native_order = array(solver.mjc_dof_to_newton_dof)[0]
-        if len(wanted) == len(native_order) and set(wanted) == set(native_order):
-            by_dof = {v: i for i, v in enumerate(native_order)}
-            result['regularization'] = _mjwarp_constraint_rows(mj, live, data, [by_dof[v] for v in wanted], result)
-        else:
-            result['impedance_unavailable'] = 'canonical DOF ordering does not address all native rows'
-    return result
-
-
-def _mjwarp_constraint_rows(mj, model, data, dofs, diagnostic):
-    rows = int(array(data.nefc)[0])
-    if not 0 < rows <= min(data.njmax, 4096):
-        diagnostic['impedance_unavailable'] = f'{rows} native constraint rows, need 1 to 4096'
-        return None
-    if model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST,
-                                    mj.mjtIntegrator.mjINT_IMPLICIT):
-        diagnostic['impedance_unavailable'] = f'native integrator {model.opt.integrator} is not modeled'
-        return None
-    efc = data.efc
-    kind = array(efc.type)[0, :rows]
-    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
-    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
-    if model.is_sparse:
-        J = np.zeros((rows, model.nv))
-        entries, columns = array(efc.J)[0, 0], array(efc.J_colind)[0, 0]
-        for i, (offset, count) in enumerate(zip(array(efc.J_rowadr)[0, :rows], array(efc.J_rownnz)[0, :rows])):
-            span = slice(offset, offset + count)
-            J[i, columns[span]] = entries[span]
-    else:
-        J = array(efc.J)[0, :rows, :model.nv]
-    J = J[:, dofs]
-    keep = np.linalg.norm(J, axis=1) > 1e-10
-    if np.any(keep & (kind != equality) & (kind != friction)):
-        diagnostic['impedance_unavailable'] = 'native constraints include active contacts, tendon friction, or limits'
-        diagnostic['active_native_constraint_types'] = np.unique(kind[keep]).astype(int).tolist()
-        return None
-    pos = array(efc.pos)[0, :rows]
-    if np.any(np.abs(pos[keep]) > 1e-6):
-        diagnostic['impedance_unavailable'] = 'native affine equality is not at rest'
-        diagnostic['max_abs_native_constraint_position'] = float(np.max(np.abs(pos[keep])))
-        return None
-    d = array(efc.D)[0, :rows].astype(float)
-    if np.any(d[keep] <= 0.) or not np.isfinite(d[keep]).all():
-        diagnostic['impedance_unavailable'] = 'native constraint matrix has invalid diagonal resistance'
-        return None
-    loss = array(efc.frictionloss)[0, :rows]
-    # GPU packing does not guarantee friction rows follow our joint order.
-    drag = np.flatnonzero(keep & (kind == friction))
-    if len(drag):
-        drag = drag[np.argmax(np.abs(J[drag]), axis=1).argsort()]
-    order = np.r_[np.flatnonzero(keep & (kind == equality)), drag]
-    return {'jacobian': J[order].tolist(), 'resistance': (1. / d[order]).tolist(),
-            'friction_bounds': [None if kind[i] == equality else float(loss[i]) for i in order]}
-
-
-def _mujoco_contacts(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
-    mj.mj_fwdPosition(model, data)
-    pairs = {}
-    for c in data.contact[:data.ncon]:
-        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
-            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
-            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
-    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
-    result = {'engine': engine, 'penetrating_pairs': len(pairs),
-              'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
-                          for pair in deepest]}
-    if not data.ncon and dofs is not None:
-        # A diagnostic for the zero-velocity scalar audit, not a second native
-        # integration. Only forward-position data enter the diagnosis.
-        result['regularization'] = _constraint_rows(mj, model, data, dofs)
-    return result
-
-
-def _constraint_rows(mj, model, data, dofs):
-    if not data.nefc or model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER,
-                                                     mj.mjtIntegrator.mjINT_IMPLICITFAST,
-                                                     mj.mjtIntegrator.mjINT_IMPLICIT):
-        return None
-    kind = data.efc_type
-    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
-    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
-    if np.any((kind != equality) & (kind != friction)) or np.any(np.abs(data.efc_pos) > 1e-6):
-        return None
-    if mj.mj_isSparse(model):
-        jacobian = np.zeros((data.nefc, model.nv))
-        for i, (adr, count) in enumerate(zip(data.efc_J_rowadr, data.efc_J_rownnz)):
-            span = slice(adr, adr + count)
-            jacobian[i, data.efc_J_colind[span]] = data.efc_J[span]
-    else:
-        jacobian = data.efc_J.reshape(data.nefc, model.nv)
-    jacobian = jacobian[:, dofs]
-    live = np.linalg.norm(jacobian, axis=1) > 1e-10
-    return {'jacobian': jacobian[live].tolist(), 'resistance': data.efc_R[live].tolist(),
-            'friction_bounds': [None if t == equality else float(b) for t, b in
-                                zip(kind[live], data.efc_frictionloss[live])]}
 
 
 def link_poses(world, entity):
@@ -585,7 +441,7 @@ def _isaac(world, entity):
             fixed_links.update(added)
         result['fixed_links'] = sorted(fixed_links)
     if world.uses_kit:
-        unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
+        unavailable.update(collision_geometry='PhysX has no live cooked hull readback; public cooking reads the USD request',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
         result['documented_unavailable'] = {
             check: 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_readback'
