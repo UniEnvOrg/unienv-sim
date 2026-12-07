@@ -69,7 +69,7 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
 
     cameras = CameraOwner()
     cameras.world = world
-    batch = Batch(cameras)
+    batch = Batch(cameras, scene, None)
     rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
     for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
