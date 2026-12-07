@@ -89,6 +89,8 @@ class SceneSampler:
         if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
             raise ValueError("num_envs must be a positive integer")
         self.scene = scene
+        self.asset_overrides = {}  # composer supplies the effective, merged patches
+        self.slot_modes = {}  # composer can supply backend-resolved defaults
         self.num_envs = num_envs
         self.seed = seed
         self._world_key = _key(seed)
@@ -165,7 +167,11 @@ class SceneSampler:
         def read(spec, path, keys):
             data = {key: leaf(value, (*path, key)) for key in keys
                     if (value := getattr(spec, key)) is not None}
-            overrides = override_draws(getattr(spec, "overrides", None), (*path, "overrides"))
+            key = path[0] if len(path) == 1 else f"{path[0]}/{path[2]}"
+            patch = self.asset_overrides.get(key)
+            if patch is None:
+                patch = getattr(spec, "overrides", None) or getattr(getattr(spec, "asset", None), "overrides", None)
+            overrides = override_draws(patch, (*path, "overrides"))
             if overrides is not None:
                 data["overrides"] = overrides
             return data
@@ -184,14 +190,15 @@ class SceneSampler:
                 if due(spec):
                     values[spec.name] = read(spec, (spec.name,), keys)
         for slot in self.scene.slots:
+            mode = self.slot_modes.get(slot.name, slot.mode)
             choice = Choice(range(len(slot.choices)), slot.p)
             sampled = {}
             path = (slot.name, "choice")
             if due(slot):
                 sampled["pose"] = leaf(slot.pose, (slot.name, "pose"))
-                if slot.mode != "reload":
+                if mode != "reload":
                     sampled["choice"] = sample_dist(choice, path)
-            if slot.mode == "reload" and batch_slot_draw and (phase == "build" or due(slot)):
+            if mode == "reload" and batch_slot_draw and (phase == "build" or due(slot)):
                 if batch_base is None:
                     batch_base = _mix(np.array([self._world_key ^ np.uint64(self._batch_build)
                                                 ^ _field_id(("whole batch",))]))

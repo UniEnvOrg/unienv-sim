@@ -45,9 +45,9 @@ class MaterialOverride:
 @dataclass
 class LinkOverride:
     mass: Optional[Value[float]] = None
-    com: Optional[Vec3] = None
+    com: Optional[Value[Vec3]] = None
     #: (ixx, iyy, izz, ixy, ixz, iyz); ``None`` keeps it (scaled with mass when only mass changes).
-    inertia: Optional[Tuple[float, float, float, float, float, float]] = None
+    inertia: Optional[Value[Tuple[float, float, float, float, float, float]]] = None
     #: Applied to every collision geom of the link.
     friction: Optional[Value[float]] = None
     restitution: Optional[Value[float]] = None
@@ -83,9 +83,9 @@ class ActuatorOverride:
     kind: Optional[str] = None
     kp: Optional[Value[float]] = None
     kd: Optional[Value[float]] = None
-    effort_limit: Optional[float] = None
-    velocity_limit: Optional[float] = None
-    ctrl_range: Optional[Tuple[float, float]] = None
+    effort_limit: Optional[Value[float]] = None
+    velocity_limit: Optional[Value[float]] = None
+    ctrl_range: Optional[Value[Tuple[float, float]]] = None
 
 
 @dataclass

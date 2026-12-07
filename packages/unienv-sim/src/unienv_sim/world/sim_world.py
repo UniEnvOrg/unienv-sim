@@ -37,7 +37,7 @@ from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
 from ._controller_state import ControllerState
-from .capabilities import PhysicsCapabilities
+from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps
 
 Role = Literal["physics", "render"]
@@ -75,10 +75,10 @@ class SimWorld(World, ABC):
         self.physics_assets = Assets({}, "physics")
         self.visual_assets = Assets({}, "render")
         caps = getattr(self, "capabilities", PhysicsCapabilities())
-        self.slot_modes = {s.name: s.mode or ("native" if caps.heterogeneous_slots else "park")
-                           for s in scene.slots}
+        self.slot_modes = self.sampler.slot_modes = resolve_slot_modes(scene, caps, type(self).__name__)
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
+        self._override_plans = {}
         self._scene_values = {}
         self._compiled = False
         self._pending = None
@@ -204,6 +204,19 @@ class SimWorld(World, ABC):
 
         return SceneSample("build", ids, pack(self._scene_values))
 
+    def sampled_overrides(self, sample: SceneSample, asset_key: str):
+        """Yield canonical bindings and packed draws for a built asset, including slot choices."""
+        if not self._override_plans.get(asset_key):
+            return
+        if "/" in asset_key:
+            slot, choice = asset_key.split("/", 1)
+            values = sample.values.get(slot, {}).get("choices", {}).get(choice, {})
+        else:
+            values = sample.values.get(asset_key, {})
+        if "overrides" in values:
+            for binding in self._override_plans[asset_key]:
+                yield binding, binding.value(values["overrides"])
+
     def _configure_slot_layouts(self, split):
         self.split_slots = split
         self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
@@ -213,7 +226,10 @@ class SimWorld(World, ABC):
         fields = {}
         n = len(ids)
 
-        def joint_defaults(ir, selected_ids, overrides):
+        def joint_defaults(key, ir, selected_ids, values):
+            overrides = {binding.target: binding.value(values["overrides"])
+                         for binding in self._override_plans.get(key, ()) if binding.field == "default_position"}
+            overrides.update(values.get("initial_joint_positions", {}))
             slices = joint_slices(ir)
             unknown = overrides.keys() - slices.keys()
             if unknown:
@@ -266,7 +282,7 @@ class SimWorld(World, ABC):
             values = self._scene_values[entity.name]
             pose = values["base_pose" if "base_pose" in values else "pose"][ids]
             ir = self.asset_ir(entity.name)
-            initial(entity.name, pose, ir, joint_defaults(ir, ids, values.get("initial_joint_positions", {})))
+            initial(entity.name, pose, ir, joint_defaults(entity.name, ir, ids, values))
 
         for slot in self.scene.slots:
             values = self._scene_values[slot.name]
@@ -274,17 +290,19 @@ class SimWorld(World, ABC):
             split = slot.name in self.split_slots
             representative = None if split else self.asset_ir(slot.name)
             local = np.empty((n, 7))
-            q = None if split else joint_defaults(representative, ids, {})
+            q = None if split else np.empty((n, sum(v[1] for v in joint_slices(representative).values())))
             for i, obj in enumerate(slot.choices):
                 selected = indices == i
                 local_pose = values["choices"][obj.name]["pose"][ids]
                 local[selected] = local_pose[selected]
-                variant = self.asset_ir(slot_asset_key(slot.name, obj.name))
+                key = slot_asset_key(slot.name, obj.name)
+                variant = self.asset_ir(key)
+                choice_values = values["choices"][obj.name]
                 if split:
                     initial(slot_entity(slot.name, obj.name), compose_pose(values["pose"][ids], local_pose),
-                            variant, joint_defaults(variant, ids, {}), active=selected)
+                            variant, joint_defaults(key, variant, ids, choice_values), active=selected)
                 else:
-                    q[selected] = joint_defaults(variant, ids[selected], {})
+                    q[selected] = joint_defaults(key, variant, ids[selected], choice_values)
             initial(slot.name, compose_pose(values["pose"][ids], local), representative, q, choices=indices)
         if fields:
             self.write_state(fields, mask=mask)

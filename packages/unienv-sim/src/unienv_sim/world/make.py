@@ -10,10 +10,12 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
+from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.spec import SceneSpec
 from ..scene.sample import _mask_ids
 from ..state.layout import slot_entity, split_slot_assets
+from .capabilities import resolve_slot_modes
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -27,11 +29,16 @@ def _unique(names, what):
 
 def _sources(scene):
     entities = (*scene.robots, *scene.objects, *scene.deformables)
-    refs = [(s.name, s.asset) for s in entities]
+    refs = [(s.name, s) for s in entities]
     for slot in scene.slots:
-        refs.extend((f"{slot.name}/{obj.name}", obj.asset) for obj in slot.choices)
+        refs.extend((f"{slot.name}/{obj.name}", obj) for obj in slot.choices)
     _unique([name for name, _ in refs] + [s.name for s in scene.slots], "asset entity")
-    return {name: source if isinstance(source, Asset) else Asset.load(source) for name, source in refs}
+    assets = {}
+    for name, entity in refs:
+        asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
+        patch = getattr(entity, "overrides", None)
+        assets[name] = asset.with_overrides(patch) if patch is not None else asset
+    return assets
 
 
 def _assets(assets, backend):
@@ -52,10 +59,6 @@ def _physics_checks(scene, spec, num_envs, device):
         if kind not in caps.devices:
             raise ValueError(f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}")
     for slot in scene.slots:
-        if slot.mode not in {None, "native", "park", "reload"}:
-            raise ValueError(f"Unknown slot mode {slot.mode!r} on {slot.name!r}")
-        if slot.mode == "native" and not caps.heterogeneous_slots:
-            raise ValueError(f"Backend {spec.name!r}: heterogeneous_slots needed by {slot.name!r}")
         if not slot.choices:
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
         _unique([c.name for c in slot.choices], f"{slot.name} choice")
@@ -97,6 +100,7 @@ def make_world(
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     _physics_checks(scene, spec, num_envs, device)
+    modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
 
     scene = resolve_intrinsics_presets(scene)
     default = render if render is not None else (physics if spec.render else None)
@@ -138,12 +142,16 @@ def make_world(
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
+    for entity, asset in assets.items():
+        validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: _assets(assets, name) for name in {physics, *render_specs}}
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
+    plans = {entity: bind_overrides(handle.ir, handle.overrides, entity)
+             for entity, handle in handles[physics][0].items()}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
@@ -152,15 +160,16 @@ def make_world(
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
+    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
+        raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
     world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     world.backend_name = physics
     if getattr(world, "capabilities", None) != spec.physics.capabilities:
         world.capabilities = spec.physics.capabilities
-    world.slot_modes = {s.name: s.mode or ("native" if world.capabilities.heterogeneous_slots else "park")
-                        for s in scene.slots}
-    if "park" in world.slot_modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
-        raise ValueError(f"Backend {physics!r} does not implement park-mode slots")
+    world.slot_modes = world.sampler.slot_modes = modes
+    world._override_plans = plans
+    world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
     if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
             or not is_integer_multiple(scene.control_dt, world.world_timestep)):
         raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")

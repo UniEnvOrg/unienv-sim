@@ -71,17 +71,20 @@ class ObjectSpec:
     resample_on: ResampleOn = "reset"
 
 
+SlotMode = Literal["native", "park", "reload"]
+
+
 @dataclass
 class ObjectSlot:
     """A place in the scene filled by one of several objects, chosen per environment.
 
     ``mode``:
     - ``"native"``: the backend's own per-environment assets (Isaac multi-asset spawning,
-      Genesis heterogeneous entities). Requires the ``heterogeneous_slots`` capability.
+      Genesis heterogeneous entities). Requires ``"native"`` in ``PhysicsCapabilities.slot_modes``.
     - ``"park"``: every choice is built in every environment; the active one is placed,
       the others are frozen, parked apart out of reach and hidden from cameras.
     - ``"reload"``: one choice for all environments per reload (no variety within a batch).
-    - ``None``: ``"native"`` where supported, otherwise ``"park"``.
+    - ``None``: the first declared mode in ``("native", "park", "reload")``.
 
     In the state, the slot is one entity (the active object's fields) plus ``"choice"``,
     the index of the active choice per environment.
@@ -89,7 +92,7 @@ class ObjectSlot:
     name: str
     choices: Sequence[ObjectSpec]
     p: Optional[Sequence[float]] = None
-    mode: Optional[Literal["native", "park", "reload"]] = None
+    mode: Optional[SlotMode] = None
     pose: Value[Pose] = field(default_factory=Pose)
     resample_on: ResampleOn = "reset"
 
