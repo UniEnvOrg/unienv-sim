@@ -1,0 +1,83 @@
+"""An L2 checkpoint must restore integration memory, not just the displayed L1 pose."""
+
+import numpy as np
+import pytest
+
+from unienv_sim.plugins import resolve_component
+from unienv_sim.scene.native import NativeElement
+from unienv_sim.state import fields as f
+
+from .scenes import arm_scene, assert_close, assert_equal, host, initialize
+
+
+def _assert_tree(a, b, *, atol=0):
+    assert a.keys() == b.keys()
+    for k, x in a.items():
+        if isinstance(x, dict):
+            _assert_tree(x, b[k], atol=atol)
+        elif not atol or host(x).dtype.kind != "f":
+            assert_equal(x, b[k], err_msg=k)
+        else:
+            assert_close(x, b[k], atol=atol, rtol=atol, err_msg=k)
+
+
+def test_native_checkpoint_branch(create_world, sim_backend, physics):
+    if not physics.capabilities.native_checkpoint:
+        pytest.skip("native checkpoints not claimed")
+    world = create_world(arm_scene(), num_envs=2)
+
+    def filtered_servo(ctx, element):
+        # Add an unbound native actuator to exercise activation memory without
+        # claiming that this transmission is part of the portable control API.
+        from mujoco import mjtDyn, mjtTrn
+
+        spec = ctx.builder
+        drive = next(a for a in spec.actuators if a.name.endswith("raise"))
+        native = spec.add_actuator(name="filtered", target=drive.target, trntype=mjtTrn.mjTRN_JOINT,
+                                   dyntype=mjtDyn.mjDYN_FILTEREXACT, ctrllimited=True, ctrlrange=(.2, 1))
+        native.dynprm[0] = .04
+        native.gainprm[0] = 1.
+
+    world.scene.add(NativeElement("filter", f"{sim_backend}:physics", "filter", callback=filtered_servo))
+    initialize(world)
+    props = resolve_component(sim_backend, "BodyProperties")(world, "props")
+    mask = np.array([True, False])
+    other = ~mask
+    world.set_actuator_targets("arm", "position", [[.9], [-.6]], actuator_ids=[1])
+    for _ in range(5):
+        world.step()
+    original_mass = props.get("arm", "mass", mask)
+    saved = world.state(mask, include_native=True)
+    all_saved = world.state(include_native=True)
+    assert f.NATIVE not in world.state()  # portable state reads never copy solver buffers
+    for _ in range(7):
+        world.step()
+    reference = world.state(mask, include_native=True)
+    world.write_state(all_saved)
+    for _ in range(7):
+        world.step()
+    # Warp's contact/constraint assembly can change floating-point reduction order.
+    atol = 2e-5 if sim_backend == "mjwarp" else 0
+    _assert_tree(world.state(mask, include_native=True), reference, atol=atol)
+
+    props.set("arm", "mass", original_mass * 1.7, mask)
+    world.set_actuator_targets("arm", "position", [[-1.]], actuator_ids=[1], mask=mask)
+    for _ in range(4):
+        world.step()
+    assert np.max(np.abs(host(world.state(mask)["arm"][f.JOINT_POS]) - host(reference["arm"][f.JOINT_POS]))) > 1e-3
+    untouched = world.state(other, include_native=True)
+    world.write_state(saved, mask)
+    assert_equal(props.get("arm", "mass", mask), original_mass)
+    _assert_tree(world.state(other, include_native=True), untouched)
+    _assert_tree(world.state(mask, include_native=True), saved, atol=atol)
+    for _ in range(7):
+        world.step()
+    _assert_tree(world.state(mask, include_native=True), reference, atol=atol)
+
+    empty = np.zeros(2, bool)
+    world.write_state(world.state(empty, include_native=True), empty)
+    initialize(world)
+    before = world.state(include_native=True)
+    with pytest.raises(ValueError, match="compiled model"):
+        world.write_state(all_saved)
+    _assert_tree(world.state(include_native=True), before)

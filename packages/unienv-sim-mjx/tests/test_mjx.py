@@ -188,3 +188,62 @@ def test_scene_contribution_is_present_in_pure_jitted_state():
             world.scene.remove("elbow_encoder", owner="encoder")
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("kind", ["IMU", "ForceTorque", "JointTorque", "Range"])
+def test_functional_native_sensor_scan_matches_stateful(kind):
+    from unienv_sim import make_env
+    from unienv_sim.conformance.test_sensors import CASES, sensor_case
+    from unienv_sim_mjx.nodes import FuncSensorNode
+
+    scene, params = sensor_case(kind, "mjx")
+    world = make_world(scene, physics="mjx", num_envs=2)
+    sensor = CASES[kind](world, "sensor", **params)
+    env = make_env(world, [sensor])
+    try:
+        env.reset()
+        functional = FuncSensorNode(sensor)
+        pure = world.func_world
+
+        @jax.jit
+        def rollout(start):
+            def tick(s, _):
+                state, _ = pure.step(s)
+                return state, functional.get_observation(state)
+            return jax.lax.scan(tick, start, xs=None, length=3)[1]
+
+        trace = rollout(world.world_state)
+        for index in range(3):
+            world.step()
+            expected = sensor.get_observation()
+            assert trace.keys() == expected.keys()
+            for key, sequence in trace.items():
+                assert sequence.shape == (3, *sensor.observation_space[key].shape)
+                np.testing.assert_allclose(sequence[index], expected[key], atol=1e-6, rtol=0)
+    finally:
+        env.close()
+
+
+def test_functional_staged_controller_state_is_static_in_scan():
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3))
+    try:
+        pure = world.func_world
+        stage = FuncActuatorTargetNode(pure, "ctrl", "arm", normalized=True)
+        mask = jnp.array([True, False, True])
+
+        @jax.jit
+        def rollout(s):
+            def tick(carry, _):
+                state, command = carry
+                command = stage.stage(state, command, jnp.full((3, 2), .25), mask)
+                state, command = stage.pre_environment_step(state, command, pure.world_timestep)
+                return (pure.step(state)[0], command), command.enabled
+            return jax.lax.scan(tick, stage.initial(s), xs=None, length=4)
+
+        (last, command), enabled = rollout(pure.initial())
+        assert not np.any(enabled)
+        assert command.action.shape == (3, 2)
+        assert np.isfinite(last.data.qpos).all()
+        assert not np.allclose(last.data.qpos[0], last.data.qpos[1])
+    finally:
+        world.close()

@@ -36,8 +36,9 @@ divide the control period.
   have **both** `contype` and `conaffinity` zero, even if manually moved into
   overlap; they are also frozen, spaced apart and hidden. Explicit MJCF
   `<pair>` elements bypass those masks: the backend rejects such pairs on
-  park variants. Reload slots compile only the selected variant. Masked model
-  reloads and native heterogeneous slots are not supported.
+  park variants. Reload slots compile only the selected variant. Masked reloads
+  retain the selected compiled variant and redraw only selected rows. Native
+  heterogeneous slots require a full rebuild.
 - `world.native_batch` is the live batch handle (when batched).
   `world.native_model(row)` selects the effective native model, including
   masked edits. The legacy `world.native` pair `(base_model, tuple[MjData, …])`
@@ -46,8 +47,8 @@ divide the control period.
 - Same-binary, same-CPU replay from a clean reset is bitwise for the supported
   features; there is no native RNG to seed. Portable L0/L1 checkpoints do not
   promise a bitwise solver restart. Fixed roots cannot take nonzero twist.
-  Non-unit scale, flex/particles, native-only actuator transmissions and
-  solver/keyframe state are not part of this backend's portable contract. On
+  Uniform scale and native rod/cloth/volume flexes are supported; nonuniform
+  scaling, particles and native-only actuator transmissions are not portable. On
   supplied MJCF with multiple joints on one body, virtual intermediate links
   have FK poses but no native body ID (`-1`).
 
@@ -59,8 +60,8 @@ divide the control period.
   (default), or `"system"` (respect the installed loader selection). Set it
   in `make_world(..., options=...)`, or in `scene.physics.backends["mujoco"]`
   when MuJoCo renders a different backend's physics. Auto prefers NVIDIA GPU
-  0 when the NVIDIA manifests are available and no EGL/Vulkan device override
-  is set. Explicit selection uses NVIDIA EGL and an isolated Vulkan device;
+  0 (the first numeric `CUDA_VISIBLE_DEVICES` entry for EGL) when the NVIDIA
+  manifests are available and no EGL/Vulkan device override is set. Explicit selection uses NVIDIA EGL and an isolated Vulkan device;
   it fails rather than silently accepting software or a different GPU. EGL
   device selection is process-wide. The output schema reports the graphics
   API, device and vendor/index where available. With a system Vulkan setup
@@ -79,7 +80,23 @@ divide the control period.
   Use `Alternatives[Lighting]` to choose per variant; inspect the pipeline's
   `lighting_report()` or RGB metadata for any fallback.
   Runtime camera poses and per-environment light and dome values apply on the
-  next render, in both variants.
+  next render, in both variants. `output_metadata(camera, "rgb", mask=...)`
+  exposes the realized rigs and per-row fallbacks in `lighting_dispositions`.
+- `VisualMaterials.set_material(entity, geom, {"base_color": rgba}, mask=...)`
+  changes RGBA for selected rows on either variant without changing the physics
+  asset. Texture and other material edits still require a rebuild.
+
+## Local solver checkpoints
+
+`checkpoint = world.state(mask=mask, include_native=True)` captures portable
+L0/L1 plus `_native.mujoco`. Restore with `world.write_state(checkpoint,
+mask=mask)`. Use packed values corresponding to the mask. A checkpoint uses
+native `mjSTATE_INTEGRATION`, including activations and warm starts, and stores
+row-local model properties exposed by the adapter, attachment offsets and
+parking state. It requires the same live compiled world (full reload makes old
+checkpoints incompatible). It does not include arbitrary `MjModel` edits,
+plugin-owned memory, sleeping, the scene sampler, cameras or episode clocks.
+See [Validation](VALIDATION.md).
 
 ## Verification on MuJoCo 4.0.1
 
