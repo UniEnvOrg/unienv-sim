@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
+from unienv_interface.backends import get_backend_from_tensor
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
 from unienv_interface.world import WorldNode
 
@@ -211,9 +212,12 @@ class RecordingNode(WorldNode):
         rgb = {}
         if self.video:
             frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
-            rgb = {name: frames[name]["rgb"] for name in self.video}
-        obs, reward, terminated, truncated, info, packets, rgb = numpy_tree(
-            (obs, reward, terminated, truncated, info, packets, rgb), w.backend)
+            # Split cameras can return arrays owned by another compute backend.
+            for name in self.video:
+                value = frames[name]["rgb"]
+                rgb[name] = get_backend_from_tensor(value).to_numpy(value)
+        obs, reward, terminated, truncated, info, packets = numpy_tree(
+            (obs, reward, terminated, truncated, info, packets), w.backend)
         video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
         for i, active in list(self._active.items()):
             event = row_info(info, i, w.batch_size)

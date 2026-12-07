@@ -120,15 +120,27 @@ def test_action_replay_and_noop_negative_control(demo):
     assert not replay_gate(create, [demo], noop_action=lambda env: np.array([[.6, 0.]])).passed
 
 
-def test_lerobot_and_optional_video(tmp_path, demo):
+@pytest.mark.parametrize("cross_backend", [False, True])
+def test_lerobot_and_optional_video(tmp_path, demo, cross_backend, monkeypatch):
     pytest.importorskip("pyarrow")
     pytest.importorskip("av")
+    torch = pytest.importorskip("torch") if cross_backend else None
     writer = export_lerobot([demo], tmp_path / "lr", videos=False)
     assert writer.num_frames == writer.num_episodes == 1
     assert json.loads((tmp_path / "lr/meta/unienv_episodes.json").read_text())[0]["outcome"]["success"]
     env, recorder = task_env(scene(), record=tmp_path / "capture", video=("front",))
     try:
         env.reset()
+        if cross_backend:
+            pipe = env.world.render_pipeline
+            render = pipe._render
+
+            def tensor_frames(*args, **kwargs):
+                frames, selected = render(*args, **kwargs)
+                frames["front"]["rgb"] = torch.from_numpy(frames["front"]["rgb"].copy())
+                return frames, selected
+
+            monkeypatch.setattr(pipe, "_render", tensor_frames)
         env.step(np.array([[.5, 0.]]))
     finally:
         env.close()
