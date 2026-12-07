@@ -167,15 +167,18 @@ class BlenderRenderer(Renderer):
         s.compositing_node_group = self._tree
         for key, h in visual_assets.items():
             slot, _, choice = key.partition('/')
-            ir = self._ir[key]
+            ir = h.ir if getattr(h, "selection", None) is not None or getattr(h, "provenance", None) is not None else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
             before = {o.as_pointer() for o in s.objects}
-            usd = h.source_path is not None and h.source_path.suffix.lower() in {'.usd', '.usda', '.usdc', '.usdz'}
-            path = h.file('usd' if usd else 'gltf')
+            target = getattr(h, "target", None) or getattr(getattr(h, "provenance", None), "target", None)
+            if target is None:
+                target = "usd" if h.source_path and h.source_path.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"} else "gltf"
+            usd = target == "usd"
+            path = h.file(target)
             with bpy.context.temp_override(scene=s, view_layer=s.view_layers[0]):
                 if usd:
                     status = bpy.ops.wm.usd_import(filepath=str(path), import_cameras=False, import_lights=False,
@@ -208,7 +211,7 @@ class BlenderRenderer(Renderer):
             if not asset_nodes:
                 raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             choice_id = next((i for i, c in enumerate(self._slots[slot].choices) if c.name == choice), None) if choice else None
-            self._assets[key] = (slot, choice_id, tuple(nodes.values()), asset_nodes)
+            self._assets[key] = (slot, choice_id, tuple(nodes.get(link.name, ()) for link in self._ir[key].links), asset_nodes)
 
     @staticmethod
     def _usd_labels(obj, ir):

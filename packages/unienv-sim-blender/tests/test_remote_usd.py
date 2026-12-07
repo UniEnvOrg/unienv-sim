@@ -1,6 +1,7 @@
 """Opt-in native USD + RPC probe; task env needs the mesh, USD and MJCF extras."""
 from dataclasses import replace
 import os
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -29,5 +30,39 @@ def test_native_usd_link_identity_over_rpc():
         frames = world.render_pipeline.render(['camera'])['camera']
         assert set(np.unique(frames['seg_link'])) == {0, 1, 2}
         assert frames['depth'][0, 26, 68] == pytest.approx(1.46, abs=.001)
+    finally:
+        world.close()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
+def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
+    from unienv_sim import Alternative, Alternatives
+
+    pytest.importorskip('mujoco')
+    # Both options have the same collision tree, but one lacks any draws. This
+    # exercises two hosted Blender instances, shared segmentation, and reporting.
+    portable = Path(asset('box.urdf').sources['*'])
+    root = ET.parse(portable).getroot()
+    for link in root.findall('link'):
+        for visual in link.findall('visual'):
+            link.remove(visual)
+    hidden = tmp_path / 'hidden.urdf'
+    ET.ElementTree(root).write(hidden)
+    source = Asset.load(Alternatives(Alternative(10, portable, 'visible'), Alternative(0, hidden, 'hidden'),
+                                     overrides={'blender.cycles': 'hidden'}))
+    scene = _projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
+    cameras = [scene.cameras[0], replace(scene.cameras[0], name='cycles', outputs={'seg_link': 'blender.cycles'})]
+    scene = replace(scene, cameras=cameras, objects=[replace(obj, asset=source) for obj in scene.objects])
+    world = make_world(scene, physics='mujoco', render='blender',
+                       render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        frames = pipe.render(['camera', 'cycles'])
+        assert set(np.unique(frames['camera']['seg_link'])) == {0, 1, 2}
+        assert set(np.unique(frames['cycles']['seg_link'])) == {0}
+        for camera, option in [('camera', 'visible'), ('cycles', 'hidden')]:
+            assets = pipe.output_metadata(camera, 'seg_link')['asset_sources']
+            assert all(report['option'] == option and report['target'] == 'gltf' for report in assets.values())
     finally:
         world.close()

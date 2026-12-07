@@ -37,6 +37,12 @@ python -m unienv_sim host blender --address tcp://127.0.0.1:7400
 
 One host serves one simulator lease at a time. Call `world.close()` (or close its composed environment) to release it. For an owned process, close also joins that process. The attach endpoint uses the UniEnv RPC protocol; it is **not authenticated**, so use trusted peers and keep it on a private Unix socket or a loopback port (optionally with an authenticated tunnel). Exported asset files, native source files selected verbatim, and lighting textures are referenced by path. For an attached host they must be visible at the same absolute paths. Launching with Docker mounts the core export cache at the same path read-only. Include other shared absolute directories with `mounts=("/path/to/assets",)` and add runtime flags such as `docker_args=("--gpus", "device=0")` if required by the image.
 
+Ranked asset sources use the same backend, role, and variant keys as local rendering.
+The composer resolves each choice against the canonical asset and sends the host only
+file references and selection metadata. If variants of one backend select different
+representations, UniEnv launches separate renderer instances. One attached address
+cannot serve multiple instances; use a launching `HostConfig` in that case.
+
 Split renderers receive only rows selected by the intersection of `render_mask` and the request mask, when a camera is due. Returned arrays follow mask order. UniEnv's socket wire sends large contiguous arrays as binary buffers, not pickle or per-pixel JSON. GPU data crosses via host memory; there is no cross-process CUDA IPC in this transport. Asset IR is loaded from a core-exported bundle in the cache, never passed as a Python object.
 
 Runtime camera, light, and dome edits use the same pipeline API as local rendering. The pipeline sends dirty edits before the next relevant render; `render_state()` and `write_render_state()` read and restore the task process’s canonical render state.

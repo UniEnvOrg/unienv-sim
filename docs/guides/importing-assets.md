@@ -65,6 +65,63 @@ Note the MJCF import's first link, `world`: the compiled world body is the root.
 
 `Asset.load` raises the same `AssetError` when an import fails, and keeps the diagnostics of a successful one in `asset.diagnostics`, together with override diagnostics and the consistency findings of supplied per-backend files. `asset.export(...)` results carry them too.
 
+## Ranked source files
+
+Use [ranked alternatives](../design/index.md#ranked-alternatives) when one file
+is not the best representation for every consumer. An option is a complete
+source file, not a patch to another file.
+
+```python
+from unienv_sim import Alternative, Alternatives, Asset
+
+sources = Alternatives(
+    Alternative(100, "robot.usd", name="studio"),
+    Alternative(50, "robot.urdf", name="portable"),
+    Alternative(0, "robot.xml", name="mujoco"),
+    overrides={"mujoco:physics": "mujoco"},
+)
+asset = Asset.load(sources, canonical_option="portable")
+# Or Asset.load({"mujoco:physics": "robot.xml", "*": sources},
+#               canonical_option="portable") to bypass ranking for that role.
+```
+
+The `canonical=` source key (default `"*"`) supplies the canonical IR and state
+layout. If that key contains ranked options, the highest priority sets the
+canonical IR unless `canonical_option=` names an option or gives its priority.
+Consumer overrides never change that choice. The canonical file must be readable;
+other ranked files are only read if a consumer actually tries them.
+
+A source map selects its key before ranking: `backend.variant` → `backend:role`
+→ `backend` → `family:role` → `family` → `*:role` → `*`. An explicit file at a
+more specific key remains authoritative. Inside `Alternatives`, an override
+pins an option by name or priority; otherwise the first loss-free option wins.
+If no eligible option is loss-free, `select="fewest_fallbacks"` minimizes the
+number of fallback items, using priority to break ties; `select="priority"`
+prefers the highest eligible priority. `fallback="strict"` disallows even
+appearance-only fallbacks. Use installed consumer keys; unknown keys are errors.
+
+Candidate kinematics are checked against the canonical IR. Physics candidates
+also check dynamics, actuators and collision eligibility. The checked import
+and requested target export then provide the following fallback policy. The
+names in this table are `LossEntry.feature` values, not diagnostic codes:
+
+| Loss | Policy |
+| --- | --- |
+| `material`, `mdl_material`, `alpha_mode`, `emissive_exposure`, `mesh_colors`, `texture`, `texture_coordinates`, `texture_orm_packing`, `texture_resolution`, `texture_transform`, `usd_display_color`, `usd_material_subsets`, `usd_mesh_attributes`, `usd_shader`, `usd_texture`, `visual_proxy` | Appearance only; ignored for physics, counted for rendering. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support. |
+| Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact | Meaning-changing for physics, not counted for the render role. |
+| Tree, joints and their limits or placement, frames, constraints/couplings/tendons, unsupported geometry or unknown loss features | Meaning-changing; rejected for the affected consumer rather than silently substituted. |
+| Canonical mismatch, missing/unreadable file, or failed conversion | Option ineligible, even if pinned or `Asset.load(strict=False)`. |
+
+`world.asset_report()` gives the chosen option by consumer and entity, with
+canonical/source file provenance, the target, reason, fallback details and the
+options actually considered. `world.render_pipeline.output_metadata(...)`
+includes the same source provenance in `asset_sources`. Use
+`handle.provenance` for direct per-consumer use after selection; `handle.selections`
+keeps separate decisions for requested targets. Renderer variants with identical
+asset choices share a renderer build. Different choices use separate render
+instances synchronized to the same physics state. `asset.export(...)` always
+exports the canonical IR; it does not run backend source selection.
+
 ## Many assets at once
 
 To see how an importer change affects hundreds of published assets, run the [asset corpus](asset-corpus.md); its report groups outcomes by stage and diagnostic code.

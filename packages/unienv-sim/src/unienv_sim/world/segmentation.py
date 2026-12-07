@@ -17,7 +17,7 @@ class SegmentationTable:
     every choice, including choices missing from the current native model (reload mode).
     """
 
-    def __init__(self, scene, assets):
+    def __init__(self, scene, assets, visual_variants=()):
         self.labels = {level: {0: "background"} for level in (*GEOMETRIC_LEVELS, "class")}
         self.entities = {}
         self.links = {}
@@ -41,6 +41,8 @@ class SegmentationTable:
                 handle = assets[key]
                 overrides = handle.overrides
                 rules = _patterns(overrides.links, (link.name for link in handle.ir.links), "links", lambda *_: None)
+                variants = [{link.name: link.visuals for link in variant[key].ir.links}
+                            for variant in visual_variants if key in variant]
                 for link in handle.ir.links:
                     link_label = f"{label}/{link.name}"
                     link_id = add("link", link_label)
@@ -53,8 +55,11 @@ class SegmentationTable:
                         raise ValueError(f"{link_label!r}: semantic must be a nonempty string or None")
                     link_entities.append(entity_id)
                     link_classes.append(semantic)
-                    for visual in link.visuals:
-                        self.visuals[key, link.name, visual.name] = add("visual", f"{link_label}/{visual.name}")
+                    visual_names = dict.fromkeys(visual.name for visual in link.visuals)
+                    for variant in variants:
+                        visual_names.update((visual.name, None) for visual in variant.get(link.name, ()))
+                    for visual_name in visual_names:
+                        self.visuals[key, link.name, visual_name] = add("visual", f"{link_label}/{visual_name}")
                         visual_links.append(link_id)
         classes = {name: add("class", name) for name in sorted(set(link_classes) - {None})}
         link_entities = np.asarray(link_entities, dtype=np.int32)
