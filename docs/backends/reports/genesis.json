@@ -1,7 +1,7 @@
 {
   "kind": "conformance-suite",
   "backend": "genesis",
-  "source_revision": "e22f235a908d4f6b8e62b1563ef62317188c262c",
+  "source_revision": "a8859d1dc9b9fbb582482452634b62154e833d6d",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
@@ -52,7 +52,7 @@
                 "deformable",
                 "rod",
                 "deformable.rod.beam",
-                "Square sections preserve area; barycentric centreline. Unfitted static sweep is about 8.4x too stiff vs Euler–Bernoulli; no universal modulus fit"
+                "Square sections preserve area; barycentric centreline. Static stiffness was 3.8x–22.8x the Euler–Bernoulli reference across seven geometries, depending on slenderness and keypoint count; no universal modulus factor"
               ],
               [
                 "deformable",
@@ -123,9 +123,7 @@
               "Range",
               "Tactile"
             ],
-            "native_sensor_approximations": [
-              "JointTorque"
-            ],
+            "native_sensor_approximations": [],
             "fixed_tendon_features": [],
             "mimic_forms": []
           },
@@ -141,8 +139,7 @@
           "overrides": {
             "EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
             "IMU": "unienv_sim_genesis.sensors:IMU",
-            "Range": "unienv_sim_genesis.sensors:Range",
-            "JointTorque": "unienv_sim_genesis.sensors:JointTorque"
+            "Range": "unienv_sim_genesis.sensors:Range"
           },
           "world_type": "world",
           "hosted_components": [],
@@ -512,20 +509,20 @@
         "report_sections": null
       },
       "counts": {
-        "passed": 84,
-        "skipped": 33
+        "passed": 83,
+        "skipped": 34
       }
     }
   },
   "counts": {
-    "passed": 95,
-    "skipped": 35
+    "passed": 94,
+    "skipped": 36
   },
   "results": [
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_velocity_target_tracks_analytic_response[genesis]",
       "outcome": "passed",
-      "seconds": 10.908371374069247,
+      "seconds": 10.523694982926827,
       "backend": "genesis",
       "assets": [
         {
@@ -646,7 +643,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_l1_replay_multiple_drives_per_joint[genesis]",
       "outcome": "passed",
-      "seconds": 0.9667330079828389,
+      "seconds": 1.4540951989474706,
       "backend": "genesis",
       "assets": [
         {
@@ -854,7 +851,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[genesis]",
       "outcome": "passed",
-      "seconds": 1.401143603026867,
+      "seconds": 3.587869020004291,
       "backend": "genesis",
       "source_selections": [
         {
@@ -866,10 +863,10 @@
           "role": "physics",
           "source_key": "*",
           "target": "urdf+glb",
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+          "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -877,7 +874,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -889,7 +886,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": []
             }
           ]
@@ -903,10 +900,10 @@
           "role": "render",
           "source_key": "*",
           "target": null,
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/portable.urdf",
+          "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/portable.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -914,7 +911,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/portable.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/portable.urdf",
             "source_format": "urdf",
             "source_hash": "741bcb7b542b04701aa1e07b217d91c0c0bd9e135ceab099fdfb2d39085b2a80",
             "importer": "urdf",
@@ -926,7 +923,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": [
                 {
                   "feature": "asset.texture",
@@ -946,7 +943,7 @@
             },
             {
               "option": "portable",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/portable.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/portable.urdf",
               "fallback_items": []
             }
           ]
@@ -967,10 +964,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -978,7 +975,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -990,7 +987,7 @@
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -1001,7 +998,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_material_reaches_the_render_role[genesis]",
       "outcome": "passed",
-      "seconds": 11.021521573944483,
+      "seconds": 13.555264513008296,
       "backend": "genesis",
       "material_selections": {
         "raster": {
@@ -1083,10 +1080,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/51b2579ada69ab90367d2b37bd6b09816df58c3008c084615e2f482757895bc1/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/965556d37e69b947b0887c81e8fb3df89b640fe0c51aac8caeb27fdac5f305db/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1094,7 +1091,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1150,10 +1147,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/51b2579ada69ab90367d2b37bd6b09816df58c3008c084615e2f482757895bc1/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/965556d37e69b947b0887c81e8fb3df89b640fe0c51aac8caeb27fdac5f305db/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1161,7 +1158,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1187,10 +1184,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/e235606fdc29c781bee6183a63dbb8979967e4361cf2abb1cbe336c0b64badc3/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/1318ac09edac6730001e82bf6946bae3f4a1b8027e5d53707acd35b157876ec2/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1198,7 +1195,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1215,7 +1212,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[genesis]",
       "outcome": "passed",
-      "seconds": 5.1451973910443485,
+      "seconds": 6.409880747029092,
       "backend": "genesis",
       "material_channels": {
         "raster": {
@@ -1438,7 +1435,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/7e9821c844f1420ddee33fd3439ca8767f8a7e19c1f13dddf9f70aae55dc661b/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a26b9b0567969abe6e15f18870af1954a0cdd91343df458a087ba173a050da59/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1463,7 +1460,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/7e9821c844f1420ddee33fd3439ca8767f8a7e19c1f13dddf9f70aae55dc661b/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a26b9b0567969abe6e15f18870af1954a0cdd91343df458a087ba173a050da59/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1516,7 +1513,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/3f7b43119916d050f36d121a8d1f65d18201add27b1924c4b26688deeabde561/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/e6f03990489ed423ee2696db85d7166db9ae55f2a96bd3b28adac64da529b2a4/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1541,7 +1538,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/3f7b43119916d050f36d121a8d1f65d18201add27b1924c4b26688deeabde561/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/e6f03990489ed423ee2696db85d7166db9ae55f2a96bd3b28adac64da529b2a4/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1594,7 +1591,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a5fa258f357ad0bc08def37bab4a836971bf7f18f7d7e31afe1a63a728c00272/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a34bac9a3d3733653640be8264de9c032983399cf399b572612aecb1edc0d020/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1619,7 +1616,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a5fa258f357ad0bc08def37bab4a836971bf7f18f7d7e31afe1a63a728c00272/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a34bac9a3d3733653640be8264de9c032983399cf399b572612aecb1edc0d020/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1672,7 +1669,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/6d164f1832a559b7217202625cc2e39637cc211ee4d1bb7fc66431cb00d68a3b/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/ea5452eeb4ebcac5b8955732ca6acd187ac0bdf233d262b16aa0d361b2cd16be/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1697,7 +1694,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/6d164f1832a559b7217202625cc2e39637cc211ee4d1bb7fc66431cb00d68a3b/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/ea5452eeb4ebcac5b8955732ca6acd187ac0bdf233d262b16aa0d361b2cd16be/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1750,7 +1747,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/3d0874f2edaaf9cf2bf8a4e913081b39ae03a6794c98d8058ee2e97f26b3e75b/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/16e3edd1b74790c6768546f7aa555bc4f1a4c48ca5a6a9f12a1858c9546a98f6/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1853,7 +1850,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/2a1f36f23491ae29cd783eb963fc56b3a92d0ee99224885d44b3164e5ccfaa3a/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/2d8ddefccf9cc8e10d2c2f2e98ac4a09c588528434cc1c81fb906a6991065944/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2087,7 +2084,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/7e9821c844f1420ddee33fd3439ca8767f8a7e19c1f13dddf9f70aae55dc661b/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a26b9b0567969abe6e15f18870af1954a0cdd91343df458a087ba173a050da59/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2287,7 +2284,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[genesis]",
       "outcome": "passed",
-      "seconds": 1.9460104960598983,
+      "seconds": 2.1511690580518916,
       "backend": "genesis",
       "assets": [
         {
@@ -2589,13 +2586,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[genesis]",
       "outcome": "passed",
-      "seconds": 0.0038876539329066873,
+      "seconds": 0.003832925984170288,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis-point]",
       "outcome": "passed",
-      "seconds": 1.8297101180651225,
+      "seconds": 6.514200572040863,
       "backend": "genesis",
       "assets": [
         {
@@ -2955,7 +2952,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis-weld]",
       "outcome": "passed",
-      "seconds": 0.9974820140050724,
+      "seconds": 1.0338026629760861,
       "backend": "genesis",
       "assets": [
         {
@@ -3315,7 +3312,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[genesis-JointState]",
       "outcome": "skipped",
-      "seconds": 0.006434477982111275,
+      "seconds": 0.006637390062678605,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -3323,7 +3320,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[genesis-LinkPose]",
       "outcome": "skipped",
-      "seconds": 0.0057700060424394906,
+      "seconds": 0.0062399490270763636,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -3331,7 +3328,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_branch[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0055133000714704394,
+      "seconds": 0.00556706398492679,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 26, 'Skipped: native checkpoints not claimed')",
       "skip_reason": "native checkpoints not claimed"
@@ -3339,7 +3336,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_batch_checkpoint[genesis]",
       "outcome": "passed",
-      "seconds": 1.3333938860450871,
+      "seconds": 1.459188786917366,
       "backend": "genesis",
       "parity": [
         {
@@ -3950,7 +3947,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.0287026350270025,
+      "seconds": 1.0777498750248924,
       "backend": "genesis",
       "assets": [
         {
@@ -4086,7 +4083,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_properties[genesis]",
       "outcome": "passed",
-      "seconds": 1.1836901939823292,
+      "seconds": 2.21039624203695,
       "backend": "genesis",
       "assets": [
         {
@@ -4222,7 +4219,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_restitution_changes_bounce[genesis]",
       "outcome": "passed",
-      "seconds": 1.8623946649604477,
+      "seconds": 1.8279886899399571,
       "backend": "genesis",
       "restitution": {
         "supported": false,
@@ -4362,7 +4359,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_action_contract[genesis]",
       "outcome": "passed",
-      "seconds": 7.769899803970475,
+      "seconds": 11.933238925936166,
       "backend": "genesis",
       "controller": {
         "action_contract": [
@@ -5065,7 +5062,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[genesis]",
       "outcome": "passed",
-      "seconds": 13.62609643797623,
+      "seconds": 18.295664805045817,
       "backend": "genesis",
       "controller": {
         "tracks_reference_paths": {
@@ -5074,21 +5071,21 @@
             "max_position_m": 0.0020232221577316523,
             "rms_rotation_rad": 2.497602658024789E-8,
             "max_rotation_rad": 6.940632601981633E-8,
-            "mean_step_ms": 23.469533418756328
+            "mean_step_ms": 30.183790493174456
           },
           "line": {
             "rms_position_m": 0.00030689130653627217,
             "max_position_m": 0.0003926685021724552,
             "rms_rotation_rad": 1.74525904839129E-9,
             "max_rotation_rad": 2.706393997797818E-9,
-            "mean_step_ms": 23.543153381251614
+            "mean_step_ms": 27.267046336783096
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 0.00007977792847668752,
             "max_rotation_rad": 0.00008469820022583008,
-            "mean_step_ms": 23.721353157088743
+            "mean_step_ms": 27.3029157127894
           }
         }
       },
@@ -5733,7 +5730,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[genesis]",
       "outcome": "passed",
-      "seconds": 0.9747669750358909,
+      "seconds": 1.0344790810486302,
       "backend": "genesis",
       "assets": [
         {
@@ -6376,49 +6373,49 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-rod]",
       "outcome": "passed",
-      "seconds": 2.5384147820295766,
+      "seconds": 3.107094816979952,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-cloth]",
       "outcome": "passed",
-      "seconds": 1.9243707460118458,
+      "seconds": 2.43878870701883,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-volume]",
       "outcome": "passed",
-      "seconds": 1.4588500480749644,
+      "seconds": 1.6419328360352665,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-liquid]",
       "outcome": "passed",
-      "seconds": 1.2661806829855777,
+      "seconds": 1.5729739259695634,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-granular]",
       "outcome": "passed",
-      "seconds": 2.7531637880019844,
+      "seconds": 3.234887334983796,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-snow]",
       "outcome": "passed",
-      "seconds": 2.5329010800342076,
+      "seconds": 3.0280224129674025,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-elastoplastic]",
       "outcome": "passed",
-      "seconds": 2.5357539849937893,
+      "seconds": 3.194776576012373,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-rod]",
       "outcome": "passed",
-      "seconds": 3.536250048025977,
+      "seconds": 7.2839949849876575,
       "backend": "genesis",
       "assets": [
         {
@@ -6463,7 +6460,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-cloth]",
       "outcome": "passed",
-      "seconds": 2.2405036150012165,
+      "seconds": 2.9050190450507216,
       "backend": "genesis",
       "assets": [
         {
@@ -6508,7 +6505,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-volume]",
       "outcome": "passed",
-      "seconds": 1.8914402390364558,
+      "seconds": 2.3915281720110215,
       "backend": "genesis",
       "assets": [
         {
@@ -6553,13 +6550,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[genesis-fused]",
       "outcome": "passed",
-      "seconds": 1.934836076979991,
+      "seconds": 2.4363059449824505,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[genesis-split]",
       "outcome": "skipped",
-      "seconds": 0.006171329005155712,
+      "seconds": 0.005979540990665555,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 105, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
       "skip_reason": "split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer"
@@ -6567,7 +6564,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_cloth_collides_with_rigid_support[genesis]",
       "outcome": "passed",
-      "seconds": 2.542876883991994,
+      "seconds": 3.163961587008089,
       "backend": "genesis",
       "assets": [
         {
@@ -6612,7 +6609,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[genesis]",
       "outcome": "passed",
-      "seconds": 3.2364563099690713,
+      "seconds": 3.965740851999726,
       "backend": "genesis",
       "parity": [
         {
@@ -6650,33 +6647,33 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_self_collision_separates_nearby_layers[genesis]",
       "outcome": "passed",
-      "seconds": 3.58564495597966,
+      "seconds": 4.718436087074224,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_volume_relaxes_after_compression[genesis]",
       "outcome": "passed",
-      "seconds": 1.3623324010404758,
+      "seconds": 1.731623971951194,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.004051345051266253,
+      "seconds": 0.003955479012802243,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-drift_box_drop_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.0035282979952171445,
+      "seconds": 0.0033881679410114884,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-base_color_texture]",
       "outcome": "skipped",
-      "seconds": 0.00417859700974077,
+      "seconds": 0.003576880961190909,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6684,7 +6681,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-emissive_texture]",
       "outcome": "skipped",
-      "seconds": 0.004429208987858146,
+      "seconds": 0.003704018017742783,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6692,7 +6689,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-normal_texture]",
       "outcome": "skipped",
-      "seconds": 0.0038163350545801222,
+      "seconds": 0.0034849499934352934,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6700,7 +6697,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-occlusion_texture]",
       "outcome": "skipped",
-      "seconds": 0.0034891250543296337,
+      "seconds": 0.0034594149910844862,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6708,7 +6705,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-metallic_roughness_texture]",
       "outcome": "skipped",
-      "seconds": 0.003583056037314236,
+      "seconds": 0.0034606740809977055,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6716,7 +6713,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_card_photometry[genesis]",
       "outcome": "passed",
-      "seconds": 10.528007529966999,
+      "seconds": 11.018910220998805,
       "backend": "genesis",
       "brightness": {
         "genesis.raster": {
@@ -6811,10 +6808,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d6bbd81af66145304ac58f0d42d0f50e3f2c7b24683c7ddad2e689c921d34a35/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/35a9decf6dd95387aa44f958a01ce09aaf476427152503233b7ecf2c6d3c7b98/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6822,7 +6819,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6878,10 +6875,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d6bbd81af66145304ac58f0d42d0f50e3f2c7b24683c7ddad2e689c921d34a35/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/35a9decf6dd95387aa44f958a01ce09aaf476427152503233b7ecf2c6d3c7b98/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6889,7 +6886,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6915,10 +6912,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d6bbd81af66145304ac58f0d42d0f50e3f2c7b24683c7ddad2e689c921d34a35/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/35a9decf6dd95387aa44f958a01ce09aaf476427152503233b7ecf2c6d3c7b98/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6926,7 +6923,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6952,10 +6949,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d6bbd81af66145304ac58f0d42d0f50e3f2c7b24683c7ddad2e689c921d34a35/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/35a9decf6dd95387aa44f958a01ce09aaf476427152503233b7ecf2c6d3c7b98/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6963,7 +6960,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6980,7 +6977,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[genesis]",
       "outcome": "passed",
-      "seconds": 8.360757534916047,
+      "seconds": 9.002451292064507,
       "backend": "genesis",
       "assets": [
         {
@@ -6999,10 +6996,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/02fe245da2e0795623165d2fe9c86fdeb9f1333c30ba614209507161d2f9cdc3/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a7e2c3a0cad68610d83a7165a188c06a7b66e79c6075ad0641a52c82093f94d3/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7010,7 +7007,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7066,10 +7063,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/02fe245da2e0795623165d2fe9c86fdeb9f1333c30ba614209507161d2f9cdc3/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a7e2c3a0cad68610d83a7165a188c06a7b66e79c6075ad0641a52c82093f94d3/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7077,7 +7074,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7103,10 +7100,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/02fe245da2e0795623165d2fe9c86fdeb9f1333c30ba614209507161d2f9cdc3/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/a7e2c3a0cad68610d83a7165a188c06a7b66e79c6075ad0641a52c82093f94d3/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7114,7 +7111,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7131,7 +7128,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[genesis]",
       "outcome": "passed",
-      "seconds": 6.499845863960218,
+      "seconds": 6.919730423949659,
       "backend": "genesis",
       "lighting": {
         "genesis.raster": {
@@ -7204,10 +7201,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/477a685d7622c48467da702bff1656dbe0e9f868041a1e9703714a73e8514512/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/e4f5d6eb29e3cdd190a29218aace5dabc17f78d7ff0ebc1117b612be5650e1d1/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7215,7 +7212,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7271,10 +7268,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/477a685d7622c48467da702bff1656dbe0e9f868041a1e9703714a73e8514512/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/e4f5d6eb29e3cdd190a29218aace5dabc17f78d7ff0ebc1117b612be5650e1d1/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7282,7 +7279,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7299,13 +7296,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[genesis]",
       "outcome": "passed",
-      "seconds": 0.009776080027222633,
+      "seconds": 0.017773511062841862,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0038550569443032146,
+      "seconds": 0.00785698601976037,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 197, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
@@ -7313,7 +7310,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_direct_shadow_on_grey_card[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0060546049498952925,
+      "seconds": 0.011799952015280724,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 202, 'Skipped: MuJoCo-family shadow paths')",
       "skip_reason": "MuJoCo-family shadow paths"
@@ -7321,7 +7318,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[genesis]",
       "outcome": "skipped",
-      "seconds": 0.005641432013362646,
+      "seconds": 0.010780050011817366,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 230, 'Skipped: MuJoCo-family HDR fallback')",
       "skip_reason": "MuJoCo-family HDR fallback"
@@ -7329,7 +7326,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[genesis]",
       "outcome": "passed",
-      "seconds": 1.16598575405078,
+      "seconds": 1.332181548990775,
       "backend": "genesis",
       "assets": [
         {
@@ -7450,7 +7447,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[genesis]",
       "outcome": "passed",
-      "seconds": 1.750756780966185,
+      "seconds": 5.7348601529956795,
       "backend": "genesis",
       "assets": [
         {
@@ -7571,7 +7568,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[genesis]",
       "outcome": "passed",
-      "seconds": 1.7534773710067384,
+      "seconds": 1.9344906679471023,
       "backend": "genesis",
       "assets": [
         {
@@ -7692,7 +7689,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[genesis]",
       "outcome": "passed",
-      "seconds": 1.12949923297856,
+      "seconds": 2.977114408975467,
       "backend": "genesis",
       "assets": [
         {
@@ -7813,7 +7810,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[genesis]",
       "outcome": "passed",
-      "seconds": 1.0421136869699694,
+      "seconds": 1.0786983400466852,
       "backend": "genesis",
       "assets": [
         {
@@ -7844,7 +7841,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[genesis]",
       "outcome": "passed",
-      "seconds": 1.0166430919780396,
+      "seconds": 1.067811898945365,
       "backend": "genesis",
       "assets": [
         {
@@ -7965,7 +7962,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.mass]",
       "outcome": "skipped",
-      "seconds": 0.006161517056170851,
+      "seconds": 0.006206425023265183,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.mass probe')",
       "skip_reason": "MuJoCo-family link.mass probe"
@@ -7973,7 +7970,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.com]",
       "outcome": "skipped",
-      "seconds": 0.005559470097068697,
+      "seconds": 0.005587307037785649,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.com probe')",
       "skip_reason": "MuJoCo-family link.com probe"
@@ -7981,7 +7978,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.inertia]",
       "outcome": "skipped",
-      "seconds": 0.005665111064445227,
+      "seconds": 0.006138953962363303,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.inertia probe')",
       "skip_reason": "MuJoCo-family link.inertia probe"
@@ -7989,7 +7986,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.friction]",
       "outcome": "skipped",
-      "seconds": 0.005586557032074779,
+      "seconds": 0.0062197279767133296,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.friction probe')",
       "skip_reason": "MuJoCo-family link.friction probe"
@@ -7997,7 +7994,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.restitution]",
       "outcome": "skipped",
-      "seconds": 0.005539469013456255,
+      "seconds": 0.008607531955931336,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.restitution probe')",
       "skip_reason": "MuJoCo-family link.restitution probe"
@@ -8005,7 +8002,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-geom.friction]",
       "outcome": "skipped",
-      "seconds": 0.005621629010420293,
+      "seconds": 0.009235291974619031,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family geom.friction probe')",
       "skip_reason": "MuJoCo-family geom.friction probe"
@@ -8013,7 +8010,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-geom.restitution]",
       "outcome": "skipped",
-      "seconds": 0.005525680957362056,
+      "seconds": 0.009962697047740221,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family geom.restitution probe')",
       "skip_reason": "MuJoCo-family geom.restitution probe"
@@ -8021,7 +8018,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.damping]",
       "outcome": "skipped",
-      "seconds": 0.0055448319762945175,
+      "seconds": 0.00938475102884695,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.damping probe')",
       "skip_reason": "MuJoCo-family joint.damping probe"
@@ -8029,7 +8026,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.armature]",
       "outcome": "skipped",
-      "seconds": 0.005504100990947336,
+      "seconds": 0.009518754959572107,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.armature probe')",
       "skip_reason": "MuJoCo-family joint.armature probe"
@@ -8037,7 +8034,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.friction]",
       "outcome": "skipped",
-      "seconds": 0.00552422902546823,
+      "seconds": 0.009564242034684867,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.friction probe')",
       "skip_reason": "MuJoCo-family joint.friction probe"
@@ -8045,7 +8042,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.default_position]",
       "outcome": "skipped",
-      "seconds": 0.005521418061107397,
+      "seconds": 0.009330674016382545,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.default_position probe')",
       "skip_reason": "MuJoCo-family joint.default_position probe"
@@ -8053,7 +8050,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.kp]",
       "outcome": "skipped",
-      "seconds": 0.005555472976993769,
+      "seconds": 0.00960395100992173,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.kp probe')",
       "skip_reason": "MuJoCo-family actuator.kp probe"
@@ -8061,7 +8058,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.kd]",
       "outcome": "skipped",
-      "seconds": 0.005530817026738077,
+      "seconds": 0.008597942010965198,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.kd probe')",
       "skip_reason": "MuJoCo-family actuator.kd probe"
@@ -8069,7 +8066,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.effort_limit]",
       "outcome": "skipped",
-      "seconds": 0.0055044410401023924,
+      "seconds": 0.008105897984933108,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.effort_limit probe')",
       "skip_reason": "MuJoCo-family actuator.effort_limit probe"
@@ -8077,7 +8074,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.ctrl_range]",
       "outcome": "skipped",
-      "seconds": 0.005510563030838966,
+      "seconds": 0.0062244380242191255,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.ctrl_range probe')",
       "skip_reason": "MuJoCo-family actuator.ctrl_range probe"
@@ -8085,7 +8082,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_plan_executes_without_contacts[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0007276990218088031,
+      "seconds": 0.0013045279774814844,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "genesis"
@@ -8093,7 +8090,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_mpc_receding_horizon[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0007022919598966837,
+      "seconds": 0.001204811967909336,
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "genesis"
@@ -8101,7 +8098,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_record_and_replay_task[genesis]",
       "outcome": "passed",
-      "seconds": 7.208245247020386,
+      "seconds": 7.582776825001929,
       "backend": "genesis",
       "task_portability": {
         "task": "recording/reach",
@@ -8590,7 +8587,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_native_node_task_is_marked_nonportable[genesis]",
       "outcome": "passed",
-      "seconds": 0.7980657098814845,
+      "seconds": 0.8669112760107964,
       "backend": "genesis",
       "task_portability": {
         "task": "recording/native-fixture",
@@ -9082,7 +9079,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.raster/opengl-egl/gpu:opengl]",
       "outcome": "passed",
-      "seconds": 2.031359561078716,
+      "seconds": 2.177146130008623,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.raster",
@@ -9196,7 +9193,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.batch/madrona/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 4.598219612962566,
+      "seconds": 5.4617430830257945,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.batch",
@@ -9310,7 +9307,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.nyx/vulkan/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 3.6348283200059086,
+      "seconds": 4.00523244892247,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.nyx",
@@ -9324,6 +9321,7 @@
           "render_device": "nvidia:cuda",
           "render_gpu": 0,
           "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_path_verified": true,
           "render_vendor": "NVIDIA",
           "renderer": "genesis.nyx",
           "render_env_ids": [
@@ -9336,6 +9334,7 @@
           "render_device": "nvidia:cuda",
           "render_gpu": 0,
           "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_path_verified": true,
           "render_vendor": "NVIDIA",
           "renderer": "genesis.nyx",
           "render_env_ids": [
@@ -9424,7 +9423,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
       "outcome": "passed",
-      "seconds": 1.2044300880515948,
+      "seconds": 1.3903918159776367,
       "backend": "genesis",
       "parity": [
         {
@@ -9513,7 +9512,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[genesis]",
       "outcome": "passed",
-      "seconds": 3.403234558936674,
+      "seconds": 4.25595991301816,
       "backend": "genesis",
       "assets": [
         {
@@ -9632,7 +9631,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_geometric_normals[genesis]",
       "outcome": "passed",
-      "seconds": 3.2179701119312085,
+      "seconds": 4.021556872990914,
       "backend": "genesis",
       "assets": [
         {
@@ -9751,7 +9750,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[genesis]",
       "outcome": "passed",
-      "seconds": 1.896629645023495,
+      "seconds": 2.3321429089992307,
       "backend": "genesis",
       "assets": [
         {
@@ -9770,10 +9769,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/1c679db661d2d8f5802ebca16ec782b2cd7053a60cce28970ed3a46fd08732be/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/c01cce15c444c7ae915ed8f558052afcc65343a07c89a366823a63752f094109/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9781,7 +9780,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9837,10 +9836,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/1c679db661d2d8f5802ebca16ec782b2cd7053a60cce28970ed3a46fd08732be/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/c01cce15c444c7ae915ed8f558052afcc65343a07c89a366823a63752f094109/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9848,7 +9847,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9865,7 +9864,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[genesis-native]",
       "outcome": "passed",
-      "seconds": 0.9909781320020556,
+      "seconds": 1.16085122799268,
       "backend": "genesis",
       "assets": [
         {
@@ -9947,7 +9946,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[genesis-overlay]",
       "outcome": "passed",
-      "seconds": 3.2229493070044555,
+      "seconds": 3.980644195980858,
       "backend": "genesis",
       "assets": [
         {
@@ -10066,7 +10065,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[genesis-default]",
       "outcome": "passed",
-      "seconds": 7.176441213989165,
+      "seconds": 8.308793717005756,
       "backend": "genesis",
       "parity": [
         {
@@ -10357,7 +10356,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[genesis-split]",
       "outcome": "passed",
-      "seconds": 7.080412067065481,
+      "seconds": 8.088682656991296,
       "backend": "genesis",
       "parity": [
         {
@@ -10581,7 +10580,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 3.506793985958211,
+      "seconds": 4.079805258079432,
       "assets": [
         {
           "asset": "known_box",
@@ -10722,57 +10721,57 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.005120099987834692
+      "seconds": 0.005515120050404221
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004738676943816245
+      "seconds": 0.005137823987752199
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004663476021960378
+      "seconds": 0.005017057002987713
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004646960005629808
+      "seconds": 0.005085837037768215
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004842046997509897
+      "seconds": 0.005240883969236165
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004571257042698562
+      "seconds": 0.005039452982600778
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004551106016151607
+      "seconds": 0.0051708490354940295
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004377674020361155
+      "seconds": 0.005025418067816645
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004393643990624696
+      "seconds": 0.004959668964147568
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004590943979565054
+      "seconds": 0.005335763969924301
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_gaussian_splats[genesis]",
       "outcome": "passed",
-      "seconds": 1.618949931988027,
+      "seconds": 1.822258519998286,
       "backend": "genesis",
       "parity": [
         {
@@ -10785,7 +10784,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[genesis-fused]",
       "outcome": "passed",
-      "seconds": 6.597448327054735,
+      "seconds": 7.112260198045988,
       "backend": "genesis",
       "assets": [
         {
@@ -10867,7 +10866,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[genesis-split]",
       "outcome": "passed",
-      "seconds": 6.6303767270292155,
+      "seconds": 7.380356328038033,
       "backend": "genesis",
       "assets": [
         {
@@ -10912,7 +10911,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[genesis-fused]",
       "outcome": "passed",
-      "seconds": 11.901355615002103,
+      "seconds": 13.303330088034272,
       "backend": "genesis",
       "runtime_brightness": {
         "batch": {
@@ -10978,10 +10977,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/441aef1f5fb9035efadbb6bd3712e898504fe94ca8aeec3933d0f0ec2da9a449/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/13f25b55fdaf484e84d8db934362eec6beaca8d14df87abfdafb4b84ae49a746/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -10989,7 +10988,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11045,10 +11044,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/441aef1f5fb9035efadbb6bd3712e898504fe94ca8aeec3933d0f0ec2da9a449/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/13f25b55fdaf484e84d8db934362eec6beaca8d14df87abfdafb4b84ae49a746/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11056,7 +11055,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11082,10 +11081,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/441aef1f5fb9035efadbb6bd3712e898504fe94ca8aeec3933d0f0ec2da9a449/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/13f25b55fdaf484e84d8db934362eec6beaca8d14df87abfdafb4b84ae49a746/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11093,7 +11092,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11110,7 +11109,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[genesis-split]",
       "outcome": "passed",
-      "seconds": 11.71010813198518,
+      "seconds": 14.59993578598369,
       "backend": "genesis",
       "runtime_brightness": {
         "batch": {
@@ -11174,10 +11173,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/1cc2c346ecb91369ad0aa8c55d3beb53c7cf1842a6303ed82b4ce10a1ce2b1d2/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d17badbddba27f7dc373ed390ee2ba5b59f0192b5d2400fc4d34675f5440e89a/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11185,7 +11184,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11211,10 +11210,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/1cc2c346ecb91369ad0aa8c55d3beb53c7cf1842a6303ed82b4ce10a1ce2b1d2/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/d17badbddba27f7dc373ed390ee2ba5b59f0192b5d2400fc4d34675f5440e89a/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11222,7 +11221,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11239,7 +11238,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[genesis]",
       "outcome": "passed",
-      "seconds": 4.001069816062227,
+      "seconds": 5.009435162937734,
       "backend": "genesis",
       "assets": [
         {
@@ -11258,10 +11257,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/bf8af0fed15b5a004c52eca9977ffc9d2d5c7f07dcddea175ccfc09679539977/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/f00b4c81f6cf9d1791d8a8adae17fec3b658497c30f05dd412d444db62b22558/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11269,7 +11268,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11325,10 +11324,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/bf8af0fed15b5a004c52eca9977ffc9d2d5c7f07dcddea175ccfc09679539977/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
+            "path": "/home/quantumcookie/.cache/unienv_sim/exports/f00b4c81f6cf9d1791d8a8adae17fec3b658497c30f05dd412d444db62b22558/p3-urdf+glb-7-render-c6cd6d9b00ee966a/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11336,7 +11335,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2360/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2407/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11353,7 +11352,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_material_base_color_is_row_local[genesis]",
       "outcome": "skipped",
-      "seconds": 0.004270290955901146,
+      "seconds": 0.004257618042174727,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 181, 'Skipped: VisualMaterials not claimed')",
       "skip_reason": "VisualMaterials not claimed"
@@ -11361,7 +11360,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_lighting_reports_applied_rows[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0059799530426971614,
+      "seconds": 0.006002439011353999,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 206, 'Skipped: MuJoCo-family lighting limits')",
       "skip_reason": "MuJoCo-family lighting limits"
@@ -11369,7 +11368,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[genesis]",
       "outcome": "passed",
-      "seconds": 1.602201699046418,
+      "seconds": 1.7707307090167888,
       "backend": "genesis",
       "assets": [
         {
@@ -11414,7 +11413,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[genesis]",
       "outcome": "passed",
-      "seconds": 3.4730772350449115,
+      "seconds": 4.171688447007909,
       "backend": "genesis",
       "assets": [
         {
@@ -11512,7 +11511,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-IMU]",
       "outcome": "passed",
-      "seconds": 1.0347550050355494,
+      "seconds": 1.3083677860558964,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -11890,453 +11889,23 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-ForceTorque]",
       "outcome": "skipped",
-      "seconds": 0.004062339023221284,
+      "seconds": 0.004612151009496301,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-JointTorque]",
-      "outcome": "passed",
-      "seconds": 1.542487193015404,
+      "outcome": "skipped",
+      "seconds": 0.0037599990610033274,
       "backend": "genesis",
-      "sensor_build": {
-        "version": 3,
-        "status": "built",
-        "failure": null,
-        "decisions": [
-          {
-            "feature": "asset.actuator",
-            "subject": "drive",
-            "action": "restore from canonical IR",
-            "detail": "URDF does not encode actuator type, gains or control limits",
-            "category": "exact",
-            "rule_id": "asset.actuator.restored",
-            "subject_id": "entity/rig/drive",
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "requires_opt_in": false,
-            "opted_in": false,
-            "refusal": null,
-            "outputs": []
-          },
-          {
-            "feature": "sensor.implementation",
-            "subject": "sensor",
-            "action": "read backend sensor",
-            "detail": "JointTorque",
-            "category": "native",
-            "rule_id": "sensor.native",
-            "subject_id": "sensor/sensor",
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "requires_opt_in": false,
-            "opted_in": false,
-            "refusal": null,
-            "outputs": [
-              "sensor/sensor"
-            ]
-          },
-          {
-            "feature": "sensor.JointTorque",
-            "subject": "sensor/sensor",
-            "action": "read output-shaft effort instead of commanded effort",
-            "detail": "Native output shaft includes armature, damping and friction losses",
-            "category": "approximated",
-            "rule_id": "physics.genesis.native_joint_torque",
-            "subject_id": "sensor/sensor",
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "requires_opt_in": false,
-            "opted_in": false,
-            "refusal": null,
-            "outputs": [
-              "sensor/sensor"
-            ]
-          }
-        ],
-        "fallbacks": [
-          {
-            "feature": "asset.actuator",
-            "subject": "drive",
-            "action": "restore from canonical IR",
-            "detail": "URDF does not encode actuator type, gains or control limits",
-            "category": "exact",
-            "rule_id": "asset.actuator.restored",
-            "subject_id": "entity/rig/drive",
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "requires_opt_in": false,
-            "opted_in": false,
-            "refusal": null,
-            "outputs": []
-          },
-          {
-            "feature": "sensor.JointTorque",
-            "subject": "sensor/sensor",
-            "action": "read output-shaft effort instead of commanded effort",
-            "detail": "Native output shaft includes armature, damping and friction losses",
-            "category": "approximated",
-            "rule_id": "physics.genesis.native_joint_torque",
-            "subject_id": "sensor/sensor",
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "requires_opt_in": false,
-            "opted_in": false,
-            "refusal": null,
-            "outputs": [
-              "sensor/sensor"
-            ]
-          }
-        ],
-        "native_elements": {
-          "_sensor_73656e736f72_joint_torque": {
-            "backend": "genesis:physics",
-            "kind": "sensor",
-            "owner": "sensor",
-            "recordable": true,
-            "status": "built",
-            "consumer": "genesis:physics"
-          }
-        },
-        "sensors": {
-          "sensor": {
-            "kind": "JointTorque",
-            "computed": "native",
-            "implementation": "unienv_sim_genesis.sensors:JointTorque",
-            "config": {
-              "entity": "rig",
-              "joints": [
-                "pivot"
-              ]
-            },
-            "provider": "unienv-sim-genesis"
-          }
-        },
-        "native_options": {
-          "physics": {
-            "backend": "genesis",
-            "sections": {},
-            "effective": {
-              "sim": {
-                "dt": 0.002,
-                "substeps": 1,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "requires_grad": false
-              },
-              "rigid": {
-                "dt": 0.002,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "enable_collision": true,
-                "enable_joint_limit": true,
-                "enable_self_collision": true,
-                "enable_neutral_collision": true,
-                "enable_adjacent_collision": true,
-                "disable_constraint": false,
-                "max_collision_pairs": 150,
-                "max_contacts": null,
-                "multiplier_collision_broad_phase": 8,
-                "integrator": "approximate_implicitfast",
-                "IK_max_targets": 6,
-                "batch_links_info": true,
-                "batch_joints_info": false,
-                "batch_dofs_info": false,
-                "constraint_solver": "Newton",
-                "iterations": 25,
-                "tolerance": null,
-                "ls_iterations": 50,
-                "ls_tolerance": 0.01,
-                "noslip_iterations": 0,
-                "noslip_tolerance": 0.000001,
-                "friction_cone": "pyramidal",
-                "contact_resolution": "convex",
-                "enable_torsional_friction": false,
-                "enable_rolling_friction": false,
-                "impratio": 1.0,
-                "contact_pruning_tolerance": 0.02,
-                "sparse_solve": null,
-                "constraint_timeconst": 0.01,
-                "box_box_detection": false,
-                "use_hibernation": false,
-                "hibernation_thresh_vel": null,
-                "max_dynamic_constraints": 8,
-                "enable_multi_contact": true,
-                "enable_mujoco_compatibility": false,
-                "use_gjk_collision": false,
-                "enable_contact_patch": null,
-                "broadphase_traversal": null
-              },
-              "mpm": {
-                "dt": 0.002,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "particle_size": 0.01,
-                "grid_density": 64.0,
-                "enable_CPIC": false,
-                "lower_bound": [
-                  -1.0,
-                  -1.0,
-                  0.0
-                ],
-                "upper_bound": [
-                  1.0,
-                  1.0,
-                  1.0
-                ]
-              },
-              "sph": {
-                "dt": 0.002,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "particle_size": 0.02,
-                "pressure_solver": "WCSPH",
-                "lower_bound": [
-                  -100.0,
-                  -100.0,
-                  0.0
-                ],
-                "upper_bound": [
-                  100.0,
-                  100.0,
-                  100.0
-                ],
-                "hash_grid_res": null,
-                "hash_grid_cell_size": 0.04,
-                "max_divergence_error": 0.1,
-                "max_density_error_percent": 0.05,
-                "max_divergence_solver_iterations": 100,
-                "max_density_solver_iterations": 100
-              },
-              "pbd": {
-                "dt": 0.002,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "max_stretch_solver_iterations": 4,
-                "max_bending_solver_iterations": 1,
-                "max_volume_solver_iterations": 1,
-                "max_density_solver_iterations": 1,
-                "max_viscosity_solver_iterations": 1,
-                "particle_size": 0.01,
-                "hash_grid_res": null,
-                "hash_grid_cell_size": 0.0125,
-                "lower_bound": [
-                  -100.0,
-                  -100.0,
-                  0.0
-                ],
-                "upper_bound": [
-                  100.0,
-                  100.0,
-                  100.0
-                ]
-              },
-              "fem": {
-                "dt": 0.002,
-                "gravity": [
-                  0.0,
-                  0.0,
-                  -9.81
-                ],
-                "damping": 0.0,
-                "use_implicit_solver": false,
-                "n_newton_iterations": 1,
-                "n_pcg_iterations": 500,
-                "n_linesearch_iterations": 0,
-                "newton_dx_threshold": 0.000001,
-                "pcg_threshold": 0.000001,
-                "linesearch_c": 0.0001,
-                "linesearch_tau": 0.5,
-                "damping_alpha": 0.5,
-                "damping_beta": 0.0005,
-                "enable_vertex_constraints": false
-              },
-              "coupler": {
-                "rigid_mpm": true,
-                "rigid_sph": true,
-                "rigid_pbd": true,
-                "rigid_fem": true,
-                "mpm_sph": true,
-                "mpm_pbd": true,
-                "fem_mpm": true,
-                "fem_sph": true
-              }
-            }
-          },
-          "render": {
-            "variants": {},
-            "sections": {}
-          }
-        },
-        "native_nodes": null,
-        "host_nodes": {},
-        "upstream_versions": {
-          "genesis": {
-            "verified_with": {
-              "genesis-world": "1.4.6",
-              "quadrants": "1.4.0",
-              "gs-madrona": "0.0.10",
-              "gs-nyx-plugin": "0.1.10",
-              "gs-nyx": "0.1.9"
-            },
-            "installed": {
-              "genesis-world": "1.4.6",
-              "quadrants": "1.4.0",
-              "gs-madrona": "0.0.10",
-              "gs-nyx-plugin": "0.1.10",
-              "gs-nyx": "0.1.9"
-            }
-          }
-        },
-        "warnings": [],
-        "deformables": {},
-        "slots": {},
-        "render_fallbacks": {},
-        "lighting": {},
-        "assets": {
-          "genesis:physics": {
-            "rig": {
-              "option": 0,
-              "priority": 0,
-              "reason": "canonical source",
-              "fallbacks": [
-                "[exact] drive: asset.actuator -> restore from canonical IR (URDF does not encode actuator type, gains or control limits)"
-              ],
-              "consumer": "genesis:physics",
-              "role": "physics",
-              "source_key": "*",
-              "target": "urdf+glb",
-              "path": "/home/quantumcookie/.cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
-              "native": false,
-              "canonical": null,
-              "source": null,
-              "fallback_items": [
-                {
-                  "feature": "asset.actuator",
-                  "subject": "drive",
-                  "action": "restore from canonical IR",
-                  "detail": "URDF does not encode actuator type, gains or control limits",
-                  "category": "exact",
-                  "rule_id": "asset.actuator.restored",
-                  "subject_id": "drive",
-                  "consumer": "genesis:physics",
-                  "role": "physics",
-                  "requires_opt_in": false,
-                  "opted_in": false,
-                  "refusal": null
-                }
-              ],
-              "decisions": [
-                {
-                  "feature": "asset.actuator",
-                  "subject": "drive",
-                  "action": "restore from canonical IR",
-                  "detail": "URDF does not encode actuator type, gains or control limits",
-                  "category": "exact",
-                  "rule_id": "asset.actuator.restored",
-                  "subject_id": "drive",
-                  "consumer": "genesis:physics",
-                  "role": "physics",
-                  "requires_opt_in": false,
-                  "opted_in": false,
-                  "refusal": null
-                }
-              ],
-              "considered": []
-            }
-          }
-        },
-        "materials": {},
-        "backdrop": {}
-      },
-      "sensor_errors": {
-        "effort": 0.00000312805175806119
-      },
-      "parity": [
-        {
-          "consumer": "genesis:physics",
-          "feature": "sensor.JointTorque",
-          "category": "approximated"
-        }
-      ],
-      "assets": [
-        {
-          "asset": "rig",
-          "role": "physics",
-          "target": "urdf+glb",
-          "source_key": null,
-          "selection": {
-            "option": 0,
-            "priority": 0,
-            "reason": "canonical source",
-            "fallbacks": [
-              "[exact] drive: asset.actuator -> restore from canonical IR (URDF does not encode actuator type, gains or control limits)"
-            ],
-            "consumer": "genesis:physics",
-            "role": "physics",
-            "source_key": "*",
-            "target": "urdf+glb",
-            "path": "/home/quantumcookie/.cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-c6cd6d9b00ee966a/asset.urdf",
-            "native": false,
-            "canonical": null,
-            "source": null,
-            "fallback_items": [
-              {
-                "feature": "asset.actuator",
-                "subject": "drive",
-                "action": "restore from canonical IR",
-                "detail": "URDF does not encode actuator type, gains or control limits",
-                "category": "exact",
-                "rule_id": "asset.actuator.restored",
-                "subject_id": "drive",
-                "consumer": "genesis:physics",
-                "role": "physics",
-                "requires_opt_in": false,
-                "opted_in": false,
-                "refusal": null
-              }
-            ],
-            "decisions": [
-              {
-                "feature": "asset.actuator",
-                "subject": "drive",
-                "action": "restore from canonical IR",
-                "detail": "URDF does not encode actuator type, gains or control limits",
-                "category": "exact",
-                "rule_id": "asset.actuator.restored",
-                "subject_id": "drive",
-                "consumer": "genesis:physics",
-                "role": "physics",
-                "requires_opt_in": false,
-                "opted_in": false,
-                "refusal": null
-              }
-            ],
-            "considered": []
-          }
-        }
-      ]
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
+      "skip_reason": "no native contract implementation declared"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-Range]",
       "outcome": "passed",
-      "seconds": 1.2371882319566794,
+      "seconds": 1.6010261850315146,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -12922,7 +12491,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.004074500000569969,
+      "seconds": 0.00520480505656451,
       "backend": "genesis",
       "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -12930,7 +12499,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-IMU]",
       "outcome": "passed",
-      "seconds": 1.1274991840473376,
+      "seconds": 1.0866107639740221,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -13317,7 +12886,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-ForceTorque]",
       "outcome": "passed",
-      "seconds": 1.092823629034683,
+      "seconds": 1.2437126740114763,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -13682,7 +13251,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-JointTorque]",
       "outcome": "passed",
-      "seconds": 1.4845585080911405,
+      "seconds": 1.8115389249869622,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -14094,7 +13663,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-Range]",
       "outcome": "passed",
-      "seconds": 1.112666349974461,
+      "seconds": 1.8521082919905894,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -14688,7 +14257,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-Tactile]",
       "outcome": "passed",
-      "seconds": 1.6774429029901512,
+      "seconds": 1.884429514000658,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -15068,7 +14637,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_native_sensor_scene_recording[genesis]",
       "outcome": "passed",
-      "seconds": 1.9576136579853483,
+      "seconds": 2.29251455393387,
       "backend": "genesis",
       "assets": [
         {
@@ -15167,13 +14736,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
       "outcome": "passed",
-      "seconds": 0.006652001990005374,
+      "seconds": 0.006828358047641814,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[genesis-fused]",
       "outcome": "passed",
-      "seconds": 2.4625744950026274,
+      "seconds": 2.655628039909061,
       "backend": "genesis",
       "assets": [
         {
@@ -15624,7 +15193,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[genesis-split]",
       "outcome": "passed",
-      "seconds": 2.022445173934102,
+      "seconds": 2.38327133707935,
       "backend": "genesis",
       "assets": [
         {
@@ -15955,7 +15524,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_park_slots[genesis]",
       "outcome": "passed",
-      "seconds": 1.1803763809730299,
+      "seconds": 1.467439464002382,
       "backend": "genesis",
       "assets": [
         {
@@ -16323,7 +15892,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.0784997820737772,
+      "seconds": 1.4280528539675288,
       "backend": "genesis",
       "assets": [
         {
@@ -16799,7 +16368,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_mapping_is_not_the_world_cache[genesis]",
       "outcome": "passed",
-      "seconds": 0.9420491860364564,
+      "seconds": 0.9913824260002002,
       "backend": "genesis",
       "assets": [
         {
@@ -17275,7 +16844,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[genesis]",
       "outcome": "passed",
-      "seconds": 2.9961056180181913,
+      "seconds": 2.9370280930306762,
       "backend": "genesis",
       "assets": [
         {
@@ -17751,7 +17320,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[genesis]",
       "outcome": "passed",
-      "seconds": 2.097438141994644,
+      "seconds": 2.2432303299428895,
       "backend": "genesis",
       "assets": [
         {
@@ -18227,7 +17796,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 0.9422797820880078,
+      "seconds": 1.0097476950031705,
       "backend": "genesis",
       "assets": [
         {
@@ -18258,7 +17827,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_root_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.0384887239779346,
+      "seconds": 1.0559006049879827,
       "backend": "genesis",
       "assets": [
         {
@@ -18357,7 +17926,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_internal_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.0344020540360361,
+      "seconds": 0.9547030520625412,
       "backend": "genesis",
       "assets": [
         {
@@ -18463,7 +18032,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
       "outcome": "passed",
-      "seconds": 2.905503468005918,
+      "seconds": 3.0613827469642274,
       "backend": "genesis",
       "assets": [
         {
@@ -18508,7 +18077,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[genesis]",
       "outcome": "passed",
-      "seconds": 1.4930503880605102,
+      "seconds": 1.652129099064041,
       "backend": "genesis",
       "assets": [
         {
@@ -18885,7 +18454,7 @@
     "collected": 130,
     "fingerprints": {
       "unienv-sim": "410fa1bdd43f3c735a244e8f5f0606ca7441bd483df266be9beb6d02e53ecc6e",
-      "unienv-sim-genesis": "b8c006fecb2d1f19842ee446701ef514cf267e184c12913601593d4b0344e30f"
+      "unienv-sim-genesis": "3cb38e1105e8e182bde8b9f4dc07aa2f9d4941b544c02631aa06f2e562e574e1"
     }
   },
   "graphics_paths": [
@@ -18920,6 +18489,7 @@
       "render_device": "nvidia:cuda",
       "render_gpu": 0,
       "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_path_verified": true,
       "render_vendor": "NVIDIA",
       "renderer": "genesis.nyx",
       "render_env_ids": [
