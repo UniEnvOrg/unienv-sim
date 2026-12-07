@@ -311,6 +311,13 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
     def tensor(self, name):
         """Zero-copy Torch view of a native Data array, for native extensions."""
+        if name == "qpos" and self._flexes:
+            # Flex render vertices are recovered from qpos. Mutations via a
+            # retained native view do not go through canonical invalidation.
+            self._render_native_exposed = True
+        return self._data_view(name)
+
+    def _data_view(self, name):
         if name not in self._view:
             self._view[name] = wp.to_torch(getattr(self._data, name))
         return self._view[name]
@@ -408,11 +415,11 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 if p.slot:
                     return p.values[field][rows]
                 return self._poses[rows, p.root, :6].new_zeros((self._poses[rows, p.root].shape[0], 6))
-            v = self.tensor("qvel")[rows, p.vroot:p.vroot+6]
+            v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
             value = torch.cat((v[:, :3], _rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
         elif field in (f.JOINT_POS, f.JOINT_VEL):
             idx = p.qidx if field == f.JOINT_POS else p.vidx
-            value = self.tensor("qpos" if field == f.JOINT_POS else "qvel")[rows]
+            value = self._data_view("qpos" if field == f.JOINT_POS else "qvel")[rows]
             value = value[:, idx]
         else:
             return p.values[field][rows]
@@ -463,8 +470,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         out = {}
         for name in self._space.keys():
             if (flex := self._flexes.get(name)) is not None:
-                out[name] = {f.VERTEX_POS: self.tensor("qpos")[:, flex.q_flat][rows].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
-                             f.VERTEX_VEL: self.tensor("qvel")[:, flex.v_flat][rows].reshape(-1, *flex.origin.shape)}
+                out[name] = {f.VERTEX_POS: self._data_view("qpos")[:, flex.q_flat][rows].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
+                             f.VERTEX_VEL: self._data_view("qvel")[:, flex.v_flat][rows].reshape(-1, *flex.origin.shape)}
                 continue
             out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
                              self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else
@@ -486,29 +493,29 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         twist = values.get(f.ROOT_TWIST)
         if p.fixed:
             if pose is not None:
-                self.tensor("mocap_pos")[rows, p.mocap] = pose[:, :3]
-                self.tensor("mocap_quat")[rows, p.mocap] = pose[:, 3:]
+                self._data_view("mocap_pos")[rows, p.mocap] = pose[:, :3]
+                self._data_view("mocap_quat")[rows, p.mocap] = pose[:, 3:]
         else:
             if pose is not None or twist is not None:
                 # Changing orientation alone preserves the world-frame angular velocity.
-                previous = self.tensor("qpos")[rows, p.qroot:p.qroot+7]
+                previous = self._data_view("qpos")[rows, p.qroot:p.qroot+7]
                 quat = previous[:, 3:] if pose is None else pose[:, 3:]
                 if twist is None:
-                    v = self.tensor("qvel")[rows, p.vroot:p.vroot+6]
+                    v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
                     twist = torch.cat((v[:, :3], _rotate(previous[:, 3:], v[:, 3:], self.backend)), dim=1)
                 v = torch.cat((twist[:, :3], _rotate(torch.cat((quat[:, :1], -quat[:, 1:]), 1),
                                                      twist[:, 3:], self.backend)), dim=1)
-                self.tensor("qvel")[rows, p.vroot:p.vroot+6] = v
+                self._data_view("qvel")[rows, p.vroot:p.vroot+6] = v
                 if pose is not None:
-                    self.tensor("qpos")[rows, p.qroot:p.qroot+7] = pose
+                    self._data_view("qpos")[rows, p.qroot:p.qroot+7] = pose
         for key, array, idx in ((f.JOINT_POS, "qpos", p.qidx), (f.JOINT_VEL, "qvel", p.vidx)):
             if key in values:
-                self._put(self.tensor(array), rows, idx, values[key])
+                self._put(self._data_view(array), rows, idx, values[key])
         if p.control:
             for kind, key in TARGET.items():
                 if key in values:
                     idx, aid, scale = p.drives[kind]
-                    self._put(self.tensor("ctrl"), rows, aid, values[key][:, idx] * scale)
+                    self._put(self._data_view("ctrl"), rows, aid, values[key][:, idx] * scale)
 
     def _pack_slot(self, p, rows, parking_pose=None):
         if not p.present:
@@ -557,7 +564,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
     def _checkpoint_layout(self):
         return {
-            "integration": {k: self.tensor(k) for k in _INTEGRATION},
+            "integration": {k: self._data_view(k) for k in _INTEGRATION},
             "parameters": {k: wp.to_torch(getattr(self._model, k)) for k in self._checkpoint_fields},
             "choices": self._choices,
             "active": {p.key: p.active for parts in self._slots.values() for p in parts},
@@ -665,10 +672,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         for name, flex in self._flexes.items():
             patch = patches.get(name, {})
             if f.VERTEX_POS in patch:
-                self._put(self.tensor("qpos"), rows, flex.q_flat, (patch[f.VERTEX_POS] - flex.origin_gpu).reshape(n, -1))
+                self._put(self._data_view("qpos"), rows, flex.q_flat, (patch[f.VERTEX_POS] - flex.origin_gpu).reshape(n, -1))
             if f.VERTEX_VEL in patch:
-                self._put(self.tensor("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
-        self.tensor("qacc_warmstart")[rows] = 0
+                self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
+        self._data_view("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()
@@ -736,7 +743,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 scale = self._tensor([p.control[i][1] for i in targets], torch.float32)
                 if p.slot:
                     val = torch.where(p.active[subset, None], val, 0.)
-                self._put(self.tensor("ctrl"), subset, aid, val * scale)
+                self._put(self._data_view("ctrl"), subset, aid, val * scale)
         self._cached = None
 
     def reload_envs(self, sample, mask):

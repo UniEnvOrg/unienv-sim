@@ -25,10 +25,10 @@ from .spec import BACKEND
 _TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
 
-def _span(ids):
+def _span(ids, *, ordered=True):
     """Use a view for contiguous, increasing IDs; retain packed arbitrary masks."""
     n = len(ids)
-    if n and ids[-1] - ids[0] + 1 == n:
+    if n and ids[-1] - ids[0] + 1 == n and (ordered or np.all(np.diff(ids) == 1)):
         return slice(ids[0], ids[-1] + 1)
     return ids
 
@@ -165,12 +165,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         tuple(link.name for link in part.ir.links), (-1,) * len(part.ir.movable_joints),
                         (-1,) * len(part.ir.links))
                 if part.present:
-                    part.q_columns, part.v_columns = _span(part.q), _span(part.v)
+                    part.q_columns, part.v_columns = _span(part.q, ordered=False), _span(part.v, ordered=False)
                     bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
                     native = bids >= 0
                     part.has_virtual_bodies = not native.all()
                     part.body_dest = _span(np.flatnonzero(native)) if part.has_virtual_bodies else slice(None)
-                    part.body_source = _span(bids[native])
+                    part.body_source = _span(bids[native], ordered=False)
                 part.parked = np.zeros(self.batch_size, bool)
                 base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                           body_pose=True)

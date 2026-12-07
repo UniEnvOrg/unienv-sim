@@ -341,7 +341,7 @@ class RayRenderer:
             # Physics advances qpos after computing the solver's flex kinematics.
             # Render the integrated positions (same canonical mapping as state()).
             for flex in self._flexes.values():
-                q = self.tensor("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape)
+                q = self._data_view("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape)
                 out["flexvert_xpos"][rows, flex.vertices] = q + flex.origin_gpu
         for p, index, gids, local in self._render_geoms:
             pose = compose_pose(self._part_poses(p, rows)[:, index, None, :], local, self.backend)
@@ -479,6 +479,9 @@ class RayRenderer:
         # Power-of-two capacities amortize BVH creation and graph capture over
         # nearby mask sizes, while tracing fewer than 2x their actual rays.
         capacity = self.batch_size if full else min(self.batch_size, 1 << (n - 1).bit_length())
+        # If the bucket already traces the whole batch, use the full graph
+        # and gather the selected pixels rather than duplicating its buffers.
+        full = capacity == self.batch_size
         batch = self._batch(capacity, signature, full)
         if not full:
             if capacity != n:
