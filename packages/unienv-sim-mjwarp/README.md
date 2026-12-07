@@ -1,0 +1,64 @@
+# UniEnv Sim: MuJoCo Warp
+
+Install `unienv-sim-mjwarp[sim]` on the CUDA simulation host. Installing without the
+extra is sufficient for plugin discovery. The tested stack is MuJoCo 4.0.1,
+MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA-capable PyTorch. No OpenGL context
+is used for rendering.
+
+```python
+from unienv_sim import make_world
+
+world = make_world(scene, physics="mjwarp", num_envs=1024, device="cuda:0", seed=42)
+world.reload()
+world.reload_stage2()
+world.after_reload()
+world.step()
+state = world.state()  # a cached snapshot of torch.Tensor leaves on cuda:0
+world.close()
+```
+
+- **Physics:** one native model and `nworld = num_envs`. `step` (including all
+  substeps, body poses and net contact force) and the native reset run as CUDA
+  graphs. Mask arguments accept (N,) boolean arrays and pack selected rows in
+  environment order. Native `tensor(name)` provides zero-copy Torch views for
+  extensions; those views are live and are not snapshots. Use `write_state`
+  to set canonical state and refresh derived poses. A world should be used on
+  one ordered CUDA stream at a time; synchronize explicitly before handing it
+  to an unrelated stream.
+- **Batch randomization:** deterministic per-env scene draws are owned by UniEnv
+  Sim; the MJWarp simulator has no seeded RNG exposed here and no determinism
+  guarantee. The `BodyProperties` component changes mass (with scaled inertia
+  and recomputed derived constants), sliding friction and restitution per env.
+  Restitution is a solref damping-ratio parameterization, not a guarantee of an
+  exact bounce ratio. Per-body friction/restitution requires contact geoms with
+  a uniform scalar value and no overriding explicit contact pairs.
+- **Slots:** `park` and batch-wide `reload`; no native heterogeneity or masked
+  reload. Parked variants are frozen and hidden from rays. They are spatially
+  separated because native geom collision masks are shared: reserve the
+  parking region, do not move contact planes away from fixed +Z normals, and
+  do not use explicit contact pairs or infinite planes inside parked variants.
+- **Rendering:** fused by default, also usable as a split renderer. `mjwarp.raytrace`
+  returns HWC `uint8` RGB, optical-axis `float32` depth in metres (camera `far`
+  on a miss), and `int32` entity/link labels (zero for background). Ray batches
+  compact masked rows for rigid scenes. Pinhole cameras may be mounted on asset
+  links/sites. Native Phong shading uses base color plus one texture, not PBR;
+  skyboxes give background only (no IBL). Author an MJCF skybox or provide a
+  shared 2:1 RGB image through `Lighting.env_map`. Use the core overlay for
+  debug drawings. Area lights are not supported.
+- **Splats:** `SplatSpec` accepts standard 3DGS PLY (positions, log-scales, wxyz
+  rotations, opacity logits and DC color; not USD or higher-order SH). Native
+  RGB compositing and occlusion use the full batch; only requested rows are
+  returned. Native splat depth is reported at the opacity cutoff, otherwise
+  the depth behind the splats. Segmentation labels rigid geoms only; there is
+  no per-splat native segmentation output. Splat transforms and skyboxes are
+  established at full reload, not changed per tick.
+- **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
+  `impratio` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
+  `njmax_nnz`. Capacity warnings from MJWarp mean a model needs larger buffers
+  to simulate without dropping constraints or contacts. Neither deformables,
+  particle state, native IK nor native L2 replay are declared. Some native
+  actuators (e.g. site/thruster transmissions) can exist and run in the native
+  model without a canonical scalar-joint target in the asset IR.
+
+See [Validation](VALIDATION.md) for conformance, drift, the real-asset corpus,
+performance and commands to reproduce the results.

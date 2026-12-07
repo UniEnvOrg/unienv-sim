@@ -34,6 +34,8 @@ class PhysicsCapabilities:
     tendons: bool = False
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
+    #: BodyProperties that can be set independently in each environment, if the component exists.
+    body_properties_per_env: FrozenSet[Literal["mass", "friction", "restitution"]] = frozenset()
 
 
 @dataclass(frozen=True)
