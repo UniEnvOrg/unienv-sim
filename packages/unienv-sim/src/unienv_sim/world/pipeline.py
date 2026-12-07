@@ -202,7 +202,7 @@ class RenderPipeline(RuntimeRenderControl):
         route = self._routes[camera][output]
         if route is None:
             rgb = self.output_metadata(camera, "rgb")
-            data = {k: rgb[k] for k in ("lighting", "render_api", "render_device", "render_gpu")}
+            data = {k: v for k, v in rgb.items() if k == "lighting" or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
