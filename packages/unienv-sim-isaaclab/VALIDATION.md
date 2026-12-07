@@ -53,8 +53,8 @@ done
 
 | Backend | Shared pass / skip | Plugin pass / skip | Failures |
 | --- | ---: | ---: | ---: |
-| `isaaclab` (first main reconciliation) | 59 / 34 | 28 / 5 | 0 |
-| `isaaclab-newton` (including MuJoCo-family suite additions) | 66 / 60 | 35 / 2 | 0 |
+| `isaaclab` | 62 / 64 | 32 / 5 | 0 |
+| `isaaclab-newton` | 66 / 60 | 35 / 2 | 0 |
 
 Raw reports: [PhysX/RTX](../../docs/backends/reports/isaaclab.json) and
 [Newton/Warp](../../docs/backends/reports/isaaclab-newton.json). Both full suites
@@ -62,17 +62,15 @@ used CPU MuJoCo 4.0.1 as a separate drift anchor. The committed nightly baseline
 passes for both backends without new or regressed metrics. The final core suite
 ran 342 tests successfully with 6 skips (headless CUDA/Docker-dependent cases).
 
-The Kit report is the clean full run from the initial reconciliation with main
-`7694437`. Later full runs encountered CUDA/Vulkan allocation errors and PhysX
-CPU fallback under GPU contention. The last attempt included the new
-MuJoCo-family shared tests: 88 passed, 69 skipped, 6 failed. Two failures were
-from a missing `actuator_kinds` declaration (now fixed); the other four were
-card photometry, masked fixed-root writes, native solver options, and a mounted
-camera, all during GPU allocation failures. A subsequent
+Both reports are from the clean, full suite after reconciling main through
+`f3e6693`. The recording portability fixture now uses a real articulation rather
+than an empty MJWarp model. Earlier Kit attempts encountered CUDA/Vulkan
+allocation errors and PhysX CPU fallback under GPU contention; the final full
+suite passed on GPU 0 after GPU memory became available. The
 [focused reconciliation run](../../docs/backends/reports/isaaclab-reconciliation-drift.json)
-passed both new actuator tests and both drift scenes. The earlier
+also passed both new actuator tests and both drift scenes. The earlier
 [focused drift report](../../docs/backends/reports/isaaclab-drift.json) contains
-six passes, including both drift scenes and four damping/joint-dynamics tests.
+six passes, including four damping/joint-dynamics tests.
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from
