@@ -8,7 +8,7 @@ from time import perf_counter
 
 import numpy as np
 
-from _interpreters import config_path, python_path, read_interpreters
+from _interpreters import config_path, python_path, read_config
 
 from _timing import emit_json_line, median_ms
 
@@ -26,7 +26,7 @@ def main():
     p.add_argument('--physics', default='mujoco')
     args = p.parse_args()
     try:
-        host_python = python_path(args.host_python or read_interpreters(args.config)['blender'])
+        host_python = python_path(args.host_python or read_config(args.config)[0]['blender'])
     except KeyError:
         p.error(f"Pass --host-python or configure [python].blender in {args.config}")
     except (OSError, ValueError) as exc:

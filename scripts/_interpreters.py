@@ -9,17 +9,20 @@ def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "unienv-sim/nightly.toml"
 
 
-def read_interpreters(path):
+def read_config(path):
+    """Return a local executable map and optional UniEnv source override."""
     try:
         with path.open("rb") as stream:
-            values = tomllib.load(stream)["python"]
+            config = tomllib.load(stream)
     except FileNotFoundError:
-        return {}
-    except KeyError as exc:
-        raise ValueError(f"{path}: expected a [python] table") from exc
+        config = {}
+    values = config.get("python", {})
     if not isinstance(values, dict) or not all(isinstance(value, str) for value in values.values()):
         raise ValueError(f"{path}: expected python executable paths in a [python] table")
-    return values
+    source = config.get("uni_env_source")
+    if source is not None and not isinstance(source, str):
+        raise ValueError(f"{path}: uni_env_source must be a path")
+    return values, source
 
 
 def python_path(value):

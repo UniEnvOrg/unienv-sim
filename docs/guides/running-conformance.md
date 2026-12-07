@@ -54,19 +54,14 @@ export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly
 ```
 
-Run from any working directory with Python 3.11+ on Linux. Use `--plan` to see
-the backend-to-interpreter mappings. The defaults are Micromamba environments
-`unienv-sim-{mujoco,mjwarp,mjx,genesis,isaac,newton,blender}` in
-`MAMBA_ROOT_PREFIX` (default `~/micromamba`). For this host's existing setup, use
-the absolute paths to the interpreter environments or override a backend with
-`--python mujoco=/path/to/cpu/python`; repeat `--python` for each override.
-Install each backend's documented simulator extra in its environment, and put
-`pytest` and the core's optional export/sensor dependencies there as required.
-The Isaac environments must retain their own upstream MuJoCo/Warp versions;
-install `pytest`, not the `conformance` extra, in those environments. A compatible
-sibling `UniEnvPy` checkout is used automatically; override `--uni-env-source`
-if needed. The runner overlays current checkout code and entry points without
-writing into the environments.
+Run from any working directory with Python 3.11+ on Linux. Install each backend's
+documented simulator extra and `pytest` in the corresponding interpreter. The
+Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
+`pytest`, not the `conformance` extra, there. The runner overlays this checkout's
+code and entry points without writing to the environments. If needed, set the
+optional top-level `uni_env_source = "/path/to/UniEnvPy"` before `[python]`, or
+pass `--uni-env-source` to use a compatible UniEnv source checkout instead of
+the installed UniEnv.
 
 GPU jobs run serially under one user-level lock. A GPU can admit a job while
 other work is running if it has enough free VRAM and its utilization is at or

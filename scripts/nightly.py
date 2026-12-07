@@ -21,7 +21,7 @@ import sys
 import time
 
 from _repo import ROOT, projects
-from _interpreters import config_path, python_path, read_interpreters
+from _interpreters import config_path, python_path, read_config
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
 BACKENDS = tuple(NEEDS)
@@ -375,7 +375,7 @@ def parse_args(argv=None):
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build/nightly")
     parser.add_argument("--reports-dir", type=Path, default=ROOT / "docs/backends/reports")
     parser.add_argument("--baseline", type=Path, default=ROOT / "baselines/drift.json")
-    parser.add_argument("--uni-env-source", type=Path, default=ROOT.parent / "UniEnvPy",
+    parser.add_argument("--uni-env-source", type=Path,
                         help="compatible UniEnv source checkout, if present (otherwise use installed UniEnv)")
     parser.add_argument("--config", type=Path, default=config_path(), help="TOML file with a [python] executable map")
     parser.add_argument("--python", action="append", default=[], metavar="BACKEND=/ABS/PYTHON",
@@ -404,7 +404,11 @@ def parse_args(argv=None):
             and 0 < args.job_timeout < math.inf and min(args.preferred_gpu, *args.fallback_gpu, 0) >= 0):
         parser.error("invalid GPU admission/job timeout configuration")
     try:
-        sources = read_interpreters(args.config)
+        sources, source_checkout = read_config(args.config)
+        if args.uni_env_source is None and source_checkout is not None:
+            args.uni_env_source = Path(source_checkout).expanduser()
+        if args.uni_env_source is not None and not (args.uni_env_source / "unienv_interface").is_dir():
+            raise ValueError(f"Not a UniEnv source checkout: {args.uni_env_source}")
         for spec in args.python:
             backend, sep, value = spec.partition("=")
             if not sep or not value:
@@ -432,8 +436,8 @@ def parse_args(argv=None):
 
 def job_environment(directory, args):
     paths = source_overlay(directory / "checkout-metadata")
-    if (args.uni_env_source / "unienv_interface").is_dir():
-        paths.insert(0, args.uni_env_source.absolute())
+    if args.uni_env_source is not None:
+        paths.append(args.uni_env_source.absolute())
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
                PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
