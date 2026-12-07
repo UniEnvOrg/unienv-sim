@@ -21,7 +21,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
-    ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD geometry in Warp RGB/depth"),
+    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped", "retain native Warp fallback shading"),
+    ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD meshes and capsules in Warp"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),
     ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))

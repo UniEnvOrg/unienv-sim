@@ -19,7 +19,7 @@ for backend in ("isaaclab", "isaaclab-newton"):
         register_deformable_rule(backend, kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
 
 register_deformable_rule("isaaclab-newton", "rod", "deformable.state.cable",
-                         "mean of adjacent segment endpoints; no axial state or twist in portable packet")
+                         "reconstruct segment endpoints; no axial state or twist in portable packet")
 register_deformable_rule("isaaclab-newton", "rod", "deformable.material.cable",
                          "diameter = 2 × radius; map isotropic E and shear modulus to segment material")
 register_deformable_rule("isaaclab", "rod", "deformable.rod.unsupported", "PhysX has no cable asset")
@@ -45,16 +45,19 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
     kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
     surface_passes = {"rgb", "depth"}
+    seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
+    if not rtx:
+        surface_passes.add("normals")
     if rtx:
         surface_passes.update({"seg_entity", "seg_link", "seg_visual", "seg_class"})
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
-            deformables=kinds, deformable_self_collision=frozenset() if rtx else frozenset({"cloth"}),
-            deformable_attachments=frozenset({"volume", "cloth"} if rtx else {"rod"}),
+            deformables=kinds, deformable_self_collision=kinds,
+            deformable_attachments=kinds,
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
-            deformable_fixed_attachment_motion=frozenset(),
+            deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -82,7 +85,8 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
-                          deformable_outputs=dict.fromkeys(sorted(kinds), frozenset(surface_passes)),
+                          deformable_outputs={kind: frozenset(surface_passes | (seg if kind == "rod" else set()))
+                                              for kind in sorted(kinds)},
                           split_deformable_surfaces=rtx, lighting=lighting,
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
@@ -92,7 +96,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
-            "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",
+            "isaaclab": "3.0.0", "newton": "1.6.1", "newton-usd-schemas": "0.8.0", "mujoco": "3.12.0",
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",

@@ -200,6 +200,8 @@ def calibration_versions(backend):
 def calibration_inputs(backend, reference, cases, material, parameters):
     # The same installed Lab version can run a different adapter solver plan.
     adapter = {"candidate_solver": "mjwarp-vbd-proxy/1"} if backend == "isaaclab-newton" else {}
+    if backend == "isaaclab-newton" and "rod_cantilever" in cases:
+        adapter["candidate_rod"] = "native-curve-attachment-and-damping/1"
     return {"suite": 3, "backend": backend, "reference": reference, **adapter,
             "versions": {b: calibration_versions(b) for b in {backend, reference}},
             "cases": list(cases), "material": asdict(material), "parameters": parameters}

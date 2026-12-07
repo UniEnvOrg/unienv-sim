@@ -297,6 +297,7 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         _, links, joints = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
+            isolate_clones=bool(self.uses_kit and self.scene.deformables and self.batch_size > 1),
             overrides=self.physics_plan.override_bindings.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
@@ -385,6 +386,12 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.utils import instantiate
 
         cfgs = [e.cfg for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
+        if not self.uses_kit:
+            from ._cable import author_cable_attachments
+
+            for spec in self.scene.deformables:
+                if spec.representation == "rod" and spec.attachments:
+                    author_cable_attachments(self, spec, self._soft_cfgs[spec.name])
         cfgs += list(self._soft_cfgs.values())
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
@@ -435,7 +442,8 @@ class IsaacWorld(SimWorld, Renderer):
         if not self.uses_kit:
             for spec in self.scene.deformables:
                 for attachment in spec.attachments:
-                    self._attachment_mounts[attachment.entity] = spec
+                    if spec.representation == "rod":
+                        self._attachment_mounts[attachment.entity] = spec
         self._sim.reset()
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
@@ -685,16 +693,13 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
 
     def step(self):
+        if not self.uses_kit:
+            for binding in self._deformables.values():
+                if isinstance(binding, NodalBinding):
+                    binding.update_pins(self._rows(None))
         for bind in self._rigids.values():
             bind.step()
         self._sim.step(render=False)
-        if not self.uses_kit:
-            from ._cable import CableBinding
-
-            for binding in self._deformables.values():
-                if isinstance(binding, CableBinding) and binding.end is not None:
-                    binding.native.update(self._dt)
-                    binding.clamp(self._rows(None))
         self._did_step = True
         self._valid_contacts.fill_(True)
         for sensor in self._native_sensors:

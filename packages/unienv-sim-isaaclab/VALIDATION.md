@@ -120,3 +120,19 @@ The small-contact configuration is specific to the checked probe, **not** a
 recommended default. Too-small GPU capacities can drop contacts. See
 [historical measurements](VALIDATION-HISTORY.md) for measured configurations,
 tradeoffs, and the original memory ablations.
+
+### Batched cloth on Kit
+
+Run each size in a fresh Kit process (the shell limit prevents the 2,048-clone
+case running out of file descriptors during USD loading). Check GPU availability
+before each launch. The larger fixture raises the PhysX found/lost-pair buffer;
+it does not change the adapter default for other scenes.
+
+```sh
+(ulimit -Sn 32768
+ export UNIENV_ISAAC_CLONE_SCALE=1
+ for n in 512 2048; do
+     run_isaac isaaclab -m pytest -p unienv_sim_conformance -s --backend isaaclab \
+       "$pkg/tests/test_isaaclab.py::test_deformable_kit_clone_scale[$n]" || exit "$?"
+ done)
+```

@@ -167,7 +167,7 @@ def table(header, rows):
 
 
 _FIELDS = {"feature", "rung", "fallback", "reason", "checked_with", "recheck_when", "probe"}
-_FALLBACKS = {"native", "exact", "mapped", "baked", "approximated", "dropped", "refused"}
+_FALLBACKS = frozenset(PARITY_ORDER)
 _CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
 
 

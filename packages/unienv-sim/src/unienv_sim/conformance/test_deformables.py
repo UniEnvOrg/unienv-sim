@@ -213,27 +213,48 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
         record_property("parity", [claim("genesis:physics", "deformable.rod", "approximated")])
 
 
-def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path):
-    if "cloth" not in physics.capabilities.deformable_self_collision:
-        pytest.skip("cloth self-collision not declared")
-    first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
-    second = first + [.01, .01, .006]
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path, kind):
+    if kind not in physics.capabilities.deformable_self_collision:
+        pytest.skip(f"{kind} self-collision not declared")
+    from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
+
+    if kind == "cloth":
+        first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
+        elements = np.array([[0, 1, 2], [0, 2, 3]])
+        separation_z = .006
+    else:
+        cube_spec = DeformableSpec("cube", "volume", VolumeGrid((.04, .04, .04), (2, 2, 2)))
+        cube = rest_geometry(prepare_deformable_asset(cube_spec).ir, "volume")
+        first, elements = cube.vertices, cube.elements
+        separation_z = .046
+    second = first + [.005, .005, separation_z]
     path = tmp_path / "two_layers.npz"
-    np.savez(path, vertices=np.concatenate((first, second)), elements=[[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]])
-    separation = []
+    count = len(first)
+    np.savez(path, vertices=np.concatenate((first, second)),
+             elements=np.concatenate((elements, elements + count)))
+    gaps = []
     for enabled in (False, True):
-        sheet = DeformableSpec("sheet", "cloth", path, self_collision=enabled,
-                               material=DeformableMaterial(radius=.008, thickness=.002))
+        sheet = DeformableSpec("sheet", kind, path, self_collision=enabled,
+                               material=DeformableMaterial(radius=.002, thickness=.002))
         world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]))
         try:
             initialize(world)
-            for _ in range(round(.03/world.world_timestep)):
+            velocity = np.zeros((world.batch_size, 2 * count, 3), dtype=np.float32)
+            # Slower impact on the thin layers lets the compliant flex contact
+            # resolve before they cross; the thicker solids can use 1 m/s.
+            velocity[:, count:, 2] = -.25 if kind == "cloth" else -1.
+            world.write_state({"sheet": {f.VERTEX_VEL: velocity}})
+            samples = []
+            for _ in range(round((.176 if kind == "cloth" else .080) / world.world_timestep)):
                 world.step()
-            z = host(world.state()["sheet"][f.VERTEX_POS])[0, :, 2]
-            separation.append(z[4:].mean() - z[:4].mean())
+                z = host(world.state()["sheet"][f.VERTEX_POS])[0, :, 2]
+                samples.append(z[count:].mean() - z[:count].mean())
+            gaps.append(samples)
         finally:
             world.close()
-    assert separation[1] > separation[0] + .001
+    assert gaps[0][-1] < -.005, gaps
+    assert gaps[1][-1] > .001 and gaps[1][-1] > gaps[0][-1] + .005, gaps
 
 
 def test_deformable_volume_relaxes_after_compression(create_world, physics):

@@ -1072,15 +1072,17 @@ def test_deformable_cloth_ignores_other_clone_support(isaac_backend, isaac_world
 
 @pytest.mark.gpu
 @pytest.mark.newton
-@pytest.mark.parametrize("kind,depth", [("volume", .94), ("rod", .980)])
+@pytest.mark.parametrize("kind,depth", [("cloth", 1.), ("volume", .94), ("rod", .980)])
 def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
-    from unienv_sim import (Background, CameraSpec, DeformableMaterial, DeformableSpec, Intrinsics,
+    from unienv_sim import (Background, CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, Intrinsics,
                             Lighting, Pose, Rod, SceneSpec, VolumeGrid)
     from unienv_sim.conformance.scenes import host, initialize
 
-    rest = VolumeGrid((.2, .2, .12), (3, 3, 3)) if kind == "volume" else Rod(.22, 5)
-    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), material=DeformableMaterial(radius=.020))
-    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"rgb": None, "depth": None})
+    rest = {"cloth": ClothGrid((.2, .2), (3, 3)), "volume": VolumeGrid((.2, .2, .12), (3, 3, 3)),
+            "rod": Rod(.22, 5)}[kind]
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., 1.), material=DeformableMaterial(radius=.020))
+    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual") if kind == "rod" else ("rgb", "depth", "normals"))
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
     lights = Lighting(background=Background(color=(0., 0., 0.)))
     scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=lights)
     world = isaac_world(scene, physics=isaac_backend, num_envs=2)
@@ -1092,14 +1094,25 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
         # Center the projected rod on a camera scanline; the source starts at x=0.
         positions[..., 0] -= .10
     world.write_state({"soft": {"vertex_pos": positions}}, mask=[False, True])
-    images = world.render_pipeline.render(["cam"])["cam"]
+    images = world.render_pipeline.render(["cam"], mask=[False, True])["cam"]
     observed, rgb = host(images["depth"]), host(images["rgb"])
-    print(f"{kind}: depth before/after={before[1].min()}/{observed[1].min()}, "
-          f"after bbox={np.argwhere(np.isfinite(observed[1])).min(axis=0).tolist() if np.isfinite(observed[1]).any() else None}")
+    print(f"{kind}: depth before/after={before[1].min()}/{observed[0].min()}, "
+          f"after bbox={np.argwhere(np.isfinite(observed[0])).min(axis=0).tolist() if np.isfinite(observed[0]).any() else None}")
     y, x = 30, 57
-    np.testing.assert_allclose(observed[1, y, x], depth, atol=.015)
-    assert observed[1, y, 32] >= camera.far
-    assert np.max(np.abs(rgb[1, y, x].astype(int) - rgb[1, y, 32])) > 8
+    np.testing.assert_allclose(observed[0, y, x], depth, atol=.015)
+    assert observed[0, y, 32] >= camera.far
+    assert np.max(np.abs(rgb[0, y, x].astype(int) - rgb[0, y, 32])) > 8
+    hit = rgb[0, y, x].astype(int)
+    assert hit[0] - max(hit[1:]) < 20, hit  # requested red isn't mapped by this renderer
+    material, = [row for row in world.build_report()["isaac_parity"]
+                 if row["rule_id"] == "output.isaac.deformable_warp_material"]
+    assert material["category"] == "dropped"
+    normals = host(images["normals"])
+    assert np.isfinite(normals[0, y, x]).all() and np.isnan(normals[0, y, 32]).all()
+    assert np.linalg.norm(normals[0, y, x]) == pytest.approx(1., abs=.05)
+    if kind == "rod":
+        assert host(images["seg_visual"])[0, y, x] > 0
+        assert host(images["seg_visual"])[0, y, 32] == 0
 
 
 def test_deformable_warp_segmentation_refused():
@@ -1110,3 +1123,183 @@ def test_deformable_warp_segmentation_refused():
     camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"seg_visual": None})
     with pytest.raises(UnsupportedError, match="cloth surface 'seg_visual'"):
         make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]), physics="isaaclab-newton").freeze_scene()
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("ids", [(0,), (0, 1), (3,)])
+def test_newton_native_cable_pin(isaac_backend, isaac_world, ids):
+    from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, ObjectSpec, Pose, Rod, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((0., 2., 1.)))
+    rod = DeformableSpec("rod", "rod", Rod(.4, 9), pose=Pose((0., 0., 1.)),
+                         attachments=[Attachment(ids, "mount", "box")],
+                         material=DeformableMaterial(youngs_modulus=2.e4, radius=.004))
+    world = initialize(isaac_world(SceneSpec(.004, objects=[mount], deformables=[rod]),
+                                   physics=isaac_backend, num_envs=2))
+    start = host(world.state()["rod"]["vertex_pos"]).copy()
+    tip = []
+    drift = 0.
+    for _ in range(120):
+        world.step()
+        pos = host(world.state()["rod"]["vertex_pos"])
+        drift = max(drift, float(np.linalg.norm(pos[:, ids] - start[:, ids], axis=-1).max()))
+        tip.append(pos[:, -1, 2].copy())
+    print(f"native pin {ids}: maximum drift={drift:.3g} m, minimum tip height={np.min(tip):.4f} m")
+    assert drift < (1.e-3 if ids != (0,) else 1.e-5)
+    assert np.min(tip) < .96
+    cable_policy, = [row for row in world.build_report()["decisions"]
+                     if row["rule_id"] == "deformable.cable.self_contact"]
+    assert cable_policy["category"] == "approximated"
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_cable_damping_changes_trajectory(isaac_backend, isaac_world):
+    from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, ObjectSpec, Pose, Rod, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    traces = []
+    for damping in (.0, 5.):
+        mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((0., 2., 1.)))
+        rod = DeformableSpec("rod", "rod", Rod(.4, 9), pose=Pose((0., 0., 1.)),
+                             material=DeformableMaterial(youngs_modulus=2.e4, damping=damping),
+                             attachments=[Attachment((0,), "mount", "box")])
+        world = initialize(isaac_world(SceneSpec(.004, objects=[mount], deformables=[rod]), physics=isaac_backend))
+        trace = []
+        for _ in range(150):
+            world.step()
+            trace.append(float(host(world.state()["rod"]["vertex_pos"])[0, -1, 2]))
+        traces.append(np.asarray(trace))
+        world.close()
+    undamped, damped = traces
+    print(f"cable tip: undamped min/final={undamped.min():.4f}/{undamped[-1]:.4f}; "
+          f"damped min/final={damped.min():.4f}/{damped[-1]:.4f}")
+    # Compare whole trajectories rather than require a turning point to
+    # coincide with the end of the measurement window.
+    assert np.max(np.diff(damped)) < .002
+    assert np.max(np.abs(np.diff(damped))) < np.max(np.abs(np.diff(undamped)))
+    assert float(np.max(np.abs(undamped - damped))) > .05
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_newton_nodal_pin_tracks_masked_mount(isaac_backend, isaac_world, kind):
+    from unienv_sim import Attachment, ClothGrid, DeformableSpec, ObjectSpec, Pose, SceneSpec, VolumeGrid
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((0., 2., 1.)))
+    rest = ClothGrid((.2, .2), (5, 5)) if kind == "cloth" else VolumeGrid((.2, .2, .08), (3, 3, 2))
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)),
+                          attachments=[Attachment((0, 4), "mount", "box")])
+    world = initialize(isaac_world(SceneSpec(.004, objects=[mount], deformables=[soft]),
+                                   physics=isaac_backend, num_envs=2))
+    start = host(world.state()["soft"]["vertex_pos"]).copy()
+    world.write_state({"mount": {"root_pose": [[.04, 2., 1., 1., 0., 0., 0.]]}}, mask=[False, True])
+    for _ in range(30):
+        world.step()
+    displacement = host(world.state()["soft"]["vertex_pos"]) - start
+    np.testing.assert_allclose(displacement[:, (0, 4)], [[[0., 0., 0.]]*2, [[.04, 0., 0.]]*2], atol=.01)
+    assert displacement[0, -1, 2] < -.004
+
+
+def test_newton_coupled_contacts_refused(monkeypatch):
+    from unienv_sim import ClothGrid, DeformableSpec, NativeElement, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import arm_scene
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab import world as adapter
+
+    def unexpected_launch(**kwargs):
+        pytest.fail("coupled contact refusal should precede launch")
+
+    monkeypatch.setattr(adapter, "launch", unexpected_launch)
+    scene = SceneSpec(.004, robots=arm_scene().robots, deformables=[DeformableSpec("soft", "cloth", ClothGrid((.2, .2), (3, 3)))])
+    world = make_world(scene, physics="isaaclab-newton")
+    try:
+        world.scene.add_native_element(NativeElement("contact", "isaaclab-newton:physics", "sensor",
+                                                    {"type": "contact_group", "entity": "arm", "bodies": ["link1"]}))
+        with pytest.raises(UnsupportedError, match="cannot use contact sensors with experimental Newton coupling"):
+            world.reload()
+    finally:
+        world.close()
+
+
+def test_newton_cable_pin_rejects_dynamic_mount():
+    from unienv_sim import Attachment, DeformableSpec, ObjectSpec, Rod, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim.errors import UnsupportedError
+
+    mount = ObjectSpec("mount", asset("box.urdf"))
+    soft = DeformableSpec("soft", "rod", Rod(.22, 5), attachments=[Attachment((0,), "mount", "box")])
+    with pytest.raises(UnsupportedError, match="fixed non-articulated cable pin mount"):
+        make_world(SceneSpec(.01, objects=[mount], deformables=[soft]), physics="isaaclab-newton").freeze_scene()
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_bent_cable_round_trip(isaac_backend, isaac_world):
+    from unienv_sim import DeformableSpec, PhysicsSpec, Rod, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    n = 7
+    rod = DeformableSpec("rod", "rod", Rod(.3, n), self_collision=True)
+    world = initialize(isaac_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0., 0., 0.)), deformables=[rod]),
+                                   physics=isaac_backend, num_envs=2))
+    start = host(world.state()["rod"]["vertex_pos"]).copy()
+    angles = np.linspace(0., .75, n-1)
+    offsets = .05*np.stack([np.cos(angles), np.sin(angles), np.zeros_like(angles)], axis=1)
+    bend = np.vstack([np.zeros(3), offsets.cumsum(axis=0)])[None]
+    world.write_state({"rod": {"vertex_pos": bend}}, mask=[False, True])
+    np.testing.assert_allclose(host(world.state()["rod"]["vertex_pos"]), np.concatenate([start[:1], bend]), atol=2e-6)
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_multiple_nodal_deformables(isaac_backend, isaac_world):
+    from unienv_sim import ClothGrid, DeformableSpec, Pose, SceneSpec, VolumeGrid
+    from unienv_sim.conformance.scenes import host, initialize
+
+    cloth = DeformableSpec("cloth", "cloth", ClothGrid((.2, .2), (3, 3)), pose=Pose((-.3, 0., 1.)), self_collision=True)
+    volume = DeformableSpec("volume", "volume", VolumeGrid((.14, .12, .10), (3, 2, 2)),
+                            pose=Pose((.3, 0., 1.)), self_collision=True)
+    world = initialize(isaac_world(SceneSpec(.004, deformables=[cloth, volume]), physics=isaac_backend, num_envs=2))
+    initial = {name: host(world.state()[name]["vertex_pos"]).copy() for name in ("volume", "cloth")}
+    moved = initial["cloth"][1:].copy()
+    moved[..., 0] -= .15
+    world.write_state({"cloth": {"vertex_pos": moved}}, mask=[False, True])
+    state = world.state()
+    np.testing.assert_allclose(host(state["cloth"]["vertex_pos"]), np.concatenate([initial["cloth"][:1], moved]), atol=2.e-6)
+    np.testing.assert_allclose(host(state["volume"]["vertex_pos"]), initial["volume"], atol=2.e-6)
+    world.step()
+    assert all(np.isfinite(host(world.state()[name]["vertex_pos"])).all() for name in ("cloth", "volume"))
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+@pytest.mark.parametrize("num_envs", [512, 2048])
+def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs):
+    import os
+    import resource
+    import time
+
+    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, PhysicsSpec, Pose
+    from unienv_sim.conformance.scenes import arm_scene, host, initialize
+
+    if not os.environ.get("UNIENV_ISAAC_CLONE_SCALE"):
+        pytest.skip("opt-in Kit scale probe; see the Isaac Lab validation guide")
+    scene = arm_scene()
+    scene.deformables = (DeformableSpec("cloth", "cloth", ClothGrid((.16, .16), (3, 3)),
+                                       pose=Pose((.15, 0., 1.5)), material=DeformableMaterial(radius=.002)),)
+    if num_envs == 2048:
+        scene.physics = PhysicsSpec(backends={isaac_backend: {"physx": {"gpu_found_lost_pairs_capacity": 2**23}}})
+    start = time.monotonic()
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=num_envs, options={"env_spacing": 2.}))
+    setup = time.monotonic() - start
+    for _ in range(3):
+        world.step()
+    positions = host(world.state()["cloth"]["vertex_pos"])
+    assert positions.shape == (num_envs, 9, 3) and np.isfinite(positions).all()
+    print(f"Kit cloth scale: environments={num_envs}; setup={setup:.2f} s; peak RSS="
+          f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.2f} GiB")

@@ -32,6 +32,7 @@ def author_cable(world, spec, index):
     from isaaclab.sim import CableCfg, CableMaterialCfg, PreviewSurfaceCfg, UsdPhysicsCollisionCfg
     from isaaclab.utils.string import string_to_callable
 
+    from ._upstream import cable_damping
     from ._visual_mirror import ENV0, REGEX
 
     suffix = f"/Deformable{index}"
@@ -44,7 +45,43 @@ def author_cable(world, spec, index):
                      collision_props=UsdPhysicsCollisionCfg(collision_enabled=True))
     spawn_fn = string_to_callable(spawn.func) if isinstance(spawn.func, str) else spawn.func
     spawn_fn(ENV0 + suffix, spawn, translation=tuple(pose[:3]), orientation=tuple(pose[[4, 5, 6, 3]]))
+    if spec.material.damping and not cable_damping(world.native.stage, ENV0 + suffix + "/geometry/physics_material",
+                                                    spec.material.damping):
+        refuse(world.backend_name, spec, "material", "needs NewtonCurvesDeformableMaterialAPI cable damping")
+    if world._cameras and world._cameras.configs:
+        from pxr import UsdGeom
+
+        # Newton's ray tracer returns genuine capsule shape IDs; Lab resolves
+        # semantics from these shape-label paths on the USD stage.
+        for i in range(len(order) - 1):
+            capsule = UsdGeom.Xform.Define(world.native.stage, ENV0 + suffix + f"/geometry/mesh_edge_capsule_{i}")
+            world._cameras.label_visual(spec.name, capsule.GetPrim(), "surface", "surface")
     return CableObjectCfg(prim_path=REGEX + suffix, spawn=None)
+
+
+def author_cable_attachments(world, spec, cfg):
+    from pxr import Gf, UsdGeom
+
+    from ._upstream import cable_attachment
+
+    stage = world.native.stage
+    path = world.numbered_path(cfg.prim_path, 0)
+    curve = stage.GetPrimAtPath(path + "/geometry/mesh")
+    rest = world.rest_geometry(spec.name)
+    order = {vertex: native for native, vertex in enumerate(chain_order(world, spec))}
+    cache = UsdGeom.XformCache()
+    for i, attachment in enumerate(spec.attachments):
+        link_path = world.numbered_path(world.sensor_paths(attachment.entity)[attachment.link], 0)
+        link = stage.GetPrimAtPath(link_path)
+        # Target a child Xform of the fixed link: the importer creates a
+        # positional pin to world, not a cross-solver body attachment.
+        target = UsdGeom.Xform.Define(stage, f"{link_path}/UniEnvCablePin{i}").GetPrim()
+        curve_to_target = cache.GetLocalToWorldTransform(curve) * cache.GetLocalToWorldTransform(link).GetInverse()
+        offsets = np.asarray([curve_to_target.Transform(Gf.Vec3d(*rest.vertices[j]))
+                              for j in attachment.vertex_ids], dtype=np.float32)
+        if not cable_attachment(stage, f"{path}/Attachment{i}", curve.GetPath(), target.GetPath(),
+                                [order[j] for j in attachment.vertex_ids], offsets):
+            refuse(world.backend_name, spec, "attachment", "could not author a native PhysicsAttachment cable pin")
 
 
 class CableBinding:
@@ -56,13 +93,15 @@ class CableBinding:
         order = chain_order(world, spec)
         self.order = world._ids_tensor(tuple(order))
         self.inverse = world._ids_tensor(tuple(np.argsort(order)))
+        pinned = {i for pin in spec.attachments for i in pin.vertex_ids}
+        self.inner_pins = world._ids_tensor(tuple(i for i, j in enumerate(order[1:-1], start=1) if j in pinned))
         rest = world.rest_geometry(spec.name)
         if native.num_segments != len(order) - 1 or native.num_instances != world.batch_size:
             refuse(world.backend_name, spec, "topology", "native cable count differs from canonical chain")
         expected = initial_deformable_state(spec, rest, world._build_sample.values[spec.name]["pose"][:1])
         p = world._array(expected[f.VERTEX_POS])[:, self.order] + world._origins[:1, None]
         actor = native.data.default_segment_pose_w.torch[:1]
-        q = actor[..., [6, 3, 4, 5]]
+        q = actor[..., 3:]
         center_offset = (p[:, :-1] + p[:, 1:]) * .5 - actor[..., :3]
         self.anchor = quat_apply_inverse(q, center_offset)
         self.half = quat_apply_inverse(q, (p[:, 1:] - p[:, :-1]) * .5)
@@ -71,33 +110,22 @@ class CableBinding:
                 or not torch.all(rest_axis[..., 2] > .9999)):
             refuse(world.backend_name, spec, "topology", "native segment frames do not follow the authored chain")
         self.rest_q = q.clone()
-        # One fixed end segment (two portable pinned vertices). The cable
-        # stays unwelded, so Lab's standalone CableObject remains usable.
-        self.end = None
-        if spec.attachments:
-            ids = set(spec.attachments[0].vertex_ids)
-            if ids == set(order[:2]):
-                self.end = 0
-            elif ids == set(order[-2:]):
-                self.end = len(order) - 2
-            else:
-                refuse(world.backend_name, spec, "attachment", "clamps only two vertices at one end, not a point pin")
-            poses = world._build_sample.values[spec.name]["pose"]
-            p = initial_deformable_state(spec, rest, poses)[f.VERTEX_POS]
-            self.fixed = world._array(p)[:, self.order[self.end:self.end + 2]] + world._origins[:, None]
 
     def read(self, rows):
         from isaaclab.utils.math import quat_apply
 
         pose = self.native.data.segment_pose_w.torch[rows]
         velocity = self.native.data.segment_velocity_w.torch[rows]
-        q = pose[..., [6, 3, 4, 5]]
+        q = pose[..., 3:]
         center = pose[..., :3] + quat_apply(q, self.anchor.expand_as(pose[..., :3]))
         half = quat_apply(q, self.half.expand_as(center))
         tangent = torch.linalg.cross(velocity[..., 3:], half)
 
         def join(left, right):
             line = torch.cat((left[:, :1], (right[:, :-1] + left[:, 1:]) * .5, right[:, -1:]), dim=1)
+            # The 1.6.1 curve attachment pins the incoming endpoint at an
+            # interior vertex. The adjoining segment can still deflect.
+            line[:, self.inner_pins] = right[:, self.inner_pins - 1]
             return line[:, self.inverse]
 
         linear = velocity[..., :3]
@@ -121,23 +149,13 @@ class CableBinding:
         # perpendicular axis at 180 degrees where the shortest arc is ambiguous.
         fallback = torch.nn.functional.one_hot(rest_axis.abs().argmin(-1), 3).to(p.dtype)
         anti = (dot < 0.) & (cross.norm(dim=-1, keepdim=True) < 1.e-6)
-        swing = torch.cat((torch.where(anti, 0., 1. + dot),
-                           torch.where(anti, torch.linalg.cross(rest_axis, fallback), cross)), dim=-1)
+        swing = torch.cat((torch.where(anti, torch.linalg.cross(rest_axis, fallback), cross),
+                           torch.where(anti, 0., 1. + dot)), dim=-1)
         q = quat_mul(torch.nn.functional.normalize(swing, dim=-1), q0)
         pos = center - quat_apply(q, self.anchor[:, first:last].expand_as(delta))
         diff = v[:, 1:] - v[:, :-1]
         omega = torch.linalg.cross(axis, diff) / (2. * half.norm(dim=-1, keepdim=True))
-        return torch.cat((pos, q[..., [1, 2, 3, 0]]), dim=-1), torch.cat(((v[:, 1:] + v[:, :-1]) * .5, omega), dim=-1)
-
-    def clamp(self, rows):
-        if self.end is None:
-            return
-        pose = self.native.data.segment_pose_w.torch[rows].clone()
-        vel = self.native.data.segment_velocity_w.torch[rows].clone()
-        fixed = self.fixed[rows]
-        pose[:, self.end:self.end + 1], vel[:, self.end:self.end + 1] = self._encode(
-            fixed, torch.zeros_like(fixed), self.end)
-        self._write(rows, pose, vel)
+        return torch.cat((pos, q), dim=-1), torch.cat(((v[:, 1:] + v[:, :-1]) * .5, omega), dim=-1)
 
     def _write(self, rows, pose, vel):
         self.native.write_segment_pose_to_sim_index(segment_pose=pose.contiguous(), env_ids=rows)
@@ -150,8 +168,4 @@ class CableBinding:
         pose, vel = self._encode(p, v)
         if f.VERTEX_POS not in patch:
             pose = self.native.data.segment_pose_w.torch[rows]
-        if self.end is not None:
-            fixed = self.fixed[rows]
-            pose[:, self.end:self.end + 1], vel[:, self.end:self.end + 1] = self._encode(
-                fixed, torch.zeros_like(fixed), self.end)
         self._write(rows, pose, vel)

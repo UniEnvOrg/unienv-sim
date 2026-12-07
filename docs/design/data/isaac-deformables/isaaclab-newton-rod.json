@@ -5,25 +5,25 @@
     "rod_cantilever"
   ],
   "overrides": {
-    "stretch_stiffness": 259375.19080216062,
-    "bend_stiffness": 29276.374382298396
+    "stretch_stiffness": 758093.8958870022,
+    "bend_stiffness": 890144.5471571488
   },
   "relative_rmse": {
-    "rod_cantilever": 0.4673528988764576
+    "rod_cantilever": 0.5905590719230023
   },
   "baseline_relative_rmse": {
-    "rod_cantilever": 0.7614414896183603
+    "rod_cantilever": 0.721687875121233
   },
-  "evaluations": 34,
-  "source": "78b122bd98fbdbd04d4a83129490d92c283c12bd6c48dd7dd62ffd01dc1b8202",
+  "evaluations": 42,
+  "source": "99db7927b7eed13a885b28a1f7c6953934f4ce195e9c4e6153a02d3f66ed50e6",
   "channel_relative_rmse": {
     "rod_cantilever": [
-      0.4673528988764576
+      0.5905590719230023
     ]
   },
   "baseline_channel_relative_rmse": {
     "rod_cantilever": [
-      0.7614414896183603
+      0.721687875121233
     ]
   },
   "converged": false,

@@ -3,6 +3,7 @@ import math
 
 from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 
+from ._deformables import physx_contact_radius
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
@@ -19,8 +20,37 @@ def physics_decisions(world):
     def item(rule, subject, detail=""):
         return PHYSICS_RULES.decide(f"physics.isaac.{rule}", subject, detail=detail, consumer=consumer, role="physics")
 
+    def soft(spec, rule, detail):
+        return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
+                                      consumer=consumer, role="physics", detail=detail)
+
+    for spec in world.scene.deformables:
+        radius = physx_contact_radius(spec) if world.uses_kit else None
+        if spec.self_collision:
+            detail = "non-adjacent capsule contact" if spec.representation == "rod" else "VBD scene-wide particle contact"
+            if radius is not None:
+                detail = f"PhysX filters rest-neighbour pairs within {2 * radius:g} m"
+            yield soft(spec, "deformable.self_collision.native", detail)
+        if radius is not None:
+            yield soft(spec, "deformable.contact.physx_offsets", f"rest={radius:g} m; contact={2 * radius:g} m")
+        if not world.uses_kit and spec.representation != "rod" and spec.attachments:
+            driven = any(not world._rigids[pin.entity].fixed or world._rigids[pin.entity].joints for pin in spec.attachments)
+            yield soft(spec, "deformable.attachment.driven_nodal_pin" if driven else "deformable.attachment.nodal_pin",
+                       "Public kinematic nodal targets, refreshed before each outer tick (no reaction on the mount)")
+
     if not world.uses_kit:
         cfg = world.native.cfg.physics.solver_cfg
+        if world.scene.deformables:
+            native = world.native.cfg.physics
+            entries = {entry.name: entry for entry in getattr(cfg, "entries", ())}
+            rigid = getattr(entries.get("rigid"), "solver_cfg", None)
+            vbd = getattr(entries.get("soft"), "solver_cfg", cfg)
+            for spec in world.scene.deformables:
+                yield soft(spec, "deformable.coupling.settings",
+                           f"substeps={native.num_substeps}; VBD contact buffer={vbd.rigid_body_particle_contact_buffer_size}; "
+                           f"soft contact friction={native.soft_contact_cfg.soft_contact_mu:g}; "
+                           + (f"MJWarp cone={rigid.cone}; static shapes in VBD; " if rigid else "standalone VBD; ")
+                           + f"proxy relaxation={0. if spec.coupling == 'one_way' else .15:g}")
         if getattr(cfg, "proxies", ()):
             for spec in world.scene.deformables:
                 one_way = spec.coupling == "one_way"
@@ -35,16 +65,17 @@ def physics_decisions(world):
                 return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
                                               consumer=consumer, role="physics", detail=detail)
 
-            yield cable("deformable.cable.self_contact",
-                        "standalone cable capsules use adjacent-segment filtering; nonadjacent contacts may occur")
+            if not spec.self_collision:
+                yield cable("deformable.cable.self_contact",
+                            "nonadjacent capsule pairs may contact even without a portable self-contact request")
             if spec.friction is not None:
                 yield cable("deformable.cable.friction",
                             "requested friction sets the scene default; explicitly authored shape materials take precedence")
             if spec.attachments:
-                yield cable("deformable.attachment.cable_clamp",
-                            "project terminal segment after each outer tick; no mount reaction")
+                yield cable("deformable.attachment.cable_pin",
+                            "native constraints hold the specified positions at a fixed mount; no end fitting or weld")
             if spec.material.damping:
-                yield cable("deformable.material.cable_damping", "retain native cable damping; requested damping is not applied")
+                yield cable("deformable.material.cable_damping", "copy the requested damping to four native USD material channels")
 
     for handle in world._scaled_handles:
         if handle.role == "physics":
@@ -91,6 +122,14 @@ def render_decisions(world, rows, variants):
                 decision = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
                                               consumer=f"{world.backend_name}.{variant}", role="render", subject=name)
                 rows.append({**decision.to_metadata(), "outputs": soft_outputs})
+                if variant == "warp":
+                    rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
+                                   if ("rgb", variant) in routes]
+                    if rgb_outputs:
+                        dropped = RENDER_RULES.decide("output.isaac.deformable_warp_material", f"deformable/{name}",
+                                                     consumer=f"{world.backend_name}.{variant}", role="render", subject=name,
+                                                     detail="Requested RGB colour and opacity do not reach native soft shading")
+                        rows.append({**dropped.to_metadata(), "outputs": rgb_outputs})
         affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                     for output, renderer in routes if output == "rgb" and renderer == variant]
         if affected:

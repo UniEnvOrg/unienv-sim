@@ -109,14 +109,11 @@ def _validate_deformables(scene, assets, backend):
 
     for spec in scene.deformables:
         material_parameters(backend, spec)
-        if backend == "isaaclab-newton" and spec.attachments:
-            if spec.representation != "rod" or len(spec.attachments) != 1:
-                refuse_deformable(backend, spec, "attachment", "supports only one cable end clamp")
-            mount = rigid[spec.attachments[0].entity]
-            if not getattr(mount, "fixed", False) or assets[mount.name].ir.movable_joints:
-                refuse_deformable(backend, spec, "attachment", "needs a fixed non-articulated cable clamp mount")
         for attachment in spec.attachments:
             target = rigid[attachment.entity]
+            if backend == "isaaclab-newton" and spec.representation == "rod":
+                if not getattr(target, "fixed", False) or assets[target.name].ir.movable_joints:
+                    refuse_deformable(backend, spec, "attachment", "needs a fixed non-articulated cable pin mount")
             pose = target.base_pose if attachment.entity in robots else target.pose
             handle = assets[attachment.entity]
             if (sampled(pose) or sampled(spec.pose) or getattr(target, "initial_joint_positions", {})
