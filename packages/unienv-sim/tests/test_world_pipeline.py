@@ -316,3 +316,45 @@ def test_runtime_render_sources_seeded_and_recorded(tmp_path):
     np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
     w.write_record_state(snapshot, mask=[False, True, False])
     np.testing.assert_allclose(p.render_state()["options"]["0"]["dome"]["rotation"], [0., np.pi/2, 0.])
+    p.set_dome(intensity=3.)
+    p.render(["cam"])
+    mask = [False, True, False]
+    w.reload(mask=mask)
+    w.after_reload(mask=mask)
+    p.render(["cam"])
+    np.testing.assert_allclose([rig.dome.intensity for rig in renderer.rigs], [3., 1., 3.])
+    np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
+
+
+def test_runtime_light_addressed_in_every_selected_option():
+    from unienv_sim import Alternative, Alternatives, DistantLight, Lighting
+    from unienv_sim.world.capabilities import LightingCapabilities
+
+    class RigRenderer(Recorder):
+        capabilities = replace(Recorder.capabilities, lighting=LightingCapabilities(per_env=frozenset({"lights"})))
+
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.update_render_lighting(sample)
+
+        def update_render_lighting(self, sample):
+            self.rigs = self._lighting_plans["near"].batch(sample)
+
+    scene = SceneSpec(.1, cameras=[
+        CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": f"{name}.near"}) for name in ("a", "b")],
+        lighting=Alternatives(Alternative(10, Lighting(dome=None, lights=[DistantLight("sun", illuminance=100.)])),
+                              Alternative(0, Lighting(dome=None, lights=[DistantLight("sun", illuminance=200.)])),
+                              overrides={"b.near": 0}))
+    world = EmptyWorld(scene)
+    a, b = RigRenderer(), RigRenderer()
+    world.render_pipeline = pipe = RenderPipeline(world, {"a": a, "b": b},
+                                                  assets={name: ({}, {}) for name in ("a", "b")})
+    world.reload()
+    world.after_reload()
+    assert pipe.light("sun")["0"]["illuminance"][0] == 100.
+    assert pipe.light("sun")["1"]["illuminance"][0] == 200.
+    pipe.set_light("sun", illuminance=300.)
+    pipe.render(["a"])
+    assert b.rigs[0].lights[0].illuminance == 200.  # no render yet
+    pipe.render(["b"])
+    assert a.rigs[0].lights[0].illuminance == b.rigs[0].lights[0].illuminance == 300.
+    np.testing.assert_array_equal(pipe.light("sun")["illuminance"], 300.)

@@ -103,6 +103,7 @@ class SimWorld(World, ABC):
         sample = self.sampler.sample(phase, mask)
         if self.render_pipeline is not None:
             self.render_pipeline._preserve_runtime(sample, self._scene_values if previous is None else previous)
+            self.render_pipeline._resampled_lighting(sample)
 
         def merge(full, update):
             for key, value in update.items():

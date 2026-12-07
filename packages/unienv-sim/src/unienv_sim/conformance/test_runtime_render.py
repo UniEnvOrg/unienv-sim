@@ -83,7 +83,7 @@ def render_role(sim_backend):
 
 
 @pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])
-def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path):
+def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path, record_property):
     variants = {v: c for v, c in _cameras(sim_backend).items() if "distant" in c.lighting.lights}
     if not variants:
         pytest.skip("no native distant lights")
@@ -104,10 +104,14 @@ def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path):
         pipe.set_light("sun", illuminance=900.)
         after = brightness()
         snap = pipe.render_state()
+        metrics = {}
+        record_property("runtime_brightness", metrics)
+        expected = float(255*linear_to_srgb(.5*900/(math.pi*saturation_luminance(9.))))
         for variant in variants:
             ratio = srgb_to_linear(after[variant]/255.) / srgb_to_linear(before[variant]/255.)
+            metrics[variant] = {"before_srgb8": before[variant].tolist(), "after_srgb8": after[variant].tolist(),
+                                "expected_after_srgb8": expected, "linear_ratio": ratio.tolist()}
             np.testing.assert_allclose(ratio, 2., atol=.30, err_msg=variant)
-            expected = float(255*linear_to_srgb(.5*900/(math.pi*saturation_luminance(9.))))
             np.testing.assert_allclose(after[variant], expected, atol=12., err_msg=variant)
         shared = next((v for v, caps in variants.items() if "lights" not in caps.lighting.per_env), None)
         if shared:
@@ -148,14 +152,21 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
         initialize(world)
         pipe = world.render_pipeline
         pipe.set_dome(color=(1., .05, .05), intensity=170.)
-        for v, images in pipe.render(list(variants)).items():
+        red_frames = pipe.render(list(variants))
+        for v, images in red_frames.items():
             red = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
-            assert red[0] > red[2]+20, (v, red)
-        _reload(world)
-        assert np.allclose(pipe.render_state()["options"]["0"]["dome"]["color"], [(1., .05, .05)])
+            assert red[0] > red[2] + 20, (v, red)
         pipe.set_dome(color=(.05, .05, 1.))
         for v, images in pipe.render(list(variants)).items():
             blue = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
-            assert blue[2] > blue[0]+20, (v, blue)
+            assert blue[2] > blue[0] + 20, (v, blue)
+        if "nyx" in red_frames:
+            retained = host(red_frames["nyx"]["rgb"])[0, 21:27, 21:27].mean((0, 1))
+            assert retained[0] > retained[2] + 20
+        _reload(world)
+        np.testing.assert_allclose(pipe.render_state()["options"]["0"]["dome"]["color"], [(.05, .05, 1.)])
+        for v, images in pipe.render(list(variants)).items():
+            blue = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
+            assert blue[2] > blue[0] + 20, (v, blue)
     finally:
         world.close()

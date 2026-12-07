@@ -290,6 +290,31 @@ class RuntimeRenderControl:
                     for k in DOME_FIELDS:
                         current["dome"][k] = old["dome"][k][sample.env_ids].copy()
 
+    def _resampled_lighting(self, sample):
+        """Synchronize lighting after a masked reload, including fixed spec values."""
+        if sample.phase != "reload" or "_lighting" not in sample.values:
+            return
+        dirty = set()
+        for index, option in sample.values["_lighting"]["options"].items():
+            for backend, _, plan in self._plans_by_option.get(index, ()):
+                rig = plan.selection.value
+                sources = [(("lights", light.name), light, f"light {light.name!r}", LIGHT_FIELDS)
+                           for light in rig.lights
+                           if _convert_light(light, plan.capabilities, lambda _item: None) is not None]
+                if self._draws_dome(plan):
+                    sources.append((("dome",), rig.dome, "dome", DOME_FIELDS))
+                for suffix, spec, label, fields in sources:
+                    values = _leaf(option, suffix)
+                    for field in values.keys() & set(fields):
+                        path = ("_lighting", "options", index, *suffix, field)
+                        if np.array_equal(_leaf(self.world._scene_values, path)[sample.env_ids], values[field]):
+                            continue
+                        if len(sample.env_ids) != self.world.batch_size:
+                            self._check_shared_lighting(path, label, spec, sample.env_ids, values[field], snapshot=True)
+                        dirty.add(backend)
+        for backend in dirty:
+            self._runtime_dirty.setdefault(backend, set()).add("_lighting")
+
     def _flush_runtime(self, backend, renderer):
         dirty = self._runtime_dirty.get(backend)
         if not dirty:
