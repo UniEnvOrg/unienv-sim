@@ -1,15 +1,16 @@
-"""Regression tests for Genesis-specific translations (one compiled scene)."""
-import os
+"""Regression tests for Genesis-specific translations."""
 from dataclasses import replace
 import subprocess
 import sys
+
+from genesis_test_helpers import box_link as _link
 
 import numpy as np
 import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import (Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint,
-                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon, VisualGeom)
+from unienv_sim.assets import (Actuator, AssetIR, CollisionGeom, Joint,
+                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon)
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
@@ -33,17 +34,12 @@ def test_optional_renderer_unavailable_without_native_package(monkeypatch, varia
         _graphics.setup("genesis", {variant: caps}, {})
 
 
-def _link(name, size=(.2, .2, .2), mass=.5, *, collision=True):
-    box = Box(size)
-    return Link(name, Inertial(mass, inertia=(.01, .01, .01, 0, 0, 0)),
-                (VisualGeom("v", box),), (CollisionGeom("c", box),) if collision else ())
-
 
 @pytest.fixture(scope="module")
-def built(tmp_path_factory):
+def built(tmp_path_factory, genesis_device):
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    pytest.importorskip("torch")
+    device = genesis_device
     links = tuple(_link(name, collision=False) for name in ("root", "l1", "l2", "l3", "l4", "tip"))
     joints = (
         # Reverse this branch's order relative to the native tree order (links are in their own published order).
@@ -143,12 +139,12 @@ def test_parking_switch_and_segmentation(reset):
     w.write_state({"slot": {"choice": [1], "root_pose": [[-.6, 0, .1, 1, 0, 0, 0]]}}, mask)
     for _ in range(4):
         w.step()
-    a, b = (w._rigids[f"slot/{key}"].native for key in ("a", "b"))
     np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
-    # The park poses sit above the half-space of any analytic floor.
-    np.testing.assert_allclose(as_np(a.get_pos())[1], as_np(w._park_pose("slot", 0, 1))[0, :3])
-    np.testing.assert_allclose(as_np(b.get_pos())[[0, 2]], as_np(w._park_pose("slot", 1, 2))[:, :3])
-    np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
+    # Inspect the native bodies: portable state intentionally hides parked choices.
+    for choice, name, rows in ((0, "slot.a", [1]), (1, "slot.b", [0, 2])):
+        native = w.native.get_entity(name)
+        np.testing.assert_allclose(as_np(native.get_pos())[rows], as_np(w._park_pose("slot", choice, len(rows)))[:, :3])
+        np.testing.assert_array_equal(as_np(native.get_vel())[rows], np.zeros((len(rows), 3)))
     pipe = w.render_pipeline
     out = pipe.render(["top"], [True, True, False])["top"]
     assert out["seg_link"].shape == (2, 96, 96)
@@ -202,10 +198,10 @@ def test_glb_material_channels_survive_urdf_path(built):
     assert material.roughnessFactor == pytest.approx(.4)
 
 
-def test_welded_anchor_frames_and_affine_coupling():
+def test_welded_anchor_frames_and_affine_coupling(genesis_device):
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    pytest.importorskip("torch")
+    device = genesis_device
     a = Pose(quat=(np.cos(.3), np.sin(.3), 0, 0))
     b = Pose(quat=(np.cos(.4), 0, np.sin(.4), 0))
     slide = {"axis": (1, 0, 0), "limits": JointLimits(-1, 1)}
@@ -237,13 +233,13 @@ def test_welded_anchor_frames_and_affine_coupling():
         env.close()
 
 
-def test_constant_joint_coupling_is_restored_after_urdf_transport():
+def test_constant_joint_coupling_is_restored_after_urdf_transport(genesis_device):
     from unienv_sim.assets import JointCoupling
     from unienv_sim.conformance.scenes import initialize
 
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    pytest.importorskip("torch")
+    device = genesis_device
     joints = (Joint("slider", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(-1., 1.)),)
     asset = Asset(AssetIR("joint", "base", (_link("base", collision=False), _link("tip", collision=False)), joints,
                           couplings=(JointCoupling("slider", leader=None, offset=.025),)))
@@ -269,7 +265,7 @@ def test_constant_joint_coupling_is_restored_after_urdf_transport():
 ])
 def test_unsupported_tendons_name_the_limitation(setup, message):
     pytest.importorskip("genesis")
-    from unienv_sim_genesis._native import tendon_couplings
+    from unienv_sim_genesis._native.couplings import tendon_couplings
 
     ir = AssetIR("fingers", "root", (_link("root"), _link("finger")),
                  (Joint("slide", "prismatic", "root", "finger"),),
@@ -281,19 +277,19 @@ def test_unsupported_tendons_name_the_limitation(setup, message):
 def test_transmission_limits_preserve_physical_targets():
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
-    from unienv_sim_genesis._rigid import Rigid
+    from unienv_sim_genesis._rigid import RigidBinding
 
     a = Actuator("tendon", "joint", "position", control_scale=.01, gear=-2., ctrl_range=(0., 200.))
-    x = Rigid.command(a, torch.tensor([-1.2, -.4, .2]), 100.)
+    x = RigidBinding.command(a, torch.tensor([-1.2, -.4, .2]), 100.)
     torch.testing.assert_close(x, torch.tensor([-1., -.4, 0.]))
     a = Actuator("motor", "joint", "effort", gear=2., effort_gain=4., ctrl_range=(-1., 1.))
-    x = Rigid.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
+    x = RigidBinding.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
     torch.testing.assert_close(x, torch.tensor([-8., 2.5, 8.]))
 
 
-def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog):
+def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog, genesis_device):
     gs = pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     from unienv_sim.assets.ir import Plane
 
     floor = Asset(AssetIR("floor", "ground", (Link("ground", collisions=(
@@ -301,7 +297,7 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog):
     box = Asset(AssetIR("box", "cube", (_link("cube"),)))
     scene = SceneSpec(.02, objects=[ObjectSpec("floor", floor, fixed=True, pose=Pose((0., 0., .15))),
                                     ObjectSpec("box", box, pose=Pose((200., 0., .65)))])
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    device = genesis_device
     world = make_world(scene, physics="genesis", device=device)
     try:
         env = make_env(world, [])
@@ -318,7 +314,7 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog):
         world.close()
 
 
-def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets():
+def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_device, world_factory):
     from unienv_sim.conformance.helpers import G, MASS, sensor_case
     from unienv_sim.nodes import TactileNode
 
@@ -328,8 +324,8 @@ def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets():
     box = scene.objects[1]
     scene.slots = (ObjectSlot("prop", (replace(box, name="a"), replace(box, name="b")), mode="park",
                               p=(1., 0.), pose=Pose((2., 0., 0.))),)
-    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
-    world = make_world(scene, physics="genesis", num_envs=2, device=device)
+    device = genesis_device
+    world = world_factory(scene, physics="genesis", num_envs=2, device=device)
     node = TactileNode(world, "pad", **params)
     env = make_env(world, [node])
     try:

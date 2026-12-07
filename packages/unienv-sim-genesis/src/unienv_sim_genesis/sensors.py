@@ -1,6 +1,15 @@
 """Genesis sensor overrides and extraction of solver data for derived nodes."""
 
+import numpy as np
+import torch
+
+from genesis.utils.geom import quat_to_R
+from unienv_sim import Asset
 from unienv_sim.nodes import IMUNode, RangeNode
+from unienv_sim.nodes.sensors import inverse_rotate
+from unienv_sim.state.kinematics import compose_pose
+
+from ._rigid import rotate
 
 
 class IMU(IMUNode):
@@ -28,8 +37,6 @@ class Range(RangeNode):
 
     @staticmethod
     def _automatic_fallback(world, *, mount, **kwargs):
-        from unienv_sim import Asset
-
         if isinstance(mount, str) or len(mount) != 2:
             return False  # the ordinary sensor validation supplies the diagnostic
         entity, link = mount
@@ -70,10 +77,6 @@ def effort(world, entity, names):
 
 
 def tactile(world, entity, link, pose, size, shape, depth):
-    import torch
-    from unienv_sim.nodes.sensors import inverse_rotate
-    from unienv_sim.state.kinematics import compose_pose
-
     rigid = world._rigids[entity].native
     bid = rigid.get_link(link).idx
     local = world._array((*pose.position, *pose.quat))
@@ -97,53 +100,59 @@ def tactile(world, entity, link, pose, size, shape, depth):
         bins.scatter_add_(1, (y * nx + x).clamp_(0, ny * nx - 1), pressure)
         return bins.reshape(world.batch_size, ny, nx)
 
-    if "park" not in world.slot_modes.values():
+    if not world._has_park:
         return lambda: torch.where(world._valid_contacts[:, None, None], measure(), torch.nan)
 
-    class ParkedPad:
-        values = local.new_full((world.batch_size, ny, nx), torch.nan)
-
-        def capture(self):
-            self.values = measure()
-
-        def read(self):
-            return torch.where(world._valid_contacts[:, None, None], self.values, torch.nan)
-
     key = (entity, link, tuple(pose.position), tuple(pose.quat), size, shape, depth)
-    pad = world._tactile_pads.get(key)
+    pad = world._captures.pads.get(key)
     if pad is None:
-        pad = world._tactile_pads[key] = ParkedPad()
+        pad = world._captures.pads[key] = TactilePad(world, measure, local.new_full((world.batch_size, ny, nx), torch.nan))
     return pad.read
 
 
-def wrench(world, entity, link):
-    """Estimate the parent-on-child wrench by balancing the rigid subtree."""
-    import numpy as np
-    import torch
-    from ._rigid import rotate
+class TactilePad:
+    """Cache taxels before park repins invalidate native contacts."""
 
-    if (existing := world._wrench_sensors.get((entity, link))) is not None:
-        return existing[1]
-    bind = world._rigids[entity]
-    rigid, ir = bind.native, bind.ir
-    if ir.loop_closures or ir.couplings or ir.tendons:
-        raise ValueError(f"Genesis ForceTorque on {entity}/{link}: cross-cut constraint wrench is unavailable")
-    mount_link = rigid.get_link(link)
-    native_indices = {mount_link.idx}
-    for native_link in rigid.links:
-        if native_link.parent_idx in native_indices:
-            native_indices.add(native_link.idx)
-    local = tuple(i.idx_local for i in rigid.links if i.idx in native_indices)
-    indices = tuple(i + rigid.link_start for i in local)
-    glob = bind.ids(indices)
-    mount = rigid.get_link(link).idx_local
-    mount_index = local.index(mount)
-    q_inertial = world._array(np.asarray([rigid.links[i].desc.inertial_quat for i in local]))
-    gravity = world._array(world.scene.physics.gravity)
-    zeros = world._zeros((world.batch_size, 3))
-    out = [None, None, None, None]
+    def __init__(self, world, measure, values):
+        self.world, self.measure, self.values = world, measure, values
 
-    def capture(contacts, valid):
+    def capture(self):
+        self.values = self.measure()
+
+    def read(self):
+        return torch.where(self.world._valid_contacts[:, None, None], self.values, torch.nan)
+
+
+class WrenchCut:
+    """Balance inertial and applied forces on the mounted rigid subtree."""
+
+    def __init__(self, world, entity, link):
+        bind = world._rigids[entity]
+        rigid, ir = bind.native, bind.ir
+        if ir.loop_closures or ir.couplings or ir.tendons:
+            raise ValueError(f"Genesis ForceTorque on {entity}/{link}: cross-cut constraint wrench is unavailable")
+        mount_link = rigid.get_link(link)
+        native_indices = {mount_link.idx}
+        for native_link in rigid.links:
+            if native_link.parent_idx in native_indices:
+                native_indices.add(native_link.idx)
+        local = tuple(i.idx_local for i in rigid.links if i.idx in native_indices)
+        indices = tuple(i + rigid.link_start for i in local)
+        glob = bind.ids(indices)
+        mount = rigid.get_link(link).idx_local
+        mount_index = local.index(mount)
+        q_inertial = world._array(np.asarray([rigid.links[i].desc.inertial_quat for i in local]))
+        gravity = world._array(world.scene.physics.gravity)
+        zeros = world._zeros((world.batch_size, 3))
+        self.world, self.bind, self.rigid = world, bind, rigid
+        self.local, self.indices, self.glob = local, indices, glob
+        self.mount, self.mount_index = mount, mount_index
+        self.q_inertial, self.gravity, self.zeros = q_inertial, gravity, zeros
+        self.result = None
+
+    def capture(self, contacts, valid):
+        bind, rigid = self.bind, self.rigid
+        local, indices, mount_index = self.local, self.indices, self.mount_index
         pos, quat = bind.link_pose_columns(indices)
         com = rotate(quat, rigid.get_links_COM(local))
         origin = pos[:, mount_index]
@@ -152,29 +161,64 @@ def wrench(world, entity, link):
         alpha = rigid.get_links_acc_ang(local)
         cross = torch.linalg.cross
         accel = rigid.get_links_acc(local) + cross(alpha, com) + cross(omega, cross(omega, com))
-        f = rigid.get_links_mass(local)[..., None] * (accel - gravity)
+        f = rigid.get_links_mass(local)[..., None] * (accel - self.gravity)
         q = quat
         # The inertia tensor is expressed in the native inertial frame.
-        from genesis.utils.geom import quat_to_R
-        r = quat_to_R(q) @ quat_to_R(q_inertial)
+        r = quat_to_R(q) @ quat_to_R(self.q_inertial)
         inertia = r @ rigid.get_links_inertia(local) @ r.transpose(-1, -2)
         momentum = (inertia @ omega[..., None])[..., 0]
         torque = (inertia @ alpha[..., None])[..., 0] + cross(omega, momentum) + cross(arm, f)
         # A contact entirely inside the cut cancels, even for self-collision.
-        a = torch.isin(contacts["link_a"], glob) & valid
-        b = torch.isin(contacts["link_b"], glob) & valid
+        a = torch.isin(contacts["link_a"], self.glob) & valid
+        b = torch.isin(contacts["link_b"], self.glob) & valid
         external = torch.where((a ^ b)[..., None], torch.where(a[..., None], -contacts["force"], contacts["force"]), 0.)
         contact_arm = torch.where(valid[..., None], contacts["position"] - origin[:, None], 0.)
-        out[:] = [torch.cat((origin, quat[:, mount_index]), dim=-1), origin,
-                  f.sum(1) - external.sum(1), torque.sum(1) - cross(contact_arm, external).sum(1)]
+        self.result = (torch.cat((origin, quat[:, mount_index]), dim=-1), origin,
+                  f.sum(1) - external.sum(1), torque.sum(1) - cross(contact_arm, external).sum(1))
 
-    def read():
-        if out[0] is None:
+    def read(self):
+        if self.result is None:
+            rigid, mount, zeros = self.rigid, self.mount, self.zeros
             pose = torch.cat((rigid.get_links_pos((mount,))[:, 0], rigid.get_links_quat((mount,))[:, 0]), dim=-1)
             return pose, pose[:, :3], zeros + float("nan"), zeros + float("nan")
-        pose, origin, force, torque = out
-        valid = world._valid_contacts[:, None]
+        pose, origin, force, torque = self.result
+        valid = self.world._valid_contacts[:, None]
         return pose, origin, torch.where(valid, force, float("nan")), torch.where(valid, torque, float("nan"))
 
-    world._wrench_sensors[entity, link] = capture, read
-    return read
+
+def wrench(world, entity, link):
+    key = entity, link
+    cut = world._captures.cuts.get(key)
+    if cut is None:
+        cut = world._captures.cuts[key] = WrenchCut(world, entity, link)
+    return cut.read
+
+
+class StepCaptures:
+    """Preserve two ordered capture phases before inactive variants are repinned."""
+
+    def __init__(self):
+        self.contacts = []
+        self.points = []
+        self.cuts = {}
+        self.pads = {}
+
+    def add_contact(self, observer):
+        self.contacts.append(observer)
+        if observer.max_points:
+            self.points.append(observer)
+
+    def capture(self, world):
+        if self.points or self.cuts:
+            contacts = world.native.rigid_solver.collider.get_contacts(is_padded=True)
+            valid = torch.arange(contacts["link_a"].shape[1], device=world.device)[None] < contacts["n_contacts"][:, None]
+            for observer in self.points:
+                observer.capture_points(contacts, valid)
+            for cut in self.cuts.values():
+                cut.capture(contacts, valid)
+        if world._has_park:
+            # Native qpos setters will invalidate contacts on repinned rows.
+            for observer in self.contacts:
+                observer.capture_forces()
+            for pad in self.pads.values():
+                pad.capture()

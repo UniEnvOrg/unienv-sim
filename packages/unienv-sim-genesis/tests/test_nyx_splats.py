@@ -15,7 +15,7 @@ from unienv_sim.scene.sample import SceneSampler
 
 def test_nyx_rejects_per_env_splat_placement(tmp_path):
     pytest.importorskip("genesis")
-    from unienv_sim_genesis._render import _splat_placements
+    from unienv_sim_genesis._render.nyx import _splat_placements
 
     spec = SceneSpec(.02, splats=[SplatSpec("cloud", str(tmp_path / "cloud.ply"),
                      Uniform(Pose(), Pose((1., 0., 0.))))])
@@ -35,13 +35,12 @@ def _spz_v2(path, positions):
                                    + fixed + bytes([254] * n) + colors + scales + bytes([128] * 3 * n)))
 
 
+@pytest.mark.gpu
+@pytest.mark.nyx
 @pytest.mark.parametrize("as_backdrop", [False, True])
-def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop):
-    pytest.importorskip("genesis")
+def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop, monkeypatch):
+    gs = pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
-    if not torch.cuda.is_available():
-        pytest.skip("Nyx requires CUDA")
-    pytest.importorskip("gs_nyx_plugin.nyx_camera_options")
     path = tmp_path / "three.spz"
     points = np.array([[.3, .04, .0], [-.1, -.26, .12], [-.17, .26, -.16]])
     _spz_v2(path, points)
@@ -59,9 +58,22 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
                                                                   Alternative(0, None, "without")))
     world = make_world(scene, physics="reference", render="genesis", num_envs=2,
                        render_options={"genesis": {"nyx_spp": 1, "nyx_denoise": False}})
+    sensor_options = []
+    add_sensor = gs.Scene.add_sensor
+
+    def record_options(scene, options):
+        sensor_options.append(options)
+        return add_sensor(scene, options)
+
     try:
-        env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
-        env.reset()
+        # make_env builds the render scene before the first reset. Inspect what
+        # it passes through the public native sensor API without reading sensors.
+        with monkeypatch.context() as m:
+            m.setattr(gs.Scene, "add_sensor", record_options)
+            env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
+            env.reset()
+        assert [options.spp for options in sensor_options] == [1, 1]
+        assert [len(options.light_fields) for options in sensor_options] == [1, 0]
         pipeline = world.render_pipeline
         for output in cam.outputs:
             assert env.observation_space[output].metadata["includes_splats"] == (output == "rgb")
@@ -80,12 +92,8 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
                     assert dominance.max() > 20
                     r, u = np.where(dominance > .65 * dominance.max())
                     np.testing.assert_allclose((u.mean(), r.mean()), uv, atol=2.)
-        cameras = pipeline._renderer_for(("genesis", "nyx"))._cameras
-        assert cameras._native["mixed", "nyx"]._options.spp == 1
         if as_backdrop:
             assert pipeline.output_metadata("mixed", "rgb")["backdrop"]["option"] == "cloud"
             assert pipeline.output_metadata("mixed", "depth")["backdrop"]["option"] == "without"
-        assert sum(len(native._options.light_fields) for (_name, variant), native in cameras._native.items()
-                   if variant == "nyx") == 1
     finally:
         world.close()

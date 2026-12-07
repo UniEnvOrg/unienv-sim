@@ -12,3 +12,6 @@ dist/
 
 # Conformance kit reports (written to the invocation directory by default)
 /conformance-*.json
+
+# Nyx emits scene exports relative to the running process.
+__nyx_cache__/

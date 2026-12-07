@@ -2,17 +2,18 @@
 
 import numpy as np
 
+from ._upstream import raycast_pattern
+
 
 def sensor(context, element):
     import genesis as gs
-    from genesis.options.sensors.raycaster import RaycastPattern
     from genesis.utils.geom import quat_to_xyz
     from unienv_sim.nodes.sensors import _pose
     from unienv_sim.scene import Pose
 
     data = element.data
     kind = data.get("type")
-    extras = {"imu": set(), "contact_force": set(), "range": {"directions", "max_range"}}.get(kind)
+    extras = {"imu": set(), "range": {"directions", "max_range"}}.get(kind)
     if extras is None:
         raise ValueError(f"unsupported Genesis sensor type {kind!r}")
     required = {"type", "mount"} | extras
@@ -31,8 +32,6 @@ def sensor(context, element):
             "pos_offset": pose.position, "euler_offset": tuple(euler)}
     if kind == "imu":
         return context.builder.add_sensor(gs.sensors.IMU(**opts))
-    if kind == "contact_force":
-        return context.builder.add_sensor(gs.sensors.ContactForce(**opts))
     if next(l for l in ir.links if l.name == link).collisions:
         raise ValueError("Genesis Raycaster cannot exclude the mounting link; use an empty mount link or impl='generic'")
     for other, _, _ in context.world._loaded.values():
@@ -44,12 +43,5 @@ def sensor(context, element):
             or not np.allclose(np.linalg.norm(directions, axis=-1), 1) or not np.isfinite(far) or far <= 0):
         raise ValueError("expected unit directions with shape (R,3) and positive finite max_range")
 
-    class Pattern(RaycastPattern):
-        def _get_return_shape(self):
-            return (len(directions),)
-
-        def compute_ray_dirs(self):
-            self._ray_dirs[:] = self._ray_dirs.new_tensor(directions)
-
-    return context.builder.add_sensor(gs.sensors.Raycaster(**opts, pattern=Pattern(), max_range=far,
+    return context.builder.add_sensor(gs.sensors.Raycaster(**opts, pattern=raycast_pattern(directions), max_range=far,
                                                            no_hit_value=float("inf"), return_points=False))

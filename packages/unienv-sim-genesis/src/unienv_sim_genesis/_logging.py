@@ -1,43 +1,31 @@
-"""Use the application's logging configuration, not Genesis's stdout console."""
+"""Initialize native logging and seed scene construction separately from Quadrants."""
 
-import logging
+import random
 
 import genesis as gs
+import numpy as np
+import torch
 
 from ._kernel_cache import remove_stale_kernel_cache_lock
+from ._upstream import initialize_native
 
 
-def _route(logger):
-    # Remove only Genesis's own console handler. Leave application handlers alone.
-    logger.removeHandler(logger.handler)
-    logging.getLogger("genesis").propagate = True
+def initialize(*, backend, seed=None, **options):
+    initialize_native(gs, remove_stale_kernel_cache_lock, backend=backend, **options)
+    _seed_scene(seed, cuda=backend == gs.cuda)
 
 
-def initialize(*, seed=None, **options):
-    if gs._initialized:
-        _route(gs.logger)
-        return
-    remove_stale_kernel_cache_lock()
-    original = gs.Logger
-
-    class PythonLogger(original):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            _route(self)
-
-        def raw(self, message):
-            # Terminal cursor/progress output is not a log record.
-            pass
-
-    # Genesis constructs its logger inside init(), before emitting its first records.
-    gs.Logger = PythonLogger
-    try:
-        gs.init(theme="raw", **options)
-    finally:
-        gs.Logger = original
+def _seed_scene(seed, *, cuda):
     if seed is not None:
         # The supported rigid/contact paths do not use qd.random(); native
         # force fields and noisy probe sensors are outside this contract.
         # gs.init(seed=...) would also set Quadrants CompileConfig.random_seed,
         # splitting the kernel cache by world seed.
-        gs.set_random_seed(seed)
+        if cuda:
+            gs.set_random_seed(seed)
+        else:
+            # torch.manual_seed (also called by Genesis) queues a CUDA seed
+            # even before CUDA initialization. A CPU world must not do that.
+            random.seed(seed)
+            np.random.seed(seed)
+            torch.default_generator.manual_seed(seed)

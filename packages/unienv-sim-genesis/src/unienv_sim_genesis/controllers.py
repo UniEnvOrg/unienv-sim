@@ -1,5 +1,6 @@
 """Batched Genesis IK behind the portable EEF action and state contract."""
 from collections import Counter
+from dataclasses import replace
 
 import torch
 
@@ -8,7 +9,7 @@ from unienv_sim.controllers._ik_model import IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 
-from ._native import tendon_couplings
+from ._native.couplings import tendon_couplings
 
 
 class GenesisIK:
@@ -21,8 +22,6 @@ class GenesisIK:
     def setup(self, ir, links, joints):
         # Native IK solves open-tree FK, not closed-loop constraints. Apply the
         # portable path guards as well, including generated tendon equalities.
-        from dataclasses import replace
-
         model = IKModel(replace(ir, couplings=tuple(c for _, c in tendon_couplings(ir, ir.name))), links, joints)
         self.joint_names = tuple(joints)
         _, self.bodies, offsets = link_paths(ir, links)
@@ -37,7 +36,7 @@ class GenesisIK:
                 binding.ids([j.qs_idx_local[0] for j in native_joints]),
                 binding.ids([j.dofs_idx_local[0] for j in native_joints]),
             )
-        if len(links) > self.world.native.rigid_solver._options.IK_max_targets:
+        if len(links) > self.world.native.options.rigid.IK_max_targets:
             raise ValueError("Too many Genesis IK targets; increase options['rigid']['IK_max_targets'] or use portable IK")
         repeated = [body for body, count in Counter(self.bodies).items() if count > 1]
         if repeated:
@@ -81,7 +80,7 @@ class GenesisIK:
 class GenesisEEFPoseController(EEFPoseController):
     """Use native Genesis IK; ``solver='portable'`` keeps the portable PyRoki path."""
 
-    def __init__(self, world, *args, solver="native", impl=None, **kwargs):
+    def __init__(self, world, *args, solver="native", **kwargs):
         self._native_grip = None
         if solver == "native":
             solver = GenesisIK(world, self)

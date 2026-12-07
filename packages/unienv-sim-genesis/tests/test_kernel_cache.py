@@ -84,6 +84,6 @@ def test_initialize_does_not_key_quadrants_cache_by_world_seed(monkeypatch):
     monkeypatch.setattr(_logging.gs, "_initialized", False)
     monkeypatch.setattr(_logging, "remove_stale_kernel_cache_lock", lambda: calls.append("recover"))
     monkeypatch.setattr(_logging.gs, "init", lambda **options: calls.append(options))
-    monkeypatch.setattr(_logging.gs, "set_random_seed", lambda seed: calls.append(seed))
-    _logging.initialize(seed=123, backend="cpu")
-    assert calls == ["recover", {"backend": "cpu", "theme": "raw"}, 123]
+    monkeypatch.setattr(_logging, "_seed_scene", lambda seed, *, cuda: calls.append((seed, cuda)))
+    _logging.initialize(seed=123, backend=_logging.gs.cpu)
+    assert calls == ["recover", {"backend": _logging.gs.cpu, "theme": "raw"}, (123, False)]

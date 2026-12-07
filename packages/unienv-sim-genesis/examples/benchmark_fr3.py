@@ -58,7 +58,9 @@ def main():
     parser.add_argument("--fr3", type=Path, default=Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml")
     args = parser.parse_args()
     scene, home = make_scene(args.fr3, args.renderer)
-    world = make_world(scene, physics="genesis", num_envs=args.envs, device=args.device, seed=42, options={"nyx_spp": 2})
+    render_options = {"genesis": {"nyx_spp": 2}} if args.renderer == "nyx" else None
+    world = make_world(scene, physics="genesis", num_envs=args.envs, device=args.device, seed=42,
+                       render_options=render_options)
     env = make_env(world, [ActuatorTargetNode(world, "drive", "arm"), JointStateNode(world, "joints", "arm"),
                            CameraNode(world, "camera", "front")])
     compile = world.compile

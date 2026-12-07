@@ -1,16 +1,31 @@
 """Portable rigid contact and body properties backed by the Genesis solver."""
+
+from __future__ import annotations
+
 import re
 
+import genesis as gs
+import numpy as np
 import torch
+from scipy.spatial.transform import Rotation
 
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
 from unienv_sim.state.layout import slot_asset_key
+from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+
+from collections.abc import Sequence
+
+from ._rigid import rotate
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 
 class Contact(ContactContract):
-    after_reload_priorities = {0}
+    """Expose per-link net contact forces and optional body-local points."""
+
+    after_reload_priorities = frozenset({0})
 
     def __init__(self, world, name, entity, bodies=None, *, points=0):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
@@ -18,7 +33,7 @@ class Contact(ContactContract):
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points
 
-    def after_reload(self, *, priority=0, mask=None):
+    def after_reload(self, *, priority: int = 0, mask: Mask = None) -> None:
         names = self.world.index[self.entity].body_names
         select = set()
         selectors = self.bodies if self.bodies is not None else names
@@ -28,7 +43,7 @@ class Contact(ContactContract):
                 raise ValueError(f"Unknown Genesis contact body {pattern!r}")
             select.update(matches)
         self._ids = sorted(select)
-        self.world._contact_observers.append(self)
+        self.world._captures.add_contact(self)
         self._forces = {}
         self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start,
                                        tuple(bind.links[i].idx for i in self._ids))
@@ -39,7 +54,6 @@ class Contact(ContactContract):
         spaces = {"net_force": BoxSpace(self.backend, low=-float("inf"), high=float("inf"), shape=(*shape, 3),
             dtype=dtype, device=self.device, metadata=proprio_metadata(frame="world", body_names=body_names, units=["N"] * 3))}
         if self.max_points:
-            self.world._observe_contact_points = True
             self._snapshot = None
             spaces["points"] = BoxSpace(self.backend, low=-float("inf"), high=float("inf"),
                 shape=(*shape, self.max_points, 6), dtype=dtype, device=self.device,
@@ -47,7 +61,7 @@ class Contact(ContactContract):
                     order=["x", "y", "z", "nx", "ny", "nz"], normal="towards body", padding="nan"))
         self.observation_space = DictSpace(self.backend, spaces, device=self.device)
 
-    def get_observation(self, mask=None):
+    def get_observation(self, mask: Mask = None) -> dict[str, torch.Tensor]:
         rows = self.world._rows(mask)
         forces = self.world._zeros((len(rows), len(self._ids), 3))
         for bind, selector in self.world._bindings(self.entity, rows):
@@ -75,8 +89,6 @@ class Contact(ContactContract):
         out = self.world._zeros((self.world.batch_size, len(self._ids), self.max_points, 6)).fill_(float("nan"))
         count = min(self.max_points, data["link_a"].shape[1])
         if count:
-            from ._rigid import rotate
-
             rows = self.world._rows(None)
             order = torch.arange(data["link_a"].shape[-1], device=out.device)
             for bind, select in self.world._bindings(self.entity, rows):
@@ -108,6 +120,8 @@ _RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid rest
 
 
 class BodyProperties(BodyPropertiesContract):
+    """Read and write masked rigid mass and friction properties."""
+
     def __init__(self, world, name="body_properties"):
         self.world, self.name = world, name
 
@@ -118,7 +132,7 @@ class BodyProperties(BodyPropertiesContract):
         if prop not in {"mass", "friction"}:
             raise ValueError(f"genesis BodyProperties does not support {prop!r}")
 
-    def get(self, entity, prop, mask=None):
+    def get(self, entity: str, prop: str, mask: Mask = None) -> torch.Tensor:
         self._check(prop)
         rows = self.world._rows(mask)
         if entity in self.world.split_slots:
@@ -131,7 +145,7 @@ class BodyProperties(BodyPropertiesContract):
                 result[select] = _get(bind, prop, chosen)
         return result
 
-    def set(self, entity, prop, values, mask=None):
+    def set(self, entity: str, prop: str, values: torch.Tensor | np.ndarray | Sequence, mask: Mask = None) -> None:
         self._check(prop)
         rows = self.world._rows(mask)
         values = self.world._array(values)
@@ -157,12 +171,8 @@ def _get(bind, prop, rows):
             coeff = solver.get_geoms_friction(ids) * solver.get_geoms_friction_ratio(ids, rows)
             columns.append(coeff.mean(dim=-1))
         else:
-            columns.append(torch.full((len(rows),), float("nan"), dtype=gs_dtype(bind), device=rows.device))
+            columns.append(torch.full((len(rows),), float("nan"), dtype=gs.tc_float, device=rows.device))
     return torch.stack(columns, dim=-1)
-
-
-def gs_dtype(bind):
-    return bind.world._zeros(()).dtype
 
 
 def _set(bind, prop, values, rows):
@@ -198,10 +208,6 @@ def apply_sampled_properties(world, sample, rows):
 
 
 def apply_sampled_overrides(world, sample, rows):
-    import numpy as np
-    from scipy.spatial.transform import Rotation
-    from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
-
     solver = world.native.rigid_solver
     writes = []
     for key, bind in world._rigids.items():

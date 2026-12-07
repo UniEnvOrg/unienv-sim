@@ -28,3 +28,12 @@ namespaces = false
 
 [tool.setuptools.package-data]
 unienv_sim_genesis = ["native_options_*.json"]
+
+[tool.pytest.ini_options]
+markers = [
+    "gpu: requires a CUDA Genesis process",
+    "madrona: exercises the optional Madrona renderer",
+    "nyx: exercises the optional Nyx renderer",
+    "hosting: starts an out-of-process simulator host",
+    "slow: fresh subprocess replay or other expensive integration coverage",
+]

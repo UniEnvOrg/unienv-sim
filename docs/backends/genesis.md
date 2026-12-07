@@ -85,7 +85,9 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - State is in canonical IR order; root twists and contact forces are in world coordinates. Spherical joints keep their quaternion coordinates; internal floating and planar joints map to grouped native translation and rotation DOFs.
 - Drives use native PD where a DOF has one drive; when several actuators share a DOF, their separately clipped forces are summed. Velocity commands are clamped to the intersection of the signed transmission command range and physical velocity limit. Adapter feedback for shared or biased drives is evaluated once per world step; holding that force across multiple native substeps is reported as an approximation.
 - Options: `timestep` (default: a divisor of `control_dt` no larger than 2 ms), `substeps`, `rigid` (Genesis rigid-solver options other than the ones the adapter manages: timestep, gravity, batched link information), and `logging_level` (default `warning`). Genesis records go through Python’s `genesis` logger, not its stdout console. Configure Nyx sampling with `render_options={"genesis": {"nyx_spp": 4, "nyx_denoise": True}}` for both fused and split renderers.
-- Seeding is `global` for the supported rigid backend: one seed per batch, derived from the world seed, forwarded to Genesis's Python, NumPy, and Torch RNGs. Rigid dynamics and contact do not call Quadrants' device RNG. Native IK uses one starting point, without randomized restarts. The adapter does not expose native random force fields, noisy probe sensors, or RRT planning, which can call the device RNG; adding these through the native scene handle is outside this seeding contract. Same-process trajectories have been verified for the CUDA rigid-arm probe, not across devices or processes. This does not promise pixel determinism, deterministic soft solvers, or control of Nyx’s path-tracing sampling stream.
+- Put scene-level adapter settings such as `timestep`, `substeps` and `logging_level` under `PhysicsSpec(backends={"genesis": {"adapter": {...}}})`. Solver groups such as `rigid` go beside `adapter`.
+- In Genesis, `timestep` is the duration of one scene step and `substeps` divides it: `world_subtimestep = timestep / substeps`. MuJoCo, MuJoCo Warp and MJX take `timestep` to mean a single physics substep, so `world_timestep = timestep * substeps`. For example, `timestep=.002, substeps=5` advances 2 ms per Genesis step and 10 ms per MuJoCo-family step. The Genesis default rounds the **number of steps up** to keep each step at or below 2 ms. The MuJoCo family rounds to the nearest count, which can make a step slightly larger than 2 ms (at 60 Hz: 9 × 1.85 ms versus 8 × 2.08 ms).
+- Seeding is `global` for the supported rigid backend: one seed per batch, derived from the world seed, used to seed Genesis during native scene construction without changing the caller's Python, NumPy, or Torch RNG streams. CPU worlds neither initialize CUDA nor seed its generators. Rigid dynamics and contact do not call Quadrants' device RNG. Native IK uses one starting point, without randomized restarts. The adapter does not expose native random force fields, noisy probe sensors, or RRT planning, which can call the device RNG; adding these through the native scene handle is outside this seeding contract. Same-process trajectories have been verified for the CUDA rigid-arm probe, not across devices or processes. This does not promise pixel determinism, deterministic soft solvers, or control of Nyx’s path-tracing sampling stream.
 - **Slots.** `park` slots keep a native body per choice, held at separated park poses outside the view; activation restores the variant's logical state. `reload` slots load one build-time choice for all rows. Genesis 1.4.6 assigns environments to variants once, at build, and its collider, kinematics and raster visibility tables all depend on that assignment, with no public remap on a masked reset; so `native` slots are not advertised. Masked state writes and resets work; masked structural reload does not. Park is a bounded emulation, not per-row collider disablement: Genesis checks a 10 km region around the active scene and around each separated park pose. Cameras on fused worlds must stay inside that region including their far clip. Park rejects planes on a choice, tilted or downward global planes, and scenes with deformables; use reload instead.
 - **Floors.** Standalone fixed floors retain their analytic infinite collider even if their visual uses an independent textured mesh. The canonical link frame and visual extent are retained.
 - **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. Request `points=N` for up to `N` body-local `[x, y, z, nx, ny, nz]` contact samples per link, NaN padded. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. Named colliders can have distinct friction, including independent masked `geom.friction` writes. Static restitution in `[0, 1)` (on a collider or via the object shorthand, which replaces the collider value) maps to native contact-solver damping with a time-step-dependent stability floor. It is an approximation: at a 2 ms step a sphere released at 0.40 m over a matched floor rebounded to about 0.05, 0.18 and 0.29 m for coefficients 0, 0.5 and 0.8. Sampled and `BodyProperties` restitution, and unrecognized Genesis-specific contact fields, are refused.
@@ -124,7 +126,7 @@ For software rasterization request `render_options={"genesis": {"graphics": "ope
 
 ## Measurements
 
-From the package README: `packages/unienv-sim-genesis/examples/benchmark_fr3.py` loads the Menagerie FR3 through `Asset.load`, adds a box, checks a packed L0 / L1 state round trip and masked writes, and drives a 0.18 rad position target through `ActuatorTargetNode`. On an RTX PRO 6000 at 320×240 (Nyx at 2 samples per pixel), all nine configurations returned semantic segmentation labels and tracked the commanded joint to 0.00545 rad maximum error after 0.36 s.
+`packages/unienv-sim-genesis/examples/benchmark_fr3.py` loads the Menagerie FR3 through `Asset.load`, adds a box, checks a packed L0 / L1 state round trip and masked writes, and drives a 0.18 rad position target through `ActuatorTargetNode`. On an RTX PRO 6000 at 320×240 (Nyx at 2 samples per pixel), all nine configurations returned semantic segmentation labels and tracked the commanded joint to 0.00545 rad maximum error after 0.36 s.
 
 | Renderer | Envs | Cached compile (s) | Reset incl. build and first frame (s) | Masked RGB (ms) | Process VRAM (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -155,11 +157,46 @@ For the FR3 table: VRAM is sampled per process after the rollout (physics, rende
 CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim-genesis/examples/benchmark_fr3.py --renderer nyx --envs 8
 ```
 
-For a synthetic **1,000,000-Gaussian** 3DGS asset, Nyx RGB at 320×240 and 2 spp
-(denoising off) took **3.63 / 16.83 / 96.41 ms** median for **1 / 8 / 64**
-environments. Process VRAM was **1886 / 1907 / 1965 MiB**, 184 MiB over the
-corresponding empty-scene baselines. `examples/benchmark_splats.py` regenerates
-the cloud and measures the full batch; the asset is not checked in.
+### Million-Gaussian Nyx benchmark
+
+`examples/benchmark_splats.py` generates a deterministic binary 3DGS PLY with
+1,000,000 Gaussians and renders one 320×240 camera at 2 samples/pixel, denoising
+off. Timings cover all environments, including GPU synchronization (15 samples
+after three warm-up frames); VRAM is per-process device memory after rendering,
+not peak. Empty and cloud runs are separate processes on an RTX PRO 6000.
+
+| Envs | Cloud frame median / p95 (ms) | Empty median (ms) | Process VRAM empty → cloud (MiB) |
+| ---: | ---: | ---: | ---: |
+| 1 | 3.63 / 4.59 | 5.76 | 1702 → 1886 |
+| 8 | 16.83 / 17.20 | 5.29 | 1723 → 1907 |
+| 64 | 96.41 / 103.01 | 22.81 | 1781 → 1965 |
+
+The cloud added 184 MiB in each run; frame time grows with the number of views,
+not by replicating the asset in every environment. Load was 24.01, 16.92 and
+16.01 s for 1, 8 and 64 environments respectively (includes the scene build,
+not file generation; timings are sensitive to cache state).
+
+### Segmentation lookup cost
+
+Median microseconds for **one** visual-to-link gather on an RTX PRO 6000 Blackwell Max-Q (CUDA event time). Each case
+uses the renderer's warmed `int32` frame, 10 warm-ups and 60 samples in a
+separate benchmark process. The measurement excludes native rendering, ID
+packing/readback, transfers and lookup-table creation; it is not frame latency.
+
+| Renderer | 1 env, 320×240 | 1 env, 640×480 | 64 envs, 320×240 | 64 envs, 640×480 |
+| --- | ---: | ---: | ---: | ---: |
+| `genesis.batch` | 38.0 | 40.3 | 41.6 | 96.6 |
+| `genesis.raster` | 41.1 | 39.7 | 35.7 | 87.7 |
+
+Nyx supplies no segmentation. Madrona uses Genesis's native palette when its
+cameras select one level; a mixed-level batch shares one render and maps the
+native geom hits directly to each camera's requested IDs.
+
+To reproduce from the repository root (in the simulator environment):
+
+```bash
+CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py genesis.batch
+```
 
 
 ### Runtime edits and batch memory

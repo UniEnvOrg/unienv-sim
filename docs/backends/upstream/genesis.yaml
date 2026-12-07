@@ -134,3 +134,192 @@
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: The collider getter can select contact fields and relevant links on-device.
   probe: test_sensors.py::test_sensor_analytics
+- feature: adapter.rigid_description
+  rung: mapped
+  fallback: >-
+    Patch the resolved rigid description before adding it to the native solver.
+  reason: >-
+    URDF transport cannot encode all joint kinds, contact sources, exclusions and equalities.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Scene.add_entity accepts resolved descriptions and offers parser hooks.
+  probe: test_genesis.py::test_welded_anchor_frames_and_affine_coupling
+- feature: adapter.analytic_plane
+  rung: mapped
+  fallback: >-
+    Resolve a native plane with the canonical link and collider offsets.
+  reason: >-
+    The public plane morph cannot author independent link and collision frames.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Plane morphs accept authored link and geom frames.
+  probe: test_genesis.py::test_infinite_plane_uses_native_collision_and_no_stdout
+- feature: assets.urdf.glb_materials
+  rung: mapped
+  fallback: >-
+    Decode the original GLB primitive groups and restore mesh surface, UVs and material.
+  reason: >-
+    The native URDF-to-trimesh rewrap drops some material channels and UVs.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: URDF loading preserves GLB PBR channels and coordinates across renderers.
+  probe: test_genesis.py::test_glb_material_channels_survive_urdf_path
+- feature: adapter.canonical_deformable_entities
+  rung: mapped
+  fallback: >-
+    Construct native cloth and volume entities with canonical topology and register them with the solver.
+  reason: >-
+    The public morph path remeshes cloth and tetrahedralizes volumes.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: A public constructor accepts premeshed cloth and tetrahedral meshes.
+  probe: test_deformables.py::test_deformable_render_honors_live_state
+- feature: adapter.cloth_rest_tags
+  rung: mapped
+  fallback: >-
+    Tag disconnected cloth components in the PBD rest-position field.
+  reason: >-
+    PBD suppresses neighbouring-particle collisions using rest distance; connected-component tags express the authored self-collision intent.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: PBD exposes per-cloth or per-component collision control.
+  probe: test_deformables.py::test_deformable_render_honors_live_state
+- feature: adapter.nonrigid_masked_reset
+  rung: mapped
+  fallback: >-
+    Merge selected rows into the native scene snapshot and reset without replacing the initial snapshot.
+  reason: >-
+    Non-rigid set_state ignores envs_idx.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Scene.reset honours envs_idx for the non-rigid solvers.
+  probe: test_deformables.py::test_deformable_render_honors_live_state
+- feature: render.nyx.recon_slot
+  rung: mapped
+  fallback: >-
+    Override Nyx reconstruction for live particle slots.
+  reason: >-
+    The default reconstruction reads inactive emitter slots and can include them in the surface.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: Nyx reconstruction respects the native active-particle mask.
+  probe: test_deformables.py::test_deformable_render_honors_live_state
+- feature: render.raster.context_metadata
+  rung: mapped
+  fallback: >-
+    Query GL metadata with the native offscreen context current and restore the preceding context.
+  reason: >-
+    Genesis does not expose the offscreen driver identity directly.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Raster exposes driver metadata or a public scoped context.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.raster.jit_env_active
+  rung: mapped
+  fallback: >-
+    Pad the raster JIT active-environment array for uninstanced soft primitives.
+  reason: >-
+    The JIT sizes the array by the largest instanced primitive; all-soft scenes can index beyond it.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Raster JIT sizes env_active from the actual environment count.
+  probe: test_deformables.py::test_deformable_render_honors_live_state
+- feature: render.raster.material_fixups
+  rung: mapped
+  fallback: >-
+    Encode linear material factors for the shader and provide its expected occlusion attribute.
+  reason: >-
+    The raster shader decodes factors as sRGB and the JIT reads a misspelled occlusion property.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: The shader consumes linear factors and reads occlusionTexture consistently.
+  probe: test_genesis.py::test_glb_material_channels_survive_urdf_path
+- feature: render.raster.intrinsics_node
+  rung: mapped
+  fallback: >-
+    Swap in the native intrinsics camera node, keeping pose and clipping planes.
+  reason: >-
+    Scene.add_camera exposes a symmetric FOV but not calibrated intrinsics.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Scene.add_camera accepts fy, fx and the principal point.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.raster.live_lighting
+  rung: mapped
+  fallback: >-
+    Replace light nodes and invalidate the native raster scene graph.
+  reason: >-
+    The public builder cannot replace the scene-wide raster light rig at runtime.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Raster exposes a public live rig setter with graph invalidation.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.nyx.light_units
+  rung: mapped
+  fallback: >-
+    Convert installed point and spot lights with explicit on-axis candela.
+  reason: >-
+    The native Lumen conversion does not normalize the cone profile reliably.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: The public camera settings accept candela directly.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.nyx.live_lighting
+  rung: mapped
+  fallback: >-
+    Reuse the exporter and geometry, reload light assets, and rebind camera interop.
+  reason: >-
+    Nyx exposes no live setter for lights or environment maps.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: The bridge can update the light rig without reallocating render buffers.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.nyx.per_env_pose
+  rung: mapped
+  fallback: >-
+    Upload the batched native transform with the plugin hook.
+  reason: >-
+    The public camera pose setter is uniform over environments.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: The plugin offers a batched public camera transform setter.
+  probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation
+- feature: render.batch.segmentation_palette
+  rung: mapped
+  fallback: >-
+    Build portable ID lookups from native geom keys and scope per-draw palette changes.
+  reason: >-
+    Madrona returns geom hits and has no public palette API for mixed segmentation levels.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: Batch exposes geom-to-ID keys and a public palette selector.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: adapter.native_initialization
+  rung: mapped
+  fallback: >-
+    Check native singleton state and route the console logger into application logging.
+  reason: >-
+    There is no public initialization query or handler injection before init.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Genesis adds an initialization query and a public logging integration.
+  probe: test_genesis.py::test_infinite_plane_uses_native_collision_and_no_stdout
+- feature: render.raster.gl_probe
+  rung: mapped
+  fallback: >-
+    Probe the same EGL or OSMesa context as the native rasterizer in a child process.
+  reason: >-
+    The native logger needs a stand-in when probing without initializing physics.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Genesis exposes a standalone headless graphics probe.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: sensor.raycast_pattern
+  rung: mapped
+  fallback: >-
+    Implement the native custom ray-pattern extension hooks for explicit authored rays.
+  reason: >-
+    The built-in patterns do not accept an arbitrary direction vector per ray.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: The sensor offers an explicit directions pattern.
+  probe: test_sensors.py::test_sensor_analytics
+- feature: kernel_cache.lock
+  rung: mapped
+  fallback: >-
+    Ask Quadrants for its cache root and recover only a stale lock in the known layout.
+  reason: >-
+    The default cache root and lock layout are not exposed in the public runtime API.
+  checked_with: {quadrants: '1.4.0'}
+  recheck_when: Quadrants publishes its cache path or recovers its own stale locks.
+  probe: test_kernel_cache.py::test_remove_orphan_not_cache_files
+- feature: render.batch.arch_cache
+  rung: mapped
+  fallback: >-
+    Scope the Madrona cache by architecture, CUDA version and SM count during native builds.
+  reason: >-
+    The native cache does not include those compile flags in its validity check, and the plugin resets its root at import.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: The renderer namespaces cached binaries by the full compile target.
+  probe: test_madrona_cache.py::test_madrona_cache_separates_kernel_compile_targets
