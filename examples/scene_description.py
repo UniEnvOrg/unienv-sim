@@ -55,4 +55,4 @@ assert np.array_equal(again.values["target"]["choice"], build.values["target"]["
 data = scene.to_dict()
 text = json.dumps(data)
 restored = SceneSpec.from_dict(json.loads(text))
-print(len(text), "bytes of JSON;", restored.slots[0].mode, restored.objects[1].mass)
+print("JSON round trip:", restored.slots[0].mode, restored.objects[1].mass)

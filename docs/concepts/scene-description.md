@@ -87,7 +87,7 @@ Output:
 [0.88566368 0.93317885 0.95598649 0.9982866 ]
 [1 1 0 2]
 [0 2] ['floor', 'target']
-1837 bytes of JSON; park Uniform(low=0.8, high=1.2)
+JSON round trip: park Uniform(low=0.8, high=1.2)
 ```
 
 `SceneSampler` is what a world uses internally; you only call it directly to inspect draws. A world exposes the same sampler as `world.sampler`, and the values drawn so far through `world.sampled_scene()`.
