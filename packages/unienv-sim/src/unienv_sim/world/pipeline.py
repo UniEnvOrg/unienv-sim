@@ -101,18 +101,20 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         return {plan.selection.consumer: plan.selection
                 for variants in self._lighting.values() for plan in variants.values()}
 
-    def asset_report(self):
-        """Renderer variant → entity → ranked source selection."""
-        reports = {}
+    def _routed_visual_assets(self):
         for backend, variants in self._lighting.items():
             for variant in variants:
                 instance = self._renderer_for((backend, variant))
                 visual = self._asset_variants.get(backend, {}).get(variant)
                 if visual is None:
                     visual = self.world.visual_assets if instance is self.world else self._assets.get(backend, ({}, {}))[1]
-                reports[f"{backend}.{variant}"] = {entity: report for entity, handle in visual.items()
-                                                   if (report := getattr(handle, "provenance", None)) is not None}
-        return reports
+                yield f"{backend}.{variant}", visual
+
+    def asset_report(self):
+        """Renderer variant → entity → ranked source selection."""
+        return {consumer: {entity: report for entity, handle in visual.items()
+                           if (report := getattr(handle, "provenance", None)) is not None}
+                for consumer, visual in self._routed_visual_assets()}
 
     def backdrop_report(self):
         """Resolved backdrop and refused higher-priority choices by renderer variant."""
@@ -121,8 +123,8 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
 
     def material_report(self):
         """Renderer variant → entity → geometry → material choice and fallback metadata."""
-        return {f"{backend}.{variant}": {entity: handle.material_report for entity, handle in assets.items()
-                                         if getattr(handle, "material_report", None)}
+        return {f"{backend}.{variant}": {entity: report for entity, handle in assets.items()
+                                         if (report := getattr(handle, "material_report", None))}
                 for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
 
     def check(self) -> None:
@@ -164,15 +166,15 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
 
     def _record_asset_decisions(self):
         ledger = self.world._parity
-        for consumer, rows in self.asset_report().items():
-            for entity, report in rows.items():
-                for item in report.selection.fallbacks:
-                    ledger.add(replace(item, consumer=consumer, role="render"), scope=f"entity/{entity}")
-        for consumer, rows in self.material_report().items():
-            for entity, geoms in rows.items():
-                for report in geoms.values():
-                    for metadata in report["fallback_items"]:
-                        item = FallbackItem(**metadata)
+        for consumer, assets in self._routed_visual_assets():
+            for entity, handle in assets.items():
+                if (report := getattr(handle, "provenance", None)) is not None:
+                    ledger.add_asset(entity, (report,), consumer=consumer)
+        for backend, variants in self._asset_variants.items():
+            for variant, assets in variants.items():
+                consumer = f"{backend}.{variant}"
+                for entity, handle in assets.items():
+                    for item in handle.material_decisions():
                         ledger.add(replace(item, consumer=consumer, role="render"), scope=f"entity/{entity}")
 
     def _record_output_decisions(self):

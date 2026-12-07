@@ -238,7 +238,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         ids = self._ids(mask)
         if full:
             self._parity.begin()
-            self._deformable_build_rows = None
             self._compiled = False
             self._native_objects = {}
             for row in self._native_report.values():

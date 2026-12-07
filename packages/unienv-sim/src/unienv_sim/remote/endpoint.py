@@ -176,7 +176,8 @@ class Endpoint(LeasedEndpoint):
         obj = self.obj
         obj._compile_stage()
         items = obj._finish_build()
-        return obj._native_report, obj._deformable_build_rows, [item.to_metadata() for item in items]
+        # Keep the wire-18 compile payload compatible with existing proxies.
+        return obj._native_report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)

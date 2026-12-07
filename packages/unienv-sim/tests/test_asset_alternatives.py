@@ -238,6 +238,7 @@ def test_native_mdl_declaration_only_applies_to_verbatim_render_input(tmp_path, 
     assert handle.file('urdf+glb') == preferred
     item, = handle.provenance.selection.fallbacks
     assert item.category == 'native' and not item.counted
+    assert handle.provenance.considered[0]['fallback_items'] == []
     handle.file('ir-json')
     assert handle.source_path == portable  # A material the exporter cannot see is still lost on conversion.
 
