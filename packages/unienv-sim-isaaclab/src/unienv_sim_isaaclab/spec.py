@@ -16,7 +16,7 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python="==3.12.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
-            seeding="none", body_properties_per_env=True, slot_modes=frozenset({"reload"}),
+            seeding="none", body_properties_per_env=True, slot_modes=frozenset({"reload"}), worlds_per_process=1,
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.JOINT_DEFAULT_POSITION}),
         ), ("usd",), {
             "Contact": "unienv_sim_isaaclab.components:Contact",

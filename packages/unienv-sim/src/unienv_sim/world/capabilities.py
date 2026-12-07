@@ -45,8 +45,13 @@ class PhysicsCapabilities:
 
     #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
     per_env_overrides: FrozenSet[str] = frozenset()
+    #: Upper bound on simultaneous live native worlds of this backend in one process.
+    #: None means no declared bound. Sequential build/close is supported regardless.
+    worlds_per_process: Optional[int] = None
 
     def __post_init__(self):
+        if self.worlds_per_process is not None and (type(self.worlds_per_process) is not int or self.worlds_per_process < 1):
+            raise ValueError("worlds_per_process must be a positive integer or None")
         if self.per_env_overrides:
             from ..assets.runtime_overrides import OVERRIDE_PATHS
 
