@@ -12,6 +12,7 @@ from unienv_interface.transformations.transformation import DataTransformation
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
 from ..plugins.registry import _load
+from ..scene.alternatives import SelectionError
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
@@ -27,8 +28,9 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Builds include installed host node declarations; step carries their actions and readings.
-_WIRE = 14
+# Build lifecycle calls also return typed parity refusals as data.
+_WIRE = 15
+_PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity"})
 
 
 class MainThread:
@@ -75,7 +77,12 @@ class Endpoint(DataTransformation):
 
     def transform(self, source_space, data):
         op, args, kw = data
-        return self.executor.call(self.dispatch, op, args, kw)
+        if op not in _PARITY_OPS:
+            return self.executor.call(self.dispatch, op, args, kw)
+        try:
+            return True, self.executor.call(self.dispatch, op, args, kw)
+        except SelectionError as exc:
+            return False, (str(exc), [item.to_metadata() for item in exc.items])
 
     def close(self):
         if self.obj is not None:

@@ -61,6 +61,27 @@ def test_host_constructor_failure_includes_remote_traceback():
     assert "Traceback" in str(err.value)
 
 
+def test_hosted_build_refusal_keeps_typed_decisions(monkeypatch):
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim.scene.parity import ParityRule, ParityRules
+    from unienv_sim.remote.endpoint import Endpoint, MainThread
+    from unienv_sim.remote.proxy import _parity_result
+
+    item = ParityRules("test", (ParityRule("test.load", "asset.field", "refused", "reject"),)).decide(
+        "test.load", "entity/arm/shoulder", consumer="example:physics", role="physics")
+    host = Endpoint(None, MainThread())
+
+    def build(*args):
+        raise SelectionError("solver cannot load arm", items=(item,))
+
+    monkeypatch.setattr(host, "_build", build)
+    host.lease = "test-lease"
+    response = host.transform(None, ("build", (host.lease,), {}))
+    with pytest.raises(SelectionError, match="solver cannot load arm") as exc:
+        _parity_result("build", response)
+    assert exc.value.items == (item,)
+
+
 def test_attach_single_lease_then_reopen(tmp_path):
     import subprocess
     import sys

@@ -8,14 +8,26 @@ from math import prod
 
 import numpy as np
 
+from ..scene.alternatives import SelectionError
+from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
 from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
-from .endpoint import _WIRE
+from .endpoint import _PARITY_OPS, _WIRE
 from .launch import Session
+
+
+def _parity_result(op, response):
+    if op not in _PARITY_OPS:
+        return response
+    ok, payload = response
+    if ok:
+        return payload
+    message, items = payload
+    raise SelectionError(message, items=(FallbackItem(**item) for item in items))
 
 
 class _Remote:
@@ -29,10 +41,10 @@ class _Remote:
             self._host_nodes = []
         self._session = Session(spec, config)
         try:
-            self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
-                "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
-                None if self.device is None else str(self.device), seed, options or {}, render_options or {},
-                list(graphics_variants), sensor_choices or {})
+            response = self._session.call("open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
+                                          None if self.device is None else str(self.device), seed, options or {}, render_options or {},
+                                          list(graphics_variants), sensor_choices or {})
+            self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = _parity_result("open", response)
             self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
             self._session.steady_state()
             return dt, subdt
@@ -41,7 +53,7 @@ class _Remote:
             raise
 
     def _call(self, op, *args, **kwargs):
-        return self._session.call(op, self._lease, *args, **kwargs)
+        return _parity_result(op, self._session.call(op, self._lease, *args, **kwargs))
 
     @property
     def native(self):
@@ -266,8 +278,6 @@ class RemoteSimWorld(_Remote, SimWorld):
         return getattr(self, "_host_deformable_report", None) or super()._deformable_report()
 
     def _physics_adapter_decisions(self):
-        from ..scene.parity import FallbackItem
-
         return tuple(FallbackItem(**item) for item in getattr(self, "_host_physics_decisions", ()))
 
     def native_element(self, name):
