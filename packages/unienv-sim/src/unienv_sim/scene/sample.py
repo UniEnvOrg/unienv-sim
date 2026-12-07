@@ -60,6 +60,36 @@ def _plain(value):
     return (*value.position, *value.quat) if isinstance(value, Pose) else value
 
 
+# The numeric source fields carried in a render state; the authored flags and
+# resource paths remain on the spec. Zero kelvin is the serialized "no tint" sentinel.
+DOME_FIELDS = ("intensity", "rotation", "color")
+LIGHT_FIELDS = ("pose", "color", "temperature_k", "illuminance", "power", "angle", "radius",
+                "size", "cone_angle", "cone_softness")
+
+
+def normalize_pose_rows(rows, path):
+    if rows.ndim != 2 or rows.shape[1] != 7:
+        raise ValueError(f"{'.'.join(path)}: pose must have 7 components (xyz, wxyz)")
+    rows = np.array(rows, dtype=float, copy=True)
+    norm = np.linalg.norm(rows[:, 3:], axis=1)
+    if np.any(norm == 0) or not np.isfinite(rows).all() or not np.isfinite(norm).all():
+        raise ValueError(f"{'.'.join(path)}: nonfinite pose or zero quaternion")
+    rows[:, 3:] /= norm[:, None]
+    return rows
+
+
+def _draw(dist, field, count, *, pose=False):
+    if pose and isinstance(dist, (Normal, Uniform)):
+        dist = replace(dist, **{k: _plain(getattr(dist, k)) for k in ("low", "high", "mean") if hasattr(dist, k)})
+    if isinstance(dist, Fixed):
+        a = np.asarray(_plain(dist.value))
+        return np.broadcast_to(a, (count, *a.shape)).copy()
+    draws = dist.sample_counter(lambda shape=(), lane=0: _uniform01(field, shape, lane), count)
+    if isinstance(dist, Choice):
+        draws = np.asarray([_plain(o) for o in dist.options])[draws]
+    return draws
+
+
 @dataclass
 class SceneSample:
     """Values drawn in this phase, for the selected environments in ``env_ids``.
@@ -97,6 +127,7 @@ class SceneSampler:
         self.seed = seed
         self._world_key = _key(seed)
         self._seeds = np.full(num_envs, self._world_key, dtype=np.uint64)
+        self._runtime_counts = {}
         self._counts = np.zeros((len(_PHASES), num_envs), dtype=np.uint64)
         self._batch_build = 0
 
@@ -120,10 +151,26 @@ class SceneSampler:
         key = _key(seed)
         self._seeds[ids] = key
         self._counts[:, ids] = 0
+        for counter in self._runtime_counts.values():
+            counter[ids] = 0
         if len(ids) == self.num_envs:
             self.seed = seed
             self._world_key = key
             self._batch_build = 0
+
+    def draw_render_values(self, distributions, ids, validate):
+        """Draw independent per-field runtime streams, committing counters after validation."""
+        fields = {}
+        count = len(ids)
+        for path, dist in distributions.items():
+            counter = self._runtime_counts.setdefault(path, np.zeros(self.num_envs, dtype=np.uint64))
+            keys = _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("runtime", "env")))
+                        ^ _mix(counter[ids]) ^ _field_id(("runtime", *path)))
+            fields[path] = _draw(dist, keys, count, pose=path[-1] == "pose")
+        result = validate(fields)
+        for path in distributions:
+            self._runtime_counts[path][ids] += np.uint64(1)
+        return result
 
     def sample(self, phase: ResampleOn, mask: Optional[np.ndarray] = None) -> SceneSample:
         """Build draws everything; reload also redraws reset fields; reset draws only reset fields."""
@@ -141,7 +188,7 @@ class SceneSampler:
         batch_base = None
 
         def sample_dist(dist, path, keys=base):
-            # _uniform01 mixes the field, lane and element keys together once.
+            # Slots draw indices rather than Choice values.
             field = keys ^ _field_id(path)
             return dist.sample_counter(lambda shape=(), lane=0: _uniform01(field, shape, lane), len(keys))
 
@@ -149,26 +196,11 @@ class SceneSampler:
             if isinstance(value, Mapping):
                 return {k: leaf(v, (*path, k)) for k, v in value.items() if v is not None}
             pose = path[-1] in ("pose", "base_pose")
-            if pose and isinstance(value, (Normal, Uniform)):
-                value = replace(value, **{k: _plain(getattr(value, k)) for k in ("low", "high", "mean")
-                                         if hasattr(value, k)})
-            if isinstance(value, Choice):
-                options = np.asarray([_plain(option) for option in value.options])
-                a = options[sample_dist(value, path)]
-            elif isinstance(value, Dist) and not isinstance(value, Fixed):
-                a = sample_dist(value, path)
-            else:
-                a = np.asarray(_plain(value.value if isinstance(value, Fixed) else value))
-                a = np.broadcast_to(a, (len(ids), *a.shape)).copy()
-            if pose and isinstance(value, Dist):
-                if a.shape != (len(ids), 7):
-                    raise ValueError(f"{'.'.join(path)}: a pose distribution must draw 7 components (xyz, wxyz)")
-                a = a.astype(float, copy=False)
-                norm = np.linalg.norm(a[:, 3:], axis=1)
-                if np.any(norm == 0) or not np.isfinite(a).all() or not np.isfinite(norm).all():
-                    raise ValueError(f"{'.'.join(path)}: pose distribution drew a nonfinite pose or zero quaternion")
-                a[:, 3:] /= norm[:, None]
-            return a
+            if isinstance(value, Dist):
+                a = _draw(value, base ^ _field_id(path), len(ids), pose=pose)
+                return normalize_pose_rows(a, path) if pose else a
+            a = np.asarray(_plain(value), dtype=float if pose else None)
+            return np.broadcast_to(a, (len(ids), *a.shape)).copy()
 
         def override_draws(value, path):
             if isinstance(value, Dist):
@@ -236,13 +268,14 @@ class SceneSampler:
                 values_by_name = {}
                 for part in ("background", "dome"):
                     spec = getattr(lighting, part)
-                    keys = ("texture", "rotation", "intensity")
+                    keys = ("texture", *DOME_FIELDS) if part == "dome" else ("texture", "rotation", "intensity")
                     values_by_name[part] = {} if spec is None else read(spec, (*path, part), keys)
-                values_by_name["lights"] = {
-                    light.name: read(light, (*path, "lights", light.name),
-                                     ("pose", "illuminance" if hasattr(light, "illuminance") else "power"))
-                    for light in lighting.lights
-                }
+                light_values = values_by_name["lights"] = {}
+                for light in lighting.lights:
+                    keys = tuple(k for k in LIGHT_FIELDS if hasattr(light, k))
+                    data = read(light, (*path, "lights", light.name), keys)
+                    data.setdefault("temperature_k", np.zeros(len(ids)))
+                    light_values[light.name] = data
                 options[str(index)] = values_by_name
             values["_lighting"] = {"options": options}
         counter[ids] += np.uint64(1)

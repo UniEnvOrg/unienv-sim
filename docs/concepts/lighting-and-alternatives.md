@@ -37,3 +37,24 @@ mujoco.gl: sky-and-lights (50)
 ```
 
 Call `world.render_pipeline.lighting_report()` to inspect the choices before the first frame. The RGB output's `lighting` metadata records the option, why it was chosen, and its fallbacks. Applied fallbacks are also logged once per variant at build.
+
+## Runtime camera and light control
+
+Edit values on `world.render_pipeline`; the next render uses the new values without stepping physics. `set_camera_pose(name, pose, mask=None)` takes position plus a wxyz quaternion, broadcast or one pose per selected row. Mounted cameras take a local offset and keep following their link. `camera_pose(name, mask=None)` returns the current poses in the same frame.
+
+`set_light(name, power=..., mask=...)` (or `illuminance` for a distant light) edits the named source, even if the renderer substitutes another light type. `light(name)` returns the current source values; if selected options disagree, it returns one mapping per option index. `set_dome(intensity=..., rotation=..., color=...)` updates the dome, including a key light extracted as a fallback. Values may be fixed or sampled from core-seeded distributions. Partial masks and per-row light values are rejected if an affected variant shares its lighting across environments. Light types, names and textures cannot be changed this way.
+
+Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore the current values. See [Recording and Replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
+
+```python
+--8<-- "examples/runtime_render_control.py"
+```
+
+Output:
+
+```text
+camera x: [0.0, 0.1]
+sun lux: [1200.0, 1200.0]
+RGB: (2, 64, 64, 3)
+restored camera x: [0.0, 0.0]
+```

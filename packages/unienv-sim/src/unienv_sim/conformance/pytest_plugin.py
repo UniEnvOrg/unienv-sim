@@ -57,7 +57,8 @@ class _Results:
                 if report.skipped and isinstance(report.longrepr, tuple):
                     row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
         props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices", "lighting", "brightness") if key in props})
+        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
+                                               "lighting", "brightness", "runtime_brightness") if key in props})
 
 
 def _register(config):
