@@ -39,7 +39,12 @@ def setup(backend, variants, options):
         # Genesis's EGL device index is independent of CUDA_VISIBLE_DEVICES.
         return gl_unavailable(api, _PROBE, egl_device=os.environ.get("EGL_DEVICE_ID"))
 
-    result = configure_graphics(backend, variants, options, available=available)
+    if "nyx_spp" in options and (type(options["nyx_spp"]) is not int or options["nyx_spp"] <= 0):
+        raise ValueError("Genesis nyx_spp must be a positive integer")
+    if "nyx_denoise" in options and type(options["nyx_denoise"]) is not bool:
+        raise ValueError("Genesis nyx_denoise must be boolean")
+    result = configure_graphics(backend, variants, options, available=available,
+                                extra_options=("nyx_spp", "nyx_denoise"))
     if "raster" in result:
         set_gl_loader(backend, result["raster"][0])
     return result

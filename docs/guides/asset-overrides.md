@@ -64,7 +64,8 @@ are also visible in `world.sampled_scene().values[entity]["overrides"]`.
 | --- | --- | --- | --- |
 | `link.mass`, `link.com`, `link.inertia` | Yes | Yes | — |
 | `link.friction` | Yes | Yes | — |
-| `link.restitution`, `geom.friction`, `geom.restitution` | Yes | — | — |
+| `geom.friction` | Yes | Yes | — |
+| `link.restitution`, `geom.restitution` | Yes | — | — |
 | `joint.damping`, `joint.armature`, `joint.friction` | Yes | Yes | — |
 | `joint.default_position` | Yes | Yes | Yes |
 | `actuator.kp`, `actuator.kd` (servos) | Yes | Yes | — |
@@ -73,9 +74,10 @@ are also visible in `world.sampled_scene().values[entity]["overrides"]`.
 
 Inertial edits require a native link with inertia. The MuJoCo-family adapters cannot edit contact
 coefficients overridden by explicit native contact pairs; restitution uses the solver's positive
-`solref` approximation and must be below one. Genesis has no rigid restitution coefficient and can
-merge authored geoms during convexification, so only whole-link friction is declared; it cannot be
-combined with a conflicting geom-specific friction patch on the same link. `joint.default_position`
+`solref` approximation and must be below one. Genesis supports static restitution as an approximation through native contact damping,
+but cannot sample it per environment. Genesis keeps independently sampled collision sources separated
+through convex cooking. A per-geom override takes precedence over a link-wide draw for that
+collision source. `joint.default_position`
 changes initial joint coordinates, not the native reference frame; explicit `initial_joint_positions`
 take precedence. Sampled drive clamps are enforced by the simulator; `ActuatorTargetNode`'s
 space and optional normalization still describe the static command contract, not each row's

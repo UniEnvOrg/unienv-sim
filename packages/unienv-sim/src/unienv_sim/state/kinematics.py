@@ -30,6 +30,40 @@ def compose_pose(parent, local, xp=NumpyComputeBackend):
     return xp.concat((parent[..., :3] + _rotate(a, local[..., :3], xp), w, u), axis=-1)
 
 
+def mounted_camera_pose(mount, local, state, *, asset_ir, body_poses, slots, split_slots,
+                        backend=NumpyComputeBackend, device=None):
+    """Resolve a mount against packed canonical state (the same rows as ``local``)."""
+    from .fields import SLOT_CHOICE
+    from .layout import slot_asset_key
+
+    entity, name = mount
+    bodies = body_poses(entity, state)
+
+    def on_asset(ir):
+        frame = next((item for item in ir.frames if item.name == name), None)
+        link = name if frame is None else frame.link
+        idx = next((i for i, item in enumerate(ir.links) if item.name == link), None)
+        if idx is None:
+            raise ValueError(f"No mount link or frame {name!r} in {entity!r}")
+        parent = bodies[:, idx]
+        if frame is not None:
+            offset = backend.asarray((*frame.origin.position, *frame.origin.quat),
+                                     dtype=parent.dtype, device=device)
+            parent = compose_pose(parent, offset, backend)
+        return compose_pose(parent, local, backend)
+
+    if entity not in slots or entity in split_slots:
+        return on_asset(asset_ir(entity))
+    # Shared body layout does not imply identical named frame offsets.
+    choices = state[entity][SLOT_CHOICE]
+    slot = slots[entity]
+    result = on_asset(asset_ir(slot_asset_key(entity, slot.choices[0].name)))
+    for i, choice in enumerate(slot.choices[1:], 1):
+        pose = on_asset(asset_ir(slot_asset_key(entity, choice.name)))
+        result = backend.where((choices == i)[:, None], pose, result)
+    return result
+
+
 def relative_pose(parent, world, xp=NumpyComputeBackend):
     qi = xp.concat((parent[..., 3:4], -parent[..., 4:]), axis=-1)
     inv = xp.concat((_rotate(qi, -parent[..., :3], xp), qi), axis=-1)

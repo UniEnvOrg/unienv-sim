@@ -274,9 +274,17 @@ class RemoteSimWorld(_Remote, SimWorld):
 
         self._state_space, index, *scales = self._call("describe")
         self._built_asset_scales = scales[0] if scales else {}
+        self._host_build_report = scales[1] if len(scales) > 1 else {}
         self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
+
+    def build_report(self):
+        # Keep client-owned sensor/provider provenance; expose additional
+        # diagnostics produced by the simulator on the host.
+        from copy import deepcopy
+
+        return {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
 
     def _node_phase(self, stage, **kwargs):
         if self._host_nodes:
