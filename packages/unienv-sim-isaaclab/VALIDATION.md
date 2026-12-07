@@ -1,7 +1,6 @@
 # Isaac Lab 3 validation
 
-**Experimental.** Both adapters build and run real GPU scenes, but neither
-passes the entire World contract. Results below use RTX PRO 6000 Blackwell
+The scenes and limits below were measured on RTX PRO 6000 Blackwell
 (97,887 MiB reported by NVML), Linux, NVIDIA 595.99.02 and
 `CUDA_VISIBLE_DEVICES=0`. The RTX 3080 was not tested. See [README.md](README.md)
 for pinned packages and installation. Standalone environment sizes were 26 GiB
@@ -19,6 +18,8 @@ Use a separate process per backend and do not collect GPU timings concurrently.
 export CUDA_VISIBLE_DEVICES=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 export PYTHONPATH="${UNIENV_SRC:-$PWD/../UniEnvPy}${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p build
+# Point this at Python with the CPU MuJoCo plugin and simulator installed.
+: "${CPU_ANCHOR_PYTHON:?Set to the Python interpreter in the MuJoCo 4.x environment}"
 pkg=packages/unienv-sim-isaaclab
 run_isaac() (
     backend=$1; shift
@@ -38,10 +39,11 @@ run_isaac() (
 for backend in isaaclab isaaclab-newton; do
     run_isaac "$backend" -m pytest -p unienv_sim.conformance.pytest_plugin \
         --pyargs unienv_sim.conformance --backend "$backend" \
-        --report "build/isaaclab-tip-$backend.json"
+        --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
+        --report "build/isaaclab-verified-final-$backend.json"
     # Kit's fast shutdown can replace pytest's process status. Check the report.
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["counts"]); sys.exit(r["exit_code"])' \
-        "build/isaaclab-tip-$backend.json"
+        "build/isaaclab-verified-final-$backend.json"
     UNIENV_ISAAC_BACKEND="$backend" run_isaac "$backend" -m pytest "$pkg/tests" -q
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --benchmark
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --trace "build/$backend-trace.json"
@@ -50,45 +52,25 @@ done
 
 ### Conformance coverage
 
-| Backend | Pass | Fail | Skip |
-|---|---:|---:|---:|
-| `isaaclab` | 19 | 4 | 16 |
-| `isaaclab-newton` | 18 | 4 | 17 |
+The JSON reports contain each test's result and skip reason. The package's own
+regressions additionally check native fixed-plane/weld collision after masked
+teleport, segmentation and depth immediately after a masked slot switch,
+cloned-environment collision isolation, camera mounts and native Newton planar
+link poses. The shared tests check the opt-in render-state persistence and
+pixel changes after runtime edits: camera extrinsics, distant-light photometry
+and dome tint. RTX uses linear tone mapping and disables temporal AA so an
+old camera frame is not blended into a new observation.
 
-Both backends passed the three shared EEF tests (action contract, trajectory
-tracking, optional L1 replay), split and fused projection tests, depth-tested
-debug overlays, ranked lighting, sampled mass with masked rewrites, sampled
-initial coordinates and the body-property tests. The package tests add split
-and fused cameras mounted to moving bodies and collision isolation with
-intentionally overlapping clones (Kit: 5 passed, 1 skipped; Warp: 6 passed).
-Two subsequent targeted tests passed in both runtimes: teleporting a fixed
-box moved its collision in just one clone, and a fixed-base arm's links and
-root followed a masked write and retained the root pose after stepping.
-These tests did not cover the static plane or welded multi-link paths.
-RTX passed the grey-card and
-spot cone tests after neutralizing Kit's implicit ambient light and authoring a
-finite UsdLux emitter. Warp passed the distant-light grey-card test; it does not
-advertise spot lights or textured domes. RTX's native annotator returns shading
-normals; RTX does **not** advertise geometric camera-space normals. Warp's
-geometric normals were checked on an angled box and with a rotated camera.
-
-Known World failures in both flavours:
-
-- `test_state_transfer_and_reload_stages` and `test_masked_seed_and_determinism`
-  request two live Isaac worlds in the same process. Isaac Lab's
-  `SimulationContext` and managers are process-wide. This does not establish
-  a determinism guarantee; the adapter declares neither simulator seeding nor
-  backend determinism.
-- `test_planar_initial_coordinates` and the internal-free part of
-  `test_floating_root_and_internal_coordinates`: no portable internal planar
-  or free joints. Ordinary floating roots were tested, including Go2.
-
-Skips are explicit capability gates: no tendons, loop closures, parked slots,
-per-environment lights, native debug pass, or the sampled drive/COM/inertia/
-material/velocity-limit paths beyond the declared overrides. The shared
-extension-inventory test has no fixture for enumerated overrides; the EEF
-suite exercises the override separately. Single-backend suite invocations
-skip its drift tests; the procedure below runs an independent CPU anchor.
+The single-backend runs skip cross-renderer ID comparison. Drift runs against
+the CPU MuJoCo process described below. Other declared gates include
+no native debug pass (the RGB/depth overlay is tested), no splats, no per-env
+lighting, no RTX geometric normals, no Warp spot light or textured dome, no
+PhysX internal planar and no internal free joints. Sampled COM/inertia,
+friction and actuator limits are not declared; `link.mass` and
+`joint.default_position` are tested. The extension-inventory test has no
+fixture for the native EEF override; the three shared EEF tests exercise it.
+Lifecycle tests run consecutive worlds for the declared singleton and check
+masked seeding of the core sampler; they do not claim native reproducibility.
 
 ## Cold and warm launch
 
@@ -103,7 +85,7 @@ Cold launch includes first-use compilation and is not a distribution of times.
 | PhysX + Kit RTX | Warm | 9.98 | 16.13 | 16.73 |
 | Newton + Warp, no Kit | Cold | 2.02 | 65.89 | 96.13 |
 | Newton + Warp, no Kit | Warm | 1.93 | 5.66 | 6.94 |
-| Newton + Kit RTX (not exposed) | Warm Kit, first hybrid run | 9.59 | 62.02 | 86.19 |
+| Newton + Kit RTX (probe only) | Warm Kit, first hybrid run | 9.59 | 62.02 | 86.19 |
 
 The first Kit run used the wrong post-launch import and did not yield a cold
 reset or frames. A later warm run of the checked-in probe yielded
@@ -122,11 +104,11 @@ run_isaac isaaclab "$pkg/examples/probe_runtime.py" newton_mjwarp rtx
 ## CPU MuJoCo drift
 
 Isaac Lab 3 uses MuJoCo 3.12 for its packaged GPU solver; the CPU plugin uses
-MuJoCo 4.x. Compare traces from separate processes instead of upgrading the
-Isaac dependency or sharing a Python interpreter. The benchmark uses the
-same seeded scene factory as conformance, identical initial conditions, a
+MuJoCo 4.x. The conformance kit runs the anchor in the CPU interpreter via
+`--anchor-python`, so no packages need replacing. The drift test uses a
 sine position-target trace for the two-link arm (50 samples, 1 s) and a box drop
-(30 samples, 0.6 s). Sample period 20 ms. Entries are RMS / max absolute;
+(30 samples, 0.6 s) from identical initial states. Sample period 20 ms. Entries
+are RMS / max absolute;
 root translation and twists use vector norm and quaternion differences are
 shortest angles. Static floor and fixed arm root had zero drift.
 
@@ -135,18 +117,33 @@ shortest angles. Static floor and fixed arm root had zero drift.
 | Arm joint position, rad | 0.001030 / 0.002041 | 0.001341 / 0.002439 |
 | Arm joint velocity, rad/s | 0.007544 / 0.016931 | 0.012548 / 0.026963 |
 | Box translation, m | 0.001405 / 0.004977 | 0.0004107 / 0.001228 |
-| Box rotation, rad | 2.090e-6 / 7.472e-6 | 2.694e-7 / 9.965e-7 |
+| Box rotation, rad | 1.963e-6 / 8.287e-6 | 2.775e-7 / 1.022e-6 |
 | Box linear velocity, m/s | 0.04784 / 0.22002 | 0.01530 / 0.07888 |
-| Box angular velocity, rad/s | 0.002589 / 0.002826 | 7.774e-6 / 2.710e-5 |
+| Box angular velocity, rad/s | 0.002605 / 0.002812 | 7.871e-6 / 2.769e-5 |
+
+For a manual trace comparison independent of the RPC path:
 
 ```sh
-# Use a separate CPU anchor environment with the core + unienv-sim-mujoco installed.
-micromamba run -n "$CPU_ANCHOR_ENV" python "$pkg/examples/validate.py" \
-    --backend mujoco --trace build/mujoco-trace.json
+"$CPU_ANCHOR_PYTHON" "$pkg/examples/validate.py" --backend mujoco --trace build/mujoco-trace.json
 for backend in isaaclab isaaclab-newton; do
     run_isaac "$backend" "$pkg/examples/validate.py" \
         --compare build/mujoco-trace.json "build/$backend-trace.json"
 done
+```
+
+## Hosted RTX pairing
+
+MuJoCo 4.0.1 and kit-less Newton both passed a split-render smoke test with the
+Kit host: two clones, three physics steps, depth and visual IDs for only row 1,
+then a runtime camera move changed that row's pixels. Install only the plugin
+declaration (no Isaac dependencies) in the CPU task environment, or put the
+source and entry-point metadata on `PYTHONPATH`. Use the same core revision in
+both processes. Run with `OMNI_KIT_ACCEPT_EULA=YES` only if you accept the EULA:
+
+```sh
+"$CPU_ANCHOR_PYTHON" "$pkg/examples/hosted_rtx.py" --kit-python "$KIT_PYTHON"
+run_isaac isaaclab-newton "$pkg/examples/hosted_rtx.py" \
+    --physics isaaclab-newton --kit-python "$KIT_PYTHON"
 ```
 
 ## Menagerie robots
@@ -157,14 +154,16 @@ Reset rows matched initial states (absolute tolerance 2e-5) and the other
 rows were bitwise unchanged. No actuator policies or visual fidelity assertions
 were used in this test.
 
-| Model | Joints / links | PhysX | Newton |
-|---|---:|---|---|
-| Franka FR3 | 7 / 10 | Pass | Pass |
-| Franka Panda, hand removed (upstream `panda_nohand.xml`) | 7 / 10 | Pass | Pass |
-| Franka Panda with hand | — | Rejected: tendon coupling | Rejected: tendon coupling |
-| Universal Robots UR5e | 6 / 8 | Pass | Pass |
-| Universal Robots UR10e | 6 / 8 | Pass | Pass |
-| Unitree Go2, floating root | 12 / 13 | Pass | Pass |
+| Model | Joints / links | PhysX | Newton / Warp | Newton / RTX probe |
+|---|---:|---|---|---|
+| Franka FR3 | 7 / 10 | Pass | Pass | Pass |
+| Franka Panda, hand removed (upstream `panda_nohand.xml`) | 7 / 10 | Pass | Pass | Pass |
+| Franka Panda with hand | 9 / 12 | Pass | Pass | Pass |
+| Universal Robots UR5e | 6 / 8 | Pass | Pass | Pass |
+| Universal Robots UR10e | 6 / 8 | Pass | Pass | Pass |
+| Unitree Go2, floating root | 12 / 13 | Pass | Pass | Pass |
+| Robotiq 2F-85 | 8 / 15 | Pass | Pass | Pass |
+| Robotiq 2F-85 v4 | 6 / 12 | Pass | Pass | Pass |
 
 ```sh
 git clone https://github.com/google-deepmind/mujoco_menagerie.git build/menagerie
@@ -172,7 +171,7 @@ repo=$PWD/build/menagerie
 git -C "$repo" checkout --detach 526cc497b73413ecd990200b926be9357c6e6b26
 # The core importer with MuJoCo 3.12 sees bare mesh paths after parsing these
 # MJCFs, not the original compiler meshdir. Add aliases in this test clone.
-for model in franka_fr3 franka_emika_panda; do
+for model in franka_fr3 franka_emika_panda robotiq_2f85 robotiq_2f85_v4; do
     (cd "$repo/$model" && for mesh in assets/*; do ln -s "$mesh" "${mesh##*/}"; done)
 done
 for backend in isaaclab isaaclab-newton; do
@@ -191,22 +190,28 @@ guarantees. NVML values are per-process resident MiB at the end of the sample
 (not peak, incremental, or isolated power-of-two allocation sizes); the same
 process runs the configurations in order and can retain allocations.
 
-| Envs | PhysX env-steps/s | PhysX MiB | Newton env-steps/s | Newton MiB |
-|---:|---:|---:|---:|---:|
-| 1 | 279 | 5,714 | 4,708 | 750 |
-| 64 | 17,660 | 6,354 | 249,179 | 750 |
-| 1,024 | 246,201 | 6,740 | 3,412,413 | 910 |
-| 4,096 | 858,007 | 7,136 | 13,740,135 | 1,486 |
+| Envs | PhysX env-steps/s | PhysX MiB | Newton (kit-less) env-steps/s | MiB | Newton (Kit) probe env-steps/s | MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 279 | 5,714 | 4,708 | 750 | 2,735 | 3,182 |
+| 64 | 17,660 | 6,354 | 249,179 | 750 | 208,672 | 3,182 |
+| 1,024 | 246,201 | 6,740 | 3,412,413 | 910 | 3,584,565 | 3,342 |
+| 4,096 | 858,007 | 7,136 | 13,740,135 | 1,486 | 12,139,528 | 3,918 |
 
 Render measures RGB only, one camera per env, including one physics step per
 batch, 10 warm-up batches and 25 timed batches. RTX and Warp use different
 shading, so these are pipeline rates, not a comparison at equal image quality.
-The timings preceded the final RTX photometric adjustment and do not include
-segmentation conversion. `images/s = batch fps × envs`.
+PhysX/RTX and Newton/Warp timings are from the first measurement round,
+before the final RTX photometric adjustment. The hybrid measurements use the
+linear RTX setup. Other jobs shared GPU 0 during the hybrid run. The hybrid
+is **not registered**: its in-process fused RTX path also produced black
+frames in the grey-card lighting test and failed camera/segmentation checks.
+Its timings show the throughput of the probe, not verified sensor output. A
+separate hosted Kit renderer is the supported way to pair RTX with Newton.
+None of the measurements include segmentation conversion. `images/s = batch fps × envs`.
 
-| Envs | Resolution | RTX batch fps | RTX MiB | Warp batch fps | Warp MiB |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 64×64 | 25.81 | 6,759 | 250.27 | 1,294 |
-| 16 | 64×64 | 25.25 | 6,788 | 250.95 | 1,300 |
-| 64 | 128×96 | 30.13 | 7,087 | 265.83 | 1,412 |
-| 16 | 320×240 | 29.91 | 7,435 | 257.54 | 1,476 |
+| Envs | Resolution | PhysX / RTX fps | MiB | Newton / Warp fps | MiB | Newton / RTX probe fps | MiB |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 64×64 | 25.81 | 6,759 | 250.27 | 1,294 | 40.54 | 4,030 |
+| 16 | 64×64 | 25.25 | 6,788 | 250.95 | 1,300 | 47.20 | 4,035 |
+| 64 | 128×96 | 30.13 | 7,087 | 265.83 | 1,412 | 34.42 | 4,338 |
+| 16 | 320×240 | 29.91 | 7,435 | 257.54 | 1,476 | 31.13 | 4,813 |

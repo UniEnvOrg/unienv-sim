@@ -1,6 +1,6 @@
 # UniEnv Sim — Isaac Lab 3
 
-Two **experimental** backends in the `isaac` asset-source family. Both are
+Two backends in the `isaac` asset-source family, spanning the Kit and kit-less runtimes. They are
 registered by one lightweight plugin; loading the spec does not load Torch,
 USD, Newton, or Kit.
 
@@ -64,7 +64,7 @@ scene = SceneSpec(
     .02,
     objects=[ObjectSpec("object", "object.urdf", pose=Pose((0, 0, 1.0)))],
     cameras=[CameraSpec("policy", (128, 96), Intrinsics(96, 96, 63.5, 47.5),
-                        outputs={"rgb": None, "depth": None, "seg": None})],
+                        outputs={"rgb": None, "depth": None, "seg_visual": None})],
 )
 world = make_world(scene, physics="isaaclab-newton", num_envs=64)
 try:
@@ -84,10 +84,13 @@ and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Supported options
 are `timestep` (seconds) and `env_spacing` (metres; default 4). Calibrated
 camera depth is along the optical axis; misses are `+inf`. Camera output and
-state are PyTorch CUDA tensors. Both renderers expose `rgb`, `depth` and the
-current link-level `seg` output, with stable scene labels independent of native
-annotator IDs. Only Warp advertises `normals`: RTX returns shading normals,
-not the geometric camera-space normals required by the contract.
+state are PyTorch CUDA tensors. Both renderers expose `rgb`, `depth`,
+`seg_entity`, `seg_link`, `seg_visual`, and `seg_class`. IDs are assigned by the
+core and do not depend on renderer IDs. Kit's semantic predicate is global to
+its render pipeline, so RTX asks for the finest level used by any camera in the
+world; Warp asks for each camera's own level. Only Warp advertises `normals`:
+RTX returns shading normals, not the geometric camera-space normals required
+by the contract.
 
 The adapter uses the role-specific core USD export or a supplied Z-up,
 metre-scale USD override. Supply overrides with `Asset.load({"*": canonical,
@@ -105,24 +108,64 @@ radians. The EEF override uses Isaac Lab's differential IK math over the
 canonical chain without perturbing native physics for intermediate IK
 iterations. Set `solver="portable"` to opt out of the override.
 
+## Split physics and hosted Isaac RTX
+
+In the CPU MuJoCo task process, make the Isaac plugin declaration available
+without its simulator extra. Run Kit in its dedicated environment:
+
+```python
+from unienv_sim import HostConfig, make_world
+
+world = make_world(scene, physics="mujoco", render="isaaclab",
+                   render_host=HostConfig(env="unienv-sim-isaac", startup_timeout=450),
+                   num_envs=2)
+```
+
+The host inherits `CUDA_VISIBLE_DEVICES` and the documented Kit EULA setting.
+The long startup timeout leaves room for first-launch Kit compilation. The
+interpreters must use the same UniEnv Sim source revision. Render cameras and
+runtime render-state controls work across the process boundary; native handles
+stay in the host. This also works with kit-less Newton (`physics="isaaclab-newton"`).
+See the project's remote hosting guide for transport and asset-sharing requirements.
+
 ## Limits
 
-- One live Isaac Lab scene per process, even between worlds of the same
-  backend. Close it before creating another. The two flavours use different
-  processes. Core remote hosting is not implemented in the composer. Newton
-  physics + Kit RTX was probed upstream, but is not exposed as a UniEnv backend.
-- `reload` slots are supported for choices sharing one canonical state layout.
-  Native/parked slots, slots with a separate renderer, partial topology reload,
-  internal free/planar joints, coupled tendons, loop closures, deformables and
-  particles are not supported.
-  L2 native snapshots and simulator-internal seeding are not advertised.
+- One live Isaac Lab scene per process; close it before creating another. Use
+  different processes for Kit versus kit-less and for two live Isaac worlds.
+  A non-Isaac physics backend can pair locally with a split Isaac renderer if
+  their dependencies are compatible; a single Kit process is not a way to
+  compose two independent Isaac backends. The in-process Newton+Kit probe
+  did not pass fused RTX lighting conformance and is not registered. To pair
+  Newton physics and RTX today, run the Kit renderer in a separate host.
+- Object slots support `park` (masked switching; all choices instantiated) and
+  `reload` (one choice per batch, selected at rebuild), including heterogeneous
+  canonical layouts. Parked geometry is moved outside the working area and
+  retains its portable state; native collision deactivation is not advertised.
+  Isaac's heterogeneous cloning builds a fixed clone plan and has no verified
+  masked prototype swap. Partial topology reload is not supported.
+- Teleportable fixed supports include planes and welded links. Newton uses a
+  finite 10 cm slab with its top face at the authored plane and the extent from
+  `Plane.size`; per-link body properties and forces of a collapsed weld are
+  not separable. Contact sensing on slots is not available. Positive uniform
+  scale on core-exported objects preserves density (mass ×s³, inertia ×s⁵),
+  and changing it requires rebuild. Anisotropic / per-env and verbatim USD
+  scaling are rejected.
+- PhysX cannot expose the translational axes of internal D6 joints in reduced
+  coordinates. Newton binds internal planar joints; it does not expose
+  internal floating joints with the portable quaternion and child-frame
+  angular velocity. All three backends support floating entity roots, scalar
+  affine mimic and point/weld loop closures. Passive spring/limited tendons,
+  deformables, particles, L2 native snapshots and simulator-internal seeding
+  are not advertised.
 - `Contact` reports net world-frame forces; `BodyProperties` operates on
   native rigid bodies. Mass edits scale inertia, except where a separate
   static inertia override explicitly takes precedence. Sampled overrides are
   limited to `link.mass` and `joint.default_position`; not all native USD
   or runtime properties have a portable mapping. Body-level coefficient reads
   average the bound shapes when the authored values differ.
-- The lighting plan is shared across the batch. RTX maps to UsdLux lights and
+- Cameras support masked runtime pose writes. Light/dome controls are shared
+  across the batch; a partial mask or per-env values are rejected. RTX maps to
+  UsdLux lights and
   uses a shared photographic calibration, not a radiometric guarantee. Warp
   uses native albedo, depth and normal rays with a calibrated Lambertian RGB
   pass; it does not claim cast shadows, local lights, or environment-texture
