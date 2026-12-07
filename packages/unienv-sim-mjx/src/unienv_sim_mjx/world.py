@@ -115,7 +115,17 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def __init__(self, scene, *, num_envs, device=None, seed=None, options=None):
         SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
         FuncWorldBasedWorld.__init__(self, None)
+        self.impl = self.options.get("impl", "jax")
+        if self.impl not in ("jax", "warp"):
+            raise ValueError("mjx: impl must be 'jax' or 'warp'")
+        self._capacity = {k: self.options[k] for k in ("naconmax", "njmax") if k in self.options}
+        if self.impl == "jax" and self._capacity:
+            raise ValueError("mjx: naconmax and njmax are only for impl='warp'")
+        if self.impl == "warp" and device is None:
+            device = 'cuda'
         self.device = _device(device)
+        if self.impl == "warp" and self.device.platform not in {"gpu", "cuda"}:
+            raise ValueError("mjx: impl='warp' requires a CUDA JAX device")
         dt, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
         if "compilation_cache_dir" in self.options:
@@ -182,9 +192,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             p.bind(host)
         fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref"}
         try:
-            model = mjx.put_model(host, device=self.device, impl="jax")
+            model = mjx.put_model(host, device=self.device, impl=self.impl)
         except (NotImplementedError, ValueError) as exc:
-            raise ValueError(f"mjx: cannot lower composed scene to the JAX implementation: {exc}") from exc
+            raise ValueError(f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}") from exc
         self._dtype = model.qpos0.dtype
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
@@ -193,7 +203,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps)
+                                           params, self.device, self._substeps, self._capacity)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()

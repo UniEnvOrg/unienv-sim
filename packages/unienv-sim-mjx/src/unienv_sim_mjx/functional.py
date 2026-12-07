@@ -65,7 +65,7 @@ class MjxFuncWorld(FuncWorld):
 
     backend = JaxComputeBackend
 
-    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps):
+    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, capacity=None):
         self.model, self.state_space, self.device = model, space, device
         self.host_template = host
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
@@ -83,12 +83,19 @@ class MjxFuncWorld(FuncWorld):
         self._simple_joints = np.flatnonzero(host.body_simple[host.jnt_bodyid] == 2)
         self._dof_groups = tuple((int(i), width) for i, jt in zip(host.jnt_dofadr, host.jnt_type)
                                  for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
-        self._template = mjx.make_data(host, device=device, impl="jax")
-        self._unconstrained_acc_sensors = (
-            not data_field(self._template, "efc_J").size
-            and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC)
-        )
-        data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
+        self._warp = model.impl == mjx.Impl.WARP
+        if self._warp:
+            # vmap honors Warp's native batch-global contact buffers; ordinary
+            # PyTree broadcasting would duplicate each buffer for every row.
+            capacity = {"naconmax": 128 * self.batch_size, "njmax": 512, **(capacity or {})}
+            self._template = mjx.make_data(host, device=device, impl="warp", **capacity)
+            data = jax.vmap(lambda _: self._template)(jnp.arange(self.batch_size))
+            self._unconstrained_acc_sensors = False
+        else:
+            self._template = mjx.make_data(host, device=device, impl="jax")
+            self._unconstrained_acc_sensors = (not data_field(self._template, "efc_J").size
+                and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC))
+            data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
         inactive = {name: {k: jax.device_put(jnp.zeros(leaf.shape, leaf.dtype), device)
                            for k in space[name].keys() for leaf in (space[name][k],) if k not in (f.BODY_POSE, f.ACTIVE)}
                     for name, p in entities.items() if not p.present}
@@ -99,7 +106,12 @@ class MjxFuncWorld(FuncWorld):
         self._command_tick = jax.jit(self._command_tick, static_argnames=("controls", "fields"))
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
-        self._contacts = jax.jit(jax.vmap(self._net_contact))
+        if self._warp:
+            from ._upstream import warp_net_contact
+
+            self._contacts = jax.jit(lambda d: warp_net_contact(self.model, d))
+        else:
+            self._contacts = jax.jit(jax.vmap(self._net_contact))
         self._update_constants = jax.jit(jax.vmap(self._constants))
         self._reset = jax.jit(self._reset)
         self._set_targets = jax.jit(self._set_targets, static_argnames=("entity", "kind", "actuator_ids"))
@@ -175,6 +187,10 @@ class MjxFuncWorld(FuncWorld):
         return state._replace(data=data, contact_valid=jnp.ones_like(state.contact_valid))
 
     def _reset(self, state, template, mask):
+        if self._warp:
+            data = jax.vmap(lambda a, b, done: a.where(done, b))(state.data, template.data, mask)
+            params, valid, inactive = jax.tree.map(lambda a, b: select_rows(a, b, mask), state[1:], template[1:])
+            return MjxState(data, params, valid, inactive)
         return jax.tree.map(lambda a, b: select_rows(a, b, mask), state, template)
 
     def reset(self, state, *, seed=None, mask=None, template=None):
@@ -224,7 +240,7 @@ class MjxFuncWorld(FuncWorld):
 
     def _row_model(self, data, params=None):
         model = self.model if params is None else self.model.replace(**params)
-        if len(self._mocap_bodies):
+        if len(self._mocap_bodies) and not self._warp:
             # MJX 4.0.1 patches mocap poses after traversing the tree. Seed
             # world-child mocap transforms before that traversal as well, so
             # all descendants (including colliders and joint axes) follow.
@@ -394,11 +410,18 @@ class MjxFuncWorld(FuncWorld):
         params = {**params, "body_subtreemass": subtree}
         if not m.nv:
             return params
-        d = mjx.com_pos(m, mjx.kinematics(m, self._template.replace(qpos=m.qpos0)))
-        if m.ntendon:
-            d = mjx.tendon(m, d)
-        d = mjx.crb(m, d)
-        mat = mjx.full_m(m, d)
+        initial = self._template.replace(qpos=m.qpos0)
+        if self._warp:
+            d = mjx.forward(m, initial)
+            from ._upstream import warp_full_mass
+
+            mat = warp_full_mass(m, d, self.host_template)
+        else:
+            d = mjx.com_pos(m, mjx.kinematics(m, initial))
+            if m.ntendon:
+                d = mjx.tendon(m, d)
+            d = mjx.crb(m, d)
+            mat = mjx.full_m(m, d)
         inv = jnp.linalg.inv(mat)
         dof = jnp.diag(inv)
         for start, groups in self._dof_groups:

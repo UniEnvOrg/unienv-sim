@@ -315,10 +315,13 @@
   "physics_adapter_keys": [
     "compilation_cache_dir",
     "cone",
+    "impl",
     "impratio",
     "integrator",
     "iterations",
     "ls_iterations",
+    "naconmax",
+    "njmax",
     "solver",
     "substeps",
     "timestep"

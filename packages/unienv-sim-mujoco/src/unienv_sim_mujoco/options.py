@@ -109,7 +109,7 @@ def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,
     step = float(options["timestep"]) if "timestep" in options else default_substep(scene)
     if not math.isfinite(step) or step <= 0:
         raise ValueError(f"{backend.name}: timestep must be positive and finite")
-    for key in ("substeps", "iterations", "ls_iterations", "threads", "nconmax", "nccdmax", "njmax", "njmax_nnz"):
+    for key in ("substeps", "iterations", "ls_iterations", "threads", "nconmax", "naconmax", "nccdmax", "njmax", "njmax_nnz"):
         if key in options:
             lower = 0 if key in {"nconmax", "nccdmax"} else 1
             value = options[key]

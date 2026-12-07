@@ -3,7 +3,7 @@
 For native settings, see the generated [MJX](native-options/mjx.md) option reference.
 
 `unienv-sim-mjx` runs [MuJoCo MJX](https://mujoco.readthedocs.io/en/stable/mjx.html)
-with the **JAX implementation**, not MJX-Warp. It is a physics-only backend:
+with **JAX by default**, or **MJX-Warp** by explicit opt-in (`options={"adapter": {"impl": "warp"}}`). It is a physics-only adapter:
 pair it with a renderer when you need cameras. It shares the MuJoCo family's
 MjSpec scene composition and MJCF asset inputs.
 
@@ -16,7 +16,12 @@ stack is MuJoCo and MJX 4.0.1, Python 3.12 and JAX 0.12.0.1 with CUDA 13. On
 machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
-without importing the simulator or JAX.
+without importing the simulator or JAX. The Warp option additionally needs the
+MJX Warp runtime and CUDA, and was tested with Warp 1.19.0. It executes
+`mjx.step` on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
+cannot be differentiated. Set `naconmax` (whole batch) and `njmax` (per row)
+when the default capacities (128 × batch size and 512 respectively) are not
+appropriate. A build cannot fall back silently from Warp to JAX.
 
 **GPU memory default.** When the MJX runtime loads, it sets
 `XLA_PYTHON_CLIENT_PREALLOCATE=false` unless an `XLA_PYTHON_CLIENT_*` setting or
@@ -59,7 +64,8 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
   a dynamic root joint. `state(mask=..., include_native=True)` adds `_native.mjx`
-  for same-live-build restore, including full and one-row branching.
+  for same-live-build restore, including full and one-row branching, on JAX.
+  Warp exposes portable snapshots: its batch-global buffers are not part of the packed L2 checkpoint API.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model
@@ -69,7 +75,9 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   reproducibility is per-process, not bitwise across devices.
 - **Slots:** `reload` only. A full reload can switch the single choice used by
   the batch. Masked reload resamples within the existing topology; it never
-  changes the choice. Geometry sizes and types cannot differ by row. Positive,
+  changes the choice. This is an adapter limitation: installed MJX 4.0.1
+  can filter dynamic contacts using a vmapped `geom_margin` in both implementations.
+  Geometry sizes and types cannot differ by row. Positive,
   uniform object scale is supported at build, preserving density.
 - **Per-env properties:** `Contact` provides per-body net force (NaN until after
   a physics step); `BodyProperties` supports mass with inertia scaling, sliding
@@ -83,9 +91,11 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   `ls_iterations`, `cone`, `impratio`, `compilation_cache_dir`, under
   `PhysicsSpec.backends["mjx"]["adapter"]`. The control
   period must be a multiple of the physics step times substeps. Native feature
-  support (including supported collision pairs) is limited to MJX JAX;
-  unsupported native features are rejected during model lowering. Flex,
-  particles and park/native slot modes are not provided.
+  support depends on implementation. Warp supports zero-DoF worlds and
+  cylinder/ellipsoid against box, mesh and hfield; JAX rejects those pairs in
+  4.0.1. Hfield is not a portable IR collider. Native MJX-Warp rendering and flex
+  exist upstream but are not wired into the adapter. The Warp tactile reducer is
+  not yet available because it needs the separate batch-global contact layout.
 
 Pure MJX exposes `FuncSensorNode` for precompiled native IMU, force/torque,
 joint-effort and range channels, and `FuncActuatorTargetNode` with fixed-shape

@@ -1,16 +1,24 @@
 - feature: render.jax
   rung: refused
-  fallback: Pair MJX physics with a separate renderer.
-  reason: The upstream MJX renderer requires Impl.WARP; this backend runs Impl.JAX.
+  fallback: Pair either MJX physics implementation with a separate renderer such as MJWarp.
+  reason: >-
+    The [MJX 4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe upstream rendering on Impl.WARP only.
+    Installed `mjx.create_render_context` needs a fixed native world count and a separate context. The UniEnv MJX adapter
+    remains physics-only: this is an adapter limitation, not an upstream Warp renderer refusal.
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
-  recheck_when: Upstream adds a camera renderer for MJX's JAX implementation.
+  recheck_when: The adapter exposes the native Warp render context with canonical camera routing and mask semantics.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: deformable.flex
   rung: refused
-  fallback: Use MuJoCo CPU or MJWarp flex.
-  reason: MJX's JAX implementation does not support native flex simulation.
+  fallback: Use the MuJoCo CPU or MJWarp adapters for canonical flex vertices and attachments.
+  reason: >-
+    The [MJX 4.0.1 feature table](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) distinguish the two implementations.
+    Installed `_src/io.py` rejects flex on JAX; installed Warp has native flex state, but this adapter does not yet map its
+    topology, vertex pose/velocity, and attachments to portable state. This is not an upstream Warp refusal.
   checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: MJX JAX supports flex topology, contact and vertex state through forward/step.
+  recheck_when: The MJX adapter has tested canonical flex lifecycle and vertex state mappings for Warp.
   probe: test_deformables.py::test_deformable_l0_round_trip
 - feature: physics.particles
   rung: refused
@@ -26,20 +34,38 @@
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: MJX adds a differentiable solver loop or custom reverse-mode derivative for the affected paths.
   probe: null
-- feature: physics.collision.cylinder_box
-  rung: refused
-  fallback: Use a backend with native cylinder-box contact, or opt in to a different collider.
-  reason: MJX JAX rejects the cylinder-box pair while lowering the loaded model (reproduced on Menagerie Unitree Go2).
+- feature: physics.collision.geom_pairs
+  rung: mapped
+  fallback: Select `impl="warp"` for cylinder/ellipsoid against box, mesh or hfield; use JAX only for its supported pairs.
+  reason: >-
+    The [MJX 4.0.1 feature table](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) scope collisions by implementation.
+    Installed JAX `_src/collision_driver.py` has no handlers for the six pairs; installed Warp uses native collision
+    kernels and produced contact forces for all six. Hfield remains a native shape, not a portable IR collider.
   checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: MJX JAX implements cylinder-box narrowphase contact.
-  probe: null
+  recheck_when: MJX JAX provides these six narrowphase pairs.
+  probe: test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax
 - feature: physics.static_only_model
-  rung: refused
-  fallback: Use MuJoCo for a static-only physics world or load the object into an articulated scene.
-  reason: MJX JAX's forward scan rejects models with zero DOFs (reproduced on the known-box fixture).
+  rung: mapped
+  fallback: Select `impl="warp"` for zero-DoF worlds.
+  reason: >-
+    Installed JAX `_src/scan.py` rejects the model; installed Warp `mjx.step` advances it.
+    See the [MJX 4.0.1 implementation guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html)
+    and [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX JAX can forward and step a model with no DOFs.
-  probe: null
+  probe: test_mjx.py::test_mjx_warp_steps_static_only_world
+- feature: slots.park
+  rung: refused
+  fallback: Use reload slots on MJX, or choose the MuJoCo or MJWarp adapter for actual park slots.
+  reason: >-
+    The [4.0.1 MJX docs](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe vmap and per-row data.
+    Installed `mjx.Model.geom_margin` can be vmapped and suppresses dynamic contacts in both implementations.
+    The remaining limit is UniEnv's slot lifecycle and persistent inactive state, not the MJX collision solver.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: The UniEnv MJX adapter implements immutable packed inactive slots and mask-scoped switching.
+  probe: test_mjx.py::test_mjx_per_world_geom_margin_masks_dynamic_pair
 - feature: performance.cold_articulated_compile
   rung: exact
   fallback: Use a trusted persistent JAX compilation cache, or stage compilation before interactive use. The cache cannot remove the first compile for a new executable.
@@ -50,7 +76,7 @@
 - feature: sensor.jax_contact_fields
   rung: exact
   fallback: Keep JAX-specific contact enumeration and derived Data field access in the MJX compatibility module.
-  reason: Public contact_force decodes one contact; the tactile reducer needs the static-dimension batch and corresponding contact IDs. Several derived fields only have deprecated public forwarding.
+  reason: The installed private `mujoco.mjx._src.support.contact_force` decodes one JAX contact; the tactile reducer needs the static-dimension batch and corresponding contact IDs. Several derived fields only have deprecated public forwarding.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.
   probe: test_sensors.py::test_sensor_analytics

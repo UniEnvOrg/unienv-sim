@@ -34,7 +34,8 @@ def wrench(world, entity, link):
     @jax.jit
     @jax.vmap
     def read(data, params, valid):
-        data = mjx.rne_postconstraint(func._row_model(data, params), data)
+        if not func._warp:
+            data = mjx.rne_postconstraint(func._row_model(data, params), data)
         pose = jnp.concatenate((data.xpos[bid], data.xquat[bid]))
         spatial = jnp.where(valid, data_field(data, "cfrc_int")[bid], jnp.nan)
         return pose, data.subtree_com[root], spatial[3:], spatial[:3]
@@ -43,6 +44,8 @@ def wrench(world, entity, link):
 
 
 def tactile(world, entity, link, pose, size, shape, depth):
+    if world.impl == "warp":
+        raise ValueError("mjx: the tactile reducer requires the JAX per-world contact layout")
     part = world._ordinary[entity]
     bid = part.body_id(world._host, link)
     local = world.backend.asarray((*pose.position, *pose.quat), dtype=world._dtype, device=world.device)
