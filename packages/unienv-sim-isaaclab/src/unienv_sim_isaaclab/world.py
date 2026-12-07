@@ -666,7 +666,7 @@ class IsaacWorld(SimWorld, Renderer):
         return resolve(ir, poses[packed], link)
 
     def apply_reset_sample(self, sample, mask=None):
-        from unienv_sim.assets.runtime_overrides import checked_draw
+        from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
         from .components import BodyProperties
 
         body_properties = BodyProperties(self)
@@ -694,11 +694,39 @@ class IsaacWorld(SimWorld, Renderer):
             for override, values in self.sampled_overrides(sample, asset_key):
                 if override.field == "default_position":
                     continue  # SimWorld writes sampled generalized coordinates.
-                if override.scope != "link" or override.field != "mass" or bind.welded_static:
-                    raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
-                body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
-                values = self._array(checked_draw(override, values, name))[:, None] * self._scales.get(asset_key, 1.)**3
-                body_properties._set_mass(bind.native, (body,), rows, values, scale_inertia=override.scale_inertia)
+                values = checked_draw(override, values, name)
+                if override.scope == "link" and not bind.welded_static:
+                    body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
+                    ids = self._ids_tensor((body,))
+                    scale = self._scales.get(asset_key, 1.)
+                    if override.field == "mass":
+                        body_properties._set_mass(bind.native, (body,), rows, self._array(values * scale**3)[:, None],
+                                                  scale_inertia=override.scale_inertia)
+                        continue
+                    if override.field == "com":
+                        coms = self._array(values * scale)[:, None, :]
+                        if self.physx:
+                            pose = bind.native.data.body_com_pose_b.torch[rows[:, None], ids].clone()
+                            pose[..., :3] = coms
+                            coms = pose
+                        bind.native.set_coms_index(coms=coms.contiguous(), body_ids=ids, env_ids=rows)
+                        continue
+                    if override.field == "inertia":
+                        inertia = self._array(inertia_tensor(values).reshape(-1, 1, 9) * scale**5)
+                        bind.native.set_inertias_index(inertias=inertia.contiguous(), body_ids=ids, env_ids=rows)
+                        continue
+                if override.scope == "joint" and override.field in {"armature", "friction"}:
+                    joint, = bind.joints[override.target]
+                    ids = self._ids_tensor((joint,))
+                    draws = self._array(values)[:, None]
+                    if override.field == "armature":
+                        bind.native.write_joint_armature_to_sim_index(armature=draws, joint_ids=ids, env_ids=rows)
+                    else:
+                        extra = {"joint_dynamic_friction_coeff": draws} if self.physx else {}
+                        bind.native.write_joint_friction_coefficient_to_sim_index(
+                            joint_friction_coeff=draws, joint_ids=ids, env_ids=rows, **extra)
+                    continue
+                raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
         self.update_scene(sample, mask)
 
     def update_scene(self, sample, mask=None):

@@ -78,14 +78,33 @@ def _validate_tendons(assets, backend):
                     raise ValueError(f"{backend}: {label} fixed tendon axes must form one connected subtree")
 
 
+def _validate_draw_targets(scene, assets, backend):
+    from unienv_sim.assets.runtime_overrides import bind_overrides
+
+    fixed = {obj.name: obj.fixed for obj in scene.objects}
+    fixed.update({f"{slot.name}/{obj.name}": obj.fixed for slot in scene.slots for obj in slot.choices})
+    for name, asset in assets.items():
+        ir = asset.ir
+        joints = {j.name: j for j in ir.movable_joints}
+        for draw in bind_overrides(ir, asset.overrides, name):
+            if draw.scope == "joint" and draw.field in {"armature", "friction"}:
+                if joints[draw.target].type not in SCALAR_DOF:
+                    raise ValueError(f"{backend}: sampled joint.{draw.field} needs a scalar joint on {name}/{draw.target}")
+            if draw.scope == "link" and draw.field in {"mass", "com", "inertia"}:
+                if fixed.get(name) and len(ir.links) > 1 and not joints:
+                    raise ValueError(f"{backend}: cannot sample link.{draw.field} on a welded assembly {name!r}")
+
+
 def kit_scene(scene, assets):
     _validate_joints(assets, "isaaclab")
     _validate_tendons(assets, "isaaclab")
+    _validate_draw_targets(scene, assets, "isaaclab")
 
 
 def newton_scene(scene, assets):
     _validate_joints(assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")
+    _validate_draw_targets(scene, assets, "isaaclab-newton")
     specs = {obj.name: obj for obj in scene.objects}
     specs.update({f"{slot.name}/{obj.name}": obj for slot in scene.slots for obj in slot.choices})
     for name, obj in specs.items():

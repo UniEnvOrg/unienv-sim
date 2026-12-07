@@ -518,3 +518,129 @@ def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path):
         assert after[1, 15:17, 15:17].mean() > before[1, 15:17, 15:17].mean() + 20
     finally:
         world.close()
+
+
+def test_masked_inertial_and_scalar_joint_draws_change_acceleration():
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+    from unienv_sim.assets.overrides import AssetOverrides, JointOverride, LinkOverride
+    from unienv_sim.conformance.scenes import host, initialize
+
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    ir = _scalar_joint_asset("pendulum", "revolute").ir
+    asset = Asset(replace(ir, joints=(replace(ir.joints[0], axis=(0, 1, 0)),)))
+    patches = {
+        "com": AssetOverrides(links={"load": LinkOverride(com=Uniform((.04, 0., 0.), (.12, 0., 0.)))}),
+        "inertia": AssetOverrides(links={"load": LinkOverride(inertia=Uniform(
+            (.2, .2, .2, 0., .03, 0.), (.6, .6, .6, 0., .03, 0.)))}),
+        "armature": AssetOverrides(joints={"joint": JointOverride(armature=Uniform(1., 4.))}),
+        "friction": AssetOverrides(joints={"joint": JointOverride(friction=Uniform(.5, 1.4))}),
+    }
+    objects = [ObjectSpec(name, asset, Pose((i, 0., .7)), fixed=True, overrides=patch)
+               for i, (name, patch) in enumerate(patches.items())]
+    world = make_world(SceneSpec(.005, objects=objects), physics=backend, num_envs=3, seed=29)
+    try:
+        initialize(world)
+        dt = world.world_timestep
+
+        def check(mask):
+            sample = world.sampled_scene(mask).values
+            for name in patches:
+                section, key = ("links", "load") if name in {"com", "inertia"} else ("joints", "joint")
+                draw = sample[name]["overrides"][section][key][name]
+                if name == "com":
+                    expected = 9.81 * draw[:, 0] / (1. + draw[:, 0]**2)
+                elif name == "inertia":
+                    expected = 3. / draw[:, 1]
+                elif name == "armature":
+                    expected = 3. / (1. + draw)
+                else:
+                    expected = 3. - draw
+                np.testing.assert_allclose(host(world.state(mask=mask)[name]["joint_vel"])[:, 0],
+                                           expected * dt, rtol=.055, atol=1e-5, err_msg=name)
+
+        for name in patches.keys() - {"com"}:
+            world.set_actuator_targets(name, "effort", [[3.]] * 3)
+        world.step()
+        check(None)
+        mask = np.array([True, False, True])
+        control = host(world.state(mask=~mask)["friction"]["joint_vel"]).copy()
+        before_draws = {name: data["overrides"] for name, data in world.sampled_scene(~mask).values.items()
+                        if name in patches}
+        world.reset(mask=mask)
+        np.testing.assert_array_equal(host(world.state(mask=~mask)["friction"]["joint_vel"]), control)
+        for name in patches.keys() - {"com"}:
+            world.set_actuator_targets(name, "effort", [[3.]] * 2, mask=mask)
+        world.step()
+        check(mask)
+        for name, data in before_draws.items():
+            section, key = ("links", "load") if name in {"com", "inertia"} else ("joints", "joint")
+            np.testing.assert_array_equal(world.sampled_scene(~mask).values[name]["overrides"][section][key][name],
+                                          data[section][key][name])
+        np.testing.assert_allclose(host(world.state(mask=~mask)["friction"]["joint_vel"]), 2. * control, rtol=.05)
+    finally:
+        world.close()
+
+
+def test_rtx_ranked_mdl_and_preview_emissive_reach_pixels(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab":
+        pytest.skip("requires Kit/RTX")
+    from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics, Lighting, ObjectSpec,
+                            Pose, SceneSpec, make_world)
+    from unienv_sim.assets import AssetOverrides, GeomOverride, PBRMaterial
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_isaaclab._runtime import prepare_kit_assets
+
+    prepare_kit_assets()
+    from pxr import Gf, Sdf, Usd, UsdShade
+
+    canonical = tmp_path / "card.urdf"
+    canonical.write_text('''<robot name="panel"><link name="base">
+      <visual name="panel"><geometry><box size=".5 .5 .05"/></geometry></visual>
+      <collision name="solid"><geometry><box size=".5 .5 .05"/></geometry></collision>
+    </link></robot>''')
+    model = Asset.load(canonical)
+    native = model.export("usd", tmp_path / "native", role="render").path
+    src = Usd.Stage.Open(str(native))
+    root = src.GetDefaultPrim()
+    body = next(p for p in src.Traverse() if p.GetCustomDataByKey("unienvSimLink"))
+    material = UsdShade.Material.Define(src, root.GetPath().AppendPath("Looks/Builtin"))
+    shader = UsdShade.Shader.Define(src, material.GetPath().AppendChild("Shader"))
+    shader.SetSourceAsset(Sdf.AssetPath("OmniEmissive.mdl"), "mdl")
+    shader.SetSourceAssetSubIdentifier("OmniEmissive", "mdl")
+    shader.CreateInput("emissive_color", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(.02, .9, .02))
+    material.CreateSurfaceOutput("mdl").ConnectToSource(shader.CreateOutput("out", Sdf.ValueTypeNames.Token))
+    UsdShade.MaterialBindingAPI.Apply(body).Bind(material, bindingStrength=UsdShade.Tokens.strongerThanDescendants)
+    src.GetRootLayer().Save()
+    model = Asset.load({"*": canonical, "isaaclab:render": Alternatives(
+        Alternative(10, native, "mdl"), Alternative(0, canonical, "portable"))})
+
+    red = PBRMaterial(base_color=(0., 0., 0., 1.), emissive=(.75, .01, .01))
+    opaque = PBRMaterial(base_color=(0., 0., .5, 1.))
+    patch = AssetOverrides(geoms={"base/panel": GeomOverride(material=Alternatives(
+        Alternative(10, red, "emissive"), Alternative(0, opaque, "dark")))})
+    objects = [ObjectSpec("native", model, Pose((0., 0., 1.5)), fixed=True),
+               ObjectSpec("preview", canonical, Pose((1., 0., 1.5)), overrides=patch, fixed=True),
+               ObjectSpec("control", canonical, Pose((2., 0., 1.5)), fixed=True)]
+    names = [obj.name for obj in objects]
+    cameras = [CameraSpec(f"cam_{name}", (32, 32), Intrinsics(25, 25, 16, 16), pose=Pose((float(i), 0., 0.)),
+                          outputs={"rgb": "isaaclab.rtx"}) for i, name in enumerate(names)]
+    world = make_world(SceneSpec(.02, objects=objects, cameras=cameras, lighting=Lighting(dome=None)),
+                       physics="isaaclab", render="isaaclab")
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        rendered = pipe.render([camera.name for camera in cameras])
+        centers = {name: host(rendered[f"cam_{name}"]["rgb"])[0, 14:18, 14:18].mean((0, 1)) for name in names}
+        source = pipe.output_metadata("cam_native", "rgb")["asset_sources"]["native"]
+        assert source["option"] == "mdl" and not source["fallback_items"], source
+        preview = pipe.output_metadata("cam_preview", "rgb")["materials"]["preview"]["base/panel"]
+        assert preview["option"] == "emissive" and not preview["fallback_items"], preview
+        assert centers["native"][1] > 30 + max(centers["native"][0], centers["native"][2]), centers
+        assert centers["preview"][0] > 30 + max(centers["preview"][1], centers["preview"][2]), centers
+        assert centers["control"].max() <= 3., centers
+    finally:
+        world.close()
