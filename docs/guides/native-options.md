@@ -53,6 +53,21 @@ to save the frozen scene with that evidence in its metadata. Observations are
 not applied as overrides on replay: the authored options select a backend's
 behavior, while the report makes changes in native defaults auditable.
 
+## Limits
+
+MuJoCo covers the full `mjOption` surface except core-owned gravity and
+scheduling. MJWarp and MJX reject fields or enum choices their translated
+solver does not consume. For example, MJWarp does not consume MuJoCo's contact
+override fields and MJX's JAX solver does not implement the no-slip pass.
+Genesis uses its existing `LegacyCouplerOptions`; the adapter does not switch
+coupling implementations. Isaac Newton uses its existing `MJWarpSolverCfg`;
+selecting a different Newton solver or CPU engine would change the backend
+and is not an option passthrough. Kit rejects PhysX CCD because Isaac Lab
+turns it off on GPU. Blender does not expose read-only RNA or nested RNA
+objects (for example, a curve-mapping object); scalar settings are listed in
+the schema. The other plugins keep their existing graphics-path API; no
+additional renderer-native groups are declared for them.
+
 ## Generated references
 
 - [MuJoCo](../backends/native-options/mujoco.md)
