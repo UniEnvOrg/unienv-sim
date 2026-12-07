@@ -75,6 +75,10 @@ sim = ["my-simulator>=1.0"]    # installed only where the simulator runs
 ```
 
 For experiments, `register(BACKEND)` registers a spec at runtime with the same checks; it is then listed as `unregistered`.
+Installed entry-point and version metadata are cached per import search path. Normal wheel installs,
+upgrades and removals change an import directory and invalidate the cache. Use
+`unienv_sim.plugins.refresh_plugins()` for in-place metadata edits that do not change that directory.
+Runtime registrations and `UNIENV_SIM_DISABLE` changes are applied immediately.
 
 ## Using it
 

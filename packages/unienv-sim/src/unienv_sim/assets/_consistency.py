@@ -5,9 +5,6 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..state.kinematics import link_pose_map
-
-
 @dataclass(frozen=True)
 class Difference:
     feature: str
@@ -80,6 +77,8 @@ def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=T
 
 
 def compare_structure(expected, actual, joint_map=None, body_map=None, *, physics=True, samples=5):
+    from ..state.kinematics import link_pose_map
+
     joint_map, body_map = joint_map or {}, body_map or {}
     problems = []
 

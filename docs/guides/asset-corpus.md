@@ -101,9 +101,12 @@ python -m unienv_sim assets parity path/to/hosted-packages \
   --samples 4 --out reports/loaded-parity.json
 ```
 
-Each backend has one worker. With `--host-env BACKEND=ENV` it reuses one
-native host for that backend's whole matrix; source packages and the derivative
-cache must be readable in the host. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
+Each asset/backend pair runs serially in a fresh subprocess. With
+`--host-env BACKEND=ENV`, each pair also gets a fresh native host, so native
+allocators and asset caches cannot accumulate across a sweep. Source packages
+and the derivative cache must be readable in the host. `--timeout` limits each
+asset worker (and, separately, native host startup). This isolation trades
+repeated simulator startup for bounded process lifetime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
 accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
@@ -115,9 +118,11 @@ non-standalone MJCF fragments; those are retained as `excluded` inputs with a
 `non_standalone_candidate` cause. A missing dependency is excluded as an
 `asset_defect`. These are corpus input problems, not simulator mismatches.
 Checks without an established explanation remain `unexplained`. The exit
-status is nonzero on a mismatch, failed load, or worker interruption. After an
-interruption, unrun inputs are marked incomplete, not failed. Use
-`--require-coverage` to also fail on exclusions or unavailable observations.
+status is nonzero on a mismatch, failed load, or worker interruption. An
+interrupted pair is marked incomplete and later pairs still run. The report
+is published periodically, after each backend, and at completion. On SIGTERM
+it saves every completed pair before exiting. Use `--require-coverage` to
+also fail on exclusions or unavailable observations.
 A skipped operation, such as a motor response for a rigid box without actuators,
 is not a missing observation.
 

@@ -328,19 +328,27 @@ class SimWorld(World, ABC):
         from ..state.compat import select
 
         out = {"physics": select(self.state(mask=mask), level)}
-        pipe = self.render_pipeline
-        if pipe is not None and (pipe.has_runtime_render_state if include_render is None else include_render):
-            def convert(tree):
-                return {k: convert(v) if isinstance(v, Mapping) else
-                        self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
-                        for k, v in tree.items() if not isinstance(v, Mapping) or v}
-
-            out["render"] = convert(pipe.render_state(mask))
+        render = self._record_render_state(mask, include_render)
+        if render is not None:
+            out["render"] = render
         return out
+
+    def _record_render_state(self, mask, include_render):
+        pipe = self.render_pipeline
+        if pipe is None or not (pipe.has_runtime_render_state if include_render is None else include_render):
+            return None
+
+        def convert(tree):
+            return {k: convert(v) if isinstance(v, Mapping) else
+                    self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
+                    for k, v in tree.items() if not isinstance(v, Mapping) or v}
+
+        return convert(pipe.render_state(mask))
 
     def record_state_space(self, *, level="L1", include_render=None):
         """Batched schema suitable for a UniEnv replay buffer (unbatch when recording one env)."""
-        packet = self.record_state(level=level, include_render=include_render)
+        from ..state.compat import select
+
         xp, device = self.backend, self.device
 
         def spaces(tree):
@@ -348,11 +356,15 @@ class SimWorld(World, ABC):
                 xp, low=-np.inf, high=np.inf, shape=v.shape, dtype=v.dtype, device=device)
                 for k, v in tree.items()}, device=device)
 
-        physics = DictSpace(xp, {entity: DictSpace(xp, {k: self.state_space[entity][k] for k in fields}, device=device)
-                                 for entity, fields in packet["physics"].items()}, device=device)
-        out = {"physics": physics}
-        if "render" in packet:
-            out["render"] = spaces(packet["render"])
+        # A backend's schema defines the canonical fields. No native read or
+        # full-batch transfer is necessary just to allocate recording storage.
+        source = self.state_space
+        selected = select({entity: fields.spaces for entity, fields in source.spaces.items()}, level)
+        out = {"physics": DictSpace(xp, {entity: DictSpace(xp, fields, device=device)
+                                        for entity, fields in selected.items()}, device=device)}
+        render = self._record_render_state(None, include_render)
+        if render is not None:
+            out["render"] = spaces(render)
         return DictSpace(xp, out, device=device)
 
     def write_record_state(self, snapshot, mask=None):
@@ -629,7 +641,8 @@ class SimWorld(World, ABC):
     @abstractmethod
     def state(self, mask: Any = None) -> StateDict:
         """L0 + L1 state, batched, cached until the next step or write. With ``mask``, only the
-        selected envs' rows, in env order."""
+        selected envs' rows, in env order. The returned mappings can be edited independently
+        of the world's cache. Array leaves can be shared; treat them as read-only."""
 
     @abstractmethod
     def write_state(self, fields: StateDict, mask: Any = None) -> None:

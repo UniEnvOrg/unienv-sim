@@ -101,12 +101,13 @@ class HostCallUncertain(ConnectionError):
 
 
 class Session:
-    def __init__(self, spec, config):
+    def __init__(self, spec, config, *, kill_on_owner_exit=False):
         from unienv_interface.remote import RemoteClient
         from unienv_interface.remote.transport import WebSocketTransport, connect
 
         self.client = self.process = self.directory = self.log = self.cid = None
         self.config = config
+        self._kill_on_owner_exit = kill_on_owner_exit
         self.failure = None
         self.container = None
         try:
@@ -161,6 +162,10 @@ class Session:
             cmd = ["micromamba", "run", "-n", cfg.env, "python", *args]
         else:
             cmd = [cfg.interpreter or sys.executable, *args]
+        if not cfg.docker and self._kill_on_owner_exit:
+            cmd[-1] = "--kill-on-parent-stdin"
+            if sys.platform == "linux":
+                cmd = [sys.executable, "-m", "unienv_sim._owned_process", str(os.getpid()), *cmd]
         self.log = (run / "host.log").open("w+b")
         self.process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=self.log, stderr=self.log,
                                         start_new_session=os.name == "posix")
