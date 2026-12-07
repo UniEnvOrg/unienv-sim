@@ -51,7 +51,7 @@ class Contact(ContactContract):
         return {"net_force": forces}
 
 
-_RIGID_RESTITUTION = ("Genesis 1.4.6 has no rigid-rigid restitution coefficient; "
+_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "
                       "coup_restitution applies only to the legacy rigid/non-rigid coupler")
 
 

@@ -5,7 +5,7 @@ from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, Physic
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
-                              loop_closures=True, tendons=True)
+                              loop_closures=True, tendons=True, body_properties_per_env=True)
 RASTER = RenderCapabilities(renderers=("raster",), devices=("cuda", "cpu"), pbr="full")
 BATCH = RenderCapabilities(renderers=("batch",), devices=("cuda",), pbr="base_color")
 NYX = RenderCapabilities(renderers=("nyx",), devices=("cuda",), pbr="scalar", env_map_lighting=True, outputs=frozenset({"rgb"}))
