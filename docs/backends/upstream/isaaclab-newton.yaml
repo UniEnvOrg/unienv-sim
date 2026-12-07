@@ -26,3 +26,10 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The Kit-less renderer consumes authored MDL bindings and evaluates their shaders.
   probe: null
+- feature: asset.usd.convex_hull_budget
+  rung: mapped
+  fallback: For portable convex colliders, set a positive budget at least as large as the source point count; preserve explicit native budgets.
+  reason: Newton's default 64-vertex budget simplifies imported convex meshes. Zero is unlimited in its cooker but is not a valid hull budget in its MuJoCo bridge.
+  checked_with: {isaaclab: '3.0.0', mujoco: '4.0.1'}
+  recheck_when: Newton's MuJoCo bridge treats the unlimited budget as unlimited during compilation.
+  probe: null

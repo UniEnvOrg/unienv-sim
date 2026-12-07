@@ -9,11 +9,13 @@ import sys
 from tempfile import TemporaryDirectory
 
 from ._cache_store import cache_home
+from ._parity_triage import classify_build
 
 
-def _error(path, backend, detail):
+def _error(path, backend, detail, *, stage="native_build", cause=None):
     return {'source': str(path), 'backend': backend, 'status': 'failed', 'items': [
-        {'check': 'native_build', 'subject': str(path), 'category': 'refused', 'status': 'failed', 'detail': detail}]}
+        {'check': stage, 'subject': str(path), 'category': 'refused', 'status': 'failed',
+         'cause': cause or classify_build(backend, detail, imported=stage != 'import'), 'detail': detail}]}
 
 
 def _names(groups):
@@ -56,7 +58,7 @@ def run(args):
         for backend in backends:
             if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
                 detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
-                reports.extend(_error(path, backend, detail) for path in paths)
+                reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
                 continue
             config = {'paths': paths, 'backend': backend, 'device': devices.get(backend, args.device),
                       'host_env': host_envs.get(backend), 'timeout': args.timeout, 'visual': args.visuals,
@@ -86,7 +88,11 @@ def run(args):
             reports.extend(completed[p] if p in completed else _error(p,backend,error_log or 'worker did not return a report') for p in paths)
     failed = sum(r['status']=='failed' for r in reports)
     incomplete = sum(r['status']=='incomplete' for r in reports)
-    args.out.write_text(json.dumps({'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete}, indent=2, allow_nan=False))
+    from collections import Counter
+
+    causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
+    args.out.write_text(json.dumps({'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
+                                    'failure_causes': dict(causes)}, indent=2, allow_nan=False))
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
     return int(bool(failed or (args.require_coverage and incomplete)))
 
@@ -108,11 +114,16 @@ def _worker(config, journal):
         with journal.open('a') as log:
             for path in config['paths']:
                 try:
-                    r = run_loaded(Asset.load(path), backend, device=config['device'], host=host,
-                                   samples=config['samples'], seed=config['seed'], visual=config['visual'])
-                    r['source'] = path
+                    asset = Asset.load(path)
                 except Exception as exc:
-                    r = _error(path, backend, f'{type(exc).__name__}: {exc}')
+                    r = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import')
+                else:
+                    try:
+                        r = run_loaded(asset, backend, device=config['device'], host=host,
+                                       samples=config['samples'], seed=config['seed'], visual=config['visual'])
+                        r['source'] = path
+                    except Exception as exc:
+                        r = _error(path, backend, f'{type(exc).__name__}: {exc}')
                 log.write(json.dumps(_finite(r), allow_nan=False) + '\n')
                 log.flush()
     finally:

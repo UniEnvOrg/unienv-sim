@@ -176,8 +176,12 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
                 continue
             # The portable source did not request simplification. Preserve the
             # complete convex hull rather than accepting Newton's default cap.
-            p.AddAppliedSchema("NewtonMeshCollisionAPI")
-            p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(0)
+            points = UsdGeom.Mesh(p).GetPointsAttr().Get()
+            if points is not None and len(points) > 64:
+                # Newton forwards the same ceiling to its MuJoCo bridge;
+                # zero means unlimited in the cooker but fails in MuJoCo.
+                p.AddAppliedSchema("NewtonMeshCollisionAPI")
+                p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]

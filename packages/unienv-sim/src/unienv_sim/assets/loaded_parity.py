@@ -36,11 +36,12 @@ class Audit:
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
-    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None):
+    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None, cause=None):
         self.counts[check, status] += 1
         if status != 'passed':
-            self.items.append(dict(check=check, subject=subject, status=status,
-                                   category='approximated' if status == 'failed' and check != 'native_build' else 'refused',
+            self.items.append(dict(check=check, subject=subject, status=status, cause=cause or
+                                   ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
+                                   category=category or ('approximated' if status == 'failed' and check != 'native_build' else 'refused'),
                                    detail=detail, expected=expected, actual=actual, tolerance=tolerance,
                                    source=self.source.get(subject)))
 
@@ -154,8 +155,13 @@ def _static(a, model):
         a.compare('inertia.mass', link.name, i.mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol)
         a.compare('inertia.com', link.name, i.com, observed['com'], atol=a.tol.position_m, rtol=a.tol.static_rtol)
         x,y,z,xy,xz,yz = i.inertia
-        a.compare('inertia.tensor', link.name, [[x,xy,xz],[xy,y,yz],[xz,yz,z]], observed['tensor'],
-                  atol=a.tol.inertia_kg_m2, rtol=a.tol.static_rtol, detail='tensor about COM in the link frame')
+        reference = np.asarray([[x,xy,xz],[xy,y,yz],[xz,yz,z]])
+        # Diagonalizing and rotating a float32 tensor can mix large principal
+        # moments into nominally tiny cross-terms. Bound that roundoff by
+        # eight ulps *of the principal scale*, not of the tiny matrix entry.
+        precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(reference, ord=2) if model.get('float32_inertia') else 0.
+        a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
+                  atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol, detail='tensor about COM in the link frame')
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):
             continue
@@ -498,7 +504,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             except Exception as exc:
                 a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
     except Exception as exc:
-        a.item('native_build',asset.name,'failed',detail=f'{type(exc).__name__}: {exc}')
+        from ._parity_triage import classify_build
+
+        detail = f'{type(exc).__name__}: {exc}'
+        a.item('native_build', asset.name, 'failed', detail=detail, cause=classify_build(backend, detail))
     finally:
         if world is not None:
             world.close()
