@@ -125,7 +125,11 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
     @property
     def native(self):
-        return self._spec if self._model is None else (self._model, self._data)
+        if self._model is None:
+            return self._spec
+        # A retained native handle can modify device arrays without notifying us.
+        self._render_native_exposed = True
+        return self._model, self._data
 
     @property
     def index(self):
@@ -378,6 +382,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._graphs["step"] = self._capture(self._step_graph)
             self.graph_capture_seconds += time.perf_counter() - start
         self._launch(self._graphs["step"])
+        self._invalidate_render_transforms()
         self._cached = None
         return self.world_timestep
 
@@ -389,6 +394,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._reset_mask.copy_(self._mask(mask))
             self._contact[self._reset_mask] = torch.nan
         self._launch(self._graphs["reset"])
+        self._invalidate_render_transforms()
         self._cached = None
 
     def _read(self, p, field, rows=slice(None)):
@@ -580,6 +586,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 self._set_visibility(part, rows)
         self._contact[rows] = torch.nan
         self._launch(self._graphs["pose"])
+        self._invalidate_render_transforms()
         self._cached = None
         commit()
 
@@ -663,6 +670,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         self.tensor("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
         self._launch(self._graphs["pose"])
+        self._invalidate_render_transforms()
         self._cached = None
         commit()
 
@@ -696,6 +704,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             raise ValueError("mjwarp: parking pose must match the selected environments")
         self._pack_slot(p, rows, parking_pose=pose)
         self._launch(self._graphs["pose"])
+        self._invalidate_render_transforms()
         self._cached = None
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
