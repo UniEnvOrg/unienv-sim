@@ -1,4 +1,4 @@
-"""Render one selected row using MuJoCo locally and Blender in Python 3.13."""
+"""Render one selected row using MuJoCo locally and Blender in Python 3.13. Set BLENDER_PYTHON to its executable."""
 import os
 from pathlib import Path
 
@@ -16,7 +16,7 @@ scene = SceneSpec(
 )
 mask = np.array([True, False, False])
 world = make_world(scene, physics="mujoco", render="blender", num_envs=3, render_mask=mask,
-                   render_host=HostConfig(env=os.environ.get("BLENDER_ENV", "unienv-sim-blender")))
+                   render_host=HostConfig(interpreter=os.environ["BLENDER_PYTHON"]))
 try:
     world.reload()
     world.reload_stage2()
