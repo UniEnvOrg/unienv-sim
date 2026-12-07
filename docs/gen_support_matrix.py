@@ -303,7 +303,7 @@ def section_overview(w, specs, reports, names, link, current):
 def section_physics(w, specs, present, link):
     w("\n## Physics role\n\n")
     def physics_cell(caps, key):
-        value = getattr(caps, key)
+        value = caps.native_checkpoint or caps.native_batch_checkpoint if key == "native_batch_checkpoint" else getattr(caps, key)
         return "unrestricted" if value is None and key in {"loop_closure_kinds", "tendon_kinds"} else cell(value)
 
     rows = [[label] + [physics_cell(specs[n][1].physics.capabilities, key) for n in present]

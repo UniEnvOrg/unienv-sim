@@ -33,7 +33,9 @@ native frame buffers for masked reset does not change unselected rows.
   `SAPCouplerOptions(enable_fem_self_tet_contact=True)` and process-global
   `gs.init(precision="64")`. SAP is rigid+FEM only and changes the contact model
   for the entire scene. The audit's two stacked FEM blocks settled at a combined
-  height of 0.1989 m with SAP versus 0.1006 m with the legacy coupler. A per-volume
+  height of 0.1989 m with SAP versus 0.1006 m with the legacy coupler. A repeat
+  with public `Mesh` morphs and 100 kPa FEM measured 0.19794 m versus 0.09933 m.
+  A per-volume
   `self_collision=True` cannot opt into those process and scene changes. Recheck
   a separate opt-in with 1.4.7 (fp32 SAP), not as the default.
 - Rod transfer writes interpolate canonical centreline displacements while

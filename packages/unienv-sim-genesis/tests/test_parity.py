@@ -627,6 +627,8 @@ def test_transport_restores_known_contact_and_refuses_unknown_native_settings(ge
 def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     from dataclasses import replace
 
+    import genesis as gs
+
     from unienv_sim.conformance.test_checkpoint import _assert_tree
     from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
     from unienv_sim_genesis.spec import PHYSICS
@@ -647,8 +649,15 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     path = tmp_path / "native.gstraj"
     world.save_native_checkpoint(path)
     assert path.stat().st_size > 0
-    for _ in range(40):
-        world.step()
+    file_scene = gs.Scene.load_checkpoint(path)
+    try:
+        for _ in range(40):
+            world.step()
+            file_scene.step()
+        for live, reloaded in zip(world.native.entities, file_scene.entities, strict=True):
+            np.testing.assert_array_equal(host(live.get_qpos()), host(reloaded.get_qpos()))
+    finally:
+        file_scene.destroy()
     expected = world.state()
     world.set_actuator_targets("arm", "position", [[-.8], [.6]], actuator_ids=[1])
     world.step()

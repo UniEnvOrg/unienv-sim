@@ -14,10 +14,12 @@ and reports section-centre barycentric weights; MuJoCo uses one-dimensional
 flex. The measured channel is vertical tip displacement at 24 times over
 0.05–1.20 s. With Genesis 1.4.6 and MuJoCo 4.0.1 on CPU, the nominal
 `E=20000` Pa gives **70.16%** relative RMSE. Fitting just `E` gives
-**16831.19 Pa** and **68.02%** relative RMSE (33 trace evaluations). This
+**16831.32 Pa** and **68.02%** relative RMSE (33 trace evaluations). This
 is a poor dynamic match, not an equivalent material model. The cantilever
 conformance fixture separately checks a visible drop and limited axial stretch.
-No coefficient is applied automatically and no other loads were fitted.
+At 100 kPa, a separate 0.20 s bend check measured a tip drop of 138.5 mm
+and a centreline length ratio of 1.0030. No coefficient is applied automatically
+and no other loads were fitted.
 
 ```sh
 python scripts/calibrate_deformables.py genesis rod_cantilever --reference mujoco \

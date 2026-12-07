@@ -238,9 +238,12 @@ def test_genesis_ledger_reports_cloth_and_particle_native_rest_geometry(genesis_
     finally:
         world.close()
 def test_rod_beam_build_report(world_factory):
+    from dataclasses import replace
+
     from unienv_sim.conformance.deformable_cases import calibration_scene, material_for
 
-    scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
+    material = replace(material_for("rod_cantilever"), youngs_modulus=1e5)
+    scene, _ = calibration_scene("rod_cantilever", material)
     world = world_factory(scene)
     initialize(world)
     report = world.build_report()
@@ -249,6 +252,15 @@ def test_rod_beam_build_report(world_factory):
     assert len(row["vertex_map"]["native_vertex_ids"]) == 7
     assert sum(row["vertex_map"]["weights"]) == 1
     assert any(i["feature"] == "deformable.rod" and i["category"] == "approximated" for i in report["fallbacks"])
+
+    rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
+    for _ in range(round(.2 / world.world_timestep)):
+        world.step()
+    bent = host(world.state()["sample"][f.VERTEX_POS])
+    assert np.all(rest[:, -1, 2] - bent[:, -1, 2] > .005)
+    l0 = np.linalg.norm(np.diff(rest, axis=1), axis=-1).sum(axis=1)
+    l1 = np.linalg.norm(np.diff(bent, axis=1), axis=-1).sum(axis=1)
+    np.testing.assert_allclose(l1 / l0, 1., rtol=0., atol=.02)
 
 
 @pytest.mark.parametrize("model,rung", [("mpm", "approximated"), ("pbd", "mapped")])
