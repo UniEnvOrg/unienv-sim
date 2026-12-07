@@ -135,9 +135,9 @@ def test_viewer_splat_and_active_particles(tmp_path):
     ply = tmp_path / "sample.ply"
     fields = ("x", "y", "z", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3",
               "f_dc_0", "f_dc_1", "f_dc_2", "opacity")
-    ply.write_text("ply\nformat ascii 1.0\nelement vertex 1\n" +
-                   "".join(f"property float {name}\n" for name in fields) +
-                   "end_header\n0 0 0 -2 -2 -2 1 0 0 0 0 0 0 1\n")
+    from unienv_sim.conformance.helpers import gaussian_ply_header
+
+    ply.write_text(gaussian_ply_header(fields, 1) + "0 0 0 -2 -2 -2 1 0 0 0 0 0 0 1\n")
     scene = SceneSpec(.1, deformables=[DeformableSpec("liquid", "particles", ParticleBlock((1., 1., 1.)), max_particles=4)],
                       splats=[SplatSpec("splat", str(ply))])
     with Viewer.from_scene(scene, port=0) as viewer:

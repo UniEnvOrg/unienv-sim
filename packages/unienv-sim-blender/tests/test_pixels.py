@@ -9,7 +9,7 @@ from unienv_sim import (Asset, CameraSpec, DiskLight, DistantLight, Intrinsics, 
                         RectLight, SceneSpec, SpotLight, make_world)
 from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
 from unienv_sim.conformance.scenes import asset, grey_card, initialize
-from unienv_sim.conformance.helpers import lighting_camera
+from unienv_sim.conformance.helpers import gaussian_ply_header, lighting_camera, solid_texture
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import saturation_luminance
 
@@ -71,15 +71,13 @@ def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
 
 @pytest.mark.parametrize('target', ['gltf', 'usd'])
 def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
-    from PIL import Image
 
     canonical = asset('box.urdf')
     if target == 'usd':
         pytest.importorskip('pxr.Usd')
     def texture(name, color):
         file = tmp_path / f'{name}.png'
-        Image.new('RGB', (4, 4), color).save(file)
-        return str(file)
+        return solid_texture(file, color, (4, 4))
 
     neutral = PBRMaterial(base_color=(.32, .32, .32, 1.), roughness=.44)
     # Each column changes just the authored channel or texture.
@@ -155,8 +153,8 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
 
     path = tmp_path / 'cloud.ply'
     fields = 'x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'
-    path.write_text('ply\nformat ascii 1.0\nelement vertex 1\n' + ''.join(f'property float {k}\n' for k in fields.split())
-                    + 'end_header\n0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
+    path.write_text(gaussian_ply_header(fields.split(), 1)
+                    + '0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
     cam = CameraSpec('c', (40, 40), Intrinsics(40., 40., 20., 20.),
                      outputs={'rgb': 'blender.cycles', 'depth': 'blender.eevee'})
     splat = SplatSpec('gs', str(path), Pose((0, 0, 1.)))

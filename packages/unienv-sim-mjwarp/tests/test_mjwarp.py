@@ -12,6 +12,7 @@ import torch
 
 from unienv_sim import CameraSpec, Intrinsics, Background, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
 from unienv_sim.scene.spec import SplatSpec
+from unienv_sim.conformance.helpers import gaussian_ply_header
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.nodes import JointStateNode, LinkPoseNode
 from unienv_sim.plugins import resolve_component
@@ -154,8 +155,7 @@ def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
     from unienv_sim import Alternative, Alternatives, SplatBackdrop
     columns = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 f_dc_0 f_dc_1 f_dc_2 opacity f_rest_0".split()
     path = tmp_path / "cloud.ply"
-    path.write_text("ply\nformat ascii 1.0\nelement vertex 3\n" + "".join(f"property float {c}\n" for c in columns)
-                    + "end_header\n" + "".join(
+    path.write_text(gaussian_ply_header(columns, 3) + "".join(
                         f"0 0 {z} -1.8 -1.8 -3 1 0 0 0 1.77245 -1.77245 -1.77245 8 0.25\n"
                         for z in (0., .01, .02)))
     cloud = SplatSpec("cloud", str(path), pose=Pose((0, 0, 1.8)))
