@@ -134,7 +134,8 @@ def wrench(world, entity, link):
         if native_link.parent_idx in native_indices:
             native_indices.add(native_link.idx)
     local = tuple(i.idx_local for i in rigid.links if i.idx in native_indices)
-    glob = bind.ids([i + rigid.link_start for i in local])
+    indices = tuple(i + rigid.link_start for i in local)
+    glob = bind.ids(indices)
     mount = rigid.get_link(link).idx_local
     mount_index = local.index(mount)
     q_inertial = world._array(np.asarray([rigid.links[i].desc.inertial_quat for i in local]))
@@ -143,7 +144,7 @@ def wrench(world, entity, link):
     out = [None, None, None, None]
 
     def capture(contacts, valid):
-        pos, quat = bind.link_pose_columns(local, glob)
+        pos, quat = bind.link_pose_columns(indices)
         com = rotate(quat, rigid.get_links_COM(local))
         origin = pos[:, mount_index]
         arm = pos + com - origin[:, None, :]
