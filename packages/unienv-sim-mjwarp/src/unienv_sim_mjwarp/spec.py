@@ -1,6 +1,6 @@
 """Lightweight declarations for plugin discovery."""
 
-from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -19,12 +19,13 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        RenderCapabilities(renderers=("raytrace",), devices=("cuda",), batched=True,
+        RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
+                           graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
                            pbr="base_color", outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splats=True),
-        ("mjcf",),
+        ("mjcf",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",

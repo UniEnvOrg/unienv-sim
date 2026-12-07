@@ -27,6 +27,8 @@ env = "unienv-sim-blender"
 startup_timeout = 90.0
 ```
 
+Renderer `render_options` are sent to the render host, which selects and validates graphics paths against its own hardware before loading the renderer. For example `render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}` selects OptiX in the Blender environment, not in the task interpreter. Use matching client and host checkouts for the wire contract.
+
 ## Attach, assets and shutdown
 
 Start a host in its own environment:

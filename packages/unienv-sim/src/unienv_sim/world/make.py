@@ -125,14 +125,16 @@ def make_world(
     render_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_mask: Any = None,
     options: Optional[Mapping[str, Any]] = None,
+    render_options: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> SimWorld:
     """Compose declared roles without importing simulator implementations until the checks pass.
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built by ``make_env`` or an explicit world reload. Use ``physics_host`` /
-    ``render_host`` or ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host
-    a role remotely. A fused backend is hosted only once.
+    is built by ``make_env`` or an explicit world reload. ``render_options`` is keyed by backend;
+    its ``graphics`` and ``device`` select drawing paths, independent of the array ``device``.
+    Use ``physics_host`` / ``render_host`` or ``[hosting.<backend>]`` in ``unienv_sim.toml``
+    to host a role remotely. A fused backend is hosted only once.
     """
     from ..plugins.registry import _load, backends, get_backend
 
@@ -179,8 +181,9 @@ def make_world(
         if name == physics:
             if r.render.renderer != spec.physics.world:
                 raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
-            if device is not None and _device_kind(device) not in r.render.capabilities.devices:
-                raise ValueError(f"Backend {name!r} render role does not support device {device!r}")
+            if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
+                raise ValueError(f"Backend {name!r} cannot return fused output arrays on {device!r}; "
+                                 f"offers {r.render.capabilities.output_devices}")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
     # Until the world exists masks are host data. Device masks are materialized
     # only for this one setup-time capability check.
@@ -216,6 +219,13 @@ def make_world(
     if spec.physics.world_type not in {"world", "funcworld"}:
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
+    from .graphics import configure_graphics
+
+    render_options = {} if render_options is None else render_options
+    if not isinstance(render_options, Mapping) or any(not isinstance(v, Mapping) for v in render_options.values()):
+        raise ValueError("render_options must map backend names to renderer options")
+    if unknown := render_options.keys() - render_specs.keys():
+        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     assets = _sources(scene)
     if any(asset.needs_variant_resolution for asset in assets.values()):
         # A native USD runtime may need to initialize before an eager asset
@@ -261,6 +271,27 @@ def make_world(
             raise ValueError(f"Ranked sources for {name!r} require separate renderer instances; "
                              "use a launching HostConfig instead of one attached host address")
 
+    # Validate backend-wide settings before narrowing them to the variants an
+    # instance actually serves. A launched host may have different hardware.
+    paths, instance_options, group_variants = {}, {}, {}
+    for name, rs in render_specs.items():
+        caps = rs.render.capabilities
+        active = {v: caps.variants.get(v, caps) for b, v in sorted(variants) if b == name}
+        settings = dict(render_options.get(name, {}))
+        for key in ("graphics", "device"):
+            if isinstance(value := settings.get(key), Mapping) and (unknown := value.keys() - active.keys()):
+                raise ValueError(f"{name}: render_options {key!r} names unrouted variants {sorted(unknown)}")
+        host = p_host if name == physics else r_hosts[name]
+        for i, group in enumerate(render_groups.get(name, (tuple(active),))):
+            selected = {v: active[v] for v in group if v in active}
+            local_options = {k: ({v: value[v] for v in selected if v in value}
+                                 if k in {"graphics", "device"} and isinstance(value, Mapping) else value)
+                             for k, value in settings.items()}
+            instance_options[name, i], group_variants[name, i] = local_options, tuple(selected)
+            if host is None:
+                setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
+                paths[name, i] = setup(name, selected, local_options)
+
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
     roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
@@ -270,8 +301,8 @@ def make_world(
     else:
         from ..remote.proxy import RemoteSimWorld
 
-        world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs,
-                               device=device, seed=seed, options=merged)
+        world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs, device=device, seed=seed, options=merged,
+                               render_options=instance_options.get((physics, 0)), graphics_variants=group_variants.get((physics, 0), ()))
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
         world.roles = roles
@@ -287,19 +318,26 @@ def make_world(
         world.physics_assets, world.visual_assets = handles[physics]
         world._configure_slot_layouts(split)
         for name, r in render_specs.items():
-            render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
             host = p_host if name == physics else r_hosts[name]
-            groups = render_groups.get(name, ((),))
+            groups = render_groups.get(name, (group_variants[name, 0],))
             for i, group in enumerate(groups):
+                active = group_variants[name, i]
+                rc = r.render.capabilities
+                output_devices = set.intersection(*(set(rc.variants.get(v, rc).output_devices) for v in active)) if active else rc.output_devices
+                output_device = device if device is None or _device_kind(device) in output_devices else None
                 if name == physics and not i:
                     renderer = world
                 elif host is None:
                     factory = _load(r.render.standalone_renderer or r.render.renderer)
-                    renderer = factory(num_envs=num_envs, device=render_device)
+                    renderer = factory(num_envs=num_envs, device=output_device)
                 else:
                     from ..remote.proxy import RemoteRenderer
 
-                    renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=render_device)
+                    renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=output_device,
+                                              render_options=instance_options[name, i], graphics_variants=active)
+                if host is None:
+                    renderer.graphics_paths = paths[name, i]
+                renderer.render_options = instance_options[name, i]
                 if not i:
                     renderers[name] = renderer
                 else:

@@ -150,12 +150,13 @@ class Cameras:
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for _, v in route}
         self.segmentation = Segmentation(world, self.routes)
-        if any(world.device.type not in cap.variants.get(v, cap).devices for v in self.variants):
+        if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self.splat_placements = _splat_placements(scene, sample) if "nyx" in self.variants else ()
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
+        self.metadata = {}
 
     @staticmethod
     def _raster_options(rig):
@@ -278,7 +279,21 @@ class Cameras:
                                           torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
 
     def finalize(self, scene):
+        from unienv_sim.world._gl_loader import gl_driver_metadata
+        from unienv_sim.world.graphics import cuda_metadata
+
+        for variant in self.variants - {"raster"}:
+            self.metadata[variant] = cuda_metadata(self.world.graphics_paths[variant][0], self.world.device)
         if "raster" in self.variants:
+            raster = scene.visualizer.rasterizer._renderer
+            restore = raster.save_current_context()
+            raster.make_current()
+            try:
+                self.metadata["raster"] = gl_driver_metadata(self.world.graphics_paths["raster"][0])
+            finally:
+                raster.make_uncurrent()
+                if restore is not None:
+                    restore()
             # Genesis's shader decodes both base color factors and texture
             # texels as sRGB; factors supplied by URDF/glTF are already linear.
             materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}

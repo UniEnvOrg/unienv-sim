@@ -25,10 +25,11 @@ Components: `Contact` (per-body net contact force, NaN until the first step) and
 
 | Variant | API | Outputs | Notes |
 | --- | --- | --- | --- |
-| `mujoco.gl` (default) | Classic OpenGL; set `MUJOCO_GL=egl` before importing MuJoCo on a headless host | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
-| `mujoco.filament` | Headless Vulkan | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from a textured `DomeLight` |
+| `mujoco.gl` (default) | Classic OpenGL via EGL (GPU, verified) or OSMesa (CPU, not verified here) | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
+| `mujoco.filament` | Headless Vulkan via GPU or Mesa lavapipe (both verified) | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from a textured `DomeLight` |
 
-- `render_gpu` selects the graphics device: a Linux NVIDIA device index such as `0`, `"auto"` (the default; prefers NVIDIA GPU 0 when its manifests are available and no EGL or Vulkan override is set) or `"system"` (respect the installed loader selection). Explicit selection fails rather than silently falling back to software or another GPU. EGL device selection is process-wide. Output metadata reports the graphics API and device.
+- Both renderers return NumPy arrays on the host. To draw the selected renderer on CPU, specify `render_options={"mujoco": {"device": "cpu"}}`. In a scene that routes both variants, use `render_options={"mujoco": {"device": {"filament": "cpu"}}}` to keep classic GL on EGL. Classic GL needs `libOSMesa` and a fresh process if EGL was already loaded; Filament needs the installed Mesa lavapipe ICD. OSMesa was unavailable on the verification host; lavapipe passed. The default is the first available verified path.
+- `render_options={"mujoco": {"render_gpu": 0}}` pins a Linux NVIDIA index. `"auto"` prefers NVIDIA GPU 0 when available; `"system"` respects the loader configuration. The legacy physics `render_gpu` option is still accepted. EGL selection is process-wide. Output metadata distinguishes the API, drawing device family, index (when known), and driver-reported hardware.
 - Both variants produce RGB, metric optical-axis depth and `seg_entity`, `seg_link`, `seg_visual`, and `seg_class`. Both map native geom IDs to canonical IDs. `normals` are **geometric** normals reconstructed from depth, in OpenCV camera axes, facing the camera, NaN for background; they are not shading or normal-map normals.
   Native visual geometry in supplied render assets must have a canonical match for `seg_visual`; an unmappable visible geom fails the build.
 - Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.

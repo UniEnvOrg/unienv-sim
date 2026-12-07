@@ -15,6 +15,8 @@ def pytest_addoption(parser):
     group.addoption("--drift-anchor", default=None,
                      help="simulator backend the others are compared against in the report-only drift test "
                           "(default: mujoco when requested); testing backends are never compared")
+    group.addoption("--graphics-path", action="append", default=None,
+                     help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
     group.addoption("--anchor-subprocess", action="store_true",
                     help="host the drift anchor in a separate process using the current interpreter")
     group.addoption("--anchor-python", default=None,
@@ -60,7 +62,8 @@ class _Results:
                     row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
         props = dict(report.user_properties)
         row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
-                                               "lighting", "brightness", "runtime_brightness") if key in props})
+                                               "graphics_path", "lighting", "brightness", "runtime_brightness")
+                    if key in props})
 
 
 def _register(config):
@@ -113,6 +116,9 @@ def pytest_sessionfinish(session, exitstatus):
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
               "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}
+    report["graphics_paths"] = [dict((row.get("render_devices") or [row["graphics_path"]])[0], outcome=row["outcome"],
+                                     **({"skip_reason": row["skip_reason"]} if "skip_reason" in row else {}))
+                                for row in rows if "graphics_path" in row]
     # A combined invocation reports ratios across backends too. Separate
     # invocations have a common analytic denominator for offline comparison.
     brightness = {variant: values for row in rows for variant, values in row.get("brightness", {}).items()}
