@@ -1,39 +1,10 @@
 """Compile the shared camera, mount, and geometry bindings."""
 
-from collections.abc import Mapping, Sequence
-from typing import Protocol
-
 import numpy as np
-from unienv_sim.scene.spec import CameraSpec, SceneSpec
-from unienv_sim.world.segmentation import (
-    SegmentationTable,
-)
+from unienv_sim.scene.spec import CameraSpec
 
-from .assembly import Visual
-from .flex import Flex
-from .model import Part, is_virtual_link, mj, native_id
+from .model import is_virtual_link, mj, native_id
 from .segmentation import bind_geom_ids
-
-
-class RenderHost(Protocol):
-    """Scene/address data the renderer mixins borrow from their world."""
-
-    scene: SceneSpec
-    roles: frozenset[str]
-    batch_size: int
-    graphics_paths: Mapping[str, tuple[str, str]]
-    segmentation: SegmentationTable
-    _spec: mj.MjSpec
-    _render_only: bool
-    _parts: Mapping[str, Part]
-    _visuals: Sequence[Visual]
-    _flexes: Mapping[str, Flex]
-    _static_backdrop: Visual | None
-    _render_routes: Mapping[str, Sequence[tuple[str, str]]]
-    _lighting_plans: Mapping
-    _backdrop_geometry: Mapping
-
-    def _entity_parts(self, entity: str) -> Sequence[Part]: ...
 
 
 def validate_camera(camera: CameraSpec, backend: str) -> None:

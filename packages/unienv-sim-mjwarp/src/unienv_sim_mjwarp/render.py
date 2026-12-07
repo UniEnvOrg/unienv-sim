@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from copy import copy
 from dataclasses import dataclass
-from typing import Protocol
 
 import numpy as np
 import torch
@@ -25,7 +24,6 @@ from unienv_sim_mujoco.lighting import (
 )
 from unienv_sim_mujoco.model import mj, native_id
 from unienv_sim_mujoco.render_bind import (
-    RenderHost,
     add_camera,
     bind_backdrop_ids,
     bind_mounts,
@@ -56,21 +54,8 @@ class RayBatch:
     packed: dict
 
 
-class RayHost(RenderHost, Protocol):
-    _host: mj.MjModel
-    _model: mjw.Model
-    _data: mjw.Data
-    _poses: torch.Tensor
-    _choices: dict[str, torch.Tensor]
-    _all_rows: torch.Tensor
-
-    def _rows(self, mask): ...
-    def _tensor(self, values, dtype): ...
-    def _cuda(self): ...
-
-
 class RayRenderer:
-    """Warp ray rendering for a RayHost, with fused or external poses."""
+    """Warp ray tracing from the solver or from externally synchronized poses."""
     def _dispose_render(self):
         self._synced = {}
         self._render_transform_rows = {}

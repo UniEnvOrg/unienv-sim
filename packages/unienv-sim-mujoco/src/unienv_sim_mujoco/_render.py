@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from contextlib import ExitStack, nullcontext
-from typing import Protocol
 
 import numpy as np
 from unienv_sim.scene.sample import SceneSample
@@ -21,7 +20,6 @@ from .gpu import make_classic, validate_gpu
 from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from .model import mj, native_id
 from .render_bind import (
-    RenderHost,
     add_camera,
     bind_backdrop_ids,
     bind_mounts,
@@ -40,19 +38,8 @@ def rotation(quat):
     return mat.reshape(3, 3)
 
 
-class ClassicHost(RenderHost, Protocol):
-    _host: mj.MjModel
-    _choices: dict[str, np.ndarray]
-    _synced: dict
-    _synced_rows: np.ndarray
-
-    def _ids(self, mask): ...
-    def _refresh(self, rows): ...
-    def _render_data(self, row): ...
-
-
 class ClassicGL:
-    """Classic GL and Filament drawing for a ClassicHost."""
+    """Classic GL and Filament drawing on CPU MuJoCo worlds."""
     def _add_cameras_lights(self, scene, sample):
         self._gl = {}
         self._render_metadata = {}
