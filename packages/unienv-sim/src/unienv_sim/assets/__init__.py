@@ -18,4 +18,5 @@ from .repair import repair_inertia
 from .runtime_overrides import OverridePath, OVERRIDE_PATHS
 
 from .deformables import RestGeometry, rest_geometry, initial_deformable_state
+from .mesh_options import MeshImport
 from .manifest import AssetManifest, read_manifest
