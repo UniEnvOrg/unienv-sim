@@ -153,3 +153,24 @@ def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     for output in outputs:
         assert pipeline.output_metadata("camera", output)["render_env_ids"] == np.flatnonzero(mask).tolist()
     assert pipeline.segmentation_labels("camera")[3] == "box/link"
+
+
+def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
+    from unienv_sim import SplatSpec
+
+    rigid = RenderCapabilities(renderers=("rigid",))
+    color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb"}), splats=True)
+    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid"})
+    scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
+    caps = {"render": replace(rigid, renderers=("rigid", "cloud"), variants={"rigid": rigid, "cloud": color})}
+
+    def build(cam):
+        return RenderPipeline(EmptyWorld(replace(scene, cameras=[cam])), {"render": Recorder()}, capabilities=caps)
+
+    pipe = build(camera)
+    assert pipe.output_metadata("cam", "rgb")["includes_splats"] is True
+    assert pipe.output_metadata("cam", "depth")["includes_splats"] is False
+    with pytest.raises(ValueError, match="splats needed"):
+        build(replace(camera, outputs={"rgb": "render.rigid"}))
+    with pytest.raises(ValueError, match="overlay needs depth that sees the splats"):
+        build(replace(camera, outputs={**camera.outputs, "rgb_debug": "overlay"}))

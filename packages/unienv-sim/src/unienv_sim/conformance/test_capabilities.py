@@ -40,9 +40,8 @@ def test_declared_extensions_have_probes(sim_backend):
         caps = spec.render.capabilities
         if caps.pbr in {"scalar", "full"}:
             pending.append(f"pbr:{caps.pbr}")
-        for feature in ("splats", "deformable_surfaces"):
-            if getattr(caps, feature):
-                pending.append(feature)
+        if caps.deformable_surfaces:
+            pending.append("deformable_surfaces")
         pending.extend(f"component:{kind}" for kind in spec.render.components)
     if pending:
         pytest.skip("declared, no fixture probe in this kit yet: " + ", ".join(sorted(pending)))

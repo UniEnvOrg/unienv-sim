@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, SplatSpec, make_world
 from unienv_sim.plugins import get_backend
 
 from .scenes import asset, grey_card, host, initialize
@@ -252,5 +252,54 @@ def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
                 assert len(xx), (route, pass_kind, primitive)
                 np.testing.assert_allclose([xx.min(), xx.max()], expected, atol=4,
                                            err_msg=f"{route} {pass_kind}: {primitive}")
+        finally:
+            world.close()
+
+
+def test_gaussian_splats(sim_backend, render_role, tmp_path):
+    """A non-symmetric local cloud under a known rigid transform, not merely a nonempty RGB image."""
+    from unienv_sim.scene import Lighting
+
+    caps = render_role.capabilities
+    variants = [name for name in caps.renderers if caps.variants.get(name, caps).splats]
+    if not variants:
+        pytest.skip("Gaussian splats not claimed")
+    path = tmp_path / "asymmetric.ply"
+    columns = "x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3".split()
+    points = np.array([[.30, .04, .0], [-.10, -.26, .12], [-.17, .26, -.16]])
+    vertices = np.c_[points, np.zeros((3, 3)), np.eye(3) * 3.54 - 1.77, np.full(3, 8.),
+                     np.tile([-2.7, -2.4, -3.5, 1., 0., 0., 0.], (3, 1))].astype("<f4")
+    with path.open("wb") as f:
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex 3\n"
+                 + "".join(f"property float {col}\n" for col in columns) + "end_header\n").encode())
+        vertices.tofile(f)
+    # Apply a quarter-turn about Z and a translation that is not on the optical axis.
+    pose = Pose((.10, -.12, 2.5), (np.sqrt(.5), 0., 0., np.sqrt(.5)))
+    x, y, z = points.T
+    expected = np.c_[96 + 120 * (.10 - y)/(2.5 + z), 72 + 120 * (-.12 + x)/(2.5 + z)]
+    for variant in variants:
+        variant_caps = caps.variants.get(variant, caps)
+        n = 2 if variant_caps.batched else 1
+        cam = CameraSpec("front", (192, 144), Intrinsics(120., 120., 96., 72.),
+                         outputs={"rgb": f"{sim_backend}.{variant}"})
+        scene = SceneSpec(.02, cameras=[cam], splats=[SplatSpec("cloud", str(path), pose)],
+                          lighting=Lighting(lights=(), dome=None))
+        physics = sim_backend if get_backend(sim_backend).physics else "reference"
+        world = make_world(scene, physics=physics, render=sim_backend, num_envs=n)
+        try:
+            initialize(world)
+            assert "cloud" not in world.state()
+            assert world.render_pipeline.output_metadata("front", "rgb")["includes_splats"]
+            for row in range(n):
+                mask = np.arange(n) == row
+                rgb = host(world.render_pipeline.render(["front"], mask)["front"]["rgb"])
+                assert rgb.shape == (1, 144, 192, 3) and rgb.dtype == np.uint8
+                pixel = rgb[0].astype(np.float32)
+                for c, uv in enumerate(expected):
+                    dominance = pixel[..., c] - pixel[..., [(c + 1) % 3, (c + 2) % 3]].max(axis=-1)
+                    peak = dominance.max()
+                    assert peak > 20, (variant, row, c, peak)
+                    rows, cols = np.nonzero(dominance > peak * .6)
+                    np.testing.assert_allclose([cols.mean(), rows.mean()], uv, atol=2.)
         finally:
             world.close()
