@@ -105,9 +105,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 except KeyError as exc:
                     raise ValueError(f"mjwarp: unknown {name} {value!r}") from exc
             _native_options.apply(mj, self._spec.option, self.options.get("option", {}), "mjwarp")
-        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
+        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp",
+            backdrop_geometry=getattr(self, "_backdrop_geometry", None))
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
         if self._flexes and not self._render_only:
             _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)

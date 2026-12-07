@@ -102,10 +102,14 @@ finish = AssetOverrides(geoms={
 
 Each renderer variant declares `material_channels` (IR field names such as
 `base_color_texture`, `metallic`, `normal_texture`, and `alpha_mode`). The
-matrix's `pbr` label summarizes that set. A non-default unsupported scalar or
-alpha mode reverts to the IR default; an unsupported map is dropped. Each
-change is a separate fallback item. Use `fallback="strict"` to reject these
-changes, or pin a specific option with the usual `backend.variant` overrides.
+matrix's `pbr` label summarizes that set. See the [materials rule table](../design/index.md#materials-rule-table)
+for the channel conversions: for example, exact ORM packing when sizes match,
+occlusion baked into base color, and metallic/roughness mapped to MuJoCo classic
+shading. Set `bake={"emissive": True}` on an option to allow its unsupported
+emission to be baked into albedo. The build reports a ladder rung for each
+non-native channel; exact encodings are reported without counting against the
+option. Use `fallback="strict"` to reject non-exact conversions, or pin a specific
+option with the usual `backend.variant` overrides.
 Relative texture paths use the source asset's directory. Native MDL belongs in
 asset-source alternatives, not in a `PBRMaterial`.
 
