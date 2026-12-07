@@ -101,18 +101,15 @@ def _newton_contact_evidence(world, entity):
     from newton.solvers import SolverMuJoCo
 
     solver = NewtonManager._solver
-    if not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts:
-        return None  # Do not substitute a different collision path.
+    bind = world._rigids[entity]
+    if (not isinstance(solver, SolverMuJoCo) or not solver._use_mujoco_contacts
+            or not bind.fixed or len(world.index) != 1 or len(bind.dofs) != solver.mj_model.nv):
+        return None  # The inspected carrier must match the live contact path and entity.
     model = solver.mj_model
     data = mj.MjData(model)
     # Use the very same coordinate bridge as the live Newton solver, but put
     # the current state in a scratch MjData. Neither data nor dynamics advance.
     solver._update_mjc_data(data, solver.model, NewtonManager.get_state_0())
-    bind = world._rigids[entity]
-    # This probe is used for single-asset worlds. Confirm all simulated DOFs
-    # are bound before attributing a contactless result to the entity.
-    if len(bind.dofs) != model.nv or not bind.fixed:
-        return None
     # For now only observe contacts. The device and CPU bridge's stiffness
     # and dissipation tables can differ after actuator config is applied, so
     # don't use the CPU model to certify a Newton actuator approximation.
@@ -270,7 +267,7 @@ def _isaac(world, entity):
         if world._rigids[entity].fixed:
             result['fixed_root'] = world._rigids[entity].ir.root
         try:
-            result.update(_newton_collisions(world, native, index))
+            result.update(_newton_collisions(world, native, index, welded=world._rigids[entity].welded_static))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
             why = f'Newton contact model inspection unavailable: {type(exc).__name__}: {exc}'
             unavailable.update(collision_geometry=why, collision_filter=why)
@@ -306,7 +303,7 @@ def _isaac(world, entity):
     return dict(result, bodies=bodies, joints=joints, float32_inertia=True)
 
 
-def _newton_collisions(world, native, index):
+def _newton_collisions(world, native, index, *, welded):
     from newton import GeoType, ShapeFlags
 
     model = world.native.physics_manager.get_model()
@@ -317,7 +314,7 @@ def _newton_collisions(world, native, index):
     flags, kind, size, tf = [array(getattr(model, x)) for x in ('shape_flags', 'shape_type', 'shape_scale', 'shape_transform')]
     ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
            for n, j in zip(index.body_names, index.native_body_ids)}
-    if world._rigids[entity].welded_static and len(index.body_names) > 1:
+    if welded:
         # The native view gives one body for the whole welded assembly. Do
         # not attribute its complete collider list to each canonical link.
         unique = set().union(*map(set, ids.values()))
