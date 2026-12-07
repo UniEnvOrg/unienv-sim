@@ -80,6 +80,7 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.self_collision.unsupported", "deformable.self_collision", "refused", "reject unsupported self-contact"),
     ParityRule("deformable.attachment.unsupported", "deformable.attachments", "refused", "reject unsupported attachment"),
     ParityRule("deformable.topology.unsupported", "deformable.rest", "refused", "reject incompatible native topology"),
+    ParityRule("deformable.clone_files.unsupported", "deformable.clone_files", "refused", "require a sufficient open-file limit"),
     ParityRule("deformable.clone_isolation.unsupported", "deformable.clone_isolation", "refused", "preserve the authored collision graph"),
     ParityRule("deformable.rigid_coupling.unsupported", "deformable.rigid_coupling", "refused", "reject unsupported solver coupling"),
     ParityRule("deformable.unsupported", "deformable.solver", "refused", "reject deformable"),

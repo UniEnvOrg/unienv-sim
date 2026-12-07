@@ -79,7 +79,7 @@ def _physics_checks(scene, spec, num_envs, device):
                 refuse_deformable(entity, f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
         elif kind not in caps.deformables:
             decisions = tuple(item for item in deformable_adapter_decisions(
-                spec.name, kind, f"deformable/{entity.name}", subject=entity.name,
+                caps, kind, f"deformable/{entity.name}", subject=entity.name,
                 consumer=f"{spec.name}:physics", role="physics") if item.category == "refused")
             if decisions:
                 raise UnsupportedError(f"{spec.name}: {entity.name}: {decisions[0].detail}", items=decisions)

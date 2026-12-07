@@ -90,6 +90,13 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports native replication of deformables or supports more than one group per collider.
   probe: test_isaaclab.py::test_deformable_cloth_ignores_other_clone_support
+- feature: deformable.clone_capacity
+  rung: mapped
+  fallback: Size the public PhysxCfg found/lost-pair buffer and raise the process soft FD limit before USD cloning; preserve explicit native options.
+  reason: Isaac Lab 3.0.0 documents 2048-environment PhysX Lift scenes and exposes gpu_found_lost_pairs_capacity in PhysxCfg. At this scale the default buffer overflowed and the process exhausted its soft file limit before the adapter sized them.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: USD clone descriptor usage or PhysX GPU broadphase capacity settings change.
+  probe: test_isaaclab.py::test_deformable_kit_clone_scale
 - feature: deformable.native_usd_clone_groups
   rung: refused
   fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.

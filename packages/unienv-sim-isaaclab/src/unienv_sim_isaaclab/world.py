@@ -24,7 +24,6 @@ from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
                            author_render_mesh, filter_deformable_clones, write_render_meshes)
-from ._drives import SCALAR_DOF
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
@@ -177,9 +176,25 @@ class IsaacWorld(SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         proxy_bodies = []
-        if not self.uses_kit and "physics" in roles:
-            _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
-            if scene.deformables:
+        kit_clone_resources = kit_pair_hint = None
+        if "physics" in roles and scene.deformables:
+            # Match the actual prototype set: reload slots contain only the
+            # chosen asset while park slots contain every variant.
+            names = [item.name for item in (*scene.robots, *scene.objects)]
+            for slot in scene.slots:
+                for i, obj in enumerate(slot.choices):
+                    if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
+                        names.append(slot_asset_key(slot.name, obj.name))
+            if self.uses_kit and self.batch_size > 1:
+                from ._kit_capacity import PAIR_CAPACITY, ensure_fds, plan
+
+                shapes = sum(len(link.collisions) for name in names for link in physics_assets[name].ir.links)
+                capacity = plan(self.batch_size, shapes, len(scene.deformables), len(names) + len(scene.deformables))
+                kit_pair_hint = capacity.pairs
+                kit_clone_resources = {"open_files": ensure_fds(capacity.fds), "pair_estimate": kit_pair_hint,
+                                       "pair_capacity_source": "user" if PAIR_CAPACITY in self.options.get("physx", {})
+                                       else "automatic"}
+            elif not self.uses_kit:
                 from ._deformables import refuse as refuse_deformable
 
                 if any(role == "physics" and element.kind == "sensor"
@@ -187,19 +202,15 @@ class IsaacWorld(SimWorld, Renderer):
                        for element, _, role, _, _ in self.native_inputs.bindings):
                     refuse_deformable(self.backend_name, scene.deformables[0], "rigid_coupling",
                                       "cannot use contact sensors with experimental Newton coupling")
-                # Proxy ownership covers all rigid entities. Expose collision-bearing
-                # entities only, since upstream rejects an empty proxy collider set.
-                names = [item.name for item in (*scene.robots, *scene.objects)]
-                for slot in scene.slots:
-                    for i, obj in enumerate(slot.choices):
-                        if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
-                            names.append(slot_asset_key(slot.name, obj.name))
                 proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
                                 if any(link.collisions for link in physics_assets[name].ir.links)]
+        if not self.uses_kit and "physics" in roles:
+            _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
         physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None,
-                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies)
+                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
+                         kit_pair_hint=kit_pair_hint)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -214,7 +225,7 @@ class IsaacWorld(SimWorld, Renderer):
             create_stage_in_memory=True, save_logs_to_file=False,
         ))
         if "physics" in roles:
-            _native_options.observe(self, self._sim.cfg.physics)
+            _native_options.observe(self, self._sim.cfg.physics, kit_clone_resources=kit_clone_resources)
         try:
             stage = self._sim.stage
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)

@@ -61,10 +61,18 @@ dynamics across solvers.
   In one headless CUDA run per size, a two-link arm plus a 3×3 cloth per clone
   built and stepped three times at 512 and 2,048 environments. Build time
   (including Kit startup) was 14.34 s / 25.72 s; peak RSS was 8.51 / 9.30 GiB
-  and sampled process GPU memory was 6,636 / 7,584 MiB. At 2,048,
-  the shell soft FD limit was raised to 32,768 and
-  `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity` was set to
-  `8388608`: the default buffer emitted a PhysX broadphase overflow warning.
+  and sampled process GPU memory was 6,636 / 7,584 MiB.
+  Before authoring batched deformables, the adapter estimates broadphase pair
+  capacity from the clone count, number of deformables, and authored rigid
+  colliders, rounds up to a power of two, and retains the native minimum default.
+  The 2,048-clone fixture gets 8,388,608 entries automatically. An explicit
+  `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity` always wins;
+  the estimate is not a guarantee for arbitrary overlap or motion. The build
+  also raises the process's soft `RLIMIT_NOFILE` if needed (32,768 for this fixture),
+  logs the change, and never modifies the hard limit. A hard limit below the
+  estimate raises `UnsupportedError` before building the clones; increase the
+  shell or service's open-file limit and restart the process. Find the effective
+  capacity and FD limits under `native_options.physics.effective` in the BuildReport.
 - **Materials:** PhysX volume uses Young's modulus and Poisson's ratio directly. PhysX
   cloth maps isotropic integrated membrane stiffness through thickness; independent
   stretch/shear combinations that cannot be represented are refused. Newton volume

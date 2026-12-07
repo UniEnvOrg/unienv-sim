@@ -1287,7 +1287,7 @@ def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs):
     import resource
     import time
 
-    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, PhysicsSpec, Pose
+    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, Pose
     from unienv_sim.conformance.scenes import arm_scene, host, initialize
 
     if not os.environ.get("UNIENV_ISAAC_CLONE_SCALE"):
@@ -1295,11 +1295,18 @@ def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs):
     scene = arm_scene()
     scene.deformables = (DeformableSpec("cloth", "cloth", ClothGrid((.16, .16), (3, 3)),
                                        pose=Pose((.15, 0., 1.5)), material=DeformableMaterial(radius=.002)),)
-    if num_envs == 2048:
-        scene.physics = PhysicsSpec(backends={isaac_backend: {"physx": {"gpu_found_lost_pairs_capacity": 2**23}}})
     start = time.monotonic()
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=num_envs, options={"env_spacing": 2.}))
     setup = time.monotonic() - start
+    report = world.build_report()["native_options"]["physics"]["effective"]
+    capacity = report["physx"]["gpu_found_lost_pairs_capacity"]
+    assert capacity == (2**23 if num_envs == 2048 else 2**21)
+    resources = report["deformable_clone_resources"]
+    assert resources["pair_capacity_source"] == "automatic"
+    assert resources["open_files"]["required"] == (32768 if num_envs == 2048 else 8192)
+    soft, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+    assert soft == resource.RLIM_INFINITY or soft >= resources["open_files"]["required"]
+    print(f"Kit capacity: {capacity} found/lost pairs; {resources['open_files']}")
     for _ in range(3):
         world.step()
     positions = host(world.state()["cloth"]["vertex_pos"])

@@ -6,26 +6,23 @@ from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 
-from unienv_sim.world._build_report import register_deformable_rule
-
 from ._parity import physics_transport
 
 register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport, newton=False))
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
 
-for backend in ("isaaclab", "isaaclab-newton"):
-    for kind in ("cloth", "volume"):
-        register_deformable_rule(backend, kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
-
-register_deformable_rule("isaaclab-newton", "rod", "deformable.state.cable",
-                         "reconstruct segment endpoints; no axial state or twist in portable packet")
-register_deformable_rule("isaaclab-newton", "rod", "deformable.material.cable",
-                         "diameter = 2 × radius; map isotropic E and shear modulus to segment material")
-register_deformable_rule("isaaclab", "rod", "deformable.rod.unsupported", "PhysX has no cable asset")
-register_deformable_rule("isaaclab", "cloth", "deformable.material.membrane", "PhysX surface material")
-register_deformable_rule("isaaclab-newton", "volume", "deformable.material.lame", "Newton VBD tetrahedral elasticity")
-register_deformable_rule("isaaclab-newton", "cloth", "deformable.material.vbd_cloth", "tri_ke/tri_ka membrane and edge_ke bend")
+def _deformable_rules(rtx):
+    canonical = tuple(("deformable", kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
+                      for kind in ("cloth", "volume"))
+    if rtx:
+        return (*canonical, ("deformable", "rod", "deformable.rod.unsupported", "PhysX has no cable asset"),
+                ("deformable", "cloth", "deformable.material.membrane", "PhysX surface material"))
+    return (*canonical,
+            ("deformable", "rod", "deformable.state.cable", "reconstruct segment endpoints; no axial state or twist in portable packet"),
+            ("deformable", "rod", "deformable.material.cable", "diameter = 2 × radius; map isotropic E and shear modulus"),
+            ("deformable", "volume", "deformable.material.lame", "Newton VBD tetrahedral elasticity"),
+            ("deformable", "cloth", "deformable.material.vbd_cloth", "tri_ke/tri_ka membrane and edge_ke bend"))
 
 
 PYTHON_VERSION = (3, 12)
@@ -54,7 +51,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
-            deformables=kinds, deformable_self_collision=kinds,
+            deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(rtx),
             deformable_attachments=kinds,
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
             deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),

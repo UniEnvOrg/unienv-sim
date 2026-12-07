@@ -447,7 +447,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             _lower_collision_groups(stage, links, prims, handle.ir)
         elif any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
             from unienv_sim.errors import UnsupportedError
-            from unienv_sim.world._build_report import DEFORMABLE_RULES
+            from unienv_sim.world.build_report import DEFORMABLE_RULES
 
             message = "isaaclab: batched deformables need an inverted environment collision graph; supplied USD contains native collision groups"
             item = DEFORMABLE_RULES.decide("deformable.clone_isolation.unsupported", base, consumer="isaaclab:physics",

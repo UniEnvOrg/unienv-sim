@@ -81,3 +81,51 @@ def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
     effective = world.build_report()["native_options"]["physics"]["effective"]
     assert effective["solver_family"] == "mjwarp+vbd_proxy"
     assert effective["solver"]["iterations"] == 21
+
+
+def test_kit_clone_capacity_scales_with_scene():
+    from unienv_sim_isaaclab._kit_capacity import plan
+
+    small, large = (plan(n, rigid_shapes=2, deformables=1, asset_prototypes=2) for n in (512, 2048))
+    assert (small.fds, large.fds, large.pairs) == (8192, 32768, 2**23)
+    dense = plan(2048, rigid_shapes=8, deformables=3, asset_prototypes=4)
+    assert dense.pairs > large.pairs and dense.fds > large.fds
+
+
+@pytest.mark.parametrize("limits, expected", [((1024, 65536), (32768, 65536)), ((65536, 65536), None), ((-1, -1), None)])
+def test_kit_clone_soft_limit(monkeypatch, limits, expected):
+    from unienv_sim_isaaclab._kit_capacity import ensure_fds, resource
+
+    calls = []
+    monkeypatch.setattr(resource, "getrlimit", lambda key: limits)
+    monkeypatch.setattr(resource, "setrlimit", lambda key, value: calls.append((key, value)))
+    report = ensure_fds(32768)
+    assert calls == ([(resource.RLIMIT_NOFILE, expected)] if expected else [])
+    assert report["soft"] == (expected[0] if expected else None if limits[0] == -1 else limits[0])
+
+
+def test_kit_clone_hard_limit_refuses(monkeypatch):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._kit_capacity import ensure_fds, resource
+
+    monkeypatch.setattr(resource, "getrlimit", lambda key: (1024, 4096))
+    monkeypatch.setattr(resource, "setrlimit", lambda *args: pytest.fail("hard limit may not be modified"))
+    with pytest.raises(UnsupportedError, match=r"RLIMIT_NOFILE >= 32768.*hard limit is too low.*LimitNOFILE") as caught:
+        ensure_fds(32768)
+    assert caught.value.items[0].rule_id == "deformable.clone_files.unsupported"
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_kit_clone_pair_capacity_preserves_user_override(isaac_backend, isaac_world):
+    from unienv_sim import ClothGrid, DeformableSpec, Pose
+
+    scene = arm_scene()
+    scene.deformables = [DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)), pose=Pose((0, 2, 1)))]
+    capacity = 2**20
+    scene.physics = PhysicsSpec(backends={isaac_backend: {"physx": {"gpu_found_lost_pairs_capacity": capacity}}})
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+    assert world.native.cfg.physics.gpu_found_lost_pairs_capacity == capacity
+    report = world.build_report()["native_options"]["physics"]["effective"]
+    assert report["physx"]["gpu_found_lost_pairs_capacity"] == capacity
+    assert report["deformable_clone_resources"]["pair_capacity_source"] == "user"

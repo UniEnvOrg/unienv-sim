@@ -34,7 +34,7 @@ def prepare_newton_assets(*, device=None):
     import newton_usd_schemas  # noqa: F401
 
 
-def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=()):
+def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(), kit_pair_hint=None):
     global _mode
     if sys.version_info[:2] != PYTHON_VERSION:
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
@@ -53,7 +53,7 @@ def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(
 
         physics = newton_config(physics_scene, options or {}, proxy_bodies)
     else:
-        physics = configure(uses_kit=uses_kit, options=options)
+        physics = configure(uses_kit=uses_kit, options=options, kit_pair_hint=kit_pair_hint)
     if _mode is None:
         if uses_kit and not has_kit() and "pxr.Tf" in sys.modules:
             raise RuntimeError("Standalone USD is already loaded. Start Kit with prepare_kit_assets() before loading USD, "

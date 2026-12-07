@@ -5,7 +5,7 @@ import numpy as np
 
 from unienv_sim.errors import UnsupportedError
 from unienv_sim.state import fields as f
-from unienv_sim.world._build_report import DEFORMABLE_RULES
+from unienv_sim.world.build_report import DEFORMABLE_RULES
 
 from ._binding import xyzw
 
@@ -253,7 +253,7 @@ def author_render_mesh(world, spec, index, rest=None):
     from pxr import UsdGeom, Vt
 
     from unienv_sim.assets import initial_deformable_state
-    from unienv_sim.world._build_report import OUTPUT_RULES
+    from unienv_sim.world.build_report import OUTPUT_RULES
 
     from ._visual_mirror import ENV0
 

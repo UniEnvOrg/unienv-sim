@@ -123,16 +123,16 @@ tradeoffs, and the original memory ablations.
 
 ### Batched cloth on Kit
 
-Run each size in a fresh Kit process (the shell limit prevents the 2,048-clone
-case running out of file descriptors during USD loading). Check GPU availability
-before each launch. The larger fixture raises the PhysX found/lost-pair buffer;
-it does not change the adapter default for other scenes.
+Run each size in a fresh Kit process and check GPU availability before each
+launch. No soft-limit or PhysX override is needed: the adapter raises the
+soft FD limit up to its estimate and sizes the found/lost-pair buffer unless
+explicitly overridden. The 2,048 case requires a hard FD limit of at least
+32,768. Check `native_options.physics.effective` in each JSON report.
 
 ```sh
-(ulimit -Sn 32768
- export UNIENV_ISAAC_CLONE_SCALE=1
- for n in 512 2048; do
-     run_isaac isaaclab -m pytest -p unienv_sim_conformance -s --backend isaaclab \
-       "$pkg/tests/test_isaaclab.py::test_deformable_kit_clone_scale[$n]" || exit "$?"
- done)
+export UNIENV_ISAAC_CLONE_SCALE=1
+for n in 512 2048; do
+    run_isaac isaaclab -m pytest -p unienv_sim_conformance -s --backend isaaclab \
+      --report "build/kit-cloth-$n.json" "$pkg/tests/test_isaaclab.py::test_deformable_kit_clone_scale[$n]" || exit "$?"
+done
 ```
