@@ -6,7 +6,6 @@ import genesis as gs
 import numpy as np
 import torch
 
-from genesis.utils.misc import qd_to_torch
 from unienv_sim.state import fields as f
 from unienv_sim.world import EntityIndex
 
@@ -26,12 +25,8 @@ class Rigid:
     def __init__(self, native, ir, world, *, joint_names=None, asset_key=None):
         self.native, self.ir, self.world = native, ir, world
         self.links = [native.get_link(link.name) for link in ir.links]
+        self._body_indices = tuple(link.idx for link in self.links)
         self.body_ids = self.ids([link.idx_local for link in self.links])
-        self._body_global = self.ids([link.idx for link in self.links])
-        solver = self.native._solver
-        global_ids = [link.idx for link in self.links]
-        self._plain_link_frames = (gs.use_zerocopy and solver._links_offset_pos_is_identity[global_ids].all()
-                                   and solver._links_offset_quat_is_identity[global_ids].all())
         self.root = native.get_link(ir.root)
         self.root_index = next(i for i, link in enumerate(ir.links) if link.name == ir.root)
         root_joints = [joint for joint in self.root.joints if joint.type == gs.JOINT_TYPE.FREE]
@@ -60,14 +55,17 @@ class Rigid:
         self._dofs_global = self.dofs + native.dof_start
         self._root_dofs_global = self.root_dofs + native.dof_start
         self._root_qs_global = self.root_qs + native.q_start
+
         def native_ids(indices):
             return indices if len(indices) != 1 else int(indices.cpu().item())
         self._write_qs = native_ids(self._qs_global)
         self._write_dofs = native_ids(self._dofs_global)
+        self._read_qs = tuple(self._qs_global.tolist())
+        self._read_dofs = tuple(self._dofs_global.tolist())
+        self._read_root_dofs = tuple(self._root_dofs_global.tolist())
         self._write_root_and_joints_vel = torch.cat((self._root_dofs_global, self._dofs_global))
         self._park_qs = torch.cat((self.root_qs, self.qs))
         self._park_qs_global = self._park_qs + native.q_start
-        self._park_dofs_global = self.ids(range(native.dof_start, native.dof_end))
         self.index = EntityIndex(tuple(starts), tuple(link.name for link in ir.links), tuple(joint_ids),
                                  tuple(link.idx for link in self.links))
         self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
@@ -193,7 +191,7 @@ class Rigid:
             self.drive_overrides[index, field][rows] = value
 
     def apply_targets(self, rows, *, kind=None):
-        solver = self.native._solver
+        solver = self.world.native.rigid_solver
         for command, (acts, dofs, lo, hi) in self._native_commands.items():
             if kind is not None and command != kind:
                 continue
@@ -250,39 +248,26 @@ class Rigid:
             values[:, cols] = rotate(quat.expand(len(values), 4), values[:, cols])
         return values
 
-    def link_pose_columns(self, local, glob, rows=None):
-        if self._plain_link_frames:
-            links = self.native._solver.dyn_state.links
-            index = (slice(None), glob) if rows is None else (rows[:, None], glob[None])
-            return tuple(qd_to_torch(value, transpose=True, copy=False)[index] for value in (links.pos, links.quat))
-        return self.native.get_links_pos(local, rows), self.native.get_links_quat(local, rows)
+    def link_pose_columns(self, indices, rows=None):
+        solver = self.world.native.rigid_solver
+        return (solver.get_links_pos(indices, rows, relative=True),
+                solver.get_links_quat(indices, rows, relative=True))
 
     def read(self, rows, *, physical=False):
-        n = self.native
-        # Gather owned snapshots from solver views; do not hand out aliases to
-        # buffers that Genesis changes at the next tick. For non-zero-copy
-        # backends keep the public getters and authored-frame conversions.
-        pos, quat = self.link_pose_columns(self.body_ids, self._body_global, rows)
+        solver = self.world.native.rigid_solver
+        pos, quat = self.link_pose_columns(self._body_indices, rows)
         body_pose = torch.cat((pos, quat), dim=-1)
         root_pose = body_pose[:, self.root_index].clone()
         native_rows = slice(None) if rows is None else rows
-        solver = n._solver
-
-        def coords(local, glob, field, getter):
-            if gs.use_zerocopy:
-                source = qd_to_torch(field, transpose=True, copy=False)
-                return source[:, glob] if rows is None else source[rows[:, None], glob[None]]
-            return getter(local, rows)
-
-        if len(self.root_dofs):
-            v = coords(self.root_dofs, self._root_dofs_global, solver.dyn_state.dofs.vel, n.get_dofs_velocity)
+        if self._read_root_dofs:
+            v = solver.get_dofs_velocity(self._read_root_dofs, rows)
             twist = torch.cat((v[:, :3], rotate(root_pose[:, 3:], v[:, 3:])), dim=-1)
         else:
             twist = torch.zeros_like(root_pose[:, :6])
         data = {f.ROOT_POSE: root_pose, f.ROOT_TWIST: twist}
         if len(self.qs):
-            data[f.JOINT_POS] = coords(self.qs, self._qs_global, solver.rigid_info.qpos, n.get_qpos)
-            vel = coords(self.dofs, self._dofs_global, solver.dyn_state.dofs.vel, n.get_dofs_velocity)
+            data[f.JOINT_POS] = solver.get_qpos(self._read_qs, rows)
+            vel = solver.get_dofs_velocity(self._read_dofs, rows)
             data[f.JOINT_VEL] = self._free_linear_frames(vel, to_parent=True)
         data.update({key: buf.clone() if rows is None else buf[rows] for key, buf in self.targets.items()})
         data[f.BODY_POSE] = body_pose
@@ -298,7 +283,7 @@ class Rigid:
         if rows is not None and not len(rows):
             return
         n = self.native
-        solver = n._solver
+        solver = self.world.native.rigid_solver
         twist = data.get(f.ROOT_TWIST)
         root_pose, joints = data.get(f.ROOT_POSE), data.get(f.JOINT_POS)
         velocity = data.get(f.JOINT_VEL)
@@ -320,7 +305,7 @@ class Rigid:
             # updates velocities only, so FK must still run on qpos.
             solver.set_qpos(qpos, qs, rows)
         if twist is not None and root_free:
-            q = self.root.get_quat(rows) if root_pose is None else root_pose[:, 3:]
+            q = self.root.get_quat(rows)
             local = rotate(torch.cat((q[:, :1], -q[:, 1:]), dim=-1), twist[:, 3:])
             base = torch.cat((twist[:, :3], local), dim=-1)
             if velocity is None:

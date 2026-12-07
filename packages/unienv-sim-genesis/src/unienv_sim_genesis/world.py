@@ -9,7 +9,6 @@ import math
 import genesis as gs
 import numpy as np
 import torch
-from genesis.utils.misc import qd_to_torch
 
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
@@ -106,7 +105,6 @@ class GenesisWorld(SimWorld, Renderer):
         self._park_bounds = None
         self._park_plan = {}
         self._park_target = None
-        self._park_bulk = None
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
@@ -184,7 +182,6 @@ class GenesisWorld(SimWorld, Renderer):
         self._park_bounds = None
         self._park_plan = {}
         self._park_target = None
-        self._park_bulk = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -398,33 +395,8 @@ class GenesisWorld(SimWorld, Renderer):
         for name, choice, cols, park in groups:
             target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
         self._park_target = target
-        solver = self._scene.rigid_solver
-        # Every env already has a collider reset when a slot has at least
-        # two free variants. In this case combine those repins and preserve
-        # every unrelated coordinate. Hibernate/non-zero-copy paths keep
-        # native per-entity wakeups, and fixed bases use their native setters.
-        if (gs.use_zerocopy and not solver._use_hibernation and self._park_plan
-                and all(len(item[1].root_dofs) for plan in self._park_plan.values() for item in plan)
-                and any(sum(len(item[2]) for item in plan) >= self.batch_size
-                        for plan in self._park_plan.values())):
-            self._park_bulk = [(bind, rows[:, None], pose,
-                                bind._park_qs_global[None], bind._park_dofs_global[None])
-                               for plan in self._park_plan.values() for _, bind, rows, pose in plan]
-        else:
-            self._park_bulk = None
 
     def _repin_slots(self):
-        if self._park_bulk is not None:
-            solver = self._scene.rigid_solver
-            qpos = qd_to_torch(solver.rigid_info.qpos, transpose=True, copy=True)
-            vel = qd_to_torch(solver.dyn_state.dofs.vel, transpose=True, copy=False)
-            for bind, row_ids, pose, qs, dofs in self._park_bulk:
-                if len(bind.qs):
-                    pose = torch.cat((pose, bind.saved[f.JOINT_POS][row_ids[:, 0]]), dim=-1)
-                qpos[row_ids, qs] = pose
-                vel[row_ids, dofs] = 0.
-            solver.set_qpos(qpos)
-            return
         for plan in self._park_plan.values():
             for _, bind, rows, pose in plan:
                 bind.repin(rows, pose)
@@ -816,15 +788,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._scene.step()
         self._check_park_bounds()
         if self._observe_contact_points or self._wrench_sensors:
-            from ._contacts import contact_fields, valid_contacts
-
-            fields = {"link_a", "link_b", "position"}
-            if self._observe_contact_points:
-                fields.add("normal")
-            if self._wrench_sensors:
-                fields.add("force")
-            contacts, counts = contact_fields(self._scene.rigid_solver.collider, fields)
-            valid = valid_contacts(contacts, counts)
+            contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
+            valid = torch.arange(contacts["link_a"].shape[1], device=self.device)[None] < contacts["n_contacts"][:, None]
             if self._observe_contact_points:
                 for observer in self._contact_observers:
                     if observer.max_points:
@@ -835,11 +800,8 @@ class GenesisWorld(SimWorld, Renderer):
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's
             # contacts before pinning inactive variants back at their park poses.
-            if self._contact_observers:
-                forces = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
-                                     transpose=True, copy=False)
-                for observer in self._contact_observers:
-                    observer.capture_forces(forces)
+            for observer in self._contact_observers:
+                observer.capture_forces()
             for pad in self._tactile_pads.values():
                 pad.capture()
         self._repin_slots()

@@ -30,7 +30,8 @@ class Contact(ContactContract):
         self._ids = sorted(select)
         self.world._contact_observers.append(self)
         self._forces = {}
-        self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start)
+        self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start,
+                                       tuple(bind.links[i].idx for i in self._ids))
                                 for bind, _ in self.world._bindings(self.entity, self.world._rows(None))}
         dtype = self.world.state_space[self.entity]["root_pose"].dtype
         body_names = [names[i] for i in self._ids]
@@ -65,8 +66,9 @@ class Contact(ContactContract):
             output["points"] = self._points(rows)
         return output
 
-    def capture_forces(self, forces):
-        self._forces = {bind: forces[:, glob] for bind, (_, glob) in self._observed_links.items()}
+    def capture_forces(self):
+        self._forces = {bind: bind.native.get_links_net_contact_force()[:, local]
+                        for bind, (local, _, _) in self._observed_links.items()}
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""
@@ -78,7 +80,7 @@ class Contact(ContactContract):
             rows = self.world._rows(None)
             order = torch.arange(data["link_a"].shape[-1], device=out.device)
             for bind, select in self.world._bindings(self.entity, rows):
-                local, ids = self._observed_links[bind]
+                _, ids, indices = self._observed_links[bind]
                 a, b = (data[f"link_{k}"][:, None] == ids[None, :, None] for k in ("a", "b"))
                 hits = (a | b) & valid[:, None]
                 if bind.last_parked is not None:
@@ -89,7 +91,7 @@ class Contact(ContactContract):
                 normals = data["normal"][rows[:, None, None], idx]
                 normals = torch.where(a.gather(-1, idx)[..., None], normals, -normals)
                 points = data["position"][rows[:, None, None], idx]
-                pos, q = bind.link_pose_columns(local, ids)
+                pos, q = bind.link_pose_columns(indices)
                 inv = torch.cat((q[..., :1], -q[..., 1:]), -1)[:, :, None].expand(-1, -1, count, -1)
                 packed = torch.cat((rotate(inv, points - pos[:, :, None]), rotate(inv, normals)), -1)
                 out[:, :, :count] = torch.where((select[:, None, None] & live)[..., None], packed, out[:, :, :count])

@@ -379,31 +379,18 @@ def stage_mpm_native(scene, rows, payload):
 
 
 def update_nyx_recon(renderer, slot, env_index):
-    """Reconstruct only changed, requested rows; batch the particle readback."""
+    """gs-nyx-plugin's stock reconstruction also reads inactive emitter slots."""
     from genesis.utils.particle import particles_to_mesh
 
     entity = slot.entity
-    cache, staged, wanted = renderer._unienv_recon
-    if wanted is not None and env_index not in wanted:
-        return
-    if entity.uid not in staged:
-        # Fetch all rows in two calls, not separate getter/mask/copy launches
-        # for each environment. Filter inactive fixed-capacity slots on CPU.
-        staged[entity.uid] = (entity.get_particles_pos().cpu().numpy(),
-                              entity.get_particles_active().cpu().numpy())
-    pos, active = staged[entity.uid]
-    points = np.ascontiguousarray(pos[env_index].reshape(-1, 3)[active[env_index].reshape(-1).astype(bool)])
-    key = (entity.uid, env_index)
-    last = cache.get(key)
-    if last is not None and np.array_equal(last, points):
-        return
-    cache[key] = points
-    mesh = particles_to_mesh(points, slot.solver.particle_radius, entity.surface.recon_backend)
+    active = entity.get_particles_active(env_index).bool().reshape(-1)
+    points = entity.get_particles_pos(env_index).reshape(-1, 3)[active].cpu().numpy()
+    mesh = particles_to_mesh(np.ascontiguousarray(points), slot.solver.particle_radius, entity.surface.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
     if len(mesh.vertices) > count or len(faces) > slot.max_triangles:
-        if entity.uid not in renderer._unienv_recon_warned:
-            renderer._unienv_recon_warned.add(entity.uid)
+        if slot.entity.uid not in renderer._unienv_recon_warned:
+            renderer._unienv_recon_warned.add(slot.entity.uid)
             gs.logger.warning(f"genesis.nyx: clipped reconstructed mesh for {entity.name!r}: native capacity exceeded")
     faces = faces[(faces < count).all(axis=1)][:slot.max_triangles]
     verts = renderer._deformable_verts_backend[env_index, slot.vert_start:slot.vert_start + count]
