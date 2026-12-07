@@ -67,8 +67,8 @@ def checkout_fingerprints(checkout, distributions):
     return {key: _digest_sources(*package) for key in keys if (package := _package(checkout, key))}
 
 
-def current_report(report, name, distribution, fingerprints, *, dependencies=()):
-    """Only a complete, passing kit invocation with matching sources is evidence."""
+def complete_report(report, name):
+    """A successful, single-backend full kit run with meaningful backend coverage."""
     if (not report or report.get("schema_version") != 1 or report.get("exit_code") != 0
             or report.get("collection_errors") or report.get("discovery_error")):
         return False
@@ -85,10 +85,15 @@ def current_report(report, name, distribution, fingerprints, *, dependencies=())
         return False
     if any(row.get("outcome") not in {"passed", "skipped"} for row in entries):
         return False
-    if not report.get("backends", {}).get(name, {}).get("enabled"):
+    return bool(report.get("backends", {}).get(name, {}).get("enabled"))
+
+
+def current_report(report, name, distribution, fingerprints, *, dependencies=()):
+    """Only a complete report with matching sources verifies the current checkout."""
+    if not complete_report(report, name):
         return False
     expected = {key: fingerprints[key] for key in ("unienv-sim", distribution, *dependencies) if key in fingerprints}
-    actual = verification.get("fingerprints", {})
+    actual = report["verification"].get("fingerprints", {})
     return bool(expected) and all(actual.get(key) == value for key, value in expected.items())
 
 

@@ -25,7 +25,7 @@ from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.assets.ir import AssetIR, Link, PBRMaterial
 from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.conformance.published_reports import load_published_reports
-from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, current_report, verified_claims
+from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, complete_report, current_report, verified_claims
 from unienv_sim.scene.spec import (Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting,
                                    ObjectSlot, PointLight, RectLight, SceneSpec, SpotLight)
 from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
@@ -132,7 +132,7 @@ def cell(value):
 def render_cell(caps, key, consumer, graphics_evidence):
     if key != "graphics":
         return cell(getattr(caps, key))
-    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if (consumer, g.api, d) in graphics_evidence else "")
+    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + graphics_evidence.get((consumer, g.api, d), "")
                                                for d in g.devices) for g in caps.graphics) or "—"
 
 
@@ -322,7 +322,7 @@ def section_render(w, columns, header, graphics_evidence):
     w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
       "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
       "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
-      "API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.\n\n")
+      "API and hardware. ✓ marks a path exercised successfully on the verification host (✓† for an archived run).\n\n")
     rows = [[label] + [render_cell(caps, key, f"{backend}.{variant}", graphics_evidence) for backend, variant, caps in columns] for key, label in RENDER_ROWS.items()]
     w(table(header, rows))
 
@@ -336,7 +336,8 @@ def section_render(w, columns, header, graphics_evidence):
 def section_render_parity(w, columns, header, evidence):
     w("\n## Feature parity ladder\n\n")
     w("Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report "
-      "with current source fingerprints; unmarked cells are declarations, not test evidence. "
+      "with current source fingerprints. ✓† is a match in an archived full report, not verification of this checkout. "
+      "Unmarked cells are declarations, not test evidence. "
       "A refused feature cannot be supplied by the evaluated route.\n\n")
 
 
@@ -460,7 +461,7 @@ def section_physics_parity(w, specs, present, link, evidence):
 
 
 def parity_cell(evidence, consumer, feature, category):
-    return f"`{category}`" + (" ✓" if (consumer, feature, category) in evidence else "")
+    return f"`{category}`" + evidence.get((consumer, feature, category), "")
 
 
 def section_reports(w, specs, reports, names, testing):
@@ -497,6 +498,8 @@ def section_reports(w, specs, reports, names, testing):
         w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
           f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
           f"{versions + ', ' if versions else ''}on {env.get('platform')}.\n\n")
+        if revision := report.get("source_revision") or (report.get("nightly") or {}).get("source_commit"):
+            w(f"Measured at source revision `{revision[:12]}`.\n\n")
         devices = set()
         for r in report["results"]:
             entries = r.get("render_devices") or ()
@@ -559,10 +562,15 @@ def build_page(specs, reports, drift, pairings, *, checkout=None):
     fingerprints = checkout_fingerprints(checkout, (dist for dist, _ in specs.values()))
     current = {name for name, report in reports.items() if name in specs and current_report(
         report, name, specs[name][0], fingerprints, dependencies=checkout_dependencies(checkout, (specs[name][0],)))}
-    evidence = set().union(*(verified_claims(reports[name], name) for name in current))
-    graphics_evidence = {(row.get("renderer"), row.get("render_api"), row.get("render_device"))
-                         for name in current for row in reports[name].get("graphics_paths", ())
-                         if row.get("outcome") == "passed"}
+    # Keep historical evidence visible without claiming that its fingerprints match.
+    archived = {name for name, report in reports.items() if name in specs and complete_report(report, name)} - current
+    evidence, graphics_evidence = {}, {}
+    for names_with_evidence, marker in ((archived, " ✓†"), (current, " ✓")):
+        for name in names_with_evidence:
+            report = reports[name]
+            evidence.update(dict.fromkeys(verified_claims(report, name), marker))
+            graphics_evidence.update({(row.get("renderer"), row.get("render_api"), row.get("render_device")): marker
+                                      for row in report.get("graphics_paths", ()) if row.get("outcome") == "passed"})
     testing = [n for n in specs if specs[n][1].purpose == "testing"]
     names = [n for n in specs if n not in testing]
     link = {n: f"[{n}]({page_for(n)})" for n in names}
