@@ -370,7 +370,7 @@ from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.assets.ir import PBRMaterial
 from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
-from unienv_sim.world._build_report import deformable_adapter_decisions, slot_decision
+from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
 from unienv_sim.world.capabilities import resolve_slot_modes
 from unienv_sim.scene.spec import ObjectSlot, SceneSpec
 
@@ -394,11 +394,10 @@ for label in ("entity", "link", "visual", "class"):
     cells = []
     for backend, variant, caps in columns:
         output = f"seg_{label}"
-        available = caps.outputs & {"seg_entity", "seg_link", "seg_visual", "seg_class"}
-        plan = segmentation_sources(available, caps.seg_levels)
-        category = "refused" if output not in available or plan is None else ("native" if plan[output] == output else "exact")
-        cells.append(rung(f"{backend}.{variant}", f"segmentation.{label}", category))
-    rows.append([f"Segmentation: {label}", *cells])
+        plan = segmentation_sources((output,), caps.seg_levels) if output in caps.outputs else None
+        category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
+        cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
+    rows.append([f"Segmentation (standalone): {label}", *cells])
 for output in ("rgb", "depth"):
     rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
                  "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
@@ -428,8 +427,9 @@ for kind in sorted(sensor_kinds):
         for name in present:
             physics = specs[name][1].physics
             offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
-            category = ("native" if implementation == "native" else "approximated") if offered else "refused"
-            cells.append(rung(f"{name}:physics", f"sensor.{kind}", category))
+            consumer = f"{name}:physics"
+            item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
+            cells.append(rung(consumer, f"sensor.{kind}", item.category))
         rows.append([f"{kind} ({implementation})", *cells])
 w("\n### Physics sensors\n\n")
 w(table(["Capability", *(link[n] for n in present)], rows))
@@ -461,7 +461,7 @@ for mode in ("native", "reload", "park"):
 w("\n### Deformable and slot policies\n\n")
 w(table(["Capability", *(link[n] for n in present)], rows))
 
-from unienv_sim.assets._loss_policy import native_asset_features, transport_rules
+from unienv_sim.assets._loss_policy import transport_rules, verbatim_asset
 from unienv_sim.assets._source_selection import loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.assets.ir import AssetIR, Link
@@ -480,7 +480,7 @@ for label, target, loss, native_source in (
             cells.append("—")
             continue
         fixture = AssetIR("sample", "base", (Link("base"),))
-        native = native_asset_features(name, "physics", target) if native_source else ()
+        native = (loss.feature,) if native_source and verbatim_asset(name, "physics", target) else ()
         restored = None if native_source else transport_rules(name, "physics", target, fixture)
         item, = loss_fallbacks(LossReport((loss,)), "physics", consumer=consumer, native_features=native, restored=restored)
         cells.append(rung(consumer, item.feature, item.category))

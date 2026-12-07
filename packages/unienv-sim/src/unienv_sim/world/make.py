@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
-from typing import Any, Optional, get_args
+from typing import Any, get_args
 
 import numpy as np
 from unienv_interface.utils.control_util import is_integer_multiple
@@ -24,7 +24,7 @@ from ..scene.sample import _mask_ids
 from ..scene.spec import CameraOutput, SceneSpec
 from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
-from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES
+from ._build_report import BuildReport, DEFORMABLE_RULES, OUTPUT_RULES, OVERRIDE_RULES, SLOT_RULES, WORLD_RULES, output_id
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
@@ -117,14 +117,22 @@ def _device_kind(device):
     return getattr(device, "platform", str(device).split(":")[0])
 
 
+def _refuse(rules, rule, subject, message, *, consumer, role):
+    item = rules.decide(rule, subject, detail=message, consumer=consumer, role=role)
+    raise SelectionError(message, items=(item,))
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
-        raise ValueError(f"Backend {spec.name!r} supports only one environment")
+        _refuse(WORLD_RULES, "world.batch.unsupported", "world/environments",
+                f"Backend {spec.name!r} supports only one environment", consumer=f"{spec.name}:physics", role="physics")
     if device is not None:
         kind = _device_kind(device)
         if kind not in caps.devices:
-            raise ValueError(f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}")
+            _refuse(WORLD_RULES, "world.device.unsupported", "world/device",
+                    f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}",
+                    consumer=f"{spec.name}:physics", role="physics")
     for slot in scene.slots:
         if not slot.choices:
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
@@ -392,26 +400,37 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     default = render if render is not None else (physics if spec.render else None)
     render_specs = {}
     if default is not None:
-        render_specs[default] = get_backend(default, _installed=discovered)
+        try:
+            render_specs[default] = get_backend(default, _installed=discovered)
+        except ValueError as exc:
+            _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{default}",
+                    str(exc), consumer=default, role="render")
     for camera in scene.cameras:
         if camera.period is not None and (not np.isfinite(camera.period) or camera.period < scene.control_dt):
             raise ValueError(f"Camera {camera.name!r} period must be at least one control step")
         if min(camera.resolution) <= 0:
             raise ValueError(f"Camera {camera.name!r} resolution must be positive")
-        for selector in camera.outputs.values():
+        for output, selector in camera.outputs.items():
             if selector is not None and selector != "overlay":
                 name = selector.partition(".")[0]
                 if name not in render_specs:
-                    render_specs[name] = get_backend(name, _installed=discovered)
+                    try:
+                        render_specs[name] = get_backend(name, _installed=discovered)
+                    except ValueError as exc:
+                        _refuse(OUTPUT_RULES, "output.instance.unsupported", output_id(camera.name, output),
+                                f"Camera {camera.name!r}: {exc}", consumer=selector, role="render")
     for name, r in render_specs.items():
         if not r.render:
-            raise ValueError(f"Backend {name!r} has no render role")
+            _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
+                    f"Backend {name!r} has no render role", consumer=name, role="render")
         if name == physics:
             if r.render.renderer != spec.physics.world:
-                raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
+                _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
+                        f"Backend {name!r} must declare one implementation class for fused roles", consumer=name, role="render")
             if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
-                raise ValueError(f"Backend {name!r} cannot return fused output arrays on {device!r}; "
-                                 f"offers {r.render.capabilities.output_devices}")
+                _refuse(OUTPUT_RULES, "output.device.unsupported", f"renderer/{name}",
+                        f"Backend {name!r} cannot return fused output arrays on {device!r}; "
+                        f"offers {r.render.capabilities.output_devices}", consumer=name, role="render")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
     # Until the world exists masks are host data. Device masks are materialized
     # only for this one setup-time capability check.
@@ -536,7 +555,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
     def refuse_asset(feature, entity, message):
-        item = ASSET_RULES.decide(f"asset.{feature}.dropped", f"entity/{entity}", subject=entity,
+        item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
                                   detail=message, consumer=f"{physics}:physics", role="physics")
         raise SelectionError(message, items=(item,))
 
@@ -570,8 +589,11 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for element in scene.native_elements:
         _key(element.name, "native element")
         if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
-            raise ValueError(f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
-                             "is non-recordable and cannot be sent to a simulator host")
+            _refuse(WORLD_RULES, "world.host.non_recordable", f"native_element/{element.name}",
+                    f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
+                    "is non-recordable and cannot be sent to a simulator host",
+                    consumer=element.backend,
+                    role="render" if "." in element.backend or element.backend.endswith(":render") else "physics")
     native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
                                              resolve_handlers=p_host is None)
     split_native = {}
@@ -587,8 +609,9 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
         if len(groups) > 1 and host is not None and host.address is not None:
-            raise ValueError(f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
-                             "use a launching HostConfig instead of one attached host address")
+            _refuse(OUTPUT_RULES, "output.host.variants", f"renderer/{name}",
+                    f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
+                    "use a launching HostConfig instead of one attached host address", consumer=name, role="render")
 
     # Validate backend-wide settings before narrowing them to the variants an
     # instance actually serves. A launched host may have different hardware.

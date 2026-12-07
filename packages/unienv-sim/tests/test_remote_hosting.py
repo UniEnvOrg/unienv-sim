@@ -61,25 +61,56 @@ def test_host_constructor_failure_includes_remote_traceback():
     assert "Traceback" in str(err.value)
 
 
-def test_hosted_build_refusal_keeps_typed_decisions(monkeypatch):
-    from unienv_sim.scene.alternatives import SelectionError
-    from unienv_sim.scene.parity import ParityRule, ParityRules
-    from unienv_sim.remote.endpoint import Endpoint, MainThread
-    from unienv_sim.remote.proxy import _parity_result
+def test_hosted_build_refusal_keeps_typed_decisions(tmp_path):
+    import subprocess
+    import sys
+    from time import monotonic, sleep
 
-    item = ParityRules("test", (ParityRule("test.load", "asset.field", "refused", "reject"),)).decide(
-        "test.load", "entity/arm/shoulder", consumer="example:physics", role="physics")
-    host = Endpoint(None, MainThread())
+    from unienv_sim import SelectionError
 
-    def build(*args):
-        raise SelectionError("solver cannot load arm", items=(item,))
+    # Inject the refusal only in the child so the build must cross the real wire.
+    script = """
+from unienv_sim import SelectionError, ParityRule, ParityRules
+from unienv_sim._reference.backend import ReferenceWorld
+from unienv_sim.__main__ import main
 
-    monkeypatch.setattr(host, "_build", build)
-    host.lease = "test-lease"
-    response = host.transform(None, ("build", (host.lease,), {}))
-    with pytest.raises(SelectionError, match="solver cannot load arm") as exc:
-        _parity_result("build", response)
-    assert exc.value.items == (item,)
+def refuse(*args):
+    rules = ParityRules('test', (ParityRule('test.load', 'asset.field', 'approximated', 'fit', requires_opt_in=True),))
+    item = rules.decide('test.load', 'entity/arm/shoulder', consumer='reference:physics', role='physics')
+    raise SelectionError('solver cannot load arm', items=(item,))
+
+ReferenceWorld.build = refuse
+main()
+"""
+    ready = tmp_path / 'ready'
+    proc = subprocess.Popen([sys.executable, '-c', script, 'host', 'reference',
+                             '--ready-file', str(ready), '--parent-stdin'], stdin=subprocess.PIPE)
+    try:
+        deadline = monotonic() + 20
+        while not ready.is_file():
+            assert proc.poll() is None and monotonic() < deadline, 'refusing child failed to start'
+            sleep(.02)
+        world = make_world(arm_scene(), physics='reference',
+                           physics_host=HostConfig(address=ready.read_text().strip(), call_timeout=15))
+        try:
+            world.freeze_scene()  # No refusal on client or host open.
+            with pytest.raises(SelectionError, match='solver cannot load arm') as exc:
+                initialize(world)
+            item, = exc.value.items
+            assert item.rule_id == 'test.load' and item.subject_id == 'entity/arm/shoulder'
+            assert item.refusal.code == 'opt_in_required' and item.refusal.requested_category == 'approximated'
+            assert exc.value.build_report['status'] == 'failed'
+            assert world.build_report()['fallbacks'] == [{**item.to_metadata(), 'outputs': []}]
+        finally:
+            world.close()
+    finally:
+        proc.stdin.close()
+        try:
+            assert proc.wait(timeout=10) == 0
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
 
 
 def test_attach_single_lease_then_reopen(tmp_path):

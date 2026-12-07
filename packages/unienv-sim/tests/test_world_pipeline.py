@@ -558,3 +558,17 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
     assert {name: outputs["rgb"].shape[0] for name, outputs in frames.items()} == {
         "fused": 3, "fused_extra": 3, "split": 2, "split_extra": 2,
     }
+
+
+@pytest.mark.parametrize('key', ['fallback_items', 'fallbacks'])
+def test_legacy_renderer_fallback_metadata_warns(key):
+    class Legacy(Recorder):
+        def output_metadata(self, *args):
+            return {key: ['old format']}
+
+    camera = CameraSpec('cam', (6, 4), Intrinsics(3, 3, 3, 2), outputs={'rgb': 'render'})
+    world = EmptyWorld(SceneSpec(.1, cameras=[camera]))
+    caps = RenderCapabilities(renderers=('default',), outputs=frozenset({'rgb'}))
+    pipe = RenderPipeline(world, {'render': Legacy()}, capabilities={'render': caps})
+    with pytest.warns(UserWarning, match=f"reserved '{key}'"):
+        assert pipe.output_metadata('cam', 'rgb')['fallbacks'] == []

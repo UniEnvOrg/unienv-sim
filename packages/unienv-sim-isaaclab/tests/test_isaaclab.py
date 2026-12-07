@@ -265,7 +265,7 @@ def test_recordable_native_wrench_and_ray_caster():
     backend = os.getenv("UNIENV_ISAAC_BACKEND")
     if not backend:
         pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
-    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, make_world
     from unienv_sim.assets.ir import CollisionGeom, Inertial, Link, TriangleMesh
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim.conformance.test_sensors import sensor_case
@@ -410,8 +410,14 @@ def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
 
     a = _scalar_joint_asset("slider", "prismatic", tendons=(Tendon("spring", (("joint", 1.),), **config),))
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("slider", a, fixed=True)]), physics="isaaclab")
-    with pytest.raises(ValueError, match=f"isaaclab: slider/spring.*{error}"):
+    from unienv_sim import SelectionError
+
+    with pytest.raises(SelectionError, match=f"isaaclab: slider/spring.*{error}") as exc:
         world.freeze_scene()
+    item, = exc.value.items
+    assert (item.rule_id, item.consumer, item.subject_id, item.refusal.code) == (
+        "physics.isaac.tendon.unsupported", "isaaclab:physics", "entity/slider/spring", "unsupported")
+    assert world.build_report()["fallbacks"][0]["rule_id"] == item.rule_id
 
 
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])

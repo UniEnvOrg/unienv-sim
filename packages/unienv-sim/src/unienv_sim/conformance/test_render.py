@@ -413,6 +413,9 @@ def test_segmentation_native_and_derived(sim_backend, render_role, pairing, reco
                 if derived:
                     assert any(item["rule_id"] == "output.segmentation.derive" for item in data["fallbacks"])
                 claims.append(claim(f"{render}.{variant}", f"segmentation.{level}", "exact" if derived else "native"))
+                single = world.render_pipeline.output_metadata(level, f"seg_{level}")
+                claims.append(claim(f"{render}.{variant}", f"segmentation.single.{level}",
+                                    "exact" if "derived_from" in single else "native"))
         finally:
             world.close()
     record_property("parity", claims)

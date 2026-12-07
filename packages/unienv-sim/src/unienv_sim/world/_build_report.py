@@ -5,11 +5,12 @@ from dataclasses import replace
 
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
 
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 
 SENSOR_RULES = ParityRules("sensor", (
     ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),
     ParityRule("sensor.derived", "sensor.implementation", "approximated", "derive from simulator state"),
+    ParityRule("sensor.unsupported", "sensor.implementation", "refused", "reject unavailable sensor implementation"),
 ))
 SLOT_RULES = ParityRules("slot", (
     ParityRule("slot.native", "slot.mode", "native", "select native scene variants"),
@@ -27,7 +28,17 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.normals.depth", "output.normals", "approximated", "reconstruct normals from optical depth"),
     ParityRule("output.debug.overlay", "debug.overlay", "approximated", "draw depth-tested core overlay"),
     ParityRule("output.deformables.unsupported", "deformable.surface", "refused", "reject missing deformable surfaces"),
+    ParityRule("output.instance.unsupported", "output.route", "refused", "reject unsupported renderer instance"),
+    ParityRule("output.device.unsupported", "output.device", "refused", "reject unsupported output device"),
+    ParityRule("output.batch.unsupported", "output.batch", "refused", "reject unsupported render batch"),
+    ParityRule("output.overlay.unsupported", "debug.overlay", "refused", "reject invalid overlay inputs"),
+    ParityRule("output.host.variants", "output.host", "refused", "require separate hosted renderer instances"),
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
+))
+WORLD_RULES = ParityRules("world", (
+    ParityRule("world.batch.unsupported", "physics.batch", "refused", "reject unsupported physics batch"),
+    ParityRule("world.device.unsupported", "physics.device", "refused", "reject unsupported physics device"),
+    ParityRule("world.host.non_recordable", "native_element.hosting", "refused", "reject non-recordable native element"),
 ))
 DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.rest.procedural", "deformable.rest", "baked", "materialize procedural rest geometry"),
@@ -115,7 +126,7 @@ class BuildReport:
     def records(self):
         return [{**item.to_metadata(), "outputs": sorted(outputs)} for item, outputs in self._items.values()]
 
-    def output_fallbacks(self, subject, *, consumers=(), lighting=True, physics_subject=None):
+    def output_fallbacks(self, subject, *, consumers=(), appearance=True, physics_subject=None):
         data = []
         for item, outputs in self._items.values():
             if item.category == "native":
@@ -124,7 +135,7 @@ class BuildReport:
                     (item.subject_id == physics_subject or item.subject_id.startswith(physics_subject + "/"))):
                 data.append({**item.to_metadata(), "outputs": sorted(outputs)})
             elif subject in outputs or (not outputs and item.consumer in consumers and item.role == "render"
-                                      and (lighting or not item.rule_id.startswith("lighting."))):
+                                      and (appearance or not _appearance_only(item))):
                 data.append({**item.to_metadata(), "outputs": sorted(outputs)})
         return data
 
@@ -133,3 +144,13 @@ class BuildReport:
         return deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
                          "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
                          **reports})
+
+
+
+def _appearance_only(item):
+    from ..assets._loss_policy import APPEARANCE
+
+    domain, _, feature = item.feature.partition(".")
+    return domain in {"material", "light", "lighting", "dome", "background", "per_env"} or (
+        domain == "asset" and feature in APPEARANCE or item.rule_id.startswith("lighting.")
+        or item.rule_id == "backdrop.hdri")

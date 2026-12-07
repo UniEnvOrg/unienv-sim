@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from dataclasses import replace
 
 from typing import Any, Mapping, Optional, Sequence
@@ -49,20 +50,26 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 continue
             selector = selector or default
             if selector is None:
-                raise ValueError(f"Camera {camera.name!r} output {output!r} has no default renderer")
+                refuse("output.instance.unsupported", camera, output, None,
+                       f"Camera {camera.name!r} output {output!r} has no default renderer")
             # A full backend name takes precedence over a renderer inside a backend.
             backend, sep, variant = (selector, "", "") if selector in capabilities else selector.partition(".")
             if backend not in capabilities:
-                raise ValueError(f"Camera {camera.name!r}: unknown renderer {selector!r}")
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Camera {camera.name!r}: unknown renderer {selector!r}")
             caps = capabilities[backend]
             if not caps.renderers:
-                raise ValueError(f"Backend {backend!r} declares no renderer variants")
+                refuse("output.instance.unsupported", camera, output, backend,
+                       f"Backend {backend!r} declares no renderer variants")
             variant = variant if sep else caps.renderers[0]
             if variant not in caps.renderers:
-                raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
-                raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
+                refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} "
+                       f"for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS and scene.splats and not caps.rigid_segmentation_with_splats:
                 consumer = f"{backend}.{variant}"
                 refuse("output.splats.unsupported", camera, output, consumer,
@@ -79,7 +86,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                        f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
-                raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
+                refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support batched camera environments")
             for entity in scene.deformables:
                 if entity.representation == "particles" and not caps.particle_surfaces:
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
@@ -108,14 +116,16 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                        f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
-                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
             if scene.splats and not _variant_caps(capabilities, selected["depth"]).draws_splats("depth"):
                 refuse("output.splats.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
                     or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
-                raise ValueError(f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
     return routes
 
 
@@ -202,7 +212,7 @@ class RenderPipeline(RuntimeRenderControl):
         """Applied output and renderer fallbacks, keyed by routed variant."""
         report = {}
         for item in self.world._parity.records():
-            if item["feature"] in {"output.normals", "splats.spherical_harmonics"}:
+            if item["role"] == "render" and item["category"] != "native":
                 report.setdefault(item["consumer"], []).append(item)
         return report
 
@@ -349,8 +359,14 @@ class RenderPipeline(RuntimeRenderControl):
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):
-                data.update(metadata(camera, output, variant))
-            data.pop("fallback_items", None)  # adapter decisions are in the shared ledger
+                custom = dict(metadata(camera, output, variant))
+                for key in ("fallbacks", "fallback_items"):
+                    if key in custom:
+                        warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
+                                      "publish typed items through _parity_render_decisions instead",
+                                      stacklevel=2)
+                        custom.pop(key)
+                data.update(custom)
             data["renderer"] = f"{backend}.{variant}"
             if self._depth_normals(camera, output):
                 data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
@@ -388,7 +404,7 @@ class RenderPipeline(RuntimeRenderControl):
             data["labels"] = self.segmentation_labels(camera, output[4:])
         consumers = tuple(".".join(key) for key in routes)
         data["fallbacks"] = self.world._parity.output_fallbacks(output_id(camera, output), consumers=consumers,
-                                                                lighting=output in {"rgb", "rgb_debug"})
+                                                                appearance=output in {"rgb", "rgb_debug"})
         if route is None:
             for dependency in ("rgb", "depth"):
                 records = self.world._parity.output_fallbacks(output_id(camera, dependency))

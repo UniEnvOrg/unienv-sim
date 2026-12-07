@@ -348,7 +348,8 @@ class SimWorld(World, ABC):
                     if item["subject_id"] == f"slot/{name}" and item["category"] != "native"]}
                    for name, mode in self.slot_modes.items()},
             render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
-            lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
+            lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}
+                      for consumer, selected in pipeline.lighting_report().items()}
             if pipeline is not None else {},
             assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
                     for consumer, rows in assets.items()}, materials=materials,

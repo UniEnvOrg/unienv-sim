@@ -29,8 +29,9 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Build lifecycle calls return typed refusals; loaded_parity reads native observations.
-_WIRE = 15
-_PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity"})
+_WIRE = 16
+_PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity",
+                         "apply_reset_sample", "update_scene", "update_render_lighting"})
 
 
 class MainThread:

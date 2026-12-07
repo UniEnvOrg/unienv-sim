@@ -10,6 +10,10 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
     ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),
     ParityRule("physics.isaac.kd", "actuator.kd", "mapped", "apply per-row explicit portable servo"),
+    ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
+    ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),
+    ParityRule("physics.isaac.tendon.unsupported", "joint.tendon", "refused", "reject tendon"),
+    ParityRule("physics.isaac.override_target.unsupported", "override.field", "refused", "reject sampled field on target"),
     ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))

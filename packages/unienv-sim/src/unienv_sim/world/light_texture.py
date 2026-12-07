@@ -1,11 +1,14 @@
 """Linear-light environment textures. World +Z is north, +X is the central meridian."""
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from functools import lru_cache
 import json
 from hashlib import sha256
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 
 import numpy as np
 from PIL import Image
@@ -261,6 +264,31 @@ def _source_digest(key):
     return digest.hexdigest()
 
 
+_ARTIFACTS = OrderedDict()
+_ARTIFACTS_LOCK = Lock()
+_ARTIFACTS_MAX = 128
+_ARTIFACT_REFRESH_SECONDS = 60.
+
+
+def _artifact(recipe, suffix, write):
+    """Amortize disk locks/touches across rows without pinning pruned files."""
+    digest = _digest(recipe)
+    key = (_cache_store.cache_home(), digest, suffix)
+    now = monotonic()
+    with _ARTIFACTS_LOCK:
+        previous = _ARTIFACTS.get(key)
+        if previous is not None and now - previous[1] < _ARTIFACT_REFRESH_SECONDS and previous[0].is_file():
+            _ARTIFACTS.move_to_end(key)
+            return previous[0]
+    path = _cache_store.derived_file("lighting", digest, suffix, write)
+    with _ARTIFACTS_LOCK:
+        _ARTIFACTS[key] = path, monotonic()
+        _ARTIFACTS.move_to_end(key)
+        if len(_ARTIFACTS) > _ARTIFACTS_MAX:
+            _ARTIFACTS.popitem(last=False)
+    return path
+
+
 def reduce_texture(path, layout="latlong", *, profile=()):
     """Solid-angle RGB mean and projected integral of the brightest region's excess radiance."""
     key = _file_key(path)
@@ -272,7 +300,7 @@ def reduce_texture(path, layout="latlong", *, profile=()):
                                            None if result.key_direction is None else list(map(float, result.key_direction)),
                                            list(map(float, result.key_lux))], allow_nan=False), encoding="utf-8")
 
-    file = _cache_store.derived_file("lighting", _digest(recipe), ".json", write)
+    file = _artifact(recipe, ".json", write)
     return _read_reduction(_file_key(file))
 
 
@@ -295,7 +323,7 @@ def bake_gradient(gradient, *, profile=()):
         rows += np.maximum(-a, 0)[:, None] * (np.asarray(ground) - middle)
         np.save(path, np.broadcast_to(rows[:, None, :], (h, w, 3)).astype(np.float32), allow_pickle=False)
 
-    return str(_cache_store.derived_file("lighting", _digest(recipe), ".npy", write))
+    return str(_artifact(recipe, ".npy", write))
 
 
 def tint_texture(path, layout, color, *, profile=()):
@@ -308,7 +336,7 @@ def tint_texture(path, layout, color, *, profile=()):
         rgb = (_image(key, layout) * color).astype(np.float32)
         np.save(path, rgb, allow_pickle=False)
 
-    return str(_cache_store.derived_file("lighting", _digest(recipe), ".npy", write))
+    return str(_artifact(recipe, ".npy", write))
 
 
 def generated_texture(rgb, *, exr=True):
