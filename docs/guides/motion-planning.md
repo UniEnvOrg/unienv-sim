@@ -2,13 +2,31 @@
 
 `unienv_sim.planning.CuRoboPlanner` is an optional CUDA service for global trajectories and receding-horizon control. It is independent of the physics backend and does not replace the default end-effector controller or its PyRoki IK fallback. Open one planner for a built world and reuse it. It does not step the simulator or send commands on its own.
 
-Install NVIDIA cuRobo **0.9.0** in a CUDA-capable environment. For example, in a separate Python environment that already has the same UniEnv Sim source and a CUDA 13 build of PyTorch:
+## Install and run
+
+Use a dedicated environment for NVIDIA cuRobo **0.9.0**. This Linux/CUDA 13 setup installs Python 3.12.16, PyTorch 2.14.1+cu130, and the dependencies for verifying with MuJoCo, MuJoCo Warp, Genesis, and MJX. It assumes `micromamba`, a CUDA 13-compatible NVIDIA driver, and sibling checkouts of `UniEnvPy` and `XBArray`. Use the stable `unienv-sim` checkout for the editable installs so the environment keeps working after temporary Git worktrees are removed.
 
 ```sh
-python -m pip install 'nvidia-curobo[cu13] @ git+https://github.com/NVlabs/curobo.git@v0.9.0'
+cd "$HOME/Documents/Projects/UniEnvDev/unienv-sim"
+unset PYTHONPATH
+export PYTHONNOUSERSITE=1
+micromamba create -y -n unienv-sim-curobo --override-channels -c conda-forge \
+  python=3.12.16 pip cxx-compiler
+planner_python="$(micromamba run -n unienv-sim-curobo python -c 'import sys; print(sys.executable)')"
+
+"$planner_python" -m pip install --index-url https://download.pytorch.org/whl/cu130 \
+  'torch==2.14.1+cu130'
+"$planner_python" -m pip install 'numpy==2.3.5' 'warp-lang==1.19.0' \
+  'cuda-bindings==13.5.0' 'cuda-core[cu13]==1.3.1' \
+  'nvidia-curobo[cu13] @ git+https://github.com/NVlabs/curobo.git@v0.9.0'
+"$planner_python" -m pip install -e ../XBArray -e '../UniEnvPy[network]' \
+  -e 'packages/unienv-sim[conformance]' -e 'packages/unienv-sim-mujoco[sim]' \
+  -e 'packages/unienv-sim-mjwarp[sim]' -e 'packages/unienv-sim-genesis[sim]' \
+  -e 'packages/unienv-sim-mjx[sim]' 'mujoco==4.0.1' 'genesis-world==1.4.6' 'jax[cuda13]==0.12.0.1'
+"$planner_python" -m pip check
 ```
 
-Use `HostConfig(interpreter="/absolute/path/to/planning/bin/python")` as `host=` to isolate dependencies. You can also run `python -m unienv_sim host curobo` in that environment and pass the printed endpoint to `host=`. Use the same UniEnv Sim release on both sides. As with [simulator hosting](remote-hosting.md), the server is for trusted clients. No filesystem paths to simulator assets are sent; the client sends a portable kinematics and collision bundle once, then a batch of goals, joint states and obstacle poses per request.
+Use `HostConfig(interpreter=...)` as `host=` with the absolute `planner_python` path to run the planner in a separate process. You can also run `"$planner_python" -m unienv_sim host curobo` and pass the printed endpoint to `host=`. Use the same UniEnv Sim release on both sides. As with [simulator hosting](remote-hosting.md), the server is for trusted clients. No filesystem paths to simulator assets are sent; the client sends a portable kinematics and collision bundle once, then a batch of goals, joint states and obstacle poses per request.
 
 ```python
 from unienv_sim.planning import CuRoboPlanner
@@ -36,7 +54,22 @@ The service generates a kinematics-only URDF and collision sphere YAML from the 
 
 Supported robots have a fixed base and finite position and speed limits on scalar revolute or prismatic joints. `tool` can be a link or a named IR frame. cuRobo 0.9.0 requires at least one non-excluded pair of robot collision links. Floating bases, loop/coupled or multi-DOF joints, object slots, deformables, simulator-specific convex decompositions and per-row collision scaling are rejected. Backend-private colliders, collision masks or modifications that do not exist in the IR are not included. High-level plans are not guarantees of dynamic feasibility in hardware or another simulator.
 
-Run `pytest --pyargs unienv_sim.conformance --backend mujoco --curobo --report build/curobo-mujoco.json -k curobo` in the planner environment (or set `UNIENV_CUROBO_PYTHON` to use a separate planner host). The checks execute the resulting servo targets and check collisions, target errors and joint limits in physics. `scripts/benchmark_planning.py` prints warm-request latency by batch size.
+## Verify the installation
+
+From the same checkout and shell, run the conformance cases first in-process, then with a separate cuRobo host. `UNIENV_CUROBO_PYTHON` tells the conformance tests which interpreter to use for that host; it does not change the test runner's interpreter.
+
+```sh
+mkdir -p build
+export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
+export XLA_PYTHON_CLIENT_PREALLOCATE=false TORCHINDUCTOR_COMPILE_THREADS=1
+unset UNIENV_CUROBO_PYTHON
+"$planner_python" -m pytest --pyargs unienv_sim.conformance \
+  --backend mujoco,mjwarp,genesis,mjx --curobo -k curobo --report build/persistent-curobo-local.json
+UNIENV_CUROBO_PYTHON="$planner_python" "$planner_python" -m pytest --pyargs unienv_sim.conformance \
+  --backend mujoco --curobo -k curobo --report build/persistent-curobo-hosted.json
+```
+
+The cases execute the generated servo targets and check collisions, target errors, and joint limits in physics. `scripts/benchmark_planning.py` prints warm-request latency by batch size.
 
 ### Verified operating range
 
