@@ -14,4 +14,3 @@ runs:
           status=$?
           if [ "$status" != 2 ]; then exit "$status"; fi
         fi
-
