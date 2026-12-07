@@ -5,8 +5,8 @@ import math
 import numpy as np
 
 from unienv_sim import (Asset, Attachment, ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec,
-                        ParticleBlock, PhysicsSpec, Pose, Rod, SceneSpec, VolumeGrid, make_world)
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, Sphere
+                        ParticleBlock, PhysicsSpec, Pose, RobotSpec, Rod, SceneSpec, VolumeGrid, make_world)
+from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, Link, Sphere
 from unienv_sim.assets.calibration import REFERENCES, cache_calibration, calibration_inputs, fit_calibration
 
 from .scenes import host, initialize
@@ -33,9 +33,21 @@ def _particle_box():
             _body("endB", Box((.05, .65, .75)), (-1.35, 0., .35))]
 
 
-def calibration_scene(case, material):
+def _compression_platen(mass):
+    # A vertical guide carries the lateral loads, not the specimen. Gravity
+    # supplies a known force; joint damping removes the platen's own ringing.
+    platen = Link("platen", Inertial(mass, inertia=(.002, .002, .002, 0, 0, 0)),
+                  collisions=(CollisionGeom("face", Box((.27, .27, .03))),))
+    slide = Joint("vertical", "prismatic", "base", "platen", Pose((0, 0, .16)),
+                  axis=(0., 0., 1.), damping=14.)
+    return RobotSpec("load", Asset(AssetIR("guided_platen", "base", (Link("base"), platen), (slide,))))
+
+
+def calibration_scene(case, material, *, platen_mass=.75, drop_height=.35):
     """Return a fixed fixture and its sampling times (seconds)."""
     kind = CATEGORIES[case]
+    robots = []
+    times = np.linspace(.05, 1.2, 24)
     if kind == "cloth":
         source = ClothGrid((.28, .28), (5, 5))
         if case == "cloth_sag":
@@ -54,7 +66,9 @@ def calibration_scene(case, material):
         if case == "volume_compression":
             source = VolumeGrid((.16, .16, .12), (3, 3, 3))
             d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .065)))
-            objects.append(_body("load", Box((.27, .27, .03)), (0., 0., .16), mass=.75))
+            robots.append(_compression_platen(platen_mass))
+            # Fit the plateau, not ill-aligned transient contact impulses.
+            times = np.arange(16) * .02 + .90
         else:
             # Canonical low-resolution solid ball, not a backend-generated FEM grid.
             import trimesh
@@ -63,7 +77,11 @@ def calibration_scene(case, material):
             mesh = trimesh.creation.icosphere(subdivisions=1, radius=.075)
             geom = TriangleMesh(tuple(map(tuple, mesh.vertices)), tuple(map(tuple, mesh.faces)))
             source = Asset(AssetIR("soft_ball", "surface", (Link("surface", visuals=(VisualGeom("surface", geom),)),)))
-            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .35)))
+            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., drop_height)))
+            # Focus on first contact and rebound; the common free-fall would
+            # otherwise dilute errors. Sample at 400 Hz to resolve thickness.
+            impact = math.sqrt(2 * (drop_height - .075) / 9.81)
+            times = np.arange(145) * .0025 + impact - .015
     else:
         objects = _particle_box()
         # Dam break is the instantaneous release of an initially confined column.
@@ -72,7 +90,7 @@ def calibration_scene(case, material):
         size, at = ((.27, .43, .39), (-.95, 0., .205)) if kind == "liquid" else ((.18, .18, .47), (0., 0., .27))
         d = DeformableSpec("sample", "particles", ParticleBlock(size), material, Pose(at),
                            particle_kind=kind, max_particles=256, topology_seed=17)
-    return SceneSpec(.005, objects=objects, deformables=[d], physics=PhysicsSpec()), np.linspace(.05, 1.2, 24)
+    return SceneSpec(.005, robots=robots, objects=objects, deformables=[d], physics=PhysicsSpec()), times
 
 
 def _measure(case, points, rest):
@@ -84,7 +102,11 @@ def _measure(case, points, rest):
     if case == "rod_cantilever":
         return [rest[-1, 2]-z[-1]]
     if case == "volume_compression":
-        return [np.ptp(rest[:, 2])-np.ptp(z)]
+        # Follow the authored end-face IDs rather than whichever two vertices
+        # happen to be extrema. Translation and edge outliers are not strain.
+        rz = rest[:, 2]
+        top, bottom = np.isclose(rz, rz.max()), np.isclose(rz, rz.min())
+        return [(rz[top].mean() - rz[bottom].mean()) - (z[top].mean() - z[bottom].mean())]
     if case == "volume_bounce":
         return [z.mean(), np.ptp(z)]
     if case == "dam_break":
@@ -96,10 +118,13 @@ def _measure(case, points, rest):
                        np.median(r[outer])-np.median(r[inner]))]
 
 
-def trace(backend, case, material, *, device=None):
+def trace(backend, case, material, *, device=None, timestep=None, platen_mass=.75, drop_height=.35):
     """Step a native world and record the specified observable at fixed physical times."""
-    scene, times = calibration_scene(case, material)
-    world = make_world(scene, physics=backend, num_envs=1, seed=73, device=device)
+    scene, times = calibration_scene(case, material, platen_mass=platen_mass, drop_height=drop_height)
+    if timestep is None and CATEGORIES[case] == "volume":
+        timestep = .0005  # same resolved step for FEM/flex; subdivides control_dt
+    options = {} if timestep is None else {"timestep": timestep}
+    world = make_world(scene, physics=backend, num_envs=1, seed=73, device=device, options=options)
     try:
         initialize(world, seed=73)
         particles = scene.deformables[0].representation == "particles"
@@ -149,5 +174,8 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
 
 
 def material_for(case):
-    return DeformableMaterial(density=900., youngs_modulus=2e4, poisson_ratio=.25, radius=.009,
+    # The 256-sample dam column has ~5–6 cm spacing. A diameter of 1.8 cm
+    # leaves it below SPH's supported neighbour density; use 6 cm instead.
+    return DeformableMaterial(density=900., youngs_modulus=2e4, poisson_ratio=.25,
+                              radius=.03 if case == "dam_break" else .009,
                               thickness=.004 if case.startswith("cloth") else None, damping=.003)

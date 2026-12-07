@@ -161,3 +161,11 @@ def test_mpm_rejects_out_of_grid_activation_before_writing():
         world.step()
     finally:
         world.close()
+
+
+def test_authored_sph_dam_break_spreads():
+    from unienv_sim.conformance.deformable_cases import material_for, trace
+
+    front = trace("genesis", "dam_break", material_for("dam_break"), device=_device())[:, 0]
+    assert np.isfinite(front).all()
+    assert front[-1] > .35  # metres, not just a few particles falling vertically
