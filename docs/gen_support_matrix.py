@@ -12,6 +12,7 @@ from __future__ import annotations
 from importlib import import_module
 import json
 from pathlib import Path
+import sys
 
 try:
     import tomllib
@@ -72,7 +73,14 @@ LIGHTING_ROWS = {
 def registered_specs():
     """name -> (distribution, BackendSpec) from the repository's own entry points."""
     specs = {}
-    for pyproject in sorted(Path("packages").glob("*/pyproject.toml")):
+    pyprojects = sorted(Path("packages").glob("*/pyproject.toml"))
+    # Spec modules import only unienv_sim, so a package's own sources suffice: a backend
+    # package that the docs environment didn't install still appears in the matrix.
+    for pyproject in pyprojects:
+        src = str((pyproject.parent / "src").resolve())
+        if src not in sys.path:
+            sys.path.append(src)
+    for pyproject in pyprojects:
         project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
         for name, target in project.get("entry-points", {}).get("unienv_sim.backends", {}).items():
             module, _, attr = target.partition(":")
