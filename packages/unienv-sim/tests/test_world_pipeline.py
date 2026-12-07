@@ -599,3 +599,29 @@ def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
     assert handles['a'] is handles['b']
     _sources(scene)
     assert count == [filename, filename]
+
+
+@pytest.mark.parametrize('independent', [False, True])
+def test_dense_output_adopts_only_independent_owned_results(independent):
+    class ResultRenderer(Recorder):
+        _independent_render_outputs = independent
+        frame = np.zeros((3, 4, 6, 3), np.uint8)
+        count = 0
+
+        def render(self, requests, mask=None):
+            self.count += 1
+            if independent:
+                self.frame = np.empty_like(self.frame)
+            self.frame.fill(self.count)
+            return {'camera': {'rgb': self.frame}}
+
+    camera = CameraSpec('camera', (6, 4), Intrinsics(3, 3, 2, 2), outputs={'rgb': 'split.near'})
+    world = EmptyWorld(SceneSpec(.02, cameras=[camera]))
+    r = ResultRenderer()
+    pipe = RenderPipeline(world, {'split': r})
+    pipe.schedule('camera', ['rgb'])
+    original = pipe.observation('camera', ['rgb'])['rgb']
+    assert np.shares_memory(original, r.frame) == independent
+    pipe.schedule('camera', ['rgb'])
+    assert np.all(pipe.observation('camera', ['rgb'])['rgb'] == 2)
+    assert np.all(original == 1)

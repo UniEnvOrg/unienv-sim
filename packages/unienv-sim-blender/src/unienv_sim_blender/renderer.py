@@ -46,6 +46,7 @@ def _positive_int(name, default):
 
 class BlenderRenderer(Renderer):
     capabilities = BACKEND.render.capabilities
+    _independent_render_outputs = True
     _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
                            f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 
@@ -70,6 +71,7 @@ class BlenderRenderer(Renderer):
         self._owned = []
         self._paths = {}
         self._material_fallbacks = []
+        self._view_image = self._view_rgba = None
         self._splats = {}
         self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
@@ -90,6 +92,7 @@ class BlenderRenderer(Renderer):
                                if block.as_pointer() not in ids)
 
     def close(self):
+        self._view_image = self._view_rgba = None
         if self._owned:
             self._scene = None
             self._bpy.data.batch_remove(ids=self._owned)
@@ -642,21 +645,27 @@ class BlenderRenderer(Renderer):
 
         bpy, scene = self._bpy, self._scene
         width, height = resolution
-        image = bpy.data.images.new('UniEnv View Transform', width, height, alpha=True, float_buffer=True)
+        if self._view_image is None:
+            self._view_image = bpy.data.images.new('UniEnv View Transform', width, height, alpha=True, float_buffer=True)
+            self._owned.append(self._view_image)
+        elif tuple(self._view_image.size) != resolution:
+            self._view_image.scale(width, height)
+        if self._view_rgba is None or self._view_rgba.shape[:2] != (height, width):
+            # One scratch image per renderer, not one per camera or batch row.
+            self._view_rgba = np.ones((height, width, 4), dtype=np.float32)
+        image = self._view_image
         settings = scene.render.image_settings
         old_format, old_depth, old_mode = settings.file_format, settings.color_depth, settings.color_mode
         path = self._scratch / 'view-transform.png'
         try:
-            rgba = np.ones((height, width, 4), dtype=np.float32)
-            rgba[..., :3] = linear[::-1]
-            image.pixels.foreach_set(rgba.ravel())
+            self._view_rgba[..., :3] = linear[::-1]
+            image.pixels.foreach_set(self._view_rgba.ravel())
             settings.file_format, settings.color_depth, settings.color_mode = 'PNG', '8', 'RGB'
             image.save_render(str(path), scene=scene)
             with Image.open(path) as rendered:
                 out[:] = np.asarray(rendered.convert('RGB'))
         finally:
             settings.file_format, settings.color_depth, settings.color_mode = old_format, old_depth, old_mode
-            bpy.data.images.remove(image)
             path.unlink(missing_ok=True)
 
     def _segmentation(self, part, output, dest):

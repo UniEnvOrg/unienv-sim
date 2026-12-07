@@ -573,7 +573,9 @@ class RenderPipeline(RuntimeRenderControl):
                     value = xp.asarray(value, dtype=dtype, device=device)
                     rows = selected[item]
                     if len(rows) == self.world.batch_size:
-                        cache = xp.asarray(value, copy=True)
+                        route = self._routes[cam][key]
+                        independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)
+                        cache = value if independent else xp.asarray(value, copy=True)
                     else:
                         cache = self._cache.get(item)
                         if cache is None:

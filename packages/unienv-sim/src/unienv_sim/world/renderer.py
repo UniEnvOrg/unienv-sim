@@ -27,6 +27,11 @@ RenderOutputs = Mapping[str, Mapping[str, Any]]
 
 
 class Renderer(ABC):
+    # Internal opt-in: outputs from different draws are disjoint; the
+    # renderer never mutates a returned array. Lets the dense cache adopt
+    # full-batch results instead of copying them just for ownership.
+    _independent_render_outputs = False
+
     capabilities: RenderCapabilities
     roles: FrozenSet[Role]
     #: Routed variant -> (drawing API, graphics device family), selected by the composer.

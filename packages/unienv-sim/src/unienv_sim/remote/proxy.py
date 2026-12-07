@@ -133,6 +133,9 @@ class _Remote:
 
 
 class RemoteRenderer(_Remote, Renderer):
+    # A successful wire reply or assembled set of chunks owns fresh buffers.
+    _independent_render_outputs = True
+
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)
         self.capabilities = spec.render.capabilities

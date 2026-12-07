@@ -174,3 +174,32 @@ def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, mo
         assert cache.stores == 1 and cache.hits == 4
     finally:
         b.close()
+
+
+def test_display_scratch_image_reused_resized_and_released(bpy):
+    world = cpu_world(SceneSpec(.02, cameras=[camera()]))
+    initial = set(image.as_pointer() for image in bpy.data.images)
+    try:
+        initialize(world)
+        r = world.render_pipeline.renderers['blender']
+
+        def convert(w, h, color):
+            output = np.empty((h, w, 3), np.uint8)
+            pixels = np.broadcast_to(np.array(color, np.float32), (h, w, 3))
+            r._display_rgb(pixels, (w, h), output)
+            return output
+
+        first = convert(16, 8, (.3, .5, .7))
+        ptr = r._view_image.as_pointer()
+        rgba = r._view_rgba
+        assert r._view_image.as_pointer() == ptr
+        np.testing.assert_array_equal(convert(16, 8, (.3, .5, .7)), first)
+        assert r._view_rgba is rgba
+        different = convert(8, 16, (.7, .5, .3))
+        assert different.shape == (16, 8, 3) and not np.array_equal(first[0, 0], different[0, 0])
+        assert tuple(r._view_image.size) == (8, 16)
+        assert r._view_image.as_pointer() == ptr
+        np.testing.assert_array_equal(convert(16, 8, (.3, .5, .7)), first)
+    finally:
+        world.close()
+    assert set(image.as_pointer() for image in bpy.data.images) == initial
