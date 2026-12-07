@@ -1,0 +1,47 @@
+"""Lightweight proof of USD transport restores and Isaac adapter rule IDs."""
+from unienv_sim.scene.parity import ParityRule, ParityRules
+
+PHYSICS_RULES = ParityRules("physics", (
+    ParityRule("physics.isaac.uniform_scale", "asset.uniform_scale", "exact", "bake scaled SI values into cached USD"),
+    ParityRule("physics.isaac.armature", "joint.armature", "mapped", "set native DOF armature"),
+    ParityRule("physics.isaac.friction", "joint.friction", "mapped", "set native absolute DOF friction"),
+    ParityRule("physics.isaac.damping", "joint.damping", "mapped", "set native passive viscous damping"),
+    ParityRule("physics.isaac.drive_damping", "joint.damping", "exact", "sum with uncapped zero-velocity position drive damping"),
+    ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
+    ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),
+    ParityRule("physics.isaac.kd", "actuator.kd", "mapped", "apply per-row explicit portable servo"),
+    ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
+    ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),
+    ParityRule("physics.isaac.tendon.unsupported", "joint.tendon", "refused", "reject tendon"),
+    ParityRule("physics.isaac.override_target.unsupported", "override.field", "refused", "reject sampled field on target"),
+    ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
+    ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
+))
+RENDER_RULES = ParityRules("output", (
+    ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
+))
+
+
+def physics_transport(ir, *, newton):
+    """Only fields actually reconstructed after USD references are composed."""
+    scalar = {j.name for j in ir.movable_joints if j.type in {"prismatic", "revolute", "continuous"}}
+    actuators = {a.name for a in ir.actuators if a.joint in scalar}
+    effort_caps = {a.joint for a in ir.actuators if a.joint in scalar}
+    unbounded = {j.name for j in ir.movable_joints if j.limits and j.limits.velocity == float("inf")}
+    planar = {j.name for j in ir.movable_joints if j.type == "planar"}
+
+    def restored(loss):
+        feature, item = loss.feature, loss.item
+        if feature in {"joint_coupling", "tendon"}:
+            return True  # The backend's preflight validates representable forms.
+        if feature in {"actuator", "actuator_transmission", "actuator_limits"}:
+            return item in actuators
+        if feature in {"joint_armature", "joint_friction", "joint_damping"}:
+            return item in scalar
+        if feature == "joint_effort_limit":
+            return item in effort_caps
+        if feature == "joint_velocity_limit":
+            return item in scalar and (not newton or item in unbounded)
+        return newton and feature == "joint_type" and item in planar
+
+    return restored

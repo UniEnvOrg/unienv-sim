@@ -291,7 +291,7 @@ def _newton_collision_groups(stage, links, prims, ir):
 def validate_newton_usd(source, asset):
     # A verbatim USD can carry native material opinions absent from the
     # canonical IR. Inspect the source before authoring anything on stage.
-    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP
+    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, _refuse
 
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
@@ -300,7 +300,7 @@ def validate_newton_usd(source, asset):
                         or (attr.GetName().startswith("physxJointAxis:") and
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                        raise ValueError(f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+                        _refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
         if not p.HasAPI(UsdPhysics.CollisionAPI):
             continue
         material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -308,7 +308,7 @@ def validate_newton_usd(source, asset):
         if api:
             attr = api.GetRestitutionAttr()
             if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                raise ValueError(f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+                _refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):

@@ -39,7 +39,13 @@ def test_variant_materials_keep_same_physics_and_report(tmp_path):
     path = tmp_path / "box.urdf"
     path.write_text('''<robot name="box"><link name="base"><visual name="draw"><geometry><box size="1 1 1"/>
         </geometry></visual><collision><geometry><box size="1 1 1"/></geometry></collision></link></robot>''')
-    rich = PBRMaterial(base_color=(.8, .2, .1, 1.), metallic=.5)
+    from PIL import Image
+
+    normal = tmp_path / "normal.png"
+    Image.new("RGB", (4, 4), (127, 127, 255)).save(normal)
+    # Metallic maps to the classic model; the missing tangent-space normal
+    # channel is the actual reason GL chooses the lower-priority material.
+    rich = PBRMaterial(base_color=(.8, .2, .1, 1.), metallic=.5, normal_texture=str(normal))
     flat = PBRMaterial(base_color=(.1, .2, .8, 1.))
     options = Alternatives(Alternative(10, rich, "rich"), Alternative(0, flat, "flat"))
     source = Asset.load(path, overrides=AssetOverrides(geoms={"base/draw": GeomOverride(material=options)}))

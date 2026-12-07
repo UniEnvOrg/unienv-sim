@@ -5,11 +5,20 @@ from pathlib import Path
 import numpy as np
 
 from ..assets.convert import AssetError
-from ..scene.alternatives import FallbackItem, choose
+from ..scene.alternatives import choose
+from ..scene.parity import ParityRule, ParityRules
 from ..scene.dist import Dist, Fixed
 from ..scene.spec import HDRIBackdrop, MeshBackdrop, Pose, SplatBackdrop
 from .lighting import _dome_background
 from .segmentation import BACKDROP, SEG_OUTPUTS
+
+
+BACKDROP_RULES = ParityRules("backdrop", (
+    *(ParityRule(f"backdrop.{kind}", f"backdrop.{kind}", "exact", "place visual-only backdrop")
+      for kind in ("none", "mesh", "splat", "hdri")),
+    *(ParityRule(f"backdrop.{feature}.unsupported", f"backdrop.{feature}", "refused", "reject backdrop route")
+      for feature in ("mesh", "hdri", "splat", "splat_segmentation", "splat_outputs", "pose", "kind", "resource")),
+))
 
 
 @dataclass(frozen=True)
@@ -25,7 +34,7 @@ class BackdropPlan:
                         fallback_items=[asdict(item) for item in self.selection.fallbacks],
                         considered=[{"option": opt.name if opt.name is not None else opt.priority,
                                      "priority": opt.priority,
-                                     "category": "refused" if issues else "exact",
+                                     "category": "refused" if any(i.category == "refused" for i in issues) else "exact",
                                      "fallback_items": [asdict(item) for item in issues]}
                                     for index, issues in self.selection.considered
                                     for opt in (self.alternatives.options[index],)])
@@ -63,7 +72,8 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
     results = {}
 
     def refuse(feature, why):
-        return (FallbackItem(f"backdrop.{feature}", BACKDROP, "refuse", str(why), category="refused"),)
+        return (BACKDROP_RULES.decide(f"backdrop.{feature}.unsupported", BACKDROP, detail=str(why),
+                                      consumer=consumer, role="render"),)
 
     def evaluate(value):
         try:
@@ -107,7 +117,7 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
                 return refuse("kind", f"unknown option kind {type(value).__name__!r}")
         except (AssetError, OSError, TypeError, ValueError) as exc:
             return refuse("resource", exc)
-        return ()
+        return (BACKDROP_RULES.decide(f"backdrop.{_kind(value)}", BACKDROP, consumer=consumer, role="render"),)
 
     selection = choose(alternatives, evaluate, consumer=consumer, override_keys=keys)
     return BackdropPlan(selection, alternatives, *results[id(selection.value)])

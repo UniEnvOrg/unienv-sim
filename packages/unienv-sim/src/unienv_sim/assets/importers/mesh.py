@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from .._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from .._loss_policy import LOSS_POLICY_VERSION
 from .._resources import _resource_hashes, dependencies
 from ..convert import AssetError, Diagnostic, ImportResult, LossEntry, LossReport, native_exception
 from ..ir import AssetIR, Box, CollisionGeom, Inertial, Link, Mesh, PBRMaterial, Provenance, VisualGeom
@@ -43,7 +44,7 @@ class MeshImporter:
                 packages.append('coacd')
             versions = {package: version(package) for package in packages}
             refs = _resource_hashes(path, root / 'exports' / '.resources')
-            digest = sha256(json.dumps([self.version, versions, asdict(options), refs], sort_keys=True).encode()).hexdigest()
+            digest = sha256(json.dumps([LOSS_POLICY_VERSION, self.version, versions, asdict(options), refs], sort_keys=True).encode()).hexdigest()
             directory = root / 'meshes' / digest
             marker = directory / '.mesh.json'
             start_expiry(root)
@@ -227,7 +228,7 @@ def _mtl(f):
             f.add('warning', 'MESH_MTL_NOT_FOUND', f'missing material library {ref!r}', Location('mtllib'),
                   'Place the MTL beside the OBJ or correct mtllib.')
             continue
-        name, fields = None, {}
+        name, fields, start = None, {}, 0
         for line, text in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
             args = shlex.split(text, comments=True)
             if not args:

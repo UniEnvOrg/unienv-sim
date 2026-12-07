@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from ..plugins._metadata import installed_version
 from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from ._loss_policy import LOSS_POLICY_VERSION
 from ._resources import fingerprint
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 
@@ -56,7 +57,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     base = (Path(cache_dir) if cache_dir is not None else root()).absolute()
     directory = base / fingerprint(ir, resource_cache=base / ".resources")
     directory.mkdir(parents=True, exist_ok=True)
-    key = f"{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"
+    key = f"p{LOSS_POLICY_VERSION}-{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"
     backend = backend or _TARGET.get(exporter.target)
     if backend:
         installed = simulator_versions(backend) if target_versions is None else tuple(target_versions)

@@ -38,7 +38,7 @@ with TemporaryDirectory() as folder:
         world.freeze_scene()
         for renderer, selection in sorted(world.render_pipeline.lighting_report().items()):
             choice = selection.to_metadata()
-            assert not choice["fallbacks"]
+            assert not any(item.counted for item in selection.fallbacks)
             print(f"{renderer}: {choice['option']} ({choice['priority']})")
     finally:
         world.close()

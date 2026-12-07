@@ -8,6 +8,8 @@ from math import prod
 
 import numpy as np
 
+from ..scene.alternatives import SelectionError
+from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..state import fields as f
 from ..viz.api import DebugPrimitive, _numpy
@@ -15,11 +17,21 @@ from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
 from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
-from .endpoint import _WIRE
+from .endpoint import _PARITY_OPS, _WIRE
 from .launch import Session
 
 
 _TARGET_FIELD = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
+
+
+def _parity_result(op, response):
+    if op not in _PARITY_OPS:
+        return response
+    ok, payload = response
+    if ok:
+        return payload
+    message, items = payload
+    raise SelectionError(message, items=(FallbackItem(**item) for item in items))
 
 
 class _Remote:
@@ -33,10 +45,10 @@ class _Remote:
             self._host_nodes = []
         self._session = Session(spec, config)
         try:
-            self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
-                "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
-                None if self.device is None else str(self.device), seed, options or {}, render_options or {},
-                list(graphics_variants), sensor_choices or {})
+            response = self._session.call("open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
+                                          None if self.device is None else str(self.device), seed, options or {}, render_options or {},
+                                          list(graphics_variants), sensor_choices or {})
+            self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = _parity_result("open", response)
             self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
             self._session.steady_state()
             return dt, subdt
@@ -45,7 +57,7 @@ class _Remote:
             raise
 
     def _call(self, op, *args, **kwargs):
-        return self._session.call(op, self._lease, *args, **kwargs)
+        return _parity_result(op, self._session.call(op, self._lease, *args, **kwargs))
 
     @property
     def native(self):
@@ -134,6 +146,9 @@ class _Remote:
 
     def _remote_native_options(self):
         return self._call("native_options")
+
+    def _parity_render_decisions(self, sample, variants):
+        return self._call("render_parity", pack_sample(sample), variants)
 
     def output_metadata(self, camera, output, renderer):
         return self._call("output_metadata", camera, output, renderer)
@@ -285,10 +300,16 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        report = self._call("compile")
+        report, self._host_deformable_report, self._host_physics_decisions = self._call("compile")
         self._native_report.update({name: row for name, row in report.items()
                                     if row["status"] != "ignored" or name not in self._native_report})
         self._refresh_contract()
+
+    def _deformable_report(self):
+        return getattr(self, "_host_deformable_report", None) or super()._deformable_report()
+
+    def _physics_adapter_decisions(self):
+        return tuple(FallbackItem(**item) for item in getattr(self, "_host_physics_decisions", ()))
 
     def native_element(self, name):
         if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
@@ -315,7 +336,11 @@ class RemoteSimWorld(_Remote, SimWorld):
         # diagnostics produced by the simulator on the host.
         from copy import deepcopy
 
-        return {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
+        report = {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
+        if "isaac_parity" in report:
+            report["isaac_parity"] = [item for item in report["decisions"]
+                                     if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
+        return report
 
     def _node_phase(self, stage, **kwargs):
         if self._host_nodes:
@@ -323,6 +348,8 @@ class RemoteSimWorld(_Remote, SimWorld):
             return self._call("node_phase", stage, **kwargs)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
+        if mask is None or not self._compiled:
+            self._host_deformable_report, self._host_physics_decisions = None, ()
         super().reload(seed=seed, mask=mask, **kwargs)
         self._host_node_actions.clear()
         self._node_phase("reload", seed=seed, mask=self._pending[2], **kwargs)

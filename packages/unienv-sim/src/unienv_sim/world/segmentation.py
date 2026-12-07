@@ -11,6 +11,15 @@ GEOMETRIC_LEVELS = ("entity", "link", "visual")
 SEG_OUTPUTS = frozenset(f"seg_{level}" for level in (*GEOMETRIC_LEVELS, "class"))
 
 
+def segmentation_sources(outputs, native_levels):
+    """One geometric source per routed camera; class needs link or finer."""
+    if not outputs:
+        return {}
+    finest = max(GEOMETRIC_LEVELS.index("link" if key == "seg_class" else key[4:]) for key in outputs)
+    source = next((level for level in GEOMETRIC_LEVELS[finest:] if level in native_levels), None)
+    return None if source is None else dict.fromkeys(outputs, f"seg_{source}")
+
+
 class SegmentationTable:
     """IDs keyed by asset key, canonical link name and canonical visual name.
 

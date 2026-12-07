@@ -15,8 +15,10 @@ from genesis.engine.entities.rigid_entity.description import RigidEntityDescript
 from genesis.utils import geom as gu
 from unienv_sim.assets import JointCoupling
 from unienv_sim.assets.ir import Plane
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.state.kinematics import planar_axes
 
+from ._asset_parity import PHYSICS_ADAPTER_RULES, SCALAR_JOINTS
 from ._assets import restore_glb_materials
 
 
@@ -56,9 +58,6 @@ def _exclusions(ir):
     return result
 
 
-_SCALAR_JOINTS = {"revolute", "continuous", "prismatic"}
-
-
 def tendon_couplings(ir, entity):
     """Translate supported fixed tendon equations without inventing a constraint for a passive transmission."""
     joints = {joint.name: joint for joint in ir.movable_joints}
@@ -69,7 +68,7 @@ def tendon_couplings(ir, entity):
 
         coeffs = defaultdict(float)
         for name, value in tendon.joints:
-            if name not in joints or joints[name].type not in _SCALAR_JOINTS or not np.isfinite(value):
+            if name not in joints or joints[name].type not in SCALAR_JOINTS or not np.isfinite(value):
                 unsupported(f"requires finite coefficients on scalar joints, got {name!r}")
             coeffs[name] += value
         coeffs = {name: value for name, value in coeffs.items() if value}
@@ -110,8 +109,10 @@ def tendon_couplings(ir, entity):
 
 def _apply_contact(info, contact, subject, substep_dt):
     if contact.backends.get("genesis"):
-        raise ValueError(f"Genesis {subject}: unsupported Genesis-specific contact settings: "
-                         f"{sorted(contact.backends['genesis'])}")
+        message = f"Genesis {subject}: unsupported Genesis-specific contact settings: {sorted(contact.backends['genesis'])}"
+        item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.contact.unsupported", f"geom/{subject}",
+                                          detail=message, consumer="genesis:physics", role="physics")
+        raise SelectionError(message, items=(item,))
     if contact.friction is not None:
         if not np.isfinite(contact.friction) or contact.friction < 0.:
             raise ValueError(f"Genesis {subject}: friction must be finite and nonnegative")

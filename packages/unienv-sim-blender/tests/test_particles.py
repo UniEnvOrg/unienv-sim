@@ -40,7 +40,8 @@ def test_genesis_particle_surfaces_over_rpc(solver, kind, variant):
         assert np.isfinite(original['normals'][0, first]).mean() > .8
         assert original['rgb'][0, first].max() > 0
         assert pipe.segmentation_labels('cam', 'visual')[original['seg_visual'][0, first][0]] == 'fluid/surface/surface'
-        assert any(item['category'] == 'approximated' for item in pipe.output_metadata('cam', 'depth')['fallback_items'])
+        assert any(item['category'] == 'approximated' and item['rule_id'].startswith('output.blender.particles.')
+                   for item in pipe.output_metadata('cam', 'depth')['fallbacks'])
         pose[active] += torch.tensor([.34, 0, 0], device=pose.device)
         # Deactivate all of the first row; the renderer must hide its old geometry.
         world.write_state({'fluid': {f.PARTICLE_ACTIVE: torch.zeros_like(active)}}, mask=~keep)

@@ -265,7 +265,7 @@ def test_recordable_native_wrench_and_ray_caster():
     backend = os.getenv("UNIENV_ISAAC_BACKEND")
     if not backend:
         pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
-    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, make_world
     from unienv_sim.assets.ir import CollisionGeom, Inertial, Link, TriangleMesh
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim.conformance.test_sensors import sensor_case
@@ -337,8 +337,11 @@ def test_newton_restitution_refuses_without_a_simulator(source):
     authored = {"geometry": None, "object": .8, "distribution": Uniform(0., .8)}[source]
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", box, restitution=authored)]),
                        physics="isaaclab-newton")
-    with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
+    with pytest.raises(ValueError, match="isaaclab-newton.*restitution") as error:
         world.freeze_scene()
+    item, = error.value.build_report["fallbacks"]
+    assert item["rule_id"] == "physics.isaac.restitution.unsupported"
+    assert item["consumer"] == "isaaclab-newton:physics" and item["refusal"]["code"] == "unsupported"
 
 
 def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
@@ -361,6 +364,28 @@ def test_newton_rejects_physical_speed_limit_at_freeze():
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton")
     with pytest.raises(ValueError, match="isaaclab-newton.*physical joint.velocity_limit.*limited/joint"):
         world.freeze_scene()
+
+
+@pytest.mark.parametrize(("joint_args", "tendon_args", "message"), [
+    ({"armature": -.1}, None, "armature must be finite and nonnegative"),
+    ({"friction": float("nan")}, None, "friction must be finite and nonnegative"),
+    ({}, {"damping": -1.}, "tendon gains must be finite and nonnegative"),
+    ({}, {"range": (1., -1.)}, "requires finite ordered tendon limits"),
+])
+def test_isaac_invalid_values_are_not_capability_refusals(joint_args, tendon_args, message):
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+
+    tendons = () if tendon_args is None else (Tendon("invalid", (("joint", 1.),), **tendon_args),)
+    asset = _scalar_joint_asset("bad", "prismatic", tendons=tendons, **joint_args)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("bad", asset, fixed=True)]), physics="isaaclab")
+    try:
+        with pytest.raises(ValueError, match=message) as exc:
+            world.freeze_scene()
+        assert type(exc.value) is ValueError
+        assert exc.value.build_report["fallbacks"] == []
+    finally:
+        world.close()
 
 
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
@@ -407,8 +432,14 @@ def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
 
     a = _scalar_joint_asset("slider", "prismatic", tendons=(Tendon("spring", (("joint", 1.),), **config),))
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("slider", a, fixed=True)]), physics="isaaclab")
-    with pytest.raises(ValueError, match=f"isaaclab: slider/spring.*{error}"):
+    from unienv_sim import SelectionError
+
+    with pytest.raises(SelectionError, match=f"isaaclab: slider/spring.*{error}") as exc:
         world.freeze_scene()
+    item, = exc.value.items
+    assert (item.rule_id, item.consumer, item.subject_id, item.refusal.code) == (
+        "physics.isaac.tendon.unsupported", "isaaclab:physics", "entity/slider/spring", "unsupported")
+    assert world.build_report()["fallbacks"][0]["rule_id"] == item.rule_id
 
 
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
@@ -683,8 +714,9 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
         rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
         assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
         assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
-        assert any(item["feature"] == "splat.rgb" and item["category"] == "mapped"
-                   for item in world.build_report()["isaac_parity"])
+        item, = [item for item in world.build_report()["isaac_parity"] if item["feature"] == "splat.rgb"]
+        assert item["category"] == "approximated" and item["consumer"] == "isaaclab-newton.warp"
+        assert item in world.render_pipeline.output_metadata("camera", "rgb")["fallbacks"]
     finally:
         world.close()
     camera.outputs["depth"] = None
