@@ -9,7 +9,7 @@ def configure_compilation_cache(directory=None, *, min_compile_seconds=1.0):
     A caller's JAX_COMPILATION_CACHE_DIR takes precedence over the default path.
     Use a private directory: cached executables must be trusted like local code.
     """
-    from ._jax import jax
+    from ._jax import jax  # isort: skip
 
     if directory is None:
         directory = os.environ.get("JAX_COMPILATION_CACHE_DIR") or (

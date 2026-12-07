@@ -35,6 +35,7 @@ _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
 class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
+    family_name = "mjwarp"
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
 

@@ -9,6 +9,7 @@ import numpy as np
 import torch
 import warp as wp
 from mujoco_warp import ObjType
+from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials, explicit_rgba
 from unienv_sim_mujoco.family import bind_backdrop_ids
@@ -22,7 +23,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, compose_pose
 
 from .kernels import offset_ray_origins, pack_camera
-from .visual_assets import splat_groups
+from .splats import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
 _BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active", "light_cutoff", "light_exponent")
@@ -31,15 +32,11 @@ _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 def _matrix(q):
     eye = torch.eye(3, device=q.device, dtype=q.dtype)
-    return _rotate(q[..., None, :], eye, _TorchCross).transpose(-1, -2)
-
-
-class _TorchCross:
-    stack = staticmethod(lambda args, axis: torch.stack(args, dim=axis))
+    return _rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
 
 
 @dataclass
-class Batch:
+class RayBatch:
     graph: object
     context: object
     packed: dict
@@ -377,7 +374,7 @@ class RayRenderer:
             mjw.render(m, d, rc)
 
         graph = self._capture(trace)
-        hit = Batch(graph, rc, packed)
+        hit = RayBatch(graph, rc, packed)
         if len(self._contexts) >= 4:
             # Retired contexts must remain alive until in-flight rays finish.
             torch.cuda.current_stream(self.device).synchronize()

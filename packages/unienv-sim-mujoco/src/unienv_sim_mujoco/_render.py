@@ -141,7 +141,7 @@ class ClassicGL:
                     current[key][ids] = val
         self._synced_rows[ids] = True
 
-    def _part_poses(self, part, row, data):
+    def _part_poses(self, part, row):
         if self._render_only:
             return self._synced[part.entity][f.BODY_POSE][row]
         return part.values[f.BODY_POSE][row]
@@ -164,13 +164,13 @@ class ClassicGL:
             mj.mj_flex(m, data)
         for part, i, gids in self._visual_only:
             if len(gids) and not self._hidden(part, row):
-                pose = self._part_poses(part, row, data)[i]
+                pose = self._part_poses(part, row)[i]
                 mat = rotation(pose[3:])
                 data.geom_xpos[gids] = m.geom_pos[gids] @ mat.T + pose[:3]
                 for g in gids:
                     data.geom_xmat[g] = (mat @ rotation(m.geom_quat[g])).ravel()
 
-    def _camera_pose(self, name, row, data):
+    def _camera_pose(self, name, row):
         pose = self._render_sample[name]["pose"][row]
         if name in self._mounts:
             entity, entries = self._mounts[name]
@@ -179,7 +179,7 @@ class ClassicGL:
                 # An explicitly named split-slot choice can be inactive.
                 part = self._entity_parts(entity)[0]
             idx, offset = entries[part.key]
-            parent = self._part_poses(part, row, data)[idx]
+            parent = self._part_poses(part, row)[idx]
             pose = compose_pose(parent if offset is None else compose_pose(parent, offset), pose)
         return pose
 
@@ -270,7 +270,7 @@ class ClassicGL:
         if not self._render_only:
             self._refresh(rows)
         if self._render_only and not self._synced_rows[rows].all():
-            raise ValueError("mujoco.gl: sync selected environments before rendering")
+            raise ValueError("mujoco: sync selected environments before rendering")
         m = self._host
         result = {}
         groups = m.geom_group.copy()
@@ -308,7 +308,7 @@ class ClassicGL:
                                 if self._hidden(visual.part, row):
                                     m.geom_group[visual.ids[0]] = 5
                             self._update_visuals(row, d)
-                            pose = self._camera_pose(name, row, d)
+                            pose = self._camera_pose(name, row)
                             cid = self._camera_ids[name]
                             d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
                             if filament:
@@ -328,7 +328,7 @@ class ClassicGL:
         frames = {}
         for key, variant in outputs.items():
             if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
-                raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
+                raise ValueError(f"mujoco: unsupported request {variant}.{key}")
             channels, dtype = (((), np.int32) if key in SEG_OUTPUTS else
                                {"depth": ((), np.float32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8)))
             frames[key] = np.empty((n, h, w, *channels), dtype)
@@ -459,6 +459,8 @@ class ClassicGL:
                 raise ValueError(f"mujoco: unsupported debug primitive {kind!r}")
 
     def _close_gl(self, *, keep_egl=False):
+        # Framebuffers borrow the compiled model. EGL's world-owned context can
+        # survive a rebuild and is freed only after the last framebuffer closes.
         for renderer in getattr(self, "_gl", {}).values():
             renderer.close()
         if hasattr(self, "_gl"):

@@ -1,8 +1,8 @@
-"""Stateful UniEnv adapter, scene sampling and MjSpec composition for MJX."""
+"""Stateful UniEnv adapter for the pure MJX simulation."""
 from functools import partial
 from types import MappingProxyType
 
-from ._jax import jax, jnp
+from ._jax import jax, jnp  # isort: skip
 from ._upstream import data_field
 import mujoco as mj
 from mujoco import mjx
@@ -80,6 +80,7 @@ def _device(device):
 class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     """SimWorld-facing facade over UniEnv's state holder and the pure MJX world."""
 
+    family_name = "mjx"
     capabilities = BACKEND.physics.capabilities
     # SimWorld owns these descriptors before a functional model is compiled.
     backend = JaxComputeBackend
@@ -184,6 +185,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self.reload_mask = None if full else mask
 
     def after_reload(self, *, seed=None, mask=None, **kwargs):
+        # Record the fully initialized state only after the core stage-2 writes.
         full = not self._compiled
         SimWorld.after_reload(self, seed=seed, mask=mask, **kwargs)
         if full:
@@ -205,6 +207,8 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._apply_sample(sample, mask)
 
     def after_reset(self, *, seed=None, mask=None, **kwargs):
+        # SimWorld drives canonical reset hooks; skip the generic functional
+        # adapter hook because reset_envs already installed the new state.
         SimWorld.after_reset(self, seed=seed, mask=mask, **kwargs)
 
     def sensor_field(self, key: str) -> jax.Array:

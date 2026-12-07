@@ -1,6 +1,6 @@
 """Read the solved MJX contact and reaction fields without leaving JAX."""
 
-from ._jax import jax, jnp
+from ._jax import jax, jnp  # isort: skip
 import numpy as np
 from mujoco import mjx
 

@@ -62,7 +62,7 @@ def bind_native_overrides(world, model):
             if scope == "link":
                 bid = part.index.native_body_ids[part.index.body_names.index(target)]
                 if bid <= 0 or model.body_mass[bid] <= 0:
-                    raise ValueError(f"Sampled link.{field} on {part.key!r}/{target} requires a native inertial body")
+                    raise ValueError(f"{world.family_name}: sampled link.{field} on {part.key!r}/{target} requires a native inertial body")
                 local[binding] = bid
             elif scope == "geom":
                 link, geom = target.rsplit("/", 1)
@@ -75,12 +75,12 @@ def bind_native_overrides(world, model):
                         if name == geom or canonical_geom_name(name, generated=True, collision=True) == geom:
                             hits.append(gid)
                 if len(hits) != 1:
-                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
+                    raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
                 gid = hits[0]
                 if gid in model.pair_geom1 or gid in model.pair_geom2:
-                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
+                    raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
                 if field == "restitution" and np.any(model.geom_solref[gid] <= 0):
-                    raise ValueError(f"Sampled geom.restitution on {part.key!r}/{target} requires positive solref")
+                    raise ValueError(f"{world.family_name}: sampled geom.restitution on {part.key!r}/{target} requires positive solref")
                 local[binding] = gid
             elif scope == "joint":
                 _, _, start, width = joint_slices(part.ir)[target]

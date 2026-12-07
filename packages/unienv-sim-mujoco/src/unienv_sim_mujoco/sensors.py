@@ -1,4 +1,4 @@
-"""MuJoCo and MJWarp sensor implementations; GPU reads remain on device."""
+"""Native sensor bindings shared by the MuJoCo family."""
 
 import numpy as np
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode

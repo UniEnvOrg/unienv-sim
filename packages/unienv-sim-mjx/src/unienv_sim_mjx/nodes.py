@@ -1,7 +1,7 @@
 """Generic observation and joint-target nodes for end-to-end JAX rollouts."""
 from typing import NamedTuple
 
-from ._jax import jnp
+from ._jax import jnp  # isort: skip
 from ._node_binding import bind_node
 
 from unienv_interface.world import FuncWorldNode

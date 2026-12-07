@@ -1,4 +1,4 @@
-"""Batched CPU MuJoCo world, sharing an MjModel and owning one MjData per row."""
+"""CPU MuJoCo world backed by native Batch or live MjData rows."""
 
 from dataclasses import dataclass
 
@@ -55,6 +55,7 @@ class _CpuPart(Part):
 
 
 class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
+    family_name = "mujoco"
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
 

@@ -26,7 +26,7 @@ NumPy 2.3.5, UniEnv 0.0.1b16, MuJoCo / MuJoCo Warp 4.0.1, and Warp 1.19.0.
   CPU drift cases. The shared suite skips native debug rendering (MJWarp uses
   the tested depth-aware overlay) and a grouped probe without shared splat and
   native observation fixtures. The plugin tests exercise those features directly.
-- MJWarp-specific tests: **11 passed**, including alternate CUDA streams, native
+- MJWarp-specific tests cover alternate CUDA streams, native
   zero-copy views and captured reset, per-row mass/inertia with different measured
   accelerations, friction/restitution, native observation parity, masked parking,
   CPU↔CUDA transfer and split rendering, RGB/RGBA textures, skybox, splats and clipping.

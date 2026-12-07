@@ -1,5 +1,5 @@
 """Component implementations shared by the functional and stateful paths."""
-from ._jax import jax, jnp
+from ._jax import jax, jnp  # isort: skip
 import numpy as np
 
 from unienv_interface.space import BoxSpace, DictSpace

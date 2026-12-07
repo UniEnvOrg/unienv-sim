@@ -1,4 +1,4 @@
-"""Adapters from scene lighting and 3DGS assets to MJWarp's native buffers."""
+"""Decode and group 3D Gaussian splats for MJWarp's native render buffers."""
 
 from pathlib import Path
 

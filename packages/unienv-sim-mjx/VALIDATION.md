@@ -42,7 +42,7 @@ masked teleport, floating/planar coordinate layout, solver freshness, seed
 isolation, masked lifecycle, runtime properties and asset overrides, loop
 and tendon constraints, portable end-effector control and L1 controller replay.
 
-**7 package tests passed** on CUDA. They include JIT/scan agreement with the
+The CUDA package tests cover JIT/scan agreement with the
 stateful path, masked native-leaf restoration, UniEnv's functional-node
 adapter, analytic resting forces for pyramidal and elliptic cones, distinct
 reload-slot layouts, reverse-mode sensitivity with a one-iteration solver,

@@ -106,6 +106,7 @@ def _environment(settings):
 def make_classic(model, width, height, max_geom, gpu, api, surface=None):
     from ._classic import ClassicRenderer
     from unienv_sim.world._gl_loader import gl_driver_metadata
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
     global _egl_choice
     settings, wanted = _selection(gpu, "gl") if api == "opengl-egl" else ({}, None)
@@ -130,7 +131,7 @@ def make_classic(model, width, height, max_geom, gpu, api, surface=None):
                 metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
             if wanted:
                 if wanted[1] not in metadata.get("render_hardware", ""):
-                    raise RuntimeError(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
+                    raise GraphicsUnavailable(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
                                        "select the EGL device before creating other GL contexts")
                 _egl_choice = wanted[0]
             return renderer, metadata, None if owns_surface else surface

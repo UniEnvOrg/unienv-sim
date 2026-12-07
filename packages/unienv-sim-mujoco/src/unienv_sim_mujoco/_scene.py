@@ -1,4 +1,4 @@
-"""Shared scene composition for MuJoCo-family plugins, without renderer setup.
+"""MuJoCo-family scene composition and backdrop binding.
 
 The native entity/address map lives alongside this in ``model.py``.  Keep the
 CPU stepping, collision masking and GPU render paths out of scene assembly.
