@@ -531,7 +531,8 @@ def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
                 or counts["excluded"] != data.get("excluded", 0)):
             raise ValueError("missing or inconsistent loaded asset parity evidence")
         job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}),
-                   exclusion_causes=data.get("exclusion_causes", {}), approximation_causes=data.get("approximation_causes", {}))
+                   exclusion_causes=data.get("exclusion_causes", {}), approximation_causes=data.get("approximation_causes", {}),
+                   incomplete_causes=data.get("incomplete_causes", {}))
         if counts["failed"] or counts["incomplete"] or counts["excluded"]:
             job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete, "
                        f"{counts['excluded']} excluded of {len(rows)} assets")

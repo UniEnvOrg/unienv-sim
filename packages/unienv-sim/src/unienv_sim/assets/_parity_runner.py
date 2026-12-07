@@ -23,11 +23,18 @@ def _error(path, backend, detail, *, stage="native_build", cause=None):
          'status': 'unavailable' if status == 'incomplete' else status, 'cause': cause, 'detail': detail}]}
 
 
-def _not_run(path, backend, detail):
+# These causes invalidate even a non-strict run. An unknown worker failure is
+# not a known coverage limitation; expose it as unexplained in the report.
+_WORKER_FAILURES = {'worker_timeout', 'resource_budget', 'unexplained'}
+
+
+def _not_run(path, backend, detail, *, timeout=False):
     cause = classify_build(backend, detail)
+    if cause != 'resource_budget':
+        cause = 'worker_timeout' if timeout else 'unexplained'
     return {'source': str(path), 'backend': backend, 'status': 'incomplete', 'items': [
         {'check': 'worker', 'subject': str(path), 'category': 'refused', 'status': 'unavailable',
-         'cause': 'resource_budget' if cause == 'resource_budget' else 'worker_interrupted', 'detail': detail}]}
+         'cause': cause, 'detail': detail}]}
 
 
 def _names(groups):
@@ -53,9 +60,15 @@ def _publish(out, reports):
     causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
     exclusions = Counter(i['cause'] for r in reports for i in r['items'] if i['status'] == 'excluded')
     approximations = Counter(i['cause'] for r in reports for i in r['items'] if i['status'] == 'approximated')
+    # An asset can have more than one cause. Count each cause once per
+    # incomplete asset, even if several actuator channels hit the same bound.
+    incomplete_causes = Counter(cause for r in reports if r['status'] == 'incomplete'
+                                for cause in ({i.get('cause') or 'unexplained' for i in r['items']
+                                               if i['status'] == 'unavailable'} or {'unexplained'}))
     payload = {'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
                'excluded': sum(r['status'] == 'excluded' for r in reports), 'exclusion_causes': dict(exclusions),
-               'failure_causes': dict(causes), 'approximation_causes': dict(approximations)}
+               'failure_causes': dict(causes), 'approximation_causes': dict(approximations),
+               'incomplete_causes': dict(incomplete_causes)}
     with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
         stage = Path(f.name)
         try:
@@ -122,7 +135,7 @@ def _run(args):
                           'samples': args.samples, 'seed': args.seed}
                 for path in paths:
                     report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
-                    interrupted |= any(item.get('cause') in ('worker_interrupted', 'resource_budget')
+                    interrupted |= any(item['status'] == 'unavailable' and item.get('cause') in _WORKER_FAILURES
                                        for item in report['items'])
                     reports.append(report)
                     # Periodic atomic snapshots retain progress without rewriting
@@ -168,13 +181,18 @@ def _run_asset(tmp, config, host_env):
                     _run_process(command, log, timeout)
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                     log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
-                    return _not_run(path, backend, f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace'))
+                    detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
+                    return _not_run(path, backend, detail, timeout=isinstance(exc, subprocess.TimeoutExpired))
             report = json.loads(result.read_text())
             if report['source'] != path or report['backend'] != backend:
                 raise ValueError('worker returned a result for a different asset/backend pair')
             return report
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
-        return _not_run(path, backend, f'{type(exc).__name__}: {exc}')
+        detail = f'{type(exc).__name__}: {exc}'
+        # Session reports an expired startup deadline as an alive process
+        # (exit=None); nonzero host exits need their own evidence.
+        timeout = isinstance(exc, TimeoutError) or ' host did not start (exit=None).' in detail
+        return _not_run(path, backend, detail, timeout=timeout)
 
 
 def _run_process(command, log, timeout):

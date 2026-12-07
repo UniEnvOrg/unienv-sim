@@ -129,8 +129,23 @@ device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
 is published periodically, after each backend, and at completion. On SIGTERM
 it saves every completed pair before exiting. Use `--require-coverage` to
 also fail on exclusions or unavailable observations.
-A skipped operation, such as a motor response for a rigid box without actuators,
-is not a missing observation.
+A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
+observation. `incomplete_causes` counts each cause once per incomplete asset;
+these counts overlap if an asset has multiple missing observations. The
+coverage causes are:
+
+| Cause | Meaning |
+| --- | --- |
+| `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
+| `oracle_contact_at_all_poses` | There was native contact in every admissible probe pose; the oracle does not model contact impulses. |
+| `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |
+| `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
+| `native_observation_unavailable` | The backend cannot expose the indicated native state, shape, limit or filter. |
+| `canonical_representation_gap` | The observed native feature has no canonical equivalent to compare. |
+| `oracle_geometry_budget` / `oracle_degenerate_hull` | Shape correspondence would exceed the bounded comparison budget, or no solid hull exists. |
+| `visual_route_unavailable` / `visual_oracle_unsupported` | Requested RGB/ID output is unavailable, or the asset exceeds the independent raster oracle's finite opaque geometry contract. Visuals not requested are not missing observations. |
+| `worker_timeout` / `resource_budget` | The worker or host exceeded its time or resource budget. |
+| `unexplained` | No demonstrated cause, including unexpected checker exceptions. This is not a known coverage limitation. |
 
 - FK compares written joint state and native link transforms at the authored
   configuration and deterministic random configurations. The report identifies
@@ -144,8 +159,13 @@ is not a missing observation.
   or loop closures. The audit screens deterministic interior poses for contacts
   using the assembled CPU model on MuJoCo, MJWarp, and MJX, and a native collision
   query on Genesis. It is a pose screen, not evidence that two narrowphase
-  implementations produce identical contacts. If no screened pose is suitable, or a command has insufficient
-  predicted signal with dry friction, the probe reports missing coverage.
+  implementations produce identical contacts. If a nominal command has too
+  little predicted signal, the probe grows it using the canonical generalized
+  inertia, drive gains and friction—not by selecting the command that best fits
+  the backend. It never exceeds four times the nominal local perturbation,
+  half of the remaining travel to a stop, or 10% of the remaining force budget.
+  If no screened pose or sufficiently strong bounded command exists, the probe
+  reports missing coverage.
   On MuJoCo and MJWarp, the audit can also test whether native equality or
   friction impedance explains a contact-free discrepancy. It first verifies
   the constraint manifold and friction bounds against the IR, then predicts

@@ -279,6 +279,7 @@ def _isaac(world, entity):
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
             why = f'Newton contact model inspection unavailable: {type(exc).__name__}: {exc}'
             unavailable.update(collision_geometry=why, collision_filter=why)
+            result['unavailable_cause'] = dict.fromkeys(('collision_geometry', 'collision_filter'), 'unexplained')
     unavailable.update(result.pop('unavailable', {}))
     result['unavailable'] = unavailable
     if not world._rigids[entity].welded_static:

@@ -25,13 +25,17 @@ def camera(outputs):
                       pose=Pose((0, 0, -3)), outputs=outputs, runtime_control=True)
 
 
+class SilhouetteUnsupported(ValueError):
+    """The input is outside the independent opaque raster oracle's domain."""
+
+
 def silhouette(ir, state):
     from PIL import Image, ImageDraw
 
     if any(isinstance(v.geometry, Plane) and not all(v.geometry.size) for link in ir.links for v in link.visuals):
-        raise ValueError('reference silhouette needs finite visual shapes')
+        raise SilhouetteUnsupported('reference silhouette needs finite visual shapes')
     if any(v.material is not None and v.material.alpha_mode != 'opaque' for link in ir.links for v in link.visuals):
-        raise ValueError('reference silhouette does not model alpha masking or blending')
+        raise SilhouetteUnsupported('reference silhouette does not model alpha masking or blending')
     out = SimpleNamespace(ir=ir, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
     q = state.get(f.JOINT_POS, np.empty((1, 0)))
     poses = body_poses_from_joints(ir, state[f.ROOT_POSE], q)[0]
@@ -43,12 +47,12 @@ def silhouette(ir, state):
             for m in geometry(out, g.geometry):
                 embedded = getattr(m.visual, 'material', None) if g.material is None else None
                 if getattr(embedded, 'alphaMode', 'OPAQUE') not in (None, 'OPAQUE'):
-                    raise ValueError('reference silhouette does not model an embedded alpha material')
+                    raise SilhouetteUnsupported('reference silhouette does not model an embedded alpha material')
                 meshes.append((np.asarray(m.vertices) @ rm.T + p, np.asarray(m.faces)))
     if not meshes:
         return Pose((0, 0, -3)), np.zeros((_SIZE, _SIZE), dtype=bool)
     if sum(len(faces) for _, faces in meshes) > 1_000_000:
-        raise ValueError('reference silhouette is limited to one million triangles')
+        raise SilhouetteUnsupported('reference silhouette is limited to one million triangles')
     # Camera at a diagonal to the asset, with world Z approximately up.
     forward = np.array((2., 2., -1.5)); forward /= np.linalg.norm(forward)
     right = np.cross(forward, (0, 0, 1)); right /= np.linalg.norm(right)

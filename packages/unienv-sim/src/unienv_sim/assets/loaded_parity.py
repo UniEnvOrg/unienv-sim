@@ -37,18 +37,20 @@ class Audit:
                        if x.source is not None}
 
     def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None,
-             cause=None, decision=None):
+             cause=None, decision=None, explanation=None):
         self.counts[check, status] += 1
         if status != 'passed':
             physical_structure = check.startswith(('kinematics', 'joint_state', 'joint_limits', 'collision_filter'))
             default_category = ('refused' if status in ('skipped', 'unavailable') or check == 'native_build'
                                 or physical_structure else 'approximated')
             row = dict(check=check, subject=subject, status=status, cause=cause or
-                       ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
+                       ('unexplained' if status in ('failed', 'unavailable') else 'not_applicable'),
                        category=category or default_category, detail=detail, expected=expected, actual=actual,
                        tolerance=tolerance, source=self.source.get(subject))
             if decision is not None:
                 row['decision'] = decision.to_metadata()
+            if explanation is not None:
+                row['explanation'] = explanation
             self.items.append(row)
 
     def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None):
@@ -116,7 +118,8 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
         if poses is None:
             poses = observe()
             if poses is None:
-                a.item('kinematics', entity, 'unavailable', detail='backend does not expose loaded link poses')
+                a.item('kinematics', entity, 'unavailable', cause='native_observation_unavailable',
+                       detail='backend does not expose loaded link poses')
                 return
             poses = np.asarray(poses)
         q = actual.get(f.JOINT_POS, config)
@@ -166,7 +169,8 @@ def _newton_inertia_approximation(model, link, reference, native):
 
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
-        a.item(feature, a.ir.name, 'unavailable', detail=why)
+        cause = model.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable')
+        a.item(feature, a.ir.name, 'unavailable', detail=why, cause=cause)
     for link in a.ir.links:
         if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue
@@ -199,7 +203,8 @@ def _static(a, model):
             continue
         if j.name not in model.get('joints', {}):
             if 'joint_limits' not in model.get('unavailable', {}) and 'model' not in model.get('unavailable', {}):
-                a.item('joint_limits', j.name, 'unavailable', detail='no native scalar limit observation')
+                a.item('joint_limits', j.name, 'unavailable', cause='native_observation_unavailable',
+                       detail='no native scalar limit observation')
             continue
         for s, want, got in zip(('lower','upper'), (j.limits.lower,j.limits.upper) if j.limits else (None,None), model['joints'][j.name]):
             a.compare(f'joint_limits.{s}', j.name, want, got, atol=a.tol.limits)
@@ -304,7 +309,8 @@ def _collisions(a, model, seed):
         if not native or not expected:
             continue
         if max(len(native), len(expected)) > 256:
-            a.item('collision_geometry', link.name, 'unavailable', detail='too many shapes for unambiguous correspondence')
+            a.item('collision_geometry', link.name, 'unavailable', cause='oracle_geometry_budget',
+                   detail='too many shapes for unambiguous correspondence')
             continue
         want = [_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat)
                 if not isinstance(g.geometry, Plane) else None for g in expected]
@@ -328,12 +334,14 @@ def _collisions(a, model, seed):
                               rotation(native[j]['quaternion'])[:,2].tolist(), atol=a.tol.rotation_rad)
                 continue
             if v is None:
-                a.item('collision_geometry', subject, 'unavailable', detail='native shape has no hull observation')
+                a.item('collision_geometry', subject, 'unavailable', cause='native_observation_unavailable',
+                       detail='native shape has no hull observation')
                 continue
             try:
                 h1,h2 = ConvexHull(u),ConvexHull(v)
             except QhullError:
-                a.item('collision_geometry', subject, 'unavailable', detail='degenerate hull has no signed solid distance')
+                a.item('collision_geometry', subject, 'unavailable', cause='oracle_degenerate_hull',
+                       detail='degenerate hull has no signed solid distance')
                 continue
             a.compare('collision_geometry.volume', subject, h1.volume, h2.volume, rtol=a.tol.hull_volume_rtol, atol=1e-10)
             # Include both surfaces and interior/exterior probes. Interior
@@ -458,11 +466,12 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
-        a.item('actuator_response', entity, 'skipped', detail='no scalar actuators')
+        a.item('actuator_response', entity, 'skipped', cause='no_actuators', detail='canonical IR has no actuators')
         return
     joints = ir.movable_joints
     if ir.loop_closures or any(j.type not in ('revolute', 'continuous', 'prismatic') for j in joints):
-        a.item('actuator_response', entity, 'unavailable', detail='small-signal oracle requires a scalar tree without loop closures')
+        a.item('actuator_response', entity, 'unavailable', cause='oracle_joint_topology',
+               detail='small-signal oracle requires a scalar tree without loop closures')
         return
     col = {j.name: k for k, j in enumerate(joints)}
     affine = {c.follower: c for c in ir.couplings}
@@ -512,14 +521,15 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
     if trials:
         a.evidence['actuator_probe_contacts'] = trials
         if trials[-1]['penetrating_pairs']:
-            a.item('actuator_response', entity, 'unavailable',
+            a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
                    detail='native collision probe found contact at every sampled interior pose; the linear oracle has no contact Jacobian')
             return
         a.evidence['actuator_probe_q'] = q[0].tolist()
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
-        a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
+        a.item('actuator_response', entity, 'unavailable', cause='oracle_singular_inertia',
+               detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
     friction = np.asarray([j.friction for j in joints], dtype=float)
@@ -570,20 +580,39 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
             room = hi-x if sign > 0 else x-lo
             caps = (d.effort_limit, joint.limits.effort if joint.limits else None)
             cap = min((v for v in caps if v is not None), default=np.inf)
-            delta = sign * min(span, room * .5, .1 * cap / abs(gain) if gain else np.inf)
+            # Baseline effort bias consumes headroom even at the equilibrium.
+            cap = max(0., cap - abs(d.effort_bias))
+            command_bound = min(room * .5, .1 * cap / abs(gain) if gain else np.inf)
+            if kind == 'velocity' and joint.limits and joint.limits.velocity is not None:
+                command_bound = min(command_bound, joint.limits.velocity * .1)
+            delta = sign * min(span, command_bound)
             if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
-                a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
+                a.item('actuator_response', d.name, 'unavailable', cause='oracle_no_interior_command',
+                       detail='no interior small-signal command or DOF')
                 continue
             # First-order step with implicit linear damping on *all* DOFs;
             # preserve dynamic coupling and affine mimic constraints.
             effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
             dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
-            if abs(dv[i]) <= a.tol.response_velocity and np.any(friction):
-                a.item('actuator_response', d.name, 'unavailable', detail='predicted response is below the probe resolution with dry friction')
-                continue
+            if abs(dv[i]) <= a.tol.response_velocity and gain != 0.:
+                # Choose excitation from the *canonical* response, not from
+                # agreement with the simulator. Search a bounded local range
+                # (same pose and dt); never approach the joint or force clamps.
+                limit = min(4 * span, command_bound)
+                try_delta = delta
+                while abs(dv[i]) <= a.tol.response_velocity and abs(try_delta) < limit:
+                    try_delta = sign * min(limit, 2 * abs(try_delta))
+                    dv = _impulse_response(effective, projection, projection[i] * gain * try_delta * dt, friction, dt)
+                delta = try_delta
+                if abs(dv[i]) <= a.tol.response_velocity:
+                    a.item('actuator_response', d.name, 'unavailable', cause='oracle_signal_below_resolution',
+                           expected=float(dv[i]), tolerance={'absolute': a.tol.response_velocity, 'relative': 0.},
+                           detail=f'canonical response below resolution at the bounded command step {delta:g}')
+                    continue
             observed, elapsed = step(kind, column, delta)
             if not np.isclose(dt, elapsed, rtol=1e-6):
-                a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
+                a.item('actuator_response', d.name, 'unavailable', cause='inconsistent_step_duration',
+                       detail='baseline and perturbed integrations advanced different durations')
                 continue
             ideal, measured = float(dv[i]), float(observed[i] - rest[i])
             detail = f'{kind}, one native step ({dt:g} s), command step {delta:g}; canonical M(q), gains and dry friction'
@@ -602,7 +631,11 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
                             and abs(measured - relaxed) <= .25 * abs(measured - ideal)):
                         a.item('actuator_response', d.name, 'approximated', cause='native_constraint_regularization',
                                expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
-                               detail=f'{detail}; regularized prediction {relaxed:.9g} from native constraint impedance')
+                               detail=f'{detail}; regularized prediction {relaxed:.9g} from native constraint impedance',
+                               explanation={'model': 'native_diagonal_constraint_impedance', 'prediction': relaxed,
+                                            'residual': measured - relaxed, 'canonical_residual': measured - ideal,
+                                            'tolerance': {'absolute': atol / 4, 'relative': rtol / 4},
+                                            'command_delta': delta, 'elapsed_s': dt})
                         continue
             a.compare('actuator_response', d.name, ideal, measured, atol=atol, rtol=rtol, detail=detail)
 
@@ -657,8 +690,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         except HostCallUncertain:
             raise
         except Exception as exc:
-            a.item('model', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
-            model = {'unavailable': {'model': 'native snapshot unavailable'}}
+            model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
+                     'unavailable_cause': {'model': 'unexplained'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
         for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
                             ('model', lambda: _static(a, model)),
@@ -673,19 +706,22 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
         if visual:
+            from ._loaded_visual import SilhouetteUnsupported, collect
+
             try:
                 if not cams:
-                    a.item('visual',asset.name,'unavailable',detail='renderer has no joint RGB/entity silhouette route')
+                    a.item('visual', asset.name, 'unavailable', cause='visual_route_unavailable',
+                           detail='renderer has no joint RGB/entity silhouette route')
                 else:
                     if f.JOINT_POS in state:
-                        world.write_state({'asset':{f.JOINT_POS:state[f.JOINT_POS]}})
-                    from ._loaded_visual import collect
-
+                        world.write_state({'asset': {f.JOINT_POS: state[f.JOINT_POS]}})
                     collect(a, world, state)
             except HostCallUncertain:
                 raise
+            except SilhouetteUnsupported as exc:
+                a.item('visual', asset.name, 'unavailable', cause='visual_oracle_unsupported', detail=str(exc))
             except Exception as exc:
-                a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+                a.item('visual', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
     except HostCallUncertain:
         raise
     except Exception as exc:

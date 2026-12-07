@@ -10,7 +10,7 @@ def empty_mjcf_fragment(ir):
 
     provenance = ir.provenance
     if (provenance is None or provenance.source_format != 'mjcf' or not provenance.source_path
-            or len(ir.links) != 1 or ir.joints or ir.frames or ir.actuators):
+            or len(ir.links) != 1 or ir.joints or ir.frames or ir.actuators or ir.tendons or ir.loop_closures):
         return False
     link = ir.links[0]
     if link.visuals or link.collisions or link.inertial is not None:
