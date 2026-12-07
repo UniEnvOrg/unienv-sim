@@ -190,9 +190,9 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
                     info["vmesh"] = gs.Mesh.from_trimesh(mesh, surface=surface)
             super()._resolve_link(l_info, j_infos, g_infos, morph, resolution)
 
-    solver = scene.rigid_solver
-    desc = Description.resolve([morph], gs.materials.Rigid(), surface, solver._options,
-                               solver._enable_mujoco_compatibility, name=name)
+    rigid = scene.options.rigid
+    desc = Description.resolve([morph], gs.materials.Rigid(), surface, rigid,
+                               rigid.enable_mujoco_compatibility, name=name)
     desc = RigidEntityDescription(**{field.name: getattr(desc, field.name) for field in fields(desc)})
     return scene._sim._add_entity(desc=desc)
 
@@ -332,9 +332,9 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
                 visuals.extend(vs)
             return collisions, visuals
 
-    solver = scene.rigid_solver
+    rigid = scene.options.rigid
     desc = Description.resolve([morph], gs.materials.Rigid(), gs.surfaces.Default(vis_mode="visual"),
-                               solver._options, solver._enable_mujoco_compatibility, name=name)
+                               rigid, rigid.enable_mujoco_compatibility, name=name)
     for link in desc.links:
         link.contact_exclusions.extend(sorted(excluded[link.name]))
     for equality_name, c in tendon_couplings(ir, name):

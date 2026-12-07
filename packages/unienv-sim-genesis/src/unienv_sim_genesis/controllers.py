@@ -37,7 +37,7 @@ class GenesisIK:
                 binding.ids([j.qs_idx_local[0] for j in native_joints]),
                 binding.ids([j.dofs_idx_local[0] for j in native_joints]),
             )
-        if len(links) > self.world.native.rigid_solver._options.IK_max_targets:
+        if len(links) > self.world.native.options.rigid.IK_max_targets:
             raise ValueError("Too many Genesis IK targets; increase options['rigid']['IK_max_targets'] or use portable IK")
         repeated = [body for body, count in Counter(self.bodies).items() if count > 1]
         if repeated:
