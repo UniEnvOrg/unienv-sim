@@ -37,10 +37,12 @@ def classify_build(backend, detail, *, imported=True):
     ):
         return 'upstream'
     if backend == 'genesis' and ('only an exact fixed length can become an equality' in text
-                                 or 'spatial tendon is not represented in the rigid asset ir' in text
+                                 or 'passive tendon springs and damping are not joint equalities' in text):
+        return 'upstream'
+    if backend == 'genesis' and ('spatial tendon is not represented in the rigid asset ir' in text
                                  or '<spatial> is not represented in the rigid asset ir' in text
                                  or ('does not reduce to one scalar coordinate' in text and 'tendon' in text)):
-        return 'upstream'
+        return 'adapter_refusal'
     if (backend == 'genesis' and 'an analytic plane requires a standalone fixed link' in text
             or backend in ('isaaclab', 'isaaclab-newton') and 'isaac lab: fixed tendon dynamics are not supported' in text):
         # The adapter refuses explicitly. That alone does not establish an

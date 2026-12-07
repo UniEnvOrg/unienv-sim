@@ -779,9 +779,13 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                     if isinstance(exc, SelectionError) else ())
         if refusals:
             for decision in refusals:
-                a.item('native_build', decision.subject, 'failed', detail=decision.detail or detail,
-                       category=decision.category, cause='adapter_refusal' if cause == 'unexplained' else cause,
-                       decision=decision)
+                reason = decision.detail or detail
+                # A SelectionError can hold several unrelated refusals.
+                # Do not attribute a sensor refusal to a tendon limitation
+                # merely because both appear in the aggregate error text.
+                finding = classify_build(backend, reason)
+                a.item('native_build', decision.subject, 'failed', detail=reason, category=decision.category,
+                       cause='adapter_refusal' if finding == 'unexplained' else finding, decision=decision)
         else:
             a.item('native_build', asset.name, 'unavailable' if cause == 'resource_budget' else 'failed',
                    detail=detail, cause=cause)
