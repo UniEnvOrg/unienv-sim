@@ -17,6 +17,7 @@ from unienv_sim.state.layout import (
     resolve_actuator_ids,
     split_slot_assets,
 )
+from unienv_sim.state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer, SimWorld
@@ -444,7 +445,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 leaf = space[k]
                 if arr.shape != (n, *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
-                if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any((arr < 0) | (arr >= len(self._slots[name])))):
+                if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any(slot_choice_out_of_range(arr, len(self._slots[name])))):
                     raise ValueError(f"mujoco: invalid choice for {name!r}")
                 if k == f.ACTIVE and arr.dtype != np.bool_:
                     raise ValueError(f"mujoco: {name}.active must be boolean")
@@ -473,9 +474,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                               if name in self.split_slots]
             if chosen is None:
                 chosen = self._choices[name][ids].copy()
-                for i, flag in active_patches:
-                    if flag is not None:
-                        chosen[flag] = i
+                chosen = assign_active_choices(chosen, active_patches, assign=assign_choice_in_place)
             for i, flag in active_patches:
                 if flag is not None and np.any(flag != (chosen == i)):
                     raise ValueError(f"mujoco: {name!r} must have exactly one active choice per environment")

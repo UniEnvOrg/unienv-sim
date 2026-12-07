@@ -14,6 +14,9 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import slot_asset_key, slot_entity
+from unienv_sim.state.slots import (
+    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
+)
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex
 from unienv_sim.world.sim_world import ActuatorTargetKind
@@ -122,7 +125,7 @@ class StatePacking:
     def _pack_slot(self, state, name, slot):
         """Pack loaded choice rows and synthesize unloaded split-variant leaves."""
         space = self._space[name]
-        alias = {field: self._zeros(space[field].shape) for field in space if field != f.SLOT_CHOICE}
+        alias = empty_slot_alias(space, self._zeros)
         split = name in self.split_slots
         for i, choice in enumerate(slot.choices):
             key = slot_asset_key(name, choice.name)
@@ -130,8 +133,7 @@ class StatePacking:
             bind = self._rigids.get(key)
             if bind is not None:
                 fields = bind.read(None)
-                for field, value in alias.items():
-                    value[active] = fields[field][active]
+                merge_slot_alias(alias, fields, active)
             elif split:
                 sub = slot_entity(name, choice.name)
                 fields = {key: value.clone() for key, value in self._unloaded[sub].items()}
@@ -155,7 +157,7 @@ class StatePacking:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
                 if key == f.ACTIVE and value.dtype != torch.bool:
                     raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | (value < 0) | (value >= len(self._slots_by_name[name].choices))).any():
+                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | slot_choice_out_of_range(value, len(self._slots_by_name[name].choices))).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
@@ -199,13 +201,10 @@ class StatePacking:
             alias = updates.get(name, {})
             chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
             explicit = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
-            for i, obj in enumerate(slot.choices):
-                active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
-                if active is not None:
-                    if torch.any(active & explicit & (chosen != i)):
-                        raise ValueError(f"Conflicting active choices for {name!r}")
-                    chosen[active] = i
-                    explicit |= active
+            chosen = assign_active_choices(chosen, ((i, updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE))
+                                                     for i, obj in enumerate(slot.choices)),
+                                           assign=assign_choice_in_place, explicit_rows=explicit,
+                                           conflict_message=f"Conflicting active choices for {name!r}")
             for i, obj in enumerate(slot.choices):
                 active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
                 if active is not None and not torch.equal(active, chosen == i):

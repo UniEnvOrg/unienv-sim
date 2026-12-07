@@ -15,6 +15,7 @@ from ..state import fields as f
 from ..state.arrays import to_numpy
 from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
+from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
 from ..state.spaces import entity_state_space
 from ..world import EntityIndex, Renderer, SimWorld
 from ..world.segmentation import SEG_OUTPUTS
@@ -325,7 +326,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 if array.shape != (len(ids), *target[key].shape[1:]):
                     raise ValueError(f"Unexpected shape {array.shape} for {entity}.{key}")
                 if key == f.SLOT_CHOICE and (not np.equal(array, value).all() or
-                                            ((array < 0) | (array >= len(self._slots[entity].choices))).any()):
+                                            slot_choice_out_of_range(array, len(self._slots[entity].choices)).any()):
                     raise ValueError(f"Invalid choice for {entity!r}")
                 if key == f.ACTIVE and np.asarray(value).dtype != np.bool_:
                     raise ValueError(f"{entity}.active must be boolean")
@@ -337,13 +338,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             choice = writes.get((name, f.SLOT_CHOICE), old).copy()
             if name in self.split_slots:
                 explicit = np.full(len(ids), (name, f.SLOT_CHOICE) in writes, dtype=bool)
-                for i, obj in enumerate(self._slots[name].choices):
-                    enabled = writes.get((slot_entity(name, obj.name), f.ACTIVE))
-                    if enabled is not None:
-                        if np.any(enabled & explicit & (choice != i)):
-                            raise ValueError(f"Conflicting active choices for {name!r}")
-                        choice[enabled] = i
-                        explicit |= enabled
+                choice = assign_active_choices(choice, ((i, writes.get((slot_entity(name, obj.name), f.ACTIVE)))
+                                                         for i, obj in enumerate(self._slots[name].choices)),
+                                               assign=assign_choice_in_place, explicit_rows=explicit,
+                                               conflict_message=f"Conflicting active choices for {name!r}")
                 for i, obj in enumerate(self._slots[name].choices):
                     enabled = writes.get((slot_entity(name, obj.name), f.ACTIVE))
                     if enabled is not None and not np.array_equal(enabled, choice == i):

@@ -20,6 +20,7 @@ from unienv_sim.state.layout import (
     resolve_actuator_ids,
     split_slot_assets,
 )
+from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
@@ -520,7 +521,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool
-                         or bool(((arr < 0) | (arr >= len(self._slots[name]))).any())):
+                         or bool(slot_choice_out_of_range(arr, len(self._slots[name])).any())):
                     raise ValueError(f"mjwarp: invalid choice for {name!r}")
                 if key == f.ACTIVE and arr.dtype != torch.bool:
                     raise ValueError(f"mjwarp: {name}.active must be boolean")
@@ -589,10 +590,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if chosen is None:
                 chosen = previous.clone()
                 if split:
-                    for p in parts:
-                        flag = patches.get(p.entity, {}).get(f.ACTIVE)
-                        if flag is not None:
-                            chosen = torch.where(flag, p.choice, chosen)
+                    chosen = assign_active_choices(
+                        chosen, ((p.choice, patches.get(p.entity, {}).get(f.ACTIVE)) for p in parts),
+                        assign=lambda choice, flag, i: torch.where(flag, i, choice))
             if self.slot_modes[name] == "reload":
                 checks.append((chosen == previous).all())
             saved = {k: self._read_entity(name, k, rows) for k in self._space[name].keys()
