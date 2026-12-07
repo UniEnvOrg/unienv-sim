@@ -3742,6 +3742,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3969,6 +3975,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_actuation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_asset_choices/" class="md-nav__link">
         
   
@@ -4005,6 +4039,34 @@
     
   
     test_capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_checkpoint
   
 
     
@@ -4117,6 +4179,34 @@
     
   
     test_drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_filament_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_filament_materials
   
 
     
@@ -6171,6 +6261,8 @@
       
         
       
+        
+      
     
     
     
@@ -6294,6 +6386,34 @@
     
   
     graphics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/image_passes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    image_passes
   
 
     
@@ -6583,6 +6703,8 @@
   
     
     
+      
+        
       
         
       
@@ -7035,6 +7157,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    visual_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim_mujoco/world/" class="md-nav__link">
         
   
@@ -7295,17 +7445,20 @@
 <li><strong>Components.</strong> <code>Contact</code>, and <code>BodyProperties</code> with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (a <code>solref</code> damping-ratio parameterization, not an exact bounce ratio). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.</li>
 <li><strong>Object scale.</strong> The shared MuJoCo build path supports one positive uniform <code>ObjectSpec.scale</code> per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.</li>
 <li><strong>Overrides.</strong> Native <code>LinkPose</code> and <code>JointState</code> nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (<code>impl="generic"</code> forces the generic ones).</li>
-<li><strong>Slots.</strong> <code>park</code> and batch-wide <code>reload</code>. Native collision masks, geometry types and body topology are shared by the whole native batch, so neither native heterogeneous slots nor masked reload is declared. Parked variants are frozen, hidden from rays and spatially separated: reserve the parking region, keep contact planes on fixed +Z normals, and avoid explicit contact pairs or infinite planes in parked variants.</li>
-<li><strong>Deformables.</strong> Native CUDA flex rods, cloth and volumes share the <a href="../mujoco/#physics">MuJoCo topology and material rules</a>. Link attachments, self-collision, masked reset and batched <code>vertex_pos</code> / <code>vertex_vel</code> are supported. The ray tracer does not expose canonical deformable surfaces yet; use MuJoCo GL, Filament, or hosted Blender as a split renderer.</li>
-<li>Not declared: particles, one-way deformable coupling, native IK, native L2 replay. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.</li>
+<li><strong>Slots.</strong> <code>park</code> and batch-wide <code>reload</code>. Native collision masks, geometry types and body topology are shared by the whole native batch, so native heterogeneous slots are not supported. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen, hidden from rays and spatially separated: reserve the parking region, keep contact planes on fixed +Z normals, and avoid explicit contact pairs or infinite planes in parked variants.</li>
+<li><strong>Deformables.</strong> Native CUDA flex rods, cloth and volumes share the <a href="../mujoco/#physics">MuJoCo topology and material rules</a>. Link attachments, cloth self-collision, masked reset and batched <code>vertex_pos</code> / <code>vertex_vel</code> are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.</li>
+<li>Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.</li>
 </ul>
+<p><code>state(include_native=True)</code> captures <code>_native.mjwarp</code> integration state and
+row-local model parameters. It restores into the same live compilation and
+supports packed masks. Contact solves have no cross-run bitwise guarantee.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>One variant, <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
-<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.</li>
+<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites.</li>
 <li>Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (<code>Asset.load({"mujoco": path}, canonical="mujoco")</code>), since the IR cannot round-trip them.</li>
 <li><strong>Lighting.</strong> Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture <code>Background</code> uses a shared skybox and never illuminates geometry. Textured domes and area lights use <a href="../../concepts/lighting-and-alternatives/">reported fallbacks</a>.</li>
-<li><strong>Gaussian splats.</strong> <code>SplatSpec</code> accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. A segmentation request in a splat scene raises, because native ids describe rigid geoms, not the visible splats. Splat transforms and skyboxes are fixed at full reload.</li>
+<li><strong>Gaussian splats.</strong> <code>SplatSpec</code> accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as <code>approximated</code>. Splat transforms and skyboxes are fixed at full reload.</li>
 <li>Debug drawing uses the core's depth-tested overlay; there is no native debug pass.</li>
 </ul>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>

@@ -177,11 +177,19 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_actuation/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_asset_choices/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_capabilities/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_checkpoint/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -198,6 +206,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_drift/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_filament_materials/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -445,6 +457,10 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/image_passes/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/index-module/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -534,6 +550,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim_mujoco/spec/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim_mujoco/visual_materials/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>

@@ -3703,6 +3703,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3930,6 +3936,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_actuation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_asset_choices/" class="md-nav__link">
         
   
@@ -3966,6 +4000,34 @@
     
   
     test_capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_checkpoint
   
 
     
@@ -4078,6 +4140,34 @@
     
   
     test_drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_filament_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_filament_materials
   
 
     
@@ -6132,6 +6222,8 @@
       
         
       
+        
+      
     
     
     
@@ -6255,6 +6347,34 @@
     
   
     graphics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/image_passes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    image_passes
   
 
     
@@ -6544,6 +6664,8 @@
   
     
     
+      
+        
       
         
       
@@ -6996,6 +7118,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    visual_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim_mujoco/world/" class="md-nav__link">
         
   
@@ -7144,14 +7294,14 @@
 <li>Multi-env stepping uses MuJoCo's persistent native batch (<code>mujoco.batch.Batch</code>) with its C++ worker pool. <code>threads</code> overrides the automatic worker count.</li>
 <li>Physics options (in <code>make_world(..., options=...)</code> or <code>scene.physics.backends["mujoco"]</code>): <code>timestep</code> (default: a divisor of <code>control_dt</code> near 2 ms), <code>substeps</code>, <code>iterations</code>, <code>integrator</code> (default <code>implicitfast</code> on rigid scenes, <code>discrete</code> with flex), <code>cone</code>, <code>impratio</code>, <code>threads</code>, and <code>render_gpu</code> (below). The timestep times substeps must divide <code>control_dt</code>. Unknown options raise.</li>
 <li><strong>Per-env body properties.</strong> Environments share one <code>MjModel</code> by default. Masked or differing mass, friction and restitution edits copy only the changed rows' models; identical edits keep the shared fast path. Mass edits scale inertia. Restitution is approximated with a positive damping-ratio <code>solref</code>; restitution ≥ 1, direct-format <code>solref</code>, and friction or restitution on explicit contact pairs are not supported.</li>
-<li><strong>Slots.</strong> Park slots switch collisions off per environment: parked geoms get zero <code>contype</code> and <code>conaffinity</code>, and are frozen, spaced apart and hidden. Explicit MJCF <code>&lt;pair&gt;</code> elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Native slots and masked model reloads are not supported.</li>
+<li><strong>Slots.</strong> Park slots switch collisions off per environment: parked geoms get zero <code>contype</code> and <code>conaffinity</code>, and are frozen, spaced apart and hidden. Explicit MJCF <code>&lt;pair&gt;</code> elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.</li>
 <li><strong>Native handles.</strong> <code>world.native_batch</code> is the live batch handle; <code>world.native_model(row)</code> is the effective model of a row, including masked edits. The legacy <code>world.native</code> pair <code>(model, tuple[MjData, ...])</code> switches the world to per-row stepping to keep those handles live. Neither is safe to mutate while the world steps or renders.</li>
-<li><strong>Determinism.</strong> Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 checkpoints do not promise a bitwise solver restart.</li>
+<li><strong>Determinism.</strong> Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. <code>state(mask=..., include_native=True)</code> also saves <code>_native.mujoco</code> (including activations, integration memory and row-local runtime model parameters). Restore with <code>write_state</code> and the same packed mask on the same live build.</li>
 <li><strong>Object scale.</strong> A positive scalar or isotropic <code>Vec3</code> resizes the local collision and visual model at full build. Density is preserved unless <code>ObjectSpec.mass</code> sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.</li>
 <li>Not part of the portable contract: particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (<code>-1</code>).</li>
 </ul>
 <p>Components: <code>Contact</code> (per-body net contact force, NaN until the first step), <code>BodyProperties</code>, and <code>Deformables</code>.</p>
-<p><strong>Deformables.</strong> Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, optional self-collision, link attachments and masked state writes/resets. Rods use native bending with near-inextensible segment constraints; independent axial compliance is refused. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See <a href="../../design/#deform">deformable parity and calibration</a>.</p>
+<p><strong>Deformables.</strong> Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending with near-inextensible segment constraints; independent axial compliance is refused. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See <a href="../../design/#deform">deformable parity and calibration</a>.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7179,13 +7329,13 @@
 </table>
 <ul>
 <li>Both renderers return NumPy arrays on the host. To draw the selected renderer on CPU, specify <code>render_options={"mujoco": {"device": "cpu"}}</code>. In a scene that routes both variants, use <code>render_options={"mujoco": {"device": {"filament": "cpu"}}}</code> to keep classic GL on EGL. Classic GL needs <code>libOSMesa</code> and a fresh process if EGL was already loaded; Filament needs the installed Mesa lavapipe ICD. OSMesa was unavailable on the verification host; lavapipe passed. The default is the first available verified path.</li>
-<li><code>render_options={"mujoco": {"render_gpu": 0}}</code> pins a Linux NVIDIA index. <code>"auto"</code> prefers NVIDIA GPU 0 when available; <code>"system"</code> respects the loader configuration. The legacy physics <code>render_gpu</code> option is still accepted. EGL selection is process-wide. Output metadata distinguishes the API, drawing device family, index (when known), and driver-reported hardware.</li>
+<li><code>render_options={"mujoco": {"render_gpu": 0}}</code> pins a Linux NVIDIA index. <code>"auto"</code> prefers NVIDIA GPU 0 when available (EGL honors numeric <code>CUDA_VISIBLE_DEVICES</code> ordering); <code>"system"</code> respects the loader configuration. The legacy physics <code>render_gpu</code> option is still accepted. EGL selection is process-wide. Output metadata distinguishes the API, drawing device family, index (when known), and driver-reported hardware.</li>
 <li>Both variants produce RGB, metric optical-axis depth and <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>, and <code>seg_class</code>. Both map native geom IDs to canonical IDs. <code>normals</code> are <strong>geometric</strong> normals reconstructed from depth, in OpenCV camera axes, facing the camera, NaN for background; they are not shading or normal-map normals.
   Native visual geometry in supplied render assets must have a canonical match for <code>seg_visual</code>; an unmappable visible geom fails the build.</li>
-<li>Both variants draw canonical deformable surfaces and assign <code>entity/surface/surface</code> visual IDs. A separate MuJoCo renderer can draw another backend’s canonical mesh state.</li>
+<li>Both variants draw canonical deformable surfaces and assign <code>entity/surface/surface</code> visual IDs. <code>VisualMaterials</code> supports row-local base RGBA for ordinary meshes on either variant. A separate MuJoCo renderer can draw another backend’s canonical mesh state.</li>
 <li>Debug drawing uses a separate native pass (<code>debug_draw_separate_pass</code>): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.</li>
 <li><strong>Lighting.</strong> Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes without dome occlusion and has a conservative four-light limit. Use <a href="../../concepts/lighting-and-alternatives/">ranked lighting rigs</a> to select separately for the two variants.</li>
-<li>PBR: base color. Material appearance differs between the variants; the geometric camera contract is the same.</li>
+<li><strong>Materials.</strong> Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. The geometric camera contract is the same on both variants.</li>
 </ul>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
 <p>From the package README, on MuJoCo 4.0.1, a 72-logical-CPU Xeon Gold 6154 with an RTX PRO 6000, Menagerie FR3 with 2 ms native steps:</p>

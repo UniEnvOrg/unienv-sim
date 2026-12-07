@@ -3692,6 +3692,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3919,6 +3925,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_actuation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_asset_choices/" class="md-nav__link">
         
   
@@ -3955,6 +3989,34 @@
     
   
     test_capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_checkpoint
   
 
     
@@ -4067,6 +4129,34 @@
     
   
     test_drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_filament_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_filament_materials
   
 
     
@@ -6121,6 +6211,8 @@
       
         
       
+        
+      
     
     
     
@@ -6244,6 +6336,34 @@
     
   
     graphics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/image_passes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    image_passes
   
 
     
@@ -6533,6 +6653,8 @@
   
     
     
+      
+        
       
         
       
@@ -6985,6 +7107,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    visual_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim_mujoco/world/" class="md-nav__link">
         
   
@@ -7191,7 +7341,8 @@ differentiable in the tested arm case. Contact changes are nonsmooth.</p>
 <li>Generalized joint coordinates, world-frame root poses/twists, body poses, and
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
-  a dynamic root joint.</li>
+  a dynamic root joint. <code>state(mask=..., include_native=True)</code> adds <code>_native.mjx</code>
+  for same-live-build restore, including full and one-row branching.</li>
 <li><strong>Masks:</strong> stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model
@@ -7218,6 +7369,11 @@ differentiable in the tested arm case. Contact changes are nonsmooth.</p>
   unsupported native features are rejected during model lowering. Flex,
   particles and park/native slot modes are not provided.</li>
 </ul>
+<p>Pure MJX exposes <code>FuncSensorNode</code> for precompiled native IMU, force/torque,
+joint-effort and range channels, and <code>FuncActuatorTargetNode</code> with fixed-shape
+staged commands for JIT/scan. The host still owns scene sampling, structural
+reloads, higher-level IK, recording, and split rendering. See the separate
+pure-JAX parity table in <code>packages/unienv-sim-mjx/VALIDATION.md</code>.</p>
 <h2 id="rendering-and-performance">Rendering and performance<a class="headerlink" href="#rendering-and-performance" title="Permanent link">&para;</a></h2>
 <p>Use <code>make_world(scene, physics="mjx", render="mjwarp", num_envs=64)</code> for CUDA
 ray-traced cameras or <code>render="mujoco"</code> for MuJoCo's renderer. On the same CUDA
