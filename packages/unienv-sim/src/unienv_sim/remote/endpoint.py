@@ -25,8 +25,8 @@ from .sensors import HostSensors
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Compile returns native-element dispositions, and scene documents carry declarations and owners.
-_WIRE = 6
+# Physics opens with sensor provider declarations and steps may carry batched observations.
+_WIRE = 7
 
 
 class MainThread:

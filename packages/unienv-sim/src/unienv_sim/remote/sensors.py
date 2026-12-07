@@ -4,6 +4,7 @@ The client constructs the selected class so its scene contributions are identica
 in both modes. Only the simulator host binds or samples it. The wire accepts
 sensor kinds and installed provider names, never callable or module names.
 """
+
 def attach_hosted_node(node):
     world = node.world
 
