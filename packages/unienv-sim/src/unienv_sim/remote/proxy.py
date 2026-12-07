@@ -23,12 +23,12 @@ from .documents import (
     pack_segmentation,
     scene_document,
 )
-from .endpoint import _PARITY_OPS, _WIRE
+from .endpoint import _WIRE, wraps_refusal
 from .launch import Session
 
 
 def _parity_result(op, response):
-    if op not in _PARITY_OPS:
+    if not wraps_refusal(op):
         return response
     ok, payload = response
     if ok:
@@ -197,19 +197,7 @@ class RemoteRenderer(_Remote, Renderer):
     def sync(self, state, mask=None):
         self._call("sync", self._sync_state(state), mask=mask)
 
-    def _sync_render(self, state, requests, mask=None):
-        pending = True
-
-        def draw(requests, chunk_mask):
-            nonlocal pending
-            if pending:
-                pending = False
-                return self._call("sync_render", self._sync_state(state), mask, requests, mask=chunk_mask)
-            return self._draw(requests, chunk_mask)
-
-        return self._render_chunks(requests, mask, draw)
-
-    def _render_synced(self, state, requests, *, mask, lighting, cameras):
+    def render_synced(self, state, requests, *, mask, lighting=None, cameras=None):
         # On an oversized image call, stage updates once and synchronize the
         # whole selected state before the first chunk, as with standalone sync.
         payload = (self._sync_state(state), mask, pack_sample(lighting) if lighting is not None else None,
@@ -436,7 +424,8 @@ class RemoteSimWorld(_Remote, SimWorld):
             return self._call("step")
         actions, self._host_node_actions = self._host_node_actions, {}
         if self._interval is None:
-            elapsed, snapshot, readings = self._call("step", self.world_timestep, self.world_timestep, actions)
+            elapsed, snapshot, readings = self._call("control_interval", 1, self.world_timestep, actions, [], False)
+            elapsed = elapsed[0]
         else:
             ticks, dt = self._interval
             targets = self._interval_targets or []

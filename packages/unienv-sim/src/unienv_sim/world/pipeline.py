@@ -580,11 +580,8 @@ class RenderPipeline(RuntimeRenderControl):
                         selected[camera, output] = rows
                 continue
             native_debug = any("rgb_debug" in keys for keys in requests.values())
-            sync_render = getattr(renderer, '_sync_render', None) if separate and not native_debug else None
-            render_synced = getattr(renderer, '_render_synced', None) if separate and not native_debug else None
-            dirty = bool(self._runtime_dirty.get(renderer))
-            transaction = render_synced if dirty and render_synced is not None else None
-            if transaction is None:
+            sync_and_draw = separate and not native_debug
+            if not sync_and_draw:
                 self._flush_runtime(renderer)
             if separate:
                 if split not in snapshots:
@@ -594,7 +591,7 @@ class RenderPipeline(RuntimeRenderControl):
                         if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                             fields[BODY_POSE] = world.body_poses(entity, state)
                     snapshots[split] = snapshot
-                if transaction is None and sync_render is None:
+                if native_debug:
                     renderer.sync(snapshots[split], mask=call_mask)
             if native_debug:
                 # An empty snapshot also clears the native debug pass.
@@ -615,12 +612,11 @@ class RenderPipeline(RuntimeRenderControl):
                         batches.append({camera: {source: variant}})
             frames = {}
             for i, batch in enumerate(batches):
-                if i == 0 and transaction is not None:
+                if i == 0 and sync_and_draw:
                     lighting, cameras = self._runtime_updates(renderer)
-                    rendered = transaction(snapshots[split], batch, mask=call_mask, lighting=lighting, cameras=cameras)
+                    rendered = renderer.render_synced(snapshots[split], batch, mask=call_mask,
+                                                      lighting=lighting, cameras=cameras)
                     self._runtime_dirty.pop(renderer, None)
-                elif i == 0 and sync_render is not None:
-                    rendered = sync_render(snapshots[split], batch, mask=call_mask)
                 else:
                     rendered = renderer.render(batch, mask=call_mask)
                 for camera, images in rendered.items():

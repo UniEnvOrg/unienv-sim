@@ -1,7 +1,6 @@
 import numpy as np
 import pytest
 from unienv_interface.remote import RemoteError
-
 from unienv_sim import HostConfig, ObjectSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.conformance.test_render import _projection_scene
@@ -53,7 +52,7 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
 
         monkeypatch.setattr(renderer, "_call", record)
         images = world.render_pipeline.render(["camera"])["camera"]
-        assert calls == ["sync_render"]
+        assert calls == ["render_synced"]
         assert images["depth"].shape == (1, 80, 112)
         assert images["seg_link"].dtype == np.int32
         metadata = world.render_pipeline.output_metadata("camera", "depth")
@@ -499,7 +498,8 @@ def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch)
 
 def test_stream_send_timeout_bounds_stalled_peer():
     import socket
-    from unienv_interface.remote.transport import StreamTransport, _NONBLOCKING_SEND
+
+    from unienv_interface.remote.transport import _NONBLOCKING_SEND, StreamTransport
 
     if not _NONBLOCKING_SEND:
         pytest.skip("requires nonblocking stream sends")
@@ -520,6 +520,7 @@ def test_websocket_send_timeout_closes_stalled_transport():
     from socket import SHUT_RDWR
     from threading import Event
     from types import SimpleNamespace
+
     from unienv_sim.remote.launch import _bound_websocket_send
 
     closed = Event()
@@ -545,6 +546,7 @@ def test_hung_owned_host_is_killed_and_reaped(tmp_path):
     import subprocess
     import sys
     from time import monotonic, sleep
+
     from unienv_sim.remote.launch import Session
 
     if os.name != "posix":
@@ -572,6 +574,7 @@ def test_hung_owned_host_is_killed_and_reaped(tmp_path):
 
 def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     from types import SimpleNamespace
+
     from unienv_sim.remote import launch
 
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
@@ -621,6 +624,7 @@ def test_split_renderer_restart_rebuilds_current_scene():
 
 def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
     from dataclasses import replace
+
     from unienv_sim import Pose
 
     scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
@@ -700,15 +704,15 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 18])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 19])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
-    from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
+    from unienv_sim.remote.endpoint import _WIRE, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert _WIRE == 17
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 17'):
+    assert _WIRE == 18
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 18'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 

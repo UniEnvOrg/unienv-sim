@@ -89,6 +89,16 @@ class Renderer(ABC):
         ``seg_link`` or ``seg_visual``) per camera and variant. Return int32 core IDs for
         that output, including 0 for background. The pipeline handles coarser levels/classes."""
 
+    def render_synced(self, state: StateDict, requests: RenderRequests, *, mask: Any,
+                      lighting: SceneSample | None = None, cameras: SceneSample | None = None) -> RenderOutputs:
+        """Apply split-render edits and sync physics state before drawing."""
+        if lighting is not None:
+            self.update_render_lighting(lighting)
+        if cameras is not None:
+            self.update_scene(cameras)
+        self.sync(state, mask=mask)
+        return self.render(requests, mask=mask)
+
     def _parity_render_decisions(self, sample, variants):
         """Applied adapter decisions; resolved on the rendering process."""
         return [item.to_metadata() for variant in variants for item in self._lighting_plans[variant].applied(sample)]

@@ -3,9 +3,14 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from unienv_interface.space import DictSpace
-
 from unienv_sim import CameraSpec, Intrinsics, SceneSpec
-from unienv_sim.world import PhysicsCapabilities, RenderCapabilities, RenderPipeline, SimWorld
+from unienv_sim.world import (
+    PhysicsCapabilities,
+    RenderCapabilities,
+    Renderer,
+    RenderPipeline,
+    SimWorld,
+)
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 
@@ -88,12 +93,15 @@ def test_native_seeding_only_at_declared_granularity(mode):
         assert calls[0][0][1] == world.sampler.env_seed(1)
 
 
-class Recorder:
+class Recorder(Renderer):
     capabilities = RenderCapabilities(renderers=("near", "far"), output_devices=("cpu",))
 
     def __init__(self):
         self.calls = []
         self.syncs = []
+
+    def build(self, scene, sample, physics_assets, visual_assets, roles):
+        pass
 
     def sync(self, state, mask=None):
         self.syncs.append(mask)
@@ -498,7 +506,14 @@ def test_runtime_light_addressed_in_every_selected_option():
 
 @pytest.mark.parametrize("masked_reload", [False, True])
 def test_runtime_edits_follow_routed_instances_of_one_backend(masked_reload):
-    from unienv_sim import Alternative, Alternatives, DistantLight, DomeLight, Lighting, Uniform
+    from unienv_sim import (
+        Alternative,
+        Alternatives,
+        DistantLight,
+        DomeLight,
+        Lighting,
+        Uniform,
+    )
     from unienv_sim.world.capabilities import LightingCapabilities
 
     class RoutedRenderer(Recorder):
@@ -618,6 +633,7 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
 
 def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
     from pathlib import Path
+
     from unienv_sim import Asset, ObjectSpec
     from unienv_sim.world.make import _assets, _sources
 
