@@ -129,7 +129,7 @@ def throughput(root, batch, resolution, iterations):
         w, h = resolution
         cameras = [CameraSpec("front", (w, h), Intrinsics(w*.85,w*.85,(w-1)/2,(h-1)/2),
                               pose=Pose((.3, 0, 1.4), (0, 1, 0, 0)),
-                              outputs={"rgb": None, "depth": None, "seg": None})]
+                              outputs={"rgb": None, "depth": None, "seg_link": None})]
     torch.empty(1, device="cuda")
     base_mib = vram()
     world, build_s = build(SceneSpec(.02, robots=[base], objects=objects, cameras=cameras), batch)
@@ -138,12 +138,12 @@ def throughput(root, batch, resolution, iterations):
                    process_baseline_vram_mib=base_mib, physics_vram_mib=vram())
         if resolution:
             def render():
-                return world.render({"front": {key: "raytrace" for key in ("rgb", "depth", "seg")}})
+                return world.render({"front": {key: "raytrace" for key in ("rgb", "depth", "seg_link")}})
             start = time.perf_counter()
             image = render()
             torch.cuda.synchronize()
             row["first_render_s"] = time.perf_counter()-start
-            assert image["front"]["seg"].max() > 0
+            assert image["front"]["seg_link"].max() > 0
             seconds = measure(render, iterations)
             row.update(batch_renders_s=iterations/seconds, frames_s=batch*iterations/seconds, render_vram_mib=vram())
         else:

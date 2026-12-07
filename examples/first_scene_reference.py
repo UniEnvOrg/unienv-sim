@@ -34,7 +34,7 @@ scene = SceneSpec(
     cameras=[CameraSpec("front", resolution=(64, 48), intrinsics=Intrinsics(60, 60, 32, 24),
                         # OpenCV camera frame: looking along +y at the arm, x right, y down.
                         pose=Pose((0.2, -1.2, 0.7), (0.7071068, -0.7071068, 0, 0)),
-                        outputs={"rgb": None, "depth": None, "seg": None})],
+                        outputs={"rgb": None, "depth": None, "seg_link": None})],
 )
 
 
@@ -64,7 +64,7 @@ obs, reward, terminated, truncated, info = env.step(action)
 print(obs["arm_state"]["joint_position"][0])        # the reference backend reaches targets in one step
 print(info["success"])                              # promoted from the task node: [ True  True  True  True]
 # Segmentation ids map to entity / link names through the observation space metadata.
-labels = env.observation_space["front_cam"]["seg"].metadata["labels"]
-seen = np.unique(obs["front_cam"]["seg"][0])
+labels = env.observation_space["front_cam"]["seg_link"].metadata["labels"]
+seen = np.unique(obs["front_cam"]["seg_link"][0])
 print({int(i): labels[str(i)] for i in seen})    # {0: 'background', 1: 'arm/base', ...}
 env.close()

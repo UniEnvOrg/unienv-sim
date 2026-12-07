@@ -7,6 +7,8 @@ import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from unienv_sim.world.lighting import direction
 from unienv_sim_mujoco.model import mj, native_id
@@ -46,26 +48,20 @@ class RayRenderer:
         self._splats = {}
         self._splat_poses = {}
         self._render_geoms = []
-        self._labels = {0: "background"}
         self._render_views = {}
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
         if self.scene.splats:
             raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
-                             "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the 'seg' output "
+                             "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the segmentation output "
                              "or render a scene without splats.")
 
     def _build_render(self, sample):
         self._cameras = {c.name: c for c in self.scene.cameras}
         for i, c in enumerate(self._cameras.values()):
-            if "seg" in c.outputs:
-                route = c.outputs["seg"]
-                pipeline = self.render_pipeline
-                if route in {"mjwarp", "mjwarp.raytrace"} or (
-                    route is None and pipeline is not None and pipeline.default == "mjwarp"
-                ):
-                    self._check_splat_segmentation(c.name)
+            if any(key in SEG_OUTPUTS for key, _ in self._render_routes.get(c.name, ())):
+                self._check_splat_segmentation(c.name)
             k = c.intrinsics
             w, h = c.resolution
             if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (
@@ -112,8 +108,7 @@ class RayRenderer:
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
         visual_by_key = {v.part.key: v for v in self._visuals}
         self._host_render_geoms = []
-        self._geom_labels_host = np.zeros(m.ngeom+1, np.int32)
-        labels = {}
+        self._geom_labels_host = palettes(self, m.ngeom)
         for p in self._parts.values():
             if not p.present:
                 continue
@@ -141,11 +136,7 @@ class RayRenderer:
                     continue
                 gids = np.flatnonzero((m.geom_bodyid == bid) & (m.geom_group == 0))
                 all_gids.extend(gids)
-                label = p.entity if p.slot and len(p.ir.links) == 1 else f"{p.entity}/{link.name}"
-                if label not in labels:
-                    labels[label] = len(self._labels)
-                    self._labels[labels[label]] = label
-                self._geom_labels_host[gids] = labels[label]
+                bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids, visual)
                 if visual is not None and len(gids):
                     self._host_render_geoms.append((p, i, gids))
             p.draw_gids = np.asarray(all_gids, dtype=np.intp)
@@ -167,7 +158,7 @@ class RayRenderer:
 
     def _bind_render(self):
         m = self._host
-        self._geom_labels = wp.array(self._geom_labels_host, dtype=int)
+        self._geom_labels = {level: wp.array(ids, dtype=int) for level, ids in self._geom_labels_host.items()}
         self._empty_rows = wp.empty(0, dtype=int)
         self._empty_outputs = {k: wp.empty((0, 0, 0), dtype=dtype) for k, dtype in
                                (("rgb", wp.vec3ub), ("depth", float), ("seg", int))}
@@ -233,9 +224,6 @@ class RayRenderer:
         for key, idx, alpha in (("geom_rgba", p.draw_unmat, p.geom_alpha), ("mat_rgba", p.draw_mat, p.mat_alpha)):
             if len(idx):
                 self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
-
-    def segmentation_labels(self):
-        return dict(self._labels)
 
     def update_scene(self, sample, mask=None):
         ids = sample.env_ids
@@ -331,7 +319,7 @@ class RayRenderer:
             rc = mjw.create_render_context(self._host, nworld=count,
                 cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
                 render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
-                render_seg=["seg" in keys for _, keys in signature], render_skybox=self._has_skybox,
+                render_seg=[bool(SEG_OUTPUTS.intersection(keys)) for _, keys in signature], render_skybox=self._has_skybox,
                 use_shadows=self._shadows, **params)
             # MJWarp reads per-pixel origin offsets only when this static flag
             # is enabled. Rays remain perspective; shift their origins onto the
@@ -357,7 +345,7 @@ class RayRenderer:
 
     def render(self, requests, mask=None):
         for name, outputs in requests.items():
-            if "seg" in outputs:
+            if SEG_OUTPUTS.intersection(outputs):
                 self._check_splat_segmentation(name)
         ids = self._ids(mask)
         n = len(ids)
@@ -372,8 +360,8 @@ class RayRenderer:
                 if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
                     raise ValueError(f"mjwarp: unsupported camera output {variant}.{key}")
                 if not n:
-                    shape, dtype = {"rgb": ((h, w, 3), torch.uint8), "depth": ((h, w), torch.float32),
-                                    "seg": ((h, w), torch.int32)}[key]
+                    shape, dtype = ((h, w), torch.int32) if key in SEG_OUTPUTS else {
+                        "rgb": ((h, w, 3), torch.uint8), "depth": ((h, w), torch.float32)}[key]
                     result[name][key] = torch.empty((0, *shape), device=self.device, dtype=dtype)
         signature = tuple((name, tuple(sorted(requests[name]))) for name in self._cameras if requests.get(name))
         if not n or not signature:
@@ -402,17 +390,19 @@ class RayRenderer:
             c = self._cameras[name]
             w, h = c.resolution
             outputs = dict(self._empty_outputs)
+            seg = next(iter(SEG_OUTPUTS.intersection(keys)), None)
             for key in keys:
+                native = "seg" if key == seg else key
                 shape, torch_type, warp_type = {
                     "rgb": ((n, h, w, 3), torch.uint8, wp.vec3ub),
                     "depth": ((n, h, w), torch.float32, wp.float32),
                     "seg": ((n, h, w), torch.int32, wp.int32),
-                }[key]
+                }[native]
                 output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
-                outputs[key] = wp.from_torch(output, dtype=warp_type)
+                outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
-                self._geom_labels, w, c.near, c.far, rr, dr, sr,
+                self._geom_labels[seg[4:]] if seg else self._empty_rows, w, c.near, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h
             rr += w*h if "rgb" in keys else 0
-            sr += w*h if "seg" in keys else 0
+            sr += w*h if seg else 0

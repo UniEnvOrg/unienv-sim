@@ -52,6 +52,8 @@ class LinkOverride:
     restitution: Optional[Value[float]] = None
     #: Applied to every visual geom of the link.
     material: Optional[MaterialOverride] = None
+    #: Semantic class for this link. None inherits the entity class.
+    semantic: Optional[str] = None
 
 
 @dataclass
@@ -186,7 +188,7 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides) -> Tuple[AssetIR, Tu
         contact = {}
         material = []
         for patch in link_rules[link.name]:
-            static = _static(patch, "material", "restitution", "friction")
+            static = _static(patch, "material", "restitution", "friction", "semantic")
             inertial_patch.update(static)
             contact.update({k: v for k, v in _static(patch).items() if k in ("friction", "restitution")})
             if patch.material is not None:

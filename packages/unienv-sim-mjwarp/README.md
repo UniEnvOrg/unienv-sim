@@ -68,3 +68,23 @@ world.close()
 
 See [Validation](VALIDATION.md) for conformance, drift, the real-asset corpus,
 performance and commands to reproduce the results.
+
+## Segmentation lookup cost
+
+Median microseconds for **one** visual-to-link gather on an RTX PRO 6000 Blackwell Max-Q (CUDA event time). Each case
+uses the renderer's warmed `int32` frame, 10 warm-ups and 60 samples in a
+separate benchmark process. The measurement excludes native rendering, ID
+packing/readback, transfers and lookup-table creation; it is not frame latency.
+
+| Renderer | 1 env, 320×240 | 1 env, 640×480 | 64 envs, 320×240 | 64 envs, 640×480 |
+| --- | ---: | ---: | ---: | ---: |
+| `mjwarp.raytrace` | 52.4 | 37.6 | 37.4 | 94.4 |
+
+Segmentation is available for rigid visuals, not Gaussian splats: the native
+segmentation buffer identifies rigid geom hits only.
+
+To reproduce from the repository root (in the simulator environment):
+
+```bash
+CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py mjwarp.raytrace
+```
