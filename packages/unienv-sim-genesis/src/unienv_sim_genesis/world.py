@@ -868,17 +868,32 @@ class GenesisWorld(SimWorld, Renderer):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+        from unienv_sim.world.renderer import Renderer
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        if self._cameras is None:
+            return rows
+        for camera, routes in self._render_routes.items():
+            for variant in variants:
+                outputs = [out for out, v in routes if v == variant]
+                args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")
+                if outputs and (camera, variant) in self._cameras._pixel_maps:
+                    item = OUTPUT_RULES.decide("output.camera.intrinsics.resample", f"camera/{camera}",
+                        detail="at most half a native pixel of ray displacement per axis", **args)
+                    rows.append({**item.to_metadata(), "outputs": [output_id(camera, out) for out in sorted(outputs)]})
+                if "normals" in outputs:
+                    subject = output_id(camera, "normals")
+                    item = OUTPUT_RULES.decide("output.normals.depth", subject,
+                        detail="planar interiors are exact up to depth precision; boundaries may mix triangles", **args)
+                    rows.append({**item.to_metadata(), "outputs": [subject]})
+        return rows
+
     def output_metadata(self, camera, output, renderer):
         data = dict(self._cameras.metadata[renderer]) if self._cameras is not None else {}
-        if self._cameras is not None and (camera, renderer) in self._cameras._pixel_maps:
-            data.setdefault("fallbacks", []).append(dict(feature="camera.intrinsics", subject=camera,
-                action="nearest-ray sampling of a larger centered pinhole image", category="approximated",
-                detail="at most half a native pixel of ray displacement per axis"))
         if output == "normals":
             data.update(invalid="nan", frame="camera")
-            data.setdefault("fallbacks", []).append(dict(feature="normals.source", subject=camera,
-                action="reconstruct geometric normals from adjacent depth rays", category="approximated",
-                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles"))
         return data
 
     def update_render_lighting(self, sample):

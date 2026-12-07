@@ -23,6 +23,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.segmentation.unsupported", "segmentation.level", "refused", "reject segmentation level"),
     ParityRule("output.splats.rigid_only", "splats.coverage", "dropped", "omit splat in mixed geometry pass"),
     ParityRule("output.splats.unsupported", "splats.coverage", "refused", "reject missing splat coverage"),
+    ParityRule("output.camera.intrinsics.resample", "camera.intrinsics", "approximated", "resample a centered native image"),
     ParityRule("output.normals.depth", "output.normals", "approximated", "reconstruct normals from optical depth"),
     ParityRule("output.debug.overlay", "debug.overlay", "approximated", "draw depth-tested core overlay"),
     ParityRule("output.deformables.unsupported", "deformable.surface", "refused", "reject missing deformable surfaces"),

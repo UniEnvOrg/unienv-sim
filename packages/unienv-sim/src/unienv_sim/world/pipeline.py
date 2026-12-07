@@ -302,8 +302,10 @@ class RenderPipeline(RuntimeRenderControl):
                 trace = getattr(instance, "_parity_render_decisions", None)
                 entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
                 for metadata in entries:
-                    item = FallbackItem(**metadata)
-                    if item.rule_id.startswith("output.mjwarp.splat."):
+                    item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
+                    if metadata.get("outputs"):
+                        ledger.add(item, outputs=metadata["outputs"])
+                    elif item.rule_id.startswith("output.mjwarp.splat."):
                         affected = [output_id(cam, out) for cam, outputs in self._routes.items() for out, route in outputs.items()
                                     if out in {"rgb", "rgb_debug"} and route and ".".join(route) == item.consumer]
                         if affected:
