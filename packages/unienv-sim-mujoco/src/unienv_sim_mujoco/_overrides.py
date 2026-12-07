@@ -6,7 +6,7 @@ from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
 from ._segmentation import canonical_geom_name
-from .components import _geoms
+from ._surface import body_contact_geoms, restitution_to_ratio
 from .model import mj
 
 # Batched only when a scene actually has these overrides (MJWarp need not
@@ -68,7 +68,7 @@ def bind_native_overrides(world, model):
                 link, geom = target.rsplit("/", 1)
                 bid = part.index.native_body_ids[part.index.body_names.index(link)]
                 hits = []
-                for gid in _geoms(model, bid):
+                for gid in body_contact_geoms(model, bid):
                     name = model.geom(int(gid)).name
                     if name.startswith(part.prefix):
                         name = name.removeprefix(part.prefix)
@@ -128,8 +128,7 @@ def native_writes(world, model, sample):
                     writes.append((name, (index,), value * factor))
             elif scope == "geom":
                 if field == "restitution":
-                    log = -np.log(np.maximum(value, np.finfo(float).tiny))
-                    ratio = np.where(value == 0, 1., log / np.hypot(np.pi, log))
+                    ratio = restitution_to_ratio(value, np, tiny=np.finfo(float).tiny)
                     writes.append(("geom_solref", (index, 1), ratio))
                 else:
                     writes.append(("geom_friction", (index, 0), value))

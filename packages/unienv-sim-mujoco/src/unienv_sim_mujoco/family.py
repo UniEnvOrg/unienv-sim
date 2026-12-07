@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices, slot_asset_key
 from unienv_sim.world import EntityIndex
@@ -14,6 +15,7 @@ from unienv_sim.world.native_options import read_schema
 from . import _native_options, sensors
 from ._render_bind import add_camera, bind_mounts, bind_part_geoms, RenderHost, validate_camera
 from ._scale import check_built_scale
+from ._surface import body_contact_geoms, contact_geoms, ratio_to_restitution, restitution_to_ratio
 from .model import Part, mj
 
 TARGET_FIELD_BY_KIND = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL,
@@ -186,3 +188,23 @@ class FamilyWorldMixin:
         # The masked sampler retains reload-mode choices and compiled scales.
         self.reset_envs(mask)
         self.apply_reset_sample(sample, mask)
+
+
+class FamilyContact(ContactContract):
+    after_reload_priorities = {-50}
+    accepts_body_string = False
+
+    def __init__(self, world, name: str, entity: str, bodies: Sequence[str] | None = None):
+        self.world, self.name, self.entity = world, name, entity
+        if self.accepts_body_string and isinstance(bodies, str):
+            bodies = (bodies,)
+        self.bodies = None if bodies is None else tuple(bodies)
+
+
+class FamilyBodyProperties(BodyPropertiesContract):
+    backend_label: str
+
+    def __init__(self, world, name: str, **config):
+        if config:
+            raise ValueError(f"{self.backend_label}: unknown BodyProperties options {sorted(config)}")
+        self.world, self.name = world, name

@@ -4,17 +4,13 @@ import numpy as np
 
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
+from .family import (FamilyBodyProperties, FamilyContact, body_contact_geoms, contact_geoms,
+                                      ratio_to_restitution, restitution_to_ratio)
 
 
-class Contact(ContactContract):
-    after_reload_priorities = {-50}
+class Contact(FamilyContact):
 
-    def __init__(self, world, name, entity, bodies=None):
-        self.world, self.name, self.entity = world, name, entity
-        self.bodies = None if bodies is None else tuple(bodies)
-
-    def after_reload(self, *, priority=0, mask=None):
+    def after_reload(self, *, priority=-50, mask=None):
         if self.entity in self.world.split_slots:
             raise ValueError("mujoco: use an explicit slot choice for Contact on a split slot")
         self.world._enable_contacts()
@@ -45,11 +41,8 @@ class Contact(ContactContract):
         return {"net_force": result}
 
 
-class BodyProperties(BodyPropertiesContract):
-    def __init__(self, world, name, **config):
-        if config:
-            raise ValueError(f"mujoco: unknown BodyProperties options {sorted(config)}")
-        self.world, self.name = world, name
+class BodyProperties(FamilyBodyProperties):
+    backend_label = "mujoco"
 
     def _parts(self, entity):
         if entity in self.world.split_slots:
@@ -86,27 +79,13 @@ class BodyProperties(BodyPropertiesContract):
         _edit(world, prop, groups)
 
 
-def _geoms(m, bid, collision=None):
-    # Parked variants remain property targets even when their native masks are zero.
-    contype, affinity = (m.geom_contype, m.geom_conaffinity) if collision is None else (
-        collision["geom_contype"], collision["geom_conaffinity"])
-    return np.flatnonzero((m.geom_bodyid == bid) & ((contype != 0) | (affinity != 0) |
-        np.isin(np.arange(m.ngeom), np.r_[m.pair_geom1, m.pair_geom2])))
-
-
 def _surface(world, rows, bid, prop):
     if prop not in ("friction", "restitution"):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
     base, sim = world._host, world._sim
-    pairs = np.r_[base.pair_geom1, base.pair_geom2]
-    gids = _geoms(base, bid, world._base_collision)
-    if not len(gids):
-        raise ValueError(f"mujoco: {prop} requires contact geoms on body {bid}")
-    if np.isin(pairs, gids).any():
-        raise ValueError(f"mujoco: {prop} on explicitly paired contact geoms is unsupported")
+    gids = contact_geoms(base, bid, prop, "mujoco", collision=world._base_collision,
+                         solref=lambda gids: sim.model_values("geom_solref", rows, gids))
     if prop == "restitution":
-        if np.any(sim.model_values("geom_solref", rows, gids) <= 0):
-            raise ValueError("mujoco: restitution requires positive (time constant, damping ratio) solref")
         return "geom_solref", (gids, 1)
     return "geom_friction", (gids, 0)
 
@@ -117,10 +96,7 @@ def _get(world, rows, bid, prop):
     name, index = _surface(world, rows, bid, prop)
     values = world._sim.model_values(name, rows, *index)
     if prop == "restitution":
-        ratio = values
-        values = np.zeros_like(ratio)
-        under = ratio < 1
-        values[under] = np.exp(-np.pi * ratio[under] / np.sqrt(1 - ratio[under]**2))
+        values = ratio_to_restitution(values, np)
     if np.any(values != values[:, :1]):
         raise ValueError(f"mujoco: body {bid} has heterogeneous geom {prop}; no scalar body value")
     return values[:, 0]
@@ -149,8 +125,7 @@ def _edit(world, prop, groups):
                 if prop == "restitution":
                     if np.any(value >= 1):
                         raise ValueError("mujoco: restitution must be less than 1 (positive solref damping)")
-                    log = -np.log(np.where(value == 0, 1., value))
-                    value = np.where(value == 0, 1., log / np.hypot(np.pi, log))
+                    value = restitution_to_ratio(value, np)
                 keep = (sim.model_values(name, rows, *index) != value[:, None]).any(axis=1)
                 selected = rows[keep]
                 if len(selected):
@@ -174,7 +149,7 @@ def object_property(world, part, prop, values, rows):
             raise ValueError(f"mujoco: positive mass and existing inertia required for {part.key!r}")
         values = masses * (values / total)[:, None]
     else:
-        bids = tuple(bid for bid in bids if len(_geoms(world._host, bid, world._base_collision)))
+        bids = tuple(bid for bid in bids if len(body_contact_geoms(world._host, bid, world._base_collision)))
         if not bids:
             raise ValueError(f"mujoco: no contact geoms on {part.key!r} for {prop}")
         values = np.broadcast_to(values[:, None], (len(rows), len(bids)))

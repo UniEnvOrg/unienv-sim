@@ -19,7 +19,6 @@ from unienv_sim_mujoco import family
 from unienv_sim_mujoco._checkpoint import Checkpoint
 from unienv_sim_mujoco._overrides import bind_native_overrides, native_writes, prepare_native_drives
 from unienv_sim_mujoco._scene import attach_entities
-from unienv_sim_mujoco.components import _geoms
 
 from .cache import configure_compilation_cache
 from .functional import MjxFuncWorld, select_rows
@@ -75,11 +74,6 @@ def _device(device):
         return devices[0]
     except (RuntimeError, ValueError, IndexError, StopIteration) as exc:
         raise ValueError(f"mjx: JAX device {device!r} is unavailable") from exc
-
-
-def _ratio(value):
-    log = -jnp.log(jnp.maximum(value, jnp.finfo(value.dtype).tiny))
-    return jnp.where(value == 0, 1., log / jnp.hypot(jnp.pi, log))
 
 
 def _put_properties(state, writes, mask):
@@ -424,7 +418,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 writes.extend(("body_mass", (int(bid),), value * frac)
                               for bid, frac in zip(bodies, fraction / fraction.sum()) if frac)
             else:
-                target = [b for b in bids if len(_geoms(host, b))]
+                target = [b for b in bids if len(family.body_contact_geoms(host, b))]
                 if not target:
                     raise ValueError(f"mjx: {p.key!r}.{prop} requires contact geometry")
                 writes.extend(property_columns(host, target, prop, np.broadcast_to(value[:, None], (len(ids), len(target)))))
