@@ -20,7 +20,7 @@ from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world._native_elements import plan_native
-from ..world._plans import NativePlan, PhysicsPlan
+from ..world.plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
@@ -177,7 +177,7 @@ class Endpoint(LeasedEndpoint):
         obj._compile_stage()
         items = obj._finish_build()
         # Keep the wire-18 compile payload compatible with existing proxies.
-        return obj._native_report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
+        return obj.native_inputs.report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)
@@ -314,7 +314,7 @@ class Endpoint(LeasedEndpoint):
         self.nodes = HostNodes(spec, obj, nodes, self.roles) if nodes else None
         if self.nodes is not None and self.roles == {"render"}:
             self.nodes.build_render()
-        return getattr(obj, "_native_report", {}) if self.roles == {"render"} else None
+        return obj.native_inputs.report if self.roles == {"render"} else None
 
 
 # The allowlist binds wire names to handlers, role checks and response framing.

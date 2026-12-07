@@ -332,7 +332,7 @@ def build_report(self):
                      else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
         deformables[name] = {**row, **ledger.deformable_provenance.get(name, {}), "fallbacks": fallbacks}
     return self._parity.snapshot(
-        native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
+        native_elements=self.native_inputs.report, sensors=self._sensor_choices, native_options=options,
         native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
         upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
         deformables=deformables,

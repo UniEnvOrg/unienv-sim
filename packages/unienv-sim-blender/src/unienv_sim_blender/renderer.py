@@ -1,6 +1,7 @@
 """Native Blender rendering with a shared scene and masked, packed pose updates."""
 from __future__ import annotations
 
+from dataclasses import replace
 import os
 from collections import defaultdict
 from contextlib import contextmanager
@@ -114,10 +115,9 @@ class BlenderRenderer(Renderer):
         self._ids_by_object, self._luts = {}, {}
         self._rgb_compositors = defaultdict(list)
         # Core supplies routing inputs after construction; keep direct instances valid.
-        self._lighting_plans, self._backdrop_geometry, self._requested_render_options = {}, {}, {}
-        self._render_routes = None
+        self.configure(replace(self.render_plan, routes=None))
         self._native_view_defaults, self._native_view_variant = {}, None
-        self._native_plan, self._native_report, self._native_objects = (), {}, {}
+        self._native_objects = {}
 
     @property
     def native(self):
@@ -208,11 +208,11 @@ class BlenderRenderer(Renderer):
         s.camera = bpy.data.objects.new('UniEnv Camera', camera)
         s.collection.objects.link(s.camera)
         self._paths = {}
-        if 'eevee' in self._lighting_plans:
+        if 'eevee' in self.render_plan.lighting:
             # bpy fixes the graphics API at process startup. Report the actual
             # backend after the first frame, not the mutable UI preference.
             self._paths['eevee'] = dict(render_api='eevee', render_device=self.graphics_paths['eevee'][1], render_gpu=None)
-        if 'cycles' in self._lighting_plans:
+        if 'cycles' in self.render_plan.lighting:
             s.render.engine = _ENGINE['cycles']
             self._cycles()
             s.cycles.samples = self._cycles_samples
@@ -238,7 +238,7 @@ class BlenderRenderer(Renderer):
         self._material_fallbacks = []
         self._sample = sample
         for camera in scene.cameras:
-            if self._render_routes is None or camera.name in self._render_routes:
+            if self.render_plan.routes is None or camera.name in self.render_plan.routes:
                 self._set_camera(camera, sample.values[camera.name]['pose'][0])
         self._validate_lights(sample)
         self._pass_key = None
@@ -321,7 +321,7 @@ class BlenderRenderer(Renderer):
             if not asset_nodes:
                 raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             if key == BACKDROP:
-                pose = self._backdrop_geometry["mesh_pose"]
+                pose = self.render_plan.backdrop_geometry["mesh_pose"]
                 for link in poses:
                     root = compose_pose(to_numpy(pose), to_numpy(poses[link]))
                     for obj, local in nodes[link]:
@@ -333,7 +333,7 @@ class BlenderRenderer(Renderer):
     def _build_splats(self, scene):
         for spec in scene.splats:
             self._splats[spec.name] = import_splat(self, spec)
-        self._splat_backdrop = self._backdrop_geometry.get('splat')
+        self._splat_backdrop = self.render_plan.backdrop_geometry.get('splat')
         if self._splat_backdrop is not None:
             self._splats[BACKDROP] = import_splat(self, self._splat_backdrop)
 
@@ -362,7 +362,7 @@ class BlenderRenderer(Renderer):
         # Keep only one scratch ID per type (no graphics context or render).
         checked, scratch = set(), {}
         try:
-            for plan in self._lighting_plans.values():
+            for plan in self.render_plan.lighting.values():
                 for rig in plan.batch(sample):
                     for light in rig.lights:
                         key = repr(light), rig.exposure_ev100

@@ -237,7 +237,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._drop_scene()
         self._initialize()
         self._has_park = "park" in self.slot_modes.values() if "physics" in roles else False
-        self.roles = roles
         self.scene = scene
         self.physics_assets, self.visual_assets = physics_assets, visual_assets
         self._configure_slot_layouts(split_slot_assets(scene, physics_assets))

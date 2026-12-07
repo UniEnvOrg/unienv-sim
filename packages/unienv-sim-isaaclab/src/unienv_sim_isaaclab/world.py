@@ -39,16 +39,16 @@ class IsaacWorld(SimWorld, Renderer):
     """One live Isaac Lab simulation per process; all environments share it."""
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
-        self.backend_name = self.spec.name
+        backend_name = self.spec.name
         self.capabilities = self.spec.physics.capabilities
         self.render_capabilities = self.spec.render.capabilities
         device = cuda_device(device)
         if scene is None:
-            Renderer.__init__(self, num_envs=num_envs, device=device)
+            Renderer.__init__(self, num_envs=num_envs, device=device, backend_name=backend_name)
             self.options = {}
         else:
-            scene_scales(scene, self.backend_name)
-            super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
+            scene_scales(scene, backend_name)
+            super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
         self.backend = PyTorchComputeBackend
         unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
         if unknown:
@@ -166,7 +166,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         if not self.uses_kit and "physics" in roles:
-            _native_options.validate_newton_sensors(self.options, self._native_plan)
+            _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
         physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None)
@@ -174,7 +174,7 @@ class IsaacWorld(SimWorld, Renderer):
         from pxr import UsdGeom
         from ._cameras import Cameras
 
-        self.scene, self.roles = scene, roles
+        self.scene = scene
         self._start_build(scene, sample)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
         if not self.uses_kit:

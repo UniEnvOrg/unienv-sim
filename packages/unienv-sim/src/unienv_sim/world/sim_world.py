@@ -23,6 +23,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
+from dataclasses import replace
 from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
@@ -56,7 +57,7 @@ from ._build_report import (
 from ._controller_state import ControllerState
 from ._initial_state import write_initial_state
 from ._native_elements import apply_native, bind_native
-from ._plans import PhysicsPlan, RenderInputs, Role
+from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps
@@ -83,12 +84,11 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     viz: Viz
 
     def __init__(self, scene: SceneSpec, *, num_envs: int, device: Any = None,
-                 seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None):
+                 seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None,
+                 backend_name: str | None = None):
         """``options`` are this backend's section of ``scene.physics.backends`` merged with make_world's
         ``options``; unknown keys must raise."""
         self.scene = scene
-        if not hasattr(self, "backend_name"):
-            self.backend_name = type(self).__name__
         self.sampler = SceneSampler(scene, num_envs, seed)
         self.batch_size = num_envs
         self.device = device
@@ -96,9 +96,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         # Plugins may choose a different backend or an integral physics substep.
         self.backend = NumpyComputeBackend
         self.world_timestep = scene.control_dt
-        self.roles = frozenset({"physics"})
         self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
-        self._init_render_plan()
+        self._init_render_plan(backend_name or type(self).__name__, frozenset({"physics"}))
         caps = getattr(self, "capabilities", PhysicsCapabilities())
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._set_physics_plan(PhysicsPlan(self.backend_name, self.roles, caps,
@@ -117,9 +116,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def physics_plan(self) -> PhysicsPlan:
         return self._physics_plan
 
+    @property
+    def native_inputs(self) -> NativePlan:
+        if self.render_plan.native is not None:
+            return self.render_plan.native
+        return self.physics_plan.native if hasattr(self, "_physics_plan") else super().native_inputs
+
     def adopt(self, plan: PhysicsPlan, *, check_timestep: bool = False) -> None:
         """Accept the resolved physics inputs without building native resources."""
-        self.roles, self.backend_name = plan.roles, plan.backend_name
+        self.configure(replace(self.render_plan, backend_name=plan.backend_name, roles=plan.roles))
         if getattr(self, "capabilities", None) != plan.capabilities:
             self.capabilities = plan.capabilities
         self._set_physics_plan(plan)
@@ -135,7 +140,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         # Genesis also uses this class as a stand-alone renderer, and its
         # build method still assigns these public role inputs without a physics plan.
         self.physics_assets, self.visual_assets = plan.physics_assets, plan.visual_assets
-        self._set_native(plan.native)
         self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides)
         self._configure_slot_layouts(plan.split_slots)
 
@@ -238,7 +242,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             self._parity.begin()
             self._compiled = False
             self._native_objects = {}
-            for row in self._native_report.values():
+            for row in self.native_inputs.report.values():
                 if row["status"] == "built":
                     row["status"] = "pending"
             previous, self._scene_values = self._scene_values, {}
@@ -326,9 +330,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             return self._native_objects[name]
         if self.render_pipeline is not None:
             for renderer, _ in self.render_pipeline._split_renderers():
-                if name in getattr(renderer, "_native_report", {}):
+                if name in _renderer_native_report(renderer):
                     return renderer.native_element(name)
-        if name in self._native_report:
+        if name in self.native_inputs.report:
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 

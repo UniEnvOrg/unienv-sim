@@ -68,7 +68,7 @@ class WorldReports:
         rows = Renderer.render_adapter_decisions(self, sample, variants)
         if self._cameras is None:
             return rows
-        for camera, routes in self._render_routes.items():
+        for camera, routes in self.render_plan.routes.items():
             for variant in variants:
                 outputs = [out for out, v in routes if v == variant]
                 args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")

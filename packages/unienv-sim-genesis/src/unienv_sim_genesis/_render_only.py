@@ -26,7 +26,7 @@ class RenderScene:
         handle = self.visual_assets.get(BACKDROP)
         if handle is None:
             return
-        pose = self._backdrop_geometry["mesh_pose"]
+        pose = self.render_plan.backdrop_geometry["mesh_pose"]
         ir = handle.ir
         coords = torch.tensor([[*pose.position, *pose.quat]], dtype=gs.tc_float, device=self.device)
         q = body_poses_from_joints(ir, coords, None, backend=self.backend, device=self.device)

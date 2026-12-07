@@ -52,7 +52,7 @@ def render_decisions(world, rows, variants):
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
     for variant in variants:
-        affected = [output_id(camera, output) for camera, routes in world._render_routes.items()
+        affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                     for output, renderer in routes if output == "rgb" and renderer == variant]
         if affected:
             for name in world._splats:

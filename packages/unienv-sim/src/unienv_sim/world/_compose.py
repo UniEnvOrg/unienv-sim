@@ -27,7 +27,7 @@ from ._build_report import (
     output_id,
 )
 from ._native_elements import plan_native
-from ._plans import NativePlan, PhysicsPlan, configure_render
+from .plans import NativePlan, PhysicsPlan, _configure_render
 from ._routes import plan_routes
 from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
@@ -384,7 +384,7 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                 if host is None:
                     inputs["graphics_paths"] = paths[name, i]
                 geometry = instance_backdrop(backdrop_plans.get(name, {}).get(group[0]) if group else None)
-                configure_render(renderer, **inputs, options=instance_options[name, i],
+                _configure_render(renderer, **inputs, options=instance_options[name, i],
                                  requested_options={v: options.native_render[name, v] for v in active},
                                  backdrop_geometry={key: value for key, value in geometry.items() if key != "background"})
                 if not i:

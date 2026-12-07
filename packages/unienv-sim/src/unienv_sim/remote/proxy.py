@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from math import prod
 
 import numpy as np
@@ -14,7 +14,7 @@ from ..scene.sample import mask_ids
 from ..state import fields as f
 from ..state.arrays import to_numpy
 from ..viz.api import DebugPrimitive
-from ..world._plans import NativePlan
+from ..world.plans import NativePlan, _renderer_native_report
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
@@ -55,7 +55,8 @@ class _Remote:
                                           None if self.device is None else str(self.device), seed, options or {}, render_options or {},
                                           list(graphics_variants), sensor_choices or {})
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = _parity_result("open", response)
-            self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
+            self.configure(replace(self.render_plan, graphics_paths={
+                name: tuple(path) for name, path in selected_graphics.items()}))
             self._session.steady_state()
             return dt, subdt
         except BaseException:
@@ -89,18 +90,18 @@ class _Remote:
             self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles, target_versions=self._target_versions)
         from ..scene._codec import encode
 
-        geometry = getattr(self, "_backdrop_geometry", {})
+        geometry = self.render_plan.backdrop_geometry
         backdrop = {key: encode(value) for key, value in geometry.items()}
-        skies = {variant: encode(plan.backdrop_background) for variant, plan in getattr(self, "_lighting_plans", {}).items()
+        skies = {variant: encode(plan.backdrop_background) for variant, plan in self.render_plan.lighting.items()
                  if plan.backdrop_background is not None}
         report = self._call("build", pack_sample(sample), self._archive[1],
-                            {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
-                            pack_lighting(getattr(self, "_lighting_plans", {})),
+                            {cam: sorted(pairs) for cam, pairs in self.render_plan.routes.items()},
+                            pack_lighting(self.render_plan.lighting),
                             pack_segmentation(getattr(self, "segmentation", None)),
-                            sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
+                            sorted(self.native_inputs.report) if roles == {"render"} else (),
                             backdrop, skies, self._host_nodes)
         if roles == {"render"}:
-            self._set_native(NativePlan(self._native_plan, report))
+            self.configure(replace(self.render_plan, native=NativePlan(self.native_inputs.bindings, report)))
 
     def render(self, requests, mask=None):
         return self._render_chunks(requests, mask, self._draw)
@@ -186,7 +187,7 @@ class RemoteRenderer(_Remote, Renderer):
             raise
 
     def native_element(self, name):
-        if getattr(self, "_native_report", {}).get(name, {}).get("status") == "built":
+        if self.native_inputs.report.get(name, {}).get("status") == "built":
             raise NotImplementedError(f"Native element {name!r} lives in the renderer host")
         return super().native_element(name)
 
@@ -257,7 +258,7 @@ class RemoteSimWorld(_Remote, SimWorld):
                  graphics_variants=(), sensor_choices=None):
         self.capabilities = spec.physics.capabilities
         super().__init__(scene, num_envs=num_envs, device=None, seed=seed, options=options)
-        self.roles = roles
+        self.configure(replace(self.render_plan, roles=roles, backend_name=spec.name))
         self._host_start = spec, config, scene, roles, seed, options, render_options, graphics_variants, sensor_choices
         self._host_device = device
         self.device = device  # host constructor only; client tensors are NumPy/CPU
@@ -347,8 +348,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         report, deformable_rows, decisions = self._call("compile")
         self._parity.record_deformable_provenance(deformable_rows)
         self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
-        self._native_report.update({name: row for name, row in report.items()
-                                    if row["status"] != "ignored" or name not in self._native_report})
+        self.native_inputs.report.update({name: row for name, row in report.items()
+                                    if row["status"] != "ignored" or name not in self.native_inputs.report})
         self._refresh_contract()
 
     def _physics_build_evidence(self, full):
@@ -366,11 +367,11 @@ class RemoteSimWorld(_Remote, SimWorld):
         return (*tuple(host.pop(key(item), item) for item in authored), *host.values())
 
     def native_element(self, name):
-        if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
+        if not self._compiled or name not in self.native_inputs.report or self.native_inputs.report[name]["status"] != "built":
             return super().native_element(name)
         if self.render_pipeline is not None:
             for renderer, _ in self.render_pipeline._split_renderers():
-                if name in getattr(renderer, "_native_report", {}):
+                if name in _renderer_native_report(renderer):
                     return renderer.native_element(name)
         raise NotImplementedError(f"Native element {name!r} lives in the simulator host; see build_report() for its disposition")
 

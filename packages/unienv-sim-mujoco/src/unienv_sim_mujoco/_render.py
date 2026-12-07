@@ -69,7 +69,7 @@ class ClassicGL:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        for variant, plan in self._lighting_plans.items():
+        for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}
             for rig in plan.batch(sample, uncapped=True) if plan.capabilities.max_lights is not None else rigs:
@@ -208,7 +208,7 @@ class ClassicGL:
         from unienv_sim.world.renderer import Renderer
 
         rows = Renderer.render_adapter_decisions(self, sample, variants)
-        for camera, routes in self._render_routes.items():
+        for camera, routes in self.render_plan.routes.items():
             for output, variant in routes:
                 if output == "normals" and variant in variants:
                     subject = output_id(camera, output)

@@ -16,7 +16,7 @@ from ._build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
-from ._plans import configure_render
+from .plans import _configure_render, _renderer_lighting, _renderer_native_report
 from ._render_control import RuntimeRenderControl
 from ._routes import plan_routes
 from .camera_outputs import camera_output_space
@@ -80,7 +80,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self._renderer_for(route) is instance)
                     for cam, outputs in self._routes.items()}
-                configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+                _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
         self._configure_runtime_control()
 
     def _renderer_for(self, route):
@@ -244,16 +244,16 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._pending.clear()
         for renderer, (physics, visual) in self._split_renderers():
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
-            self.world._native_report.update(getattr(renderer, "_native_report", {}))
+            self.world.native_inputs.report.update(_renderer_native_report(renderer))
 
     def _update_scene(self, sample, mask):
         for renderer, (physics, visual) in self._split_renderers():
-            if "_lighting" in sample.values and any(p.resamples for p in renderer._lighting_plans.values()):
+            if "_lighting" in sample.values and any(p.resamples for p in _renderer_lighting(renderer).values()):
                 # Masked reload retains the other rows' draws. Rebuild this split
                 # renderer from the retained batch (new HDR textures and a changed
                 # set of lights can require new native resources), not the physics.
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
-                self.world._native_report.update(getattr(renderer, "_native_report", {}))
+                self.world.native_inputs.report.update(_renderer_native_report(renderer))
                 self._runtime_dirty.pop(renderer, None)  # the retained batch already includes pending edits
             else:
                 renderer.update_scene(sample, mask=mask)
@@ -264,7 +264,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         for candidate, (physics, visual) in self._split_renderers():
             if candidate is renderer and hasattr(renderer, "restart_from_sample"):
                 renderer.restart_from_sample(self.world.scene, self.world.sampled_scene(), physics, visual)
-                self.world._native_report.update(getattr(renderer, "_native_report", {}))
+                self.world.native_inputs.report.update(_renderer_native_report(renderer))
                 self._runtime_dirty.pop(renderer, None)
                 self._images.clear()
                 return

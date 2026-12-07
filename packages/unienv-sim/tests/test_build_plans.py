@@ -43,8 +43,15 @@ def test_local_and_hosted_fused_plans_match():
         assert hosted_render.requested_options == local_render.requested_options
         assert pack_lighting(hosted_render.lighting) == pack_lighting(local_render.lighting)
         assert pack_segmentation(hosted_render.segmentation) == pack_segmentation(local_render.segmentation)
-        with pytest.raises(AttributeError, match="read-only"):
-            endpoint.obj._render_routes = {}
+        # The exact render plan is consumed, not a parallel set of mutable inputs.
+        for attr, value in (("render_options", {}), ("segmentation", None), ("graphics_paths", {}),
+                            ("roles", frozenset()), ("backend_name", "other")):
+            with pytest.raises(AttributeError):
+                setattr(endpoint.obj, attr, value)
+        assert endpoint.obj.render_options is hosted_render.options
+        assert endpoint.obj.segmentation is hosted_render.segmentation
+        assert endpoint.obj.graphics_paths is hosted_render.graphics_paths
+        assert endpoint.obj.lighting("points") is hosted_render.lighting["points"]
     finally:
         endpoint.close()
         world.close()

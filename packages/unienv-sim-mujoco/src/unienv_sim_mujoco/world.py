@@ -79,7 +79,6 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         if scene is not None:
             validate_scene_scales(scene, "mujoco")
-        self._init_render_inputs()
         self._render_only = scene is None
         self._sim = None
         if self._render_only:
@@ -103,7 +102,6 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._sim.close()
             self._sim = None
         self._host = None
-        self.roles = roles
         self.scene = scene
         self._spec = new_spec()
         self._add_cameras_lights(scene, sample)
@@ -116,7 +114,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco", part_factory=_CpuPart,
-            backdrop_geometry=self._backdrop_geometry)
+            backdrop_geometry=self.render_plan.backdrop_geometry)
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if not self._render_only:
             configure_flex(self._spec, self._flexes, self.options)

@@ -183,7 +183,6 @@ class ReferenceRenderer(_Points, Renderer):
     capabilities = CAMERA.render.capabilities
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        self.roles = roles
         self._build_points(scene, sample, visual_assets)
 
     def update_scene(self, sample, mask=None):

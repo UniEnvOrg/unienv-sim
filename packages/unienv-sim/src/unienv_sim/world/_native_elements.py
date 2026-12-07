@@ -57,7 +57,7 @@ def plan_native(scene, physics, render_specs, variants, *, fused_variants=None, 
 
 def apply_native(world):
     result = {}
-    for element, owner, role, variant, candidates in world._native_plan:
+    for element, owner, role, variant, candidates in world.native_inputs.bindings:
         try:
             handler = element.callback or _pick(f"{world.backend_name}.{element.kind}", candidates, None)
             context = NativeBuildContext(world.backend_name, role, world.native, world, owner, variant)
@@ -74,8 +74,8 @@ def bind_native(world, pending):
         try:
             result[name] = value.bind(world) if isinstance(value, AfterCompile) else value
         except Exception as exc:
-            owner = world._native_report[name]["owner"]
+            owner = world.native_inputs.report[name]["owner"]
             raise ValueError(f"Native element {name!r} (owner {owner!r}): {exc}") from exc
     for name in result:
-        world._native_report[name]["status"] = "built"
+        world.native_inputs.report[name]["status"] = "built"
     return result
