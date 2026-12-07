@@ -27,7 +27,7 @@ MUJOCO_GL=egl python -m pytest packages/unienv-sim-mujoco/tests
   RGBA edits, shadowed/unshadowed cards, HDR reduction and per-row light capacity.
   Filament texture tests vary one layer at a time: base color, normal, packed
   metallic/roughness, occlusion and emission. Geometric normals are reconstructed
-  from depth, not taken from appearance shaders. OSMesa is not verified.
+  from depth, not taken from appearance shaders. OSMesa uses the public MuJoCo context and requires libOSMesa.
 - Rod, cloth and volume state/attachment tests cover point flexes. Only cloth
   self-collision is claimed. The split proxy path does not make physics state
   native to the renderer.

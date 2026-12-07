@@ -81,7 +81,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             self.split_slots = split_slot_assets(scene, physics_assets)
         else:
             family.apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
-                                         self.options.get("option", {}), BACKEND.name)
+                                         self.options.get("option", {}), BACKEND.name, native=mjw, implied=("jacobian", "impratio"))
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,

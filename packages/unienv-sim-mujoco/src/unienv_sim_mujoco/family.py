@@ -70,11 +70,12 @@ def physics_options(scene, options: Mapping, backend, *,
     return step, options.get("substeps", 1), parsed
 
 
-def apply_physics_options(opt: mj.MjOption, scene, step: float, parsed: Mapping, values: Mapping, backend: str) -> None:
+def apply_physics_options(opt: mj.MjOption, scene, step: float, parsed: Mapping, values: Mapping, backend: str,
+                          *, native=None, implied=()) -> None:
     opt.timestep, opt.gravity = step, scene.physics.gravity
     for key, value in parsed.items():
         setattr(opt, key, value)
-    _native_options.apply(mj, opt, values, backend)
+    _native_options.apply(mj, opt, values, backend, native=native, implied=implied)
 
 
 def quaternion_slices(ir) -> Iterator[slice]:

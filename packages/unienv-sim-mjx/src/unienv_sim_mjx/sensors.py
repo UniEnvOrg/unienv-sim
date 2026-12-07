@@ -2,7 +2,9 @@
 
 from ._jax import jax, jnp
 import numpy as np
-from mujoco.mjx._src import smooth, support
+from mujoco import mjx
+
+from ._upstream import contact_force_dim, data_field
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import _cross, compose_pose
 
@@ -31,9 +33,9 @@ def wrench(world, entity, link):
     @jax.jit
     @jax.vmap
     def read(data, params, valid):
-        data = smooth.rne_postconstraint(func._row_model(data, params), data)
+        data = mjx.rne_postconstraint(func._row_model(data, params), data)
         pose = jnp.concatenate((data.xpos[bid], data.xquat[bid]))
-        spatial = jnp.where(valid, data._impl.cfrc_int[bid], jnp.nan)
+        spatial = jnp.where(valid, data_field(data, "cfrc_int")[bid], jnp.nan)
         return pose, data.subtree_com[root], spatial[3:], spatial[:3]
 
     return lambda: read(world.world_state.data, world.world_state.parameters, world.world_state.contact_valid)
@@ -50,11 +52,11 @@ def tactile(world, entity, link, pose, size, shape, depth):
     @jax.jit
     @jax.vmap
     def read(data, valid):
-        contact = data._impl.contact
+        contact = data_field(data, "contact")
         frame = compose_pose(jnp.concatenate((data.xpos[bid], data.xquat[bid])), local, world.backend)
         out = jnp.zeros((ny * nx,), dtype=data.qpos.dtype)
         for dim in np.unique(contact.dim):
-            force, ids = support.contact_force_dim(model, data, dim)
+            force, ids = contact_force_dim(model, data, dim)
             if not ids.size:
                 continue
             geoms = contact.geom[ids]

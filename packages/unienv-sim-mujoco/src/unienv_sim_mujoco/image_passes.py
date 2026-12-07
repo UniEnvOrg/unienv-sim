@@ -1,7 +1,5 @@
 """Metric depth, semantic segmentation and geometric camera-space normals."""
 
-from contextlib import nullcontext
-
 import numpy as np
 
 from .model import mj
@@ -16,19 +14,14 @@ def classic_geometry(renderer, outputs, model, labels):
     """
     scene = renderer.scene
     flags = scene.flags.copy()
-    egl_bound = hasattr(renderer, "surface")
-    if egl_bound:
-        gl, rect, context, geoms = renderer.surface, renderer.rect, renderer.context, renderer.geoms
-    else:
-        gl, rect, context, geoms = renderer._gl_context, renderer._rect, renderer._mjr_context, renderer._unienv_geoms
+    rect, context, geoms = renderer.rect, renderer.context, renderer.geoms
     color = np.empty((rect.height, rect.width, 3), np.uint8) if "seg" in outputs else None
     depth = np.empty((rect.height, rect.width), np.float32) if "depth" in outputs else None
     try:
         scene.flags[mj.mjtRndFlag.mjRND_SEGMENT] = True
         scene.flags[mj.mjtRndFlag.mjRND_IDCOLOR] = True
-        with gl.as_current() if gl is not None and not egl_bound else nullcontext():
-            mj.mjr_render(rect, scene, context)
-            mj.mjr_readPixels(color, depth, rect, context)
+        mj.mjr_render(rect, scene, context)
+        mj.mjr_readPixels(color, depth, rect, context)
     finally:
         scene.flags[:] = flags
     result = {}
@@ -40,7 +33,7 @@ def classic_geometry(renderer, outputs, model, labels):
         d0 = z * n / (z - n)
         metric = (d0 / (depth.astype(np.float64) + c0)).astype(np.float32)
         metric[depth == 0] = np.inf
-        result["depth"] = metric[::-1] if gl is not None else metric
+        result["depth"] = metric[::-1]
     if color is not None:
         palette = np.zeros(scene.ngeom + 1, np.int32)
         for geom in geoms[:scene.ngeom]:
@@ -52,7 +45,7 @@ def classic_geometry(renderer, outputs, model, labels):
                 palette[geom.segid + 1] = labels[model.ngeom + geom.objid]
         px = color.astype(np.int32)
         seg = palette[px[..., 0] | px[..., 1] << 8 | px[..., 2] << 16]
-        result["seg"] = seg[::-1] if gl is not None else seg
+        result["seg"] = seg[::-1]
     return result
 
 

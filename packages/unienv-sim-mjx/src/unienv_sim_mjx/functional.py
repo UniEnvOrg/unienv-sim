@@ -2,6 +2,7 @@
 from typing import NamedTuple
 
 from ._jax import jax, jnp
+from ._upstream import data_field
 from mujoco import mjtStage, mjx
 import numpy as np
 
@@ -58,7 +59,7 @@ class MjxFuncWorld(FuncWorld):
                                  for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
         self._template = mjx.make_data(host, device=device, impl="jax")
         self._unconstrained_acc_sensors = (
-            not self._template._impl.efc_J.size
+            not data_field(self._template, "efc_J").size
             and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC)
         )
         data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
@@ -337,7 +338,7 @@ class MjxFuncWorld(FuncWorld):
         return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))
 
     def _net_contact(self, d):
-        contacts = d._impl.contact  # MJX 4.0.1 JAX DataImpl, not the Warp representation
+        contacts = data_field(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
         result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
         if not len(contacts.dim):
             return result
@@ -346,7 +347,7 @@ class MjxFuncWorld(FuncWorld):
             if not len(ids):
                 continue
             width = (max(1, 2*(dim-1)) if self.model.opt.cone == mjx.ConeType.PYRAMIDAL else dim)
-            force = d._impl.efc_force[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+            force = data_field(d, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
             if width == 1:
                 force = jnp.pad(force, ((0, 0), (0, 2)))
             elif self.model.opt.cone == mjx.ConeType.PYRAMIDAL:
@@ -390,6 +391,6 @@ class MjxFuncWorld(FuncWorld):
         dof = dof.at[m.jnt_dofadr[joints]].set(1 / mass[m.jnt_bodyid[joints]])
         params.update(body_invweight0=body, dof_invweight0=dof)
         if m.ntendon:
-            jac = d._impl.ten_J
+            jac = data_field(d, "ten_J")
             params["tendon_invweight0"] = jnp.einsum("bi,ij,bj->b", jac, inv, jac)
         return params

@@ -94,3 +94,10 @@ def test_egl_render_holds_one_binding_across_cameras_and_rows(monkeypatch):
                 np.testing.assert_array_equal(actual[name][field], expected[name][field])
     finally:
         world.close()
+
+
+def test_vulkan_probe_subprocess_matches_lavapipe():
+    if not gpu.lavapipe():
+        pytest.skip("requires a software Vulkan ICD")
+    _, _, devices, refusal = gpu._vulkan_probe("cpu", None)
+    assert refusal is None and devices

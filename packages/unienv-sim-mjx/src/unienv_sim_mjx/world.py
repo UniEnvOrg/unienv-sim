@@ -3,6 +3,7 @@ from functools import partial
 from types import MappingProxyType
 
 from ._jax import jax, jnp
+from ._upstream import data_field
 import mujoco as mj
 from mujoco import mjx
 import numpy as np
@@ -150,7 +151,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._sensor_motion_readers = {}
         self._spec = family.new_spec()
         family.apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
-                                     self.options.get("option", {}), BACKEND.name)
+                                     self.options.get("option", {}), BACKEND.name, native=mjx)
         self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
             render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
@@ -237,7 +238,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def sensor_field(self, key: str) -> jax.Array:
         data = self.world_state.data
-        return getattr(data, key) if hasattr(data, key) else getattr(data._impl, key)
+        return data_field(data, key)
 
     def _sensor_motion(self, entity, link):
         from .sensors import motion

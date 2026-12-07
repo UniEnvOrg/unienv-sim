@@ -29,7 +29,7 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 
 | Variant | API | Outputs | Notes |
 | --- | --- | --- | --- |
-| `mujoco.gl` (default) | Classic OpenGL via EGL (GPU, verified) or OSMesa (CPU, not verified here) | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
+| `mujoco.gl` (default) | Classic OpenGL via EGL (GPU, verified) or OSMesa (CPU; public MuJoCo context, requires libOSMesa) | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
 | `mujoco.filament` | Headless Vulkan via GPU or Mesa lavapipe (both verified) | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from a textured `DomeLight` |
 
 - Both renderers return NumPy arrays on the host. To draw the selected renderer on CPU, specify `render_options={"mujoco": {"device": "cpu"}}`. In a scene that routes both variants, use `render_options={"mujoco": {"device": {"filament": "cpu"}}}` to keep classic GL on EGL. Classic GL needs `libOSMesa` and a fresh process if EGL was already loaded; Filament needs the installed Mesa lavapipe ICD. OSMesa was unavailable on the verification host; lavapipe passed. The default is the first available verified path.

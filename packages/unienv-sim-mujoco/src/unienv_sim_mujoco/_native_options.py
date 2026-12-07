@@ -13,15 +13,9 @@ def enum_values(mj, field):
             if name.startswith(prefix)}
 
 
-def apply(mj, opt, values, backend):
+def apply(mj, opt, values, backend, *, native=None, implied=()):
     check_versions(get_backend(backend))
-    native = None
-    if values and backend == 'mjwarp':
-        from mujoco_warp._src import types as native
-    elif values and backend == 'mjx':
-        from mujoco.mjx._src import types as native
     for field in values:
-        implied = {'jacobian', 'impratio'} if backend == 'mjwarp' else set()
         if native is not None and field not in implied and field not in native.Option.__annotations__:
             raise ValueError(f'{backend}: option.{field} is not consumed by the installed simulator')
 

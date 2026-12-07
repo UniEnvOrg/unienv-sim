@@ -1,6 +1,6 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from typing import Protocol
 
 import numpy as np
@@ -198,8 +198,6 @@ class ClassicGL:
             renderer, metadata, surface = make_classic(
                 m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, api, getattr(self, "_egl_surface", None))
             self._gl[key], self._render_metadata[variant], self._egl_surface = renderer, metadata, surface
-            if key is not None:
-                renderer._unienv_geoms = renderer.scene.geoms
         renderer = self._gl[key]
         if key is None:
             renderer.resize(w, h)
@@ -244,17 +242,12 @@ class ClassicGL:
 
     def _set_gl_skybox(self, renderer, rig):
         pixels = skybox_pixels(rig.background, rig.exposure_ev100, size=self._skybox_size, classic_axes=True)
-        if getattr(renderer, "_unienv_sky", None) is not pixels:
+        if renderer.sky_pixels is not pixels:
             model, idx = self._host, self._skybox_id
             start = model.tex_adr[idx]
             model.tex_data[start:start+pixels.size] = pixels.ravel()
-            if hasattr(renderer, "upload_texture"):
-                renderer.upload_texture(model, idx)
-            else:
-                if renderer._gl_context is not None:
-                    renderer._gl_context.make_current()
-                mj.mjr_uploadTexture(model, renderer._mjr_context, idx)
-            renderer._unienv_sky = pixels
+            renderer.upload_texture(model, idx)
+            renderer.sky_pixels = pixels
         renderer.scene.flags[mj.mjtRndFlag.mjRND_SKYBOX] = True
 
     def _geometry_labels(self, seg, keys):
@@ -303,25 +296,27 @@ class ClassicGL:
                     if filament:
                         self._renderer("filament", c)
                     m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
-                    for i, row in enumerate(rows):
-                        d = self._render_data(row)
-                        m.geom_group[:] = groups
-                        for part in self._parts.values():
-                            if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
-                                m.geom_group[part.gids] = 5
-                        for visual in self._visuals:
-                            if self._hidden(visual.part, row):
-                                m.geom_group[visual.ids[0]] = 5
-                        self._update_visuals(row, d)
-                        pose = self._camera_pose(name, row, d)
-                        cid = self._camera_ids[name]
-                        d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
-                        if filament:
-                            self._render_row_filament(d, c, pose, cid, row, filament, frames, i)
-                        if not classic:
-                            continue
-                        self._render_row_gl(d, c, cid, row, classic, frames, i, renderer,
-                                            gl_edits.get(row, {}), gl_color_ids, original_rgba)
+                    # Software contexts are sized per viewport; EGL stays bound across cameras.
+                    with renderer.surface.as_current() if classic and not egl_bound else nullcontext():
+                        for i, row in enumerate(rows):
+                            d = self._render_data(row)
+                            m.geom_group[:] = groups
+                            for part in self._parts.values():
+                                if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
+                                    m.geom_group[part.gids] = 5
+                            for visual in self._visuals:
+                                if self._hidden(visual.part, row):
+                                    m.geom_group[visual.ids[0]] = 5
+                            self._update_visuals(row, d)
+                            pose = self._camera_pose(name, row, d)
+                            cid = self._camera_ids[name]
+                            d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
+                            if filament:
+                                self._render_row_filament(d, c, pose, cid, row, filament, frames, i)
+                            if not classic:
+                                continue
+                            self._render_row_gl(d, c, cid, row, classic, frames, i, renderer,
+                                                gl_edits.get(row, {}), gl_color_ids, original_rgba)
             finally:
                 m.geom_group[:] = groups
                 m.light_diffuse[:], m.light_ambient[:], m.light_active[:] = diffuse, ambient, active
@@ -383,7 +378,7 @@ class ClassicGL:
             for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
                 frames[key][i] = self._geometry_output(key, seg, results, c, classic)
         if "rgb_debug" in classic:
-            self._append_debug(renderer.scene, row, renderer.geoms if hasattr(renderer, "geoms") else renderer._unienv_geoms)
+            self._append_debug(renderer.scene, row, renderer.geoms)
             renderer.render(out=frames["rgb_debug"][i])
             frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
 

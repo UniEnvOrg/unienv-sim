@@ -11,7 +11,7 @@ def test_mjoption_reaches_warp_translation():
 
     spec = mj.MjSpec.from_string('''<mujoco><worldbody><body><freejoint/>
       <geom type="sphere" size=".1" mass="1"/></body></worldbody></mujoco>''')
-    apply(mj, spec.option, {'iterations': 13, 'noslip_iterations': 3, 'tolerance': 2e-6}, 'mjwarp')
+    apply(mj, spec.option, {'iterations': 13, 'noslip_iterations': 3, 'tolerance': 2e-6}, 'mjwarp', native=mjw)
     model = spec.compile()
     with wp.ScopedDevice('cpu'):
         translated = mjw.put_model(model)
