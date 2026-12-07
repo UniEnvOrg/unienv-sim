@@ -125,7 +125,7 @@ For software rasterization request `render_options={"genesis": {"graphics": "ope
 
 ## Measurements
 
-From the package README: `packages/unienv-sim-genesis/examples/benchmark_fr3.py` loads the Menagerie FR3 through `Asset.load`, adds a box, checks a packed L0 / L1 state round trip and masked writes, and drives a 0.18 rad position target through `ActuatorTargetNode`. On an RTX PRO 6000 at 320×240 (Nyx at 2 samples per pixel), all nine configurations returned semantic segmentation labels and tracked the commanded joint to 0.00545 rad maximum error after 0.36 s.
+`packages/unienv-sim-genesis/examples/benchmark_fr3.py` loads the Menagerie FR3 through `Asset.load`, adds a box, checks a packed L0 / L1 state round trip and masked writes, and drives a 0.18 rad position target through `ActuatorTargetNode`. On an RTX PRO 6000 at 320×240 (Nyx at 2 samples per pixel), all nine configurations returned semantic segmentation labels and tracked the commanded joint to 0.00545 rad maximum error after 0.36 s.
 
 | Renderer | Envs | Cached compile (s) | Reset incl. build and first frame (s) | Masked RGB (ms) | Process VRAM (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -156,11 +156,46 @@ For the FR3 table: VRAM is sampled per process after the rollout (physics, rende
 CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim-genesis/examples/benchmark_fr3.py --renderer nyx --envs 8
 ```
 
-For a synthetic **1,000,000-Gaussian** 3DGS asset, Nyx RGB at 320×240 and 2 spp
-(denoising off) took **3.63 / 16.83 / 96.41 ms** median for **1 / 8 / 64**
-environments. Process VRAM was **1886 / 1907 / 1965 MiB**, 184 MiB over the
-corresponding empty-scene baselines. `examples/benchmark_splats.py` regenerates
-the cloud and measures the full batch; the asset is not checked in.
+### Million-Gaussian Nyx benchmark
+
+`examples/benchmark_splats.py` generates a deterministic binary 3DGS PLY with
+1,000,000 Gaussians and renders one 320×240 camera at 2 samples/pixel, denoising
+off. Timings cover all environments, including GPU synchronization (15 samples
+after three warm-up frames); VRAM is per-process device memory after rendering,
+not peak. Empty and cloud runs are separate processes on an RTX PRO 6000.
+
+| Envs | Cloud frame median / p95 (ms) | Empty median (ms) | Process VRAM empty → cloud (MiB) |
+| ---: | ---: | ---: | ---: |
+| 1 | 3.63 / 4.59 | 5.76 | 1702 → 1886 |
+| 8 | 16.83 / 17.20 | 5.29 | 1723 → 1907 |
+| 64 | 96.41 / 103.01 | 22.81 | 1781 → 1965 |
+
+The cloud added 184 MiB in each run; frame time grows with the number of views,
+not by replicating the asset in every environment. Load was 24.01, 16.92 and
+16.01 s for 1, 8 and 64 environments respectively (includes the scene build,
+not file generation; timings are sensitive to cache state).
+
+### Segmentation lookup cost
+
+Median microseconds for **one** visual-to-link gather on an RTX PRO 6000 Blackwell Max-Q (CUDA event time). Each case
+uses the renderer's warmed `int32` frame, 10 warm-ups and 60 samples in a
+separate benchmark process. The measurement excludes native rendering, ID
+packing/readback, transfers and lookup-table creation; it is not frame latency.
+
+| Renderer | 1 env, 320×240 | 1 env, 640×480 | 64 envs, 320×240 | 64 envs, 640×480 |
+| --- | ---: | ---: | ---: | ---: |
+| `genesis.batch` | 38.0 | 40.3 | 41.6 | 96.6 |
+| `genesis.raster` | 41.1 | 39.7 | 35.7 | 87.7 |
+
+Nyx supplies no segmentation. Madrona uses Genesis's native palette when its
+cameras select one level; a mixed-level batch shares one render and maps the
+native geom hits directly to each camera's requested IDs.
+
+To reproduce from the repository root (in the simulator environment):
+
+```bash
+CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py genesis.batch
+```
 
 
 ### Runtime edits and batch memory

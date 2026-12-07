@@ -1,6 +1,5 @@
 """Shared native pinhole capture for raster and Madrona."""
 
-import genesis as gs
 from weakref import proxy
 
 import numpy as np
@@ -20,10 +19,10 @@ def _light_dict(light):
 
 
 def _clear_depth(near, far):
-    # Genesis 1.4.6 linearizes the cleared depth-buffer sample (1) for
-    # both raster paths using float32, so the result need not equal far.
-    n, f = np.float32(near), np.float32(far)
-    return np.float32(2.) * (n * f) / (f + n - (f - n))
+    # Match the pinned native float32 depth-buffer linearization exactly.
+    # Do not simplify to far: rounding can shift the miss sentinel.
+    near32, far32 = np.float32(near), np.float32(far)
+    return np.float32(2.) * (near32 * far32) / (far32 + near32 - (far32 - near32))
 
 
 def _geometric_normals(depth, rays):
