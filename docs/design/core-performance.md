@@ -5,6 +5,7 @@ Python 3.12, MuJoCo 4.0.1, with CPUs 18–25, one benchmark process at a time an
 `CUDA_VISIBLE_DEVICES=''`. OpenBLAS/OMP/MKL used one thread; OpenUSD used two.
 Timings below are wall-clock medians of five warm blocks except cold imports
 (three fresh processes) and cold-cache USD exports (three two-export blocks).
+The 1,500-tick reset comparison uses three repetitions of the reviewer workload.
 Peak RSS is from `/usr/bin/time -v` for the same workload, rounded to MiB;
 it is not a long-run retained-memory measurement. No GPU workload was used.
 
@@ -12,16 +13,18 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
 |---|---:|---:|
 | Cold `import unienv_sim` | 2,631 → 3.4 ms | 809 → 17 MiB |
 | Cold scene/asset types and backend discovery | 2,536 → 245 ms | 809 → 44 MiB |
-| Warm `backends()` | 14.22 → 0.64 ms | See combined workload below |
-| Warm MuJoCo compose + freeze, 64 rows | 18.28 → 1.42 ms | 1,415 → 1,203 MiB (combined metadata, assets, reload and state cases) |
-| Warm `Asset.load`, bundled arm / Menagerie FR3 | 32.88 → 2.31 / 35.92 → 8.47 ms | Same combined workload |
-| MuJoCo warm reload, 1 / 1024 rows | 71.14 → 7.36 / 129.84 → 80.05 ms | Same combined workload |
-| MuJoCo step + recording schema, 1 / 1024 rows | 0.165 → 0.033 / 2.40 → 0.99 ms | Same combined workload |
+| Warm `backends()` | 14.22 → 1.03 ms | See combined workload below |
+| Warm MuJoCo compose + freeze, 64 rows | 18.28 → 2.05 ms | 1,415 → 1,133 MiB (combined metadata, assets, reload and state cases) |
+| Warm `Asset.load`, bundled arm / Menagerie FR3 | 32.88 → 2.51 / 35.92 → 8.49 ms | Same combined workload |
+| MuJoCo warm reload, 1 / 1024 rows | 71.14 → 7.82 / 129.84 → 61.43 ms | Same combined workload |
+| MuJoCo step + recording schema, 1 / 1024 rows | 0.165 → 0.035 / 2.40 → 0.69 ms | Same combined workload |
 | MuJoCo cached `state()` mapping, 1 / 1024 rows | 0.19 → 0.49 / 0.19 → 0.51 µs | Same combined workload |
-| Sparse camera cache, one RGB row of 64×640×480 | 22.86 → 0.15 ms | 867 → 816 MiB |
-| Same camera case, previous image retained | 22.28 → 22.48 ms | 867 → 867 MiB |
-| MuJoCo recorded step, 1 / 8 / 64 rows | 1.63 → 0.54 / 9.69 → 1.31 / 80.84 → 4.44 ms | 917 → 919 / 970 → 919 / 1,375 → 930 MiB |
-| Reference recorded step, 64 rows | 71.77 → 2.74 ms | 1,356 → 918 MiB |
+| Sparse camera cache, one RGB row of 64×640×480 | 22.86 → 0.16 ms | 867 → 817 MiB |
+| Same camera case, previous image retained | 22.28 → 22.49 ms | 867 → 868 MiB |
+| MuJoCo recorded step, 64 rows, 62 ticks | 80.84 → 4.59 ms | 1,375 → 1,097 MiB |
+| Reference recorded step, 8 rows, 1,500 ticks | 16.66 → 0.92 ms | 938 → 944 MiB |
+| Reference reset ending those 8 episodes | 310 → 194 ms (range 305–445 → 190–245 ms) | Same 8-row recording workload |
+| Reference total incl. ending those 8 episodes | 28.83 → 7.53 s | Same 8-row recording workload |
 | Reference viewer server update, 32 shown of 64 rows (opt-in instancing) | 5.16 → 0.84 ms | 951 → 949 MiB |
 | CPU debug overlay, 32 lines at 112×80 / 320×240 | 473 → 11.0 / 313 → 29.8 ms | 809 → 944 / 811 → 945 MiB |
 | NumPy FR3 pose IK, 1 / 64 / 512 rows | 14.5 → 17.6 / 29.5 → 22.2 / 112.0 → 44.0 ms | 884 → 884 MiB (combined) |
