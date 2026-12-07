@@ -22,7 +22,7 @@ scene = SceneSpec(
     cameras=[CameraSpec("front", resolution=(320, 240), intrinsics=Intrinsics(250, 250, 160, 120),
                         pose=Pose((1.8, 0.0, 0.6), (0.5, -0.5, -0.5, 0.5)),
                         # MJWarp has one variant, the batched ray tracer.
-                        outputs={"rgb": "mjwarp.raytrace", "depth": "mjwarp.raytrace", "seg": "mjwarp.raytrace"})],
+                        outputs={"rgb": "mjwarp.raytrace", "depth": "mjwarp.raytrace", "seg_link": "mjwarp.raytrace"})],
 )
 
 

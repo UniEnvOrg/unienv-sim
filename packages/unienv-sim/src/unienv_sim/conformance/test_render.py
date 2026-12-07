@@ -1,11 +1,17 @@
 """Known camera geometry, metric depth and stable semantic segmentation labels."""
 
+from dataclasses import replace
+from itertools import combinations
+
 import numpy as np
 import pytest
 
-from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim.assets import AssetOverrides, LinkOverride
+from unienv_sim.assets.ir import Joint
 from unienv_sim.plugins import get_backend
 
+from .pytest_plugin import requested_backends
 from .scenes import asset, grey_card, host, initialize
 
 
@@ -34,7 +40,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
     devices = []
     for variant in caps.renderers:
         variant_caps = caps.variants.get(variant, caps)
-        outputs = variant_caps.outputs & {"rgb", "depth", "seg"}
+        outputs = variant_caps.outputs & {"rgb", "depth", "seg_link"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
         scene = _projection_scene(f"{render}.{variant}", outputs)
@@ -56,18 +62,17 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
             if "rgb" in frames:
                 assert frames["rgb"].shape == (1, 80, 112, 3) and frames["rgb"].dtype == np.uint8
             k = scene.cameras[0].intrinsics
-            labels = world.render_pipeline.segmentation_labels("camera") if "seg" in frames else {}
-            if "seg" in frames:
-                assert frames["seg"].dtype == np.int32
-                assert set(np.unique(frames["seg"])) <= labels.keys()
-                assert world.render_pipeline.output_metadata("camera", "seg")["labels"] == {
-                    str(key): label for key, label in labels.items()}
+            labels = world.render_pipeline.segmentation_labels("camera", "link") if "seg_link" in frames else {}
+            if "seg_link" in frames:
+                assert frames["seg_link"].dtype == np.int32
+                assert set(np.unique(frames["seg_link"])) <= labels.keys()
+                assert world.render_pipeline.output_metadata("camera", "seg_link")["labels"] == labels
             for name, (x, y, z) in [("marker", (.32, -.15, 1.55)), ("other", (-.26, .33, 1.85))]:
                 front = z - .09  # camera z of the front face (not range from the optical center)
                 u, v = k.fx*x/front + k.cx, k.fy*y/front + k.cy
-                if "seg" in frames:
-                    seg = frames["seg"][0]
-                    assert labels[seg[round(v), round(u)]] in (name, f"{name}/box")
+                if "seg_link" in frames:
+                    seg = frames["seg_link"][0]
+                    assert labels[seg[round(v), round(u)]] == f"{name}/box"
                     yy, xx = np.nonzero(seg == seg[round(v), round(u)])
                     # Independent projected silhouette bounds, including the back face.
                     corners = [(k.fx * (x+dx)/(z+dz) + k.cx, k.fy * (y+dy)/(z+dz) + k.cy)
@@ -254,3 +259,146 @@ def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
                                            err_msg=f"{route} {pass_kind}: {primitive}")
         finally:
             world.close()
+
+
+_SEG_LABELS = {
+    "entity": {0: "background", 1: "marker", 2: "other"},
+    "link": {0: "background", 1: "marker/box", 2: "marker/tip", 3: "other/box"},
+    "visual": {0: "background", 1: "marker/box/box_visual_1", 2: "marker/box/detail",
+               3: "marker/tip/tip", 4: "other/box/box_visual_1"},
+    "class": {0: "background", 1: "gripper", 2: "robot"},
+}
+
+
+def _segmentation_scene(variant, levels, *, singles=False):
+    outputs = [f"seg_{level}" for level in levels]
+    scene = _projection_scene(variant, outputs)
+    marker = scene.objects[0]
+    ir = marker.asset.ir
+    base = ir.links[0]
+    box, = base.visuals
+    detail = replace(box, name="detail", origin=Pose((0, .24, 0)))
+    tip = replace(base, name="tip", visuals=(replace(box, name="tip"),), collisions=())
+    body = replace(base, visuals=(box, detail))
+    tip_joint = Joint("tip_fixed", "fixed", base.name, tip.name, Pose((.26, 0, 0)))
+    marker.asset = Asset(replace(ir, links=(body, tip), joints=(tip_joint,)))
+    marker.semantic = "robot"
+    marker.overrides = AssetOverrides(links={"tip": LinkOverride(semantic="gripper")})
+    if singles:
+        scene.cameras = [*scene.cameras, *(replace(scene.cameras[0], name=level, outputs={f"seg_{level}": variant})
+                                            for level in levels)]
+    return scene
+
+
+def _seg_levels(caps):
+    return (*sorted(caps.seg_levels), *(("class",) if caps.seg_levels & {"link", "visual"} else ()))
+
+
+def _check_segmentation(world, levels):
+    pipeline = world.render_pipeline
+    masks = {cam: {k[4:]: host(value) for k, value in frames.items()}
+             for cam, frames in pipeline.render([c.name for c in world.scene.cameras]).items()}
+    k = world.scene.cameras[0].intrinsics
+    # Optical-axis depths and camera-plane offsets of known faces in the same
+    # off-axis projection scene used for metric depth. Extra visuals distinguish
+    # visual vs link, and the tip distinguishes inherited vs overridden classes.
+    centers = ((.29, -.15, 1.46), (.29, .09, 1.46), (.55, -.15, 1.46), (-.26, .33, 1.76))
+    expected_ids = {"entity": (1, 1, 1, 2), "link": (1, 1, 2, 3),
+                    "visual": (1, 2, 3, 4), "class": (2, 2, 1, 0)}
+    for level in levels:
+        image = masks["camera"][level]
+        assert image.dtype == np.int32
+        assert image.shape == (world.batch_size, 80, 112)
+        assert pipeline.segmentation_labels("camera", level) == _SEG_LABELS[level]
+        assert pipeline.output_metadata("camera", f"seg_{level}")["labels"] == _SEG_LABELS[level]
+        assert set(np.unique(image)) == _SEG_LABELS[level].keys()
+        assert not image[:, 0, 0].any()
+        for (x, y, z), label in zip(centers, expected_ids[level], strict=True):
+            u, v = round(k.fx * x / z + k.cx), round(k.fy * y / z + k.cy)
+            assert (image[:, v, u] == label).all(), (level, label, u, v)
+        if level in masks:
+            np.testing.assert_array_equal(image, masks[level][level], err_msg=f"derived vs single {level}")
+    return masks["camera"]
+
+
+@pytest.mark.parametrize("pairing", ["default", "split"])
+def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
+    caps = render_role.capabilities
+    if not any(caps.variants.get(v, caps).seg_levels for v in caps.renderers):
+        pytest.skip("renderer declares no segmentation levels")
+    render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
+    physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
+    for variant in caps.renderers:
+        vcaps = caps.variants.get(variant, caps)
+        levels = _seg_levels(vcaps)
+        if not levels:
+            continue
+        scene = _segmentation_scene(f"{render}.{variant}", levels, singles=True)
+        world = make_world(scene, physics=physics, render=render, num_envs=2 if vcaps.batched else 1)
+        try:
+            initialize(world)
+            before = _check_segmentation(world, levels)
+            initialize(world)
+            after = _check_segmentation(world, levels)
+            for level in levels:
+                np.testing.assert_array_equal(before[level], after[level])
+        finally:
+            world.close()
+
+
+def _edges(image):
+    """Mark one-pixel boundary neighborhoods (both sides of each transition)."""
+    edge = np.zeros_like(image, dtype=bool)
+    for axis in (-2, -1):
+        pixels = np.moveaxis(image, axis, -1)
+        change = pixels[..., 1:] != pixels[..., :-1]
+        out = np.moveaxis(edge, axis, -1)
+        out[..., 1:] |= change
+        out[..., :-1] |= change
+    return edge
+
+
+def test_segmentation_agrees_across_renderers(pytestconfig):
+    images = {}
+    for backend in requested_backends(pytestconfig):
+        role = get_backend(backend).render
+        if role is None:
+            continue
+        for variant in role.capabilities.renderers:
+            caps = role.capabilities.variants.get(variant, role.capabilities)
+            levels = _seg_levels(caps)
+            if not levels:
+                continue
+            key = f"{backend}.{variant}"
+            scene = _segmentation_scene(key, levels)
+            world = make_world(scene, physics="reference", render=backend)
+            try:
+                initialize(world)
+                images[key] = _check_segmentation(world, levels)
+            finally:
+                world.close()
+    if len(images) < 2:
+        pytest.skip("cross-renderer comparison needs at least two segmentation renderers")
+    for (a, first), (b, second) in combinations(images.items(), 2):
+        for level in first.keys() & second.keys():
+            u, v = first[level], second[level]
+            interior = ~(_edges(u) | _edges(v))
+            np.testing.assert_array_equal(u[interior], v[interior], err_msg=f"{a} vs {b}: {level}")
+
+
+@pytest.mark.parametrize("bad", ["bad.name", "bad/name"])
+@pytest.mark.parametrize("field", ["entity", "slot", "choice", "camera", "output"])
+def test_segmentation_scene_key_validation(bad, field):
+    scene = _projection_scene("reference.points", ("seg_link",))
+    if field == "entity":
+        scene.objects[0].name = bad
+    elif field in {"slot", "choice"}:
+        scene.slots = [ObjectSlot(bad if field == "slot" else "slot",
+                                  [ObjectSpec(bad if field == "choice" else "choice", asset("box.urdf"))])]
+    elif field == "camera":
+        scene.cameras[0].name = bad
+    else:
+        scene.cameras[0].outputs = {bad: None}
+    with pytest.raises(ValueError, match="Invalid .* key") as error:
+        make_world(scene, physics="reference")
+    assert repr(bad) in str(error.value)
