@@ -110,6 +110,61 @@ class Recorder:
                 for name, keys in requests.items()}
 
 
+def test_forwarding_duck_renderer_accepts_render_plan_and_syncs_masked_rows(monkeypatch):
+    import sys
+
+    from unienv_sim import make_world
+    from unienv_sim._reference.backend import ReferenceRenderer
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.plugins import registry
+
+    calls = []
+
+    class Forwarder:
+        def __init__(self, **kwargs):
+            object.__setattr__(self, "_inner", ReferenceRenderer(**kwargs))
+
+        def __getattr__(self, name):
+            if name == "render_synced":
+                raise AttributeError(name)
+            return getattr(self._inner, name)
+
+        def __setattr__(self, name, value):
+            setattr(self._inner, name, value)
+
+        def sync(self, state, mask=None):
+            calls.append("sync")
+            self._inner.sync(state, mask=mask)
+
+        def render(self, requests, mask=None):
+            calls.append("render")
+            return self._inner.render(requests, mask=mask)
+
+    def backends():
+        statuses = original()
+        status = statuses["reference-camera"]
+        statuses["reference-camera"] = replace(status, spec=replace(
+            status.spec, render=replace(status.spec.render, renderer=f"{__name__}:Forwarder")))
+        return statuses
+
+    original = registry.backends
+    monkeypatch.setattr(registry, "backends", backends)
+    monkeypatch.setattr(sys.modules[__name__], "Forwarder", Forwarder, raising=False)
+    scene = projection_scene("reference-camera", ("rgb", "depth", "seg_link"))
+    world = make_world(scene, physics="reference", render="reference-camera", num_envs=3)
+    try:
+        initialize(world)
+        full = world.render_pipeline.render(["camera"])["camera"]
+        masked = world.render_pipeline.render(["camera"], np.array([False, True, True]))["camera"]
+        assert calls == ["sync", "render", "sync", "render"]
+        for key in full:
+            np.testing.assert_array_equal(masked[key], full[key][1:])
+        assert "reference-camera.points" in world.build_report()["lighting"]
+    finally:
+        world.close()
+
+
 def test_render_requests_group_by_backend_and_select_renderer_per_output():
     scene = SceneSpec(.1, cameras=[
         CameraSpec("front", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "first.far", "depth": "second.near"}),

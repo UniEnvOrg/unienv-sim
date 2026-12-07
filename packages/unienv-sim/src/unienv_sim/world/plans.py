@@ -122,8 +122,10 @@ class RenderInputs:
 
 def _configure_render(renderer, **updates):
     """Complete a render plan in stages; keep the existing local duck contract."""
-    if isinstance(renderer, RenderInputs):
-        renderer.configure(replace(renderer.render_plan, **updates))
+    configure = getattr(renderer, "configure", None)
+    plan = getattr(renderer, "render_plan", None)
+    if callable(configure) and isinstance(plan, RenderPlan):
+        configure(replace(plan, **updates))
         return
     # Non-subclassed local adapters still receive the duck-typed input fields
     # they accepted before plans were introduced. Built-in adapters use the plan.
@@ -137,7 +139,8 @@ def _configure_render(renderer, **updates):
 
 
 def _renderer_lighting(renderer):
-    return renderer.render_plan.lighting if isinstance(renderer, RenderInputs) else renderer._lighting_plans
+    plan = getattr(renderer, "render_plan", None)
+    return plan.lighting if isinstance(plan, RenderPlan) else renderer._lighting_plans
 
 
 def _lighting_decisions(renderer, sample, variants):
@@ -146,5 +149,5 @@ def _lighting_decisions(renderer, sample, variants):
 
 
 def _renderer_native_report(renderer):
-    return (renderer.native_inputs.report if isinstance(renderer, RenderInputs)
-            else getattr(renderer, "_native_report", {}))
+    native = getattr(renderer, "native_inputs", None)
+    return native.report if isinstance(native, NativePlan) else getattr(renderer, "_native_report", {})
