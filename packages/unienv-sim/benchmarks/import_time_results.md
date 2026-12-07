@@ -41,6 +41,11 @@ between fresh processes. The hosted path still imports the canonical IR to estab
 and kinematics; on a genuinely cold cache that includes a native compile. Apollo spends
 most of cold `Asset.load` there. An additional unprofiled check on FR3/Apollo/Soccer found
 .168/.706/.116 s hosted cold build + reset, with .030/.018/.018 s composition.
+A second unprofiled FR3 manifest pointed at **two distinct XML paths** (same model,
+separate authored files and digests): hosted `Asset.load` was .511 s cold (two native
+compiles and the structural check) and .078 s warm; composition was .018 s and build +
+reset was .158/.203 s cold/warm, versus .217 s direct native. This is the path used when
+shipping genuine simulator-specific files; their content may change the costs.
 
 ## What changed and what remains
 
