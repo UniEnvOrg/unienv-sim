@@ -34,6 +34,9 @@ class PhysicsCapabilities:
     deterministic: Literal["none", "per_process", "bitwise"] = "none"
     #: Supported object-slot implementations. Empty means no object slots.
     slot_modes: FrozenSet[SlotMode] = frozenset()
+    #: Ordered (kind, feature, rule ID, detail) declarations. Kind is "slot"
+    #: or "deformable"; feature is the mode or representation respectively.
+    adapter_rules: tuple[tuple[Literal["slot", "deformable"], str, str, str], ...] = field(default=(), kw_only=True)
     #: Whether reload(mask=...) can rebuild only some environments.
     masked_reload: bool = False
     #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
@@ -103,6 +106,8 @@ class PhysicsCapabilities:
 class LightingCapabilities:
     """What a renderer variant draws natively. Anything else in a ``Lighting`` option is a
     fallback item (see ``scene.alternatives``), resolved through the core's fixed table."""
+    #: Report that photometric values are mapped through EV100.
+    maps_exposure: bool = field(default=False, kw_only=True)
     #: Light types drawn natively.
     lights: FrozenSet[LightKind] = frozenset({"distant", "point", "spot"})
     #: Most lights drawn at once (``None``: no limit). Extra lights are a fallback (dimmest dropped).

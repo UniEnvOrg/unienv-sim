@@ -1,7 +1,7 @@
 """Isaac-specific parity decisions added to the core build report."""
 import math
 
-from unienv_sim.world._build_report import output_id
+from unienv_sim.world.build_report import output_id
 
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES

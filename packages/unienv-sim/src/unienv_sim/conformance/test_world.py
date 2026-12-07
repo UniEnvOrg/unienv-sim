@@ -103,9 +103,9 @@ def test_park_slots(create_world, physics):
     state = world.state()
     assert state["variant"]["choice"].tolist() == [0, 1, 0]
     assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
-    from unienv_sim.world._build_report import slot_decision
+    from unienv_sim.world.build_report import slot_decision
 
-    choice = slot_decision(world.backend_name, "variant", "park")
+    choice = slot_decision(world.capabilities, world.backend_name, "variant", "park")
     if choice.category in {"mapped", "approximated"}:
         item, = world.build_report()["slots"]["variant"]["fallbacks"]
         assert item["category"] == choice.category

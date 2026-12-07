@@ -28,7 +28,7 @@ class WorldReports:
         return report
 
     def deformable_build_evidence(self, entity):
-        from unienv_sim.world._build_report import DEFORMABLE_RULES
+        from unienv_sim.world.build_report import DEFORMABLE_RULES
 
         bind = self._soft.get(entity)
         if bind is None:
@@ -63,7 +63,7 @@ class WorldReports:
                                "applied forces and moments, including rigid-soft coupling")
 
     def render_adapter_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+        from unienv_sim.world.build_report import OUTPUT_RULES, output_id
 
         rows = Renderer.render_adapter_decisions(self, sample, variants)
         if self._cameras is None:

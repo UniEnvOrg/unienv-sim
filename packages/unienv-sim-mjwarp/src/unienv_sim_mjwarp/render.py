@@ -399,7 +399,7 @@ class RayRenderer:
         self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
     def render_adapter_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import output_id
+        from unienv_sim.world.build_report import output_id
         from unienv_sim.world.renderer import Renderer
 
         rows = Renderer.render_adapter_decisions(self, sample, variants)

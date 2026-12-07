@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
-from ._build_report import WORLD_RULES
+from .build_report import WORLD_RULES
 from ._compose import _refuse
 from ._composed import _ComposedWorld
 from .sim_world import SimWorld

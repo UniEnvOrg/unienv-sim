@@ -18,7 +18,7 @@ from ..errors import UnsupportedError
 from ..plugins.registry import _load
 from ..scene.alternatives import SelectionError, check_override_keys
 from ..state.layout import slot_entity, split_slot_assets
-from ._build_report import OVERRIDE_RULES
+from .build_report import OVERRIDE_RULES
 from .backdrop import BACKDROP, BackdropPlan, instance_backdrop, resolve_backdrop
 
 

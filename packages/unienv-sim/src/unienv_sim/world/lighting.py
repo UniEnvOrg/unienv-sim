@@ -46,7 +46,7 @@ from ..scene.spec import (
 from .capabilities import LightingCapabilities
 from .light_texture import LUMA, bake_gradient, reduce_texture, tint_texture
 
-__all__ = ('candela', 'diffuse_gain', 'direction', 'light_kind', 'radiance_gain', 'sampled_lighting', 'saturation_luminance', 'spot_exponent', 'spot_solid_angle', 'temperature_rgb', 'LIGHTING_RULES', 'ResolvedLighting', 'evaluate', 'register_exposure_mapping', 'resolve')
+__all__ = ('candela', 'diffuse_gain', 'direction', 'light_kind', 'radiance_gain', 'sampled_lighting', 'saturation_luminance', 'spot_exponent', 'spot_solid_angle', 'temperature_rgb', 'LIGHTING_RULES', 'ResolvedLighting', 'evaluate', 'resolve')
 
 # Keep rule IDs separate from the descriptive actions (notably the dome combination).
 LIGHTING_RULES = ParityRules("lighting", (
@@ -73,14 +73,6 @@ LIGHTING_RULES = ParityRules("lighting", (
     *(ParityRule(f"lighting.background.{kind}.drop", f"background.{kind}", "dropped", "drop")
       for kind in ("color", "texture")),
 ))
-
-
-_EXPOSURE_MAPPING = set()
-
-
-def register_exposure_mapping(*consumers):
-    """Declare which renderer adapters map photometric values through EV100."""
-    _EXPOSURE_MAPPING.update(consumers)
 
 
 def _item(rule, subject_id, subject=None, detail=""):
@@ -302,7 +294,7 @@ def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None)
                     block("background", "background", varied)
                 elif "rotation" in varied:
                     block("background", "background", ["rotation is lost when averaging the texture"])
-    if consumer in _EXPOSURE_MAPPING:
+    if caps.maps_exposure:
         items.extend(_exposure_items(lights, key=key))
     return items
 
@@ -438,7 +430,7 @@ def _apply(lighting, caps, *, report=None, consumer=""):
         report.append(_item(f"dome.{action}" if action else "dome.texture.drop", "dome"))
         if key_applied and lighting.dome.cast_shadows is True and not _shadows(caps, "distant"):
             report.append(_item("shadows", "dome", "dome key"))
-    if report is not None and consumer in _EXPOSURE_MAPPING:
+    if report is not None and caps.maps_exposure:
         report.extend(_exposure_items((light for light in lights if light.name != extracted_key),
                                      key=any(light.name == extracted_key for light in lights)))
     return Lighting(background, dome, tuple(lights), lighting.exposure_ev100)

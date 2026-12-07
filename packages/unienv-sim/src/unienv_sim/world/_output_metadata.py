@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ._build_report import output_id
+from .build_report import output_id
 from .segmentation import SEG_OUTPUTS
 
 

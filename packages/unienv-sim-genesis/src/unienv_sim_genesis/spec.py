@@ -1,7 +1,6 @@
 """Simulator-free Genesis registration."""
 from dataclasses import replace
 
-from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.assets import OverridePath as P
 from unienv_sim.assets._loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
@@ -31,12 +30,12 @@ RASTER = RenderCapabilities(renderers=("raster",), resolve_authored_materials=Tr
     deformable_surfaces=True, particle_surfaces=True,
     graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadow_lights=frozenset({"distant"}),
+    lighting=LightingCapabilities(maps_exposure=True, lights=frozenset({"distant", "point"}), max_lights=4, shadow_lights=frozenset({"distant"}),
                                   shared_shadow_switch=True, uniform_dome_shadows="never"))
 BATCH = RenderCapabilities(renderers=("batch",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=BASE_COLOR_CHANNELS,
     graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
+    lighting=LightingCapabilities(maps_exposure=True, dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
 NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
     graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
     deformable_surfaces=True, particle_surfaces=True,
@@ -44,7 +43,6 @@ NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, ba
                                   dome_background_coupled=True, texture_dome_shadows="always",
                                   uniform_dome_shadows="always", spot_profile="inner_outer"))
 
-register_exposure_mapping("genesis.raster", "genesis.batch")
 BACKEND = BackendSpec(
     "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {

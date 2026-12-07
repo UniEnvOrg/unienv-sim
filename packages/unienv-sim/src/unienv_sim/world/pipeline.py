@@ -12,7 +12,7 @@ from ..scene.parity import FallbackItem
 from ..state.arrays import to_numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
-from ._build_report import OUTPUT_RULES, output_id
+from .build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata

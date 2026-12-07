@@ -1,7 +1,7 @@
 """Stable proxy for applying scene contributions before constructing a backend."""
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..viz.api import Viz
-from ._build_report import BuildReport
+from .build_report import BuildReport
 from .sim_world import SimWorld
 
 

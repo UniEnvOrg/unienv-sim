@@ -11,7 +11,6 @@ from unienv_sim.plugins import (
 )
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
 from unienv_sim.scene.parity import ParityRule, ParityRules
-from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 LIGHTING_RULES = ParityRules("lighting", (
@@ -37,7 +36,7 @@ _CYCLES = RenderCapabilities(
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
     splat_outputs=frozenset({"rgb"}),
     deformable_surfaces=True, particle_surfaces=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply", ".spz"}), seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
+    lighting=LightingCapabilities(maps_exposure=True, lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
                                   dome=frozenset({"uniform", "texture"}), texture_dome_shadows="always",
                                   per_env=frozenset({"lights", "background", "dome"})),
@@ -45,7 +44,6 @@ _CYCLES = RenderCapabilities(
 _EEVEE = replace(_CYCLES, renderers=("eevee",),
                  graphics=(Graphics("eevee", ("gpu:vulkan", "gpu:opengl"), ("gpu:vulkan",)),), lighting=replace(_CYCLES.lighting, texture_dome_shadows="never"))
 
-register_exposure_mapping("blender.cycles", "blender.eevee")
 
 BACKEND = BackendSpec(
     "blender", {"Renderer": ">=1,<2"},

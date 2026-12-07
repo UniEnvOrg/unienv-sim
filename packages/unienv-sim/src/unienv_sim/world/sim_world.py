@@ -44,7 +44,7 @@ from ..state.layout import (
     slot_entity,
 )
 from ..viz.api import Viz
-from ._build_report import (
+from .build_report import (
     WORLD_RULES,
     BuildReport,
     _physics_build_evidence,
@@ -121,6 +121,10 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         if self.render_plan.native is not None:
             return self.render_plan.native
         return self.physics_plan.native if hasattr(self, "_physics_plan") else super().native_inputs
+
+    def compile_pure(self, function):
+        """Optionally compile an array-only callable for this backend's compute device."""
+        return function
 
     def adopt(self, plan: PhysicsPlan, *, check_timestep: bool = False) -> None:
         """Accept the resolved physics inputs without building native resources."""

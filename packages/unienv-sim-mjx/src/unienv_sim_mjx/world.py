@@ -108,6 +108,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     backend = JaxComputeBackend
     device = batch_size = world_timestep = world_subtimestep = None
 
+    def compile_pure(self, function):
+        # Fuse small derived-sensor operations into one device launch.
+        return jax.jit(function)
+
     def __init__(self, scene, *, num_envs, device=None, seed=None, options=None):
         SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
         FuncWorldBasedWorld.__init__(self, None)

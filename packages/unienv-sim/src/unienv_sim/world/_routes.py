@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..errors import UnsupportedError
-from ._build_report import OUTPUT_RULES, output_id
+from .build_report import OUTPUT_RULES, output_id
 from .segmentation import SEG_OUTPUTS, segmentation_sources
 
 

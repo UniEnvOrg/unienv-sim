@@ -10,7 +10,7 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 from ..errors import unsupported
 from ..scene import NativeElement, Pose
 from ..state.kinematics import cross, rotate, compose_pose
-from ..world._build_report import SENSOR_RULES
+from ..world.build_report import SENSOR_RULES
 from .generic import _GenericNode, resolve_names
 
 _IDENTITY = Pose()
@@ -70,13 +70,7 @@ class _Sensor(_GenericNode):
                                                       computed=self.computed, fallbacks=fallbacks, **extras))
 
     def _compute(self, pure):
-        # Avoid issuing one separate device launch for each small quaternion
-        # operation when a JAX world is used via the stateful node composer.
-        if getattr(self.world.device, "platform", None) in {"cpu", "cuda", "gpu"}:
-            import jax
-
-            return jax.jit(pure)
-        return pure
+        return self.world.compile_pure(pure)
 
     def _as_value(self, key, array):
         return self._array(array, self.observation_space[key].dtype)

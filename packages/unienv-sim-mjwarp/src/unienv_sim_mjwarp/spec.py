@@ -12,8 +12,6 @@ from unienv_sim.plugins import (
 )
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 from unienv_sim.scene.parity import ParityRule, ParityRules
-from unienv_sim.world._build_report import register_deformable_rule, register_slot_rule
-from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 
@@ -25,12 +23,8 @@ SPLAT_RULES = ParityRules("output", (
 ))
 
 
-register_exposure_mapping("mjwarp.raytrace")
-register_deformable_rule("mjwarp", "rod", "deformable.rod.axial",
-                         "native point flex bending with near-inextensible axial constraints")
 
 register_verbatim_asset("mjwarp", "physics", "mjcf")
-register_slot_rule("mjwarp", "park", "slot.park", "Shared colliders leave residual collision risk despite spatial separation.")
 
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
@@ -38,6 +32,12 @@ BACKEND = BackendSpec(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
+                            adapter_rules=(
+                                ("deformable", "rod", "deformable.rod.axial",
+                                            "native point flex bending with near-inextensible axial constraints"),
+                                ("slot", "park", "slot.park",
+                                            "Shared colliders leave residual collision risk despite spatial separation."),
+                            ),
                             native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
@@ -57,7 +57,7 @@ BACKEND = BackendSpec(
                            graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
                            material_channels=BASE_COLOR_CHANNELS, outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
-                           lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
+                           lighting=LightingCapabilities(maps_exposure=True, background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
                            rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True),
         ("mjcf",), components={"VisualMaterials": "unienv_sim_mjwarp.render:VisualMaterials"},

@@ -158,8 +158,9 @@ def open_sample(doc):
 
 
 def _lighting_caps(capabilities):
+    # Exposure mappings are verified via the decisions below; keep the v18 wire shape.
     return {key: sorted(value) if isinstance(value, (set, frozenset)) else value
-            for key, value in asdict(capabilities).items()}
+            for key, value in asdict(capabilities).items() if key != "maps_exposure"}
 
 
 def pack_lighting(plans):

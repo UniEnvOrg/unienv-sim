@@ -19,7 +19,7 @@ from ..scene.sample import mask_ids
 from ..scene.spec import CameraOutput, _group_physics_options
 from ..state.arrays import to_numpy
 from ._asset_plan import _plan_assets, _unique
-from ._build_report import (
+from .build_report import (
     DEFORMABLE_RULES,
     OUTPUT_RULES,
     WORLD_RULES,

@@ -16,7 +16,7 @@ __all__ = ('DeformableKind', 'Graphics', 'LightingCapabilities', 'LightKind', 'P
 
 def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[str, SlotMode]:
     """Resolve the effective mode without changing the authored (editable) slot specs."""
-    from ._build_report import SLOT_RULES
+    from .build_report import SLOT_RULES
 
     result = {}
     refusals = []

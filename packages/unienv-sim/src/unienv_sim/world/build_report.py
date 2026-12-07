@@ -59,18 +59,11 @@ OVERRIDE_RULES = ParityRules("override", (
     ParityRule("override.unsupported", "override.field", "refused", "reject override"),
 ))
 
-_DEFORMABLE_ADAPTER_RULES = {}
-
-
-def register_deformable_rule(backend, representation, rule_id, detail):
-    if rule_id not in DEFORMABLE_RULES.rules:
-        raise ValueError(f"Unknown deformable adapter rule {rule_id!r}")
-    _DEFORMABLE_ADAPTER_RULES.setdefault((backend, representation), {})[rule_id] = detail
-
-
-def deformable_adapter_decisions(backend, representation, subject_id, **scope):
-    for rule_id, detail in _DEFORMABLE_ADAPTER_RULES.get((backend, representation), {}).items():
-        yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
+def deformable_adapter_decisions(capabilities, representation, subject_id, **scope):
+    """Yield declared decisions for a representation in author-declared order."""
+    for kind, feature, rule_id, detail in capabilities.adapter_rules:
+        if kind == "deformable" and feature == representation:
+            yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
 
 
 def sensor_decision(name, kind, computed, consumer):
@@ -78,19 +71,12 @@ def sensor_decision(name, kind, computed, consumer):
                                consumer=consumer, role="physics")
 
 
-_SLOT_ADAPTER_RULES = {}
-
-
-def register_slot_rule(backend, mode, rule_id, detail):
-    if rule_id not in SLOT_RULES.rules:
-        raise ValueError(f"Unknown slot adapter rule {rule_id!r}")
-    _SLOT_ADAPTER_RULES[backend, mode] = rule_id, detail
-
-
-def slot_decision(backend, name, mode):
-    rule_id, detail = _SLOT_ADAPTER_RULES.get((backend, mode), (f"slot.{mode}", mode))
+def slot_decision(capabilities, backend_name, name, mode):
+    """Report the declared way a backend implements one slot mode."""
+    rule_id, detail = next(((rule, note) for kind, feature, rule, note in capabilities.adapter_rules
+                            if kind == "slot" and feature == mode), (f"slot.{mode}", mode))
     return SLOT_RULES.decide(rule_id, f"slot/{name}", subject=name, detail=detail,
-                             consumer=f"{backend}:physics", role="physics")
+                             consumer=f"{backend_name}:physics", role="physics")
 
 
 def output_id(camera, output):
@@ -246,7 +232,7 @@ def _plan_deformables(self):
         args = dict(subject=spec.name, consumer=consumer, role="physics")
         if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
             items.append(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args))
-        for item in deformable_adapter_decisions(self.backend_name, spec.representation, subject, **args):
+        for item in deformable_adapter_decisions(self.capabilities, spec.representation, subject, **args):
             items.append(item)
         if result := spec.material.calibration.get(self.backend_name):
             row["calibration"] = result
@@ -287,7 +273,7 @@ def _record_build_decisions(self, *, full=True):
         self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
                          outputs=(f"sensor/{name}",))
     for name, mode in self.slot_modes.items():
-        self._parity.add(slot_decision(self.backend_name, name, mode))
+        self._parity.add(slot_decision(self.capabilities, self.backend_name, name, mode))
     for entity, bindings in self._override_plans.items():
         for binding in bindings:
             target = f"{binding.scope}/{binding.target}/{binding.field}"

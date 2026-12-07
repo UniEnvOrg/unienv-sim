@@ -140,7 +140,7 @@ def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
 
 def test_visual_material_fallback_is_not_reported_for_depth():
     from unienv_sim import ParityRule, ParityRules
-    from unienv_sim.world._build_report import BuildReport
+    from unienv_sim.world.build_report import BuildReport
 
     material = ParityRules('material', (ParityRule('material.normal.drop', 'material.normal', 'dropped', 'omit'),))
     item = material.decide('material.normal.drop', 'entity/ball/face', role='render', consumer='renderer.gl')

@@ -204,7 +204,7 @@ class ClassicGL:
         return renderer
 
     def render_adapter_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+        from unienv_sim.world.build_report import OUTPUT_RULES, output_id
         from unienv_sim.world.renderer import Renderer
 
         rows = Renderer.render_adapter_decisions(self, sample, variants)

@@ -8,7 +8,7 @@ from typing import Mapping
 
 import numpy as np
 
-from ..world._build_report import DEFORMABLE_RULES
+from ..world.build_report import DEFORMABLE_RULES
 from ._cache import simulator_versions
 from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 
