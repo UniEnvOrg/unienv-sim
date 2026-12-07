@@ -13,7 +13,7 @@ from unienv_interface.backends import NumpyComputeBackend
 from unienv_sim.assets.deformables import rest_geometry
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate
-from ._native_options import option
+from ._native_options import SOFT_GROUPS, option
 from ._upstream import add_canonical_deformable, set_cloth_rest_tags
 
 
@@ -103,7 +103,7 @@ class SoftScene:
     def __init__(self, world, sample, physics):
         self.bindings = {}
         self.entries = []
-        configs = {key: dict(world.options.get(key, {})) for key in ("pbd", "fem", "mpm", "sph")}
+        configs = {key: dict(world.options.get(key, {})) for key in SOFT_GROUPS}
         radii = {key: set() for key in configs}
         damping = {key: set() for key in configs}
         particle_bounds = {"mpm": [], "sph": []}
@@ -163,9 +163,8 @@ class SoftScene:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
         configs["fem"]["enable_vertex_constraints"] = any(s.attachments and m == "fem" for s, _, _, m, _, _ in self.entries)
-        self.options = {f"{model}_options": option(typ, configs[model], model) for model, typ in
-                        (("pbd", gs.options.PBDOptions), ("sph", gs.options.SPHOptions),
-                         ("mpm", gs.options.MPMOptions), ("fem", gs.options.FEMOptions))}
+        self.options = {f"{model}_options": option(getattr(gs.options, SOFT_GROUPS[model]), configs[model], model)
+                        for model in ("pbd", "sph", "mpm", "fem")}
 
     def add(self, scene, cameras):
         for spec, rest, points, model, material, recon in self.entries:

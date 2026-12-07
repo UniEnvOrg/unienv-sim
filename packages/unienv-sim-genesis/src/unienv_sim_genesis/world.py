@@ -122,9 +122,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._combined_drives = ()
         self._valid_contacts = None
         self._substeps = 1
-        supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level", "pbd", "fem", "mpm", "sph", "sim", "coupler"}
-        if self.options.keys() - supported:
-            raise ValueError(f"Unknown Genesis options: {sorted(self.options.keys() - supported)}")
+        _native_options.validate_world_keys(self.options)
         if scene is not None:
             self.world_timestep = float(self.options.get("timestep", scene.control_dt / max(1, math.ceil(scene.control_dt / .002))))
             self._substeps = self.options.get("substeps", 1)

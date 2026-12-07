@@ -2,7 +2,24 @@
 from enum import Enum
 
 from unienv_sim.plugins import get_backend
-from unienv_sim.world.native_options import check_versions, publish
+from unienv_sim.world.native_options import check_versions, publish, read_schema
+
+from .spec import BACKEND
+
+# Non-rigid solver groups to construct unless SoftScene supplied geometry defaults.
+SOFT_GROUPS = {"mpm": "MPMOptions", "sph": "SPHOptions", "pbd": "PBDOptions", "fem": "FEMOptions"}
+
+
+def validate_world_keys(values):
+    schema = read_schema(BACKEND.native_options_schema)
+    supported = set(schema["physics_adapter_keys"]) | schema["physics"].keys()
+    if unknown := values.keys() - supported:
+        raise ValueError(f"Unknown Genesis options: {sorted(unknown)}")
+
+
+def nyx_settings(world):
+    # Keep legacy physics options as fallbacks; new scenes use render_options.
+    return {**world.options, **getattr(world, "render_options", {})}
 
 
 def option(cls, values, name):
@@ -21,19 +38,16 @@ def option(cls, values, name):
 
 
 def scene_options(world, scene, physics, gs, options, soft):
-    supported = {'mpm': gs.options.MPMOptions, 'sph': gs.options.SPHOptions,
-                 'pbd': gs.options.PBDOptions, 'fem': gs.options.FEMOptions,
-                 'coupler': gs.options.LegacyCouplerOptions}
     source = world.options if physics else {}
     if physics:
         check_versions(get_backend('genesis'))
     opts = {**options}
     # SoftScene configures geometry-dependent defaults (hash grids, FEM
     # attachments etc.). It has already passed the same requests to Genesis.
-    for group, cls in supported.items():
+    for group, cls in {**SOFT_GROUPS, "coupler": "LegacyCouplerOptions"}.items():
         key = f'{group}_options'
         if not soft or key not in opts or group == 'coupler':
-            opts[key] = option(cls, source.get(group, {}), group)
+            opts[key] = option(getattr(gs.options, cls), source.get(group, {}), group)
     dt = world.world_timestep if physics else scene.control_dt
     opts['sim_options'] = option(gs.options.SimOptions, {
         **source.get('sim', {}), 'dt': dt, 'substeps': world._substeps if physics else 1,
@@ -49,4 +63,4 @@ def scene_options(world, scene, physics, gs, options, soft):
 def observe(world):
     options = world._scene.options
     publish(world, 'physics', {name: getattr(options, name).model_dump(mode='json')
-                               for name in ('sim', 'rigid', 'mpm', 'sph', 'pbd', 'fem', 'coupler')})
+                               for name in ('sim', 'rigid', *SOFT_GROUPS, 'coupler')})

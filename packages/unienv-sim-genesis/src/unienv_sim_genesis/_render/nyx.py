@@ -14,6 +14,7 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import generated_texture, linear_texture
 from unienv_sim.world.lighting import candela
 
+from .._native_options import nyx_settings
 from .._upstream import install_nyx_recon, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
 from ._pinhole import _light_dict
 
@@ -135,7 +136,7 @@ class Nyx:
     def add_camera(self, name, scene, opts):
         from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
 
-        settings = {**self.cameras.world.options, **getattr(self.cameras.world, "render_options", {})}
+        settings = nyx_settings(self.cameras.world)
         opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True))
         rig = self.cameras.rig("nyx")
         opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
