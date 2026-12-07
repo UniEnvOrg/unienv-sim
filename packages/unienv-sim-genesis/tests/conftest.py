@@ -43,12 +43,13 @@ def world_factory(genesis_device):
 
 
 @pytest.fixture(autouse=True)
-def restore_rng(request):
+def restore_rng(request, genesis_device):
     torch = pytest.importorskip("torch")
     from unienv_sim_genesis._rng import preserve_rng
 
     # Subprocess-only cases never use CUDA RNGs in the parent. Don't create
     # a parent CUDA context just to snapshot them in an isolated GPU run.
     subprocess_only = request.node.get_closest_marker("hosting") or request.node.get_closest_marker("slow")
-    with preserve_rng(include_cuda=not subprocess_only or torch.cuda.is_initialized()):
+    initialize_cuda = not subprocess_only and genesis_device.startswith("cuda") and torch.cuda.is_available()
+    with preserve_rng(initialize_cuda=initialize_cuda):
         yield

@@ -221,12 +221,13 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
               visual_assets: Assets, roles: frozenset[Role]) -> None:
         """Create native entities; compile the batched solver after node preparation."""
         self._build_rng = None
-        with preserve_rng():
+        initialize_cuda = self.device.type == "cuda"
+        with preserve_rng(initialize_cuda=initialize_cuda):
             self._build(scene, sample, physics_assets, visual_assets, roles)
             if "physics" in roles:
                 # Core calls build and compile separately; resume the seeded stream
                 # in compile without exposing it to intervening application code.
-                self._build_rng = snapshot_rng()
+                self._build_rng = snapshot_rng(initialize_cuda=initialize_cuda)
 
     def _build(self, scene, sample, physics_assets, visual_assets, roles):
         _validate_structural_properties(scene)
@@ -363,7 +364,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
 
     def compile(self) -> None:
         rng, self._build_rng = self._build_rng, None
-        with preserve_rng(rng):
+        with preserve_rng(rng, initialize_cuda=self.device.type == "cuda"):
             self._compile()
 
     def _compile(self):
