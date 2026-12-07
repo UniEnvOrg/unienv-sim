@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import partial
 from abc import ABCMeta
 from collections.abc import Sequence
 from typing import Literal
@@ -24,6 +25,8 @@ from ..state.layout import joint_slices
 from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
+
+from .bindings import ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError, _map_action
 
 
 class _NodeKind(ABCMeta):
@@ -67,6 +70,10 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
                 raise SceneOpenError(f"Cannot read {self.name}.{name}: the scene is still open; "
                                      "spaces depend on the complete scene")
         return super().__getattribute__(name)
+
+    def _require_binding(self, field):
+        if not hasattr(self, field):
+            raise NotBoundError(f"Node {self.name!r} needs after_reload before retrieving a binding")
 
     def _array(self, data, dtype=None):
         return self.backend.asarray(data, dtype=dtype, device=self.device)
@@ -114,6 +121,11 @@ class JointStateNode(_GenericNode):
         super().__init__(world, name)
         self.entity, self.joints = entity, joints
 
+    def binding(self) -> JointStateBinding:
+        """Snapshot columns from the current layout. Fetch again after a reload."""
+        self._require_binding("_column_layout")
+        return self._column_layout
+
     def after_reload(self, *, priority=0, mask=None):
         entity_space = self.world.state_space[self.entity]
         names = self.world.index[self.entity].joint_names
@@ -142,6 +154,8 @@ class JointStateNode(_GenericNode):
             spaces[name] = self._box((len(ids),), dtype=src.dtype, low=src.low[..., take],
                                      high=src.high[..., take], meta=meta)
         self.observation_space = self._dict(spaces)
+        self._column_layout = JointStateBinding(tuple(JointColumns(name, field, tuple(ids))
+                                                     for (name, field), ids in zip(self._fields.items(), (q_ids, v_ids))))
 
     def get_observation(self):
         return self._observation_from_state(self.world.state())
@@ -178,6 +192,11 @@ class LinkPoseNode(_GenericNode):
             raise ValueError("Links must be non-empty and frame must be 'world' or 'base'")
         self.frame = frame
 
+    def binding(self) -> LinkPoseBinding:
+        """Snapshot mount columns and offsets. Fetch again after a reload."""
+        self._require_binding("_mount_layout")
+        return self._mount_layout
+
     def after_reload(self, *, priority=0, mask=None):
         names = self.world.index[self.entity].body_names
         frames = ({} if self.entity in self.world.slot_modes else
@@ -198,6 +217,7 @@ class LinkPoseNode(_GenericNode):
         body = space[f.BODY_POSE] if f.BODY_POSE in space.keys() else root
         self._ids = self._array(ids, self.backend.default_index_dtype)
         self._local = self._array(local, body.dtype)
+        self._mount_layout = LinkPoseBinding(tuple(ids), tuple(local), self.frame)
         common = dict(frame=self.frame, body_names=list(self.links))
         self.observation_space = self._dict({
             "position": self._box((len(ids), 3), dtype=body.dtype, meta=proprio_metadata(units="m", **common)),
@@ -345,26 +365,30 @@ class ActuatorTargetNode(_GenericNode):
         target = self._physical_target(action, lambda: self.world.state()[self.entity])
         self.world.set_actuator_targets(self.entity, self.kind, target, self._actuator_ids)
 
-    def _physical_target(self, action, read_state):
-        """Shared, side-effect-free action mapping (also used by functional nodes)."""
+    def binding(self) -> ActuatorTargetBinding:
+        """Snapshot target columns and the pure mapper. Fetch again after a reload."""
+        self._require_binding("_actuator_ids")
         xp = self.backend
-        if action is None:
-            if self.kind == "position":
-                state = read_state()
-                action = xp.where(self._scalar, state[f.JOINT_POS][:, self._reference_ids],
-                                  state[self._command_field][:, self._command_ids])
-            else:
-                action = xp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.device)
-        else:
-            action = self.action_space.clip(action)
-            if self.normalized:
-                action = self._act_low + (action + 1) * 0.5 * (self._act_high - self._act_low)
-            if self.mode == "delta":
-                base = read_state().get(self._reference)
-                if base is None:
-                    raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
-                action = base[:, self._reference_ids] + action
-        return xp.clip(action, self._low, self._high)
+
+        def copy(value):
+            return xp.asarray(value, copy=True, device=self.device)
+
+        space = self.action_space
+        mapper = partial(_map_action, backend=xp, device=self.device, kind=self.kind, mode=self.mode,
+                         reference=self._reference, command_field=self._command_field, normalized=self.normalized,
+                         space=BoxSpace(xp, low=copy(space.low), high=copy(space.high), shape=space.shape,
+                                        dtype=space.dtype, device=self.device),
+                         scalar=copy(self._scalar), reference_ids=copy(self._reference_ids),
+                         command_ids=copy(self._command_ids), act_low=copy(self._act_low),
+                         act_high=copy(self._act_high), low=copy(self._low), high=copy(self._high))
+        return ActuatorTargetBinding(self.kind, self._actuator_ids, self._command_field, self._reference, mapper)
+
+    def _physical_target(self, action, read_state):
+        return _map_action(action, read_state, backend=self.backend, space=self.action_space, device=self.device,
+                           kind=self.kind, mode=self.mode, reference=self._reference, command_field=self._command_field,
+                           normalized=self.normalized, scalar=self._scalar, reference_ids=self._reference_ids,
+                           command_ids=self._command_ids, act_low=self._act_low, act_high=self._act_high,
+                           low=self._low, high=self._high)
 
 
 class CameraNode(_GenericNode):
