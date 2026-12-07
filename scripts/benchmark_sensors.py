@@ -8,9 +8,10 @@ asset I/O, rendering, and warm-up. The baseline has the identical scene.
 """
 
 import argparse
-import json
 import statistics
 import time
+
+from _timing import emit_json_line
 
 from unienv_sim import HostConfig, make_env, make_world
 from unienv_sim.conformance.helpers import CASES, sensor_case
@@ -85,8 +86,8 @@ def main():
             baseline = run(args.backend, count, sensor, None, args.warmup, args.steps, args.repeats, **options)
             for computed, impl in impls.items():
                 total = run(args.backend, count, sensor, impl, args.warmup, args.steps, args.repeats, **options)
-                print(json.dumps({"backend": args.backend, "envs": count, "sensor": sensor, "computed": computed,
-                                  **options, "baseline_us": baseline, "total_us": total, "delta_us": total - baseline}), flush=True)
+                emit_json_line({"backend": args.backend, "envs": count, "sensor": sensor, "computed": computed,
+                                  **options, "baseline_us": baseline, "total_us": total, "delta_us": total - baseline})
 
 
 if __name__ == "__main__":

@@ -5,11 +5,12 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 from time import perf_counter
-import json
 
 import numpy as np
 
 from _interpreters import config_path, python_path, read_interpreters
+
+from _timing import emit_json_line, median_ms
 
 from unienv_sim import CameraSpec, HostConfig, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import initialize
@@ -72,12 +73,12 @@ def main():
                         elapsed = perf_counter() - start
                         times['batch_ms'].append(elapsed*1000)
                         times['frame_ms'].append(elapsed*1000/n)
-                    print(json.dumps(dict(variant=variant, rows=n, resolution=[w, h],
+                    emit_json_line(dict(variant=variant, rows=n, resolution=[w, h],
                               **{k: round(median(v), 3) for k, v in times.items()},
-                              sync_ms=round(median(sync_times[1:])*1000, 4),
+                              sync_ms=round(median_ms(sync_times[1:]), 4),
                               fused_sync_ms=0,  # fused route never calls Renderer.sync
                               **{k: v for k, v in world.render_pipeline.output_metadata(name, 'rgb').items()
-                                 if k in ('render_api', 'render_device', 'render_gpu')})), flush=True)
+                                 if k in ('render_api', 'render_device', 'render_gpu')}))
         finally:
             world.close()
 
