@@ -27,13 +27,6 @@ def _hints(cls):
     return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
 
 
-@lru_cache(maxsize=1)
-def _hints_for_deformable_source():
-    from .spec import DeformableSpec
-
-    return _hints(DeformableSpec)["asset"]
-
-
 @lru_cache(maxsize=512)
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
@@ -99,10 +92,9 @@ def _encode(value, annotation, Asset):
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
         return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": _encode(value.data, Any, Asset)}
     if isinstance(value, Asset):
-        if value.has_alternatives or value.mesh_options is not None or annotation == _hints_for_deformable_source():
-            # A plain source map would lose canonical_option and alias maps.
-            return {"_type": "Asset", **value.to_dict()}
-        return _encode(value.sources, annotation, Asset)
+        # A plain source map loses inline IR, overrides, and canonical/native
+        # source identity. Explicit path/map literals still encode unchanged.
+        return {"_type": "Asset", **value.to_dict()}
     if isinstance(value, Dist) and type(value) not in _DISTS.values():
         raise TypeError(f"Cannot serialize distribution {type(value).__name__}")
     if is_dataclass(value) and not isinstance(value, type):

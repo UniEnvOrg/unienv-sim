@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from math import ceil, sqrt
 from queue import Empty, SimpleQueue
 from time import monotonic
+from threading import RLock
 from urllib.parse import quote
 
 import numpy as np
@@ -187,6 +188,72 @@ class Viewer:
         from .remote import _VisualScene
 
         return cls(_VisualScene(scene, num_envs), env=env, **kwargs)
+
+    @classmethod
+    def from_episode(cls, episode, *, renderer=None, **kwargs):
+        """View a completed episode with a frame scrubber and no physics world.
+
+        The caller owns the open Episode (and an optional EpisodeRenderer).
+        Recorded video frames are used by default; supplying a renderer gives
+        the panels newly rendered frames instead.
+        """
+        from ..recording.render import _effective_irs
+        from .remote import _VisualScene
+
+        world = _VisualScene(episode.scene(), 1)
+        world.physics_assets = world.visual_assets
+        world._built_asset_irs = world._effective_irs
+
+        def batch(value):
+            if isinstance(value, Mapping):
+                return {k: batch(v) for k, v in value.items()}
+            return np.asarray([value])
+
+        world._scene_values = batch(episode.metadata["sampled_scene"])
+        _effective_irs(world)
+        viewer = cls(world, **kwargs)
+        try:
+            viewer._episode = episode
+            viewer._episode_renderer = renderer
+            viewer._scrub_lock = RLock()
+            with viewer.server.gui.add_folder("Episode") as folder:
+                viewer._folders.append(folder)
+                viewer._scrubber = viewer.server.gui.add_slider("Frame (-1 = initial)", min=-1, max=len(episode)-1,
+                                                                step=1, initial_value=-1)
+                viewer._scrubber.on_update(lambda event: viewer.seek_episode(int(event.target.value)))
+            viewer.seek_episode(-1)
+        except BaseException:
+            viewer.close()
+            raise
+        return viewer
+
+    def seek_episode(self, index):
+        """Display a recorded frame; ``-1`` selects the initial state."""
+        from ..recording.episode import NP
+        from ..recording.replay import _array_tree
+
+        if not hasattr(self, "_episode"):
+            raise RuntimeError("Viewer was not created from an episode")
+        if not -1 <= index < len(self._episode):
+            raise IndexError(index)
+        with self._scrub_lock:
+            if self._closed:
+                return
+            frame = self._episode.frame(index) if index >= 0 else {}
+            packet = frame["state"] if frame else self._episode.initial
+            if self._episode_renderer is not None:
+                images = self._episode_renderer.seek(index if index >= 0 else None)
+                images = {name: {key: _numpy(value) for key, value in outputs.items()}
+                          for name, outputs in images.items()}
+            else:
+                images = {name: {"rgb": image[None]} for name, image in frame.get("video", {}).items()}
+            observation = _array_tree(frame.get("observation"), NP, None, batch=True)
+            reward = None if not frame else np.asarray([frame["reward"]])
+            state = _array_tree(packet["physics"], NP, None, batch=True)
+            splats = {spec.name: self.world._scene_values[spec.name]["pose"] for spec in self.world.scene.splats}
+            self.update(state, observation=observation, reward=reward, images=images, splat_poses=splats)
+            if self._scrubber.value != index:
+                self._scrubber.value = index
 
     @property
     def url(self):

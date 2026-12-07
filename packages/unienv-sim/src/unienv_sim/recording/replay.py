@@ -1,0 +1,216 @@
+"""State playback, action re-simulation, and the task demonstration gate."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+import numpy as np
+from unienv_interface.space import DictSpace, TupleSpace
+
+from ..state import fields as f
+from ..state.compat import check_compatible
+from .episode import NP, numpy_tree, singleton_space
+
+
+def _array_tree(value, backend, device, *, batch):
+    if isinstance(value, Mapping):
+        return {k: _array_tree(v, backend, device, batch=batch) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_array_tree(v, backend, device, batch=batch) for v in value)
+    if value is None or isinstance(value, str):
+        return value
+    array = np.asarray(value)
+    return backend.asarray(array[None, ...] if batch else array, device=device)
+
+
+def _compatible(source, target):
+    report = check_compatible(source, target)
+    if not report.ok:
+        raise ValueError("Incompatible replay state: " + "; ".join(f"{e.key}: {e.detail}" for e in report.mismatches))
+
+
+def _writeable(fields, space):
+    data = {}
+    for entity, values in fields.items():
+        if entity not in space.keys():
+            continue
+        target = space[entity]
+        data[entity] = {k: v for k, v in values.items() if k in target.keys() and k not in {f.BODY_POSE, f.BODY_TWIST}}
+        if f.CONTROLLER in data[entity]:
+            controller = {k: v for k, v in values[f.CONTROLLER].items() if k in target[f.CONTROLLER].keys()}
+            data[entity][f.CONTROLLER] = controller
+    return data
+
+
+class StateReplay:
+    """Write one episode row into a compiled world, without stepping physics.
+
+    Compatibility is checked before the first write and again after any target
+    rebuild. The recorded batch size and the target batch size may differ.
+    """
+
+    def __init__(self, world, episode, *, env_index=0, restore_render=True, verify_assets=True):
+        if not 0 <= env_index < world.batch_size:
+            raise IndexError(env_index)
+        self.world, self.episode, self.restore_render = world, episode, restore_render
+        mask = np.arange(world.batch_size) == env_index
+        self.mask = None if world.batch_size == 1 else world.backend.asarray(mask, device=world.device)
+        self._verify_assets, self._checked_handles = verify_assets, None
+        self.preflight()
+
+    def preflight(self):
+        _compatible(self.episode.state_space, singleton_space(self.world.state_space))
+        if self._verify_assets and self._checked_handles is not self.world.physics_assets:
+            from ..assets._resources import fingerprint
+
+            for name, asset in self.episode.metadata["assets"]["physics"].items():
+                if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
+                    raise ValueError(f"Incompatible replay asset {name!r}: canonical content hash differs")
+            self._checked_handles = self.world.physics_assets
+        snapshot = self.episode.initial
+        if self.restore_render and "render" in snapshot:
+            if self.world.render_pipeline is None:
+                raise ValueError("A recording with render state needs a render pipeline, or restore_render=False")
+            packet = _array_tree(snapshot["render"], NP, None, batch=True)
+            self.world.render_pipeline.validate_render_state(packet, mask=self.mask)
+
+    def seek(self, index):
+        self.preflight()
+        frame = None if index is None else self.episode.frame(index)
+        packet = self.episode.initial if frame is None else frame["state"]
+        w = self.world
+        physics = _writeable(packet["physics"], w.state_space)
+        target = {"physics": _array_tree(physics, w.backend, w.device, batch=True)}
+        if self.restore_render and "render" in packet:
+            target["render"] = _array_tree(packet["render"], NP, None, batch=True)
+        w.write_record_state(target, mask=self.mask)
+        return frame
+
+
+def _action_check(episode, env):
+    source = episode.buffer.single_space
+    src = source["action"] if "action" in source.keys() else None
+    dst = None if env.action_space is None else singleton_space(env.action_space)
+    if (src is None) != (dst is None):
+        raise ValueError("Episode and target do not both have an action space")
+    if src is None:
+        return
+    if isinstance(src, DictSpace) and isinstance(dst, DictSpace):
+        _compatible(src, dst)
+    if src != dst:
+        # Space equality also checks action semantics (e.g. delta vs absolute),
+        # not just the tensor shape. Never silently replay against a new action.
+        raise ValueError("Episode action space differs from the target action space")
+
+
+def _noop(space):
+    if space is None:
+        return None
+    if isinstance(space, DictSpace):
+        return {k: _noop(space[k]) for k in space.keys()}
+    if isinstance(space, TupleSpace):
+        return tuple(_noop(s) for s in space.spaces)
+    return space.backend.zeros(space.shape, dtype=space.dtype, device=space.device)
+
+
+@dataclass(frozen=True)
+class ReplayResult:
+    success: bool
+    steps: int
+    terminated: bool
+    truncated: bool
+    rewards: tuple[float, ...]
+    success_trace: tuple[bool, ...]
+    state_trace: tuple
+
+
+def action_replay(env, episode, *, noop=False, noop_action=None, seed=None, restore_render=True):
+    """Reset and re-simulate an episode in a one-row task env from its initial packet.
+
+    If zero actions are not a no-op (e.g. absolute joint targets), provide
+    ``noop_action(env)`` returning that task's neutral command for each step.
+    The caller's factory must reproduce any non-state randomized properties.
+    """
+    if env.world.batch_size != 1:
+        raise ValueError("Action replay requires a one-environment task factory")
+    _action_check(episode, env)
+    StateReplay(env.world, episode, restore_render=restore_render)  # fail on incompatible spaces before reset
+    if seed is None:
+        seeds = episode.metadata["seed"]
+        seed = seeds.get("reset") if seeds.get("reset") is not None else seeds["world"]
+    env.reset(seed=seed)
+    StateReplay(env.world, episode, restore_render=restore_render).seek(None)
+    rewards, success_trace, states = [], [], []
+    terminated = truncated = False
+    w = env.world
+    for i in range(len(episode)):
+        if noop:
+            action = noop_action(env) if noop_action is not None else _noop(env.action_space)
+        else:
+            action = _array_tree(episode.frame(i).get("action"), w.backend, w.device, batch=True)
+        _, reward, end, timeout, info = numpy_tree(env.step(action), w.backend)
+        if "success" not in info:
+            raise ValueError("Task action replay requires info['success']")
+        rewards.append(float(reward[0]))
+        success_trace.append(bool(info["success"][0]))
+        states.append(numpy_tree(w.record_state(level="L0", include_render=False)["physics"], w.backend))
+        terminated, truncated = bool(end[0]), bool(timeout[0])
+        if terminated or truncated:
+            break
+    return ReplayResult(any(success_trace), len(rewards), terminated, truncated, tuple(rewards),
+                        tuple(success_trace), tuple(states))
+
+
+def _agree(a, b, *, atol, rtol):
+    def close(x, y):
+        if isinstance(x, Mapping):
+            return x.keys() == y.keys() and all(close(x[k], y[k]) for k in x)
+        if isinstance(x, tuple):
+            return len(x) == len(y) and all(close(u, v) for u, v in zip(x, y))
+        return bool(np.allclose(x, y, atol=atol, rtol=rtol, equal_nan=True))
+
+    return (a.terminated, a.truncated, a.success_trace) == (b.terminated, b.truncated, b.success_trace) and close(
+        (a.rewards, a.state_trace), (b.rewards, b.state_trace))
+
+
+@dataclass(frozen=True)
+class ReplayGateResult:
+    passed: bool
+    demonstrations: int
+    success_rate: float
+    noop_success_rate: float
+    repeated_agreement: bool
+    threshold: float
+
+
+def replay_gate(make_task_env, episodes, *, threshold=.8, noop_action=None, atol=1e-6, rtol=1e-5):
+    """Evaluate independent replay/replay/no-op runs per demo on its source backend.
+
+    ``make_task_env(episode)`` must create a fresh, unrecorded task env. Both
+    demo runs must agree; the no-op policy must not achieve success on any demo.
+    """
+    episodes = list(episodes)
+    if not episodes or not 0 < threshold <= 1 or not np.isfinite([atol, rtol]).all() or min(atol, rtol) < 0:
+        raise ValueError("Need demonstrations, 0 < threshold <= 1 and finite nonnegative tolerances")
+
+    def run(ep, noop):
+        env = make_task_env(ep)
+        try:
+            if env.world.backend_name != ep.metadata["backends"]["physics"]:
+                raise ValueError("Replay gate must run on the demonstrations' source physics backend")
+            if noop and env.action_space is not None and noop_action is None:
+                raise ValueError("Provide noop_action(env) for an actionful task; a zero action may change the task")
+            return action_replay(env, ep, noop=noop, noop_action=noop_action)
+        finally:
+            env.close()
+
+    success = negative = 0
+    agreement = True
+    for ep in episodes:
+        a, b, no_op = run(ep, False), run(ep, False), run(ep, True)
+        success += a.success
+        negative += no_op.success
+        agreement &= _agree(a, b, atol=atol, rtol=rtol)
+    rate, noop_rate = success / len(episodes), negative / len(episodes)
+    return ReplayGateResult(rate >= threshold and not negative and agreement, len(episodes), rate, noop_rate,
+                            agreement, threshold)

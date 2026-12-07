@@ -299,6 +299,7 @@ class SimWorld(World, ABC):
         materials = assets.pop("materials", {})
         return self._parity.snapshot(
             native_elements=self._native_report, sensors=self._sensor_choices,
+            native_nodes=getattr(self, "_native_node_report", {}),
             deformables=self._deformable_report(), slots=self.slot_modes,
             lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
             if pipeline is not None else {},
@@ -363,8 +364,10 @@ class SimWorld(World, ABC):
         if "render" in snapshot:
             if self.render_pipeline is None:
                 raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
         self.write_state(snapshot["physics"], mask=mask)
+        if "render" in snapshot:
+            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
