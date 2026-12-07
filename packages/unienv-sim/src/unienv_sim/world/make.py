@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any, Literal, get_args
 
 import numpy as np
 from unienv_interface.utils.control_util import is_integer_multiple
@@ -336,7 +336,7 @@ def make_world(
     scene: SceneSpec,
     *,
     physics: str,
-    render: str | None = None,
+    render: str | Literal[False] | None = None,
     num_envs: int = 1,
     device: Any = None,
     seed: int | None = None,
@@ -349,6 +349,7 @@ def make_world(
     """Open a scene for contributions without importing a simulator implementation.
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
+    ``render=False`` selects no default; explicitly routed camera outputs still work.
     Camera outputs can select additional backends or renderer variants. The world
     freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
     ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
@@ -376,7 +377,13 @@ def make_world(
     p_host = by_backend(physics, physics_host)
     fused_host = by_backend(physics, render_host if render in (None, physics) else None) if spec.render else None
     return _ComposedWorld(scene, spec, num_envs, device, compose, p_host is not None or fused_host is not None,
-                          render or (physics if spec.render else None))
+                          _default_renderer(render, spec))
+
+
+def _default_renderer(render, spec):
+    if render is False:
+        return None
+    return render if render is not None else (spec.name if spec.render else None)
 
 
 def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
@@ -414,7 +421,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         modes = playback_modes
 
     scene = resolve_intrinsics_presets(scene)
-    default = render if render is not None else (physics if spec.render else None)
+    default = _default_renderer(render, spec)
     render_specs = {}
     if default is not None:
         try:
