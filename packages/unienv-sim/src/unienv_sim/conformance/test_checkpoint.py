@@ -57,7 +57,7 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     for _ in range(7):
         world.step()
     # Warp's contact/constraint assembly can change floating-point reduction order.
-    atol = 0 if physics.capabilities.deterministic == "bitwise" else 2e-5
+    atol = 2e-5 if physics.capabilities.deterministic == "none" else 0
     _assert_tree(world.state(mask, include_native=True), reference, atol=atol)
 
     props.set("arm", "mass", original_mass * 1.7, mask)

@@ -14,6 +14,11 @@ from .helpers import ARM, CASES, G, MASS, requires_dynamic_sensor_fixture, senso
 from .parity_evidence import claim
 from .scenes import asset, host
 
+
+# Adapter-specific rules are an independent oracle, not read from the build report.
+_DERIVED_RULES = {("genesis", "ForceTorque"): ("physics.genesis.wrench",)}
+
+
 @pytest.fixture
 def sensor_world(create_world, pytestconfig):
     from unienv_sim import HostConfig
@@ -55,8 +60,9 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         actual_items = actual_metadata.to_dict()["fallbacks"]
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
-        rules = {item["rule_id"] for item in actual_items}
-        assert ("sensor.derived" in rules) == (implementation == "derived")
+        rules = (("sensor.derived", *_DERIVED_RULES.get((sim_backend, kind), ()))
+                 if implementation == "derived" else ())
+        assert tuple(item["rule_id"] for item in actual_items) == rules
         record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
                                          "approximated" if implementation == "derived" else "native")])
 
