@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from ..remote.nodes import HostNode, _Facade
+
 
 class NativeNode:
     """Defer ``factory(world, *args, **kwargs)`` until its backend is known.
@@ -37,7 +39,7 @@ class NodeVariants:
         if variants.keys() & by_backend.keys():
             raise ValueError("Duplicate NodeVariants backend key")
         self.variants = {**variants, **by_backend}
-        if not all(isinstance(k, str) and k and callable(v) for k, v in self.variants.items()):
+        if not all(isinstance(k, str) and k and (callable(v) or isinstance(v, HostNode)) for k, v in self.variants.items()):
             raise TypeError("NodeVariants requires backend names and callable factories")
         if default is not None and (not callable(default) or getattr(default, "backends", None)):
             raise TypeError("NodeVariants default must be a portable factory")
@@ -57,9 +59,16 @@ def _factory_name(factory):
 def compose_nodes(world, nodes, backend_order):
     from unienv_interface.world import WorldNode
 
-    applied, report = [], []
+    applied, report, placements = [], [], []
     for entry in nodes:
         selected = None
+        if isinstance(entry, HostNode):
+            if entry.name is None:
+                raise ValueError("Direct HostNode declarations need a name")
+            placements.append((entry, None))
+            if entry.role == "physics":
+                applied.append(_Facade(world, entry))
+            continue
         if isinstance(entry, NodeVariants):
             selected = next((key for key in backend_order if key in entry.variants), None)
             factory = entry.variants[selected] if selected is not None else entry.default
@@ -94,6 +103,14 @@ def compose_nodes(world, nodes, backend_order):
             report.append(dict(name=entry.name, status="skipped", backends=backends, backend=None,
                                implementation=None, native_required=False))
             continue
+        if isinstance(factory, HostNode):
+            decl = factory.named(entry.name, entry.kwargs)
+            placements.append((decl, selected))
+            if decl.role == "physics":
+                applied.append(_Facade(world, decl))
+            report.append(dict(name=decl.name, status="applied", backends=backends, backend=selected,
+                               implementation=decl.provider, placement="host", native_required=bool(native_required)))
+            continue
         declared = _backend_set(getattr(factory, "backends", ()))
         if declared and selected not in declared:
             raise ValueError(f"Node {entry.name!r}: factory {_factory_name(factory)} does not declare {selected!r}")
@@ -103,4 +120,4 @@ def compose_nodes(world, nodes, backend_order):
         applied.append(node)
         report.append(dict(name=node.name, status="applied", backends=backends, backend=selected,
                            implementation=_factory_name(factory), native_required=bool(native_required)))
-    return applied, {"portable": not any(row["native_required"] for row in report), "nodes": report}
+    return applied, {"portable": not any(row["native_required"] for row in report), "nodes": report}, placements

@@ -29,7 +29,7 @@ class HostedBodyProperties(BodyProperties):
         return self.world._call("body_properties_get", self.name, self._provider, entity, prop, mask)
 
     def set(self, entity, prop, values, mask=None):
-        self.world._state_cache = self.world._sensor_cache = None
+        self.world._state_cache = self.world._sensor_cache = self.world._host_node_cache = None
         self.world._call("body_properties_set", self.name, self._provider, entity, prop, values, mask)
 
 
