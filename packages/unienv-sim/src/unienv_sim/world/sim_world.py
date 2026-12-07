@@ -231,11 +231,20 @@ class SimWorld(World, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
+    def recorded_scene(self):
+        """Snapshot of the authored scene plus native settings observed at build."""
+        from dataclasses import replace
+
+        return replace(self.scene, metadata={**self.scene.metadata, "native_options": self.build_report()["native_options"]})
+
     def build_report(self):
         """JSON-compatible native element, sensor and deformable dispositions."""
         from copy import deepcopy
 
-        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        from .native_options import build_evidence
+
+        report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
+                  "native_options": build_evidence(self)}
         if self.scene.deformables:
             from dataclasses import asdict
             from ..scene.alternatives import FallbackItem

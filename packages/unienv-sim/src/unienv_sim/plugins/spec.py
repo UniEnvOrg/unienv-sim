@@ -79,3 +79,5 @@ class BackendSpec:
     #: Optional process-local preparation before eager ranked asset conversion.
     #: Imported only for selected local roles that resolve assets eagerly.
     prepare_assets: Optional[str] = None
+    #: Static generated option schema, as ``package:resource.json``.
+    native_options_schema: Optional[str] = None

@@ -3,6 +3,7 @@
 from copy import copy
 
 import numpy as np
+from . import _native_options
 
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
@@ -38,7 +39,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             return
         super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
-        unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "threads", "cone", "impratio", "render_gpu"}
+        unknown = self.options.keys() - {"option", "timestep", "substeps", "iterations", "integrator", "threads", "cone", "impratio", "render_gpu"}
         if unknown:
             raise ValueError(f"mujoco: unknown physics options {sorted(unknown)}")
         step = self.options.get("timestep", scene.control_dt / max(1, round(scene.control_dt / .002)))
@@ -96,12 +97,13 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + self.options["integrator"].upper()]
                 except KeyError as exc:
                     raise ValueError(f"mujoco: unknown integrator {self.options['integrator']!r}") from exc
+            _native_options.apply(mj, self._spec.option, self.options.get("option", {}), "mujoco")
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco")
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if self._flexes and not self._render_only:
-            configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))
+            _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if self._render_only:
@@ -121,6 +123,8 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             prepare_native_drives(self)
             prepare(self)
         self._model = m = self._spec.compile()
+        if not self._render_only:
+            _native_options.observe(self, mj, m.opt, "mujoco")
         for flex in self._flexes.values():
             flex.bind(m)
         if self._render_only:

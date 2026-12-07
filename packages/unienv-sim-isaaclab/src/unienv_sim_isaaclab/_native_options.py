@@ -1,0 +1,39 @@
+"""Construct the exact Isaac Lab config classes used by the adapter."""
+from dataclasses import fields
+
+from unienv_sim.plugins import get_backend
+from unienv_sim.world.native_options import check_versions, publish, schema_fields, validate
+
+
+def _configure(cls, values, name, group):
+    allowed = {field.name for field in fields(cls)}
+    if missing := values.keys() - allowed:
+        raise ValueError(f'{name}: {group}: installed simulator has no fields {sorted(missing)}')
+    _, groups = schema_fields(get_backend(name), 'physics')
+    for k, value in values.items():
+        validate(value, groups[group][k], f'{name}: {group}.{k}')
+    try:
+        return cls(**values)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f'{name}: {group}: {exc}') from exc
+
+
+def configure(*, physx, options=None):
+    if physx:
+        from isaaclab_physx.physics import PhysxCfg
+
+        return PhysxCfg() if options is None else _configure(PhysxCfg, options.get('physx', {}), 'isaaclab', 'physx')
+    from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
+
+    values = {'integrator': 'implicitfast', **(options or {}).get('solver', {})}
+    solver = MJWarpSolverCfg(**values) if options is None else _configure(MJWarpSolverCfg, values, 'isaaclab-newton', 'solver')
+    return NewtonCfg(solver_cfg=solver)
+
+
+def observe(world, cfg):
+    name = world.backend_name
+    check_versions(get_backend(name))
+    group = 'physx' if world.physx else 'solver'
+    target = cfg if world.physx else cfg.solver_cfg
+    _, groups = schema_fields(get_backend(name), 'physics')
+    publish(world, 'physics', {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})

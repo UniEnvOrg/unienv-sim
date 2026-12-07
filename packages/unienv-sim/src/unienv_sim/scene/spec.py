@@ -398,6 +398,12 @@ class PhysicsSpec:
 
 
 @dataclass
+class RenderSpec:
+    """Native render settings; graphics path and output placement remain composition options."""
+    backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
 class SceneSpec:
     """Everything in the world, independent of the simulator."""
     control_dt: float
@@ -413,6 +419,7 @@ class SceneSpec:
 
     native_elements: Sequence[NativeElement] = ()
     owners: Mapping[str, str] = field(default_factory=dict)
+    render: RenderSpec = field(default_factory=RenderSpec)
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""

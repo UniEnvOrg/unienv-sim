@@ -16,6 +16,7 @@ from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.index import EntityIndex
 
+from . import _native_options
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
 from ._scale import scaled, scene_scales
@@ -45,7 +46,7 @@ class IsaacWorld(SimWorld, Renderer):
             scene_scales(scene, self.backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
-        unknown = self.options.keys() - {"timestep", "env_spacing"}
+        unknown = self.options.keys() - {"timestep", "env_spacing", "physx" if self.physx else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = float(self.options.get("timestep", scene.control_dt / math.ceil(scene.control_dt / .005) if scene else .005))
@@ -134,7 +135,8 @@ class IsaacWorld(SimWorld, Renderer):
         # A split RTX renderer is USD-only. MJWarp cannot initialize an
         # empty physics model, so the render-only context uses Kit's manager.
         physx = self.physx or (self.kit and "physics" not in roles)
-        physics = launch(kit=self.kit, physx=physx, device=self.device)
+        physics = launch(kit=self.kit, physx=physx, device=self.device,
+                         options=self.options if "physics" in roles else None)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -166,6 +168,8 @@ class IsaacWorld(SimWorld, Renderer):
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
             create_stage_in_memory=True, save_logs_to_file=False,
         ))
+        if "physics" in roles:
+            _native_options.observe(self, physics)
         try:
             stage = self._sim.stage
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)

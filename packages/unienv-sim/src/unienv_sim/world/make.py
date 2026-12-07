@@ -23,12 +23,13 @@ from ..viz.api import Viz
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .lighting import resolve
+from .native_options import resolve as resolve_native_options
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
 
 def _unique(names, what):
-    if any(not name or name in {"_lighting", "_physics", "_native"} for name in names):
+    if any(not name or name in {"_lighting", "_physics", "_render", "_native"} for name in names):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
@@ -358,6 +359,13 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         raise ValueError("render_options must map backend names to renderer options")
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    native_physics, legacy_physics, physics_sections = resolve_native_options(
+        spec, "physics", scene.physics.backends, overrides=options)
+    native_render, render_sections = {}, {}
+    for name, rs in render_specs.items():
+        for variant in sorted(v for b, v in variants if b == name):
+            native_render[name, variant], _, render_sections[name, variant] = resolve_native_options(
+                rs, "render", scene.render.backends, variant=variant)
     assets = _sources(scene)
     from ..assets.materials import replacements, validate_replacement
 
@@ -441,7 +449,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
 
-    merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
+    merged = {**legacy_physics, **native_physics}
     roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
         world_class = _load(spec.physics.world)
@@ -459,6 +467,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
+        world._physics_option_sections = physics_sections
+        world._render_option_sections = render_sections
         if getattr(world, "capabilities", None) != spec.physics.capabilities:
             world.capabilities = spec.physics.capabilities
         world.slot_modes = world.sampler.slot_modes = modes
@@ -490,6 +500,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 if host is None:
                     renderer.graphics_paths = paths[name, i]
                 renderer.render_options = instance_options[name, i]
+                renderer._requested_render_options = {v: native_render[name, v] for v in active}
                 if not i:
                     renderers[name] = renderer
                 else:

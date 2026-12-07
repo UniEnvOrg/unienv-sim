@@ -5,6 +5,7 @@ import time
 
 import mujoco_warp as mjw
 import numpy as np
+from unienv_sim_mujoco import _native_options
 import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
@@ -44,7 +45,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
         else:
             SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
-            unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "cone", "impratio",
+            unknown = self.options.keys() - {"option", "timestep", "substeps", "iterations", "integrator", "cone", "impratio",
                                              "defer_step_graph"} - _CAPACITY
             if unknown:
                 raise ValueError(f"mjwarp: unknown physics options {sorted(unknown)}")
@@ -103,12 +104,13 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                     setattr(opt, name, enum.__members__[prefix + value])
                 except KeyError as exc:
                     raise ValueError(f"mjwarp: unknown {name} {value!r}") from exc
+            _native_options.apply(mj, self._spec.option, self.options.get("option", {}), "mjwarp")
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
         if self._flexes and not self._render_only:
-            configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))
+            _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if "render" in roles:
@@ -252,6 +254,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             fields.update(_BATCH_LIGHTS)
         with self._cuda():
             self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
+            if not self._render_only:
+                _native_options.observe(self, mj, m.opt, "mjwarp")
             self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
                                       if not self._render_only else {})

@@ -21,6 +21,7 @@ from unienv_sim.world import Renderer
 from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sample_texture
 from unienv_sim.world.lighting import light_kind, radiance_gain
 
+from . import _native_options
 from .cryptomatte import object_hash
 from .lighting import load_environment, make_world_nodes, set_light
 from .spec import BACKEND
@@ -144,6 +145,7 @@ class BlenderRenderer(Renderer):
             s.cycles.use_denoising = True
             s.cycles.denoiser = 'OPENIMAGEDENOISE'
         s.eevee.taa_render_samples = self._eevee_samples
+        _native_options.apply(self, s)
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
         self._previous_rig = None
         self._ir = {key: h.ir for key, h in physics_assets.items()}
@@ -380,6 +382,7 @@ class BlenderRenderer(Renderer):
 
     def _passes(self, variant, outputs):
         s = self._scene
+        _native_options.bind_view(self, s, variant)
         if s.render.engine != _ENGINE[variant]:
             s.render.engine = _ENGINE[variant]
         key = variant, frozenset(outputs)

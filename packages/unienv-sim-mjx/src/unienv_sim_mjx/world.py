@@ -7,6 +7,7 @@ import jax.numpy as jnp
 import mujoco as mj
 from mujoco import mjx
 import numpy as np
+from unienv_sim_mujoco import _native_options
 
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
@@ -90,7 +91,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         FuncWorldBasedWorld.__init__(self, None)
         self.backend = JaxComputeBackend
         self.device = _device(device)
-        unknown = self.options.keys() - {"timestep", "substeps", "iterations", "ls_iterations", "integrator",
+        unknown = self.options.keys() - {"option", "timestep", "substeps", "iterations", "ls_iterations", "integrator",
                                          "solver", "cone", "impratio", "compilation_cache_dir"}
         if unknown:
             raise ValueError(f"mjx: unknown physics options {sorted(unknown)}")
@@ -150,6 +151,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
                 setattr(opt, name, enum.__members__[prefix + value])
             except KeyError as exc:
                 raise ValueError(f"mjx: unknown {name} {value!r}") from exc
+        _native_options.apply(mj, self._spec.option, self.options.get("option", {}), "mjx")
         self._parts, self._ordinary, self._slots, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
             render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
@@ -208,6 +210,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
+        _native_options.observe(self, mj, host.opt, "mjx")
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
