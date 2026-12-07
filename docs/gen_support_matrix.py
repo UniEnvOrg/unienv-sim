@@ -166,8 +166,8 @@ w("!!! info \"Generated at build time\"\n"
   "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
 w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
-  "a spec but no report, and **failing** otherwise. Backends that are still being built (MJX, "
-  "Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md). "
+  "a spec but no report, and **failing** otherwise. Backends without a registered spec "
+  "are not listed; see [Backends](index.md). "
   "Testing backends are listed separately at the end, not as simulators.\n\n")
 
 w("## Overview\n\n")
