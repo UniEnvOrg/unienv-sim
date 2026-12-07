@@ -6,6 +6,14 @@ Sensor nodes own the observation contract, not the simulator. The composer uses 
 --8<-- "examples/sensor_nodes.py"
 ```
 
+Output:
+
+```text
+specific force: [[0.   0.   9.81]]
+joint effort shape: (1, 1)
+selection: {'imu': 'native', 'effort': 'derived'}
+```
+
 ## Contracts
 
 All arrays start with the batch dimension. Mounts name an ordinary rigid `(entity, link)` and an optional local `Pose` (metres and unit **wxyz** quaternion). Axis vectors and local output coordinates refer to the resulting sensor frame. Read dynamic signals after stepping; for example, derived IMU acceleration and derived taxel pressure are NaN until the first control step after reset.

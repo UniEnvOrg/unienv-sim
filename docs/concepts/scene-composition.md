@@ -6,6 +6,13 @@
 --8<-- "examples/scene_composition.py"
 ```
 
+Output:
+
+```text
+camera: (1, 12, 16, 3)
+owner: task_camera
+```
+
 `world.scene.add(spec, owner=self)` accepts any named scene element. There are also typed methods, such as `add_object`, `add_camera`, and `add_native_element`. The namespace is shared across element types. Adding the same name twice is an error even if both specs are identical: the error names both owners. Use `remove(name, owner=self)` or `replace(spec, owner=self)` to change that name deliberately. Use `set_lighting` and `set_physics` to replace the corresponding settings. `owner` can also be a string; everything in the input `SceneSpec` defaults to `"base"`.
 
 ## Freeze and build
