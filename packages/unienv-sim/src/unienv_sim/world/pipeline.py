@@ -238,11 +238,7 @@ class RenderPipeline(RuntimeRenderControl):
 
     def render_fallback_report(self):
         """Applied output and renderer fallbacks, keyed by routed variant."""
-        report = {}
-        for item in self.world._parity.records():
-            if item["role"] == "render" and item["category"] != "native":
-                report.setdefault(item["consumer"], []).append(item)
-        return report
+        return self.world._parity.fallbacks_by_consumer("render")
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""

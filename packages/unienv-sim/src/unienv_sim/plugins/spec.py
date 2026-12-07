@@ -93,3 +93,6 @@ class BackendSpec:
     verified_with: Mapping[str, str] = field(default_factory=dict)
     #: Static generated option schema, as ``package:resource.json``.
     native_options_schema: Optional[str] = None
+    #: Pure ``module:function`` hook in a lightweight module. It receives the assembled
+    #: report and returns extra top-level sections; it runs in the client for hosted roles.
+    report_sections: Optional[str] = None

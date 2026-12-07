@@ -174,6 +174,7 @@ class SimWorld(World, ABC):
         ids = self._ids(mask)
         if full:
             self._parity.begin()
+            self._deformable_build_rows = None
             self._compiled = False
             self._native_objects = {}
             for row in self._native_report.values():
@@ -226,7 +227,7 @@ class SimWorld(World, ABC):
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None
         self._compiled = True
-        self._record_build_decisions()
+        self._record_build_decisions(full=full)
         self._parity.status = "built"
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
@@ -277,27 +278,47 @@ class SimWorld(World, ABC):
             physics = replace(physics, backends={**physics.backends, key: section})
         return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
 
-    def _deformable_report(self):
-        rows = {}
+    def _plan_deformables(self):
+        """Compute static rest and calibration evidence once per frozen scene."""
+        if hasattr(self, "_deformable_plan_rows"):
+            return
+        rows = self._deformable_plan_rows = {}
         consumer = f"{self.backend_name}:physics"
         for spec in self.scene.deformables:
-            items = []
-            row = rows[spec.name] = {"representation": spec.representation, "fallbacks": items}
+            row = rows[spec.name] = {"representation": spec.representation}
             subject = f"deformable/{spec.name}"
             args = dict(subject=spec.name, consumer=consumer, role="physics")
             if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
-                items.append(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args).to_metadata())
-            items.extend(item.to_metadata() for item in deformable_adapter_decisions(
-                self.backend_name, spec.representation, subject, **args))
+                self._parity.plan_deformable(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args))
+            for item in deformable_adapter_decisions(self.backend_name, spec.representation, subject, **args):
+                self._parity.plan_deformable(item)
             if result := spec.material.calibration.get(self.backend_name):
                 row["calibration"] = result
                 detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
                 if held_out := result.get("validation_channel_relative_rmse"):
                     detail += f"; held-out per-channel relative RMSE: {held_out}"
-                item = DEFORMABLE_RULES.decide("deformable.calibration", subject, **args, accepted=("deformable.calibration",),
-                                              detail=detail)
-                items.append(item.to_metadata())
-        return rows
+                self._parity.plan_deformable(DEFORMABLE_RULES.decide(
+                    "deformable.calibration", subject, **args, accepted=("deformable.calibration",), detail=detail))
+
+    def _deformable_report(self):
+        """Planned view for adapters that still contribute build evidence through this hook."""
+        self._plan_deformables()
+        return {name: {**row, "fallbacks": [item.to_metadata() for item in self._parity.deformable_plan(f"deformable/{name}")]}
+                for name, row in self._deformable_plan_rows.items()}
+
+    def _physics_build_evidence(self, full):
+        items = ()
+        if full:
+            self._plan_deformables()
+            if type(self)._deformable_report is SimWorld._deformable_report:
+                self._deformable_build_rows = self._deformable_plan_rows
+                items = self._parity.deformable_plan()
+            else:
+                # Consume legacy adapter contributions once, not on every report read.
+                rows = self._deformable_report()
+                items = tuple(FallbackItem(**item) for row in rows.values() for item in row.pop("fallbacks"))
+                self._deformable_build_rows = rows
+        return (*items, *self._physics_adapter_decisions())
 
     def _record_asset_decisions(self):
         if self.render_pipeline is not None:
@@ -310,7 +331,7 @@ class SimWorld(World, ABC):
     def _physics_adapter_decisions(self):
         return ()
 
-    def _record_build_decisions(self):
+    def _record_build_decisions(self, *, full=True):
         consumer = f"{self.backend_name}:physics"
         self._record_asset_decisions()
         for name, sensor in self._sensor_choices.items():
@@ -323,15 +344,14 @@ class SimWorld(World, ABC):
                 target = f"{binding.scope}/{binding.target}/{binding.field}"
                 self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",
                                                       subject=entity, detail=target, consumer=consumer, role="physics"))
-        for row in self._deformable_report().values():
-            for item in row["fallbacks"]:
-                self._parity.add(FallbackItem(**item))
+        items = self._physics_build_evidence(full)
         sensor_outputs = {f"sensor/{name}" for name in self._sensor_choices}
-        for item in self._physics_adapter_decisions():
+        for item in items:
             outputs = (item.subject_id,) if item.subject_id in sensor_outputs else ()
             self._parity.add(item, outputs=outputs)
         if self.render_pipeline is not None:
             self.render_pipeline._record_output_decisions()
+        return items
 
     def build_report(self):
         """Versioned applied decisions and provenance for the most recent build attempt."""
@@ -352,22 +372,22 @@ class SimWorld(World, ABC):
                 options = {"unavailable": str(error)}
         assets = self.asset_report()
         materials = assets.pop("materials", {})
-        deformables = self._deformable_report()
-        planned = self._parity.status in {"frozen", "building"}
-        ledger = self._parity.records()
-        for name, row in deformables.items():
-            # Before compile the deformable table describes the planned fallbacks.
-            # Once applied, show exactly the shared ledger's records instead.
-            if not planned:
-                row["fallbacks"] = [item for item in ledger if item["role"] == "physics"
-                                    and item["subject_id"] == f"deformable/{name}" and item["category"] != "native"]
+        self._plan_deformables()
+        ledger = self._parity
+        planned = ledger.status in {"frozen", "building"}
+        deformables = {}
+        for name, row in (getattr(self, "_deformable_build_rows", None) or self._deformable_plan_rows).items():
+            subject = f"deformable/{name}"
+            fallbacks = ([item.to_metadata() for item in ledger.deformable_plan(subject)] if planned
+                         else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
+            deformables[name] = {**row, "fallbacks": fallbacks}
         return self._parity.snapshot(
             native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
             native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
             upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
             deformables=deformables,
-            slots={name: {"mode": mode, "fallbacks": [item for item in ledger
-                    if item["role"] == "physics" and item["subject_id"] == f"slot/{name}" and item["category"] != "native"]}
+            slots={name: {"mode": mode, "fallbacks": ledger.records(
+                       role="physics", subject_id=f"slot/{name}", fallbacks_only=True)}
                    for name, mode in self.slot_modes.items()},
             render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
             lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}

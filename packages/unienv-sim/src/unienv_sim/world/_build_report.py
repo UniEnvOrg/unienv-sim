@@ -96,6 +96,8 @@ class BuildReport:
         self.status = "open"
         self.failure = None
         self._items = {}
+        self._deformable_plan = {}
+        self._section_providers = {}
 
     def begin(self):
         self.status = "building"
@@ -123,8 +125,29 @@ class BuildReport:
             if isinstance(item, FallbackItem):
                 self.add(item)
 
-    def records(self):
-        return [{**item.to_metadata(), "outputs": sorted(outputs)} for item, outputs in self._items.values()]
+    def plan_deformable(self, item):
+        self._deformable_plan.setdefault(item.subject_id, []).append(item)
+
+    def deformable_plan(self, subject_id=None):
+        if subject_id is not None:
+            return tuple(self._deformable_plan.get(subject_id, ()))
+        return tuple(item for items in self._deformable_plan.values() for item in items)
+
+    def add_section_provider(self, provider):
+        self._section_providers[provider] = None
+
+    def records(self, *, role=None, subject_id=None, fallbacks_only=False):
+        return [{**item.to_metadata(), "outputs": sorted(outputs)}
+                for item, outputs in self._items.values()
+                if (role is None or item.role == role)
+                and (subject_id is None or item.subject_id == subject_id)
+                and (not fallbacks_only or item.category != "native")]
+
+    def fallbacks_by_consumer(self, role):
+        grouped = {}
+        for row in self.records(role=role, fallbacks_only=True):
+            grouped.setdefault(row["consumer"], []).append(row)
+        return grouped
 
     def output_fallbacks(self, subject, *, consumers=(), appearance=True, physics_subject=None):
         data = []
@@ -141,9 +164,15 @@ class BuildReport:
 
     def snapshot(self, **reports):
         decisions = self.records()
-        return deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
-                         "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
-                         **reports})
+        report = deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
+                           "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
+                           **reports})
+        for provider in self._section_providers:
+            sections = provider(report)
+            if overlap := report.keys() & sections.keys():
+                raise ValueError(f"Build report section names already in use: {sorted(overlap)}")
+            report.update(deepcopy(sections))
+        return report
 
 
 

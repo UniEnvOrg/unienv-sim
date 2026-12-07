@@ -176,10 +176,9 @@ class Endpoint(LeasedEndpoint):
         obj.compile()
         obj._native_objects = bind_native(obj, pending)
         obj._compiled = True
-        obj._record_build_decisions()
+        items = obj._record_build_decisions()
         obj._parity.status = "built"
-        return obj._native_report, obj._deformable_report(), [
-            item.to_metadata() for item in obj._physics_adapter_decisions()]
+        return obj._native_report, obj._deformable_build_rows, [item.to_metadata() for item in items]
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)
@@ -222,7 +221,7 @@ class Endpoint(LeasedEndpoint):
 
     def _describe(self):
         return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                self.obj._built_asset_scales, self.obj.build_report())
+                self.obj._built_asset_scales)
 
     def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=(), sensor_choices=None):
         from ..world.renderer import Renderer

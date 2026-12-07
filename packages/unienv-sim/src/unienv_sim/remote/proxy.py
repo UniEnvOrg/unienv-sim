@@ -311,16 +311,15 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        report, self._host_deformable_report, self._host_physics_decisions = self._call("compile")
+        report, self._deformable_build_rows, decisions = self._call("compile")
+        self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
         self._native_report.update({name: row for name, row in report.items()
                                     if row["status"] != "ignored" or name not in self._native_report})
         self._refresh_contract()
 
-    def _deformable_report(self):
-        return getattr(self, "_host_deformable_report", None) or super()._deformable_report()
-
-    def _physics_adapter_decisions(self):
-        return tuple(FallbackItem(**item) for item in getattr(self, "_host_physics_decisions", ()))
+    def _physics_build_evidence(self, full):
+        items, self._pending_host_evidence = self._pending_host_evidence, ()
+        return items
 
     def native_element(self, name):
         if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
@@ -335,23 +334,10 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._state_cache = None
         from ..assets._scale import scale_ir
 
-        self._state_space, index, *scales = self._call("describe")
-        self._built_asset_scales = scales[0] if scales else {}
-        self._host_build_report = scales[1] if len(scales) > 1 else {}
+        self._state_space, index, self._built_asset_scales = self._call("describe")
         self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
-
-    def build_report(self):
-        # Keep client-owned sensor/provider provenance; expose additional
-        # diagnostics produced by the simulator on the host.
-        from copy import deepcopy
-
-        report = {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
-        if "isaac_parity" in report:
-            report["isaac_parity"] = [item for item in report["decisions"]
-                                     if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
-        return report
 
     def _node_phase(self, stage, **kwargs):
         if self._host_nodes:
@@ -360,7 +346,7 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def reload(self, *, seed=None, mask=None, **kwargs):
         if mask is None or not self._compiled:
-            self._host_deformable_report, self._host_physics_decisions = None, ()
+            self._pending_host_evidence = ()
         super().reload(seed=seed, mask=mask, **kwargs)
         self._host_node_actions.clear()
         self._node_phase("reload", seed=seed, mask=self._pending[2], **kwargs)

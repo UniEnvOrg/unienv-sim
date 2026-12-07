@@ -256,12 +256,13 @@ class _ComposedWorld:
             try:
                 world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
                                              self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
+                world._parity = ledger
+                world._plan_deformables()
             except Exception as exc:
                 ledger.fail("freeze", exc)
                 exc.build_report = ledger.snapshot()
                 raise
             ledger.status = "frozen"
-            world._parity = ledger
             self.viz._camera_debug = world.viz._camera_debug
             self.viz._enabled |= self.viz._camera_debug
             world.viz = self.viz
@@ -659,6 +660,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
 
+    report_providers = tuple(_load(provider) for provider in dict.fromkeys(
+        backend.report_sections for backend in (spec, *render_specs.values())) if provider is not None)
     merged = {**legacy_physics, **native_physics}
     roles = frozenset() if playback_modes is not None else frozenset(
         {"physics", "render"} if physics in render_specs else {"physics"})
@@ -742,6 +745,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     if p_host is not None:
         for node in sensor_nodes.values():
             attach_hosted_node(node)
+    for provider in report_providers:
+        ledger.add_section_provider(provider)
     return world
 
 
