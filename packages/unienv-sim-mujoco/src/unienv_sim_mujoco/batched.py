@@ -223,6 +223,11 @@ class SimulationBatch:
 
     def _legacy_models(self):
         """Materialize one effective model per distinct expanded parameter row."""
+        caller_models = self.batch.models
+        if isinstance(caller_models, mj.MjModel):
+            return [caller_models] * self.rows
+        if caller_models is not None:
+            return list(caller_models)
         expanded = []
         for name in sorted(MODEL_FIELDS):
             values = self.batch.expanded(name)

@@ -247,3 +247,17 @@ def test_native_snapshot_refreshes_poses_on_contact_path_without_losing_batch():
         assert world.native_batch is batch
     finally:
         world.close()
+
+
+def test_legacy_native_keeps_models_installed_through_the_native_batch_handle():
+    world = initialize(make_world(arm_scene(), physics="mujoco", num_envs=2))
+    try:
+        base, different = world.native_model(0), world.native_model(1)
+        different.opt.gravity[:] = (0., 0., -3.)
+        world.native_batch.set_models((base, different))
+        with pytest.warns(RuntimeWarning, match="switches to per-row"):
+            world.native
+        assert world.native_model(0) is base
+        assert world.native_model(1) is different
+    finally:
+        world.close()
