@@ -180,6 +180,7 @@ class JointLimits:
 
 
 JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating", "planar"]
+SCALAR_JOINT_TYPES = frozenset({"revolute", "continuous", "prismatic"})
 
 
 @dataclass(frozen=True)

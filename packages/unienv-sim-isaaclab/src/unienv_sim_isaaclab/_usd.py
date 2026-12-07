@@ -9,9 +9,9 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
-from unienv_sim.assets.ir import Plane
+from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
 
-from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
+from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
 from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons
 from ._usd_joints import joint_axis
@@ -382,7 +382,7 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
             if p.HasAPI(UsdPhysics.DriveAPI, axis):
                 p.RemoveAPI(UsdPhysics.DriveAPI, axis)
         j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
-        if j is not None and j.type in SCALAR_DOF:
+        if j is not None and j.type in SCALAR_JOINT_TYPES:
             a = servos.get(j.name)
             angular = j.type != "prismatic"
             factor = math.pi / 180 if angular else 1.

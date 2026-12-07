@@ -1,7 +1,8 @@
 """Lightweight proof of USD transport restores and Isaac adapter rule IDs."""
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
-from ._drives import SCALAR_DOF
 
 PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.uniform_scale", "asset.uniform_scale", "exact", "bake scaled SI values into cached USD"),
@@ -26,7 +27,7 @@ RENDER_RULES = ParityRules("output", (
 
 def physics_transport(ir, *, newton):
     """Only fields actually reconstructed after USD references are composed."""
-    scalar = {j.name for j in ir.movable_joints if j.type in SCALAR_DOF}
+    scalar = {j.name for j in ir.movable_joints if j.type in SCALAR_JOINT_TYPES}
     actuators = {a.name for a in ir.actuators if a.joint in scalar}
     effort_caps = {a.joint for a in ir.actuators if a.joint in scalar}
     unbounded = {j.name for j in ir.movable_joints if j.limits and j.limits.velocity == float("inf")}

@@ -1,4 +1,6 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import math
 from functools import lru_cache, partial
 from types import MappingProxyType
@@ -20,7 +22,6 @@ from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
-from ._drives import SCALAR_DOF
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
@@ -280,7 +281,7 @@ class IsaacWorld(SimWorld, Renderer):
             attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
         defaults = {}
         for j in ir.movable_joints:
-            if j.type not in SCALAR_DOF or j.limits is None:
+            if j.type not in SCALAR_JOINT_TYPES or j.limits is None:
                 continue
             lo, hi = j.limits.lower, j.limits.upper
             # USD degree conversion and then PhysX float32 can narrow bounds by
@@ -289,7 +290,7 @@ class IsaacWorld(SimWorld, Renderer):
             defaults[joints[j.name]] = max(lo + margin, min(j.default_position, hi - margin))
         # USD Physics dispatch maps the PD gains above. Armature is an
         # independent generalized inertia and cannot be recovered from them.
-        scalar = [j for j in ir.movable_joints if j.type in SCALAR_DOF]
+        scalar = [j for j in ir.movable_joints if j.type in SCALAR_JOINT_TYPES]
         armature = {joints[j.name]: j.armature for j in scalar if j.armature}
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.

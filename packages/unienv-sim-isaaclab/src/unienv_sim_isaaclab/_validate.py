@@ -1,9 +1,11 @@
 """Isaac physics preflight; only supplied native USD needs a USD reader."""
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import math
 
 from unienv_sim.scene.dist import Choice, Dist, Fixed, Uniform
 
-from ._drives import SCALAR_DOF, physical_speed_cap
+from ._drives import physical_speed_cap
 from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
 from .spec import KIT, NEWTON
 
@@ -26,7 +28,7 @@ def _validate_joints(assets, backend):
             for field, value in (("damping", joint.damping), ("armature", joint.armature), ("friction", joint.friction), ("velocity_limit", speed)):
                 if value is not None and (not math.isfinite(value) or value < 0.):
                     raise ValueError(f"{backend}: {label} {field} must be finite and nonnegative")
-            if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_DOF:
+            if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_JOINT_TYPES:
                 refuse(backend, "physics.isaac.joint_dynamics.unsupported", f"entity/{label}", f"{backend}: {label} joint dynamics mapping requires a scalar joint")
             if speed is not None and backend == "isaaclab-newton":
                 refuse(backend, "physics.isaac.speed.unsupported", f"entity/{label}", f"{NEWTON_SPEED_CAP}: {label}; actuator target clamps are independent")
@@ -40,7 +42,7 @@ def _validate_tendons(assets, backend):
             label = f"{name}/{eq.follower}"
             if eq.leader is None or eq.multiplier == 0.:
                 refuse(backend, "physics.isaac.coupling.unsupported", f"entity/{label}", f"{backend}: {label} constant joint coupling is not supported")
-            if any(key not in joints or joints[key].type not in SCALAR_DOF for key in (eq.follower, eq.leader)):
+            if any(key not in joints or joints[key].type not in SCALAR_JOINT_TYPES for key in (eq.follower, eq.leader)):
                 refuse(backend, "physics.isaac.coupling.unsupported", f"entity/{label}", f"{backend}: {label} affine mimic needs scalar joints")
             if (joints[eq.follower].type == "prismatic") != (joints[eq.leader].type == "prismatic"):
                 refuse(backend, "physics.isaac.coupling.unsupported", f"entity/{label}", f"{backend}: {label} affine mimic needs axes with the same coordinate units")
@@ -50,7 +52,7 @@ def _validate_tendons(assets, backend):
                 raise ValueError(f"{backend}: {label} requires distinct tendon axes")
             if any(key not in joints or not math.isfinite(coef) for key, coef in t.joints):
                 raise ValueError(f"{backend}: {label} requires movable tendon axes and finite coefficients")
-            if any(joints[key].type not in SCALAR_DOF for key, _ in t.joints):
+            if any(joints[key].type not in SCALAR_JOINT_TYPES for key, _ in t.joints):
                 refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}", f"{backend}: {label} requires scalar tendon axes")
             if not all(math.isfinite(gain) and gain >= 0. for gain in (t.stiffness, t.damping)):
                 raise ValueError(f"{backend}: {label} tendon gains must be finite and nonnegative")
@@ -80,7 +82,7 @@ def _validate_draw_targets(scene, assets, backend):
         for draw in bind_overrides(ir, asset.overrides, name):
             if ((draw.scope == "joint" and draw.field in {"armature", "friction", "damping"})
                     or (draw.scope == "actuator" and draw.field in {"kp", "kd", "effort_limit", "ctrl_range"})):
-                if joints[draw.target].type not in SCALAR_DOF:
+                if joints[draw.target].type not in SCALAR_JOINT_TYPES:
                     refuse(backend, "physics.isaac.override_target.unsupported", f"entity/{name}/{draw.target}/{draw.scope}.{draw.field}", f"{backend}: sampled {draw.scope}.{draw.field} needs a scalar joint on {name}/{draw.target}")
             if draw.scope == "link" and draw.field in {"mass", "com", "inertia"}:
                 if fixed.get(name) and len(ir.links) > 1 and not joints:

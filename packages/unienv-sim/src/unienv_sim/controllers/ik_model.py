@@ -4,11 +4,10 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..assets.ir import AssetIR, JointLimits, Link
+from ..assets.ir import AssetIR, JointLimits, Link, SCALAR_JOINT_TYPES
 from ..state.kinematics import _unit_axis
 from ..state.layout import joint_reference_position, joint_slices
 
-SCALAR = frozenset({"revolute", "continuous", "prismatic"})
 IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
 
 
@@ -58,7 +57,7 @@ class IKModel:
         ancestors, bodies, offsets = link_paths(ir, links)
         chain = tuple(j for j in ir.joints if j.name in ancestors)
         moving = {j.name for j in chain if j.type != "fixed"}
-        scalar = {j.name for j in chain if j.type in SCALAR}
+        scalar = {j.name for j in chain if j.type in SCALAR_JOINT_TYPES}
         if not joints or len(set(joints)) != len(joints) or not set(joints) <= scalar:
             raise ValueError("IK joints must be distinct scalar movable ancestors of the target links")
         if any(c.follower in moving or c.leader in joints for c in ir.couplings):
@@ -70,7 +69,7 @@ class IKModel:
                 raise ValueError(f"Portable IK does not enforce loop closure {loop.name!r} on a target path")
         joint_limits = position_limits(ir, joints)
         chain = tuple(replace(j, axis=tuple(_unit_axis(j)), limits=joint_limits.get(j.name, j.limits))
-                      if j.type in SCALAR else j for j in chain)
+                      if j.type in SCALAR_JOINT_TYPES else j for j in chain)
         self.ir = AssetIR(ir.name, ir.root, (Link(ir.root), *(Link(j.child) for j in chain)), chain)
         self.bodies, self.offsets = bodies, np.asarray(offsets)
         slices = joint_slices(ir)

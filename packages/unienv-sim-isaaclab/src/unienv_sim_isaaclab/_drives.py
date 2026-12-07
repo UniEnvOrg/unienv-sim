@@ -1,8 +1,9 @@
 """Torch-free drive decisions shared by USD authoring and native binding."""
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from collections import Counter
 import math
 
-SCALAR_DOF = frozenset({"revolute", "continuous", "prismatic"})
 
 
 def drive_plan(ir, overrides=()):
@@ -28,7 +29,7 @@ def physx_drive_damping(ir, servos, overrides):
     """
     capped = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field == "effort_limit"}
     return {j.name for j in ir.movable_joints if (a := servos.get(j.name)) is not None
-            and j.type in SCALAR_DOF and a.kind == "position"
+            and j.type in SCALAR_JOINT_TYPES and a.kind == "position"
             and j.name not in capped and bound(a.effort_limit, getattr(j.limits, "effort", None)) == math.inf}
 
 

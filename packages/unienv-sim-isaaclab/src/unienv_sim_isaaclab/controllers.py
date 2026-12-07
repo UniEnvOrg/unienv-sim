@@ -1,4 +1,6 @@
 """Isaac Lab differential IK over the canonical link tree and masked batch."""
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import torch
 
 from unienv_sim.controllers import EEFPoseController
@@ -8,16 +10,15 @@ from unienv_sim.state.kinematics import rotate, body_poses_from_joints, compose_
 from unienv_sim.state.layout import joint_slices
 
 from ._binding import xyzw
-from ._drives import SCALAR_DOF
 
 
 class IsaacDifferentialIK:
+    uses_gripper_command = True
     name = "isaaclab-differential-ik"
 
     def __init__(self, world, controller):
         self.world, self.node = world, controller
         self._solvers = {}
-        self.gripper_command = None
 
     def setup(self, ir, links, joints):
         model = self.model = IKModel(ir, links, joints)
@@ -39,7 +40,7 @@ class IsaacDifferentialIK:
         # all links is evaluated together at each Newton iteration; the walk
         # then only composes parent and local transforms.
         self._fk = None
-        if all(j.type in SCALAR_DOF or j.type == "fixed" for j in model.ir.joints):
+        if all(j.type in SCALAR_JOINT_TYPES or j.type == "fixed" for j in model.ir.joints):
             all_joints = model.ir.joints
             origins = self.world._array([(*j.origin.position, *j.origin.quat) for j in all_joints])
             if model.full_width:
@@ -47,7 +48,7 @@ class IsaacDifferentialIK:
                             self.world._ids_tensor(tuple(model.slices[j.name][0] if j.name in model.slices else 0
                                                          for j in all_joints)),
                             self.world._array([j.default_position for j in all_joints]),
-                            self.world._array([j.axis if j.type in SCALAR_DOF else (0., 0., 0.) for j in all_joints]),
+                            self.world._array([j.axis if j.type in SCALAR_JOINT_TYPES else (0., 0., 0.) for j in all_joints]),
                             self.world._array([j.pivot if j.type in ("revolute", "continuous") else (0., 0., 0.)
                                                for j in all_joints]),
                             self.world._array([j.type == "prismatic" for j in all_joints], torch.bool)[:, None],
@@ -84,7 +85,7 @@ class IsaacDifferentialIK:
         jac = torch.cat((linear, angular), dim=-1) * self._valid[None, :, :, None]
         return tip, jac.transpose(-2, -1)
 
-    def solve(self, target_poses, q_init, mask=None):
+    def solve(self, target_poses, q_init, mask=None, *, gripper_command=None):
         from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
 
         w = self.world
@@ -94,8 +95,8 @@ class IsaacDifferentialIK:
         q = w._array(q_init)[rows].clamp(self._lo, self._hi)
         target = w._array(target_poses)[rows]
         live = w.state(mask=mask)[self.node.entity][f.JOINT_POS].clone()
-        if self.node.gripper_joints:
-            live[:, [joint_slices(w.asset_ir(self.node.entity))[j][0] for j in self.node.gripper_joints]] = self.gripper_command[rows]
+        if self.node.gripper_joints and gripper_command is not None:
+            live[:, [joint_slices(w.asset_ir(self.node.entity))[j][0] for j in self.node.gripper_joints]] = gripper_command[rows]
         fixed = live.index_select(1, self._full_ids)
         n, goals = target.shape[:2]
         command = torch.cat((target[..., :3], xyzw(target[..., 3:])), dim=-1).reshape(n * goals, 7)
@@ -119,18 +120,4 @@ class IsaacEEFPoseController(EEFPoseController):
     native_solver_factory = IsaacDifferentialIK
 
     def __init__(self, world, *args, solver="native", impl=None, **kwargs):
-        if solver == "native":
-            solver = self.native_solver_factory(world, self)
         super().__init__(world, *args, solver=solver, **kwargs)
-
-    def pre_environment_step(self, dt, *, priority=0):
-        solver = self.solver
-        if not isinstance(solver, IsaacDifferentialIK):
-            return super().pre_environment_step(dt, priority=priority)
-        if self._action is not None and self.gripper_joints:
-            width = len(self._arm)
-            solver.gripper_command = self._action[:, self._pose_size:].clamp(self._lo[width:], self._hi[width:])
-        try:
-            super().pre_environment_step(dt, priority=priority)
-        finally:
-            solver.gripper_command = None
