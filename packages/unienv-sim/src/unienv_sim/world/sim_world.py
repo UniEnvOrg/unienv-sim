@@ -232,7 +232,7 @@ class SimWorld(World, ABC):
         raise KeyError(f"No native element {name!r}")
 
     def build_report(self):
-        """JSON-compatible native contribution dispositions and sensor selections."""
+        """JSON-compatible native element, sensor and deformable dispositions."""
         from copy import deepcopy
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
@@ -243,6 +243,10 @@ class SimWorld(World, ABC):
             report["deformables"] = {}
             for spec in self.scene.deformables:
                 row = {"representation": spec.representation, "fallbacks": []}
+                if spec.representation == "rod" and self.backend_name in {"mujoco", "mjwarp"}:
+                    row["fallbacks"].append({**asdict(FallbackItem("deformable.axial_elasticity", spec.name,
+                        "preserve rest segment lengths", "native point flex bending with near-inextensible axial constraints")),
+                        "category": "approximated"})
                 if result := spec.material.calibration.get(self.backend_name):
                     row["calibration"] = result
                     row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,

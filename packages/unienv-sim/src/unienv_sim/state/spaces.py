@@ -88,4 +88,5 @@ def deformable_state_space(spec, rest, num_envs, *, backend=NumpyComputeBackend,
               for key, unit in zip(names, ("m", "m/s"))}
     if particles:
         leaves[f.PARTICLE_ACTIVE] = BinarySpace(backend, shape=shape[:2], device=device)
-    return DictSpace(backend, leaves, device=device)
+    return DictSpace(backend, leaves, device=device, metadata=proprio_metadata(
+        rest_geometry=rest.signature, representation=spec.representation, particle_kind=spec.particle_kind if particles else None))

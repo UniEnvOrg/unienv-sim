@@ -26,6 +26,13 @@ def _hints(cls):
     return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
 
 
+@lru_cache(maxsize=1)
+def _hints_for_deformable_source():
+    from .spec import DeformableSpec
+
+    return _hints(DeformableSpec)["asset"]
+
+
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
         return {(get_origin(t) or t).__name__: t for t in get_args(annotation)
@@ -77,7 +84,7 @@ def encode(value, annotation=Any):
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
         return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": encode(value.data)}
     if isinstance(value, Asset):
-        if value.has_alternatives:
+        if value.has_alternatives or annotation == _hints_for_deformable_source():
             # A plain source map would lose canonical_option and alias maps.
             return {"_type": "Asset", **value.to_dict()}
         return encode(value.sources, annotation)
@@ -163,6 +170,9 @@ def decode(value, annotation):
         return value
     if origin in _UNIONS:
         alternatives = _alternatives(annotation)
+        plain_mapping = _container(annotation, (Mapping, dict))
+        if isinstance(value, Mapping) and "_type" not in value and "_geometry" not in value and plain_mapping is not Any:
+            return decode(value, plain_mapping)
         if len(alternatives) > 1 and isinstance(value, Mapping):
             from .spec import Lighting
 

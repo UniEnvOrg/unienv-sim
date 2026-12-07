@@ -120,3 +120,47 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
             assert np.isinf(host(im["depth"])[1, 30, 32])
     finally:
         world.close()
+
+
+def test_deformable_cloth_collides_with_rigid_support(create_world, physics):
+    if "cloth" not in physics.capabilities.deformables:
+        pytest.skip("cloth not declared")
+    mount = ObjectSpec("support", asset("box.urdf"), fixed=True, pose=Pose((0., 0., .4)), scale=5.)
+    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .75)),
+                           material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
+    world = create_world(SceneSpec(.004, objects=[mount], deformables=[sheet]), num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"support": {f.ROOT_POSE: [[.7, 0., .4, 1., 0., 0., 0.]]}}, mask=np.array([True, False]))
+        for _ in range(round(.38 / world.world_timestep)):
+            world.step()
+        height = host(world.state()["sheet"][f.VERTEX_POS])[..., 2]
+        assert np.isfinite(height).all()
+        assert height[0].max() < .35
+        assert height[1].min() > .54
+    finally:
+        world.close()
+
+
+def test_deformable_rod_cantilever_bends_without_stretching(create_world, physics):
+    if "rod" not in physics.capabilities.deformable_attachments:
+        pytest.skip("rod attachments not declared")
+    from .deformable_cases import calibration_scene, material_for
+
+    scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
+    world = create_world(scene)
+    try:
+        initialize(world)
+        rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
+        for _ in range(round(.2/world.world_timestep)):
+            world.step()
+        bent = host(world.state()["sample"][f.VERTEX_POS])
+        assert np.isfinite(bent).all()
+        np.testing.assert_array_less(bent[:, -1, 2], rest[:, -1, 2] - .005)
+        rest_length = np.linalg.norm(np.diff(rest, axis=1), axis=-1)
+        length = np.linalg.norm(np.diff(bent, axis=1), axis=-1)
+        # The cantilever has axial constraints in flex and should not grow into
+        # a falling chain even on a solver with compliant pin constraints.
+        assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
+    finally:
+        world.close()

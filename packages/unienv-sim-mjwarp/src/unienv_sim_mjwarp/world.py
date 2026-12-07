@@ -236,8 +236,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
             flex.bind(m)
-            flex.q_flat = self._tensor(flex.q.ravel(), torch.long)
-            flex.v_flat = self._tensor(flex.v.ravel(), torch.long)
+            flex.q_flat = self._indexer(flex.q.ravel())
+            flex.v_flat = self._indexer(flex.v.ravel())
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
         if any(flex.equalities for flex in self._flexes.values()):
@@ -424,8 +424,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         out = {}
         for name in self._space.keys():
             if (flex := self._flexes.get(name)) is not None:
-                out[name] = {f.VERTEX_POS: self.tensor("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
-                             f.VERTEX_VEL: self.tensor("qvel")[rows][:, flex.v_flat].reshape(-1, *flex.origin.shape)}
+                out[name] = {f.VERTEX_POS: self.tensor("qpos")[:, flex.q_flat][rows].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
+                             f.VERTEX_VEL: self.tensor("qvel")[:, flex.v_flat][rows].reshape(-1, *flex.origin.shape)}
                 continue
             out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
                              self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else

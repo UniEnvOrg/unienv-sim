@@ -293,12 +293,14 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             for ci in range(d.ncon):
                 contact = d.contact[ci]
                 g1, g2 = contact.geom
-                if g1 < 0 or g2 < 0 or contact.efc_address < 0:
+                if (g1 < 0 and g2 < 0) or contact.efc_address < 0:
                     continue
                 mj.mj_contactForce(m, d, ci, force6)
                 force = contact.frame.reshape(3, 3).T @ force6[:3]
-                forces[m.geom_bodyid[g1]] -= force
-                forces[m.geom_bodyid[g2]] += force
+                if g1 >= 0:
+                    forces[m.geom_bodyid[g1]] -= force
+                if g2 >= 0:
+                    forces[m.geom_bodyid[g2]] += force
             self._contact_dirty[row] = False
         return forces
 

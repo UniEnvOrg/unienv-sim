@@ -38,7 +38,8 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Object scale.** The shared MuJoCo build path supports one positive uniform `ObjectSpec.scale` per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.
 - **Overrides.** Native `LinkPose` and `JointState` nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (`impl="generic"` forces the generic ones).
 - **Slots.** `park` and batch-wide `reload`. Native collision masks, geometry types and body topology are shared by the whole native batch, so neither native heterogeneous slots nor masked reload is declared. Parked variants are frozen, hidden from rays and spatially separated: reserve the parking region, keep contact planes on fixed +Z normals, and avoid explicit contact pairs or infinite planes in parked variants.
-- Not declared: deformables, particles, native IK, native L2 replay. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
+- **Deformables.** Native CUDA flex rods, cloth and volumes share the [MuJoCo topology and material rules](mujoco.md#physics). Link attachments, self-collision, masked reset and batched `vertex_pos` / `vertex_vel` are supported. The ray tracer does not expose canonical deformable surfaces yet; use MuJoCo GL, Filament, or hosted Blender as a split renderer.
+- Not declared: particles, one-way deformable coupling, native IK, native L2 replay. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
 
 ## Rendering
 
@@ -101,3 +102,42 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp -
 ```
 
 See the [support matrix](support-matrix.md#mjwarp) for the latest committed report.
+
+### Deformable throughput
+
+One 5×5 cloth per environment, 2 ms discrete steps, no gravity or obstacles, no host readback.
+Five repetitions of 500 warmed steps on the RTX PRO 6000 Blackwell Max-Q:
+
+| Envs | Batch steps/s | Env-steps/s | Step only | Step + fresh CUDA state | Host time to issue `state()` |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,761 | 1,761 | 568 µs | 574 µs | 71 µs |
+| 64 | 1,298 | 83,099 | 770 µs | 784 µs | 89 µs |
+| 1,024 | 625 | 640,434 | 1,599 µs | 1,603 µs | 106 µs |
+
+The wall-clock timings synchronize CUDA at the end of each block; host dispatch can overlap
+GPU stepping, so the last column is not additive. The small differences in total time are near
+run-to-run noise. Reproduce with `python scripts/benchmark_deformables.py --report build/deformable-benchmark.json`.
+
+### Deformable calibration
+
+Against MuJoCo 4.0.1, MJWarp 4.0.1 reached these normalized RMSEs on the shared fixtures:
+
+| Case | Starting candidate | Fitted candidate |
+| --- | ---: | ---: |
+| Cloth sag | 2.99% | 0.0066% |
+| Cloth drape | 0.265% | 0.103% |
+| Rod cantilever | 3.14% | 3.01% |
+
+The cloth fit used `young ≈ 19,999.63` Pa and native `damping ≈ 0.0029895`; the rod fit
+used `young ≈ 18,190.46` Pa. These fits apply to the measured fixtures only. The starting
+candidate used 18,000 Pa, not the backend's defaults. Example:
+
+```bash
+python scripts/calibrate_deformables.py mjwarp cloth_sag cloth_drape \
+  --parameter young=18000,10000,30000 --parameter damping=.003,.001,.008 \
+  --report build/calibration-cloth.json
+```
+
+Use `CalibrationResult.apply(material)` to install a fit explicitly. The report stores the
+reference and residual and does not change authored SI values. Volume and particle fixtures do
+not yet have a cross-backend fit against their designated Genesis reference.

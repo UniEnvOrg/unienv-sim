@@ -1,6 +1,6 @@
 """Canonical, content-addressed deformable rest geometry (NPZ format version 1)."""
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from hashlib import sha256
 from itertools import permutations
 import json
@@ -21,6 +21,16 @@ class RestGeometry:
     vertices: np.ndarray
     elements: np.ndarray   # segments, triangles, tetrahedra, or empty for particles
     faces: np.ndarray      # oriented boundary triangles (empty for particles and rods)
+
+
+    @cached_property
+    def signature(self):
+        """Stable identity of the canonical order, rest positions and connectivity."""
+        digest = sha256(self.representation.encode("ascii"))
+        for array, dtype in ((self.vertices, "<f8"), (self.elements, "<i4"), (self.faces, "<i4")):
+            digest.update(np.asarray(array.shape, dtype="<i8").tobytes())
+            digest.update(np.asarray(array, dtype=dtype).tobytes())
+        return digest.hexdigest()
 
 
 _WIDTH = {"rod": 2, "cloth": 3, "volume": 4, "particles": 0}
