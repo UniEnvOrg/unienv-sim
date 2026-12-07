@@ -358,7 +358,7 @@ class IsaacWorld(SimWorld, Renderer):
                 self, ir, self._native_assets[name], fixed, poses, joints, bodies,
                 overrides=self._override_plans.get(name, ()))
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
-                            if j.damping and len(bind.joints[j.name]) == 1]
+                            if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             if damping_dofs:
                 indices, values = zip(*damping_dofs, strict=True)
                 damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
@@ -759,8 +759,12 @@ class IsaacWorld(SimWorld, Renderer):
                     if override.field == "armature":
                         bind.native.write_joint_armature_to_sim_index(armature=draws, joint_ids=ids, env_ids=rows)
                     elif override.field == "damping":
-                        bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
-                            joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
+                        if override.target in bind.drive_damped:
+                            bind.native.write_joint_damping_to_sim_index(
+                                damping=draws + bind.servo[override.target].kd, joint_ids=ids, env_ids=rows)
+                        else:
+                            bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
+                                joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
                     else:
                         extra = {"joint_dynamic_friction_coeff": draws} if self.physx else {}
                         bind.native.write_joint_friction_coefficient_to_sim_index(
@@ -813,6 +817,12 @@ class IsaacWorld(SimWorld, Renderer):
                     add("joint.armature", subject, "native DOF armature")
                 if joint.friction:
                     add("joint.friction", subject, "native absolute DOF friction")
+                if joint.damping:
+                    if joint.name in bind.drive_damped:
+                        add("joint.damping", subject, "sum with uncapped zero-velocity position drive damping",
+                            "exact", detail="equivalent SI force law, solved implicitly by PhysX")
+                    else:
+                        add("joint.damping", subject, "native passive viscous damping")
                 if (self.physx and joint.limits is not None and joint.limits.velocity is not None
                         and math.isfinite(joint.limits.velocity)):
                     add("joint.velocity_limit", subject, "native physical velocity cap")

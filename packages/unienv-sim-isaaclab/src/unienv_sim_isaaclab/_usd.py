@@ -12,7 +12,7 @@ from unienv_sim.assets.importers._common import compose
 from unienv_sim.assets.ir import Plane
 from unienv_sim.state.kinematics import planar_axes
 
-from ._binding import bound, drive_plan
+from ._binding import bound, drive_plan, physx_drive_damping
 
 
 def _source_names(mapping, name):
@@ -229,6 +229,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
             UsdPhysics.ArticulationRootAPI.Apply(root)
         joints, joint_prims = {}, {}
         servos = drive_plan(handle.ir, overrides)
+        drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
         for p in prims:
             if not p.IsA(UsdPhysics.Joint):
                 continue
@@ -253,7 +254,8 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
                 drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
                 drive.CreateTypeAttr("force")
                 drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
-                drive.CreateDampingAttr((a.kd if a else 0.) * factor)
+                damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
+                drive.CreateDampingAttr(damping * factor)
                 drive.CreateTargetPositionAttr(0.)
                 drive.CreateTargetVelocityAttr(0.)
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))

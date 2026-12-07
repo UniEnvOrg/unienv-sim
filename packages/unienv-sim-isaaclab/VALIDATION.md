@@ -66,6 +66,8 @@ tensor read (79 passed, 38 skipped, 4 failed). All four passed in a
 [focused rerun](../../docs/backends/reports/isaaclab-resource-recheck.json) on the same
 GPU after more memory became available. The passing full report above is from
 the prior run. Both full suites used CPU MuJoCo 4.0.1 as a separate drift anchor.
+The later damping correction was checked against the unchanged baseline in the
+[focused drift report](../../docs/backends/reports/isaaclab-drift.json).
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from
@@ -127,18 +129,48 @@ shortest angles. Static floor and fixed arm root had zero drift.
 
 | Signal | PhysX vs CPU MuJoCo 4.0.1 | Newton vs CPU MuJoCo 4.0.1 |
 |---|---:|---:|
-| Arm joint position, rad | 0.001613 / 0.003336 | 0.001341 / 0.002439 |
-| Arm joint velocity, rad/s | 0.007177 / 0.015853 | 0.012548 / 0.026963 |
+| Arm joint position, rad | 0.001030 / 0.002041 | 0.001341 / 0.002439 |
+| Arm joint velocity, rad/s | 0.007544 / 0.016931 | 0.012548 / 0.026963 |
 | Box translation, m | 0.001405 / 0.004977 | 0.0004107 / 0.001228 |
 | Box rotation, rad | 1.963e-6 / 8.287e-6 | 2.775e-7 / 1.022e-6 |
 | Box linear velocity, m/s | 0.04784 / 0.22002 | 0.01530 / 0.07888 |
 | Box angular velocity, rad/s | 0.002605 / 0.002812 | 7.871e-6 / 2.769e-5 |
 
-PhysX arm position RMS rose from 0.001030 to 0.001613 rad compared to the
-original integration; arm velocity RMS fell from 0.007544 to 0.007177 rad/s.
-This is above the relative drift budget if the historical position baseline is
-used without an absolute floor. The new mapping independently tests physical
-joint damping; do not regenerate the baseline without reviewing the tradeoff.
+#### PhysX joint-dynamics ablation
+
+The stock drift arm has nonzero joint damping (shoulder 0.20, elbow 0.15
+N·m·s/rad), but zero armature and dry friction. The supplemental arm uses the
+same trace and adds 0.006/0.003 kg·m² armature and 0.25/0.15 N·m dry friction
+(shoulder/elbow). For each arm the MuJoCo anchor retains all of that arm's
+parameters. Only the candidate's mapping is ablated. Both anchors step at
+2 ms; PhysX steps at 5 ms unless noted. RMS is over both joints at the 50
+control ticks. GPU 0 was quiet for these short probes.
+
+| PhysX path | Stock position RMS, mrad | Stock velocity RMS, mrad/s | Supplemental position RMS, mrad | Supplemental velocity RMS, mrad/s |
+| --- | ---: | ---: | ---: | ---: |
+| None of the three mappings | 2.511 | 19.933 | 5.905 | 42.077 |
+| Armature only | 2.511 | 19.933 | 5.919 | 40.780 |
+| Dry friction only | 2.511 | 19.933 | 2.423 | 25.811 |
+| Native passive viscous damping only | 1.613 | 7.177 | 2.415 | 25.993 |
+| All three, native passive viscous damping | 1.613 | 7.177 | 1.366 | 11.663 |
+| Native passive viscous damping at 2 ms | 1.149 | 8.112 | — | — |
+| Native passive viscous damping at 1 ms | 1.011 | 8.434 | — | — |
+| Separate explicit `-d*qvel` effort at 5 ms | 1.052 | 8.718 | — | — |
+| Summed damping in the uncapped position drive at 5 ms | **1.030** | **7.544** | — | — |
+
+The drift regression came from moving damping out of the implicit drive into
+PhysX's separate viscous-friction path, not from a duplicate coefficient:
+readback showed drive damping 3/6 and separate viscous coefficients 0.20/0.15.
+Timestep changes affected the result but did not explain the difference between
+paths at the same timestep. For an uncapped position drive with zero target
+velocity, the sum of actuator and passive damping is the same force law, so
+the adapter now selects that **exact** mapping. With a finite/sampled effort cap,
+a velocity target, an explicit actuator, or no drive, damping stays in the
+native passive channel: otherwise the servo cap would clip the passive force
+or the velocity command would spuriously feed it into the drive. Tests check
+uncapped, capped, velocity-target and masked sampled-damping behavior. The
+nightly drift checker passes with no regressions or unbaselined observations
+against the original, unchanged baseline.
 
 For a manual trace comparison independent of the RPC path:
 

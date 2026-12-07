@@ -46,6 +46,19 @@ def bound(*limits):
     return min((x for x in limits if x is not None), default=float("inf"))
 
 
+def physx_drive_damping(ir, servos, overrides):
+    """Passive damping can share an unlimited zero-velocity position drive.
+
+    ``kp*(target-q) - kd*qdot - damping*qdot`` has the same force law as
+    the summed drive. With a force cap or a nonzero velocity target it does
+    not: clipping must not clip passive damping or add it to target feed-in.
+    """
+    capped = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field == "effort_limit"}
+    return {j.name for j in ir.movable_joints if (a := servos.get(j.name)) is not None
+            and j.type in {"prismatic", "revolute", "continuous"} and a.kind == "position"
+            and j.name not in capped and bound(a.effort_limit, getattr(j.limits, "effort", None)) == math.inf}
+
+
 def command(a, value, joint, ctrl_range):
     if a.kind == "velocity":
         limit = bound(a.velocity_limit, getattr(joint.limits, "velocity", None))
@@ -79,6 +92,7 @@ class Binding:
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         self.servo = drive_plan(ir, overrides)
+        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.physx else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
