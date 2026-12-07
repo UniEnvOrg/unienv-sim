@@ -200,15 +200,63 @@ def _weld(v, f):
     return v[np.sort(first)], mapped[f]
 
 
-def _tetrahedralize(v, f):
-    """Deterministic boundary-preserving tetrahedralization of star-shaped solids."""
+def _boundary_distance(a, b):
+    """Bidirectional, deterministic surface distance samples (vertices and facet centers)."""
+    from trimesh.proximity import closest_point, closest_point_naive
+
+    def one(src, dst):
+        rng = np.random.default_rng(0)
+        vertices = src.vertices[np.unique(src.faces)]
+        centers = src.triangles_center
+        sample = np.vstack([x[rng.choice(len(x), min(len(x), 512), replace=False)] for x in (vertices, centers)])
+        try:
+            return float(closest_point(dst, sample)[1].max())
+        except ImportError:  # rtree is optional; cap memory, not the geometric check.
+            batch = max(1, min(32, 100_000 // len(dst.faces)))
+            return max(float(closest_point_naive(dst, sample[i:i+batch])[1].max()) for i in range(0, len(sample), batch))
+
+    return max(one(a, b), one(b, a))
+
+
+def _tetrahedralize(v, f, engine=None):
+    """Prefer an exact star fill, otherwise mesh the closed manifold with fTetWild."""
     import trimesh
 
+    f = _indices(f, 3, len(v))
+    if not len(f) or not len(v) or not np.isfinite(v).all():
+        raise ValueError("Tetrahedralization requires a nonempty finite triangle mesh")
     m = trimesh.Trimesh(vertices=v, faces=f, process=False)
-    if not m.is_watertight or not m.is_winding_consistent or m.body_count != 1:
-        raise ValueError("Tetrahedralization requires one closed consistently wound surface; otherwise supply NPZ tets")
+    if not m.is_watertight:
+        counts = np.bincount(m.edges_unique_inverse)
+        raise ValueError(f"Cannot tetrahedralize a surface that is not a closed manifold: {np.count_nonzero(counts == 1)} boundary "
+                         f"edges, {np.count_nonzero(counts > 2)} edges with more than two incident faces; "
+                         "repair the mesh or supply tetrahedral NPZ data")
+    if not m.is_winding_consistent:
+        raise ValueError("Cannot tetrahedralize inconsistent face winding; orient the surface and retry")
+    if np.any(m.area_faces <= 0) or m.volume == 0:
+        raise ValueError("Cannot tetrahedralize zero-area faces or a zero-volume surface")
     if m.volume < 0:
         f = f[:, ::-1]
+
+    def general():
+        from ._tetwild import generate
+
+        vertices, tets = generate(v, f, engine)
+        geometry = _geometry("volume", vertices, tets)
+        boundary = trimesh.Trimesh(vertices=geometry.vertices, faces=geometry.faces, process=False)
+        if not boundary.is_watertight or not boundary.is_winding_consistent:
+            raise ValueError("fTetWild output has a non-manifold or non-oriented boundary")
+        volume = np.linalg.det(vertices[tets[:, 1:]] - vertices[tets[:, :1]])
+        total = np.abs(volume).sum() / 6
+        if not np.isclose(total, abs(m.volume), rtol=.02, atol=0):
+            raise ValueError(f"fTetWild volume changed from {abs(m.volume):.6g} to {total:.6g} m³ (2% tolerance)")
+        distance = _boundary_distance(m, boundary)
+        if distance > .002 * np.linalg.norm(np.ptp(v, axis=0)):
+            raise ValueError(f"fTetWild boundary deviates by {distance:.6g} m (0.2% of bounding-box diagonal tolerance)")
+        return geometry
+
+    if m.body_count != 1:
+        return general()
     # A point strictly inside every oriented face half-space gives a valid
     # star decomposition, without Delaunay filling the convex hull of a concavity.
     tri = v[f]
@@ -222,18 +270,18 @@ def _tetrahedralize(v, f):
         fit = linprog([0, 0, 0, -1], A_ub=np.column_stack((normals, np.ones(len(f)))), b_ub=b,
                       bounds=[(None, None)]*3 + [(0, None)], method="highs")
         if not fit.success or fit.x[3] <= 1e-10 * np.ptp(v, axis=0).max():
-            raise ValueError("Surface has no interior star center; provide a tetrahedral NPZ instead")
+            return general()
         center += fit.x[:3]
     return _geometry("volume", np.vstack((v, center)), np.column_stack((f, np.full(len(f), len(v)))))
 
 
-def _mesh_rest(kind, v, f, seed, count):
+def _mesh_rest(kind, v, f, seed, count, *, engine=None):
     v, f = _weld(v, f)
     if kind == "cloth":
         return _geometry(kind, v, f)
     if kind == "rod":
         raise ValueError("A rod needs a procedural Rod or NPZ centerline (vertices and edges)")
-    tet = _tetrahedralize(v, f)
+    tet = _tetrahedralize(v, f, engine)
     if kind == "volume":
         return tet
     rng = np.random.default_rng(seed)
@@ -269,7 +317,14 @@ def prepare_deformable_asset(spec):
         ir = (source if isinstance(source, Asset) else Asset.load(source)).ir
         path = resolve(ir, ir.deformable_rest) if ir.deformable_rest else None
         descriptor = fingerprint(ir, resource_cache=base / ".resources")
-    sig = sha256(json.dumps([1, kind, descriptor, spec.topology_seed, count], sort_keys=True).encode()).hexdigest()
+    engine = None
+    surface = (ir is not None or path is not None) and (path is None or path.suffix.lower() != ".npz")
+    if kind in ("volume", "particles") and surface:
+        from ._tetwild import mesher
+
+        engine = mesher()
+    sig = sha256(json.dumps([2, kind, descriptor, spec.topology_seed, count, engine[1:] if engine else None],
+                            sort_keys=True).encode()).hexdigest()
     target = base / f"{sig}.npz"
     with lock(entry_lock(target)):
         if not target.is_file():
@@ -277,7 +332,7 @@ def prepare_deformable_asset(spec):
                 geometry = _read(path, kind)
             elif ir is not None or path is not None:
                 v, f = _surface(path) if path is not None else _surface_ir(ir)
-                geometry = _mesh_rest(kind, v, f, spec.topology_seed, max(1, count) if kind == "particles" else None)
+                geometry = _mesh_rest(kind, v, f, spec.topology_seed, max(1, count) if kind == "particles" else None, engine=engine)
             else:
                 geometry = _procedural(source, kind, spec.topology_seed, max(1, count) if kind == "particles" else None)
             with NamedTemporaryFile(dir=base, suffix=".npz", delete=False) as temp:

@@ -97,10 +97,9 @@ def _couplings(ir, prims, *, newton):
         follower, leader = prims[c.follower], prims[c.leader]
         axis = _joint_axis(follower)
         _joint_axis(leader)
-        if newton and not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # Newton's USD reader recognizes this legacy constraint from
-            # apiSchemas metadata even if standalone USD was initialized before
-            # Newton's schema plugin could register its own applied schema.
+        if not newton or not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
+            # PhysX reads only PhysX mimic metadata. Newton also recognizes
+            # it when its schema plugin could not register NewtonMimicAPI.
             prefix = f"physxMimicJoint:{axis}"
             follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
             follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
@@ -177,6 +176,40 @@ def _kinematic_planes(root):
         UsdGeom.Cube(prim).CreateSizeAttr(1.)
 
 
+def _newton_collision_groups(stage, links, prims, ir):
+    # Newton maps USD collection membership to integer groups, where unequal
+    # positive IDs never interact. That is not the USD filtered-groups graph.
+    # Keep generated colliders in the default group and lower the requested
+    # compatibility graph to exact per-shape filters. Leave native USD alone.
+    from itertools import combinations
+
+    from unienv_sim.assets.exporters._common import group_excluded
+
+    filt = ir.collision_filter
+    if filt.group_exclusions:
+        records = []
+        for link in ir.links:
+            for i, geom in enumerate(link.collisions):
+                path = links[link.name].GetPath().AppendChild(f"C{i}_{token(geom.name)}")
+                prim = stage.GetPrimAtPath(path)
+                if not prim or not prim.HasAPI(UsdPhysics.CollisionAPI):
+                    raise ValueError(f"Expected a generated Newton collider at {path}")
+                groups = frozenset(geom.groups) | frozenset(
+                    name for name, members in filt.groups.items()
+                    if link.name in members or f"{link.name}/{geom.name}" in members)
+                records.append((link.name, prim, groups))
+        targets = {}
+        for (link, a, groups_a), (other, b, groups_b) in combinations(records, 2):
+            if link != other and group_excluded(filt.group_exclusions, groups_a, groups_b):
+                targets.setdefault(a, []).append(b.GetPath())
+        for prim, excluded in targets.items():
+            rel = UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel()
+            rel.SetTargets(sorted(set(rel.GetTargets()) | set(excluded)))
+    for prim in prims:
+        if prim.IsA(UsdPhysics.CollisionGroup):
+            prim.SetActive(False)
+
+
 def validate_newton_usd(source, asset):
     # A verbatim USD can carry native material opinions absent from the
     # canonical IR. Inspect the source before authoring anything on stage.
@@ -212,6 +245,24 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
+    selection = getattr(handle, "selection", None) or {}
+    authored = getattr(getattr(handle, "provenance", None), "native", False) or selection.get("native", False)
+    source_path = getattr(handle, "source_path", None)
+    authored |= source_path is not None and str(source_path) == source
+    if newton and not authored:
+        _newton_collision_groups(stage, links, prims, handle.ir)
+        for p in prims:
+            api = UsdPhysics.MeshCollisionAPI(p)
+            if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
+                continue
+            # The portable source did not request simplification. Preserve the
+            # complete convex hull rather than accepting Newton's default cap.
+            points = UsdGeom.Mesh(p).GetPointsAttr().Get()
+            if points is not None and len(points) > 64:
+                # Newton forwards the same ceiling to its MuJoCo bridge;
+                # zero means unlimited in the cooker but fails in MuJoCo.
+                p.AddAppliedSchema("NewtonMeshCollisionAPI")
+                p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]

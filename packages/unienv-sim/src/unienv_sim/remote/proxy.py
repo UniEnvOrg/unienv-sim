@@ -195,6 +195,9 @@ class RemoteSimWorld(_Remote, SimWorld):
         finally:
             self._close_host()
 
+    def _loaded_parity(self, entity, view):
+        return self._call("loaded_parity", entity, view)
+
     def restart_from_checkpoint(self, checkpoint):
         """Replace an owned physics lease and restore an L1 record onto the retained build sample.
 

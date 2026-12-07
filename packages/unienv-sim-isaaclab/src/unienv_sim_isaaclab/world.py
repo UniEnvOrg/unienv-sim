@@ -255,9 +255,17 @@ class IsaacWorld(SimWorld, Renderer):
             # an ulp. Lab's build-time defaults are only a validation seed.
             margin = min(1e-5, (hi - lo) / 3)
             defaults[joints[j.name]] = max(lo + margin, min(j.default_position, hi - margin))
+        # USD Physics dispatch maps the PD gains above. Armature is an
+        # independent generalized inertia and cannot be recovered from them.
+        scalar = [j for j in ir.movable_joints if j.type in {"revolute", "prismatic", "continuous"}]
+        armature = {joints[j.name]: j.armature for j in scalar if j.armature}
+        # Newton consumes the actuator-config field directly. PhysX uses
+        # the absolute tensor friction channels when the simulation binds.
+        friction = {joints[j.name]: j.friction for j in scalar if j.friction} if not self.physx else {}
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
-                   "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None),
+                   "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None,
+                                                 armature=armature or None, friction=friction or None),
                }) if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
