@@ -8,9 +8,9 @@ from functools import lru_cache
 import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
-from ..state.kinematics import _rotate
+from ..state.kinematics import rotate
 from ._geometry import surfaces
-from .api import _numpy
+from ..state.arrays import to_numpy
 
 
 def _clip(poly, z, near):
@@ -110,7 +110,7 @@ def _project(camera, poses, primitives, env_ids):
                 store(tris[take], rgba if np.ndim(rgba) == 1 else rgba[take], submit_rows)
         if p.kind == "text":
             glyphs, coverage = _glyphs(data["text"])
-            point = _rotate(quat[project_rows], data["position"] - poses[project_rows, :3], NumpyComputeBackend)
+            point = rotate(quat[project_rows], data["position"] - poses[project_rows, :3], NumpyComputeBackend)
             keep = np.isfinite(point).all(1) & (point[:, 2] >= camera.near) & (point[:, 2] <= camera.far)
             point = pinhole(point[keep])
             tris = np.empty((len(point), len(glyphs), 3, 3))
@@ -121,7 +121,7 @@ def _project(camera, poses, primitives, env_ids):
             store_projected(tris.reshape(-1, 3, 3), rgba, np.repeat(np.flatnonzero(keep), len(glyphs)))
             continue
         for tris, rgba in surfaces(p.kind, data, p.color):
-            tris = _rotate(quat[project_rows, None, None], tris - pos[project_rows], NumpyComputeBackend)
+            tris = rotate(quat[project_rows, None, None], tris - pos[project_rows], NumpyComputeBackend)
             tri_rows = np.repeat(np.arange(len(project_rows)), tris.shape[1])
             tris = tris.reshape(-1, 3, 3)
             z = tris[..., 2]
@@ -213,7 +213,7 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
     xp = get_backend_from_tensor(rgb)
     if not primitives or not len(env_ids):
         return xp.asarray(rgb, copy=True)
-    projected = _project(camera, _numpy(poses), primitives, np.asarray(env_ids))
+    projected = _project(camera, to_numpy(poses), primitives, np.asarray(env_ids))
     if not len(projected[0]):
         return xp.asarray(rgb, copy=True)
     device = device or _cuda_device(rgb) or _cuda_device(depth)
@@ -227,7 +227,7 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
             return xp.from_dlpack(result)
         result = result.numpy()
     else:
-        host_rgb, host_depth = _numpy(rgb), _numpy(depth)
+        host_rgb, host_depth = to_numpy(rgb), to_numpy(depth)
         # Small draws are faster without binning/launch, and should not trigger
         # Warp's first-use compilation. Large screen-filling draws that would
         # need an oversized tile index also fall back to the streaming loop.

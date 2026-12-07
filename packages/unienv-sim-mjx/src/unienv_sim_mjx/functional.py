@@ -8,7 +8,7 @@ from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints
 from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
 
 from ._upstream import data_field
@@ -252,7 +252,7 @@ class MjxFuncWorld(FuncWorld):
             if p.fixed:
                 return jnp.zeros((self.batch_size, 6), dtype=d.qvel.dtype)
             v = d.qvel[:, p.vroot:p.vroot + 6]
-            return jnp.concatenate((v[:, :3], _rotate(self._root(d, p)[:, 3:], v[:, 3:], jnp)), axis=-1)
+            return jnp.concatenate((v[:, :3], rotate(self._root(d, p)[:, 3:], v[:, 3:], jnp)), axis=-1)
         if k == f.JOINT_POS:
             return d.qpos[:, p.q]
         if k == f.JOINT_VEL:
@@ -308,13 +308,13 @@ class MjxFuncWorld(FuncWorld):
                                   mocap_quat=put(d.mocap_quat, p.mocap, quat))
                 else:
                     # Retain the canonical *world* twist across orientation-only writes.
-                    world_w = _rotate(self._root(d, p)[:, 3:], d.qvel[:, p.vroot+3:p.vroot+6], jnp)
-                    local_w = _rotate(quat * jnp.array([1, -1, -1, -1]), world_w, jnp)
+                    world_w = rotate(self._root(d, p)[:, 3:], d.qvel[:, p.vroot+3:p.vroot+6], jnp)
+                    local_w = rotate(quat * jnp.array([1, -1, -1, -1]), world_w, jnp)
                     d = d.replace(qpos=put(d.qpos, slice(p.qroot, p.qroot+7), jnp.concatenate((pose[:, :3], quat), -1)),
                                   qvel=put(d.qvel, slice(p.vroot+3, p.vroot+6), local_w))
             if f.ROOT_TWIST in changes and not p.fixed:
                 twist = changes[f.ROOT_TWIST]
-                local = _rotate(self._root(d, p)[:, 3:] * jnp.array([1, -1, -1, -1]), twist[:, 3:], jnp)
+                local = rotate(self._root(d, p)[:, 3:] * jnp.array([1, -1, -1, -1]), twist[:, 3:], jnp)
                 d = d.replace(qvel=put(d.qvel, slice(p.vroot, p.vroot+6), jnp.concatenate((twist[:, :3], local), -1)))
             if f.JOINT_POS in changes:
                 q = changes[f.JOINT_POS]

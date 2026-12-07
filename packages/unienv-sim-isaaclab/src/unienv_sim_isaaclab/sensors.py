@@ -5,7 +5,7 @@ from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNod
 
 from unienv_sim.assets.runtime_overrides import bind_overrides
 from unienv_sim.nodes.sensors import inverse_rotate
-from unienv_sim.state.kinematics import _quat_product, _rotate, compose_pose
+from unienv_sim.state.kinematics import quaternion_product, rotate, compose_pose
 
 from ._binding import wxyz
 from ._drives import drive_plan
@@ -40,7 +40,7 @@ class IMU(IMUNode):
                 rotation = bind.pose[:, 3:]
             else:
                 rotation = wxyz(bind.native.data.body_link_pose_w.torch[:, self._native_body, 3:])
-            q = torch.cat(_quat_product(rotation, self._local_pose[3:], self.backend), dim=-1)
+            q = quaternion_product(rotation, self._local_pose[3:], self.backend)
         valid = self.world._valid_contacts[:, None]
         # Before a solver step Isaac's accelerometer is not a current sample.
         # The angular velocity at a rigid offset is well-defined even at reset.
@@ -123,8 +123,8 @@ class ForceTorque(ForceTorqueNode):
         pose = torch.cat((raw_pose[:, :3], wxyz(raw_pose[:, 3:])), dim=-1)
         joint = compose_pose(pose, self._anchor, self.backend)
         data = self._wrench.data
-        force = _rotate(joint[:, 3:], data.force.torch[:, self._column], self.backend)
-        torque = _rotate(joint[:, 3:], data.torque.torch[:, self._column], self.backend)
+        force = rotate(joint[:, 3:], data.force.torch[:, self._column], self.backend)
+        torque = rotate(joint[:, 3:], data.torque.torch[:, self._column], self.backend)
         wrench = self._local_wrench(pose, joint[:, :3], force, torque)["wrench"]
         return {"wrench": torch.where(w._valid_contacts[:, None], wrench, torch.nan)}
 

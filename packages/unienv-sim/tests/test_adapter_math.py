@@ -1,0 +1,35 @@
+import numpy as np
+import pytest
+from unienv_interface.backends import NumpyComputeBackend
+
+from unienv_sim import CameraSpec, Intrinsics, Pose
+from unienv_sim.nodes.generic import resolve_names
+from unienv_sim.nodes.sensors import native_sensor_prefix, normalized_sensor_pose
+from unienv_sim.scene.sample import mask_ids
+from unienv_sim.state.arrays import to_numpy
+from unienv_sim.state.kinematics import cross, quaternion_product, rotate
+from unienv_sim.world.camera_outputs import camera_output_space
+
+
+def test_pose_math_returns_broadcast_arrays():
+    xp = NumpyComputeBackend
+    q = np.array([0., 0., 0., 1.])
+    v = np.array([[1., 0., 0.], [0., 2., 3.]])
+    np.testing.assert_array_equal(cross(v, np.array([0., 0., 1.]), xp), [[0, -1, 0], [2, 0, 0]])
+    np.testing.assert_array_equal(rotate(q, v, xp), [[-1, 0, 0], [0, -2, 3]])
+    np.testing.assert_array_equal(quaternion_product(q, q[None], xp), [[-1, 0, 0, 0]])
+
+
+def test_backend_selection_and_sensor_helpers():
+    assert resolve_names(('a1', 'a2', 'b'), ['a.*', 'a2']) == (0, 1)
+    np.testing.assert_array_equal(mask_ids([True, False, True], 3), [0, 2])
+    with pytest.raises(ValueError, match='boolean env mask'):
+        mask_ids([0, 1], 2)
+    pose = Pose((1, 2, 3))
+    assert normalized_sensor_pose(pose) == pose
+    with pytest.raises(ValueError, match='unit length'):
+        normalized_sensor_pose(Pose(quat=(2, 0, 0, 0)))
+    assert native_sensor_prefix('a/b') == '_sensor_612f62_'
+    np.testing.assert_array_equal(to_numpy(pose), [1, 2, 3, 1, 0, 0, 0])
+    camera = CameraSpec('c', (40, 30), Intrinsics(20, 20, 20, 15))
+    assert camera_output_space(camera, 'depth', NumpyComputeBackend) == ((30, 40), np.float32)

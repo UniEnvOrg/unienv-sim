@@ -15,9 +15,9 @@ from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.intrinsics import resolve_intrinsics_presets
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..scene.spec import CameraOutput, _group_physics_options
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 from ._asset_plan import _plan_assets, _unique
 from ._build_report import (
     DEFORMABLE_RULES,
@@ -195,7 +195,7 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
         rows = to_numpy(render_mask)
     else:
         rows = render_mask
-    routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+    routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(mask_ids(rows, num_envs)),
                      fused_device=device_kind(device) if device is not None else None)
     return render_specs, capabilities, routes
 

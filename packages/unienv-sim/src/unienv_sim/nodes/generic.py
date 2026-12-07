@@ -21,7 +21,7 @@ from unienv_interface.world import WorldNode
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
-from ..world.pipeline import _output_spec
+from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
@@ -80,7 +80,8 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
         return DictSpace(self.backend, spaces, device=self.device)
 
 
-def _match(names, selectors):
+def resolve_names(names, selectors):
+    """Return sorted unique indices for exact names or full-match regex selectors."""
     if selectors is None:
         return tuple(range(len(names)))
     found = set()
@@ -116,7 +117,7 @@ class JointStateNode(_GenericNode):
     def after_reload(self, *, priority=0, mask=None):
         entity_space = self.world.state_space[self.entity]
         names = self.world.index[self.entity].joint_names
-        selected = [names[i] for i in _match(names, self.joints)]
+        selected = [names[i] for i in resolve_names(names, self.joints)]
         if not selected:
             raise ValueError(f"Entity {self.entity!r} has no movable joints")
         slices = entity_space[f.JOINT_POS].metadata["joint_slices"]
@@ -268,7 +269,7 @@ class ActuatorTargetNode(_GenericNode):
     def after_reload(self, *, priority=0, mask=None):
         ir = self.world.asset_ir(self.entity)
         matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == self.kind))
-        joints = {matching[i] for i in _match(matching, self.joints)}
+        joints = {matching[i] for i in resolve_names(matching, self.joints)}
         self._actuator_ids = ids = tuple(i for i, a in enumerate(ir.actuators)
                                          if a.kind == self.kind and a.joint in joints)
         if not ids:
@@ -396,7 +397,7 @@ class CameraNode(_GenericNode):
         for key in self.outputs:
             common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
                           camera_frame="opencv", **pipeline.output_metadata(camera.name, key, include_runtime=False))
-            shape, dtype = _output_spec(camera, key, self.backend)
+            shape, dtype = camera_output_space(camera, key, self.backend)
             if key in {"rgb", "rgb_debug"}:
                 spaces[key] = self._box(shape, dtype, 0, 255, meta=image_metadata(**common))
             elif key == "depth":

@@ -9,15 +9,15 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 
 from ..errors import unsupported
 from ..scene import NativeElement, Pose
-from ..state.kinematics import _cross, _rotate, compose_pose
+from ..state.kinematics import cross, rotate, compose_pose
 from ..world._build_report import SENSOR_RULES
-from .generic import _GenericNode, _match
+from .generic import _GenericNode, resolve_names
 
 _IDENTITY = Pose()
 
 
 def inverse_rotate(quat, vec, xp):
-    return _rotate(xp.concat((quat[..., :1], -quat[..., 1:]), axis=-1), vec, xp)
+    return rotate(xp.concat((quat[..., :1], -quat[..., 1:]), axis=-1), vec, xp)
 
 
 def _vector(value, size, label):
@@ -27,7 +27,7 @@ def _vector(value, size, label):
     return tuple(map(float, array))
 
 
-def _pose(value):
+def normalized_sensor_pose(value):
     p = _vector(value.position, 3, "position")
     q = _vector(value.quat, 4, "quaternion")
     if not math.isclose(math.hypot(*q), 1., abs_tol=1e-6):
@@ -54,7 +54,7 @@ class _Sensor(_GenericNode):
         world._scene_checks.append(self._validate)
 
     def _add_native(self, channel, data, *, kind="sensor"):
-        name = f"{_native_prefix(self.name)}{channel}"
+        name = f"{native_sensor_prefix(self.name)}{channel}"
         element = NativeElement(name, f"{self.world.backend_name}:physics", kind, data)
         # A recorded scene may already hold this exact element. Claim it only if
         # both payload and provenance match; otherwise the duplicate is an error.
@@ -88,7 +88,7 @@ class _Mounted(_Sensor):
         if isinstance(mount, str) or len(mount) != 2 or any(not isinstance(x, str) or not x for x in mount):
             raise ValueError("mount must be (entity, link)")
         self.mount = tuple(mount)
-        self.pose = _pose(pose)
+        self.pose = normalized_sensor_pose(pose)
 
     def _mount_config(self):
         return {"mount": list(self.mount), "pose": {"position": list(self.pose.position), "quat": list(self.pose.quat)}}
@@ -146,7 +146,7 @@ class IMUNode(_Mounted):
     def _point_motion(self, link, linear, omega):
         xp = self.backend
         pose = self._compose_mount(link)
-        return pose, linear + _cross(omega, pose[:, :3] - link[:, :3], xp), omega
+        return pose, linear + cross(omega, pose[:, :3] - link[:, :3], xp), omega
 
     def after_reset(self, *, priority=0, mask=None):
         if self.computed != "derived":
@@ -212,7 +212,7 @@ class ForceTorqueNode(_Mounted):
         # Constraint snapshot: body pose and force/torque about a world-space reference.
         sensor = self._compose_mount(pose)
         xp = self.backend
-        torque = torque - _cross(sensor[:, :3] - origin, force, xp)
+        torque = torque - cross(sensor[:, :3] - origin, force, xp)
         return {"wrench": self._as_value("wrench", xp.concat((inverse_rotate(sensor[:, 3:], force, xp),
                                                                inverse_rotate(sensor[:, 3:], torque, xp)), axis=-1))}
 
@@ -232,7 +232,7 @@ class JointTorqueNode(_Sensor):
         if not any(spec.name == self.entity for spec in (*scene.objects, *scene.robots)):
             raise ValueError(f"Sensor {self.name!r}: expected an ordinary rigid object or robot, got {self.entity!r}")
         joints = assets[self.entity].ir.movable_joints
-        selected = [joints[i] for i in _match(tuple(j.name for j in joints), self.joints)]
+        selected = [joints[i] for i in resolve_names(tuple(j.name for j in joints), self.joints)]
         if any(j.type not in {"revolute", "continuous", "prismatic"} for j in selected):
             raise ValueError(f"Sensor {self.name!r}: joint effort is supported only for hinge and slide joints")
         self._names = tuple(j.name for j in selected)
@@ -323,7 +323,7 @@ class TactileNode(_Mounted):
         return {"pressure": self._as_value("pressure", self._read_pressure())}
 
 
-def _native_prefix(name):
+def native_sensor_prefix(name):
     return f"_sensor_{name.encode().hex()}_"
 
 
@@ -347,6 +347,6 @@ def sensor_from_config(world, name, record, *, impl=None):
     # state-only replay, in contrast, retains the authored elements unchanged.
     scene = world.scene
     for element in scene.native_elements:
-        if element.name.startswith(_native_prefix(name)) and scene.owners[element.name] == name:
+        if element.name.startswith(native_sensor_prefix(name)) and scene.owners[element.name] == name:
             scene.remove(element.name, owner=name)
     return factory(world, name, impl=impl, **config)

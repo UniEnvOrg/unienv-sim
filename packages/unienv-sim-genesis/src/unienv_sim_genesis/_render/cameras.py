@@ -10,7 +10,7 @@ import torch
 from genesis.utils.geom import quat_to_R
 from unienv_sim.scene.intrinsics import is_valid_pinhole_camera
 from unienv_sim.scene.sample import SceneSample
-from unienv_sim.world.pipeline import _output_spec
+from unienv_sim.world.camera_outputs import camera_output_space
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
@@ -193,7 +193,7 @@ class Cameras:
         return matrix
 
     def pack(self, name, key, variant, image, rows, *, host_rows=None, mixed=False):
-        shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+        shape, dtype = camera_output_space(self.cameras[name], key, self.world.backend)
         packed_on_host = False
         if isinstance(image, np.ndarray):
             if image.ndim == len(shape):  # offscreen GL squeezes one rendered environment
@@ -229,7 +229,7 @@ class Cameras:
                 if (key, variant) not in self.routes[name]:
                     raise ValueError(f"Genesis camera {name!r} did not enable {variant}.{key}")
                 if not len(rows):
-                    shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+                    shape, dtype = camera_output_space(self.cameras[name], key, self.world.backend)
                     data[name][key] = torch.empty((0, *shape), dtype=dtype, device=self.world.device)
             if len(rows):
                 for variant in set(keys.values()):

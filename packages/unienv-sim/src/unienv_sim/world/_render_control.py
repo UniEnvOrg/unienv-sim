@@ -12,7 +12,7 @@ from ..scene.sample import (
     _plain,
     normalize_pose_rows,
 )
-from ..state._arrays import to_numpy as _numpy
+from ..state.arrays import to_numpy
 from .lighting import _background, _convert_light
 
 _SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
@@ -29,7 +29,7 @@ def _rows(value, field, label, ids, total, *, snapshot=False):
     value = value.value if isinstance(value, Fixed) else value
     if field == "temperature_k" and value is None:
         value = 0.
-    a = np.asarray(_numpy(_plain(value)), dtype=np.float64)
+    a = np.asarray(to_numpy(_plain(value)), dtype=np.float64)
     broadcast = a.shape == shape
     if broadcast:
         a = np.broadcast_to(a, (len(ids), *shape)).copy()

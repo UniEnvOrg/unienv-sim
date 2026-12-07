@@ -5,7 +5,7 @@ from ._jax import jax, jnp  # isort: skip
 import numpy as np
 from mujoco import mjx
 from unienv_sim.nodes.sensors import inverse_rotate
-from unienv_sim.state.kinematics import _cross, compose_pose
+from unienv_sim.state.kinematics import cross, compose_pose
 
 from ._upstream import contact_force_dim, data_field
 
@@ -19,7 +19,7 @@ def motion(world, entity, link):
         pose = jnp.concatenate((data.xpos[:, bid], data.xquat[:, bid]), axis=-1)
         spatial = data.cvel[:, bid]
         omega = spatial[:, :3]
-        velocity = spatial[:, 3:] + _cross(omega, pose[:, :3] - data.subtree_com[:, root], world.backend)
+        velocity = spatial[:, 3:] + cross(omega, pose[:, :3] - data.subtree_com[:, root], world.backend)
         return pose, velocity, omega
 
     return read

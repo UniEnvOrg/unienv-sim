@@ -2,7 +2,7 @@
 
 import numpy as np
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
-from unienv_sim.state.kinematics import _cross, compose_pose
+from unienv_sim.state.kinematics import cross, compose_pose
 
 from .model import mj
 
@@ -120,7 +120,7 @@ def motion(world, entity, link):
     vel = world.sensor_field("cvel")[:, bid]
     com = world.sensor_field("subtree_com")[:, int(model.body_rootid[bid])]
     omega = vel[:, :3]
-    return pose, vel[:, 3:] + _cross(omega, pose[:, :3] - com, world.backend), omega
+    return pose, vel[:, 3:] + cross(omega, pose[:, :3] - com, world.backend), omega
 
 
 def joint_effort(world, entity, names):

@@ -7,18 +7,18 @@ from dataclasses import dataclass
 import numpy as np
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
-from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints
 from unienv_sim.state.layout import (
     quaternion_slices,
     resolve_actuator_ids,
     split_slot_assets,
 )
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 
@@ -94,7 +94,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._choices = {}
 
     def _ids(self, mask):
-        return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+        return mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
@@ -283,7 +283,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if part.vroot >= 0:
                 v = qvel[active, part.vroot:part.vroot + 6]
                 state[f.ROOT_TWIST][dest, :3] = v[:, :3]
-                state[f.ROOT_TWIST][dest, 3:] = _rotate(pose[:, 3:], v[:, 3:], self.backend)
+                state[f.ROOT_TWIST][dest, 3:] = rotate(pose[:, 3:], v[:, 3:], self.backend)
             # Native addresses need not follow canonical link/joint ordering.
             q = qpos[_axes(active, part.q_columns)]
             if part.q.size:
@@ -382,7 +382,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _restore_checkpoint(self, fields, mask):
         ids = self._ids(mask)
-        payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), _numpy)
+        payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), to_numpy)
         _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not len(ids):
             return
@@ -442,7 +442,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             space = self._space[name]
             writes = patches[name] = {}
             for k, value in update.items():
-                arr = _numpy(value)
+                arr = to_numpy(value)
                 leaf = space[k]
                 if arr.shape != (n, *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
@@ -571,7 +571,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 twist = part.values[f.ROOT_TWIST][rows]
                 quat = part.values[f.ROOT_POSE][rows, 3:] * (1, -1, -1, -1)
                 sim.set_data_field(rows, "qvel", (slice(part.vroot, part.vroot + 6),),
-                                   np.concatenate((twist[:, :3], _rotate(quat, twist[:, 3:], self.backend)), axis=1))
+                                   np.concatenate((twist[:, :3], rotate(quat, twist[:, 3:], self.backend)), axis=1))
             if f.JOINT_POS in patch:
                 sim.set_data_field(rows, "qpos", (part.q_columns,), patch[f.JOINT_POS])
             if f.JOINT_VEL in patch:
@@ -594,7 +594,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 part = self._ordinary[entity]
                 pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
                 delta = state[name][f.VERTEX_POS][:, vertex] - pose[:, :3]
-                local = _rotate(pose[:, 3:] * (1, -1, -1, -1), delta, self.backend)
+                local = rotate(pose[:, 3:] * (1, -1, -1, -1), delta, self.backend)
                 index = (eq, slice(3, 6))
                 changed = (np.abs(self._sim.model_values("eq_data", ids, *index) - local) > 1e-7).any(axis=1)
                 self._sim.set_model_field("eq_data", ids[changed], index, local[changed])
@@ -651,7 +651,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         ids = self._ids(mask)
         ir = self.asset_ir(entity)
         targets = resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
-        values = _numpy(values).astype(np.float32, copy=False)
+        values = to_numpy(values).astype(np.float32, copy=False)
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
         if targets and len(ids):

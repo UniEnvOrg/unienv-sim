@@ -9,7 +9,7 @@ import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.parity import FallbackItem
-from ..state._arrays import to_numpy as _numpy
+from ..state.arrays import to_numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
 from ._build_report import OUTPUT_RULES, output_id
@@ -18,8 +18,8 @@ from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
 from ._plans import configure_render
 from ._render_control import RuntimeRenderControl
-from ._routes import _output_spec as _output_spec
 from ._routes import plan_routes
+from .camera_outputs import camera_output_space
 from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
 from .segmentation import (
@@ -282,8 +282,8 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         mask = np.zeros(world.batch_size, dtype=bool)
         mask[ids] = True
         state = world.state(mask=world.backend.asarray(mask, device=world.device))
-        packed = {camera.mount[0]: {k: _numpy(v) for k, v in state[camera.mount[0]].items()}}
-        bodies = _numpy(world.body_poses(camera.mount[0], state))
+        packed = {camera.mount[0]: {k: to_numpy(v) for k, v in state[camera.mount[0]].items()}}
+        bodies = to_numpy(world.body_poses(camera.mount[0], state))
         return mounted_camera_pose(camera.mount, pose, packed, asset_ir=world.asset_ir,
                                    body_poses=lambda *_: bodies, slots=world._slots_by_name,
                                    split_slots=world.split_slots)
@@ -334,7 +334,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         if not len(rows):
             for camera, keys in requests.items():
                 for output in keys:
-                    shape, dtype = _output_spec(self._cameras[camera], output, world.backend)
+                    shape, dtype = camera_output_space(self._cameras[camera], output, world.backend)
                     result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                     selected[camera, output] = rows
             return
@@ -391,7 +391,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             for output in keys:
                 source = self._native_output(camera, output)
                 frame = frames[camera, source, keys[output]]
-                shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                shape, _ = camera_output_space(self._cameras[camera], output, world.backend)
                 if self._depth_normals(camera, output):
                     from .image_passes import normals_from_depth
 
@@ -483,7 +483,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     if not xp.is_backendarray(value):
                         # xbarray performs device-aware conversion (DLPack when possible).
                         value = xp.from_other_backend(get_backend_from_tensor(value), value)
-                    _, dtype = _output_spec(self._cameras[cam], key, xp)
+                    _, dtype = camera_output_space(self._cameras[cam], key, xp)
                     value = xp.asarray(value, dtype=dtype, device=device)
                     route = self._routes[cam][key] if len(rows) == self.world.batch_size else None
                     independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)

@@ -4,7 +4,7 @@ from functools import partial
 import numpy as np
 import torch
 
-from unienv_sim.nodes.sensors import _pose
+from unienv_sim.nodes.sensors import normalized_sensor_pose
 from unienv_sim.scene import Pose
 
 
@@ -43,7 +43,7 @@ def _resolve_mount(context, data, kind):
     paths = world.sensor_paths(entity)
     if paths is None:
         raise ValueError(f"Expected an ordinary rigid entity, got {entity!r}")
-    pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
+    pose = normalized_sensor_pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
     if link in paths:
         path = paths[link]
     elif kind in {"imu", "range"}:

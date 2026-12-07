@@ -1,7 +1,7 @@
 """Use MuJoCo's dense contact sensor as a batched transport, not as a pressure model."""
 import numpy as np
 from unienv_sim.nodes.sensors import inverse_rotate
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 
 from .model import mj
 
@@ -57,7 +57,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
         frame = compose_pose(np.concatenate((pos[rows], quat[rows]), axis=-1), local)
         points = inverse_rotate(frame[:, 3:], matched[:, 4:7] - frame[:, :3], world.backend)
         normal, tangent = matched[:, 7:10], matched[:, 10:13]
-        pad_normal = _rotate(frame[:, 3:], np.broadcast_to((0., 0., 1.), (len(rows), 3)), world.backend)
+        pad_normal = rotate(frame[:, 3:], np.broadcast_to((0., 0., 1.), (len(rows), 3)), world.backend)
         # The normal points *away* from our link. The reported contact wrench
         # applies to its opposite side. Thus its +Z projection is compression.
         world_force = (matched[:, 1:2] * normal + matched[:, 2:3] * tangent

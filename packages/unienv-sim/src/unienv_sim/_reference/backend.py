@@ -10,10 +10,10 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 
 from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..state import fields as f
-from ..state._arrays import to_numpy
-from ..state.kinematics import _rotate, compose_pose, relative_pose
+from ..state.arrays import to_numpy
+from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
 from ..world import EntityIndex, Renderer, SimWorld
@@ -145,7 +145,7 @@ class _Points:
                         half = np.asarray(box.geometry.size) / 2
                         for i in np.flatnonzero(active):
                             origin = local[i, :3]
-                            direction = _rotate(local[i, 3:], rays, NumpyComputeBackend)
+                            direction = rotate(local[i, 3:], rays, NumpyComputeBackend)
                             parallel = np.abs(direction) < 1e-12
                             inv = np.divide(1., direction, out=np.zeros_like(direction), where=~parallel)
                             a, b = (-half - origin) * inv, (half - origin) * inv
@@ -192,10 +192,10 @@ class ReferenceRenderer(_Points, Renderer):
     def sync(self, state, mask=None):
         self.sync_calls += 1
         self.snapshot = {entity: {key: _host(value) for key, value in data.items()} for entity, data in state.items()}
-        self._synced_ids = _mask_ids(_host(mask), self.batch_size)
+        self._synced_ids = mask_ids(_host(mask), self.batch_size)
 
     def render(self, requests, mask=None):
-        ids = _mask_ids(_host(mask), self.batch_size)
+        ids = mask_ids(_host(mask), self.batch_size)
         if not np.array_equal(ids, self._synced_ids):
             raise ValueError("Reference renderer needs a synced snapshot for the requested envs")
         return self._render_points(self.snapshot, requests, ids)

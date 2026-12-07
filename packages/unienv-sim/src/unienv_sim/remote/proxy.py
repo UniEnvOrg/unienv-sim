@@ -10,9 +10,10 @@ import numpy as np
 
 from ..errors import SelectionError, UnsupportedError
 from ..scene.parity import FallbackItem
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..state import fields as f
-from ..viz.api import DebugPrimitive, _numpy
+from ..state.arrays import to_numpy
+from ..viz.api import DebugPrimitive
 from ..world._plans import NativePlan
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
@@ -116,7 +117,7 @@ class _Remote:
         limit = 240 * 1024**2
         if not row_bytes or row_bytes * self.batch_size <= limit:
             return draw(requests, mask)
-        ids = _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+        ids = mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
         if row_bytes * len(ids) <= limit:
             return draw(requests, mask)
         take = limit // row_bytes
@@ -517,9 +518,9 @@ class RemoteSimWorld(_Remote, SimWorld):
             ids = matching if actuator_ids is None else tuple(actuator_ids)
             if any(not isinstance(i, (int, np.integer)) or i not in matching for i in ids) or len(set(ids)) != len(ids):
                 raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
-            selected = None if mask is None else np.array(_numpy(mask), copy=True)
-            count = self.batch_size if selected is None else len(_mask_ids(selected, self.batch_size))
-            packed = np.array(_numpy(values), copy=True)
+            selected = None if mask is None else np.array(to_numpy(mask), copy=True)
+            count = self.batch_size if selected is None else len(mask_ids(selected, self.batch_size))
+            packed = np.array(to_numpy(values), copy=True)
             dtype = self._state_space[entity][field].dtype if ids else np.float32
             with np.errstate(over="ignore", invalid="ignore"):
                 if packed.shape != (count, len(ids)) or not np.isfinite(packed.astype(dtype, copy=False)).all():

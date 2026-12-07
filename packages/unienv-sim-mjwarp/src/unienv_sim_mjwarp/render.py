@@ -12,7 +12,7 @@ from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SpotLight
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -44,7 +44,7 @@ _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 def _matrix(q):
     eye = torch.eye(3, device=q.device, dtype=q.dtype)
-    return _rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
+    return rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
 
 
 @dataclass

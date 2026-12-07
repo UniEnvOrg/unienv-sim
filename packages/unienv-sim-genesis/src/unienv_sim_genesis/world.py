@@ -16,7 +16,7 @@ from unienv_sim.assets._scale import scale_ir
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
-from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import RobotSpec, SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import mounted_camera_pose
@@ -171,7 +171,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             if self._all_rows is None:
                 self._all_rows = torch.arange(self.batch_size, device=self.device)
             return self._all_rows
-        return torch.as_tensor(_mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
+        return torch.as_tensor(mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
 
     def _array(self, value, dtype=None):
         return self.backend.asarray(value, dtype=dtype or gs.tc_float, device=self.device)

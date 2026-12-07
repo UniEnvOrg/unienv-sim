@@ -8,7 +8,7 @@ from ._upstream import raycast_pattern
 def sensor(context, element):
     import genesis as gs
     from genesis.utils.geom import quat_to_xyz
-    from unienv_sim.nodes.sensors import _pose
+    from unienv_sim.nodes.sensors import normalized_sensor_pose
     from unienv_sim.scene import Pose
 
     data = element.data
@@ -26,7 +26,7 @@ def sensor(context, element):
     if entity not in context.world._loaded or not any(obj.name == entity for obj in (*context.world.scene.objects, *context.world.scene.robots)):
         raise ValueError(f"no ordinary rigid entity {entity!r}")
     native, ir, _ = context.world._loaded[entity]
-    pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
+    pose = normalized_sensor_pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
     euler = quat_to_xyz(np.asarray(pose.quat), rpy=True, degrees=True)
     opts = {"entity_idx": native.idx, "link_idx_local": native.get_link(link).idx_local,
             "pos_offset": pose.position, "euler_offset": tuple(euler)}

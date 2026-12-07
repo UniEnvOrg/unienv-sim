@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
-from ..state.kinematics import _joint_motion, compose_pose
+from ..state.kinematics import joint_motion, compose_pose
 from ._ik_model import SCALAR, IKModel
 
 
@@ -223,7 +223,7 @@ class PyRokiIK(_BoundedIK):
         transforms = []
         for j in self._frozen:
             start, width, _, _ = self.model.slices[j.name]
-            motion = _joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
+            motion = joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
             origin = np.asarray((*j.origin.position, *j.origin.quat), dtype=q.dtype)
             transforms.append(compose_pose(origin, motion)[:, [3, 4, 5, 6, 0, 1, 2]])
         frozen = np.stack(transforms, axis=1) if transforms else np.empty((len(q), 0, 7), dtype=q.dtype)

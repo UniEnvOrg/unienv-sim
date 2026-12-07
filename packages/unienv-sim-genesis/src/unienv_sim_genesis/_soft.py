@@ -10,7 +10,7 @@ from unienv_interface.backends import NumpyComputeBackend
 from unienv_sim.assets.deformables import RestGeometry, rest_geometry
 from unienv_sim.scene.spec import DeformableSpec
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import _rotate
+from unienv_sim.state.kinematics import rotate
 from ._native_options import SOFT_GROUPS, option
 from ._upstream import add_canonical_deformable, set_cloth_rest_tags
 
@@ -67,7 +67,7 @@ def _material(spec):
 
 
 def _posed_points(vertices, poses):
-    return poses[:, None, :3] + _rotate(poses[:, None, 3:], vertices[None], NumpyComputeBackend)
+    return poses[:, None, :3] + rotate(poses[:, None, 3:], vertices[None], NumpyComputeBackend)
 
 
 def _particle_bounds(vertices, poses):
@@ -82,7 +82,7 @@ def _particle_bounds(vertices, poses):
     for start in range(0, len(vertices), 32768):
         points = vertices[start:start + 32768]
         if shared_orientation:
-            rotated = _rotate(poses[:1, 3:], points, NumpyComputeBackend)
+            rotated = rotate(poses[:1, 3:], points, NumpyComputeBackend)
             np.minimum(lo, rotated.min(0), out=lo)
             np.maximum(hi, rotated.max(0), out=hi)
             continue

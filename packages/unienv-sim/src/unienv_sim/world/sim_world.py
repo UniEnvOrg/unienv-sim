@@ -33,7 +33,7 @@ from unienv_interface.world import World
 
 from ..assets.asset import Assets
 from ..errors import unsupported
-from ..scene.sample import SceneSample, SceneSampler, _mask_ids
+from ..scene.sample import SceneSample, SceneSampler, mask_ids
 from ..scene.spec import SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
@@ -178,7 +178,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def _ids(self, mask):
         if mask is not None and self.backend.is_backendarray(mask):
             mask = self.backend.to_numpy(mask)
-        return _mask_ids(mask, self.batch_size)
+        return mask_ids(mask, self.batch_size)
 
     def _sample(self, phase, seed, ids, *, previous=None):
         if seed is not None and len(ids):

@@ -4,7 +4,7 @@ import torch
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers._ik_model import IDENTITY, IKModel, link_paths
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices
 
 from ._binding import xyzw
@@ -62,7 +62,7 @@ class IsaacDifferentialIK:
         delta = fixed.index_select(1, columns) - defaults
         half = torch.where(hinges, delta * .5, 0.)[..., None]
         rot = torch.cat((half.cos(), half.sin() * axes), dim=-1)
-        pos = torch.where(slides, delta[..., None] * axes, pivots - _rotate(rot, pivots, xp))
+        pos = torch.where(slides, delta[..., None] * axes, pivots - rotate(rot, pivots, xp))
         local = compose_pose(origins, torch.cat((pos, rot), dim=-1), xp)
         poses = [root]
         for parent, offset in zip(parents, local.unbind(1), strict=True):
@@ -75,8 +75,8 @@ class IsaacDifferentialIK:
         poses = self._poses(self._root.expand(len(q), 7), fixed)
         tip = compose_pose(poses[:, self._targets], self._offsets, xp)
         child = poses[:, self._children]
-        axis = _rotate(child[..., 3:], self._axes, xp)[:, None]
-        pivot = (child[..., :3] + _rotate(child[..., 3:], self._pivots, xp))[:, None]
+        axis = rotate(child[..., 3:], self._axes, xp)[:, None]
+        pivot = (child[..., :3] + rotate(child[..., 3:], self._pivots, xp))[:, None]
         arm = tip[:, :, None, :3] - pivot
         rotational = self._rotational[None, None, :, None]
         linear = torch.where(rotational, torch.linalg.cross(axis.expand_as(arm), arm, dim=-1), axis)

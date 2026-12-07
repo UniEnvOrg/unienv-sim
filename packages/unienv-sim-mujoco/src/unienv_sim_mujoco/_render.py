@@ -9,7 +9,7 @@ from unienv_sim.scene.spec import PointLight, SpotLight
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import compose_pose
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
@@ -135,7 +135,7 @@ class ClassicGL:
             current = self._synced.setdefault(name, {})
             for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE, f.VERTEX_POS):
                 if key in fields:
-                    val = _numpy(fields[key])
+                    val = to_numpy(fields[key])
                     if key not in current:
                         current[key] = np.zeros((self.batch_size, *val.shape[1:]), val.dtype)
                     current[key][ids] = val

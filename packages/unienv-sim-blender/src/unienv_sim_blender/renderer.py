@@ -13,7 +13,7 @@ import numpy as np
 from unienv_sim import Intrinsics, rest_geometry
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.deformables import surface_mesh
-from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
@@ -23,7 +23,7 @@ from unienv_sim.state.kinematics import (
     link_pose_map,
 )
 from unienv_sim.state.layout import slot_entity
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer
 from unienv_sim.world._native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
@@ -314,7 +314,7 @@ class BlenderRenderer(Renderer):
                                                 for level in ('entity', 'link', 'visual')}
                 # Mesh coordinates remain in their original object-space; move
                 # the canonical link frame around the imported default pose.
-                local = self._matrix(_numpy(poses[link])).inverted() @ original
+                local = self._matrix(to_numpy(poses[link])).inverted() @ original
                 node = (obj, local)
                 nodes[link].append(node)
                 asset_nodes.append(node)
@@ -323,7 +323,7 @@ class BlenderRenderer(Renderer):
             if key == BACKDROP:
                 pose = self._backdrop_geometry["mesh_pose"]
                 for link in poses:
-                    root = compose_pose(_numpy(pose), _numpy(poses[link]))
+                    root = compose_pose(to_numpy(pose), to_numpy(poses[link]))
                     for obj, local in nodes[link]:
                         obj.matrix_world = self._matrix(root) @ local
                 continue  # no canonical physics state or per-frame sync
@@ -341,7 +341,7 @@ class BlenderRenderer(Renderer):
         for name, objects in self._splats.items():
             if visible:
                 pose = self._splat_backdrop.pose if name == BACKDROP else self._sample.values[name]['pose'][env]
-                transform = self._matrix(_numpy(pose) if name == BACKDROP else pose)
+                transform = self._matrix(to_numpy(pose) if name == BACKDROP else pose)
             for obj, rest in objects:
                 obj.hide_render = not visible
                 if visible:
@@ -383,10 +383,10 @@ class BlenderRenderer(Renderer):
         self._rig_cache.clear()
 
     def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
-        self._sync_rows = {env: i for i, env in enumerate(_mask_ids(mask, self.batch_size))}
+        self._sync_rows = {env: i for i, env in enumerate(mask_ids(mask, self.batch_size))}
         # Only canonical pose/selection fields are used; never materialize joint
         # targets, twists, images, or other native state on the Blender host.
-        self._poses = {name: {k: _numpy(v) for k, v in data.items()
+        self._poses = {name: {k: to_numpy(v) for k, v in data.items()
                               if k in self._remote_sync_fields}
                        for name, data in state.items()}
         self._fk = {}
@@ -451,7 +451,7 @@ class BlenderRenderer(Renderer):
         link = frame.link if frame else name
         idx = next(i for i, link_ir in enumerate(ir.links) if link_ir.name == link)
         parent = self._body(key, entity, row)[idx]
-        return compose_pose(compose_pose(parent, _numpy(frame.origin)) if frame else parent, pose)
+        return compose_pose(compose_pose(parent, to_numpy(frame.origin)) if frame else parent, pose)
 
     def _set_camera(self, camera, pose):
         s = self._scene
@@ -504,7 +504,7 @@ class BlenderRenderer(Renderer):
                     self._owned.extend((obj, native))
                 obj.hide_render = False
                 set_light(obj.data, light, rig.exposure_ev100)
-                obj.matrix_world = self._matrix(_numpy(light.pose))
+                obj.matrix_world = self._matrix(to_numpy(light.pose))
                 active.add(name)
             for name in self._light_objects.keys() - active:
                 self._light_objects[name].hide_render = True
@@ -534,7 +534,7 @@ class BlenderRenderer(Renderer):
         file.unlink()
 
     def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
-        ids = _mask_ids(mask, self.batch_size)
+        ids = mask_ids(mask, self.batch_size)
         result = {}
         for name, outputs in requests.items():
             camera = self._cameras[name]

@@ -8,7 +8,7 @@ import torch
 from pxr import Gf, Sdf, UsdGeom, UsdLux
 
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
@@ -353,7 +353,7 @@ class Cameras:
             if key == "normals" and not w.uses_kit:
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
-                image = _rotate(inverse[:, None, None], image, w.backend)
+                image = rotate(inverse[:, None, None], image, w.backend)
             if key in {"depth", "normals"}:
                 image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
             cam[key] = image

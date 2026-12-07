@@ -3,7 +3,7 @@ from collections.abc import Mapping
 
 import numpy as np
 from unienv_sim.components import VisualMaterials as VisualMaterialsContract
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 
 from .segmentation import canonical_geom_name
 
@@ -42,7 +42,7 @@ class VisualMaterials(VisualMaterialsContract):
             raise ValueError("VisualMaterials supports base_color only; other channels need a rebuild")
         renderer, variant = self._renderer()
         ids = self.world._ids(mask)
-        color = _numpy(params["base_color"]).astype(np.float32)
+        color = to_numpy(params["base_color"]).astype(np.float32)
         if color.shape == (4,):
             color = np.broadcast_to(color, (len(ids), 4))
         if color.shape != (len(ids), 4) or not np.all(np.isfinite(color) & (color >= 0) & (color <= 1)):

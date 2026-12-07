@@ -22,7 +22,7 @@ from ..recording.episode import (
     storage_packet,
     storage_space,
 )
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 
 
 def _asset_record(handle):

@@ -14,7 +14,7 @@ from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints
 from unienv_sim.state.layout import (
     quaternion_slices,
     resolve_actuator_ids,
@@ -390,7 +390,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     return p.values[field][rows]
                 return self._poses[rows, p.root, :6].new_zeros((self._poses[rows, p.root].shape[0], 6))
             v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
-            value = torch.cat((v[:, :3], _rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
+            value = torch.cat((v[:, :3], rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
         elif field in (f.JOINT_POS, f.JOINT_VEL):
             idx = p.qidx if field == f.JOINT_POS else p.vidx
             value = self._data_view("qpos" if field == f.JOINT_POS else "qvel")[rows]
@@ -476,8 +476,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 quat = previous[:, 3:] if pose is None else pose[:, 3:]
                 if twist is None:
                     v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
-                    twist = torch.cat((v[:, :3], _rotate(previous[:, 3:], v[:, 3:], self.backend)), dim=1)
-                v = torch.cat((twist[:, :3], _rotate(torch.cat((quat[:, :1], -quat[:, 1:]), 1),
+                    twist = torch.cat((v[:, :3], rotate(previous[:, 3:], v[:, 3:], self.backend)), dim=1)
+                v = torch.cat((twist[:, :3], rotate(torch.cat((quat[:, :1], -quat[:, 1:]), 1),
                                                      twist[:, 3:], self.backend)), dim=1)
                 self._data_view("qvel")[rows, p.vroot:p.vroot+6] = v
                 if pose is not None:
@@ -672,7 +672,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     part = self._ordinary[entity]
                     pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
                     q = torch.cat((pose[:, 3:4], -pose[:, 4:]), dim=-1)
-                    eq_data[rows, eq, 3:6] = _rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
+                    eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
     def _park_pose(self, slot, choice, nrows):
         # The conventional ground plane faces +Z; park above it.

@@ -14,10 +14,11 @@ import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
 from ..assets.asset import Assets
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..state import fields as f
 from ..state.layout import slot_asset_key, split_slot_assets
-from .api import DebugPrimitive, Viz, _numpy
+from .api import DebugPrimitive, Viz
+from ..state.arrays import to_numpy
 
 
 class _VisualScene:
@@ -38,7 +39,7 @@ class _VisualScene:
         self.viz = Viz(num_envs)
 
     def _ids(self, mask):
-        return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+        return mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
 
     def sampled_splat_poses(self, rows=None):
         """Current world-space splat poses in the requested global row order."""
@@ -79,9 +80,9 @@ def capture_frame(world, *, mask=None, cameras=(), max_envs=64):
     for entity, fields in raw.items():
         if entity == f.NATIVE:
             continue
-        state[entity] = {key: _numpy(value).copy() for key, value in fields.items() if key in f.L0_FIELDS}
+        state[entity] = {key: to_numpy(value).copy() for key, value in fields.items() if key in f.L0_FIELDS}
         if (f.BODY_POSE not in fields and f.ROOT_POSE in fields and entity not in world.split_slots):
-            state[entity][f.BODY_POSE] = _numpy(world.body_poses(entity, raw)).copy()
+            state[entity][f.BODY_POSE] = to_numpy(world.body_poses(entity, raw)).copy()
     debug = []
     for primitive in world.viz.primitives():
         rows = [(i, primitive.env_rows[i]) for i in ids.tolist() if i in primitive.env_rows]
@@ -95,7 +96,7 @@ def capture_frame(world, *, mask=None, cameras=(), max_envs=64):
         requests = {camera.name: [key for key in camera.outputs if key in {"rgb", "rgb_debug"}]
                     for camera in world.scene.cameras if camera.name in cameras}
         frames, selected = world.render_pipeline.render_with_rows(requests, mask)
-        images = {name: {key: dict(ids=selected[name, key].tolist(), data=_numpy(value)) for key, value in outputs.items()}
+        images = {name: {key: dict(ids=selected[name, key].tolist(), data=to_numpy(value)) for key, value in outputs.items()}
                   for name, outputs in frames.items()}
     splats = world.sampled_splat_poses(ids)
     return dict(ids=ids.tolist(), state=state, debug=debug, images=images, splat_poses=splats)
@@ -106,12 +107,12 @@ def unpack_frame(frame, env_ids):
     if not set(env_ids) <= index.keys():
         raise ValueError("Remote frame does not contain every env selected by the viewer")
     rows = [index[i] for i in env_ids]
-    state = {entity: {key: _numpy(value)[rows] for key, value in fields.items()}
+    state = {entity: {key: to_numpy(value)[rows] for key, value in fields.items()}
              for entity, fields in frame["state"].items()}
-    splats = {key: _numpy(value)[rows] for key, value in frame["splat_poses"].items()}
+    splats = {key: to_numpy(value)[rows] for key, value in frame["splat_poses"].items()}
     primitives = [DebugPrimitive(p["kind"], p["name"], p["persistent"], tuple(p["color"]),
                                  MappingProxyType(dict(zip(p["envs"], range(len(p["envs"]))))),
-                                 MappingProxyType({key: value if isinstance(value, (float, str)) else _numpy(value)
+                                 MappingProxyType({key: value if isinstance(value, (float, str)) else to_numpy(value)
                                                    for key, value in p["data"].items()}), frozenset(p["batched"]))
                   for p in frame["debug"]]
     env_rows = dict(zip(env_ids, range(len(env_ids))))

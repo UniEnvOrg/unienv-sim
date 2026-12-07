@@ -17,7 +17,8 @@ from .spec import Pose, SceneSpec
 _PHASES = {"build": 0, "reload": 1, "reset": 2}
 
 
-def _mask_ids(mask, num_envs):
+def mask_ids(mask, num_envs):
+    """Return selected global row indices in ascending order from a boolean mask."""
     if mask is None:
         return np.arange(num_envs)
     mask = np.asarray(mask)
@@ -183,7 +184,7 @@ class SceneSampler:
         """Build draws everything; reload also redraws reset fields; reset draws only reset fields."""
         if phase not in _PHASES:
             raise ValueError(f"Unknown sampling phase: {phase!r}")
-        ids = _mask_ids(mask, self.num_envs)
+        ids = mask_ids(mask, self.num_envs)
         result = SceneSample(phase, ids, {})
         if not len(ids):
             return result

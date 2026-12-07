@@ -18,7 +18,7 @@ from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
 from ._viewer_assets import gaussian_splats, link_glbs, viewer_glb
-from .api import _numpy
+from ..state.arrays import to_numpy
 
 
 def _path(value):
@@ -248,7 +248,7 @@ class Viewer:
             packet = frame["state"] if frame else self._episode.initial
             if self._episode_renderer is not None:
                 images = self._episode_renderer.seek(index if index >= 0 else None)
-                images = {name: {key: _numpy(value) for key, value in outputs.items()}
+                images = {name: {key: to_numpy(value) for key, value in outputs.items()}
                           for name, outputs in images.items()}
             else:
                 images = {name: {"rgb": image[None]} for name, image in frame.get("video", {}).items()}
@@ -334,14 +334,14 @@ class Viewer:
                 continue
             fields = state[links.entity]
             if links.entity not in poses:
-                poses[links.entity] = _numpy(self.world.body_poses(links.entity, state))
+                poses[links.entity] = to_numpy(self.world.body_poses(links.entity, state))
             body = poses[links.entity][:, links.indices]
             if links.slot is None:
                 active = np.ones(len(self.env_ids), bool)
             elif links.entity == links.slot:
-                active = _numpy(fields[f.SLOT_CHOICE]) == links.choice
+                active = to_numpy(fields[f.SLOT_CHOICE]) == links.choice
             else:
-                active = _numpy(fields[f.ACTIVE])
+                active = to_numpy(fields[f.ACTIVE])
             if links.instances:
                 self._update_instances(links, body, active)
             else:
@@ -386,8 +386,8 @@ class Viewer:
             key = f.PARTICLE_POS if kind == "particles" else f.VERTEX_POS
             if key not in values:
                 continue
-            positions = _numpy(values[key])
-            active = _numpy(values[f.PARTICLE_ACTIVE]) if kind == "particles" and f.PARTICLE_ACTIVE in values else None
+            positions = to_numpy(values[key])
+            active = to_numpy(values[f.PARTICLE_ACTIVE]) if kind == "particles" and f.PARTICLE_ACTIVE in values else None
             if kind != "rod" and faces is not None and faces.size and int(faces.max()) >= positions.shape[1]:
                 raise ValueError(f"Deformable {name!r}: vertex_pos does not match the rest topology")
             for i, (env_id, root) in enumerate(self._envs.items()):
@@ -461,7 +461,7 @@ class Viewer:
         self._debug = current
 
     def _trace_row(self, value):
-        value = _numpy(value)
+        value = to_numpy(value)
         return value[self._panel_env] if value.ndim and len(value) == self.world.batch_size else value
 
     def _update_plots(self, observation, reward):
@@ -501,7 +501,7 @@ class Viewer:
             elif image is not None:
                 image = image[row] if len(image) > row else None
             if image is not None:
-                handle.image = _numpy(image)
+                handle.image = to_numpy(image)
                 handle.visible = True
             else:
                 handle.visible = False
