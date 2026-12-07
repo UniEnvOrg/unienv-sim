@@ -69,3 +69,7 @@ Warm end-to-end time per rendered row in ms (batch wall time divided by rows), i
 The pose-sync RPC alone took 0.36–0.59 ms median across those masks. Fused rendering has no `sync()` call or state transfer. Reproduce with `scripts/benchmark_remote_blender.py`.
 
 The separate `scripts/benchmark_blender_placement.py` microbenchmark used 32 linked objects. At 8 and 64 rows, one re-posed set took 0.23 and 0.41 ms per placement/dependency-graph update, versus 1.96 and 4.13 ms for switching between per-env collections. Re-posing kept 32 object blocks instead of 256 or 2,048. The timed placement stage excludes rasterization and serialization, which dominate the end-to-end numbers.
+
+## Recording export and overview
+
+See [Edit a recording in Blender](../guides/blender-recording-export.md) for `.blend` baking, verification, preview rendering, and the optional live grid camera.
