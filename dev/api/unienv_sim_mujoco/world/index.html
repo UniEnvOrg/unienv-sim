@@ -6743,6 +6743,8 @@
       
         
       
+        
+      
     
     
     
@@ -6841,6 +6843,34 @@
     
   
     components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../egl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    egl
   
 
     
@@ -7570,6 +7600,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;native_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.native_snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;native_snapshot
       
     </span>
   </a>
@@ -8326,6 +8367,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.native_snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;native_snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.world.MujocoWorld.state" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8844,7 +8896,15 @@
               <td><code><a class="autorefs autorefs-internal" title="            native_model (unienv_sim_mujoco.world.MujocoWorld.native_model)" href="#unienv_sim_mujoco.world.MujocoWorld.native_model">native_model</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>The model for the given row, including any property overrides/collision masks.</p>
+                  <p>The effective row model; detached when native Batch is active.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            native_snapshot (unienv_sim_mujoco.world.MujocoWorld.native_snapshot)" href="#unienv_sim_mujoco.world.MujocoWorld.native_snapshot">native_snapshot</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Detached effective (MjModel, MjData) for one row without disabling Batch.</p>
                 </div>
               </td>
             </tr>
@@ -10119,7 +10179,27 @@
 
     <div class="doc doc-contents ">
 
-        <p>The model for the given row, including any property overrides/collision masks.</p>
+        <p>The effective row model; detached when native Batch is active.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim_mujoco.world.MujocoWorld.native_snapshot" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">native_snapshot</span>
+
+
+<a href="#unienv_sim_mujoco.world.MujocoWorld.native_snapshot" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">native_snapshot</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Detached effective (MjModel, MjData) for one row without disabling Batch.</p>
 
 
     </div>

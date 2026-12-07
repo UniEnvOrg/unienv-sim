@@ -6845,6 +6845,8 @@
       
         
       
+        
+      
     
     
     
@@ -6940,6 +6942,34 @@
     
   
     components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/egl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    egl
   
 
     
@@ -7443,9 +7473,9 @@
 <ul>
 <li>Multi-env stepping uses MuJoCo's persistent native batch (<code>mujoco.batch.Batch</code>) with its C++ worker pool. <code>threads</code> overrides the automatic worker count.</li>
 <li>Physics options (in <code>make_world(..., options=...)</code> or <code>scene.physics.backends["mujoco"]</code>): <code>timestep</code> (default: a divisor of <code>control_dt</code> near 2 ms), <code>substeps</code>, <code>iterations</code>, <code>integrator</code> (default <code>implicitfast</code> on rigid scenes, <code>discrete</code> with flex), <code>cone</code>, <code>impratio</code>, <code>threads</code>, and <code>render_gpu</code> (below). The timestep times substeps must divide <code>control_dt</code>. Unknown options raise.</li>
-<li><strong>Per-env body properties.</strong> Environments share one <code>MjModel</code> by default. Masked or differing mass, friction and restitution edits copy only the changed rows' models; identical edits keep the shared fast path. Mass edits scale inertia. Restitution is approximated with a positive damping-ratio <code>solref</code>; restitution ≥ 1, direct-format <code>solref</code>, and friction or restitution on explicit contact pairs are not supported.</li>
-<li><strong>Slots.</strong> Park slots switch collisions off per environment: parked geoms get zero <code>contype</code> and <code>conaffinity</code>, and are frozen, spaced apart and hidden. Explicit MJCF <code>&lt;pair&gt;</code> elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.</li>
-<li><strong>Native handles.</strong> <code>world.native_batch</code> is the live batch handle; <code>world.native_model(row)</code> is the effective model of a row, including masked edits. The legacy <code>world.native</code> pair <code>(model, tuple[MjData, ...])</code> switches the world to per-row stepping to keep those handles live. Neither is safe to mutate while the world steps or renders.</li>
+<li><strong>Per-env body properties.</strong> Persistent native Batch shares one <code>MjModel</code> and expands only fields that need per-row values. Mass edits scale inertia and recompute constants on the selected rows. Restitution is approximated with a positive damping-ratio <code>solref</code>; restitution ≥ 1, direct-format <code>solref</code>, and friction or restitution on explicit contact pairs are not supported.</li>
+<li><strong>Slots.</strong> Park slots switch collisions off per environment: parked geoms get zero <code>contype</code> and <code>conaffinity</code>, and are frozen, spaced apart and hidden. Activating a variant also refreshes MuJoCo’s derived body collision masks. Explicit MJCF <code>&lt;pair&gt;</code> elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.</li>
+<li><strong>Native handles.</strong> <code>world.native_batch</code> is the live Batch handle. <code>world.native_snapshot(row)</code> returns a detached effective <code>(MjModel, MjData)</code> with current poses and leaves Batch active. <code>world.native_model(row)</code> returns a detached model in Batch mode and a live model with one environment or in legacy mode. The legacy mutable <code>world.native</code> pair <code>(base_model, tuple[MjData, ...])</code> warns before switching to per-row stepping until full reload; use <code>native_model(row)</code> with the corresponding <code>MjData</code> in that mode. Rows with identical model settings may share a live model. If you install caller-owned models with <code>native_batch.set_models(...)</code>, Batch mode rejects framework row edits that require model expansion. Legacy mode keeps those models: framework edits mutate a model in place when only one row uses it, or copy it before editing when several rows share it. No native handle is safe to mutate while the world steps or renders.</li>
 <li><strong>Determinism.</strong> Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. <code>state(mask=..., include_native=True)</code> also saves <code>_native.mujoco</code> (including activations, integration memory and row-local runtime model parameters). Restore with <code>write_state</code> and the same packed mask on the same live build.</li>
 <li><strong>Object scale.</strong> A positive scalar or isotropic <code>Vec3</code> resizes the local collision and visual model at full build. Density is preserved unless <code>ObjectSpec.mass</code> sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.</li>
 <li>Not part of the portable contract: particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (<code>-1</code>).</li>
@@ -7609,6 +7639,30 @@
 <td>MuJoCo solves dry friction as a regularized constraint. On Menagerie Talos, changing only friction impedance in an isolated diagnostic moved the native one-step delta from 0.00837 to 0.00330 rad/s (ideal IR oracle 0.00335 rad/s), without changing the authored friction bound.</td>
 <td><code>mujoco 4.0.1</code></td>
 <td>An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>performance.mjs_texture_constructor</code></td>
+<td><strong>exact</strong>: Construct the texture without data, then set its public data property from bytes.</td>
+<td>MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. An upstream generator patch built against MuJoCo 4.1.1 accepts contiguous unsigned-byte buffers (including NumPy); see realquantumcookie/mujoco:perf/mjs-byte-vec-constructor. This project does not depend on it.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>The constructor accepts a contiguous byte payload without element-by-element Python conversion.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>performance.classic_gl_segmentation_palette</code></td>
+<td><strong>exact</strong>: Reuse the scene's Python geom wrappers and remap the native ID colors.</td>
+<td>MjvScene exposes per-geom wrappers, but not a bulk numeric view of the draw-order segid, object ID, and object type columns. Rebuilding a dynamic scene therefore still needs one pass through Python geom wrappers.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>The public classic renderer exposes a bulk segmentation palette or a native semantic resolve pass.</td>
+<td><code>test_render.py::test_segmentation_native_and_derived</code></td>
+</tr>
+<tr>
+<td><code>performance.filament_multi_world_context</code></td>
+<td><strong>exact</strong>: Lease a separate Filament context for each live set of resources and reuse idle contexts.</td>
+<td>Context.render raised an unknown native exception when a second live model used the same Vulkan context. Separate contexts render successive frames independently; engines are retained for reuse because destroying one on NVIDIA can disrupt EGL in the same process.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.</td>
 <td>—</td>
 </tr>
 </tbody>
