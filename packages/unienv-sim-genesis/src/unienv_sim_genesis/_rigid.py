@@ -354,7 +354,7 @@ class RigidBinding:
         if len(self.qs):
             qs = self._park_qs
             pose = torch.cat((pose, self.saved[f.JOINT_POS][rows]), dim=-1)
-        self.native.set_qpos(pose, qs, rows)
+        self.native.set_qpos(pose, qs, rows, zero_velocity=True)
 
     def freeze(self, rows, pose, *, capture):
         if not len(rows):

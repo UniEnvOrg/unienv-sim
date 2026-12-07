@@ -559,6 +559,33 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
         raster.close()
 
 
+def test_park_envelope_escape_is_refused_on_step(world_factory):
+    floor = ObjectSpec('floor', _floor(), fixed=True, pose=Pose(quat=(0., 1., 0., 0.)))
+    box = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    slot = ObjectSlot('slot', [ObjectSpec('a', box), ObjectSpec('b', box)], mode='park', p=(1., 0.))
+    world = world_factory(SceneSpec(.02, objects=[floor], slots=[slot]), num_envs=2)
+    initialize(world)
+    # Bypass portable write_state's separate guard to exercise the step check.
+    native = world.native.get_entity('slot.a')
+    pos = native.get_pos().clone()
+    pos[0, 0] = 1.e8
+    native.set_pos(pos)
+    # The bad plane must not mask the envelope error.
+    with pytest.raises(ValueError, match='park safety envelope exceeded'):
+        world.step()
+
+
+def test_park_visibility_envelope_is_checked_on_fused_render(world_factory):
+    box = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    slot = ObjectSlot('slot', [ObjectSpec('a', box), ObjectSpec('b', box)], mode='park', p=(1., 0.))
+    camera = CameraSpec('cam', (16, 16), Intrinsics(14, 14, 8, 8),
+                        outputs={'rgb': 'genesis.raster'}, far=2.e4)
+    world = world_factory(SceneSpec(.02, slots=[slot], cameras=[camera]), num_envs=2)
+    initialize(world)
+    with pytest.raises(ValueError, match='park visibility safety envelope'):
+        world.render_pipeline.render(['cam'])
+
+
 def test_park_rejects_inverted_analytic_floor(world_factory):
     floor = ObjectSpec('floor', _floor(), fixed=True, pose=Pose(quat=(0., 1., 0., 0.)))
     box = Asset(AssetIR('box', 'cube', (_link('cube'),)))
