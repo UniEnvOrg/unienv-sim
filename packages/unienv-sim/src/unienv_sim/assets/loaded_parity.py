@@ -171,13 +171,18 @@ def _newton_inertia_approximation(model, link, reference, native):
                     {'prediction': corrected.tolist(), 'residual': (native - corrected).tolist(),
                      'canonical_residual': (native - reference).tolist(),
                      'tolerance': {'absolute': 3e-12, 'relative': 1e-5}})
-    if (not reference.any() and model.get('fixed_root') == link.name and link.inertial.mass > 0.
-            and link.collisions and np.linalg.eigvalsh(native)[0] > 0.):
-        # USD MassAPI all zeros means unspecified for this native importer.
-        # Do not assert that the alternative tensor matches an independent
-        # inertia oracle: a fixed root supplies no dynamic observation of it.
+    return None
+
+
+def _unspecified_usd_inertia(model, link, reference, native):
+    # USD MassAPI defines zero diagonal inertia as unspecified. On a fixed
+    # root a new tensor is observable, but no trajectory can validate it.
+    if (model.get('usd_mass_api') and not reference.any() and model.get('fixed_root') == link.name
+            and link.inertial.mass > 0. and link.collisions and native.shape == reference.shape
+            and np.isfinite(native).all() and np.allclose(native, native.T, atol=1e-12, rtol=0.)
+            and np.linalg.eigvalsh(native)[0] > 0.):
         return ('native_zero_inertia_unspecified',
-                'Newton USD treats a zero MassAPI diagonal as unspecified on a fixed root',
+                'USD MassAPI treats zero diagonal inertia as unspecified on a fixed root',
                 {'canonical_residual': (native - reference).tolist(), 'prediction': None})
     return None
 
@@ -206,9 +211,10 @@ def _static(a, model):
         precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(reference, ord=2) if model.get('float32_inertia') else 0.
         atol, rtol = max(a.tol.inertia_kg_m2, precision), a.tol.static_rtol
         native = np.asarray(observed['tensor'])
-        explanation = (_newton_inertia_approximation(model, link, reference, native)
-                       if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=rtol)
-                       else None)
+        explanation = None
+        if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=rtol):
+            explanation = (_unspecified_usd_inertia(model, link, reference, native)
+                           or _newton_inertia_approximation(model, link, reference, native))
         if explanation is None:
             a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
                       atol=atol, rtol=rtol, detail='tensor about COM in the link frame')

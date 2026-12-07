@@ -425,7 +425,9 @@ def _isaac(world, entity):
     data = native.data
     bodies = {}
     unavailable = {}
-    result = {}
+    result = {'usd_mass_api': True}
+    if world._rigids[entity].fixed:
+        result['fixed_root'] = world._rigids[entity].ir.root
     if world.uses_kit:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
@@ -437,8 +439,6 @@ def _isaac(world, entity):
         from newton import __version__
 
         result['newton_version'] = __version__
-        if world._rigids[entity].fixed:
-            result['fixed_root'] = world._rigids[entity].ir.root
         try:
             result.update(_newton_collisions(world, native, index, welded=world._rigids[entity].welded_static))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:

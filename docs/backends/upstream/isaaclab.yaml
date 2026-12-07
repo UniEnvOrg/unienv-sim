@@ -47,3 +47,10 @@
   checked_with: {isaaclab: '3.0.0'}
   recheck_when: The optimization in https://github.com/realquantumcookie/IsaacLab/tree/perf/reuse-validated-usd-xform-attributes is integrated or the USD pose writer changes.
   probe: test_visual_xform_cache.py::test_split_visual_pose_writes_match_cpu_reference_and_repair_order
+- feature: asset_parity.fixed_root_zero_inertia
+  rung: refused
+  fallback: Record the observed tensor as unavailable for equivalence; author a positive tensor to check exact agreement.
+  reason: USD MassAPI ignores an all-zero diagonal. The fixed Lite6 base measured (0.00530073, 0.00570438, 0.00389759) kg m² rather than zero, with no independent portable oracle for the replacement tensor.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes the native computed-inertia construction or the USD MassAPI semantics change.
+  probe: null
