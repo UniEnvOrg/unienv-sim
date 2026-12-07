@@ -27,6 +27,23 @@ def test_spec_discovery_does_not_import_simulator():
                     "assert not {'mujoco', 'mujoco_warp', 'warp'} & sys.modules.keys()"], check=True)
 
 
+@pytest.mark.parametrize("module, explicit", [("world", None), ("render", None), ("world", "glfw")])
+def test_runtime_selects_gl_before_warp_import(module, explicit):
+    if importlib.util.find_spec("mujoco_warp") is None:
+        pytest.skip("requires mjwarp[sim]")
+    subprocess.run([sys.executable, "-c", f"""
+import importlib
+import os
+os.environ.pop('MUJOCO_GL', None)
+os.environ.pop('PYOPENGL_PLATFORM', None)
+if {explicit!r} is not None:
+    os.environ['MUJOCO_GL'] = {explicit!r}
+importlib.import_module('unienv_sim_mjwarp.' + {module!r})
+from mujoco import GLContext
+assert GLContext.__module__ == 'mujoco.' + {explicit or 'egl'!r}
+"""], check=True, timeout=60)
+
+
 @needs_gpu
 def test_graphs_and_native_views_on_nondefault_torch_stream():
     import warp as wp

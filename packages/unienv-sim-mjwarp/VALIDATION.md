@@ -196,7 +196,7 @@ were built from a tracked source snapshot and inspected for package ownership
 and dependency metadata.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
+export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-genesis/src:$PWD/packages/unienv-sim-mjwarp/src"
 micromamba run -n unienv-sim python -m pytest \
   packages/unienv-sim/tests packages/unienv-sim-mujoco/tests packages/unienv-sim-mjwarp/tests

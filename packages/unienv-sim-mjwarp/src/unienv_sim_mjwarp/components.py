@@ -1,6 +1,5 @@
 """On-device contact reduction and batched physical model parameters."""
 
-import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp

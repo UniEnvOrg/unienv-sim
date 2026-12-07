@@ -1,5 +1,13 @@
-"""Warp device-callable contact helpers without public equivalents in 4.0.1."""
+"""Import the Warp runtime after selecting MuJoCo's default GL loader."""
+
+from unienv_sim_mujoco.family_spec import default_gl
+
+default_gl()  # mujoco_warp itself imports mujoco
+
+import mujoco_warp as mjw  # noqa: E402
 
 # The public contact_force is a host launcher, not a composable @wp.func.
-from mujoco_warp._src.support import contact_force_fn as contact_force_fn
-from mujoco_warp._src.types import vec5 as vec5
+from mujoco_warp._src.support import contact_force_fn  # noqa: E402
+from mujoco_warp._src.types import vec5  # noqa: E402
+
+__all__ = ("mjw", "contact_force_fn", "vec5")

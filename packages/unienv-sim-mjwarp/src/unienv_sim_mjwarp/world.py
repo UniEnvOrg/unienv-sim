@@ -4,7 +4,6 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 
-import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
@@ -32,6 +31,7 @@ from unienv_sim_mujoco.family import (
     validate_scene_scales,
 )
 
+from ._upstream import mjw
 from . import kernels
 from ._parts import WarpFlex, WarpPart
 from .components import (

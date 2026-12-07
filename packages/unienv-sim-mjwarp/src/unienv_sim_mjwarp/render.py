@@ -5,11 +5,9 @@ from copy import copy
 from dataclasses import dataclass
 from typing import Protocol
 
-import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
-from mujoco_warp import ObjType
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SpotLight
@@ -36,6 +34,7 @@ from unienv_sim_mujoco.family import (
 )
 from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials
 
+from ._upstream import mjw
 from .kernels import offset_ray_origins, pack_camera
 from .splats import splat_groups
 
@@ -491,7 +490,7 @@ class RayRenderer:
                 output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
                 outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
-                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(ObjType.FLEX),
+                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(mjw.ObjType.FLEX),
                 w, c.near, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h
