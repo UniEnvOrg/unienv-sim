@@ -13,7 +13,7 @@ Native baseline and conversion timings run in separate processes.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import wraps
 from importlib import import_module
 import json
@@ -112,7 +112,7 @@ def native(path, backend, device, row):
     with measure(row, "python_import"):
         import genesis as gs
         import torch
-    with measure(row, "backend_init"):
+    with measure(row, "backend_init"), torch.cuda.device(device) if device.startswith("cuda") else nullcontext():
         gs.init(backend=gs.cpu if device == "cpu" else gs.cuda, logging_level="error")
     try:
         with measure(row, "native_load"):
