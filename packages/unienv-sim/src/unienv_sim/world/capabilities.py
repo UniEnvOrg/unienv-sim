@@ -32,12 +32,18 @@ class PhysicsCapabilities:
     slot_modes: FrozenSet[SlotMode] = frozenset()
     #: Whether reload(mask=...) can rebuild only some environments.
     masked_reload: bool = False
+    #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
+    native_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
     per_env_collision_toggle: bool = False
     loop_closures: bool = False
     tendons: bool = False
+    #: Optional precise portable subsets; None retains an older plugin's declarations.
+    actuator_kinds: Optional[FrozenSet[str]] = None
+    loop_closure_kinds: Optional[FrozenSet[str]] = None
+    tendon_kinds: Optional[FrozenSet[str]] = None
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Features are representation-specific, including the "particles" representation.
@@ -158,6 +164,8 @@ class RenderCapabilities:
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
     lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
+    #: The core produces the advertised normal output from this variant's metric optical depth.
+    depth_normals: bool = False
     deformable_surfaces: bool = False
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
@@ -186,6 +194,8 @@ class RenderCapabilities:
     backdrop_splats: FrozenSet[str] = frozenset()
     #: Whether a splat backdrop and segmentation can be rendered by one variant.
     splat_segmentation: bool = False
+    #: Can render a rigid-only ID pass in a scene with ordinary splats on another variant.
+    rigid_segmentation_with_splats: bool = field(default=True, kw_only=True)
 
     def draws_splats(self, output: str) -> bool:
         return self.splats and (self.splat_outputs is None or output in self.splat_outputs)

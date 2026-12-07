@@ -263,6 +263,19 @@ class SimWorld(World, ABC):
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
                   "native_options": build_evidence(self)}
+        if self.render_pipeline is not None and (fallbacks := self.render_pipeline.render_fallback_report()):
+            report["render_fallbacks"] = fallbacks
+        if self.backend_name in {"mujoco", "mjwarp", "mjx"} and self.slot_modes:
+            report["slots"] = {}
+            for name, mode in self.slot_modes.items():
+                if mode == "park" and self.backend_name == "mjwarp":
+                    category, detail = "approximated", "Freeze and spatially separate inactive choices; shared collision masks leave residual collision risk."
+                elif mode == "park":
+                    category, detail = "mapped", "Freeze inactive choices with row-local collision filtering."
+                else:
+                    category, detail = "mapped", "Compile the batch-wide choice; changing it requires a full reload."
+                report["slots"][name] = {"mode": mode, "fallbacks": [{"category": category,
+                    "feature": f"slot.{mode}", "subject": name, "action": mode, "detail": detail}]}
         if self._upstream_versions:
             report["upstream_versions"] = self._upstream_versions
             report["warnings"] = version_warnings(self._upstream_versions)

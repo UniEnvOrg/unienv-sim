@@ -32,15 +32,17 @@ world.close()
   Restitution is a solref damping-ratio parameterization, not a guarantee of an
   exact bounce ratio. Per-body friction/restitution requires contact geoms with
   a uniform scalar value and no overriding explicit contact pairs.
-- **Slots:** `park` and batch-wide `reload`; no native heterogeneity or masked
-  reload. Parked variants are frozen and hidden from rays. They are spatially
+- **Slots:** `park` and batch-wide choice replacement on full reload. Masked
+  reload redraws selected rows within the compiled topology. Parked variants are frozen and hidden from rays. They are spatially
   separated because native geom collision masks are shared: reserve the
   parking region, do not move contact planes away from fixed +Z normals, and
   do not use explicit contact pairs or infinite planes inside parked variants.
 - **Rendering:** fused by default, also usable as a split renderer. `mjwarp.raytrace`
   returns HWC `uint8` RGB, optical-axis `float32` depth in metres (camera `far`
-  on a miss), and `int32` entity/link labels (zero for background). Ray batches
-  compact masked rows for rigid scenes. Pinhole cameras may be mounted on asset
+  on a miss), camera-facing depth-derived normals, and `int32` entity/link/visual
+  labels (zero for background). Masked rigid and flex ray batches compact rows.
+  Rod, cloth and volume surfaces follow canonical vertices in fused and split
+  rendering. `VisualMaterials` supports row-local base RGBA on ordinary geoms. Pinhole cameras may be mounted on asset
   links/sites. Native Phong shading uses base color plus one texture, not PBR;
   texture opacity is not used. Native procedural textures require a verbatim
   source such as `Asset.load({"mujoco": path}, canonical="mujoco")`: the current
@@ -57,16 +59,24 @@ world.close()
   RGB compositing and occlusion use the full batch; only requested rows are
   returned. Native splat depth is reported at the opacity cutoff, otherwise
   the depth behind the splats. A segmentation request in a splat scene raises
-  an error: native IDs describe rigid geoms, not the visible splats. Splat
+  a composition error: native IDs cannot label visible splats. Authored
+  higher-order SH produces an `approximated` disposition in RGB metadata. Splat
   transforms and skyboxes are
   established at full reload, not changed per tick.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
   `njmax_nnz`. Capacity warnings from MJWarp mean a model needs larger buffers
-  to simulate without dropping constraints or contacts. Neither deformables,
-  particle state, native IK nor native L2 replay are declared. Some native
+  to simulate without dropping constraints or contacts. Rod, cloth and volume
+  are supported; only cloth self-collision is claimed. Particles and native IK
+  are not declared. Some native
   actuators (e.g. site/thruster transmissions) can exist and run in the native
   model without a canonical scalar-joint target in the asset IR.
+
+`state(include_native=True, mask=...)` adds `_native.mjwarp` to the portable
+snapshot. `write_state` restores integration fields and row-local runtime model
+parameters on the same live compiled world and mask. GPU contact assembly does
+not promise bitwise re-execution. Full rebuilds, graph options, arbitrary native
+model edits, sleeping, RNG, render state and host episode state are not covered.
 
 See [Validation](VALIDATION.md) for conformance, drift, the real-asset corpus,
 performance and commands to reproduce the results.
