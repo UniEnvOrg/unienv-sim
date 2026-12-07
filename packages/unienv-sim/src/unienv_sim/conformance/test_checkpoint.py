@@ -94,6 +94,9 @@ def test_native_batch_checkpoint(create_world, sim_backend, physics, record_prop
     from .scenes import contact_scene
 
     world = initialize(create_world(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    template = world.state_space["arm"][f.ACTUATOR_TARGET_POS]
+    controller = world.backend.zeros(template.shape, dtype=template.dtype, device=world.device)
+    world._controller_state.register("arm", "fixture", template, controller)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
     for _ in range(40):
         world.step()
@@ -108,6 +111,7 @@ def test_native_batch_checkpoint(create_world, sim_backend, physics, record_prop
         world.step()
     expected = world.state()
     world.set_actuator_targets("arm", "position", [[-.4], [.4]], actuator_ids=[1])
+    world.write_state({"arm": {f.CONTROLLER: {"fixture": controller + 1.}}})
     world.write_state({f.NATIVE: saved[f.NATIVE]})
     _assert_tree(world.state(), {k: v for k, v in saved.items() if k != f.NATIVE})
     for _ in range(20):

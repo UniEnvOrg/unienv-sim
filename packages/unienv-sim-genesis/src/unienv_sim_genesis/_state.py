@@ -203,6 +203,10 @@ class StatePacking:
         rows = self._rows(mask)
         if set(packet) != {"scene", "targets", "drives", "controllers"}:
             raise ValueError("genesis: invalid checkpoint sections")
+        controller_keys = {name: fields[f.CONTROLLER].spaces.keys() for name, fields in self.state_space.spaces.items()
+                           if f.CONTROLLER in fields.spaces}
+        if {name: data.keys() for name, data in packet["controllers"].items()} != controller_keys:
+            raise ValueError("genesis: checkpoint controller layout does not match the live world")
         _, commit_controller = self.stage_controller_write({name: {f.CONTROLLER: data}
                                                               for name, data in packet["controllers"].items()}, mask)
         targets = self._checked(packet["targets"], rows)
