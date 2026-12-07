@@ -1,8 +1,11 @@
 """MJX capabilities, discoverable without importing JAX or MuJoCo."""
+from unienv_sim.assets._loss_policy import register_verbatim_asset
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 
 _NATIVE_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
+register_verbatim_asset("mjx", "physics", "mjcf")
 
 BACKEND = BackendSpec(
     "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties")},

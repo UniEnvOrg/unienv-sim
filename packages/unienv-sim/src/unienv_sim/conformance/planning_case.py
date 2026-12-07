@@ -16,7 +16,7 @@ from unienv_sim.assets.ir import (
 
 def planning_case():
     inertia = Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.))
-    limits = JointLimits(-.6, .6, effort=1000., velocity=2.)
+    limits = JointLimits(-.6, .6, effort=1000., planning_velocity=2.)
     robot = Asset(AssetIR(
         "cart", "base", (Link("base", collisions=(CollisionGeom("base_c", Sphere(.035), Pose((0., 0., -.2))),)),
                          Link("x", inertia), Link("tool", inertia, collisions=(CollisionGeom("tip", Sphere(.055)),))),

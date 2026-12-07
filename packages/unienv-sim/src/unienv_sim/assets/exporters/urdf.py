@@ -1,11 +1,9 @@
 """URDF tree with glTF visual and triangle-mesh collision assets."""
 from __future__ import annotations
 
-from dataclasses import replace
 import math
 from xml.etree import ElementTree as ET
 
-import numpy as np
 
 from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose
@@ -18,7 +16,7 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "5"
+    version = "7"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -90,7 +88,10 @@ def write(out):
                 if geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends:
                     out.loss("contact_parameters", geom.name, "not representable in standard URDF")
     for frame in ir.frames:
-        out.loss("frame", frame.name, "URDF has no non-link frames")
+        if out.physics:
+            out.loss("frame", frame.name, "URDF has no non-link frames")
+        else:
+            out.loss("render_frame_projection", frame.name, "mount pose supplied by canonical state", "approximated")
     if out.physics:
         for c in ir.loop_closures:
             out.loss("loop_closure", c.name, "URDF requires a tree")
@@ -116,19 +117,25 @@ def write(out):
     changed_slices = []
     for j in ir.joints:
         if j.type != "fixed" and changed_slices:
-            out.loss("joint_layout", j.name, "joint slices shifted after spherical joints encoded as floating: "
+            out.loss("joint_layout" if out.physics else "render_joint_projection", j.name,
+                     "joint slices shifted after spherical joints encoded as floating: "
                      + ", ".join(changed_slices), "approximated")
         kind = j.type
         if kind == "spherical":
-            out.loss("joint_type", j.name, "spherical represented by floating, adding translation DOFs", "approximated")
+            out.loss("joint_type" if out.physics else "render_joint_projection", j.name,
+                     "spherical represented by floating, adding translation DOFs", "approximated")
             kind = "floating"
             changed_slices.append(j.name)
-            out.loss("joint_layout", j.name, "floating representation adds three position/velocity coordinates", "approximated")
+            out.loss("joint_layout" if out.physics else "render_joint_projection", j.name,
+                     "floating representation adds three position/velocity coordinates", "approximated")
         frame = j.origin
         scalar = kind in ("revolute", "continuous", "prismatic")
         if scalar and j.default_position != 0:
             frame = compose(frame, joint_motion_pose(j, 0.))
-            out.loss("joint_default", j.name, "URDF cannot specify the nonzero startup coordinate")
+            if out.physics:
+                out.loss("joint_default", j.name, "encoded origin at q=0; URDF cannot set nonzero startup coordinate")
+            else:
+                out.loss("render_joint_projection", j.name, "startup pose is supplied by canonical state", "approximated")
         limits = j.limits
         if kind == "revolute" and (limits is None or not all(math.isfinite(x) for x in (limits.lower, limits.upper))):
             kind = "continuous"
@@ -147,7 +154,7 @@ def write(out):
             origin(fix, Pose(tuple(-v for v in pivot)))
             out.loss("joint_pivot", j.name, "auxiliary fixed link keeps the original child frame", "approximated")
             out.loss("body", child, f"auxiliary pivot body for {j.name!r}", "approximated")
-            out.loss("joint", fix_name, f"auxiliary fixed pivot offset for {j.name!r}", "approximated")
+            out.loss("joint_pivot_helper", fix_name, f"auxiliary fixed pivot offset for {j.name!r}", "approximated")
         top = ET.SubElement(xml, "joint", name=j.name, type=kind)
         ET.SubElement(top, "parent", link=j.parent)
         ET.SubElement(top, "child", link=child)
@@ -169,7 +176,8 @@ def write(out):
                     if value is None or not math.isfinite(value):
                         value = 1e10
                         if out.physics:
-                            out.loss(f"joint_{attr}_limit", j.name, "URDF requires a finite limit; used a large bound", "approximated")
+                            out.loss("unbounded_drive_transport", j.name,
+                                     f"URDF requires a finite {attr} limit; used a large bound", "approximated")
                     kwargs[attr] = str(value)
                 ET.SubElement(top, "limit", **kwargs)
             if out.physics and (j.damping or j.friction):

@@ -12,11 +12,11 @@ TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, 
 
 
 def xyzw(q):
-    return q[..., [1, 2, 3, 0]]
+    return torch.roll(q, -1, dims=-1)
 
 
 def wxyz(q):
-    return q[..., [3, 0, 1, 2]]
+    return torch.roll(q, 1, dims=-1)
 
 
 def rotation_vector(q):
@@ -84,7 +84,9 @@ class Binding:
             if len(ids) != width:
                 raise NotImplementedError(f"Isaac Lab joint {name!r} needs {width} DOFs; {label!r} in {native_names!r}")
             self.joints[name] = ids
-        self.dofs = world._ids_tensor([i for ids in self.joints.values() for i in ids])
+        dofs = tuple(i for ids in self.joints.values() for i in ids)
+        self.dofs = world._ids_tensor(dofs)
+        self.dof_read = slice(0, len(dofs)) if dofs == tuple(range(len(dofs))) else self.dofs
         body_names = tuple(b.name for b in ir.links)
         self.welded_static = not names and fixed and len(bodies) > 1
         order = tuple(native.body_names) if names else (bodies[ir.root],)
@@ -97,15 +99,22 @@ class Binding:
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                            for i, a in enumerate(ir.actuators) if a.joint in self.servo)
+        self._servo_groups = {}
+        for kind in ("position", "velocity"):
+            batch = tuple((i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind)
+            if batch:
+                self._servo_groups[kind] = batch, world._ids_tensor(tuple(dof for _, _, dof, _ in batch))
         self._actuator_draws = {}
         self.saved = None
         self.parked = None
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
 
     def positions(self, rows):
-        q = self.native.data.joint_pos.torch[rows][:, self.dofs]
+        full = rows is self.w._all_rows
+        q = self.native.data.joint_pos.torch if full else self.native.data.joint_pos.torch[rows]
+        q = q[:, self.dof_read]
         if self.scalar:
-            return q
+            return q.clone() if full and isinstance(self.dof_read, slice) else q
         return torch.cat([quaternion(q[:, v:v+nv]) if nq == 4 else q[:, v:v+nv]
                           for _, nq, v, nv in self.slices.values()], dim=1)
 
@@ -130,17 +139,22 @@ class Binding:
                 self.write(rows, {field: value[rows] for field, value in self.saved.items()})
 
     def read(self, rows):
-        pose = self.pose[rows]
-        velocity = self.w._zeros(len(rows), 6)
-        if self.native is not None:
-            physical = self.native.data.root_link_pose_w.torch[rows]
-            pose = torch.cat((physical[:, :3] - self.w._origins[rows], wxyz(physical[:, 3:])), dim=1)
-            if not self.fixed:
-                velocity = self.native.data.root_link_vel_w.torch[rows].clone()
-        out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity, **{k: a[rows] for k, a in self.targets.items()}}
+        full = rows is self.w._all_rows
+        selected = slice(None) if full else rows
+        if self.native is None:
+            pose = self.pose.clone() if full else self.pose[rows]
+        else:
+            physical = self.native.data.root_link_pose_w.torch[selected]
+            pose = torch.cat((physical[:, :3] - self.w._origins[selected], wxyz(physical[:, 3:])), dim=1)
+        velocity = self.w._zeros(len(rows), 6) if self.fixed or self.native is None else (
+            self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
+        out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
+               **{k: a.clone() if full else a[rows] for k, a in self.targets.items()}}
         if self.joints:
             q = self.positions(rows)
-            vel = self.native.data.joint_vel.torch[rows][:, self.dofs]
+            vel = self.native.data.joint_vel.torch[selected][:, self.dof_read]
+            if full and isinstance(self.dof_read, slice):
+                vel = vel.clone()
             # Joint frames authored by the USD exporter align X to the IR axis. See _usd.py.
             out[f.JOINT_POS], out[f.JOINT_VEL] = q, vel
         if self.parked is not None:
@@ -197,13 +211,12 @@ class Binding:
         return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
 
     def update_targets(self, rows):
-        for kind in ("position", "velocity"):
-            batch = [(i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind]
-            if batch:
-                value = torch.stack([command(a, self.targets[TARGET[kind]][rows, i], j, self._ctrl_range(i, a, rows))
-                                     for i, a, _, j in batch], -1)
-                getattr(self.native.actuators.target_command, f"set_{kind}_index")(
-                    value=value, joint_ids=self.w._ids_tensor([dof for _, _, dof, _ in batch]), env_ids=rows)
+        selected = slice(None) if rows is self.w._all_rows else rows
+        for kind, (batch, dofs) in self._servo_groups.items():
+            value = torch.stack([command(a, self.targets[TARGET[kind]][selected, i], j, self._ctrl_range(i, a, selected))
+                                 for i, a, _, j in batch], -1)
+            getattr(self.native.actuators.target_command, f"set_{kind}_index")(
+                value=value, joint_ids=dofs, env_ids=rows)
 
     def step(self):
         if self.native is None:

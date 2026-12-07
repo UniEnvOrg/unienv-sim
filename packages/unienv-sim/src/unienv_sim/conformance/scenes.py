@@ -1,5 +1,6 @@
 """Small, project-authored conformance assets. No third-party meshes or fixture stubs."""
 
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,7 +9,25 @@ from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec
 
 @lru_cache
 def asset(name):
-    return Asset.load(Path(__file__).with_name("fixtures") / name)
+    source = Asset.load(Path(__file__).with_name("fixtures") / name)
+    if name not in {"arm.xml", "ball.xml", "finger.xml", "floor.xml", "free_base.xml", "loop.xml", "sensor-wall.xml"}:
+        return source
+    # These fixtures exercise portable joint, contact and state contracts, not
+    # a MuJoCo-specific contact solver profile. The MJCF reader deliberately
+    # preserves even implicit native defaults; keep the canonical scalar
+    # friction but do not put those backend-only opinions into the fixture.
+    links = tuple(replace(link, collisions=tuple(replace(geom, contact=replace(geom.contact, backends={}))
+                                                for geom in link.collisions)) for link in source.ir.links)
+    if name == "floor.xml":
+        from unienv_sim.assets import Box
+
+        # The component probe needs the support face at z=0, not an infinite
+        # plane. Model that same surface without a backend geometry conversion.
+        link, = links
+        geom, = link.collisions
+        links = (replace(link, collisions=(replace(geom, geometry=Box((*geom.geometry.size, .1)),
+                                                    origin=Pose((0., 0., -.05))),)),)
+    return Asset(replace(source.ir, links=links))
 
 
 def arm_scene():

@@ -2,7 +2,7 @@
 import torch
 
 from unienv_sim.controllers import EEFPoseController
-from unienv_sim.controllers._ik_model import IDENTITY, IKModel, link_paths
+from unienv_sim.controllers._ik_model import IDENTITY, SCALAR, IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices
@@ -22,21 +22,55 @@ class IsaacDifferentialIK:
         ids = {body.name: i for i, body in enumerate(model.ir.links)}
         selected = {joint.name: joint for joint in model.ir.joints}
         chain = [selected[name] for name in joints]
-        self._targets = [ids[b] for b in model.bodies]
-        self._children = [ids[j.child] for j in chain]
+        self._targets = self.world._ids_tensor(tuple(ids[b] for b in model.bodies))
+        self._children = self.world._ids_tensor(tuple(ids[j.child] for j in chain))
         self._axes = self.world._array([j.axis for j in chain])
         self._pivots = self.world._array([j.pivot for j in chain])
         self._rotational = self.world._array([j.type != "prismatic" for j in chain], torch.bool)
         self._valid = self.world._array([[j.name in link_paths(ir, (link,))[0] for j in chain] for link in links], torch.bool)
         self._offsets = self.world._array(model.offsets)
         self._lo, self._hi = self.world._array(model.lo), self.world._array(model.hi)
+        self._root = self.world._array(IDENTITY)
+        self._selected = self.world._ids_tensor(tuple(model.selected))
+        self._full_ids = self.world._ids_tensor(tuple(model.full_ids))
+        # Precompute the topology and constants once. Scalar joint motion for
+        # all links is evaluated together at each Newton iteration; the walk
+        # then only composes parent and local transforms.
+        self._fk = None
+        if all(j.type in SCALAR or j.type == "fixed" for j in model.ir.joints):
+            all_joints = model.ir.joints
+            origins = self.world._array([(*j.origin.position, *j.origin.quat) for j in all_joints])
+            if model.full_width:
+                self._fk = (origins, tuple(ids[j.parent] for j in all_joints),
+                            self.world._ids_tensor(tuple(model.slices[j.name][0] if j.name in model.slices else 0
+                                                         for j in all_joints)),
+                            self.world._array([j.default_position for j in all_joints]),
+                            self.world._array([j.axis if j.type in SCALAR else (0., 0., 0.) for j in all_joints]),
+                            self.world._array([j.pivot if j.type in ("revolute", "continuous") else (0., 0., 0.)
+                                               for j in all_joints]),
+                            self.world._array([j.type == "prismatic" for j in all_joints], torch.bool)[:, None],
+                            self.world._array([j.type in ("revolute", "continuous") for j in all_joints], torch.bool))
         self._solvers.clear()
+
+    def _poses(self, root, fixed):
+        xp = self.world.backend
+        if self._fk is None:
+            return body_poses_from_joints(self.model.ir, root, fixed, backend=xp, device=self.world.device)
+        origins, parents, columns, defaults, axes, pivots, slides, hinges = self._fk
+        delta = fixed.index_select(1, columns) - defaults
+        half = torch.where(hinges, delta * .5, 0.)[..., None]
+        rot = torch.cat((half.cos(), half.sin() * axes), dim=-1)
+        pos = torch.where(slides, delta[..., None] * axes, pivots - _rotate(rot, pivots, xp))
+        local = compose_pose(origins, torch.cat((pos, rot), dim=-1), xp)
+        poses = [root]
+        for parent, offset in zip(parents, local.unbind(1), strict=True):
+            poses.append(compose_pose(poses[parent], offset, xp))
+        return torch.stack(poses, dim=1)
 
     def _pose_jacobian(self, fixed, q):
         xp = self.world.backend
-        fixed[:, self.model.selected] = q
-        root = self.world._array(IDENTITY).expand(len(q), 7)
-        poses = body_poses_from_joints(self.model.ir, root, fixed, backend=xp, device=self.world.device)
+        fixed.index_copy_(1, self._selected, q)
+        poses = self._poses(self._root.expand(len(q), 7), fixed)
         tip = compose_pose(poses[:, self._targets], self._offsets, xp)
         child = poses[:, self._children]
         axis = _rotate(child[..., 3:], self._axes, xp)[:, None]
@@ -60,7 +94,7 @@ class IsaacDifferentialIK:
         live = w.state(mask=mask)[self.node.entity][f.JOINT_POS].clone()
         if self.node.gripper_joints:
             live[:, [joint_slices(w.asset_ir(self.node.entity))[j][0] for j in self.node.gripper_joints]] = self.node._grip_command[rows]
-        fixed = live[:, self.model.full_ids].clone()
+        fixed = live.index_select(1, self._full_ids)
         n, goals = target.shape[:2]
         command = torch.cat((target[..., :3], xyzw(target[..., 3:])), dim=-1).reshape(n * goals, 7)
         if n * goals not in self._solvers:

@@ -14,6 +14,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.graphics import GraphicsUnavailable
 
 from .pytest_plugin import requested_backends
+from .parity_evidence import claim
 from .scenes import asset, grey_card, host, initialize
 
 
@@ -385,12 +386,13 @@ def _check_segmentation(world, levels, *, native_singles=False):
 
 
 @pytest.mark.parametrize("pairing", ["default", "split"])
-def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
+def test_segmentation_native_and_derived(sim_backend, render_role, pairing, record_property):
     caps = render_role.capabilities
     if not any(caps.variants.get(v, caps).seg_levels for v in caps.renderers):
         pytest.skip("renderer declares no segmentation levels")
     render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
     physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
+    claims = []
     for variant in caps.renderers:
         vcaps = caps.variants.get(variant, caps)
         levels = _seg_levels(vcaps)
@@ -405,8 +407,18 @@ def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
             after = _check_segmentation(world, levels)
             for level in levels:
                 np.testing.assert_array_equal(before[level], after[level])
+            for level in levels:
+                data = world.render_pipeline.output_metadata("camera", f"seg_{level}")
+                derived = "derived_from" in data
+                if derived:
+                    assert any(item["rule_id"] == "output.segmentation.derive" for item in data["fallbacks"])
+                claims.append(claim(f"{render}.{variant}", f"segmentation.{level}", "exact" if derived else "native"))
+                single = world.render_pipeline.output_metadata(level, f"seg_{level}")
+                claims.append(claim(f"{render}.{variant}", f"segmentation.single.{level}",
+                                    "exact" if "derived_from" in single else "native"))
         finally:
             world.close()
+    record_property("parity", claims)
 
 
 def _edges(image):
@@ -467,7 +479,7 @@ def test_segmentation_scene_key_validation(bad, field):
     assert repr(bad) in str(error.value)
 
 
-def test_gaussian_splats(sim_backend, render_role, tmp_path):
+def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     """A non-symmetric local cloud under a known rigid transform, not merely a nonempty RGB image."""
     from unienv_sim.scene import Lighting
 
@@ -488,6 +500,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path):
     pose = Pose((.10, -.12, 2.5), (np.sqrt(.5), 0., 0., np.sqrt(.5)))
     x, y, z = points.T
     expected = np.c_[96 + 120 * (.10 - y)/(2.5 + z), 72 + 120 * (-.12 + x)/(2.5 + z)]
+    evidence = []
     for variant in variants:
         variant_caps = caps.variants.get(variant, caps)
         n = 2 if variant_caps.batched else 1
@@ -512,5 +525,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path):
                     assert peak > 20, (variant, row, c, peak)
                     rows, cols = np.nonzero(dominance > peak * .6)
                     np.testing.assert_allclose([cols.mean(), rows.mean()], uv, atol=2.)
+            evidence.append(claim(f"{sim_backend}.{variant}", "splats.rgb", "native"))
         finally:
             world.close()
+    record_property("parity", evidence)

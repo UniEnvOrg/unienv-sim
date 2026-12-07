@@ -14,7 +14,7 @@ from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure,
-                  PBRMaterial, Plane, Sphere, TriangleMesh, VisualGeom)
+                  PBRMaterial, Sphere, TriangleMesh, VisualGeom)
 from ..repair import inertia_from_collisions
 from ._common import Findings, Location, compose, inverse, name_for, rotation, tensor_components, vec
 

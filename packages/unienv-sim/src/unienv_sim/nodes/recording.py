@@ -187,7 +187,6 @@ class RecordingNode(WorldNode):
             return
         w = self.world
         obs, reward, terminated, truncated, info = result
-        reward, terminated, truncated, info = numpy_tree((reward, terminated, truncated, info), w.backend)
         step_space = next(iter(self._active.values()))["step_space"]
         action_selected = "action" in step_space.keys()
         observation_selected = "observation" in step_space.keys()
@@ -195,25 +194,31 @@ class RecordingNode(WorldNode):
         def selected(space, value):
             if isinstance(space, DictSpace):
                 return {key: selected(space[key], value[key]) for key in space.keys()}
-            return numpy_tree(value, w.backend)
+            return value
 
-        if observation_selected:
-            obs = selected(step_space["observation"], obs)
-        active_rows = list(self._active)
+        obs = selected(step_space["observation"], obs) if observation_selected else None
+        ids = np.array(sorted(self._active), dtype=np.intp)
         valid = np.zeros(w.batch_size, dtype=bool)
-        valid[active_rows] = True
-        rows = {i: j for j, i in enumerate(np.flatnonzero(valid))}
-        mask = None if len(active_rows) == w.batch_size else valid
-        packets = {include: storage_packet(numpy_tree(w.record_state(mask=mask, level=self.level, include_render=include),
-                                                      w.backend))
-                   for include in {a["render"] for a in self._active.values()}}
+        valid[ids] = True
+        packets, positions = {}, {}
+        for include in {a["render"] for a in self._active.values()}:
+            selected_ids = [i for i in ids if self._active[i]["render"] == include]
+            positions.update((i, j) for j, i in enumerate(selected_ids))
+            mask = None
+            if len(selected_ids) != w.batch_size:
+                mask = np.zeros(w.batch_size, dtype=bool)
+                mask[selected_ids] = True
+            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, include_render=include))
         rgb = {}
         if self.video:
             frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
+            # Split cameras can return arrays owned by another compute backend.
             for name in self.video:
                 value = frames[name]["rgb"]
                 rgb[name] = get_backend_from_tensor(value).to_numpy(value)
-
+        obs, reward, terminated, truncated, info, packets = numpy_tree(
+            (obs, reward, terminated, truncated, info, packets), w.backend)
+        video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
         for i, active in list(self._active.items()):
             event = row_info(info, i, w.batch_size)
             success = bool(event.get("success", False))
@@ -222,14 +227,14 @@ class RecordingNode(WorldNode):
             text = json_text(event)
             if len(text) > 16384:
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
-            frame = {"state": row(packets[active["render"]], rows[i], copy=True), "info": text, "success": success,
+            frame = {"state": row(packets[active["render"]], positions[i], copy=True), "info": text, "success": success,
                      "reward": r, "terminated": end, "truncated": timeout}
             if action_selected:
                 frame["action"] = row(action, i, copy=True)
             if observation_selected:
                 frame["observation"] = row(obs, i, copy=True)
             if self.video:
-                frame["video"] = row(rgb, rows[i], copy=True)
+                frame["video"] = row(rgb, video_rows[i], copy=True)
             active["blocks"].append(frame)
             active["success"] |= success
             active["reward"] += r

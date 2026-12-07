@@ -243,6 +243,7 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                             props["groups"] = patch.groups
                         local_contact.update({k: v for k, v in _static(patch).items() if k in ("friction", "restitution")})
                 if enabled:
+                    resolved_material = False
                     if material_patches:
                         # A complete replacement shadows earlier link/geom rules.
                         first = next((i for i in reversed(range(len(material_patches)))
@@ -253,14 +254,14 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                             for patch in trailing:
                                 selected = _overlay_material(selected, patch)
                             props["material"] = _material(geom.material, selected, material_resolver, key, ir)
+                            resolved_material = True
                         else:
                             props["material"] = geom.material
                             for patch in material_patches[first:]:
                                 props["material"] = _material(props["material"], patch, material_resolver, key, ir)
-                    if (kind == "visual" and material_resolver is not None and material_resolver.authored
-                            and (not material_patches or all(isinstance(p, MaterialOverride) for p in material_patches))
-                            and (authored := props.get("material", geom.material)) is not None):
-                        props["material"] = material_resolver(authored, key, ir)
+                    if (kind == "visual" and not resolved_material and material_resolver is not None and material_resolver.authored
+                            and (effective := props.get("material", geom.material)) is not None):
+                        props["material"] = material_resolver(effective, key, ir)
                     if kind == "collision" and local_contact:
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))
