@@ -1,0 +1,17 @@
+# Guides
+
+Task-oriented pages. Each one is built around an example from the repository's `examples/` directory, run as shown.
+
+| Guide | Use it to |
+| --- | --- |
+| [Importing Assets](importing-assets.md) | Load URDF and MJCF files and read their diagnostics |
+| [Asset Overrides](asset-overrides.md) | Patch masses, gains, materials and frames without editing files |
+| [Exporting Assets and Scenes](exporting.md) | Write MJCF, URDF + GLB, USD, glTF or IR JSON, and whole scenes |
+| [Running the Asset Corpus](asset-corpus.md) | Regression-test importers and exporters on published assets |
+| [Writing a Backend Plugin](writing-a-backend.md) | Add a simulator: the World, the spec, registration, the kit |
+| [Running the Conformance Kit](running-conformance.md) | Check a backend and refresh the reports behind the support matrix |
+| [Debug Drawing and the Viewer](debug-drawing-and-viewer.md) | Draw in camera images and watch environments in a browser |
+| [End-Effector Control](eef-control.md) | Command poses instead of joint targets |
+| [Recording and Replay](recording.md) | Record state with UniEnv's replay buffers and replay it on any backend |
+
+Examples that load MuJoCo Menagerie models read `MENAGERIE_DIR`; render headless with `MUJOCO_GL=egl`. `scripts/run_doc_examples.py` runs every example.

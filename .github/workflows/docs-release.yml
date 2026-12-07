@@ -1,0 +1,120 @@
+name: Docs release
+
+# Deploys the docs of each published GitHub release, built at the release's tag, as a version
+# named after the tag (e.g. `v0.1.0`) with mike to UniEnvOrg/unienv-sim-docs (gh-pages).
+# A full release also moves the `latest` alias to it and makes `latest` the site root; a
+# prerelease is deployed under its tag only. A manual run deploys an existing tag (to backfill).
+# Needs the secret DOCS_DEPLOY_KEY (see docs.yml); without it the deploy is skipped.
+# See docs/contributing/docs-versions.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and deploy, e.g. v0.1.0"
+        required: true
+      latest:
+        description: "Move `latest` (and the site root) to this version"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  DOCS_REMOTE: git@github.com:UniEnvOrg/unienv-sim-docs.git
+
+jobs:
+  deploy-key:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCS_DEPLOY_KEY is not set; skipping deploy"; fi
+
+  deploy-release:
+    needs: deploy-key
+    if: needs.deploy-key.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    # Shared with docs.yml: deploys to gh-pages queue instead of racing.
+    concurrency:
+      group: docs-gh-pages
+      cancel-in-progress: false
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      LATEST: ${{ github.event_name == 'release' && !github.event.release.prerelease || inputs.latest }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - name: Check out the shared docs theme
+        uses: actions/checkout@v4
+        with:
+          repository: UniEnvOrg/UniEnvOrg.github.io
+          path: .org-site
+          sparse-checkout: docs-theme
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install documentation dependencies
+        run: >
+          python -m pip install -e "packages/unienv-sim[docs]"
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp
+
+      - name: Build (strict)
+        run: mkdocs build --strict
+
+      - name: Load the deploy key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+
+      - name: Configure git and the docs remote
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add docs "$DOCS_REMOTE"
+          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages" || echo "No gh-pages yet: first deploy"
+
+      - name: Deploy the tag
+        run: |
+          if [ "$LATEST" = true ]; then
+            mike deploy --remote docs --branch gh-pages --push --update-aliases --alias-type=copy "$TAG" latest
+            mike set-default --remote docs --branch gh-pages --push latest
+          else
+            mike deploy --remote docs --branch gh-pages --push "$TAG"
+            # A prerelease before any full release: keep the root on dev, or on this version if dev is absent.
+            if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1 \
+               && ! mike list --remote docs --branch gh-pages dev > /dev/null 2>&1; then
+              mike set-default --remote docs --branch gh-pages --push "$TAG"
+            fi
+          fi
+
+      # The shared 404 page sends links without a version segment to /latest/. Before the first
+      # full release there is no `latest`, and it would redirect in a loop, so it waits for one.
+      - name: Redirect unversioned links to latest
+        run: |
+          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages"
+          if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
+            echo "No latest version yet; root 404 page left as is"; exit 0
+          fi
+          git worktree add --detach "$RUNNER_TEMP/gh-pages" docs/gh-pages
+          if ! cmp -s .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"; then
+            cp .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"
+            git -C "$RUNNER_TEMP/gh-pages" add 404.html
+            git -C "$RUNNER_TEMP/gh-pages" commit -m "Root 404: send unversioned links to latest"
+            git -C "$RUNNER_TEMP/gh-pages" push docs HEAD:gh-pages
+          fi
