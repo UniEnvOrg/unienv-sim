@@ -428,7 +428,7 @@ Asset.load("mug.obj", mesh=MeshImport(
 ))
 ```
 
-Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks.
+Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example `--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'`. The default density is 1000 kg/m³; `primitive_fit` uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit `up` and `unit` for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.
 
 ### Hosted assets: sources only, everything derived is cached locally
 

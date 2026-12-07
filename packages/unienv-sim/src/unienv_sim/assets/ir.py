@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from .mesh_options import MeshImport
+
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import Literal, Mapping, Optional, Tuple, Union
@@ -134,7 +136,7 @@ class CollisionGeom:
     #: Collision groups this geom belongs to (see CollisionFilter).
     groups: Tuple[str, ...] = ()
     #: Mesh collision representation requested by the source or importer.
-    mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition"]] = None
+    mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition", "mesh"]] = None
     source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
@@ -278,6 +280,7 @@ class Provenance:
     source_hash: str
     importer: str
     importer_version: str
+    mesh: Optional[MeshImport] = None
 
 
 @dataclass(frozen=True)

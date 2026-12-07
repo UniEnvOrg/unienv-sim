@@ -54,7 +54,12 @@ def _sources(scene):
     for name, entity in refs:
         asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
         patch = getattr(entity, "overrides", None)
-        assets[name] = asset.with_overrides(patch) if patch is not None else asset
+        assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
+        if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
+            loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
+            if loose is not None and (loose.collision == "mesh" or any(link.inertial is None for link in asset.ir.links)):
+                raise ValueError(f"{name!r}: a loose mesh with triangle collision or no solid inertia must be fixed; "
+                                 "use convex collision and a closed surface for a movable object")
     for deformable in scene.deformables:
         assets[deformable.name] = asset = prepare_deformable_asset(deformable)
         validate_deformable(deformable, asset.ir, assets, {e.name for e in entities})

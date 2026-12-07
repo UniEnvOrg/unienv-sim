@@ -26,6 +26,7 @@ from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
 from .ir import AssetIR
+from .mesh_options import MeshImport
 from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
@@ -53,7 +54,7 @@ def _format(path):
     return _FORMATS.get(suffix, suffix)
 
 
-def _read(path, *, cached=False):
+def _read(path, *, cached=False, mesh=None):
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 
@@ -66,6 +67,11 @@ def _read(path, *, cached=False):
             from ._import_cache import load_mjcf
 
             return load_mjcf(importer, path)
+    if mesh is not None:
+        from .importers.mesh import MeshImporter
+
+        if isinstance(importer, MeshImporter):
+            return importer.load(path, mesh=mesh)
     return importer.load(path)
 
 
@@ -109,7 +115,7 @@ class Asset:
         self._reports = {}
         self._imports = {}
         self._diagnostics = ()
-        self._repair = None
+        self._repair = self._mesh = None
         self._known, self._families, self._backends = discovery
         self._explicit_backends = None
         self._strict_sources = {}
@@ -130,6 +136,7 @@ class Asset:
         name: Optional[str] = None,
         known_backends: Optional[Sequence[str]] = None,
         repair: Optional[Literal["inertia"]] = None,
+        mesh: Optional[MeshImport] = None,
     ) -> "Asset":
         """Load a single canonical file or a mapping of verbatim backend files.
 
@@ -141,11 +148,15 @@ class Asset:
         Maps are keyed by source key and translate native names to canonical names.
         In strict mode, uncheckable or inconsistent supplied files are errors.
         ``repair="inertia"`` opts the canonical IR into collision-based repair.
+        ``mesh=MeshImport(...)`` applies an explicit scale, up axis, collision
+        recipe and mass or density to every loose mesh in these sources.
         Hand-tuned supplied files are compared as authored and not rewritten.
         Eligible MJCF files reuse a disposable on-disk import cache validated
         against their local dependencies. Set ``UNIENV_SIM_DISABLE_IMPORT_CACHE=1``
         to force a native read.
         """
+        if mesh is not None and not isinstance(mesh, MeshImport):
+            raise TypeError("mesh must be a MeshImport")
         if repair not in (None, "inertia"):
             raise ValueError(f"Unknown asset repair option {repair!r}")
         manifest = None
@@ -202,7 +213,13 @@ class Asset:
         unknown = (maps[0].keys() | maps[1].keys()) - sources.keys()
         if unknown:
             raise ValueError(f"Unknown source keys in name maps: {', '.join(sorted(unknown))}")
-        imported = _read(canonical_path, cached=True)
+        if mesh is not None:
+            from .importers.mesh import MeshImporter
+
+            if not any(_format(path) in MeshImporter.formats for seed in sources.values()
+                       for path in ((o.value for o in seed.options) if isinstance(seed, Alternatives) else (seed,))):
+                raise ValueError("MeshImport requires a loose mesh source")
+        imported = _read(canonical_path, cached=True, mesh=mesh)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
@@ -216,7 +233,7 @@ class Asset:
             # Preserve the constructor hook for subclasses overriding it.
             asset = cls(canonical_ir, overrides=overrides)
             asset._known, asset._families, asset._backends = known, families, backends
-        asset._repair = repair
+        asset._repair, asset._mesh = repair, mesh
         asset._manifest, asset._strict_sources = manifest, strict_sources
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._canonical_path, asset._canonical_option = canonical_path, canonical_option
@@ -234,7 +251,7 @@ class Asset:
             try:
                 result = asset._alternative_imports.get(path)
                 if result is None:
-                    result = asset._alternative_imports[path] = _read(path, cached=True)
+                    result = asset._alternative_imports[path] = _read(path, cached=True, mesh=mesh)
                 asset._imports[key] = result
                 joint_names, body_names = maps[0].get(key), maps[1].get(key)
                 # Both slots already share the same authoritative parse. Still
@@ -257,6 +274,10 @@ class Asset:
                 asset._diagnostics += (diagnostic,)
                 warnings.warn(str(diagnostic), UserWarning, stacklevel=2)
         return asset
+
+    @property
+    def mesh_options(self) -> Optional[MeshImport]:
+        return self._mesh
 
     @property
     def manifest(self):
@@ -292,7 +313,11 @@ class Asset:
     def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None) -> ExportResult:
         """Export the canonical IR with build-time overrides (never a hand-tuned source)."""
         result = get_exporter(target).export(self.ir, Path(out_dir), role=role)
-        return replace(result, diagnostics=(*self.diagnostics, *result.diagnostics))
+        canonical = self._imports.get(self._canonical)
+        loss = result.loss
+        if canonical is not None and self.ir.provenance is not None and self.ir.provenance.mesh is not None:
+            loss = LossReport((*canonical.loss.entries, *loss.entries))
+        return replace(result, loss=loss, diagnostics=(*self.diagnostics, *result.diagnostics))
 
     def with_overrides(self, overrides: AssetOverrides) -> "Asset":
         """A new asset sharing the same sources and consistency reports."""
@@ -316,6 +341,8 @@ class Asset:
                         strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
             if self._canonical_option is not None:
                 form["canonical_option"] = self._canonical_option
+            if self._mesh is not None:
+                form["mesh"] = asdict(self._mesh)
             if self._repair is not None:
                 form["repair"] = self._repair
             if self._explicit_backends is not None:
@@ -337,7 +364,8 @@ class Asset:
         return cls.load(source, canonical=canonical, canonical_option=data.get("canonical_option"),
                         strict=data.get("strict", True), strict_sources=data.get("strict_sources"), overrides=overrides,
                         body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),
-                        known_backends=data.get("known_backends"), repair=data.get("repair"))
+                        known_backends=data.get("known_backends"), repair=data.get("repair"),
+                        mesh=MeshImport(**data["mesh"]) if "mesh" in data else None)
 
     @property
     def consistency(self):
@@ -527,7 +555,7 @@ class AssetHandle:
                 path = value.resolve()
                 source = self._asset._alternative_imports.get(path)
                 if source is None:
-                    source = self._asset._alternative_imports[path] = _read(path, cached=True)
+                    source = self._asset._alternative_imports[path] = _read(path, cached=True, mesh=self._asset._mesh)
                 report = self._asset._ranked_consistency(source, path, self._key, self.role)
                 if not report.ok:
                     return tuple(FallbackItem("asset.canonical_mismatch", str(path), "reject", detail, True)

@@ -387,7 +387,7 @@ def test_sources_and_inconsistency(arm, tmp_path):
     assert asset.handle("genesis", "render").source_key == "*:render"
     assert not Asset.load(canonical).handle("mjx", "physics").supplied
     with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
-        Asset.load({"*": canonical, "isaac": native})
+        Asset.load({"*": canonical, "not-a-backend": native})
     with pytest.raises(ValueError, match="Canonical key"):
         Asset.load({"custom": canonical}, known_backends=("custom",))
     with pytest.raises(AssetError, match="name: expected .*got"):
