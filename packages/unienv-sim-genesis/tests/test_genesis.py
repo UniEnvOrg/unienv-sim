@@ -28,6 +28,9 @@ def test_optional_renderer_unavailable_without_native_package(monkeypatch, varia
     from unienv_sim_genesis import _graphics
     from unienv_sim_genesis.spec import BACKEND
 
+    variants = {"raster": BACKEND.render.capabilities.for_variant("raster")}
+    from unienv_sim_genesis.spec import BACKEND
+
     monkeypatch.setattr(_graphics, "find_spec", lambda _: None)
     caps = BACKEND.render.capabilities.variants[variant]
     with pytest.raises(GraphicsUnavailable, match=rf"unienv-sim-genesis\[{extra}\]"):
@@ -341,3 +344,67 @@ def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_dev
         assert torch.isfinite(reset_pressure[1]).all()
     finally:
         env.close()
+
+
+def test_native_genesis_ik_receives_clipped_gripper_and_preserves_live_state(genesis_device):
+    from unienv_sim import PhysicsSpec
+    from unienv_sim.conformance.controllers import contract_arm
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.controllers import EEFPoseController
+    from unienv_sim.state import fields as f
+    from unienv_sim_genesis.controllers import GenesisEEFPoseController, GenesisIK
+
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset(contract_arm()))],
+                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    world = make_world(scene, physics="genesis", device=genesis_device, num_envs=2)
+    node = EEFPoseController(world, "tip", "arm", "tcp", gripper_joints=("q6",))
+    try:
+        initialize(world)
+        node.after_reload()
+        assert isinstance(node, GenesisEEFPoseController) and isinstance(node.solver, GenesisIK)
+        host = world.backend.to_numpy
+        before = host(world.state()["arm"][f.JOINT_POS]).copy()
+        command = world.backend.asarray([[.02, 0, 0, 0, 0, 0, 1.]] * 2, device=world.device)
+        node.set_next_action(command)
+        node.pre_environment_step(scene.control_dt)
+        actual = world.state()["arm"]
+        ids = {a.name: i for i, a in enumerate(world.asset_ir("arm").actuators)}
+        targets = host(actual[f.ACTUATOR_TARGET_POS])
+        np.testing.assert_allclose(targets[:, ids["a6"]], .06, atol=1e-6)
+        np.testing.assert_allclose(targets[:, ids["a0"]], .02, atol=5e-4)
+        np.testing.assert_array_equal(host(actual[f.JOINT_POS]), before)
+    finally:
+        world.close()
+
+
+def test_genesis_graphics_probe_propagates_adapter_environment_and_caches_it(monkeypatch):
+    import os
+    import uuid
+    from types import SimpleNamespace
+
+    from unienv_sim.world import gl
+    from unienv_sim_genesis import _graphics
+    from unienv_sim_genesis.spec import BACKEND
+
+    variants = {"raster": BACKEND.render.capabilities.for_variant("raster")}
+
+    monkeypatch.delitem(sys.modules, "OpenGL.platform", raising=False)
+    monkeypatch.delenv("PYOPENGL_PLATFORM", raising=False)
+    monkeypatch.setenv("MUJOCO_GL", "glfw")
+    monkeypatch.setenv("EGL_DEVICE_ID", "4")
+    monkeypatch.setattr(gl, "find_library", lambda _: "libEGL.so")
+    probe = uuid.uuid4().hex
+    monkeypatch.setattr(_graphics, "RASTER_GL_PROBE", probe)
+    calls = []
+
+    def run(argv, *, env, **kwargs):
+        calls.append((argv[-1], env["MUJOCO_GL"], env["PYOPENGL_PLATFORM"]))
+        return SimpleNamespace(returncode=0, stdout="hardware", stderr="")
+
+    monkeypatch.setattr(gl.subprocess, "run", run)
+    assert _graphics.setup("genesis", variants, {})["raster"] == ("opengl-egl", "gpu:opengl")
+    assert os.environ["MUJOCO_GL"] == os.environ["PYOPENGL_PLATFORM"] == "egl"
+    assert _graphics.setup("genesis", variants, {})["raster"] == ("opengl-egl", "gpu:opengl")
+    assert calls == [("4", "egl", "egl"), ("4", "osmesa", "osmesa")]
+    assert gl.gl_unavailable("opengl-egl", probe, egl_device="4", environment=(("MUJOCO_GL", "other"),)) is None
+    assert calls[-1] == ("4", "other", "egl") and len(calls) == 3
