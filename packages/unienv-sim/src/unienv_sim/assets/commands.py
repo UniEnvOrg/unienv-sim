@@ -96,11 +96,18 @@ def warm(args):
 
 
 def parity(args):
+    if args.backends:
+        from ._parity_runner import run
+
+        return run(args)
+    if len(args.package) != 1 or args.source:
+        raise ValueError("Portable parity requires one package; use --backends for loaded asset files or directories.")
+
     from ..scene.alternatives import Alternatives
     from .asset import _read
     from .corpus import CorpusSource, run_corpus
 
-    manifests = package_manifests(args.package)
+    manifests = package_manifests(args.package[0])
     sources, checks, error = [], [], False
     for manifest in manifests:
         try:
@@ -148,8 +155,18 @@ def install_parser(commands):
     p = sub.add_parser("prune", help="Evict least recently used entries to the byte budget")
     p.add_argument("--max-size", required=True, type=size_bytes)
     p.set_defaults(handler=lambda args: print(json.dumps(prune(max_size=args.max_size))))
-    p = sub.add_parser("parity", help="Check package sources and export/re-import parity")
-    p.add_argument("package", type=Path)
+    p = sub.add_parser("parity", help="Check portable package parity or compare the loaded simulator against the asset IR")
+    p.add_argument("package", nargs="*", type=Path)
+    p.add_argument("--backends", nargs="+", help="run loaded parity for these physics backends")
+    p.add_argument("--source", action="append", default=[], type=Path, help="loaded parity input file or corpus root")
+    p.add_argument("--pattern", action="append", default=[], help="restrict loaded corpus discovery to a glob")
+    p.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV", help="reuse one remote simulator process per backend")
+    p.add_argument("--device", help="default device for loaded checks")
+    p.add_argument("--backend-device", action="append", default=[], metavar="BACKEND=DEVICE")
+    p.add_argument("--samples", type=int, default=4, help="loaded FK configurations, including the reference configuration")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--visuals", action="store_true")
+    p.add_argument("--require-coverage", action="store_true", help="treat unavailable native observations as failure")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", default=2, type=int)
     p.add_argument("--timeout", default=120., type=float)

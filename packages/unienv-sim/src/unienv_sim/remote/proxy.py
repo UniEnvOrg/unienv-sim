@@ -161,6 +161,9 @@ class RemoteSimWorld(_Remote, SimWorld):
         finally:
             self._close_host()
 
+    def _loaded_parity(self, entity, view):
+        return self._call("loaded_parity", entity, view)
+
     def prepare(self, mask=None):
         self._call("prepare", mask=mask)
 

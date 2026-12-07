@@ -67,8 +67,8 @@ class Session:
         self.client = self.process = self.directory = self.log = self.cid = None
         self.config = config
         try:
-            address = config.address or self._launch(spec)
-            self.client = RemoteClient.connect(address, connect_timeout=config.startup_timeout,
+            self.address = config.address or self._launch(spec)
+            self.client = RemoteClient.connect(self.address, connect_timeout=config.startup_timeout,
                                                timeout=config.startup_timeout)
             self.proxy = self.client.transformation(spec.name)
         except BaseException:

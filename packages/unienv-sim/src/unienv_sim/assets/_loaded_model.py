@@ -1,0 +1,217 @@
+"""Read-only inspection of loaded physics assets. Never substitute the IR for a native observation."""
+from itertools import combinations
+
+import numpy as np
+
+from .importers._common import rotation
+
+
+def array(value):
+    if hasattr(value, 'torch'):
+        value = value.torch
+    if hasattr(value, 'detach'):
+        value = value.detach().cpu()
+    if hasattr(value, 'numpy'):
+        value = value.numpy()
+    return np.asarray(value)
+
+
+def body(mass, com, inertia, quat=None):
+    tensor = np.asarray(inertia, dtype=float)
+    if tensor.shape == (3,):
+        tensor = np.diag(tensor)
+    if quat is not None:
+        r = rotation(quat)
+        tensor = r @ tensor @ r.T
+    return {'mass': float(mass), 'com': np.asarray(com).tolist(), 'tensor': tensor.reshape(3, 3).tolist()}
+
+
+def bounds(values):
+    return [float(x) if np.isfinite(x) else None for x in values]
+
+
+def geometry(kind, pos, quat, *, size=(), vertices=None):
+    record = {'type': kind.lower(), 'position': np.asarray(pos).tolist(), 'quaternion': np.asarray(quat).tolist(),
+              'size': np.asarray(size).tolist()}
+    if vertices is not None:
+        # Convex hull vertices suffice for the contract's hull metric. Keep
+        # transport to a few KiB per shape, even for large authored meshes.
+        from scipy.spatial import ConvexHull, QhullError
+
+        vertices = np.asarray(vertices, dtype=float)
+        if len(vertices) >= 4:
+            try:
+                vertices = vertices[ConvexHull(vertices).vertices]
+            except QhullError:
+                pass
+        record['hull'] = vertices.tolist()
+    return record
+
+
+def snapshot(world, entity):
+    """This is the only inspection call dispatched on a simulator host."""
+    if not world._compiled or entity not in world.index:
+        raise ValueError(f'No compiled physics binding for {entity!r}')
+    name = world.backend_name
+    if name in ('mujoco', 'mjwarp', 'mjx'):
+        return _mujoco(world, entity)
+    if name == 'genesis':
+        return _genesis(world, entity)
+    if name in ('isaaclab', 'isaaclab-newton'):
+        return _isaac(world, entity)
+    return {'unavailable': {'model': f'No native inspection adapter for {name}'}}
+
+
+def link_poses(world, entity):
+    """Native pose readback for backends omitting body poses from public state."""
+    if world.backend_name not in ('isaaclab', 'isaaclab-newton') or entity not in world.index:
+        return None
+    bind = world._rigids.get(entity)
+    if bind is None or bind.native is None or bind.welded_static:
+        return None
+    # Explicitly flush joint writes before reading link transforms, without
+    # advancing dynamics or using the canonical FK fallback.
+    world.native.forward()
+    raw = array(bind.native.data.body_link_pose_w)[:, bind.index.native_body_ids].copy()
+    raw[:, :, :3] -= array(world._origins)[:, None]
+    return raw[:, :, [0, 1, 2, 6, 3, 4, 5]].tolist()
+
+
+def _mujoco(world, entity):
+    import mujoco as mj
+
+    index = world.index[entity]
+    m = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    bodies = {n: body(m.body_mass[i], m.body_ipos[i], m.body_inertia[i], m.body_iquat[i])
+              for n, i in zip(index.body_names, index.native_body_ids)}
+    joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]
+              for n, i in zip(index.joint_names, index.native_joint_ids)}
+    geoms, names, cids = {}, {}, {}
+    explicit = {tuple(sorted((int(a), int(b)))) for a, b in zip(m.pair_geom1, m.pair_geom2)}
+    for n, bid in zip(index.body_names, index.native_body_ids):
+        gids = range(m.body_geomadr[bid], m.body_geomadr[bid] + m.body_geomnum[bid])
+        cids[bid] = [i for i in gids if m.geom_contype[i] or m.geom_conaffinity[i] or any(i in p for p in explicit)]
+        names[bid] = n
+        geoms[n] = []
+        for i in cids[bid]:
+            kind = mj.mjtGeom(int(m.geom_type[i])).name.removeprefix('mjGEOM_').lower()
+            mesh = None
+            if kind == 'mesh':
+                row = m.geom_dataid[i]
+                start = m.mesh_vertadr[row]
+                mesh = m.mesh_vert[start:start + m.mesh_vertnum[row]]
+            geoms[n].append(geometry(kind, m.geom_pos[i], m.geom_quat[i], size=m.geom_size[i], vertices=mesh))
+    excluded = {int(sig) for sig in m.exclude_signature}
+    parent = bool(m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT))
+
+    def eligible(a, b):
+        if any(tuple(sorted((i, j))) in explicit for i in cids[a] for j in cids[b]):
+            return True
+        aa, bb = int(m.body_weldid[a]), int(m.body_weldid[b])
+        if aa == bb or ((a << 16) | b) in excluded:
+            return False
+        if not parent and aa and bb and (m.body_weldid[m.body_parentid[aa]] == bb or m.body_weldid[m.body_parentid[bb]] == aa):
+            return False
+        return any(int(m.geom_contype[i]) & int(m.geom_conaffinity[j]) or
+                   int(m.geom_contype[j]) & int(m.geom_conaffinity[i]) for i in cids[a] for j in cids[b])
+
+    filters = [[names[a], names[b], bool(eligible(a, b))] for a, b in combinations(sorted(cids), 2) if cids[a] and cids[b]]
+    sites = {}
+    part = world._parts[entity]
+    for frame in part.ir.frames:
+        site_id = mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE, part.prefix + frame.name)
+        if site_id < 0:
+            continue
+        site = m.site(site_id)
+        sites[frame.name] = dict(link=names.get(int(site.bodyid[0])), position=site.pos.tolist(), quaternion=site.quat.tolist())
+    return dict(bodies=bodies, joints=joints, geoms=geoms, filters=filters, sites=sites)
+
+
+def _genesis(world, entity):
+    bind = world._rigids[entity]
+    masses = array(bind.native.get_links_mass(bind.body_ids, [0]))[0]
+    bodies = {name: body(mass, l.desc.inertial_pos, l.desc.inertia, l.desc.inertial_quat)
+              for name, mass, l in zip(bind.index.body_names, masses, bind.links)}
+    joints = {}
+    for name, dofs in bind.joint_dofs.items():
+        if len(dofs) == 1:
+            lo, hi = bind.native.get_dofs_limit(dofs)
+            joints[name] = bounds([array(x).reshape(-1)[0] for x in (lo, hi)])
+    geoms = {}
+    for name, l in zip(bind.index.body_names, bind.links):
+        geoms[name] = [geometry(str(g.type.name), g.init_pos, g.init_quat, vertices=g.init_verts) for g in l.geoms]
+    result = dict(bodies=bodies, joints=joints, geoms=geoms)
+    pairs = getattr(world.native.rigid_solver.collider, '_valid_collision_pairs', None)
+    if pairs is None:
+        result['unavailable'] = {'collision_filter': 'Genesis solver does not expose its cooked pair table'}
+    else:
+        valid = {tuple(sorted((int(i), int(j)))) for i,j in pairs}
+        sites = [(n, [g.idx for g in l.geoms]) for n,l in zip(bind.index.body_names, bind.links)]
+        result['filters'] = [[a,b,any(tuple(sorted((i,j))) in valid for i in x for j in y)]
+                             for (a,x),(b,y) in combinations(sites,2) if x and y]
+    return result
+
+
+def _isaac(world, entity):
+    native, index = world.native_assets[entity], world.index[entity]
+    data = native.data
+    bodies = {}
+    unavailable = {}
+    result = {}
+    if world.physx:
+        unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
+                           collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
+    else:
+        try:
+            result.update(_newton_collisions(world, native, index))
+        except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
+            why = f'Newton contact model inspection unavailable: {type(exc).__name__}: {exc}'
+            unavailable.update(collision_geometry=why, collision_filter=why)
+    unavailable.update(result.pop('unavailable', {}))
+    result['unavailable'] = unavailable
+    if not world._rigids[entity].welded_static:
+        masses = array(data.body_mass).reshape(world.batch_size, -1)[0]
+        inertia = array(data.body_inertia).reshape(world.batch_size, -1, 3, 3)[0]
+        width = 7 if world.physx else 3
+        com = array(data.body_com_pose_b if world.physx else data.body_com_pos_b).reshape(world.batch_size, -1, width)[0]
+        # PhysX stores inertia in the mass frame; Newton's tensor is in the link frame.
+        bodies = {n: body(masses[i], com[i, :3], inertia[i], com[i, 3:] if world.physx else None)
+                  for n, i in zip(index.body_names, index.native_body_ids)}
+    else:
+        unavailable['inertia'] = 'fixed body is welded to scene; per-link inertia unavailable'
+    raw = getattr(data, 'joint_pos_limits', None)
+    joints = {}
+    if raw is not None:
+        limits = array(raw).reshape(world.batch_size, -1, 2)[0]
+        joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids)}
+    elif index.joint_names:
+        unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
+    return dict(result, bodies=bodies, joints=joints)
+
+
+def _newton_collisions(world, native, index):
+    from newton import GeoType, ShapeFlags
+
+    model = world.native.physics_manager.get_model()
+    layouts = native.root_view.frequency_layouts
+    layout = next(v for k, v in layouts.items() if k.name == 'BODY')
+    selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
+    body_ids = selection + layout.offset  # first batch row
+    flags, kind, size, tf = [array(getattr(model, x)) for x in ('shape_flags', 'shape_type', 'shape_scale', 'shape_transform')]
+    ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
+           for n, j in zip(index.body_names, index.native_body_ids)}
+    geoms = {}
+    for name, shapes in ids.items():
+        geoms[name] = []
+        for i in shapes:
+            t = GeoType(kind[i]).name.lower()
+            source = model.shape_source[i]
+            v = array(source.vertices) * size[i] if t in ('mesh', 'convex_mesh') and source is not None else None
+            geoms[name].append(geometry(t, tf[i, :3], tf[i, [6, 3, 4, 5]], size=size[i], vertices=v))
+    if model.shape_contact_pairs is None and model.shape_contact_pair_count:
+        return {'geoms': geoms, 'unavailable': {'collision_filter': 'Newton has no readable native pair table'}}
+    native_pairs = array(model.shape_contact_pairs) if model.shape_contact_pairs is not None else []
+    valid = {tuple(sorted((int(i), int(j)))) for i, j in native_pairs}
+    filters = [[a, b, any(tuple(sorted((i, j))) in valid for i in x for j in y)]
+               for (a, x), (b, y) in combinations(ids.items(), 2) if x and y]
+    return {'geoms': geoms, 'filters': filters}

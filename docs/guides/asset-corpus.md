@@ -83,3 +83,49 @@ still checked as geometry, without borrowing textures from a separate MJCF file.
 ## The report
 
 `report.json` has `outcomes` (per asset: passed and failed stages, timing per stage, every diagnostic with the stage that produced it), `summary` (the counts printed above), `targets` (outcomes per export target and role) and a `version`. `CorpusReport.from_json(path)`, `.summary()` and `.compare(previous)` (in `unienv_sim.assets.corpus`) give the same from Python, and `run_corpus(sources, stages=...)` runs a corpus programmatically.
+
+## Loaded-simulator parity
+
+Use `assets parity --backends` to compare what a simulator assembled against
+an asset's canonical IR. This is separate from portable file parity and the
+corpus `load` smoke test. Pass manifest paths or package directories as
+positional arguments, and add standalone files or corpus roots with `--source`:
+
+```bash
+python -m unienv_sim assets parity path/to/hosted-packages \
+  --source "$MENAGERIE_DIR" --pattern 'franka_fr3/fr3.xml' \
+  --backends mujoco mjwarp mjx genesis isaaclab isaaclab-newton \
+  --backend-device mjwarp=cuda:0 --backend-device genesis=cuda:0 \
+  --backend-device isaaclab=cuda:0 --backend-device isaaclab-newton=cuda:0 \
+  --host-env isaaclab=unienv-sim-isaac --host-env isaaclab-newton=unienv-sim-newton \
+  --samples 4 --out reports/loaded-parity.json
+```
+
+Each backend has one worker. With `--host-env BACKEND=ENV` it reuses one
+native host for that backend's whole matrix; source packages and the derivative
+cache must be readable in the host. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
+accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
+
+The JSON report (`schema: 1`) contains one `reports` row per source/backend
+pair. Each has a status, counts by check and outcome, tolerances, and mismatch
+or unavailable items with a `category` and detail. The exit status is nonzero
+on a mismatch or a failed load. Use `--require-coverage` to also require that
+all requested observations were available. A skipped operation, such as a
+motor response for a rigid box without actuators, is not a missing observation.
+
+- FK compares written joint state and native link transforms at the authored
+  configuration and deterministic random configurations. The report identifies
+  when frames use authored attachment offsets on measured link poses instead
+  of native site transforms.
+- Native inertia is compared about each link's center of mass, in the link
+  frame. Limits refer to scalar position ranges. The actuator probe compares
+  the difference between baseline and perturbed velocities after one control
+  interval against a linearized canonical rigid-body model. It accounts for
+  damping and affine couplings, not dynamic contact or loop closures.
+- Collision checks compare convex hull volumes and sample signed Euclidean
+  distances in the link frame; they do not establish concave mesh equivalence.
+  Pair checks report whether at least one collider pair is eligible between two
+  links. Backend claims without readable native shapes or pairs are unavailable.
+- `--visuals` additionally checks an opaque finite-geometry silhouette against
+  independent canonical triangle projection. Mean RGB by visual ID is evidence,
+  not a color-equivalence claim (lighting and tone mapping are not calibrated).

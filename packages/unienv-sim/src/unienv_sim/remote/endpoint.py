@@ -26,7 +26,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Physics opens with sensor provider declarations and steps may carry batched observations.
-_WIRE = 8
+_WIRE = 9
 
 
 class MainThread:
@@ -126,6 +126,12 @@ class Endpoint(DataTransformation):
                     return dt, None
                 self.sensors.phase("post", post)
                 return dt, self.sensors.snapshot()
+        if op == "loaded_parity" and "physics" in self.roles:
+            from ..assets._loaded_model import link_poses, snapshot
+
+            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses"):
+                raise ValueError("loaded_parity needs a bound entity name")
+            return (snapshot if args[1] == "model" else link_poses)(self.obj, args[0])
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
                     self.obj._built_asset_scales)

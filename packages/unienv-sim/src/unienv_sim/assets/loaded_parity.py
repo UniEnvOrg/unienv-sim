@@ -1,0 +1,468 @@
+"""Audit an assembled simulator world against its canonical asset, not a re-imported file."""
+from collections import Counter
+from dataclasses import asdict, dataclass
+from itertools import combinations
+from types import SimpleNamespace
+
+import numpy as np
+
+from ..state import fields as f
+from ..state.kinematics import body_poses_from_joints, compose_pose
+from ..state.layout import joint_reference_position, joint_slices
+from ._loaded_model import array, link_poses, snapshot
+from .importers._common import rotation
+from .ir import Plane
+
+
+@dataclass(frozen=True)
+class ParityTolerances:
+    position_m: float = 1e-5
+    rotation_rad: float = 1e-5
+    mass_kg: float = 1e-7
+    inertia_kg_m2: float = 1e-8
+    static_rtol: float = 1e-4
+    limits: float = 1e-5
+    hull_volume_rtol: float = .05
+    hull_distance_m: float = .001
+    response_rtol: float = .30
+    response_velocity: float = .002
+    silhouette_error: float = .12
+
+
+class Audit:
+    def __init__(self, backend, ir, tolerances):
+        self.backend, self.ir, self.tol = backend, ir, tolerances
+        self.items, self.counts, self.evidence = [], Counter(), {}
+        self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
+                       if x.source is not None}
+
+    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None):
+        self.counts[check, status] += 1
+        if status != 'passed':
+            self.items.append(dict(check=check, subject=subject, status=status,
+                                   category='approximated' if status == 'failed' and check != 'native_build' else 'refused',
+                                   detail=detail, expected=expected, actual=actual, tolerance=tolerance,
+                                   source=self.source.get(subject)))
+
+    def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None):
+        if expected is None or actual is None or (isinstance(expected, str) or isinstance(actual, str)):
+            close = expected == actual
+        else:
+            a, b = np.asarray(expected), np.asarray(actual)
+            close = a.shape == b.shape and np.isfinite(a).all() and np.isfinite(b).all() and np.allclose(a, b, atol=atol, rtol=rtol)
+        self.item(check, subject, 'passed' if close else 'failed', detail=detail, expected=expected, actual=actual,
+                  tolerance={'absolute': atol, 'relative': rtol})
+
+    def result(self):
+        summary = {name: {status: n for (check, status), n in self.counts.items() if check == name}
+                   for name in sorted({check for check, _ in self.counts})}
+        return {'backend': self.backend, 'asset': self.ir.name,
+                'status': 'failed' if any(status == 'failed' for _, status in self.counts) else
+                          'incomplete' if any(status == 'unavailable' for _, status in self.counts) else 'passed',
+                'tolerances': asdict(self.tol), 'checks': summary, 'items': self.items, 'evidence': self.evidence}
+
+
+def _host_state(world, entity):
+    return {key: array(value).copy() for key, value in world.state()[entity].items()}
+
+
+def _configs(ir, n, seed):
+    rng = np.random.default_rng(seed)
+    slices = {name: slice(q, q+nq) for name, (q,nq,_,_) in joint_slices(ir).items()}
+    center = np.concatenate([joint_reference_position(j) for j in ir.movable_joints]) if slices else np.empty(0)
+    for sample in range(n):
+        q = center.copy()
+        for j in ir.movable_joints:
+            s = slices[j.name]
+            if s.stop - s.start == 1:
+                if j.limits:
+                    lo, hi = j.limits.lower, j.limits.upper
+                    q[s] = rng.uniform(lo, hi) if sample else np.clip(q[s], lo, hi)
+                elif sample:
+                    q[s] += rng.uniform(-1, 1) if j.type != 'prismatic' else rng.uniform(-.1, .1)
+            elif sample and j.type in ('floating', 'spherical'):
+                quat = rng.normal(size=4); quat /= np.linalg.norm(quat)
+                q[s.stop-4:s.stop] = quat
+                if j.type == 'floating':
+                    q[s.start:s.start+3] = rng.uniform(-.1, .1, 3)
+            elif sample:
+                q[s] = rng.uniform(-.1, .1, s.stop-s.start)
+        for _ in range(len(ir.couplings)):
+            for c in ir.couplings:
+                if c.follower in slices and (c.leader is None or c.leader in slices):
+                    q[slices[c.follower]] = c.offset + (0 if c.leader is None else c.multiplier*q[slices[c.leader]])
+        yield q[None]
+
+
+def _angle(a, b):
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    return 4 * np.arctan2(min(np.linalg.norm(a-b), np.linalg.norm(a+b)), max(np.linalg.norm(a-b), np.linalg.norm(a+b)))
+
+
+def _kinematics(a, world, entity, state, samples, seed, observe, sites):
+    ir = a.ir
+    for n, config in enumerate(_configs(ir, samples, seed)):
+        if config.size:
+            world.write_state({entity: {f.JOINT_POS: config}})
+        actual = _host_state(world, entity)
+        poses = actual.get(f.BODY_POSE)
+        if poses is None:
+            poses = observe()
+            if poses is None:
+                a.item('kinematics', entity, 'unavailable', detail='backend does not expose loaded link poses')
+                return
+            poses = np.asarray(poses)
+        q = actual.get(f.JOINT_POS, config)
+        expected = body_poses_from_joints(ir, state[f.ROOT_POSE], config)
+        if config.size:
+            a.compare('joint_state', str(n), config[0].tolist(), q[0].tolist(), atol=a.tol.limits)
+        links = {link.name: i for i, link in enumerate(ir.links)}
+        rows = [(name, expected[:, i], poses[:, i]) for name, i in links.items()]
+        for fr in ir.frames:
+            local = np.asarray((*fr.origin.position, *fr.origin.quat))
+            i = links[fr.link]
+            if sites is not None:
+                site = sites.get(fr.name)
+                if site is None or site['link'] not in links:
+                    a.item('kinematics.frame', fr.name, 'failed', detail='authored name has no native site on a bound link')
+                    continue
+                actual_local = np.asarray((*site['position'], *site['quaternion']))
+                actual_link = links[site['link']]
+            else:
+                # Some backends expose attachments only as IR offsets. In
+                # that case verify their composition with native link poses.
+                actual_local, actual_link = local, i
+            rows.append((fr.name, compose_pose(expected[:, i], local), compose_pose(poses[:, actual_link], actual_local)))
+        for name, want, got in rows:
+            a.compare('kinematics.position', name, 0., float(np.linalg.norm(want[0,:3]-got[0,:3])),
+                      atol=a.tol.position_m, detail=f'configuration {n}; metres')
+            a.compare('kinematics.orientation', name, 0., float(_angle(want[0,3:], got[0,3:])),
+                      atol=a.tol.rotation_rad, detail=f'configuration {n}; radians')
+
+
+def _static(a, model):
+    for feature, why in model.get('unavailable', {}).items():
+        a.item(feature, a.ir.name, 'unavailable', detail=why)
+    for link in a.ir.links:
+        if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
+            continue
+        observed = model.get('bodies', {}).get(link.name)
+        if observed is None:
+            a.item('inertia', link.name, 'failed', detail='link missing from native mass mapping')
+            continue
+        i = link.inertial
+        a.compare('inertia.mass', link.name, i.mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol)
+        a.compare('inertia.com', link.name, i.com, observed['com'], atol=a.tol.position_m, rtol=a.tol.static_rtol)
+        x,y,z,xy,xz,yz = i.inertia
+        a.compare('inertia.tensor', link.name, [[x,xy,xz],[xy,y,yz],[xz,yz,z]], observed['tensor'],
+                  atol=a.tol.inertia_kg_m2, rtol=a.tol.static_rtol, detail='tensor about COM in the link frame')
+    for j in a.ir.movable_joints:
+        if j.type not in ('revolute','continuous','prismatic'):
+            continue
+        if j.name not in model.get('joints', {}):
+            if 'joint_limits' not in model.get('unavailable', {}) and 'model' not in model.get('unavailable', {}):
+                a.item('joint_limits', j.name, 'unavailable', detail='no native scalar limit observation')
+            continue
+        for s, want, got in zip(('lower','upper'), (j.limits.lower,j.limits.upper) if j.limits else (None,None), model['joints'][j.name]):
+            a.compare(f'joint_limits.{s}', j.name, want, got, atol=a.tol.limits)
+
+
+def _cloud(shape, out):
+    from .exporters._mesh import collision_mesh
+
+    return np.asarray(collision_mesh(out, shape).vertices)
+
+
+def _pose_cloud(vertices, p, q):
+    return np.asarray(vertices) @ rotation(q).T + p
+
+
+def _native_cloud(r):
+    from .ir import Box, Capsule, Cylinder, Ellipsoid, Sphere
+    v = r.get('hull')
+    if v is None:
+        size = r['size']
+        kind = r['type']
+        constructors = {'box': lambda: Box(tuple(np.asarray(size[:3])*2)), 'sphere': lambda: Sphere(size[0]),
+                        'capsule': lambda: Capsule(size[0], size[1]*2), 'cylinder': lambda: Cylinder(size[0], size[1]*2),
+                        'ellipsoid': lambda: Ellipsoid(tuple(size[:3]))}
+        if kind not in constructors:
+            return None
+        v = _cloud(constructors[kind](), SimpleNamespace(memo={}))
+    return _pose_cloud(v, r['position'], r['quaternion'])
+
+
+def _signed_hull_distance(points, vertices, hull):
+    """Euclidean signed distance to a convex hull, positive outside."""
+    from trimesh import Trimesh
+    from trimesh.proximity import closest_point, closest_point_naive
+
+    signed = np.max(points @ hull.equations[:, :3].T + hull.equations[:, 3], axis=1)
+    outside = np.flatnonzero(signed > 1e-10)
+    if len(outside):
+        mesh = Trimesh(vertices=vertices, faces=hull.simplices, process=False)
+        try:
+            signed[outside] = closest_point(mesh, points[outside])[1]
+        except ImportError:
+            batch = max(1, min(32, 100_000 // len(hull.simplices)))
+            for subset in np.array_split(outside, (len(outside) + batch - 1) // batch):
+                signed[subset] = closest_point_naive(mesh, points[subset])[1]
+    return signed
+
+
+def _collisions(a, model, seed):
+    from scipy.spatial import ConvexHull, QhullError
+    from scipy.optimize import linear_sum_assignment
+
+    if 'geoms' not in model:
+        return
+    out = SimpleNamespace(ir=a.ir, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
+    for link in a.ir.links:
+        native = model['geoms'].get(link.name, [])
+        expected = link.collisions
+        a.compare('collision_geometry.count', link.name, len(expected), len(native))
+        if not native or not expected:
+            continue
+        want = [_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat)
+                if not isinstance(g.geometry, Plane) else None for g in expected]
+        got = [_native_cloud(r) if r['type'] != 'plane' else None for r in native]
+        if max(len(want), len(got)) > 256:
+            a.item('collision_geometry', link.name, 'unavailable', detail='too many shapes for unambiguous correspondence')
+            continue
+        def center_distance(u, v):
+            if u is None or v is None:
+                return 0. if u is None and v is None else 1e9
+            return np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0))) + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0))
+        for i,j in zip(*linear_sum_assignment([[center_distance(u,v) for v in got] for u in want])):
+            u,v = want[i],got[j]
+            subject = f'{link.name}/{expected[i].name}'
+            if isinstance(expected[i].geometry, Plane):
+                a.compare('collision_geometry.plane', subject, 'plane', native[j]['type'])
+                if native[j]['type'] == 'plane':
+                    a.compare('collision_geometry.plane_origin', subject, expected[i].origin.position, native[j]['position'], atol=a.tol.position_m)
+                    a.compare('collision_geometry.plane_normal', subject, rotation(expected[i].origin.quat)[:,2].tolist(),
+                              rotation(native[j]['quaternion'])[:,2].tolist(), atol=a.tol.rotation_rad)
+                continue
+            if v is None:
+                a.item('collision_geometry', subject, 'unavailable', detail='native shape has no hull observation')
+                continue
+            try:
+                h1,h2 = ConvexHull(u),ConvexHull(v)
+            except QhullError:
+                a.item('collision_geometry', subject, 'unavailable', detail='degenerate hull has no signed solid distance')
+                continue
+            a.compare('collision_geometry.volume', subject, h1.volume, h2.volume, rtol=a.tol.hull_volume_rtol, atol=1e-10)
+            # Include both surfaces and interior/exterior probes. Interior
+            # distances come from support planes; exterior probes use triangles.
+            rng = np.random.default_rng(seed)
+            pts = rng.uniform(np.minimum(u.min(0),v.min(0)), np.maximum(u.max(0),v.max(0)), (48,3))
+            extra = [cloud[h.vertices[rng.choice(len(h.vertices), min(48,len(h.vertices)), replace=False)]]
+                     for cloud,h in ((u,h1),(v,h2))]
+            pts = np.concatenate((pts,*extra))
+            distances = [_signed_hull_distance(pts, cloud, h) for cloud, h in ((u, h1), (v, h2))]
+            a.compare('collision_geometry.signed_distance', subject, 0., float(np.max(np.abs(distances[0]-distances[1]))),
+                      atol=a.tol.hull_distance_m, detail='48 uniform probes plus up to 48 vertices from each convex hull')
+    if 'filters' not in model:
+        return
+    rules = a.ir.collision_filter
+    excluded = {frozenset(pair) for pair in rules.exclude_pairs}
+    parent = {frozenset((j.parent,j.child)) for j in a.ir.joints}
+    groups = {frozenset(pair) for pair in rules.group_exclusions}
+    by_name = {link.name:link for link in a.ir.links}
+    native = {frozenset((u,v)): value for u,v,value in model['filters']}
+    def names(link, geom):
+        return set(geom.groups) | {g for g,members in rules.groups.items() if link in members or f'{link}/{geom.name}' in members}
+    for u,v in combinations([l.name for l in a.ir.links if l.collisions],2):
+        pair = frozenset((u,v))
+        eligible = pair not in excluded and (rules.parent_child_collisions or pair not in parent) and any(
+            not any(frozenset((x,y)) in groups for x in names(u,c) for y in names(v,d))
+            for c in by_name[u].collisions for d in by_name[v].collisions)
+        a.compare('collision_filter', f'{u}/{v}', eligible, native.get(pair, False), detail='at least one cross-link collider pair eligible')
+
+
+def _inertial_matrix(ir, q, root):
+    """Independent canonical M(q) via geometric Jacobians, for scalar joints only."""
+    center = body_poses_from_joints(ir, root, q)[0]
+    shapes = len(ir.links),3,q.shape[1]
+    linear, angular = np.zeros(shapes), np.zeros(shapes)
+    step = 1e-5
+    for col in range(q.shape[1]):
+        offset = np.zeros_like(q); offset[0,col] = step
+        minus, plus = [body_poses_from_joints(ir, root, s)[0] for s in (q-offset,q+offset)]
+        for row, link in enumerate(ir.links):
+            if not link.inertial:
+                continue
+            ra,rb = rotation(minus[row,3:]),rotation(plus[row,3:])
+            delta = (rb-ra) @ rotation(center[row,3:]).T/(2*step)
+            angular[row,:,col] = (delta[2,1],delta[0,2],delta[1,0])
+            linear[row,:,col] = (plus[row,:3]-minus[row,:3]+(rb-ra)@link.inertial.com)/(2*step)
+    matrix = np.diag(np.asarray([j.armature for j in ir.movable_joints], dtype=float))
+    for row,l in enumerate(ir.links):
+        if l.inertial:
+            m = l.inertial.mass
+            x,y,z,xy,xz,yz = l.inertial.inertia
+            r=rotation(center[row,3:]); t=r@np.array([[x,xy,xz],[xy,y,yz],[xz,yz,z]])@r.T
+            matrix += m * linear[row].T@linear[row] + angular[row].T@t@angular[row]
+    return matrix
+
+
+def _step_response(a, world, entity, initial):
+    ir = a.ir
+    drives = list(enumerate(ir.actuators))
+    if not drives:
+        a.item('actuator_response', entity, 'skipped', detail='no scalar actuators')
+        return
+    joints = ir.movable_joints
+    if ir.loop_closures or any(j.type not in ('revolute', 'continuous', 'prismatic') for j in joints):
+        a.item('actuator_response', entity, 'unavailable', detail='small-signal oracle requires a scalar tree without loop closures')
+        return
+    col = {j.name: k for k, j in enumerate(joints)}
+    affine = {c.follower: c for c in ir.couplings}
+    independent = {j: i for i, j in enumerate(name for name in col if name not in affine)}
+    projection = np.zeros((len(joints), len(independent)))
+    for name, row in col.items():
+        scale, seen = 1., set()
+        while name in affine and name not in seen:
+            seen.add(name)
+            c = affine[name]
+            name, scale = c.leader, scale * c.multiplier
+        if name in independent:
+            projection[row, independent[name]] = scale
+    # Use the authored pose except for coordinates resting on/outside a
+    # hard stop: those cannot measure an unconstrained drive. Move just
+    # those coordinates into a deterministic interior pose.
+    q = np.asarray(initial[f.JOINT_POS], dtype=np.float64).copy()
+    for j in joints:
+        if j.limits and j.name not in affine:
+            lo, hi = j.limits.lower, j.limits.upper
+            i = col[j.name]
+            margin = min((hi-lo)*.25, .015)
+            q[0, i] = np.clip(q[0, i], lo+margin, hi-margin)
+    for _ in affine:
+        for follower, c in affine.items():
+            q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
+    matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
+    reduced = projection.T @ matrix @ projection
+    if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
+        a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
+        return
+    damping = np.asarray([j.damping for j in joints], dtype=float)
+    by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
+    baseline = {}
+    for kind, entries in by_kind.items():
+        baseline[kind] = np.asarray([[q[0, col[d.joint]] if kind == 'position' else 0. for _, d in entries]])
+        if kind != 'effort':
+            for _, d in entries:
+                damping[col[d.joint]] += d.kd
+
+    def step(kind=None, column=0, delta=0.):
+        world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
+        for k, entries in by_kind.items():
+            if entries:
+                target = baseline[k].copy()
+                if k == kind:
+                    target[0, column] += delta
+                world.set_actuator_targets(entity, k, target, actuator_ids=[i for i, _ in entries])
+        elapsed = world.step()
+        return _host_state(world, entity)[f.JOINT_VEL][0], elapsed
+
+    rest, dt = step()
+    for kind, entries in by_kind.items():
+        for column, (_, d) in enumerate(entries):
+            i = col[d.joint]
+            joint = joints[i]
+            # Small perturbation about the baseline, choosing the direction
+            # with room inside any authored joint or control clamp.
+            x = baseline[kind][0, column]
+            lo, hi = (-np.inf, np.inf)
+            if kind == 'position' and joint.limits:
+                lo, hi = joint.limits.lower, joint.limits.upper
+            if d.ctrl_range and d.gear:
+                lower, upper = sorted(np.asarray(d.ctrl_range) / d.gear * (d.control_scale if kind != 'effort' else d.gear**2 * d.effort_gain))
+                lo, hi = max(lo, lower), min(hi, upper)
+            span = (.002 if joint.type == 'prismatic' else .01) if kind == 'position' else (.05 if kind == 'velocity' else .1)
+            gain = {'position': d.kp, 'velocity': d.kd,
+                    'effort': 1.}[kind]
+            sign = 1. if hi-x >= x-lo else -1.
+            room = hi-x if sign > 0 else x-lo
+            caps = (d.effort_limit, joint.limits.effort if joint.limits else None)
+            cap = min((v for v in caps if v is not None), default=np.inf)
+            delta = sign * min(span, room * .5, .1 * cap / abs(gain) if gain else np.inf)
+            if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
+                a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
+                continue
+            observed, elapsed = step(kind, column, delta)
+            # First-order step with implicit linear damping on *all* DOFs;
+            # preserve dynamic coupling and affine mimic constraints.
+            effective = reduced + elapsed * (projection.T @ np.diag(damping) @ projection)
+            dv = projection @ np.linalg.solve(effective, projection[i] * gain * delta * elapsed)
+            a.compare('actuator_response', d.name, float(dv[i]), float(observed[i]-rest[i]),
+                      atol=a.tol.response_velocity, rtol=a.tol.response_rtol,
+                      detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q) and linear gains')
+
+
+def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
+    """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
+    from .. import ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from ..plugins import get_backend
+    from ..conformance.scenes import initialize
+
+    if not isinstance(samples, int) or samples < 1:
+        raise ValueError('samples must be a positive integer')
+    a = Audit(backend, asset.ir, tolerances or ParityTolerances())
+    spec = get_backend(backend)
+    cams = []
+    if visual and spec.render is not None:
+        from ._loaded_visual import camera
+
+        outputs = spec.render.capabilities.outputs
+        if 'rgb' in outputs and 'seg_entity' in outputs:
+            cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
+    kwargs = {'robots':[RobotSpec('asset',asset)]} if asset.ir.movable_joints else {'objects':[ObjectSpec('asset',asset,fixed=True)]}
+    scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
+    world = None
+    try:
+        world = make_world(scene, physics=backend, device=device, physics_host=host,
+                           render_host=host if cams else None)
+        initialize(world,seed=seed)
+        a.item('native_build',asset.name,'passed')
+        state = _host_state(world,'asset')
+        adapter = world._composed_world
+        def read_model():
+            return adapter._loaded_parity('asset', 'model') if host is not None else snapshot(adapter, 'asset')
+
+        def observe():
+            return adapter._loaded_parity('asset', 'poses') if host is not None else link_poses(adapter, 'asset')
+
+        try:
+            model = read_model()
+        except Exception as exc:
+            a.item('model', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
+            model = {'unavailable': {'model': 'native snapshot unavailable'}}
+        a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
+        for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
+                            ('model', lambda: _static(a, model)),
+                            ('collision_geometry', lambda: _collisions(a, model, seed)),
+                            ('actuator_response', lambda: _step_response(a, world, 'asset', state))]:
+            try:
+                check()
+            except Exception as exc:
+                a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+        if visual:
+            try:
+                if not cams:
+                    a.item('visual',asset.name,'unavailable',detail='renderer has no joint RGB/entity silhouette route')
+                else:
+                    if f.JOINT_POS in state:
+                        world.write_state({'asset':{f.JOINT_POS:state[f.JOINT_POS]}})
+                    from ._loaded_visual import collect
+
+                    collect(a, world, state)
+            except Exception as exc:
+                a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+    except Exception as exc:
+        a.item('native_build',asset.name,'failed',detail=f'{type(exc).__name__}: {exc}')
+    finally:
+        if world is not None:
+            world.close()
+    return a.result()
