@@ -920,8 +920,11 @@ def test_deformable_gripper_reaction(isaac_backend, isaac_world, coupling):
     block = DeformableSpec("block", "volume", VolumeGrid((.14, .12, .12), (3, 3, 3)),
                            material=DeformableMaterial(youngs_modulus=1e4, damping=.003), pose=Pose((0, 0, .4)),
                            coupling=coupling)
+    # Lagged feedback in this low-mass fixture needs a smaller tick than the
+    # stock spinning-up task; the PhysX probe keeps its original 5 ms tick.
+    options = {"timestep": .001} if isaac_backend == "isaaclab-newton" else None
     world = isaac_world(SceneSpec(.005, robots=[robot], deformables=[block], physics=PhysicsSpec(gravity=(0, 0, 0))),
-                        physics=isaac_backend, num_envs=2)
+                        physics=isaac_backend, num_envs=2, options=options)
     initialize(world)
     block_state = host(world.state()["block"]["vertex_pos"]).copy()
     world.write_state({"block": {"vertex_pos": block_state[:1] + [0, 1, 0]}}, mask=[True, False])

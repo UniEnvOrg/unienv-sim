@@ -15,7 +15,7 @@
 - feature: deformable.rigid_coupling
   rung: approximated
   fallback: Use experimental-public isaaclab_contrib.coupling CouplerProxyCfg with MJWarp rigid ownership and a VBD deformable entry.
-  reason: Cloth lands on the rigid support at 0.856 m versus 0.162 m without support. With lagged under-relaxed feedback an articulated gripper compresses a 140 mm solid to 125 mm and closes 44 mm versus 85 mm unloaded. With feedback zero both cases close 85 mm. The proxy is directional and feedback is not a simultaneous solve.
+  reason: Cloth lands on the rigid support at 0.856 m versus 0.162 m without support. With lagged under-relaxed feedback at a 1 ms tick an articulated gripper compresses a 140.0 mm solid to a late-window mean of 136.4 mm and closes 40.6 mm versus 81.6 mm unloaded. With feedback zero both cases close 81.6 mm. The proxy is directional and feedback is not a simultaneous solve.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: Lab graduates the experimental config or changes model ownership, lagged feedback, or the contact buffers. Rerun the rigid solver option, support, and both gripper feedback tests.
   probe: test_isaaclab.py::test_deformable_gripper_reaction

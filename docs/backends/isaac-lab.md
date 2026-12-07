@@ -65,7 +65,11 @@ dynamics across solvers.
   The VBD entry follows the authored Franka tasks with 10 iterations and two
   substeps for cloth/volume or four for cable. Shared contact friction does not
   provide a separate friction pair for each deformable. Fast/high-impulse contact
-  can be unstable with explicit feedback; use one-way mode only if acceptable.
+  can be unstable with explicit feedback. The small-gripper probe needed a 1 ms
+  tick; larger ticks rebounded rather than sustaining a squeeze. At 1 ms the late
+  mean block width was 136.4 mm versus 140.0 mm unloaded, and mean summed finger
+  travel was 40.6 mm versus 81.6 mm unloaded. With one-way coupling, both loaded
+  and unloaded travel were 81.6 mm.
 - **Newton cable:** `CableObjectCfg` requires one standalone, open unwelded curve.
   Reads average the two adjacent segment endpoints at interior vertices, and
   writes reconstruct fixed-length segment poses and linear/angular velocities.
@@ -134,7 +138,7 @@ optional tetrahedralization dependencies to compare the three camera tasks
 with portable rebuilds. The smoke comparison uses the same Franka USD, timestep,
 material presets and number of ticks, and reports centroid displacement rather
 than assuming matching meshes, resets, commands or pixels. In a three-action
-run the centroid displacement differed by 27.53 mm (soft), 15.45 mm (cloth) and
+run the centroid displacement differed by 27.53 mm (soft), 18.87 mm (cloth) and
 5.91 mm (cable); all six runs stepped and produced nonconstant RGB.
 
 ### Calibration and reproducibility
