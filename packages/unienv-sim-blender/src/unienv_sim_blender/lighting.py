@@ -59,12 +59,44 @@ def load_environment(bpy, path, layout):
 
 
 def make_world_nodes(world, rig, image):
-    world.use_nodes = True
     tree = world.node_tree
     tree.nodes.clear()
     out = tree.nodes.new('ShaderNodeOutputWorld')
     dome = _background_node(tree, rig.dome, rig.exposure_ev100, image)
     tree.links.new(dome.outputs[0], out.inputs['Surface'])
+
+
+def environment_sun_threshold(path, layout):
+    rgb = linear_texture(path, layout)
+    peak = float(np.max(rgb))
+    # Only extract a sun from a directional HDR highlight, not a bright but
+    # almost uniform environment. World applies the clamp to the shaded radiance.
+    if peak <= 2 * max(1., float(np.mean(np.max(rgb, axis=-1)))):
+        return 0.
+    return .5 * peak
+
+
+def set_environment_shadows(scene, variant, dome, authored, eevee_options, *, threshold, exposure):
+    """Use Cycles visibility or EEVEE screen-space visibility for textured light."""
+    textured = dome is not None and dome.texture is not None
+    shadows = bool(textured and dome.cast_shadows)
+    if variant == 'cycles':
+        scene.world.cycles.use_shadows = not textured or shadows
+        return
+    # Keep native EEVEE defaults unless an authored dome asks for occlusion.
+    # Bright HDR texels also become a native shadow-casting sun where applicable.
+    if textured and authored is not None and authored.cast_shadows is True:
+        eevee = dict(use_raytracing=True, ray_tracing_method='SCREEN',
+                     use_fast_gi=True, fast_gi_method='AMBIENT_OCCLUSION_ONLY')
+    else:
+        eevee = dict(use_raytracing=False, ray_tracing_method='SCREEN',
+                     use_fast_gi=True, fast_gi_method='GLOBAL_ILLUMINATION')
+    eevee.update({key: eevee_options[key] for key in eevee.keys() & eevee_options.keys()})
+    for key, value in eevee.items():
+        setattr(scene.eevee, key, value)
+    scene.world.use_sun_shadow = shadows
+    scene.world.sun_threshold = (10. if threshold is None else
+                                 threshold * radiance_gain(dome.intensity, exposure) * max(dome.color or (1.,)))
 
 
 def set_rna(owner, label, **fields):

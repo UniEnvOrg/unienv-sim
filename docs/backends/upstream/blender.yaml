@@ -1,10 +1,15 @@
 - feature: assets.gltf.occlusion
-  rung: dropped
-  fallback: Use a baked material alternative when rendered AO is required; do not rely on the imported occlusion input.
-  reason: Blender's glTF importer preserves ambient occlusion for export in a settings node group, but does not connect it to the EEVEE or Cycles shader output.
+  rung: approximated
+  fallback: Multiply diffuse base color by the native glTF AO input, or bake the texture into a portable asset before import.
+  reason: >-
+    The [Blender 5.3 glTF manual](https://docs.blender.org/manual/en/5.3/addons/import_export/scene_gltf2.html) and
+    [5.3 release notes](https://developer.blender.org/docs/release_notes/5.3/) describe the importer and its version.
+    Bundled `io_scene_gltf2/blender/imp/pbrMetallicRoughness.py` routes AO to the export-only `glTF Material Output`
+    group. The adapter connects it to the Principled base color, not just indirect light. Other native shader graphs,
+    including supplied USD, are left intact; the portable asset path bakes AO before Blender imports it.
   checked_with: {bpy: '5.3.0'}
-  recheck_when: The glTF importer wires the texture into shading, and it measurably affects rendered pixels.
-  probe: null
+  recheck_when: Native Blender glTF rendering shades the AO channel without modifying direct illumination.
+  probe: test_pixels.py::test_native_gltf_occlusion_darkens_diffuse_color
 - feature: camera.horizontal_fov
   rung: mapped
   fallback: Rescale lens and sensor width together to preserve the calibrated projection; reject any remaining RNA clamp.
@@ -18,16 +23,46 @@
   recheck_when: Blender broadens the RNA aspect limits or exposes a complete calibrated projection override.
   probe: test_build_contract.py::test_camera_rescales_lens_without_changing_intrinsics
 - feature: lighting.eevee.textured_dome_occlusion
-  rung: dropped
-  fallback: Use Cycles when occluded HDR environment illumination is required.
-  reason: EEVEE's World illumination does not trace environment visibility like Cycles.
+  rung: approximated
+  fallback: Use screen ray tracing, AO-only Fast GI and sun extraction for directional HDR highlights; use Cycles for traced visibility.
+  reason: >-
+    The [Blender 5.3 EEVEE manual](https://docs.blender.org/manual/en/5.3/render/eevee/render_settings/raytracing.html),
+    [World RNA](https://docs.blender.org/api/5.3/bpy.types.World.html), and
+    [5.3 release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/) describe the screen/probe paths.
+    Installed `SceneEEVEE.ray_tracing_method` and `World.use_sun_shadow` give view-dependent occlusion, not path tracing.
+    Installed `World.cycles.use_shadows` (added in the [5.2 release notes](https://developer.blender.org/docs/release_notes/5.2/cycles/)) toggles textured visibility in Cycles.
   checked_with: {bpy: '5.3.0'}
-  recheck_when: EEVEE supports a World lighting path with scene-occluded environment illumination.
-  probe: null
+  recheck_when: EEVEE supports a World lighting path with view-independent, scene-occluded environment illumination.
+  probe: test_pixels.py::test_eevee_textured_dome_occlusion_pixels
+- feature: render.splats.depth
+  rung: mapped
+  fallback: Pair RGB and metric depth from the same splat renderer; route rigid-only normals and canonical IDs separately.
+  reason: >-
+    The [5.3 release notes](https://developer.blender.org/docs/release_notes/5.3/) describe Gaussian point clouds;
+    the [5.3 ViewLayer API](https://docs.blender.org/api/5.3/bpy.types.ViewLayer.html) describes pass alpha thresholds.
+    Installed `PointCloud.type` reports `GAUSSIAN_SPLAT`; native Cycles and EEVEE Depth targets an alpha-thresholded hit.
+    The native Normal pass had no verified canonical geometric meaning, and raw object hashes do not provide canonical splat IDs.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: Native splat normal semantics and canonical splat ID mapping have their own verified portable contract.
+  probe: test_pixels.py::test_splat_routing_explicit_geometry_exclusion
+- feature: native_options.eevee.ray_tracing_options
+  rung: mapped
+  fallback: Set scalar fields in the nested ray_tracing_options object; reject unknown fields and silent clamps.
+  reason: >-
+    Installed `bpy.types.RaytraceEEVEE` exposes writable fields via `SceneEEVEE.ray_tracing_options`.
+    See the [5.3 RNA API](https://docs.blender.org/api/5.3/bpy.types.RaytraceEEVEE.html) and
+    [5.3 EEVEE release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/).
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: The engine changes the group or adds scalar fields that affect portable visibility.
+  probe: test_blender_native_options.py::test_eevee_nested_ray_tracing_options_are_validated_and_applied
 - feature: render.in_memory_geometry_passes
   rung: mapped
   fallback: Export exact render passes through Blender's compositor File Output node to a private EXR in temporary storage (RAM-backed where available), then decode it.
-  reason: The public headless bpy API does not expose the depth, normals and raw Cryptomatte pass buffers as directly readable in-memory arrays. The fallback preserves pass values but adds encoding, decoding and temporary storage overhead.
+  reason: >-
+    Installed bpy 5.3 headless `Render Result` and Viewer expose no directly readable depth, normal or raw
+    Cryptomatte pixel buffers. The [5.3 Compositor release notes](https://developer.blender.org/docs/release_notes/5.3/compositor/)
+    and [5.3 File Output API](https://docs.blender.org/api/5.3/bpy.types.CompositorNodeOutputFile.html) document the file route.
+    EXR preserves the passes but incurs encoding, decoding and scratch storage overhead.
   checked_with: {bpy: '5.3.0'}
   recheck_when: The public headless bpy API exposes render-pass pixels directly, including exact Cryptomatte IDs and metadata.
   probe: null

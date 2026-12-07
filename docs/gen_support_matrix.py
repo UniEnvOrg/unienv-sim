@@ -404,7 +404,8 @@ def section_render_parity(w, columns, header, evidence):
         for backend, variant, caps in columns:
             consumer = f"{backend}.{variant}"
             resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
-                                        classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+                                        classic=caps.classic_material, classic_reflectance=caps.classic_reflectance,
+                                        base_color_emission=caps.base_color_emission, alpha_test=caps.material_alpha_test)
             items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
             category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
             cells.append(rung(consumer, f"material.{label}", category))

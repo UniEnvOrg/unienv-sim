@@ -38,7 +38,7 @@ from .kernels import offset_ray_origins, pack_camera
 from .splats import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
-_BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active", "light_cutoff", "light_exponent")
+_BATCH_LIGHTS = ("light_diffuse", "light_specular", "light_ambient", "light_active", "light_cutoff", "light_exponent")
 _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 
@@ -186,7 +186,7 @@ class RayRenderer:
         m = self._host
         n, count = self.batch_size, m.nlight
         vals = {key: np.zeros((n, count, 3), np.float32)
-                for key in ("light_xpos", "light_xdir", "light_diffuse", "light_ambient")}
+                for key in ("light_xpos", "light_xdir", "light_diffuse", "light_specular", "light_ambient")}
         vals["light_active"] = np.zeros((n, count), bool)
         vals["light_cutoff"] = np.zeros((n, count), np.float32)
         vals["light_exponent"] = np.zeros((n, count), np.float32)
@@ -201,7 +201,7 @@ class RayRenderer:
                     vals["light_active"][row, lid] = True
                     vals["light_xpos"][row, lid] = light.pose.position
                     vals["light_xdir"][row, lid] = direction(light.pose)
-                    vals["light_diffuse"][row, lid] = unitless_rgb(light, rig.exposure_ev100)
+                    vals["light_diffuse"][row, lid] = vals["light_specular"][row, lid] = unitless_rgb(light, rig.exposure_ev100)
                     if isinstance(light, SpotLight):
                         vals["light_cutoff"][row, lid] = light.cone_angle
                         vals["light_exponent"][row, lid] = spot_exponent(light.cone_angle, light.cone_softness)

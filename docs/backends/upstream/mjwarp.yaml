@@ -34,13 +34,17 @@
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: Warp implements textured environment lighting at surface hits.
   probe: test_render.py::test_env_map_illuminates_geometry
-- feature: render.material.pbr
-  rung: dropped
-  fallback: Use base colour and albedo; choose a PBR renderer for the other material channels.
-  reason: Warp's ray tracer uses Phong shading with one colour texture, not PBR/normal/ORM texture evaluation.
+- feature: render.material.phong
+  rung: mapped
+  fallback: Map metallic to specular and roughness to shininess; use peak scalar emission multiplied by base color.
+  reason: >-
+    See the [MJWarp 4.0.1 docs](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo 4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    Installed `render.py` uses `mat_specular` and `mat_shininess`, plus `base_color * mat_emission`.
+    It does not use `reflectance` or evaluate emissive, normal or ORM maps as PBR shader inputs.
   checked_with: {mujoco-warp: '4.0.1'}
-  recheck_when: The ray tracer starts sampling the relevant material channels, not just storing them in MjModel.
-  probe: null
+  recheck_when: The ray tracer evaluates separate emissive colors or the full native PBR texture roles.
+  probe: test_mjwarp.py::test_phong_material_factors_change_pixels_and_report_mapping
 - feature: render.splats.higher_order_sh
   rung: dropped
   fallback: Render PLY splats with constant DC colour only.

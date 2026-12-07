@@ -19,6 +19,8 @@ LIGHTING_RULES = ParityRules("lighting", (
     ParityRule("lighting.blender.cubemap", "dome.cubemap", "baked", "resample to lat-long"),
 ))
 MATERIAL_RULES = ParityRules("material", (
+    ParityRule("material.blender.gltf_ao", "material.occlusion_texture", "approximated",
+               "multiply glTF diffuse color by the authored AO factor"),
     ParityRule("material.blender.ao", "material.occlusion_texture", "dropped", "omit unshaded AO map"),
 ))
 
@@ -32,17 +34,21 @@ _CYCLES = RenderCapabilities(
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
                        ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True,
     material_channels=MATERIAL_CHANNELS - {"metallic_texture", "roughness_texture", "opacity_texture", "occlusion_texture"},
-    material_alpha_test=True,
+    material_alpha_test=True, resolve_authored_materials=True,
+    preserve_native_material_formats=frozenset({"gltf", "usd"}),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
-    splat_outputs=frozenset({"rgb"}),
+    splat_outputs=frozenset({"rgb", "depth"}),
     deformable_surfaces=True, particle_surfaces=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply", ".spz"}), seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(maps_exposure=True, lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
-                                  dome=frozenset({"uniform", "texture"}), texture_dome_shadows="always",
+                                  dome=frozenset({"uniform", "texture"}), texture_dome_shadows="toggle",
+                                  uniform_dome_shadows="always", spot_profile="inner_outer",
                                   per_env=frozenset({"lights", "background", "dome"})),
 )
 _EEVEE = replace(_CYCLES, renderers=("eevee",),
-                 graphics=(Graphics("eevee", ("gpu:vulkan", "gpu:opengl"), ("gpu:vulkan",)),), lighting=replace(_CYCLES.lighting, texture_dome_shadows="never"))
+                 graphics=(Graphics("eevee", ("gpu:vulkan", "gpu:opengl", "gpu:metal"), ("gpu:vulkan",)),),
+                 lighting=replace(_CYCLES.lighting, uniform_dome_shadows="never",
+                                  screen_space_dome_shadows=frozenset({"texture"})))
 
 
 BACKEND = BackendSpec(

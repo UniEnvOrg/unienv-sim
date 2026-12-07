@@ -228,6 +228,22 @@ def blender_options():
                 row['reserved'] = 'Select the rendering hardware with make_world(render_options=...).'
             fields[k] = row
         groups[group] = fields
+    # Expose only writable leaves of Blender 5.3's RaytraceEEVEE pointer.
+    obj = scene.eevee.ray_tracing_options
+    fields = {}
+    for prop in obj.bl_rna.properties:
+        key = prop.identifier
+        kind = {'ENUM': 'string', 'BOOLEAN': 'boolean', 'FLOAT': 'number'}.get(prop.type)
+        if prop.is_readonly or kind is None:
+            continue
+        rule = dict(type=kind, description=prop.description, default=getattr(obj, key))
+        if kind == 'number':
+            rule.update(minimum=prop.hard_min, maximum=prop.hard_max)
+        if prop.type == 'ENUM':
+            rule['enum'] = [item.identifier for item in prop.enum_items]
+        fields[key] = rule
+    groups['eevee']['ray_tracing_options'] = dict(type='object', properties=fields,
+                                                   description='Writable RaytraceEEVEE settings')
     return ['bpy'], {'render': groups}
 
 

@@ -30,3 +30,25 @@ def test_hosted_cycles_and_view_options_reach_rna(blender_host):
         assert all(130 <= int(c) <= 139 for c in output[0, 0, 0]), output[0, 0, 0]
     finally:
         world.close()
+
+
+def test_eevee_nested_ray_tracing_options_are_validated_and_applied(bpy):
+    from types import SimpleNamespace
+
+    from unienv_sim.world.native_options import render_groups
+    from unienv_sim_blender import _native_options
+    from unienv_sim_blender.spec import BACKEND
+
+    supplied = {'resolution_scale': '4', 'screen_trace_quality': .75, 'use_denoise': False}
+    groups, _ = render_groups(BACKEND, {'blender.eevee': {'eevee': {'ray_tracing_options': supplied}}}, ['eevee'])
+    scene = bpy.data.scenes.new('UniEnv ray tracing contract')
+    renderer = SimpleNamespace(render_plan=SimpleNamespace(requested_options=groups))
+    try:
+        _native_options.apply(renderer, scene)
+        effective = renderer._native_effective['render']['eevee']['eevee']['ray_tracing_options']
+        assert {key: effective[key] for key in supplied} == supplied
+    finally:
+        bpy.data.scenes.remove(scene)
+    for invalid in ({'screen_trace_quality': 1.25}, {'unknown': True}):
+        with pytest.raises(ValueError, match='ray_tracing_options'):
+            render_groups(BACKEND, {'blender.eevee': {'eevee': {'ray_tracing_options': invalid}}}, ['eevee'])

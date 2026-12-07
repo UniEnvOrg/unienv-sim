@@ -380,3 +380,34 @@ def test_static_render_reuses_transforms_and_power_of_two_mask_contexts(monkeypa
         assert len(calls) == 1
     finally:
         world.close()
+
+
+@needs_gpu
+def test_phong_material_factors_change_pixels_and_report_mapping():
+    from unienv_sim import Asset, DistantLight
+    from unienv_sim.assets import AssetIR, Box, Link, PBRMaterial, VisualGeom
+    from unienv_sim.conformance.helpers import lighting_camera
+
+    baseline = PBRMaterial(base_color=(.25,.22,.2,1.), metallic=.2, roughness=.8)
+    specs = {'base': baseline, 'metal': replace(baseline, metallic=1.),
+             'rough': replace(baseline, roughness=.1), 'emit': replace(baseline, emissive=(.0, .0, .8))}
+    assets = [ObjectSpec(name, Asset(AssetIR(name, 'box', (Link('box', visuals=(VisualGeom('panel',
+                 Box((.15,.15,.02)), material=mat),)),))), fixed=True, pose=Pose(((i-1.5)*.22, 0., 0.)))
+              for i, (name, mat) in enumerate(specs.items())]
+    cam = replace(lighting_camera('mjwarp.raytrace'), resolution=(96, 48), intrinsics=Intrinsics(170, 170, 48, 24))
+    light = Lighting(lights=[DistantLight('key', pose=Pose(quat=(.9962, 0, .0872, 0)), illuminance=1200.,
+                                          cast_shadows=False)], dome=None)
+    w = initialize(make_world(SceneSpec(.02, objects=assets, lighting=light, cameras=[cam]),
+                              physics='mjwarp', render='mjwarp'))
+    try:
+        pipe = w.render_pipeline
+        image = pipe.render(['camera'])['camera']['rgb'][0].cpu().numpy()
+        samples = [image[22:26, x-2:x+3].mean(axis=(0, 1)) for x in (20, 39, 57, 76)]
+        rows = pipe.output_metadata('camera', 'rgb')['materials']
+        for i, (name, channel, expected) in enumerate((('metal', 'metallic', 'mapped'),
+                ('rough', 'roughness', 'mapped'), ('emit', 'emissive', 'approximated')), 1):
+            assert np.linalg.norm(samples[i] - samples[0]) > 3, (name, samples)
+            decisions = {entry['feature']: entry['category'] for entry in rows[name]['box/panel']['fallback_items']}
+            assert decisions['material.' + channel] == expected, decisions
+    finally:
+        w.close()

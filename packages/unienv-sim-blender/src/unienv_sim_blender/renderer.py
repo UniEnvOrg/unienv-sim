@@ -34,10 +34,10 @@ from unienv_sim.world import Role
 
 from . import _native_options
 from ._color import _display_rgb, _rgb
-from ._import import import_splat, mesh_parts
+from ._import import apply_gltf_occlusion, import_splat, mesh_parts
 from ._mesh_cache import CACHE as _MESH_CACHE
 from ._passes import _ENGINE, _passes, add_rgb_compositor, decode_frame
-from .lighting import load_environment, make_world_nodes, set_light, set_rna
+from .lighting import environment_sun_threshold, load_environment, make_world_nodes, set_environment_shadows, set_light, set_rna
 from .particles import make_particle_surface
 from .spec import BACKEND, LIGHTING_RULES, MATERIAL_RULES, SURFACE_RULES
 
@@ -107,6 +107,7 @@ class BlenderRenderer(Renderer):
         self._splats = {}
         self._scratch = self._tree = self._sample = self._splat_backdrop = self._previous_rig = self._pass_key = None
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
+        self._sun_peaks = {}
         self._ir, self._cameras, self._slots = {}, {}, {}
         self._poses, self._sync_rows, self._fk = {}, {}, {}
         self._assets, self._deformables, self._particles = {}, {}, {}
@@ -221,6 +222,7 @@ class BlenderRenderer(Renderer):
 
     def _init_scene_state(self, scene, sample, physics_assets):
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
+        self._sun_peaks = {}
         self._previous_rig = None
         self._ir = {key: h.ir for key, h in physics_assets.items()}
         self._cameras = {c.name: c for c in scene.cameras}
@@ -286,10 +288,6 @@ class BlenderRenderer(Renderer):
             ir = h.ir if selected else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
-            for link in ir.links:
-                for geom in link.visuals:
-                    if geom.material is not None and geom.material.occlusion_texture is not None:
-                        self._material_fallbacks.append(f'entity/{key}/{link.name}/{geom.name}')
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
@@ -304,12 +302,21 @@ class BlenderRenderer(Renderer):
                     fingerprints[path] = _MESH_CACHE.key(path)
                 fingerprint = fingerprints[path]
             parts = mesh_parts(self, key, ir, path, target, h, authored, visual_names, fingerprint, _MESH_CACHE)
+            has_ao = {(link.name, geom.name) for link in ir.links for geom in link.visuals
+                      if geom.material is not None and geom.material.occlusion_texture is not None}
             asset_nodes = []
             for obj, original, link, visual in parts:
                 if link not in nodes or visual not in visual_names[link]:
                     raise ValueError(f'{key}: visual {obj.name!r} has no canonical Blender mapping. '
                                      'Name its link ancestor and visual node after the canonical asset (or supply body_map), '
                                      'or use the UniEnv Sim exporter.')
+                ao = ([apply_gltf_occlusion(slot.material) for slot in obj.material_slots if slot.material is not None]
+                      if authored and target == 'gltf' else [])
+                subject = f'entity/{key}/{link}/{visual}'
+                if any(ao):
+                    self._material_fallbacks.append(('material.blender.gltf_ao', subject))
+                elif (link, visual) in has_ao:
+                    self._material_fallbacks.append(('material.blender.ao', subject))
                 obj.parent = None
                 obj.name = f'UniEnvVisual{len(self._ids_by_object):08d}'
                 self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, key, link, visual)
@@ -495,10 +502,20 @@ class BlenderRenderer(Renderer):
         if key not in self._rig_cache:
             self._rig_cache[key] = plan.at(self._sample, row)
         rig = self._rig_cache[key]
-        signature = repr(rig)
+        signature = variant, repr(rig)
         if self._previous_rig != signature:
             bpy, s = self._bpy, self._scene
             make_world_nodes(s.world, rig, self._environment)
+            authored = plan.selection.value.dome
+            threshold = None
+            if variant == 'eevee' and rig.dome is not None and rig.dome.texture is not None and authored.cast_shadows is True:
+                key = rig.dome.texture, rig.dome.layout
+                if key not in self._sun_peaks:
+                    self._sun_peaks[key] = environment_sun_threshold(*key)
+                threshold = self._sun_peaks[key]
+            set_environment_shadows(s, variant, rig.dome, authored,
+                                    self.render_plan.requested_options.get(variant, {}).get('eevee', {}),
+                                    threshold=threshold, exposure=rig.exposure_ev100)
             active = set()
             for light in rig.lights:
                 kind = _LIGHT_KIND[light_kind(light)]
@@ -554,12 +571,14 @@ class BlenderRenderer(Renderer):
                                    'depth': ((), np.float32)}.get(output, ((), np.int32))
                 images[output] = np.empty((len(ids), h, w, *channels), dtype=dtype)
             for variant, keys in variants.items():
-                if self._splats and 'rgb' in keys and len(keys) != 1:
-                    raise ValueError(f'Blender {variant}: splat RGB and rigid-only geometry require separate routes')
+                caps = self.capabilities.for_variant(variant)
+                splats = bool(self._splats and any(caps.draws_splats(key) for key in keys))
+                if splats and not all(caps.draws_splats(key) for key in keys):
+                    raise ValueError(f'Blender {variant}: splat outputs and rigid-only geometry require separate routes')
                 for i, env in enumerate(ids):
                     row = self._sync_rows[env]
                     self._place(env, row)
-                    self._place_splats(env, 'rgb' in keys)
+                    self._place_splats(env, splats)
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
@@ -571,8 +590,8 @@ class BlenderRenderer(Renderer):
                 rule = "output.blender.particles.liquid" if liquid else "output.blender.particles.discrete"
                 rows.append(SURFACE_RULES.decide(rule, f"deformable/{name}", subject=name,
                     detail=f"Geometry Nodes; particle radius {radius:g} m; not a solver surface", **args).to_metadata())
-            for subject in self._material_fallbacks:
-                rows.append(MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
+            for rule, subject in dict.fromkeys(self._material_fallbacks):
+                rows.append(MATERIAL_RULES.decide(rule, subject, **args).to_metadata())
             plan = self.lighting(variant)
             for rig in plan.batch(sample):
                 for light in rig.lights:

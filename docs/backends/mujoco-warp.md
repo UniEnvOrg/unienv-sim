@@ -47,6 +47,8 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 row-local model parameters. It restores into the same live compilation and
 supports packed masks. Contact solves have no cross-run bitwise guarantee.
 
+Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
+
 ## Rendering
 
 One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:

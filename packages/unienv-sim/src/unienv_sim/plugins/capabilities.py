@@ -199,8 +199,14 @@ class RenderCapabilities:
     splat_outputs: Optional[FrozenSet[str]] = frozenset()
     #: Legacy specular/shininess/reflectance shading instead of PBR factors.
     classic_material: bool = False
+    #: Legacy reflectance and base-color-scaled scalar emission are distinct.
+    classic_reflectance: bool = True
+    base_color_emission: bool = False
     #: Apply channel fallbacks to imported and partially patched materials too.
     resolve_authored_materials: bool = False
+    #: Formats whose native shader graph is consumed intact even when resolving
+    #: portable authored materials. Explicit material replacements still convert.
+    preserve_native_material_formats: FrozenSet[str] = frozenset()
     #: Renderer preserves a binary texture mask (not merely alpha blending).
     material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.

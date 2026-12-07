@@ -1141,9 +1141,76 @@
         "type": "string"
       },
       "ray_tracing_options": {
-        "description": "EEVEE settings for tracing reflections",
+        "description": "Writable RaytraceEEVEE settings",
         "needs_rebuild": true,
-        "unsupported": "Read-only or nested RNA; there is no scalar setting on this option object."
+        "properties": {
+          "backface_radiance_scale": {
+            "default": 0.25,
+            "description": "Amount of the front face lighting to reuse for backface lighting approximation",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "denoise_bilateral": {
+            "default": true,
+            "description": "Blur the resolved radiance using a bilateral filter",
+            "type": "boolean"
+          },
+          "denoise_spatial": {
+            "default": true,
+            "description": "Reuse neighbor pixels' rays",
+            "type": "boolean"
+          },
+          "denoise_temporal": {
+            "default": true,
+            "description": "Accumulate samples by reprojecting last tracing results",
+            "type": "boolean"
+          },
+          "resolution_scale": {
+            "default": "2",
+            "description": "Determines the number of rays per pixel. Higher resolution uses more memory.",
+            "enum": [
+              "1",
+              "2",
+              "4",
+              "8",
+              "16"
+            ],
+            "type": "string"
+          },
+          "screen_trace_quality": {
+            "default": 0.25,
+            "description": "Precision of the screen space ray-tracing",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "screen_trace_thickness": {
+            "default": 0.10000000149011612,
+            "description": "Surface thickness used to detect intersection when using screen-tracing",
+            "maximum": 3.4028234663852886e+38,
+            "minimum": 9.999999974752427e-07,
+            "type": "number"
+          },
+          "trace_max_roughness": {
+            "default": 0.5,
+            "description": "Maximum roughness to use the tracing pipeline for. Higher roughness surfaces will use fast GI approximation. A value of 1 will disable fast GI approximation.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "use_backface_hit": {
+            "default": true,
+            "description": "Consider rays hitting backfaces as valid",
+            "type": "boolean"
+          },
+          "use_denoise": {
+            "default": true,
+            "description": "Enable noise reduction techniques for raytraced effects",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
       },
       "shadow_pool_size": {
         "default": "512",
