@@ -313,8 +313,10 @@ class SimWorld(World, ABC):
         for row in self._deformable_report().values():
             for item in row["fallbacks"]:
                 self._parity.add(FallbackItem(**item))
+        sensor_outputs = {f"sensor/{name}" for name in self._sensor_choices}
         for item in self._physics_adapter_decisions():
-            self._parity.add(item)
+            outputs = (item.subject_id,) if item.subject_id in sensor_outputs else ()
+            self._parity.add(item, outputs=outputs)
         if self.render_pipeline is not None:
             self.render_pipeline._record_output_decisions()
 

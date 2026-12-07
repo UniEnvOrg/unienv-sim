@@ -110,7 +110,10 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         actual_items = actual_metadata.to_dict()["fallbacks"]
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
-        assert [item["rule_id"] for item in actual_items] == (["sensor.derived"] if implementation == "derived" else [])
+        rules = ["sensor.derived"] if implementation == "derived" else []
+        if sim_backend == "genesis" and kind == "ForceTorque" and implementation == "derived":
+            rules.append("physics.genesis.wrench")
+        assert [item["rule_id"] for item in actual_items] == rules
         record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
                                          "approximated" if implementation == "derived" else "native")])
 

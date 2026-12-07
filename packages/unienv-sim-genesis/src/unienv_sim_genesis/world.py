@@ -685,9 +685,11 @@ class GenesisWorld(SimWorld, Renderer):
                                        "Damping-ratio mapping with a substep stability floor; rebound also depends on the other collider")
             if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
                 yield decision("feedback", f"entity/{key}", f"adapter feedback evaluated once per {self._substeps} substeps")
-        for entity, link in self._wrench_sensors:
-            yield decision("wrench", f"entity/{entity}/{link}",
-                           "Post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling")
+        for name, sensor in self._sensor_choices.items():
+            if sensor["kind"] == "ForceTorque" and sensor["computed"] == "derived":
+                entity, link = sensor["config"]["mount"]
+                yield decision("wrench", f"sensor/{name}", f"{entity}/{link}: post-step sample excludes unreported "
+                               "applied forces and moments, including rigid-soft coupling")
 
     def bind_deformable_attachments(self, mask=None):
         rows = self._rows(mask)
