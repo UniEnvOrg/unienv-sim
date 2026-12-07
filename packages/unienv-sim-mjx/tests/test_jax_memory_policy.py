@@ -72,3 +72,17 @@ assert 'jax' not in sys.modules
     out = subprocess.run([sys.executable, "-c", setup + script], env=env, text=True, capture_output=True, timeout=120)
     assert out.returncode == 0, out.stderr
     return [line for line in out.stderr.splitlines() if ":unienv_sim_mjx._jax:" in line]
+
+
+@pytest.mark.parametrize("explicit,expected", [(None, "egl"), ("glfw", "glfw")])
+def test_functional_sets_gl_before_mujoco_import(explicit, expected):
+    _run_python({}, f"""
+os.environ.pop('MUJOCO_GL', None)
+os.environ.pop('PYOPENGL_PLATFORM', None)
+if {explicit!r} is not None:
+    os.environ['MUJOCO_GL'] = {explicit!r}
+from unienv_sim_mjx import functional
+from mujoco import GLContext
+assert os.environ['MUJOCO_GL'] == {expected!r}
+assert GLContext.__module__ == 'mujoco.' + {expected!r}
+""")

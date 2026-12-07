@@ -6,11 +6,14 @@ JAX / jaxlib / CUDA 13 plugin 0.12.0.1. UniEnvPy editable `main` at `8750d09`.
 Split rendering used MuJoCo classic GL via EGL and MuJoCo Warp 4.0.1 / Warp
 1.19.0. Validation installed MJX in a local virtual environment layered on
 `unienv-sim`; neither the shared conda environment nor UniEnvPy was modified.
+For checkout tests use micromamba env `unienv-sim` with the checkout’s
+`packages/*/src` directories first on `PYTHONPATH`. Older backend-specific
+environments may have stale installed copies.
 These timings are indicative: the machine was shared, measures are wall clock,
 and JAX kernel and compiler caches depend on the exact runtime.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false MUJOCO_GL=egl
+export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false
 pytest --pyargs unienv_sim.conformance --backend mjx --drift-anchor mujoco \
   --report /tmp/conformance-mjx.json
 pytest packages/unienv-sim-mjx/tests

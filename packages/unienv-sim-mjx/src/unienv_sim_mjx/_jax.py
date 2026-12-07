@@ -3,6 +3,10 @@
 import logging
 import os
 import sys
+from unienv_sim_mujoco._gl_default import default_gl
+
+# All MJX runtime entry points go through here before importing the engine.
+default_gl()
 
 
 _log = logging.getLogger(__name__)

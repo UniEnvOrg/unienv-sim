@@ -1,9 +1,10 @@
 """MJCF composition and compiled entity address maps."""
 
-import os
 from dataclasses import dataclass, field
 
-os.environ.setdefault("MUJOCO_GL", "egl")  # before importing the renderer
+from ._gl_default import default_gl
+
+default_gl()
 import mujoco as mj
 import numpy as np
 
