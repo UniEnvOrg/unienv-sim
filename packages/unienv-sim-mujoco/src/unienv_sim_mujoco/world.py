@@ -14,7 +14,6 @@ from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from .batched import SimulationBatch, worker_count
-from .debug import DebugViz
 from .model import Part, attach_physics, mj
 from .render import ClassicGL, attach_visual, rotation
 from .spec import BACKEND
@@ -46,7 +45,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if not isinstance(self._threads, int) or self._threads < 1:
             raise ValueError("mujoco: threads must be a positive integer")
         self._choices = {}
-        self.viz = DebugViz(self)
 
     def _ids(self, mask):
         return _mask_ids(mask, self.batch_size)
@@ -56,8 +54,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if self._sim is not None:
             self._sim.close()
             self._sim = None
-        if not self._render_only:
-            self.viz.clear()
         self._model = None
         self.roles = roles
         self.scene = scene
@@ -216,7 +212,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -326,7 +322,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._cached
+            return self._with_controller_state(self._cached)
         ids = self._ids(mask)
         self._refresh(ids)
         state = {name: {k: arr[ids] for k, arr in part.values.items()} for name, part in self._ordinary.items()}
@@ -346,9 +342,13 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 arr.flags.writeable = False
         if mask is None:
             self._cached = state
-        return state
+        return self._with_controller_state(state, mask)
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
+        if not fields:
+            commit_controller()
+            return
         ids = self._ids(mask)
         patches = {}
         for name, update in fields.items():
@@ -446,6 +446,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._dirty[ids] = True
         self._contact_valid[ids] = False
         self._cached = None
+        commit_controller()
 
     def _write_part(self, part, row, values, park=False):
         state = part.values

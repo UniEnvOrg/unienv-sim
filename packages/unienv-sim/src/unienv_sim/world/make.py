@@ -174,6 +174,13 @@ def make_world(
     return world
 
 
+class _SimWorldEnv(WorldEnv):
+    def step(self, action):
+        if self.world.viz.enabled:
+            self.world.viz.end_frame()
+        return super().step(action)
+
+
 def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto") -> WorldEnv:
     """Compose nodes at the scene control rate, promoting the task's success info."""
     from ..nodes.task import TaskNode
@@ -208,4 +215,4 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Option
                                      promote_keys={"info": ["success"]})
     else:
         combined = CombinedWorldNode("combined", [clock], render_mode=render_mode, promote_keys={"info": ["success"]})
-    return WorldEnv(world, combined)
+    return _SimWorldEnv(world, combined)

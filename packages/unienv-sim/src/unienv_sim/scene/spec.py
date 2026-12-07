@@ -162,7 +162,8 @@ class CameraSpec:
     """A camera. ``outputs`` maps each output to the renderer that produces it
     (``"<backend>"`` or ``"<backend>.<renderer>"``, e.g. ``"genesis.nyx"``); ``None`` means the
     world's default renderer. ``"rgb_debug"`` maps to ``"overlay"`` or a renderer that declares
-    ``debug_draw_separate_pass``.
+    ``debug_draw_separate_pass``. With ``None``, use the default renderer if it supports
+    a separate debug pass, otherwise use the overlay (requires ``rgb`` and ``depth``).
     """
     name: str
     resolution: Tuple[int, int]                  # (width, height)

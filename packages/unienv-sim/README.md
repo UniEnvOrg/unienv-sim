@@ -12,10 +12,9 @@ to exercise fused or split roles with authored IR (`MemoryAsset` in
 `unienv_sim._reference.backend`). Run `python -m unienv_sim backends` to inspect
 installed plugin declarations without importing their simulator implementations.
 
-Run `python -m pytest packages/unienv-sim/tests --backend reference` from the
-repository root with the package installed. The backend-parameterized contract
-cases run alongside the core unit tests; they use authored IR in memory while
-file-backed asset loading is under development.
+Run `python -m pytest packages/unienv-sim/tests` from the repository root for
+core unit tests. For the backend-parameterized contract checks, see
+[Backend conformance](#backend-conformance) below.
 
 See [`docs/design/index.md`](../../docs/design/index.md) for the design and
 planned simulator adapters.
@@ -95,6 +94,70 @@ physics-only and render-only variants (IR JSON once). Reimport compares
 registered targets against the input IR; targets without importers report a
 skip, and native file validation still runs during export.
 
+## End-effector control
+
+```python
+from unienv_sim import make_env
+from unienv_sim.controllers import EEFPoseController
+
+# world was created from a scene with an `arm` entity and position actuators.
+eef = EEFPoseController(world, "eef", "arm", "attachment_site",
+                        mode="delta", frame="base", rotation="axis_angle")
+env = make_env(world, [eef])
+env.reset()
+# With one action node, env.step takes the batched EEF array directly.
+# For one link and no gripper, each row is [dx, dy, dz, rx, ry, rz].
+```
+
+The action shape is `(N, L * (3 + R) + G)` for `L` links/IR frames, `R=3`
+(rotation vector in radians) or `R=4` (wxyz quaternion), and `G` gripper joints.
+Each link's xyz+rotation is contiguous in the requested link order. The
+optional gripper tail is always **absolute joint position** in the requested
+order, even in delta mode. A delta is relative to the measured pose; rotations
+compose on the left in the requested frame without rotating the TCP's position.
+If `joints` is omitted, the controller uses the position-actuated ancestors of
+the links, excluding the gripper joints. It commands the actuators in canonical
+actuator order and intersects position control ranges with joint limits.
+
+The default selects a native node if registered. `solver="portable"` forces
+portable IK; `solver="native"` fails if there is no override. A `Solver`
+instance can also be passed. The portable solver uses PyRoki (install the `ik`
+extra; the dependency is pinned to upstream Git because it is not on PyPI) or
+NumPy DLS if PyRoki is absent. The action metadata records the actual solver.
+The generic node exposes `position_error` (m) and `rotation_error` (rad) at
+commanded q, per link, and `unreachable` per environment (residual above 1 mm
+or 0.01 rad). The flag is a result of the local solve, not a global reachability
+certificate. Portable IK does not compute collision-free motion; it optimizes
+scalar joints and uses current coordinates for passive ancestors, including
+floating bases.
+
+### Backend integration
+
+Register the replacement node under `PhysicsRole.overrides["EEFPoseController"]`
+or under `<backend>:EEFPoseController` in `unienv_sim.components`. The callable
+gets the original constructor arguments with `solver="native"` and must keep
+the action/target contract, including the concrete solver name in metadata.
+For example, a native override may subclass `EEFPoseController` and pass a
+backend-specific `Solver` instance to its base constructor. This reuses frame,
+rotation, gripper and limit handling. For other solvers, the entry-point group
+`unienv_sim.solvers` provides `portable`, `pyroki`, and `numpy-dls` factories.
+
+The generic controller warm start is `state[entity]["controller"][node_name]`,
+a batched array of the last joint solution in canonical controlled joint order.
+It starts from current joints on reset, and the portable solver considers the
+saved candidate alongside current joints. To expose this optional L1 field,
+wrap the backend's state space with `_with_controller_space`, overlay state
+with `_with_controller_state(native_state, mask)` **outside** the native cache,
+and use `_stage_controller_write(fields, mask)` to get the remaining native
+fields and a commit callback. Invoke the callback after the native write
+succeeds. The reference and MuJoCo backends implement these helpers; backends
+without them can run the controller but cannot record/restore its warm start.
+
+Backend authors can use `check_controller_contract` and
+`track_reference_trajectories` from `unienv_sim.conformance.controllers`.
+See [control validation](../../docs/control-validation.md) for timings,
+tracking results, and commands to reproduce them.
+
 ## Backend conformance
 
 Install `unienv-sim[conformance]` and the backend you want to test, then run:
@@ -125,3 +188,109 @@ download a CC0 mug model with its full maps from
 meshes are required for the kit. The kit distinguishes unclaimed capabilities
 from advertised extensions that have no bundled probe; the latter are reported
 as unverified skips, not passing results.
+
+## Browser viewer and debug drawing
+
+Install `unienv-sim[viz]` for Viser and GLB visualization, and
+`unienv-sim[overlay]` to composite debug camera images on CUDA. CPU overlays
+use NumPy. Both rasterizers draw arrows, frames, points, lines, spheres,
+triangle meshes and text, with 2×2 coverage sampling. Debug RGB is independent
+of clean RGB; only the nearest debug surface at each coverage sample blends
+with the scene image. Camera depth is in metres along the OpenCV optical axis
+(with `+inf` for background).
+
+```python
+from unienv_sim.viz import Viewer
+
+env.reset()
+with Viewer(world, env, layout="grid", cameras=["front"],
+            plots={"joint 0": ("joint_position", 0)}) as viewer:
+    print(viewer.url)
+    while running:
+        viewer.tick(policy_action())  # handles reset, pause, and single-step on this thread
+```
+
+Use `Viewer(world)` and `viewer.update(observation=obs, reward=reward)` to attach
+read-only to an existing loop. With an env attached, `viewer.poll_controls()`
+and `viewer.paused` let an existing loop handle the buttons itself. An explicit
+`images` argument to `update` can reuse images that a loop has already rendered.
+Panels show RGB outputs for the selected env. Select which envs to send with a
+boolean `mask`; the default cap is 32. Use `layout="single"` to show one at a time,
+or `layout="grid", instanced=True, max_envs=64` to share GLBs across a large grid.
+Observation plot paths index mappings first and then scalar components within a
+selected env. Viser binds to `127.0.0.1` by default; use an SSH port forward to
+view a server running on a remote host without opening a public port.
+
+```python
+# In a node's pre/post step hook or in your own world loop:
+world.viz.arrow(start, end, color=(1, 0, 0, 1), mask=env_mask,
+                persistent=True, name="goal")
+world.viz.clear("goal")
+```
+
+`world.viz` does not touch any drawing arguments unless a viewer, an
+`rgb_debug` camera output, or another subscribed consumer is active. Native
+windows can use `unsubscribe = world.viz.subscribe()` and read
+`world.viz.primitives()` until they close. Coordinates are in world metres
+(poses are xyz+wxyz); geometry is shared, fully batched or packed in mask
+order. Nonpersistent drawings are valid for one control frame. `make_env`
+expires the previous frame's drawings before the next step/reset; to include
+transient drawing in a `CameraNode` observation, issue it from within the
+control step. When driving a world directly, call `world.viz.end_frame()`
+after all the frame's renderers/viewers have read it.
+
+Configure `CameraSpec.outputs={"rgb": "backend.color", "depth": "backend.depth",
+"rgb_debug": "overlay"}` to composite by depth. The overlay needs explicit
+pinhole intrinsics and can use depth from another conformant renderer. A named
+separate-pass renderer can provide `rgb_debug` natively instead; `None` tries
+the default renderer's separate pass before falling back to the overlay. Native
+renderers can have primitive-specific limits (for example, MuJoCo's meshes are
+wireframes in the native pass, and native text is only supported by its GL
+variant).
+
+The viewer updates rigid links with body poses or FK, shows only active slot
+choices, and updates `vertex_pos` meshes in canonical vertex order. Rest
+surfaces are loaded from the asset's `deformable_rest` file (a triangle mesh,
+or an NPZ containing `faces`, `triangles` or `tets`). Without surface topology,
+deformables and particle systems are shown as points; active particle masks
+are respected. Viser reads the DC color of standard 3DGS `.ply` splats. Runtime
+material/scale randomization, USD ParticleField splats and a recording scrubber
+are not part of this viewer.
+
+### Remote frame streaming
+
+Use UniEnv's normal `RemoteServer` and `RemoteClient` result subscriptions. A
+render-free viewer process loads the same `SceneSpec` and assets using
+`Viewer.from_scene(scene, num_envs=...)`. The simulator can attach a snapshot to
+`info["viewer"]` returned by a remotely stepped env. If the simulator runs its
+own loop, use `RemoteServer.publish` to send ordinary step results:
+
+```python
+# Simulator process (server.register("sim", env, publish_results=False))
+from unienv_sim.viz.remote import capture_frame
+
+result = env.step(action)
+result[-1]["viewer"] = capture_frame(world, mask=env_mask, cameras=["front"])
+server.publish("sim", "step", result)
+
+# Viewer process (client = RemoteClient.connect(address))
+with Viewer.from_scene(scene, num_envs=num_envs, mask=env_mask) as viewer:
+    with client.subscribe("sim") as subscription:
+        for event in subscription:
+            if event.kind == "step":
+                obs, reward, _, _, info = event.value
+                viewer.update_remote(info["viewer"], observation=obs, reward=reward)
+```
+
+Match the viewer's env selection to the streamed mask. Camera streams are
+explicit to avoid extra rendering on training hosts. Keep a `world.viz`
+subscription open on the simulator if the remote viewer is the only debug
+drawing consumer. Clients following a running training loop should stay
+read-only; if the env is stepped by the viewer instead, pass a `RemoteEnv` that
+returns `info["viewer"]` to `Viewer.from_scene` and use `viewer.tick(action)`.
+
+as unverified skips, not passing results. Physics backends also run the EEF
+mode/frame/rotation/gripper contract and a short tracking probe. A native
+override is tested if present; otherwise the kit uses portable NumPy IK
+without requiring the PyRoki extra. Controller measurements are included in
+`controller` entries in the JSON report.
