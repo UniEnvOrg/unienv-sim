@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol, TYPE_CHECKING
+from typing import Protocol, TYPE_CHECKING, runtime_checkable
 
 if TYPE_CHECKING:
     from .convert import Role
@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .overrides import AssetOverrides
 
 
+@runtime_checkable
 class AdapterAssetHandle(Protocol):
     """Local, hosted or derived asset; query ``native`` after resolving ``file``."""
 

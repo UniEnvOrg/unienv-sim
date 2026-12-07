@@ -61,3 +61,26 @@ def test_local_and_hosted_fused_plans_match():
     finally:
         endpoint.close()
         world.close()
+
+
+def test_reference_compile_pure_and_adopt_complete_scene_sample():
+    from unienv_sim import ObjectSpec, SceneSpec
+    from unienv_sim.scene.sample import SceneSample
+
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))]),
+                       physics="reference", num_envs=2)
+    try:
+        world.freeze_scene()
+
+        def pure(value):
+            return value + 2
+
+        compiled = world.compile_pure(pure)
+        np.testing.assert_array_equal(compiled(np.array([1, 4])), [3, 6])
+        poses = np.array([[0., 0., 1., 1., 0., 0., 0.], [2., 0., 1., 1., 0., 0., 0.]])
+        world.adopt_scene_sample(SceneSample("build", np.arange(2), {"box": {"pose": poses}}))
+        np.testing.assert_array_equal(world.sampled_scene([False, True]).values["box"]["pose"], poses[1:])
+        world.adopt_scene_sample(SceneSample("build", np.arange(2), {}))
+        assert world.sampled_scene().values == {}
+    finally:
+        world.close()

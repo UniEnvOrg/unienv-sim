@@ -158,3 +158,42 @@ def test_project_config_edits_are_shared_by_placement_and_components(monkeypatch
                        f'[components]\n"reference:Contact" = "{component}"\n')
         assert by_backend('reference', None).address.endswith(f':{port}')
         assert configured_implementation('reference:Contact') == component
+
+
+def test_provider_helpers_filter_disabled_and_do_not_load_until_selected(entry_points, monkeypatch):
+    add, loads = entry_points
+    registry.register(_spec("demo"))
+    add(COMPONENTS_GROUP, "demo:JointState", "one-dist", str)
+    add(COMPONENTS_GROUP, "demo:JointState", "off-dist", int)
+    add(COMPONENTS_GROUP, "demo:other", "irrelevant", float)
+    monkeypatch.setenv("UNIENV_SIM_DISABLE", "off-dist")
+    candidates = [(dist, load) for _, dist, load in registry.plugin_entries(COMPONENTS_GROUP, "demo:JointState")]
+    assert [name for name, _ in candidates] == ["one-dist"] and not loads
+    assert registry.select_provider("unprovided", [], None) is None
+    with pytest.raises(ValueError, match="No enabled provider"):
+        registry.select_provider("demo:JointState", candidates, "off-dist")
+    assert registry.node_override_provider("demo", "JointState", impl="generic") == ("generic", None)
+    assert not loads
+    assert registry.node_override_provider("demo", "JointState", impl="one_dist") == ("one-dist", str)
+    assert loads == ["one-dist"]
+
+
+@pytest.mark.parametrize("version, supported", [("<2", True), (">=2", False), ("not a range", False), (None, False)])
+def test_supports_component_contract(version, supported):
+    assert registry.supports_component_contract(_spec("example", version), "World") is supported
+
+
+@pytest.mark.parametrize("backend", [None, "reference"])
+def test_parity_rules_cli_prints_sorted_named_catalogue(backend, monkeypatch, capsys):
+    import sys
+
+    from unienv_sim.__main__ import main
+    from unienv_sim.plugins.parity import parity_rule_catalog
+
+    args = ["parity-rules"] if backend is None else ["parity-rules", "--backend", backend]
+    monkeypatch.setattr(sys, "argv", ["unienv_sim", *args])
+    main()
+    rows = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    expected = parity_rule_catalog(*(() if backend is None else (backend,)))
+    assert rows and [row[0] for row in rows] == sorted(expected)
+    assert all((category, action) == (expected[key].category, expected[key].action) for key, category, action in rows)

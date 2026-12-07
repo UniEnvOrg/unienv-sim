@@ -56,3 +56,25 @@ def test_render_options_for_split_renderer_and_graphics_metadata():
         assert (data["render_api"], data["render_device"], data["render_gpu"]) == ("numpy", "cpu", None)
     finally:
         world.close()
+
+
+def test_configure_gl_loader_checks_live_platform_then_sets_declared_environment(monkeypatch):
+    import os
+    import sys
+    from types import SimpleNamespace
+
+    from unienv_sim.world.gl import configure_gl_loader
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    monkeypatch.delenv("PYOPENGL_PLATFORM", raising=False)
+    monkeypatch.delenv("ADAPTER_GL", raising=False)
+    monkeypatch.setitem(sys.modules, "OpenGL.platform", SimpleNamespace(
+        PLATFORM=type("EGLPlatform", (), {"__module__": "OpenGL.platform.egl"})()))
+    calls = []
+    with pytest.raises(GraphicsUnavailable, match="already uses egl"):
+        configure_gl_loader("test", "opengl-osmesa", check_loaded=calls.append)
+    assert calls == [] and "PYOPENGL_PLATFORM" not in os.environ
+    configure_gl_loader("test", "opengl-egl", check_loaded=calls.append,
+                        environment=lambda platform: {"ADAPTER_GL": platform})
+    assert calls == ["egl"]
+    assert os.environ["PYOPENGL_PLATFORM"] == os.environ["ADAPTER_GL"] == "egl"

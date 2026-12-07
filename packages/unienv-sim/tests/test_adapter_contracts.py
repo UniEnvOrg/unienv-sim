@@ -78,6 +78,7 @@ def test_rule_catalog_discovers_lightweight_adapter_tables():
     assert set(core) < set(plugin)
     assert plugin['output.mjwarp.splat.dc'].category == 'approximated'
     assert plugin['lighting.blender.spot'].category == 'approximated'
+    assert plugin['physics.genesis.restitution'].category == 'approximated'
     with pytest.raises(TypeError):
         plugin['new'] = None
 
@@ -89,3 +90,45 @@ def test_service_resolution_uses_simulator_contract_and_planner_declaration():
     planning = service_spec('curobo')
     assert planning.hosting.extras is None
     assert service_endpoint(planning).__name__ == 'PlanningEndpoint'
+
+
+@pytest.mark.parametrize("semantic", [False, True])
+@pytest.mark.parametrize("rows", [0, 3])
+def test_slot_spaces_declare_packed_choice_and_active_flag(semantic, rows):
+    from unienv_interface.backends import NumpyComputeBackend as backend
+    from unienv_sim.state.spaces import slot_active_space, slot_choice_space
+
+    choices = slot_choice_space(iter(["first", "second"]), rows, backend=backend, semantic=semantic)
+    active = slot_active_space(rows, backend=backend, semantic=semantic)
+    assert choices.shape == active.shape == (rows,)
+    assert choices.dtype == backend.int32
+    assert choices.metadata["choices"] == ("first", "second")
+    assert choices.metadata.get("kind") == ("slot_choice" if semantic else "proprio")
+    assert (active.metadata or {}).get("kind") == ("active" if semantic else None)
+    if rows:
+        np.testing.assert_array_equal(choices.low, np.zeros(rows))
+        np.testing.assert_array_equal(choices.high, np.ones(rows))
+
+
+def test_local_and_host_asset_handles_share_the_adapter_contract(tmp_path):
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, Link
+    from unienv_sim.assets.handles import AdapterAssetHandle
+
+    ir = AssetIR("demo", "root", (Link("root"),))
+    local = Asset(ir).handle("reference", "physics")
+    path = tmp_path / "asset.usd"
+    path.touch()
+    payload = dict(ir="canonical", role="physics", target="usd", source_key="*", source_path=str(path),
+                   selection={"native": True}, consistency_passed=True, joint_map={}, body_map={},
+                   overrides={}, files={"usd": str(path)})
+    hosted = FileHandle(payload, lambda _: ir)
+    for handle in (local, hosted):
+        assert isinstance(handle, AdapterAssetHandle)
+        assert handle.ir == ir and handle.role == "physics" and callable(handle.file)
+    assert not (local.supplied or local.native or local.has_selection or local.consistency_passed)
+    assert local.selected_target is None
+    assert hosted.supplied and hosted.native and hosted.has_selection and hosted.consistency_passed
+    assert hosted.file(hosted.selected_target) == path
+    with pytest.raises(ValueError, match="was not declared"):
+        hosted.file("mjcf")

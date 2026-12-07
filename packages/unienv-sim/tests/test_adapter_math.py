@@ -62,3 +62,33 @@ def test_rotate_accepts_a_native_cross_kernel_without_converting_arrays():
     assert turns == [((1, 3), (1, 3)), ((1, 3), (1, 3))]
     assert result.dtype == np.float32
     np.testing.assert_array_equal(result, [[-1., -2., 3.]])
+
+
+@pytest.mark.parametrize("axis", [(0., 0., 0.), (float("inf"), 0., 0.)])
+def test_normalized_joint_axis_rejects_invalid_axis(axis):
+    from unienv_sim.assets.ir import Joint
+    from unienv_sim.state.kinematics import normalized_joint_axis
+
+    with pytest.raises(ValueError, match="Invalid axis for joint 'slide'"):
+        normalized_joint_axis(Joint("slide", "prismatic", "base", "tip", axis=axis))
+
+
+def test_joint_motion_uses_normalized_axis_and_reference_coordinate():
+    from unienv_sim.assets.ir import Joint
+    from unienv_sim.state.kinematics import joint_motion, normalized_joint_axis
+
+    joint = Joint("slide", "prismatic", "base", "tip", axis=(0., 3., 0.), default_position=.5)
+    np.testing.assert_array_equal(normalized_joint_axis(joint), [0., 1., 0.])
+    q = np.array([[.5], [1.]], dtype=np.float32)
+    result = joint_motion(joint, q, NumpyComputeBackend, None)
+    assert result.dtype == q.dtype
+    np.testing.assert_array_equal(result, [[0., 0., 0., 1., 0., 0., 0.], [0., .5, 0., 1., 0., 0., 0.]])
+
+
+def test_pose_components_only_unpacks_pose_objects():
+    from unienv_sim.scene.sample import pose_components
+
+    assert pose_components(Pose((1, 2, 3), (0, 1, 0, 0))) == (1, 2, 3, 0, 1, 0, 0)
+    assert pose_components(None) is None
+    value = np.zeros(7)
+    assert pose_components(value) is value

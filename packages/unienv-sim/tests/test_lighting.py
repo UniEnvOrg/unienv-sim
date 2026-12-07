@@ -358,3 +358,33 @@ def test_declared_exposure_preserves_ordered_trace_and_materialized_rig():
     plain = resolve(rig, replace(caps, maps_exposure=False), consumer='mujoco.gl')
     assert [(r.rule_id, r.subject_id) for r in plain.applied(sample)] == expected[:-2]
     assert plain.batch(sample) == plan.batch(sample)
+
+
+def test_backdrop_source_distinguishes_explicit_hidden_and_coupled_domes():
+    from unienv_sim.world.capabilities import LightingCapabilities
+    from unienv_sim.world.lighting import resolve_backdrop_source, uses_coupled_dome_background
+
+    dome = DomeLight(color=(.1, .2, .3), intensity=2.)
+    rig = Lighting(dome=dome)
+    caps = LightingCapabilities(dome=frozenset({"uniform"}))
+    coupled = replace(caps, dome_background_coupled=True)
+    assert not uses_coupled_dome_background(rig, caps)
+    assert uses_coupled_dome_background(rig, coupled)
+    assert resolve_backdrop_source(rig, coupled) is None
+    assert resolve_backdrop_source(rig, caps).color == dome.color
+    assert resolve_backdrop_source(replace(rig, dome=replace(dome, visible=False)), caps) is None
+    background = Background(color=(.5, .5, .5))
+    assert resolve_backdrop_source(replace(rig, background=background), coupled) is background
+
+
+def test_adapt_light_reports_ordered_substitutions_and_drop():
+    from unienv_sim.world.capabilities import LightingCapabilities
+    from unienv_sim.world.lighting import adapt_light
+
+    light = RectLight("area", power=10.)
+    reports = []
+    assert isinstance(adapt_light(light, LightingCapabilities(lights=frozenset({"point"})), reports.append), PointLight)
+    assert [row.rule_id for row in reports][:2] == ["lighting.rect.spot", "lighting.spot.point"]
+    reports.clear()
+    assert adapt_light(light, LightingCapabilities(lights=frozenset()), reports.append) is None
+    assert [row.rule_id for row in reports] == ["lighting.rect.spot", "lighting.spot.drop"]
