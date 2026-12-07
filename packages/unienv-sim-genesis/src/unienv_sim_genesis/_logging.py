@@ -4,6 +4,8 @@ import logging
 
 import genesis as gs
 
+from ._kernel_cache import remove_stale_kernel_cache_lock
+
 
 def _route(logger):
     # Remove only Genesis's own console handler. Leave application handlers alone.
@@ -11,10 +13,11 @@ def _route(logger):
     logging.getLogger("genesis").propagate = True
 
 
-def initialize(**options):
+def initialize(*, seed=None, **options):
     if gs._initialized:
         _route(gs.logger)
         return
+    remove_stale_kernel_cache_lock()
     original = gs.Logger
 
     class PythonLogger(original):
@@ -32,3 +35,9 @@ def initialize(**options):
         gs.init(theme="raw", **options)
     finally:
         gs.Logger = original
+    if seed is not None:
+        # The supported rigid/contact paths do not use qd.random(); native
+        # force fields and noisy probe sensors are outside this contract.
+        # gs.init(seed=...) would also set Quadrants CompileConfig.random_seed,
+        # splitting the kernel cache by world seed.
+        gs.set_random_seed(seed)

@@ -74,4 +74,4 @@ See [Writing a Backend Plugin](../guides/writing-a-backend.md) for a complete wa
 
 ## What is planned
 
-`make_world(..., physics_host=..., render_host=...)` for backends hosted in another environment (`python -m unienv_sim host <backend>` as a UniEnv `RemoteServer`), and functional worlds, are designed (see the [design document](../design/index.md#plugins)) but raise `NotImplementedError` on `main`.
+Use [Remote Hosting](../guides/remote-hosting.md) to launch or attach a backend through UniEnv `RemoteServer`. Functional world support is described in the [design](../design/index.md#plugins).

@@ -35,6 +35,8 @@ def test_runtime_camera_projection(sim_backend, render_role, split):
                       ObjectSpec("marker", asset("box.urdf"), fixed=True, pose=Pose((0., 0., 2.)))], cameras=cameras,
                       lighting=Lighting(dome=None, lights=[DistantLight("sun", pose=Pose(quat=(0., 1., 0., 0.)),
                                                                          angle=0., illuminance=2000., cast_shadows=False)]))
+    if not split and get_backend(sim_backend).physics is None:
+        pytest.skip("render-only backend has no fused role")
     world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2)
     try:
         initialize(world)
@@ -92,6 +94,8 @@ def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path, rec
     sun = DistantLight("sun", illuminance=450., angle=0., cast_shadows=False)
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "runtime-card.urdf")], cameras=cameras,
                       lighting=Lighting(dome=None, lights=[sun]))
+    if not split and get_backend(sim_backend).physics is None:
+        pytest.skip("render-only backend has no fused role")
     world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2, seed=48)
     try:
         initialize(world)
@@ -147,7 +151,8 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
                           outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "dome-card.urdf")], cameras=cameras,
                       lighting=Lighting(lights=(), dome=DomeLight(intensity=170., runtime_control=True)))
-    world = make_world(scene, physics=sim_backend)
+    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    world = make_world(scene, physics=physics, render=sim_backend)
     try:
         initialize(world)
         pipe = world.render_pipeline

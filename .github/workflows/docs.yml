@@ -43,7 +43,7 @@ jobs:
       - name: Install documentation dependencies
         run: >
           python -m pip install -e "packages/unienv-sim[docs]"
-          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
 
       - name: Build (strict)
         run: mkdocs build --strict
@@ -90,7 +90,7 @@ jobs:
       - name: Install documentation dependencies
         run: >
           python -m pip install -e "packages/unienv-sim[docs]"
-          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
 
       - name: Load the deploy key
         uses: webfactory/ssh-agent@v0.9.0

@@ -8,7 +8,24 @@ pip install -e "packages/unienv-sim-genesis[batch]"   # optional: the Madrona ba
 pip install -e "packages/unienv-sim-genesis[nyx]"     # optional: the Nyx path tracer
 ```
 
-Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. Select the GPU with `CUDA_VISIBLE_DEVICES` before starting the process: Genesis's CPU / CUDA initialization and its global seed are process-wide. The first build compiles Genesis kernels and can take minutes; later builds use the cache.
+Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. Select the GPU with `CUDA_VISIBLE_DEVICES` before starting the process: Genesis's CPU / CUDA initialization and its global seed are process-wide.
+
+## Kernel cache and startup
+
+The first build for a new kernel configuration can take minutes. Genesis's `Scene.build()` allocates the solver and resets it, executes a first simulation step to compile the solver kernels, then prepares the visualizer. Both the build/reset phase and the first step can trigger JIT work. This is separate from loading the asset and exporting or parsing its URDF.
+
+- Preserve the **Quadrants** offline cache (`$XDG_CACHE_HOME/quadrants/qdcache`, normally `~/.cache/quadrants/qdcache`). For short-lived containers, mount a writable persistent directory and set `QD_OFFLINE_CACHE_FILE_PATH` **before** Genesis starts. `GS_CACHE_FILE_PATH` controls Genesis's asset caches, not this compiler cache.
+- Let the warm-up process exit normally so Quadrants saves its compiled kernels. To warm a deployment, build, reset, and take a step in representative scenes using the same Genesis/Quadrants installation, GPU architecture, solver options, and batch regime. Include the actual renderer and controller if their first-call latency matters. Genesis does not expose a scene-independent compile-all operation. There is no implicit warm-up on plugin import.
+- Prefer Genesis's default dynamic array mode (`GS_ENABLE_NDARRAY=1`). Exact scene dimensions are often runtime values, but solver options and native dispatch thresholds (notably one vs multiple CUDA environments) can still select different kernels. UniEnv Sim preserves per-env property and fixed-root writes instead of disabling them to match native defaults. Changing the UniEnv Sim world seed does not change the Quadrants compile seed.
+- Keep different compiler configurations in separate cache directories if they evict one another. Genesis 1.4.6 caps its default compiled-kernel cache at about 2 GiB. Operators who can accommodate an unbounded-by-size cache may set `QD_OFFLINE_CACHE_CLEANING_POLICY=version` (version cleanup only); the backend leaves the eviction policy unchanged.
+- An interrupted process can leave `kernel_compilation_manager/qdcache.lock`, blocking subsequent disk cache use. Before it initializes Genesis, the backend recovers that empty lock if it is more than ten minutes old. It does not touch fresh locks or compiled files. Set `UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS=1` to opt out, for example on a slow or shared filesystem where an old lock could still be live.
+
+To measure kernel startup without clearing any shared cache, use `import_time.py` with the compiler-cache mode. Close other GPU workloads, and prepare the model's asset and export caches before running the pairs. Each native/UniEnv pair starts with a private empty compiler and driver cache and uses that same cache on its warm run, in a new process. JSON includes the timings of Genesis's build phases and Quadrants's disk-hit and compilation log counts.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim/benchmarks/import_time.py model.xml \
+    --genesis-kernel-pairs startup/logs --out startup/results.jsonl
+```
 
 ## The Getting Started scene on Genesis
 
@@ -37,7 +54,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - State is in canonical IR order; root twists and contact forces are in world coordinates. Spherical joints keep their quaternion coordinates; internal floating and planar joints map to grouped native translation and rotation DOFs.
 - Drives use native PD where a DOF has one drive; when several actuators share a DOF, their separately clipped forces are summed.
 - Options: `timestep` (default: a divisor of `control_dt` no larger than 2 ms), `substeps`, `rigid` (Genesis rigid-solver options other than the ones the adapter manages: timestep, gravity, batched link information), `nyx_spp` and `nyx_denoise` for Nyx cameras, and `logging_level` (default `warning`). Genesis records go through Python’s `genesis` logger, not its stdout console.
-- Seeding is `global`: one seed per batch, derived from the world seed.
+- Seeding is `global` for the supported rigid backend: one seed per batch, derived from the world seed, forwarded to Genesis's Python, NumPy, and Torch RNGs. Rigid dynamics and contact do not call Quadrants' device RNG. Native IK uses one starting point, without randomized restarts. The adapter does not expose native random force fields, noisy probe sensors, or RRT planning, which can call the device RNG; adding these through the native scene handle is outside this seeding contract. The physics capability does not promise pixel determinism or set Nyx's path-tracing sampling stream.
 - **Slots.** `park` slots keep a native body per choice, held at separated park poses outside the view; activation restores the variant's logical state. `reload` slots load one build-time choice for all rows. Genesis 1.4.6 assigns environments to variants once, at build, and its collider, kinematics and raster visibility tables all depend on that assignment, with no public remap on a masked reset; so `native` slots are not advertised. Masked state writes and resets work; masked structural reload does not.
 - **Floors.** Standalone fixed floors with a single plane collider and no visual geometry or one untextured plane visual use Genesis’s native infinite collision plane rather than a triangulated URDF proxy. The canonical link frame and the visual extent are retained.
 - **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. The rigid solver has no restitution coefficient, so nonzero restitution (in `ObjectSpec` or through `BodyProperties`) is rejected explicitly.

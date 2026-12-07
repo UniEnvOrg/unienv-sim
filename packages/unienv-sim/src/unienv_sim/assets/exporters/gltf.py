@@ -8,7 +8,7 @@ from ._mesh import Y_TO_Z, glb_bytes, visuals
 
 class GLTFExporter:
     target = "gltf"
-    version = "2"
+    version = "3"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -17,11 +17,13 @@ class GLTFExporter:
 
             scene = trimesh.Scene()
             poses = link_pose_map(ir)
+            tags = {}
             for link in ir.links:
                 if out.visual:
                     for geom in link.visuals:
                         name = f"{link.name}/{geom.name}"
                         for i, mesh in enumerate(visuals(out, geom)):
+                            tags[f"{name}/{i}"] = {"unienv_link": link.name, "unienv_visual": geom.name}
                             scene.add_geometry(mesh, node_name=f"{name}/{i}",
                                                geom_name=f"{name}/{i}",
                                                transform=Y_TO_Z.T @ matrix(compose(poses[link.name], geom.origin)))
@@ -41,7 +43,7 @@ class GLTFExporter:
                 if ir.collision_filter.groups or ir.collision_filter.exclude_pairs or ir.collision_filter.group_exclusions:
                     out.loss("collision_filter", ir.name, "visual-only format")
             path = out.path("asset.glb")
-            path.write_bytes(glb_bytes(scene, out.memo.get("glb_exact_pbr_factors")))
+            path.write_bytes(glb_bytes(scene, out.memo.get("glb_exact_pbr_factors"), tags))
         except AssetError:
             raise
         except Exception as exc:
