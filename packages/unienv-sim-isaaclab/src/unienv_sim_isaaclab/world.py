@@ -12,9 +12,10 @@ from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
-from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.state.kinematics import compose_pose, link_pose_map
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world.graphics import cuda_metadata
 from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
@@ -27,7 +28,6 @@ from ._state import checked_state, pack_slots, plan_slot_writes, validate_device
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
 from .spec import KIT, NEWTON
-
 
 
 @lru_cache(maxsize=256)
@@ -250,7 +250,6 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.actuators import ImplicitActuatorCfg
         from isaaclab.assets import ArticulationCfg, RigidObjectCfg
         from pxr import UsdGeom
-        from unienv_sim.state.kinematics import link_pose_map
         from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
@@ -665,8 +664,6 @@ class IsaacWorld(SimWorld, Renderer):
         return report
 
     def output_metadata(self, camera, output, renderer):
-        from unienv_sim.world.graphics import cuda_metadata
-
         if self.uses_kit:
             # Kit's Vulkan ordinal space need not be CUDA's ordinal space.
             # Do not report the physics tensor's ordinal as an RTX selection.

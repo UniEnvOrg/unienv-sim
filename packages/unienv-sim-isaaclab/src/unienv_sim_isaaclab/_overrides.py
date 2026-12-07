@@ -1,5 +1,4 @@
 """Apply per-row sampled properties to compiled Isaac assets."""
-import torch
 
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 

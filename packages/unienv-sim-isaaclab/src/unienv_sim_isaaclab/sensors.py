@@ -3,6 +3,13 @@ import torch
 
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 
+from unienv_sim.assets.runtime_overrides import bind_overrides
+from unienv_sim.nodes.sensors import inverse_rotate
+from unienv_sim.state.kinematics import _quat_product, _rotate, compose_pose
+
+from ._binding import wxyz
+from ._drives import drive_plan
+
 
 class IMU(IMUNode):
     computed = "native"
@@ -22,10 +29,6 @@ class IMU(IMUNode):
         self._collapsed = self._binding.welded_static and self.mount[1] != self._binding.ir.root
 
     def get_observation(self):
-        from unienv_sim.nodes.sensors import inverse_rotate
-        from unienv_sim.state.kinematics import _quat_product
-        from ._binding import wxyz
-
         data = self._imu.data
         bind = self._binding
         if self._collapsed:
@@ -115,9 +118,6 @@ class ForceTorque(ForceTorqueNode):
         self._anchor = w._array((*pos, quat.GetReal(), *quat.GetImaginary())).expand(w.batch_size, -1)
 
     def get_observation(self):
-        from unienv_sim.state.kinematics import _rotate, compose_pose
-        from ._binding import wxyz
-
         w = self.world
         raw_pose = w._rigids[self.mount[0]].native.data.body_link_pose_w.torch[:, self._body_dof]
         pose = torch.cat((raw_pose[:, :3], wxyz(raw_pose[:, 3:])), dim=-1)
@@ -139,9 +139,6 @@ class NewtonJointTorque(JointTorqueNode):
         self._element = self._add_native("joint_effort", {"type": "joint_effort", "entity": self.entity})
 
     def _validate(self, scene, assets):
-        from unienv_sim.assets.runtime_overrides import bind_overrides
-        from ._drives import drive_plan
-
         super()._validate(scene, assets)
         asset = assets[self.entity]
         ir = asset.ir

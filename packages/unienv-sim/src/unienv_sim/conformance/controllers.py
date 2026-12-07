@@ -8,12 +8,12 @@ from time import perf_counter
 
 import numpy as np
 
-from ..assets.ir import Actuator, AssetIR, Inertial, Joint, JointLimits, Link
-from ..controllers import EEFPoseController
-from ..scene.spec import Pose, RobotSpec, SceneSpec
-from ..state import fields as f
-from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
-from ..world.make import make_env
+from unienv_sim.assets.ir import Actuator, AssetIR, Inertial, Joint, JointLimits, Link
+from unienv_sim.controllers import EEFPoseController
+from unienv_sim.scene.spec import Pose, RobotSpec, SceneSpec
+from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, relative_pose
+from unienv_sim.world.make import make_env
 
 
 @dataclass(frozen=True)

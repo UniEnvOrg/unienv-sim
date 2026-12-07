@@ -6,9 +6,9 @@ import pytest
 from unienv_interface.world import WorldNode
 
 from .helpers import ReachTask
-from .. import NativeNode, RobotSpec, SceneSpec, make_env, make_world
-from ..nodes import ActuatorTargetNode, RecordingNode
-from ..recording import Episode, StateReplay, replay_gate
+from unienv_sim import NativeNode, RobotSpec, SceneSpec, make_env, make_world
+from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
+from unienv_sim.recording import Episode, StateReplay, replay_gate
 from .scenes import asset
 
 

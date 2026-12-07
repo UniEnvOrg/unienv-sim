@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 import fcntl
 import json
@@ -62,7 +62,7 @@ def write_json(path, value):
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def metric_floor(metric, floors):
@@ -718,7 +718,7 @@ def main(argv=None):
     directory = None
     try:
         with exclusive_run(args.lock):
-            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%S.%fZ")
+            stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%S.%fZ")
             directory = (args.output_dir / stamp).absolute()
             directory.mkdir(parents=True)
             return run(args, directory)

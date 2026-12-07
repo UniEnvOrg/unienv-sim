@@ -7,7 +7,6 @@ Usage: python validate.py --backend isaaclab --menagerie /path/to/mujoco_menager
 import argparse
 import importlib.metadata
 import json
-import os
 from pathlib import Path
 import subprocess
 from time import perf_counter

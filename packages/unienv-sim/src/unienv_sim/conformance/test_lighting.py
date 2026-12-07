@@ -5,8 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from unienv_sim import (Alternative, Alternatives, Background, CameraSpec, DistantLight, DomeLight, Intrinsics,
-                        Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
+from unienv_sim import (Alternative, Alternatives, Background, DistantLight, DomeLight, Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
@@ -127,7 +126,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
         # Consumer variant beats role-wide pin, which beats wildcard.
         if pinned:
             lighting = _ranked(path, overrides={"*": 50, f"{sim_backend}:render": 0,
-                                                **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
+                                                f"{sim_backend}.{next(iter(variants))}": "hdri"})
         world = _make_world(replace(scene, lighting=lighting), sim_backend)
         try:
             world.freeze_scene()

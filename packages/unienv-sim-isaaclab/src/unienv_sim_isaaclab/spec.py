@@ -23,7 +23,7 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
                              texture_dome_shadows="never")
 
 
-def _backend(name, world, extra, renderer, lighting):
+def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
@@ -54,7 +54,7 @@ def _backend(name, world, extra, renderer, lighting):
             **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange",
                 "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if renderer == "warp" else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
-        }, validate_scene=f"unienv_sim_isaaclab._validate:{extra}_scene"),
+        }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
@@ -71,9 +71,11 @@ def _backend(name, world, extra, renderer, lighting):
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
-        prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
+        prepare_assets=f"unienv_sim_isaaclab._runtime:{prepare}",
     )
 
 
-KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX)
-NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP)
+KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX,
+               validate="kit_scene", prepare="prepare_kit_assets")
+NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP,
+                  validate="newton_scene", prepare="prepare_newton_assets")

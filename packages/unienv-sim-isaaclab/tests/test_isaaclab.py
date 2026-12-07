@@ -1,5 +1,4 @@
 """Plugin-specific checks; set UNIENV_ISAAC_BACKEND for a live GPU test."""
-import os
 import subprocess
 import sys
 
@@ -486,7 +485,7 @@ assert connected and UsdShade.Shader(connected[0].GetPrim()).GetSourceAsset("mdl
 """
     # Use the Kit USD runtime only if its interpreter does not expose standalone
     # pxr; the supported Newton test environment always does.
-    if subprocess.run([sys.executable, "-c", "from pxr import Usd"], capture_output=True).returncode:
+    if subprocess.run([sys.executable, "-c", "from pxr import Usd"], capture_output=True, check=False).returncode:
         pytest.skip("standalone USD unavailable in this interpreter")
     subprocess.run([sys.executable, "-c", code, str(tmp_path / "native.usda")], check=True)
 

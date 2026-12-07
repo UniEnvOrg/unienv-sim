@@ -56,7 +56,8 @@ def author_lights(stage, rig):
             intensity = .45 * spec.illuminance
         elif isinstance(spec, RectLight):
             light = UsdLux.RectLight.Define(stage, path)
-            light.CreateWidthAttr(spec.size[0]); light.CreateHeightAttr(spec.size[1])
+            light.CreateWidthAttr(spec.size[0])
+            light.CreateHeightAttr(spec.size[1])
             intensity = candela(spec) / math.prod(spec.size)
         elif isinstance(spec, DiskLight):
             light = UsdLux.DiskLight.Define(stage, path)

@@ -41,7 +41,7 @@ def split_rtx(rows):
     scene = arm_scene()
     scene.objects = [ObjectSpec("box", asset("box.urdf"), Pose((0, 0, 1)), fixed=True)]
     scene.cameras = [CameraSpec("cam", (16, 16), Intrinsics(12, 12, 8, 8),
-                                outputs={key: "isaaclab.rtx" for key in ("rgb", "depth", "seg_visual")})]
+                                outputs=dict.fromkeys(("rgb", "depth", "seg_visual"), "isaaclab.rtx"))]
     memory("start")
     world = make_world(scene, physics="reference", render="isaaclab", num_envs=rows)
     try:
@@ -81,7 +81,7 @@ def main():
     scene.objects = contact_scene().objects
     if args.camera:
         scene.cameras = [CameraSpec("cam", (64, 64), Intrinsics(62, 62, 32, 32), pose=Pose((0, 0, -.5)),
-                                    outputs={key: None for key in ("rgb", "depth", "seg_visual")})]
+                                    outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))]
     options = {"physx": SMALL_CONTACT_SCENE} if args.small_contact_scene else None
     memory("start")
     world = make_world(scene, physics=args.backend, num_envs=args.rows, options=options)

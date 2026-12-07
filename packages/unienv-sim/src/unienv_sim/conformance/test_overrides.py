@@ -206,7 +206,8 @@ def test_family_override_path_independently(create_world, sim_backend, physics, 
         scene = SceneSpec(.002, physics=gravity, robots=[RobotSpec("slide", source, overrides=patch)])
     world = initialize(create_world(scene, num_envs=2, seed=37))
     mask = np.array([True, False])
-    draw = lambda: world.sampled_scene().values["slide"]["overrides"][wrapper][target][key].copy()
+    def draw():
+        return world.sampled_scene().values["slide"]["overrides"][wrapper][target][key].copy()
     previous = draw()
 
     def check(selection=None):

@@ -1,16 +1,14 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
 import hashlib
+from itertools import combinations
 import math
 
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from unienv_sim import Pose
-from unienv_sim.assets.exporters._common import token
-from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint, transform
-from unienv_sim.assets.importers._common import compose
+from unienv_sim.assets.exporters._common import group_excluded, token
 from unienv_sim.assets.ir import Plane
-from unienv_sim.state.kinematics import planar_axes
 
 from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
 from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
@@ -198,6 +196,10 @@ def _couplings(ir, prims):
 
 
 def _newton_planar(prim, joint):
+    from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint
+    from unienv_sim.assets.importers._common import compose
+    from unienv_sim.state.kinematics import planar_axes
+
     # Newton's USD parser only creates axes with authored limits. Express the
     # unbounded coordinates explicitly, using the canonical (x,y,normal) basis.
     basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
@@ -263,10 +265,6 @@ def _newton_collision_groups(stage, links, prims, ir):
     # positive IDs never interact. That is not the USD filtered-groups graph.
     # Keep generated colliders in the default group and lower the requested
     # compatibility graph to exact per-shape filters. Leave native USD alone.
-    from itertools import combinations
-
-    from unienv_sim.assets.exporters._common import group_excluded
-
     filt = ir.collision_filter
     if filt.group_exclusions:
         records = []
@@ -314,6 +312,10 @@ def validate_newton_usd(source, asset):
 
 
 def _prepare_asset_prim(stage, base, handle, pose, newton):
+    # Core's USD exporter also reaches into compute backend initialization.
+    # Keep that dependency off the stage-reader/preflight import path.
+    from unienv_sim.assets.exporters.usd import transform
+
     source, asset = open_asset(handle)
     if newton and handle.supplied:
         validate_newton_usd(source, asset)
@@ -350,6 +352,8 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
     for native in fixed_joints:
         native.GetPrim().SetActive(False)
     if fixed:
+        from unienv_sim.assets.exporters.usd import set_joint
+
         anchor = UsdPhysics.FixedJoint.Define(stage, spare)
         set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())

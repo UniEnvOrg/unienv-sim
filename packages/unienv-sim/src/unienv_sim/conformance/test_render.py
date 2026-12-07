@@ -431,7 +431,8 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     if not variants:
         pytest.skip("Gaussian splats not claimed")
     path = tmp_path / "asymmetric.ply"
-    columns = "x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3".split()
+    columns = ["x", "y", "z", "nx", "ny", "nz", "f_dc_0", "f_dc_1", "f_dc_2", "opacity",
+               "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3"]
     points = np.array([[.30, .04, .0], [-.10, -.26, .12], [-.17, .26, -.16]])
     vertices = np.c_[points, np.zeros((3, 3)), np.eye(3) * 3.54 - 1.77, np.full(3, 8.),
                      np.tile([-2.7, -2.4, -3.5, 1., 0., 0., 0.], (3, 1))].astype("<f4")
