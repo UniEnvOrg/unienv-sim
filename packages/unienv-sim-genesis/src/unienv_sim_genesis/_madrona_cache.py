@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import threading
 
+from ._upstream import import_madrona_adapter
+
 _CACHE_ENV = "MADRONA_ROOT_CACHE_DIR"
 _BUILD_LOCK = threading.RLock()
 
@@ -23,10 +25,7 @@ def madrona_kernel_cache(device):
 
     import torch
 
-    # Import the adapter first: gs-madrona 0.0.10 unconditionally sets
-    # MADRONA_ROOT_CACHE_DIR at import. The two *_KERNEL_CACHE overrides also
-    # do not work because MWCudaExecutor sets them from the root at build.
-    from gs_madrona import renderer_gs  # noqa: F401
+    import_madrona_adapter()
 
     path = _cache_dir(torch.cuda.get_device_properties(device), version("gs-madrona"), torch.version.cuda)
     path.mkdir(parents=True, exist_ok=True)

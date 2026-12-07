@@ -6,6 +6,8 @@ from pathlib import Path
 import stat
 import time
 
+from ._upstream import QD_LOCK_PATH, quadrants_cache_dir
+
 _LOG = logging.getLogger(__name__)
 _STALE_AGE_SECONDS = 600
 
@@ -14,11 +16,7 @@ def _cache_dir():
     path = os.environ.get("QD_OFFLINE_CACHE_FILE_PATH")
     if path:
         return Path(path)
-    # Ask Quadrants so we respect platform defaults and XDG_CACHE_HOME. Do not
-    # initialize its runtime or import this module during backend discovery.
-    from quadrants._lib import core
-
-    return Path(core.CompileConfig().offline_cache_file_path)
+    return quadrants_cache_dir()
 
 
 def remove_stale_kernel_cache_lock():
@@ -32,7 +30,7 @@ def remove_stale_kernel_cache_lock():
     if os.environ.get("UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS"):
         return
     try:
-        lock = _cache_dir() / "kernel_compilation_manager" / "qdcache.lock"
+        lock = _cache_dir() / QD_LOCK_PATH
     except (AttributeError, ImportError, OSError, ValueError) as exc:
         _LOG.debug("Cannot find the Genesis kernel cache: %s", exc)
         return

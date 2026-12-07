@@ -1,17 +1,17 @@
 """Genesis offscreen raster adapter."""
 
-from types import MethodType
 from weakref import WeakSet
 
 import genesis as gs
 import numpy as np
 
 from unienv_sim.scene.spec import DistantLight
-from unienv_sim.world._gl_loader import gl_driver_metadata
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from .._upstream import (fix_raster_materials, patch_raster_env_active, raster_metadata,
+                         set_raster_intrinsics, set_raster_lights)
 from ._pinhole import Pinhole, _light_dict
 
 # A different world alone does not isolate the shared native EGL display.
@@ -64,70 +64,17 @@ class Raster(Pinhole):
 
     def finalize(self, scene):
         world = self.cameras.world
-        raster = scene.visualizer.rasterizer._renderer
-        restore = raster.save_current_context()
-        raster.make_current()
-        try:
-            metadata = gl_driver_metadata(world.graphics_paths["raster"][0])
-        finally:
-            raster.make_uncurrent()
-            if restore is not None:
-                restore()
+        metadata = raster_metadata(scene, world.graphics_paths["raster"][0])
         if world._soft and world.batch_size > 1:
-            # 1.4.6 sizes env_active by the largest instanced primitive.
-            # An all-soft scene has one uninstanced primitive per env and
-            # would index a one-column array at env 1. Repair per scene.
-            jit = scene.visualizer.context.jit
-            original = jit.set_primitive
-
-            def set_primitive(jit, *args):
-                original(*args)
-                width = len(jit.envs_offset) - jit.env_active.shape[1]
-                if width > 0:
-                    jit.env_active = np.pad(jit.env_active, ((0, 0), (0, width)), constant_values=True)
-
-            jit.set_primitive = MethodType(set_primitive, jit)
-        # Genesis's shader decodes both base color factors and texture
-        # texels as sRGB; factors supplied by URDF/glTF are already linear.
-        materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}
-        for material in materials:
-            factor = getattr(material, "baseColorFactor", None)
-            if factor is not None:
-                factor = np.asarray(factor).copy()
-                factor[:3] = linear_to_srgb(factor[:3])
-                material.baseColorFactor = factor
-        # Genesis 1.4.6's offscreen JIT reads this spelling only when an
-        # occlusion map is bound. Install the alias on our scene materials,
-        # not on Genesis's shared class or its global renderer state.
-        for node in scene.visualizer.context._scene.mesh_nodes:
-            for primitive in node.mesh.primitives:
-                material = primitive.material
-                if material.occlusionTexture is not None and not hasattr(material, "occlusiontexture"):
-                    material.occlusiontexture = material.occlusionTexture
-        # Keep native pose and clipping planes; replace only the projection.
-        from genesis.ext.pyrender import IntrinsicsCamera
-
+            patch_raster_env_active(scene)
+        fix_raster_materials(scene)
         for name, camera in self.native.items():
-            intr = self.cameras.cameras[name].intrinsics
-            raster = scene.visualizer.rasterizer
-            context = scene.visualizer.context
-            context.remove_node(raster._camera_nodes[camera.uid])
-            raster._camera_nodes[camera.uid] = context.add_node(
-                IntrinsicsCamera(intr.fx, intr.fy, intr.cx, intr.cy, camera.near, camera.far))
+            set_raster_intrinsics(scene, camera, self.cameras.cameras[name].intrinsics)
         return metadata
 
     def apply_lighting(self, scene, rig):
-        context = scene.visualizer.context
-        graph = context._scene
         opts = gs.options.VisOptions(**self._raster_options(rig))
-        for node in tuple(graph.light_nodes):
-            graph.remove_node(node)
-        for light in opts.lights:
-            context.add_light(light)
-        context.shadow = self._raster_shadows(rig)
-        graph.ambient_light = opts.ambient_light
-        graph.bg_color = opts.background_color
-        graph.bump_revision()
+        set_raster_lights(scene, opts, self._raster_shadows(rig))
 
     def render(self, group, rows, data):
         # EGL already read all rows onto the host. Select there so sparse

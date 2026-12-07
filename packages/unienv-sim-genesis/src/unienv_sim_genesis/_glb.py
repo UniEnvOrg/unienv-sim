@@ -1,9 +1,10 @@
 """Recover material channels lost by Genesis's URDF mesh path."""
 from collections import defaultdict
-from copy import copy
 from pathlib import Path
 
 import numpy as np
+
+from ._upstream import install_glb_material
 
 
 def material_groups(path, surface):
@@ -93,8 +94,6 @@ def restore_glb_materials(description):
     Restore the decoded material and UVs per native primitive. This leaves the
     parser's mesh scale, link frame and collision geometry unchanged.
     """
-    import trimesh
-
     parsed = {}
     for link in description.links:
         position = defaultdict(int)
@@ -110,13 +109,4 @@ def restore_glb_materials(description):
             position[path] += 1
             if material is None:
                 continue
-            # Native textured renderers consume the surface; the GL rasterizer
-            # consumes the embedded trimesh material, including its ORM maps.
-            mesh._surface = source.surface
-            if uv is not None:
-                if len(uv) != len(mesh.verts):
-                    raise ValueError(f"Cannot match Genesis GLB texture coordinates to parsed vertices: {path}")
-                mesh._uvs = uv.copy()
-                uv = uv.copy()
-                uv[:, 1] = 1.0 - uv[:, 1]
-            mesh.trimesh.visual = trimesh.visual.TextureVisuals(uv=uv, material=copy(material))
+            install_glb_material(mesh, source, material, uv, path)

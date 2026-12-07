@@ -1,41 +1,13 @@
 """Use the application's logging configuration, not Genesis's stdout console."""
 
-import logging
-
 import genesis as gs
 
 from ._kernel_cache import remove_stale_kernel_cache_lock
-
-
-def _route(logger):
-    # Remove only Genesis's own console handler. Leave application handlers alone.
-    logger.removeHandler(logger.handler)
-    logging.getLogger("genesis").propagate = True
+from ._upstream import initialize_native
 
 
 def initialize(*, seed=None, **options):
-    if gs._initialized:
-        _route(gs.logger)
-        _seed_scene(seed)
-        return
-    remove_stale_kernel_cache_lock()
-    original = gs.Logger
-
-    class PythonLogger(original):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            _route(self)
-
-        def raw(self, message):
-            # Terminal cursor/progress output is not a log record.
-            pass
-
-    # Genesis constructs its logger inside init(), before emitting its first records.
-    gs.Logger = PythonLogger
-    try:
-        gs.init(theme="raw", **options)
-    finally:
-        gs.Logger = original
+    initialize_native(gs, remove_stale_kernel_cache_lock, **options)
     _seed_scene(seed)
 
 

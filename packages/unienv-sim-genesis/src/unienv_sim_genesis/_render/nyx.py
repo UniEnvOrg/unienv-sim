@@ -4,7 +4,6 @@ from functools import lru_cache
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import MethodType
 
 from weakref import proxy
 
@@ -15,6 +14,7 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import generated_texture, linear_texture
 from unienv_sim.world.lighting import candela
 
+from .._upstream import install_nyx_recon, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
 from ._pinhole import _light_dict
 
 
@@ -37,20 +37,6 @@ def _nyx_profile(fov, ev):
     path = Path(_profile_directory().name) / f"{fov.hex()}_{float(ev).hex()}.json"
     nps.export_camera_profile_file(str(path), profile)
     return str(path)
-
-
-def _nyx_light_converter(converter):
-    from gs_nyx import nyx_py_sdk as nps
-
-    def convert(self, settings):
-        light = converter(self, settings)
-        if settings["type"] in ("point", "spot"):
-            # Use explicit on-axis candela. The SDK's Lumen conversion is not
-            # a reliable normalization for the cone profile in this release.
-            light.unit = nps.ELightUnit.Candela
-            light.intensity = settings["axis_cd"]
-        return light
-    return convert
 
 
 @lru_cache(maxsize=1)
@@ -162,46 +148,17 @@ class Nyx:
                 # assigning a URI before that startup is unsafe in gs-nyx 0.1.9.
                 opts["light_fields"] = _nyx_splats(self._splat_placements)
         cam = scene.add_sensor(NyxCameraOptions(**opts))
-        cam._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(cam)._convert_light_dict_to_asset), cam)
+        set_nyx_light_units(cam)
         self.native[name] = cam
 
     def finalize(self):
         if not any(not b.mesh for b in self.cameras.world._soft.values()):
             return
-        from .._soft import update_nyx_recon
-
-        camera = next(iter(self.native.values()))
-        renderer = camera._shared_metadata.renderer
-        renderer._unienv_recon_warned = set()
-        renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
+        install_nyx_recon(next(iter(self.native.values())))
 
     def apply_lighting(self, scene, rig):
-        # gs-nyx 0.1.9 has no setter for a live light or environment asset.
-        # Reuse the exporter and geometry, and reload only the renderer's scene.
-        camera = next(iter(self.native.values()))
-        meta = camera._shared_metadata
-        exporter, renderer = meta.scene_exporter, meta.renderer
-        lights = [camera._convert_light_dict_to_asset(light) for light in self._nyx_lights(rig)]
         envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
-        asset = exporter._scene_asset
-        asset.light_resize(len(lights))
-        asset.env_map_resize(len(envs))
-        exporter._lights, exporter._env_maps = lights, envs
-        exporter._build_lights()
-        exporter._build_env_maps()
-        path = renderer._scene_file_path
-        exporter.export_to_file(path)
-        # Drop CUDA imports before freeing the scene buffers. Leave the SDK
-        # and its device running, including when raster shares this world.
-        torch.cuda.current_stream(self.cameras.world.device).synchronize()
-        meta.image_cache.clear()
-        renderer._release_interop_buffers()
-        renderer.unload_scene()
-        renderer._renderer.load_scene_from_file(path)
-        renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
-        for sensor in meta.sensors:
-            meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
-        meta.last_render_timestep = -1
+        reload_nyx_lighting(next(iter(self.native.values())), self._nyx_lights(rig), envs, self.cameras.world.device)
 
     def geometry_changed(self):
         self._geometry_dirty = True
@@ -219,7 +176,7 @@ class Nyx:
                     cameras.world.batch_size, 1, 1)
             current = self._transforms[name]
             current[rows] = transform
-            self.native[name]._apply_camera_transform(current)
+            set_nyx_pose(self.native[name], current)
         if self._geometry_dirty:
             # Writes can change poses without advancing the native render tick.
             cameras.world.native.visualizer.update_visual_states(force_render=True)

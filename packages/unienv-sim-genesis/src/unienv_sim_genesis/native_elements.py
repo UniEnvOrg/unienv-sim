@@ -2,10 +2,11 @@
 
 import numpy as np
 
+from ._upstream import raycast_pattern
+
 
 def sensor(context, element):
     import genesis as gs
-    from genesis.options.sensors.raycaster import RaycastPattern
     from genesis.utils.geom import quat_to_xyz
     from unienv_sim.nodes.sensors import _pose
     from unienv_sim.scene import Pose
@@ -44,12 +45,5 @@ def sensor(context, element):
             or not np.allclose(np.linalg.norm(directions, axis=-1), 1) or not np.isfinite(far) or far <= 0):
         raise ValueError("expected unit directions with shape (R,3) and positive finite max_range")
 
-    class Pattern(RaycastPattern):
-        def _get_return_shape(self):
-            return (len(directions),)
-
-        def compute_ray_dirs(self):
-            self._ray_dirs[:] = self._ray_dirs.new_tensor(directions)
-
-    return context.builder.add_sensor(gs.sensors.Raycaster(**opts, pattern=Pattern(), max_range=far,
+    return context.builder.add_sensor(gs.sensors.Raycaster(**opts, pattern=raycast_pattern(directions), max_range=far,
                                                            no_hit_value=float("inf"), return_points=False))

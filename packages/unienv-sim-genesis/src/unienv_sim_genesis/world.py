@@ -29,6 +29,7 @@ from ._assets import physics_file, visual_files
 from ._glb import restore_glb_materials
 from ._segmentation import source_visuals
 from ._logging import initialize
+from ._upstream import is_initialized, reset_masked
 from ._render import Cameras
 from ._rng import preserve_rng, snapshot_rng
 from ._rigid import Rigid, TARGETS, rotate
@@ -89,7 +90,7 @@ class GenesisWorld(SimWorld, Renderer):
             _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
-        self.device = torch.device(device or (gs.device if gs._initialized else "cuda" if torch.cuda.is_available() else "cpu"))
+        self.device = torch.device(device or (gs.device if is_initialized(gs) else "cuda" if torch.cuda.is_available() else "cpu"))
         if self.device.type == "cuda" and self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())
         self._scene = None
@@ -749,9 +750,7 @@ class GenesisWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         if len(rows):
             if self._soft and len(rows) < self.batch_size:
-                from ._soft import reset_masked
-
-                reset_masked(self._scene, rows)
+                    reset_masked(self._scene, rows)
             else:
                 self._scene.reset(envs_idx=rows if mask is not None else None)
             for bind in self._rigids.values():

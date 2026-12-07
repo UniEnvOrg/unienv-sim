@@ -1,6 +1,5 @@
 """Genesis native segmentation palettes and canonical scene ID bindings."""
 from collections import Counter
-from contextlib import contextmanager
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -8,6 +7,8 @@ import torch
 
 from genesis.vis.rasterizer_context import SegmentationColorMap
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, gather_ids
+
+from ._upstream import batch_palette, use_batch_palette
 
 _NATIVE_LEVEL = {"entity": "entity", "link": "link", "visual": "geom"}
 
@@ -100,8 +101,7 @@ class Segmentation:
             for level in self.levels["raster"]:
                 lookup("raster", level, visualizer.context.seg_color_map, reduce=True)
         if self.levels["batch"]:
-            retriever = visualizer.batch_renderer._geom_retriever
-            native_keys = [retriever.get_seg_key(vgeom) for vgeom in retriever.rigid_solver.vgeoms]
+            retriever, native_keys = batch_palette(visualizer)
             for level in self.levels["batch"]:
                 keys = [project(key, level) for key in native_keys]
                 if len(self.levels["batch"]) > 1:
@@ -122,18 +122,8 @@ class Segmentation:
                 indices = torch.arange(1, 1 + len(native_keys), dtype=torch.int32, device=self.world.device)
                 self.palettes["batch", "mixed"] = (retriever, indices)
 
-    @contextmanager
     def use(self, variant, level):
-        binding = self.palettes.get((variant, level))
-        if binding is None:
-            yield
-        else:
-            retriever, indices = binding
-            original, retriever.geom_idxc = retriever.geom_idxc, indices
-            try:
-                yield
-            finally:
-                retriever.geom_idxc = original
+        return use_batch_palette(self.palettes.get((variant, level)))
 
     def pack(self, variant, level, codes, *, mixed=False):
         # Both pinned Genesis variants encode background as compact index zero.
