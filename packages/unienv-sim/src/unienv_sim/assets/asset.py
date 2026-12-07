@@ -34,11 +34,13 @@ def _discover():
     from ..plugins import registry
 
     installed = registry.backends()
-    families = registry.families()
     if not installed:
         return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
-    families = {name: tuple(dict.fromkeys((*_BUILTIN_FAMILIES.get(name, ()), *families.get(name, ()))))
-                for name in dict.fromkeys((*_BUILTIN_FAMILIES, *families))}
+    families = {name: list(members) for name, members in _BUILTIN_FAMILIES.items()}
+    for name, value in installed.items():
+        for family in value.spec.families:
+            families.setdefault(family, []).append(name)
+    families = {name: tuple(dict.fromkeys(members)) for name, members in families.items()}
     return tuple(dict.fromkeys((*_BUILTIN_BACKENDS, *installed))), families, {name: value.spec for name, value in installed.items()}
 
 
@@ -79,6 +81,9 @@ class Asset:
     """
 
     def __init__(self, ir: AssetIR, *, overrides: Optional[AssetOverrides] = None):
+        self._initialize(ir, overrides, _discover())
+
+    def _initialize(self, ir, overrides, discovery):
         self._canonical_ir = ir
         self._overrides = overrides or AssetOverrides()
         self._sources = {}
@@ -91,7 +96,7 @@ class Asset:
         self._imports = {}
         self._diagnostics = ()
         self._repair = None
-        self._known, self._families, self._backends = _discover()
+        self._known, self._families, self._backends = discovery
         self._explicit_backends = None
 
     @classmethod
@@ -116,6 +121,9 @@ class Asset:
         In strict mode, uncheckable or inconsistent supplied files are errors.
         ``repair="inertia"`` opts the canonical IR into collision-based repair.
         Hand-tuned supplied files are compared as authored and not rewritten.
+        Eligible MJCF files reuse a disposable on-disk import cache validated
+        against their local dependencies. Set ``UNIENV_SIM_DISABLE_IMPORT_CACHE=1``
+        to force a native read.
         """
         if repair not in (None, "inertia"):
             raise ValueError(f"Unknown asset repair option {repair!r}")
@@ -144,11 +152,16 @@ class Asset:
             from .repair import repair_inertia
 
             canonical_ir, repairs = repair_inertia(ir)
-        asset = cls(canonical_ir, overrides=overrides)
+        if cls is Asset:
+            asset = cls.__new__(cls)
+            asset._initialize(canonical_ir, overrides, (known, families, backends))
+        else:
+            # Preserve the constructor hook for subclasses overriding it.
+            asset = cls(canonical_ir, overrides=overrides)
+            asset._known, asset._families, asset._backends = known, families, backends
         asset._repair = repair
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._joint_map, asset._body_map = maps
-        asset._known, asset._families, asset._backends = known, families, backends
         asset._explicit_backends = known if known_backends is not None else None
         asset._diagnostics = (*imported.diagnostics, *repairs)
         asset._imports[canonical] = imported
