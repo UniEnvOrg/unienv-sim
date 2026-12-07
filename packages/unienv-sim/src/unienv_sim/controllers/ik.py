@@ -47,6 +47,8 @@ def _iterate(q, cost, damping, lo, hi, residual_jacobian, residual, xp):
 
 
 class _BoundedIK:
+    uses_joint_context = True
+
     def __init__(self, *, max_iterations=40, rotation_weight=0.25):
         if not isinstance(max_iterations, int) or max_iterations < 1 or not np.isfinite(rotation_weight) or rotation_weight <= 0:
             raise ValueError("IK max_iterations and rotation_weight must be positive")
@@ -230,6 +232,8 @@ class PyRokiIK(_BoundedIK):
 
 class PortableIK:
     """Select PyRoki if installed, otherwise NumPy DLS. Optional heavy imports happen in setup."""
+
+    uses_joint_context = True
 
     def __init__(self, **kwargs):
         implementation = PyRokiIK if find_spec("pyroki") is not None else NumpyDampedLeastSquaresIK

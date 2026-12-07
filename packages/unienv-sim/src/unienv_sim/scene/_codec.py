@@ -17,6 +17,7 @@ from .native import NativeElement
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
 _UNIONS = (Union, UnionType)
 _MARKERS = ("_float", "_tuple", "_mapping")
+_MAX_SCHEMA_LOOKUPS = 512
 
 
 @lru_cache(maxsize=None)
@@ -27,14 +28,14 @@ def _hints(cls):
     return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
 
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=_MAX_SCHEMA_LOOKUPS)
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
         return {(get_origin(t) or t).__name__: t for t in get_args(annotation)
                 if is_dataclass(get_origin(t) or t)}
     return {}
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=_MAX_SCHEMA_LOOKUPS)
 def _container(annotation, origins):
     if get_origin(annotation) in origins:
         return annotation
@@ -43,7 +44,7 @@ def _container(annotation, origins):
     return Any
 
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=_MAX_SCHEMA_LOOKUPS)
 def _record_hints(annotation, cls):
     # get_type_hints doesn't accept a subscripted alias and otherwise leaves T unbound.
     args = get_args(annotation)

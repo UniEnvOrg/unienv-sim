@@ -19,6 +19,8 @@ LUMA = np.array((.2126, .7152, .0722))
 # Horizontal cubemap cross: top +Y; middle -X,+Z,+X,-Z; bottom -Y.
 # Faces use the standard OpenGL orientation, in order +X,-X,+Y,-Y,+Z,-Z.
 _CROSS = ((2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1))
+_MAX_DECODED_IMAGES = 4
+_MAX_TEXTURE_METADATA = 64
 
 
 def srgb_to_linear(rgb):
@@ -123,7 +125,7 @@ def _file_key(path):
     return str(file), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=_MAX_DECODED_IMAGES)
 def _image(key, layout):
     rgb = _read(key[0])
     h, w = rgb.shape[:2]
@@ -255,7 +257,7 @@ def _digest(recipe):
     return sha256(json.dumps(recipe, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=_MAX_TEXTURE_METADATA)
 def _source_digest(key):
     digest = sha256()
     with Path(key[0]).open("rb") as stream:
@@ -304,7 +306,7 @@ def reduce_texture(path, layout="latlong", *, profile=()):
     return _read_reduction(_file_key(file))
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=_MAX_TEXTURE_METADATA)
 def _read_reduction(key):
     average, direction, power = json.loads(Path(key[0]).read_text(encoding="utf-8"))
     return TextureReduction(tuple(average), None if direction is None else tuple(direction), tuple(power))

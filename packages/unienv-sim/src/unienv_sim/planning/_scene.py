@@ -126,7 +126,7 @@ class PlanningScene:
             if spec.name == self.robot:
                 continue
             obstacle = world.asset_ir(spec.name)
-            if spec.name not in world._built_asset_irs and "scale" in scales[spec.name]:
+            if not world.has_built_asset_override(spec.name) and "scale" in scales[spec.name]:
                 values = scales[spec.name]["scale"]
                 if not np.all(values == values[0]):
                     raise ValueError(f"Per-row collision scale is unsupported: {spec.name!r}")

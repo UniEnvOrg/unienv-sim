@@ -342,7 +342,7 @@ class AssetIR:
                     ):
                         if item not in dependencies:
                             try:
-                                dependencies[item] = _file_hash(base / item)
+                                dependencies[item] = file_hash(base / item)
                             except (OSError, ValueError):
                                 dependencies[item] = None
                         item = [item, dependencies[item]]
@@ -373,9 +373,12 @@ class AssetIR:
         return decode(data, cls)
 
 
-def _file_hash(path: Path) -> str:
+def file_hash(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+_file_hash = file_hash  # transitional alias for tools importing the old name

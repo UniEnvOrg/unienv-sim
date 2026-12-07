@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import partial
 from math import isfinite
 from queue import Queue
@@ -19,7 +19,8 @@ from ..plugins.registry import _load
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
-from ..world._native_elements import apply_native, bind_native, plan_native
+from ..world._native_elements import plan_native
+from ..world._plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
@@ -173,13 +174,10 @@ class Endpoint(LeasedEndpoint):
 
     def _compile(self):
         obj = self.obj
-        pending = apply_native(obj)
-        obj.compile()
-        obj._native_objects = bind_native(obj, pending)
-        obj._compiled = True
-        items = obj._record_build_decisions()
-        obj._parity.status = "built"
-        return obj._native_report, obj._deformable_build_rows, [item.to_metadata() for item in items]
+        obj._compile_stage()
+        items = obj._finish_build()
+        # Keep the wire-18 compile payload compatible with existing proxies.
+        return obj._native_report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)
@@ -249,11 +247,11 @@ class Endpoint(LeasedEndpoint):
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
+            from ..world._compose import _check_world_class
+
             cls = _load(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:
                 raise ValueError("Fused roles must use one implementation")
-            from ..world.make import _check_world_class
-
             modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
             _check_world_class(cls, spec, modes)
             factory = partial(cls, scene, seed=seed, options=options)
@@ -263,15 +261,16 @@ class Endpoint(LeasedEndpoint):
                 raise TypeError(f"{spec.render.renderer} must implement Renderer")
             factory = cls
         self.obj = obj = factory(num_envs=num_envs, device=device)
-        self.roles = obj.roles = roles
-        obj.graphics_paths, obj.render_options = graphics, render_options or {}
+        self.roles = roles
+        requested = {}
         if variants:
             from ..world.native_options import render_groups
 
-            obj._requested_render_options, _ = render_groups(spec, scene.render.backends, variants)
+            requested, _ = render_groups(spec, scene.render.backends, variants)
         if "physics" in roles:
-            obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
-            obj.slot_modes = obj.sampler.slot_modes = modes
+            obj.adopt(PhysicsPlan(spec.name, roles, spec.physics.capabilities, modes))
+        obj.configure(replace(obj.render_plan, backend_name=spec.name, roles=roles, graphics_paths=graphics,
+                              options=render_options or {}, requested_options=requested))
         self.sensor_choices = sensor_choices or {}
         self.lease = uuid4().hex
         from ..assets._cache import simulator_versions
@@ -285,39 +284,34 @@ class Endpoint(LeasedEndpoint):
         sample = open_sample(sample)
         if "physics" in self.roles:
             fused = "render" in self.roles
-            obj._parity.begin()
-            obj._native_objects = {}
-            obj._compiled = False
+            obj._begin_host_build()
             self.components = HostComponents(obj, spec)
             self.sensors = HostSensors(obj, self.sensor_choices, physics) if self.sensor_choices else None
-            obj._native_plan, obj._native_report = plan_native(
-                self.scene, spec, {spec.name: spec} if fused else {},
-                [(spec.name, variant) for variant in lighting] if fused else (),
-            )
-            obj.physics_assets, obj.visual_assets = physics, visual
-            obj._configure_slot_layouts(split_slot_assets(self.scene, physics))
-            obj._override_plans = {key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}
+            native = NativePlan(*plan_native(self.scene, spec, {spec.name: spec} if fused else {},
+                                             [(spec.name, variant) for variant in lighting] if fused else ()))
+            obj.adopt(replace(obj.physics_plan, native=native, physics_assets=physics, visual_assets=visual,
+                              split_slots=split_slot_assets(self.scene, physics),
+                              override_bindings={key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}))
             obj._scene_values = sample.values
         if "render" in self.roles:
-            from dataclasses import replace
-
             from ..scene._codec import decode
             from ..scene.spec import Background, Pose, SplatSpec
 
             geometry_types = {"mesh_pose": Pose, "splat": SplatSpec}
-            obj._backdrop_geometry = {key: decode(value, geometry_types[key]) for key, value in (backdrop or {}).items()}
-            obj.segmentation = open_segmentation(segmentation)
-            obj._render_routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
-            obj._lighting_plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size)
+            geometry = {key: decode(value, geometry_types[key]) for key, value in (backdrop or {}).items()}
+            table = open_segmentation(segmentation)
+            routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
+            plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size)
+            native = None
             if "physics" not in self.roles:
-                obj.backend_name = spec.name
-                obj._native_plan, obj._native_report = plan_native(self.scene, None, {spec.name: spec},
-                    [(spec.name, variant) for variant in lighting], names=set(native_names))
-                if set(native_names) != {item[0].name for item in obj._native_plan}:
+                native = NativePlan(*plan_native(self.scene, None, {spec.name: spec},
+                    [(spec.name, variant) for variant in lighting], names=set(native_names)))
+                if set(native_names) != {item[0].name for item in native.bindings}:
                     raise ValueError("Hosted renderer native contributions differ from the frozen plan")
             for variant, background in (skies or {}).items():
-                plan = obj._lighting_plans[variant]
-                obj._lighting_plans[variant] = replace(plan, backdrop_background=decode(background, Background))
+                plans[variant] = replace(plans[variant], backdrop_background=decode(background, Background))
+            obj.configure(replace(obj.render_plan, backdrop_geometry=geometry, segmentation=table,
+                                  routes=routes, lighting=plans, native=native))
         obj.build(self.scene, sample, physics, visual, self.roles)
         self.nodes = HostNodes(spec, obj, nodes, self.roles) if nodes else None
         if self.nodes is not None and self.roles == {"render"}:

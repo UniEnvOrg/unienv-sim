@@ -1,0 +1,50 @@
+"""The actual host adapter and local composition consume equivalent inputs."""
+import pytest
+from unienv_sim import ObjectSlot, ObjectSpec, make_world
+from unienv_sim.conformance.helpers import projection_scene
+from unienv_sim.conformance.scenes import asset
+from unienv_sim.plugins import get_backend
+from unienv_sim.remote.documents import (
+    archive_assets,
+    pack_lighting,
+    pack_sample,
+    pack_segmentation,
+    scene_document,
+)
+from unienv_sim.remote.endpoint import _WIRE, Endpoint, MainThread
+
+
+def test_local_and_hosted_fused_plans_match():
+    from unienv_sim import __version__
+
+    scene = projection_scene("reference.points", ("depth", "seg_link"))
+    scene.slots = (ObjectSlot("slot", (ObjectSpec("one", asset("box.urdf")),), mode="reload"),)
+    world = make_world(scene, physics="reference", num_envs=2, seed=1)
+    spec = get_backend("reference")
+    endpoint = Endpoint(spec, MainThread())
+    try:
+        world.reload()
+        local_physics, local_render = world.physics_plan, world.render_plan
+        lease, *_ = endpoint.dispatch("open", (_WIRE, __version__, sorted(local_physics.roles),
+                                               scene_document(world.scene.snapshot()), 2, None, 1, {}, {}, ["points"]), {})
+        archive = archive_assets(spec, world.physics_assets, world.visual_assets, local_physics.roles)
+        endpoint.dispatch("build", (lease, pack_sample(world.sampler.sample("build")), archive,
+                                    {name: sorted(pairs) for name, pairs in local_render.routes.items()},
+                                    pack_lighting(local_render.lighting), pack_segmentation(local_render.segmentation)), {})
+        hosted_physics, hosted_render = endpoint.obj.physics_plan, endpoint.obj.render_plan
+        assert hosted_physics.backend_name == local_physics.backend_name
+        assert hosted_physics.roles == local_physics.roles
+        assert hosted_physics.slot_modes == local_physics.slot_modes == {"slot": "reload"}
+        assert hosted_physics.capabilities == local_physics.capabilities
+        assert list(hosted_physics.physics_assets) == list(local_physics.physics_assets)
+        assert hosted_physics.split_slots == local_physics.split_slots
+        assert hosted_render.routes == local_render.routes
+        assert hosted_render.graphics_paths == local_render.graphics_paths
+        assert hosted_render.requested_options == local_render.requested_options
+        assert pack_lighting(hosted_render.lighting) == pack_lighting(local_render.lighting)
+        assert pack_segmentation(hosted_render.segmentation) == pack_segmentation(local_render.segmentation)
+        with pytest.raises(AttributeError, match="read-only"):
+            endpoint.obj._render_routes = {}
+    finally:
+        endpoint.close()
+        world.close()

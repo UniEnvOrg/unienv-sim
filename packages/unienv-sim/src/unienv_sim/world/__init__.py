@@ -1,7 +1,7 @@
 """World contracts; discovery need not load the UniEnv runtime."""
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 
-from .._lazy import resolve as _resolve
+from .._lazy import install as _install
 
 if _TYPE_CHECKING:
     from .capabilities import (
@@ -13,8 +13,9 @@ if _TYPE_CHECKING:
         PhysicsCapabilities,
         RenderCapabilities,
     )
+    from .env import make_env
     from .index import EntityIndex, IndexMaps
-    from .make import make_env, make_world
+    from .make import make_world
     from .pipeline import RenderPipeline
     from .renderer import Renderer, RenderOutputs, RenderRequests
     from .sim_world import ActuatorTargetKind, Role, SimWorld
@@ -27,16 +28,12 @@ _exports = {
         ".sim_world": "SimWorld Role ActuatorTargetKind",
         ".renderer": "Renderer RenderRequests RenderOutputs",
         ".pipeline": "RenderPipeline",
-        ".make": "make_world make_env",
+        ".make": "make_world",
+        ".env": "make_env",
     }.items()
     for name in names.split()
 }
 __all__ = tuple(_exports)
 
 
-def __getattr__(name):
-    return _resolve(globals(), _exports, name)
-
-
-def __dir__():
-    return sorted(set(globals()) | _exports.keys())
+_install(globals(), _exports)

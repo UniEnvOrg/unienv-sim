@@ -460,6 +460,12 @@ class AssetHandle:
     def needs_variant_resolution(self):
         return self._asset.needs_variant_resolution or self._material_resolver is not None
 
+    def material_decisions(self):
+        """Typed decisions from the selected renderer materials."""
+        if self._material_resolver is not None:
+            for selection, _ in self._material_resolver.selections.values():
+                yield from selection.fallbacks
+
     @property
     def material_report(self):
         return self._material_resolver.report if self._material_resolver else {}
@@ -475,7 +481,7 @@ class AssetHandle:
 
     def _render_representation(self, source, path, *, native=False):
         if self._material_resolver is not None:
-            self._material_resolver.report.clear()
+            self._material_resolver.selections.clear()
         selected, _ = self._converted_ir(source, path, native=native)
         links = {link.name: link for link in selected.links}
         canonical = self._asset.ir
@@ -624,9 +630,9 @@ class AssetHandle:
 
         def evaluate(value):
             path = value
-            previous = resolver.report.copy() if resolver is not None else None
+            previous = resolver.selections.copy() if resolver is not None else None
             if resolver is not None:
-                resolver.report.clear()
+                resolver.selections.clear()
             try:
                 path = value.resolve()
                 source = self._asset._alternative_imports.get(path)
@@ -653,8 +659,7 @@ class AssetHandle:
                     result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
                 items = self._decisions(source, result, native, target, proxy=proxy)
                 if resolver is not None:
-                    items += tuple(FallbackItem(**item) for row in resolver.report.values()
-                                   for item in row["fallback_items"])
+                    items += tuple(self.material_decisions())
                 evaluated[value] = (result if self._verbatim(native, target) else _merge_source(result, source)), source, path, native
                 return items
             except SelectionError as exc:
@@ -664,20 +669,22 @@ class AssetHandle:
                 return (self._refusal("source_unavailable", detail, path),)
             finally:
                 if resolver is not None:
-                    resolver.report.clear()
-                    resolver.report.update(previous)
+                    resolver.selections.clear()
+                    resolver.selections.update(previous)
 
         selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
         result, source, path, native = evaluated[selection.value]
         reviewed = tuple({"option": values.options[i].name if values.options[i].name is not None else values.options[i].priority,
-                          "path": str(values.options[i].value), "fallback_items": [asdict(item) for item in items]}
+                          "path": str(values.options[i].value),
+                          "fallback_items": [item.to_metadata() for item in items if item.is_fallback]}
                          for i, items in selection.considered)
         report = AssetSelection(self._key, self.role, target, selection, self._asset._canonical_ir.provenance,
                                 source.ir.provenance, path, native, reviewed)
         if not proxy:
             self._reports[target or "ir"] = self._choice = report
         render_ir = self._render_representation(source, path, native=native) if self.role == "render" and not proxy else None
-        return result, native, report, render_ir, dict(self.material_report) if not proxy else {}
+        materials = self._material_resolver.selections.copy() if self._material_resolver is not None and not proxy else {}
+        return result, native, report, render_ir, materials
 
     def prepare(self):
         """Prepare the consumer's preferred target before simulator construction."""
@@ -700,7 +707,17 @@ class AssetHandle:
             self._results.clear()
         return self
 
-    def _representation(self):
+    def cached_artifacts(self):
+        """Yield (target, proxy, result) for exports already resolved by this handle."""
+        for (target, proxy), entry in self._results.items():
+            yield target, proxy, entry[0] if isinstance(entry, tuple) else entry
+
+    @property
+    def used_native(self):
+        """Whether the resolved file was native, or None before target resolution."""
+        return self._used_native
+
+    def representation_key(self):
         """Build-time identity, independent of how the consumer justified the choice."""
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
         if self._choice is not None:
@@ -708,6 +725,8 @@ class AssetHandle:
             material = self.ir.content_hash() if self._material_resolver is not None else None
             return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
+
+    _representation = representation_key  # transitional alias for third-party callers
 
     def _result(self, target, proxy):
         native = target.strip().lower().lstrip(".") if target is not None else None
@@ -720,8 +739,8 @@ class AssetHandle:
             if not proxy:
                 self._used_native, self._choice, self._render_ir = verbatim, report, render_ir
                 if self._material_resolver is not None:
-                    self._material_resolver.report.clear()
-                    self._material_resolver.report.update(materials)
+                    self._material_resolver.selections.clear()
+                    self._material_resolver.selections.update(materials)
             return result
         supplied = self._asset._sources.get(self._key)
         source = self._asset._imports.get(self._key if supplied is not None else self._asset._canonical)
@@ -772,6 +791,11 @@ class AssetHandle:
 
     def loss(self, target: str) -> LossReport:
         return self._result(target, False).loss
+
+    @property
+    def native(self) -> bool:
+        """Whether a resolved target consumes the selected file verbatim."""
+        return self._used_native is True
 
     @property
     def supplied(self) -> bool:

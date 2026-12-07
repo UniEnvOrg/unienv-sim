@@ -27,23 +27,22 @@ from ..state._arrays import to_numpy
 
 def _asset_record(handle):
     from ..assets._resources import fingerprint
-    from ..assets.ir import _file_hash
+    from ..assets.ir import file_hash
 
     ir = handle.ir
     selection = getattr(handle, "provenance", None)
     # Do not trigger new exports solely for a recording. Capture the paths and
     # hashes already resolved by this consumer, including ordinary single sources.
     artifacts = []
-    for (target, proxy), entry in getattr(handle, "_results", {}).items():
-        result = entry[0] if isinstance(entry, tuple) else entry
+    for target, proxy, result in handle.cached_artifacts() if hasattr(handle, "cached_artifacts") else ():
         artifacts.append({"target": target, "proxy": proxy, "path": result.path,
-                          "files": [{"path": path, "sha256": _file_hash(path)} for path in result.files if path.is_file()]})
+                          "files": [{"path": path, "sha256": file_hash(path)} for path in result.files if path.is_file()]})
     source_path = getattr(handle, "source_path", None) or (Path(ir.provenance.source_path) if ir.provenance is not None else None)
-    source_hash = _file_hash(source_path) if source_path is not None and source_path.is_file() else None
+    source_hash = file_hash(source_path) if source_path is not None and source_path.is_file() else None
     return {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir), "source": plain(ir.provenance.__dict__)
             if ir.provenance is not None else None,
             "source_key": getattr(handle, "source_key", None), "source_path": source_path, "source_sha256": source_hash,
-            "verbatim": getattr(handle, "_used_native", None), "artifacts": artifacts,
+            "verbatim": getattr(handle, "used_native", None), "artifacts": artifacts,
             "selection": selection.to_metadata() if selection is not None else None}
 
 
@@ -68,11 +67,7 @@ def _build_metadata(world):
                          "graphics": getattr(instance, "graphics_paths", {})}
     manifests = {"physics": {name: _asset_record(handle) for name, handle in world.physics_assets.items()}}
     if pipe is not None:
-        manifests["render"] = {f"{backend}.{variant}": {name: _asset_record(h) for name, h in assets.items()}
-                               for backend, variants in pipe._asset_variants.items() for variant, assets in variants.items()}
-        for backend, (_, visual) in pipe._assets.items():
-            if not any(key.startswith(f"{backend}.") for key in manifests["render"]):
-                manifests["render"][backend] = {name: _asset_record(handle) for name, handle in visual.items()}
+        manifests["render"] = pipe.asset_manifests(_asset_record)
     build_report = world.build_report()
     scene = world.recorded_scene(build_report=build_report)
     return {"schema_version": SCHEMA_VERSION, "scene": scene.to_dict(), "core_version": __version__,
@@ -91,6 +86,8 @@ class RecordingNode(WorldNode):
     though none of the authored specs has ``runtime_control=True``. Frames are
     staged in bounded blocks and the episode becomes readable only at completion.
     """
+
+    interval_fusable = True
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
                  video=(), include_render=None, task=""):
@@ -179,12 +176,14 @@ class RecordingNode(WorldNode):
                                    manifest=manifest, initial=row(packet, i, copy=True),
                                    step_space=step_space, success=False, reward=0., render=include)
 
-    def _before_step(self, env, action):
+    def before_step(self, env, action):
+        """Open due episodes and capture action before the solver runs."""
         ids = [int(i) for i in self.world._ids(self.mask) if i not in self._active and i not in self._finished]
         self._begin(env, ids)
         return numpy_tree(action, self.world.backend) if self._active else None
 
-    def _reset(self, env, mask, *, rebuilt=False, seed=None):
+    def on_reset(self, env, mask, *, rebuilt=False, seed=None):
+        """Publish affected episodes and start the next ones."""
         if rebuilt:
             self._metadata = None
         ids = sorted(set(self.world._ids(self.mask)) & set(self.world._ids(mask)))
@@ -193,7 +192,8 @@ class RecordingNode(WorldNode):
             self._finished.discard(i)
         self._begin(env, list(map(int, ids)), reset_seed=seed)
 
-    def _step(self, action, result):
+    def after_step(self, action, result):
+        """Record the completed step for all active rows."""
         if not self._active:
             return
         w = self.world
@@ -222,7 +222,7 @@ class RecordingNode(WorldNode):
             packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, include_render=include))
         rgb = {}
         if self.video:
-            frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
+            frames, _ = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=valid)
             # Split cameras can return arrays owned by another compute backend.
             for name in self.video:
                 value = frames[name]["rgb"]
@@ -277,7 +277,8 @@ class RecordingNode(WorldNode):
                     export_lerobot([episode], active["path"] / "video", features={f"observation.images.{name}": ("video", name)
                                                                                   for name in self.video})
 
-    def _close_episodes(self):
+    def close_recordings(self):
+        """Publish active episodes and release their staging storage."""
         failure = None
         try:
             for i in list(self._active):

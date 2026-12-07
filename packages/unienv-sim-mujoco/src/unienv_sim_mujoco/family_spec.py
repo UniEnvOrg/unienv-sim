@@ -1,5 +1,5 @@
 """Lightweight friend API for MuJoCo-family discovery and runtime bootstrap."""
-import os
+from unienv_sim._mujoco_gl import default_mujoco_gl
 
 from unienv_sim.assets import OverridePath as P
 
@@ -16,4 +16,4 @@ __all__ = ("PER_ENV_OVERRIDES", "default_gl")
 
 def default_gl() -> None:
     """Set the default before the first MuJoCo engine import."""
-    os.environ.setdefault("MUJOCO_GL", "egl")
+    default_mujoco_gl()

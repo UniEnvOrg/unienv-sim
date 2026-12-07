@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..world.capabilities import PhysicsCapabilities, RenderCapabilities
+from .capabilities import PhysicsCapabilities, RenderCapabilities
 
 #: Entry-point groups.
 BACKENDS_GROUP = "unienv_sim.backends"

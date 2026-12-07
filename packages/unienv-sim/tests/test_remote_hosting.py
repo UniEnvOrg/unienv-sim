@@ -704,8 +704,8 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             cam = scene.cameras[0].name
             pipe.schedule(cam, ['depth', 'seg_link'])
             result = pipe.observation(cam, ['depth', 'seg_link'])
-            assert pipe._cache[cam, 'depth'].flags.owndata
-            seg_cache = pipe._cache[cam, 'seg_link']
+            assert pipe._images._images[cam, 'depth'].flags.owndata
+            seg_cache = pipe._images._images[cam, 'seg_link']
             assert seg_cache.flags.owndata and seg_cache.base is None
             stale = result['seg_link']
             expected = stale.copy()
@@ -713,7 +713,7 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             pipe.schedule(cam, ['depth'])
             seg = pipe.observation(cam, ['depth', 'seg_link'])['seg_link']
             assert np.shares_memory(seg, stale)
-            assert pipe._cache[cam, 'seg_link'] is seg_cache
+            assert pipe._images._images[cam, 'seg_link'] is seg_cache
             np.testing.assert_array_equal(stale, expected)
         finally:
             world.close()
@@ -950,6 +950,7 @@ def test_hosted_mujoco_rod_keeps_build_evidence_across_masked_reload():
         initialize(world)
         before = world.build_report()['deformables']['rod']
         assert any(row['category'] == 'approximated' for row in before['fallbacks'])
+        assert any(row['rule_id'] == 'deformable.rest.procedural' for row in before['fallbacks'])
         untouched = world.state()['rod']['vertex_pos'][1].copy()
         mask = np.array([True, False])
         for _ in range(2):
@@ -962,3 +963,24 @@ def test_hosted_mujoco_rod_keeps_build_evidence_across_masked_reload():
             np.testing.assert_array_equal(world.state()['rod']['vertex_pos'][1], untouched)
     finally:
         world.close()
+
+
+@pytest.mark.hosting
+@pytest.mark.parametrize('representation', ['rod', 'cloth'])
+def test_hosted_and_local_procedural_deformable_evidence_matches(representation):
+    from unienv_sim import ClothGrid, DeformableSpec, Rod
+
+    pytest.importorskip('mujoco')
+    source = Rod(.25, 4) if representation == 'rod' else ClothGrid((.2, .2), (3, 3))
+    scene = SceneSpec(.01, deformables=[DeformableSpec('soft', representation, source)])
+    entries = []
+    for host in (None, HostConfig()):
+        world = make_world(scene, physics='mujoco', physics_host=host)
+        try:
+            initialize(world)
+            entries.append(world.build_report()['deformables']['soft'])
+        finally:
+            world.close()
+    local, hosted = entries
+    assert hosted == local
+    assert any(row['rule_id'] == 'deformable.rest.procedural' for row in hosted['fallbacks'])

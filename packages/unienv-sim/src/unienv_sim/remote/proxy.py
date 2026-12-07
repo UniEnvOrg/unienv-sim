@@ -13,6 +13,7 @@ from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..state import fields as f
 from ..viz.api import DebugPrimitive, _numpy
+from ..world._plans import NativePlan
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
@@ -98,7 +99,7 @@ class _Remote:
                             sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
                             backdrop, skies, self._host_nodes)
         if roles == {"render"}:
-            self._native_report = report
+            self._set_native(NativePlan(self._native_plan, report))
 
     def render(self, requests, mask=None):
         return self._render_chunks(requests, mask, self._draw)
@@ -265,6 +266,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._state_space = None
         self._index = {}
         self._host_caches = _HostCaches()
+        self._pending_host_evidence = ()
         self._has_host_sensors = bool(sensor_choices)
         self._host_sensor_spaces = {}
         self._host_nodes = []
@@ -341,15 +343,26 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        report, self._deformable_build_rows, decisions = self._call("compile")
+        report, deformable_rows, decisions = self._call("compile")
+        self._parity.record_deformable_provenance(deformable_rows)
         self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
         self._native_report.update({name: row for name, row in report.items()
                                     if row["status"] != "ignored" or name not in self._native_report})
         self._refresh_contract()
 
     def _physics_build_evidence(self, full):
+        if not full:
+            return ()
         items, self._pending_host_evidence = self._pending_host_evidence, ()
-        return items
+        # The host document replaces authored rest geometries with cache
+        # references. Pair host evidence with our own authored plan, without
+        # crossing the wire a second time or duplicating host decisions.
+        authored = self._parity.deformable_plan()
+        def key(item):
+            return item.rule_id, item.subject_id, item.category
+
+        host = {key(item): item for item in items}
+        return (*tuple(host.pop(key(item), item) for item in authored), *host.values())
 
     def native_element(self, name):
         if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":

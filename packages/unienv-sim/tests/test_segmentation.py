@@ -8,7 +8,7 @@ from unienv_sim import (Asset, AssetIR, CameraSpec, ClothGrid, DeformableSpec, I
                         ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world)
 from unienv_sim.assets import AssetOverrides, LinkOverride
 from unienv_sim.assets.ir import Box, Joint, Link, VisualGeom
-from unienv_sim.world.make import _assets, _sources
+from unienv_sim.world._asset_plan import _assets, _sources
 from unienv_sim.world.segmentation import SegmentationTable
 
 

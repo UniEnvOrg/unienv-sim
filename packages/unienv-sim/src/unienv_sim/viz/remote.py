@@ -23,10 +23,10 @@ from .api import DebugPrimitive, Viz, _numpy
 class _VisualScene:
     backend = NumpyComputeBackend
     device = None
-    _compiled = False
+    _compiled = is_built = False
 
     def __init__(self, scene, num_envs):
-        from ..world.make import _sources
+        from ..world._asset_plan import _sources
 
         self.scene, self.batch_size = scene, num_envs
         self.visual_assets = Assets({name: asset.handle("reference", "render") for name, asset in _sources(scene).items()},
@@ -39,6 +39,11 @@ class _VisualScene:
 
     def _ids(self, mask):
         return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+
+    def sampled_splat_poses(self, rows=None):
+        """Current world-space splat poses in the requested global row order."""
+        index = slice(None) if rows is None else rows
+        return {spec.name: self._scene_values[spec.name]["pose"][index] for spec in self.scene.splats}
 
     def body_poses(self, entity, state):
         from ..world.sim_world import SimWorld
@@ -89,10 +94,10 @@ def capture_frame(world, *, mask=None, cameras=(), max_envs=64):
     if cameras:
         requests = {camera.name: [key for key in camera.outputs if key in {"rgb", "rgb_debug"}]
                     for camera in world.scene.cameras if camera.name in cameras}
-        frames, selected = world.render_pipeline._render(requests, mask)
+        frames, selected = world.render_pipeline.render_with_rows(requests, mask)
         images = {name: {key: dict(ids=selected[name, key].tolist(), data=_numpy(value)) for key, value in outputs.items()}
                   for name, outputs in frames.items()}
-    splats = {spec.name: world._scene_values[spec.name]["pose"][ids] for spec in world.scene.splats}
+    splats = world.sampled_splat_poses(ids)
     return dict(ids=ids.tolist(), state=state, debug=debug, images=images, splat_poses=splats)
 
 
