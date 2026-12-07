@@ -178,7 +178,7 @@ For one 25-vertex PBD cloth per environment on an RTX 3080, comparing the old 0.
 | 256 | 7.95 → 0.33 | 1767 → 1771 | 719 → 559 |
 | 1024 | 34.05 → 0.70 | 1727 → 1785 | 1201 → 593 |
 
-Host peaks include interpreter and native imports. Device peaks were sampled using `nvidia-smi`; the two native 32-bit slot fields alone went from 636,056 to 5,832 bytes per environment, excluding fixed overhead and particle fields. No motion was observed in the zero-gravity rest probe with either grid. Contact-rich cloth is not asserted to be bitwise identical between grids; use the cloth conformance and calibration fixtures for physical checks.
+Host peaks include interpreter and native imports. Device peaks were sampled using `nvidia-smi`; the two native 32-bit slot fields alone went from 636,056 to 5,832 bytes per environment, excluding fixed overhead and particle fields. No motion was observed in the zero-gravity rest probe with either grid. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_cloth_grid.py` (run each batch size in a fresh process, with and without `--legacy-grid`). Contact-rich cloth is not asserted to be bitwise identical between grids; use the cloth conformance and calibration fixtures for physical checks.
 
 ## Conformance
 
