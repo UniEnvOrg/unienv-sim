@@ -439,7 +439,7 @@ class SceneSpec:
 
     native_elements: Sequence[NativeElement] = ()
     owners: Mapping[str, str] = field(default_factory=dict)
-    backdrop: Optional[Alternatives[Backdrop]] = None
+    backdrop: Optional[Alternatives[Optional[Backdrop]]] = None
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""

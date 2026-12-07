@@ -22,6 +22,7 @@ class BackdropPlan:
     def to_metadata(self):
         metadata = self.selection.to_metadata()
         metadata.update(category="exact", kind=_kind(self.value),
+                        fallback_items=[asdict(item) for item in self.selection.fallbacks],
                         considered=[{"option": opt.name if opt.name is not None else opt.priority,
                                      "priority": opt.priority,
                                      "category": "refused" if issues else "exact",
@@ -32,6 +33,8 @@ class BackdropPlan:
 
 
 def _kind(value):
+    if value is None:
+        return "none"
     return {MeshBackdrop: "mesh", SplatBackdrop: "splat", HDRIBackdrop: "hdri"}[type(value)]
 
 
@@ -64,7 +67,9 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
 
     def evaluate(value):
         try:
-            if isinstance(value, MeshBackdrop):
+            if value is None:
+                results[id(value)] = None, None
+            elif isinstance(value, MeshBackdrop):
                 if not caps.backdrop_mesh:
                     return refuse("mesh", "static render-only mesh backdrops are not supported")
                 if isinstance(_fixed(value.pose), Dist):
@@ -107,7 +112,7 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
 
 
 def instance_backdrop(plan):
-    if plan is None:
+    if plan is None or plan.value is None:
         return {}
     value = plan.value
     if isinstance(value, MeshBackdrop):

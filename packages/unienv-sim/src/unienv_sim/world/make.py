@@ -92,7 +92,7 @@ def _ranked_render_assets(assets, backend, variants, default, backdrops):
             # An instance shares its static geometry across variants. HDRIs are
             # already materialized separately by each variant's lighting plan.
             geometry = instance_backdrop(backdrop)
-            signature.append(None if "background" in geometry else backdrop.selection.index)
+            signature.append(backdrop.selection.index if "mesh_pose" in geometry or "splat" in geometry else None)
             if backdrop.handle is not None:
                 signature.append(backdrop.handle._representation())
                 handles = by_variant[variant] = Assets({**handles, BACKDROP: backdrop.handle}, "render")
@@ -421,7 +421,6 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                     outputs=outputs, asset_for=backdrop_asset)
             backdrop_plans.setdefault(name, {})[variant] = plan
             if background := instance_backdrop(plan).get("background"):
-
                 plans[name][variant] = replace(plans[name][variant], backdrop_background=background)
     render_asset_variants, render_groups = {}, {}
     if backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values()):

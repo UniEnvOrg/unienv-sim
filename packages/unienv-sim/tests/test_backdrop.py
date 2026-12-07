@@ -121,3 +121,14 @@ def test_two_variants_share_ids_but_route_different_backdrops(tmp_path):
         assert pipe.output_metadata('gl', 'rgb')['backdrop']['reason'] == "override 'mujoco.gl'"
     finally:
         world.close()
+
+
+def test_ranked_explicit_no_backdrop():
+    choices = Alternatives(Alternative(1, SplatBackdrop(SplatSpec('room', 'unused.ply')), 'splat'),
+                           Alternative(0, None, 'without'))
+    scene = SceneSpec(.02, backdrop=choices)
+    assert SceneSpec.from_dict(scene.to_dict()).backdrop == choices
+    caps = RenderCapabilities()
+    plan = resolve_backdrop(choices, caps, None, backend='fixture', variant='view', keys=(),
+                            outputs={'rgb'}, asset_for=lambda _: pytest.fail('unexpected asset load'))
+    assert plan.value is None and plan.to_metadata()['kind'] == 'none'

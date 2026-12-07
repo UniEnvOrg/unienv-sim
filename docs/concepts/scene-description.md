@@ -141,7 +141,7 @@ Only env 1 reset: True
 `SceneSpec.backdrop` is an `Alternatives` of `SplatBackdrop(SplatSpec(...))`,
 `MeshBackdrop(asset, pose=Pose(...))`, and `HDRIBackdrop(Background(texture=...))`.
 The highest supported option is selected separately for each routed renderer
-variant; `None` leaves the scene unchanged. Ordinary `SceneSpec.splats` are
+variant. `None` leaves the scene unchanged and may also be the value of an explicit fallback option. Ordinary `SceneSpec.splats` are
 independent. A fixed room mesh can occlude foreground geometry and contributes
 rendered depth; it has no collisions, physics state, or mount frames. Its entity,
 link, visual and class segmentation labels use the reserved `_backdrop` namespace,
