@@ -387,7 +387,7 @@ class RayRenderer:
         return hit
 
     def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
-        from unienv_sim.world.graphics import cuda_metadata
+        from unienv_sim.plugins.torch_cuda import cuda_metadata
 
         return cuda_metadata("warp", self.device)
 

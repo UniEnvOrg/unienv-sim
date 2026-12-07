@@ -15,7 +15,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose, link_pose_map
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import Renderer, SimWorld
-from unienv_sim.world.graphics import cuda_metadata
+from unienv_sim.plugins.torch_cuda import cuda_metadata
 from unienv_sim.world.index import EntityIndex
 
 from . import _native_options

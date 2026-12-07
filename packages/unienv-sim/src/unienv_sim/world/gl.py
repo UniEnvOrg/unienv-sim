@@ -14,7 +14,7 @@ def software_gl(name):
 
 
 @lru_cache(maxsize=_MAX_CONTEXT_PROBES)
-def _probe(platform, egl_driver, egl_device, probe_command):
+def _probe(platform, egl_driver, egl_device, probe_command, environment):
     if not sys.platform.startswith("linux"):
         return f"{platform} is implemented only on Linux"
     library = "OSMesa" if platform == "osmesa" else "EGL"
@@ -22,7 +22,8 @@ def _probe(platform, egl_driver, egl_device, probe_command):
         return f"lib{library} is not installed"
     # Use a clean interpreter. Importing PyOpenGL binds its platform until exit,
     # and probing EGL in the caller could disturb a live renderer's display.
-    env = dict(os.environ, MUJOCO_GL=platform, PYOPENGL_PLATFORM=platform)
+    env = dict(os.environ, PYOPENGL_PLATFORM=platform)
+    env.update(environment)
     if egl_driver is None:
         env.pop("__EGL_VENDOR_LIBRARY_FILENAMES", None)
     else:
@@ -39,8 +40,10 @@ def _probe(platform, egl_driver, egl_device, probe_command):
     return None
 
 
-def gl_unavailable(api, probe_command, *, egl_device=None):
-    return _probe(api.removeprefix("opengl-"), os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"), egl_device, probe_command)
+def gl_unavailable(api, probe_command, *, egl_device=None, environment=()):
+    """Return the reason a clean process could not create the requested context."""
+    return _probe(api.removeprefix("opengl-"), os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"),
+                  egl_device, probe_command, tuple(environment))
 
 
 def configure_gl_loader(backend_name, api, *, check_loaded=None, environment=None):
@@ -49,8 +52,6 @@ def configure_gl_loader(backend_name, api, *, check_loaded=None, environment=Non
     pygl = sys.modules.get("OpenGL.platform")
     if pygl is not None:
         loaded = type(pygl.PLATFORM).__module__.rsplit(".", 1)[-1]
-        # Genesis can import PyOpenGL with GLX on a machine with a display; EGL
-        # and OSMesa are deliberately selected here for headless UniEnv cameras.
         if loaded != platform:
             raise GraphicsUnavailable(f"{backend_name}: requested {api} but PyOpenGL already uses {loaded}; "
                                       f"available in this process: opengl-{loaded}. Use a fresh process to switch.")

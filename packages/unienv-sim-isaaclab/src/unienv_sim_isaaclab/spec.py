@@ -62,7 +62,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
                                            | ({"normals"} if renderer == "warp" else set())),
                           seg_levels=frozenset({"entity", "link", "visual"})),
-                          ("usd",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
+                          ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
             "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",

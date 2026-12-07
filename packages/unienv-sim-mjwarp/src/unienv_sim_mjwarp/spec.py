@@ -61,7 +61,7 @@ BACKEND = BackendSpec(
                                per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
                            rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True),
         ("mjcf",), components={"VisualMaterials": "unienv_sim_mjwarp.render:VisualMaterials"},
-        graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
+        graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
     ),
     families=("mujoco",),
     parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES',),

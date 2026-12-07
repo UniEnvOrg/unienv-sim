@@ -53,7 +53,8 @@ try:
 finally:
     context.free()
 """
-            return gl_unavailable(api, probe, egl_device=os.environ.get("MUJOCO_EGL_DEVICE_ID"))
+            return gl_unavailable(api, probe, egl_device=os.environ.get("MUJOCO_EGL_DEVICE_ID"),
+                                  environment=(("MUJOCO_GL", api.removeprefix("opengl-")),))
         if device == "cpu" and not lavapipe():
             return "Mesa lavapipe ICD is not installed"
         return vulkan_unavailable(device, options.get("render_gpu"))
