@@ -1,0 +1,245 @@
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, make_env, make_world
+from unienv_sim._reference.backend import MemoryAsset
+from unienv_sim.assets import Actuator, AssetIR, Frame, Joint, JointCoupling, JointLimits, Link
+from unienv_sim.conformance.controllers import check_controller_contract, contract_arm, track_reference_trajectories
+from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK, PortableIK, PyRokiIK
+from unienv_sim.state import fields as f
+from unienv_sim.state.compat import check_compatible, select
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+
+
+def test_controller_contract_on_reference():
+    cases = check_controller_contract(lambda scene: make_world(scene, physics="reference", num_envs=2),
+                                      MemoryAsset, solver_factory=NumpyDampedLeastSquaresIK)
+    assert len(cases) == 8
+
+
+def _branches():
+    links = tuple(Link(name) for name in ("root", "platform", "left", "right", "finger"))
+    joints = (Joint("stage", "prismatic", "root", "platform", axis=(0, 2, 0), default_position=.12),
+              Joint("left", "revolute", "platform", "left", origin=Pose((.1, .1, 0)), axis=(0, 0, 3),
+                    pivot=(.05, 0, 0), default_position=.4, limits=JointLimits(-.9, .9)),
+              Joint("right", "prismatic", "platform", "right", axis=(1, 0, 0), limits=JointLimits(-.5, .5)),
+              Joint("finger", "prismatic", "left", "finger", axis=(1, 0, 0), limits=JointLimits(0, .08)))
+    frames = (Frame("left_tcp", "left", Pose((.2, 0, 0), (.5, .5, .5, .5))),)
+    acts = tuple(Actuator(f"{name}_servo", name, "position", kp=100, kd=10) for name in ("finger", "right", "left"))
+    return AssetIR("branches", "root", links, joints, frames, acts)
+
+
+@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+def test_batched_ik_matches_ir_for_pivot_reference_frame_and_uncontrolled_ancestor(impl):
+    if impl is PyRokiIK:
+        pytest.importorskip("pyroki")
+    ir = _branches()
+    actual = np.array([[.19, .3, .2, 0], [.16, .5, .1, 0], [.11, .67, -.2, 0]], dtype=np.float32)
+    root = np.tile([0., 0., 0., 1., 0., 0., 0.], (len(actual), 1))
+    poses = body_poses_from_joints(ir, root, actual)[:, [2, 3]]
+    poses[:, 0] = compose_pose(poses[:, 0], np.array([.2, 0, 0, .5, .5, .5, .5]))
+    solver = impl()
+    solver.setup(ir, ("left_tcp", "right"), ("right", "left"))
+    init = np.zeros((len(actual), 2), dtype=np.float32)
+    result = solver.solve(poses, init, mask=np.array([True, False, True]), joint_pos=actual)
+    np.testing.assert_allclose(result, actual[[0, 2]][:, [2, 1]], atol=1e-5)
+    assert solver.solve(poses, init, mask=np.zeros(3, dtype=bool)).shape == (0, 2)
+    with pytest.raises(ValueError, match="boolean"):
+        solver.solve(poses, init, mask=[1, 0, 1])
+    with pytest.raises(ValueError, match="nonzero"):
+        solver.solve(np.zeros_like(poses), init)
+
+
+def test_multilink_gripper_and_l1_state_roundtrip_with_mask():
+    ir = _branches()
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(ir), initial_joint_positions={"stage": .27})])
+    world = make_world(scene, physics="reference", num_envs=3)
+    ctrl = EEFPoseController(world, "pick", "arm", ("left_tcp", "right"), joints=("right", "left"),
+                             rotation="quat_wxyz", solver=NumpyDampedLeastSquaresIK(), gripper_joints=("finger",))
+    env = make_env(world, [ctrl], render_mode=None)
+    try:
+        env.reset()
+        arm = world.state()["arm"]
+        np.testing.assert_array_equal(arm[f.CONTROLLER]["pick"], arm[f.JOINT_POS][:, [1, 2]])
+        assert ctrl.action_space.metadata["joint_names"] == ("left", "right")
+        assert world.state_space["arm"][f.CONTROLLER]["pick"].metadata["names"] == ("left", "right")
+        assert f.CONTROLLER not in select(world.state(), "L0")["arm"]
+        action = np.zeros((3, 15), dtype=np.float32)
+        origin = world.body_poses("arm")[:, 2]
+        # From default q, rotating the left link around its pivot moves the TCP.
+        q = arm[f.JOINT_POS].copy()
+        q[:, 1] += .11
+        root = arm[f.ROOT_POSE]
+        start = compose_pose(origin, np.array([.2, 0, 0, .5, .5, .5, .5]))
+        end = compose_pose(body_poses_from_joints(ir, root, q)[:, 2], np.array([.2, 0, 0, .5, .5, .5, .5]))
+        action[:, :3] = end[:, :3] - start[:, :3]
+        action[:, 3:7] = [np.cos(.055), 0, 0, np.sin(.055)]
+        action[:, 7:11] = [.1, 0, 0, 1]
+        action[:, -1] = .13
+        env.step(action)
+        arm = world.state()["arm"]
+        assert not ctrl.get_info()["unreachable"].any()
+        np.testing.assert_allclose(arm[f.JOINT_POS], np.tile([.27, .51, .1, .08], (3, 1)), atol=2e-5)
+        snapshot = select(world.state(), "L1")
+        mask = np.array([True, False, True])
+        env.reset(mask=mask)
+        reset = world.state()["arm"][f.CONTROLLER]["pick"]
+        np.testing.assert_allclose(reset, [[.4, 0], [.51, .1], [.4, 0]], atol=2e-5)
+        saved = snapshot["arm"][f.CONTROLLER]["pick"]
+        world.write_state({"arm": {f.CONTROLLER: {"pick": saved[mask]}}}, mask=mask)
+        np.testing.assert_array_equal(world.state()["arm"][f.CONTROLLER]["pick"], saved)
+        np.testing.assert_array_equal(world.state(mask)["arm"][f.CONTROLLER]["pick"], saved[mask])
+        with pytest.raises(ValueError, match="Invalid shape"):
+            world.write_state({"arm": {f.CONTROLLER: {"pick": saved}}}, mask)
+    finally:
+        env.close()
+
+
+def test_native_override_dispatch_through_registry(monkeypatch):
+    from unienv_sim.plugins import BackendSpec
+    from unienv_sim.plugins import registry
+
+    class Native(EEFPoseController):
+        def __init__(self, *args, solver, **kwargs):
+            assert solver == "native"
+            super().__init__(*args, solver=NumpyDampedLeastSquaresIK(), **kwargs)
+
+    original = registry.get_backend("reference")
+    spec = BackendSpec("native-test", original.contracts,
+                       physics=replace(original.physics, overrides={"EEFPoseController": "local:Native"}))
+    monkeypatch.setitem(registry._RUNTIME, spec.name, spec)
+    world = make_world(SceneSpec(.01), physics="reference")
+    monkeypatch.setattr(registry, "_load", lambda path: Native)
+    world.backend_name = spec.name
+    assert type(EEFPoseController(world, "eef", "arm", "tcp")) is Native
+    assert type(EEFPoseController(world, "eef", "arm", "tcp", solver="native")) is Native
+    portable = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")
+    assert type(portable) is EEFPoseController and isinstance(portable.solver, PortableIK)
+    world.backend_name = "reference"
+    with pytest.raises(ValueError, match="No native"):
+        EEFPoseController(world, "eef", "arm", "tcp", solver="native")
+
+
+@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+def test_projected_ik_unreachable_at_singular_seed_and_warm_choice(impl):
+    if impl is PyRokiIK:
+        pytest.importorskip("pyroki")
+    ir = contract_arm()
+    solver = impl(max_iterations=6)
+    solver.setup(ir, ["tcp"], ["q0", "q3", "q4", "q5"])
+    target = np.array([[[2., 0., 0., 0., 0., 0., 1.]]], dtype=np.float32)
+    solved = solver.solve(target, np.zeros((1, 4), dtype=np.float32))
+    assert np.isfinite(solved).all() and solved[0, 0] == pytest.approx(.5, abs=1e-6)
+    assert (np.abs(solved[0, 1:]) <= 2.).all()
+    initial = np.zeros((1, 4), dtype=np.float32)
+    optimistic = np.array([[.2, 0, 0, 0]], dtype=np.float32)
+    target[0, 0] = [.2, 0., 0., 1., 0., 0., 0.]
+    np.testing.assert_array_equal(solver.solve(target, initial, warm_start=optimistic), optimistic)
+    np.testing.assert_array_equal(solver.solve(target, optimistic, warm_start=initial), optimistic)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+def test_fr3_tracking_on_reference(impl):
+    path = Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+    if not path.is_file():
+        pytest.skip("Menagerie corpus not cached")
+    pytest.importorskip("mujoco")
+    if impl is PyRokiIK:
+        pytest.importorskip("pyroki")
+    asset = Asset.load(path)
+    start = [0., -.25, .1, -1.8, -.15, 1.65, -.78]
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", asset, initial_joint_positions=dict(
+        zip((j.name for j in asset.ir.movable_joints), start)))])
+    results = track_reference_trajectories(make_world(scene, physics="reference", num_envs=2), "arm",
+                                           "attachment_site", solver=impl(), position_tol=.0002, rotation_tol=.001)
+    assert len(results) == 3
+
+
+@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+def test_live_floating_ancestor_and_rank_deficient_jacobian(impl):
+    if impl is PyRokiIK:
+        pytest.importorskip("pyroki")
+    ir = AssetIR("mobile", "root", tuple(Link(link) for link in ("root", "platform", "one", "tcp")),
+                 (Joint("free", "floating", "root", "platform", origin=Pose((.1, 0, .3))),
+                  Joint("j1", "revolute", "platform", "one", limits=JointLimits(-.8, .8)),
+                  Joint("j2", "revolute", "one", "tcp", limits=JointLimits(-.8, .8))))
+    solver = impl()
+    solver.setup(ir, ["tcp"], ["j1", "j2"])
+    root = np.tile((0., 0., 0., 1., 0., 0., 0.), (2, 1))
+    # Both coaxial hinges share an axis and an origin, making their Jacobian columns identical.
+    coords = np.array([[.3, .1, .2, .5, .5, .5, .5, .09, .24],
+                       [.1, .4, .7, .5, -.5, -.5, -.5, .21, -.38]], dtype=np.float32)
+    target = body_poses_from_joints(ir, root, coords)[:, -1:]
+    solved = solver.solve(target, np.zeros((2, 2), dtype=np.float32), joint_pos=coords)
+    np.testing.assert_allclose(solved.sum(axis=1), coords[:, -2:].sum(axis=1), atol=1e-5)
+    assert (np.abs(solved) <= .8).all()
+
+
+def test_gripper_position_servo_on_equality_follower():
+    model = contract_arm()
+    model = replace(model, links=(*model.links, Link("passive")),
+                    joints=(*model.joints, Joint("passive", "prismatic", "tcp", "passive",
+                                                 limits=JointLimits(0., .08))),
+                    couplings=(JointCoupling(follower="q6", leader="passive"),))
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(model))])
+    world = make_world(scene, physics="reference")
+    ctrl = EEFPoseController(world, "eef", "arm", "tcp", solver=NumpyDampedLeastSquaresIK(), gripper_joints=("q6",))
+    env = make_env(world, [ctrl], render_mode=None)
+    try:
+        env.reset()
+        env.step(np.array([[0., 0., 0., 0., 0., 0., .12]], dtype=np.float32))
+        np.testing.assert_allclose(world.state()["arm"][f.JOINT_POS][0, -2:], [.06, .06], atol=1e-6)
+    finally:
+        env.close()
+
+
+def test_portable_uses_numpy_when_pyroki_is_not_installed(monkeypatch):
+    from unienv_sim.controllers import ik
+
+    monkeypatch.setattr(ik, "find_spec", lambda name: None)
+    solver = PortableIK()
+    assert solver.name == NumpyDampedLeastSquaresIK.name
+
+
+def test_injected_solver_receives_current_q_and_controller_clamps_its_output():
+    class Overshoot:
+        def setup(self, ir, links, joints):
+            assert links == ("tcp",) and joints == ("q0",)
+
+        def solve(self, target, q_init, mask=None):
+            np.testing.assert_allclose(q_init, [[.07]], atol=1e-7)
+            return q_init + 1
+
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(contract_arm()),
+                                            initial_joint_positions={"q0": .07})])
+    world = make_world(scene, physics="reference")
+    ctrl = EEFPoseController(world, "eef", "arm", "tcp", joints=["q0"], solver=Overshoot())
+    env = make_env(world, [ctrl], render_mode=None)
+    try:
+        env.reset()
+        assert ctrl.action_space.metadata["solver"] == "Overshoot"
+        env.step(np.zeros((1, 6), np.float32))
+        assert world.state()["arm"][f.JOINT_POS][0, 0] == pytest.approx(.5)
+        assert ctrl.get_info()["unreachable"][0]
+    finally:
+        env.close()
+
+
+def test_same_named_l1_controller_coordinates_must_match():
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(contract_arm()))])
+    worlds = [make_world(scene, physics="reference") for _ in range(2)]
+    envs = [make_env(world, [EEFPoseController(world, "eef", "arm", "tcp", joints=names,
+                        solver=NumpyDampedLeastSquaresIK())], render_mode=None)
+            for world, names in zip(worlds, (["q0", "q1"], ["q0", "q2"]))]
+    try:
+        for env in envs:
+            env.reset()
+        result = check_compatible(worlds[0].state_space, worlds[1].state_space)
+        assert not result.ok and result.mismatches[0].key == "arm.controller.eef"
+    finally:
+        for env in envs:
+            env.close()

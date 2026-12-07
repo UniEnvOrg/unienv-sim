@@ -382,6 +382,9 @@ The portable solver is used where a backend has no built-in IK (MuJoCo, MJX, MJW
 
 **Action spaces** carry UniEnv's `action_metadata(control=..., mode=..., frame=..., rotation=...)`, so a policy, dataset or wrapper can tell an absolute end-effector pose in the base frame from a joint-position delta without guessing.
 
+See the [EEF controller guide](../../packages/unienv-sim/README.md#end-effector-control) and
+[Phase 2 control validation](../control-validation.md) for the implementation contract and measurements.
+
 <a id="native"></a>
 
 ## 9. Native code and universal visualization

@@ -50,7 +50,7 @@ class _Results:
             if report.longrepr:
                 row["message"] = report.longreprtext
         props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets") if key in props})
+        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller") if key in props})
 
 
 def pytest_configure(config):
