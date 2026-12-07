@@ -73,3 +73,35 @@ def make_particle_surface(bpy, obj, material, capacity, radius, liquid):
     link(tint.outputs['Geometry'], sink.inputs['Geometry'])
     mesh.update()
     return ParticleSurface(mesh, obj, active, capacity)
+
+
+def cached_particle_activity(bpy, target):
+    """Read the per-frame active flag by index from a companion PC2 mesh."""
+    mesh = bpy.data.meshes.new('UniEnv Particle Selection')
+    mesh.vertices.add(len(target.data.vertices))
+    mask = bpy.data.objects.new(target.name + '/activity', mesh)
+    mask['unienv_path'] = target['unienv_path'] + '/activity'
+    mask['unienv_env'] = target['unienv_env']
+    target.users_collection[0].objects.link(mask)
+    mask.parent = target.parent
+    # A loose vertex mesh is not drawn by either supported render engine.
+    mask.display_type = 'WIRE'
+    modifier = next(mod for mod in target.modifiers if mod.type == 'NODES')
+    group = modifier.node_group = modifier.node_group.copy()
+    new, link = group.nodes.new, group.links.new
+    info = new('GeometryNodeObjectInfo')
+    info.inputs['Object'].default_value = mask
+    sample = new('GeometryNodeSampleIndex')
+    sample.data_type = 'FLOAT_VECTOR'
+    link(info.outputs['Geometry'], sample.inputs['Geometry'])
+    link(new('GeometryNodeInputIndex').outputs['Index'], sample.inputs['Index'])
+    link(new('GeometryNodeInputPosition').outputs['Position'], sample.inputs['Value'])
+    xyz = new('ShaderNodeSeparateXYZ')
+    link(sample.outputs['Value'], xyz.inputs[0])
+    greater = new('ShaderNodeMath')
+    greater.operation = 'GREATER_THAN'
+    greater.inputs[1].default_value = .5
+    link(xyz.outputs['X'], greater.inputs[0])
+    points = next(n for n in group.nodes if n.bl_idname == 'GeometryNodeMeshToPoints')
+    link(greater.outputs[0], points.inputs['Selection'])
+    return mask

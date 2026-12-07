@@ -8,7 +8,7 @@ from unienv_sim.world.light_texture import latlong_directions, linear_texture, s
 from unienv_sim.world.lighting import candela, radiance_gain, saturation_luminance
 
 
-def _background_node(tree, item, exposure, image):
+def _background_node(tree, item, exposure, image, *, animate=False):
     node = tree.nodes.new('ShaderNodeBackground')
     if item is None:
         node.inputs['Strength'].default_value = 0.
@@ -21,7 +21,7 @@ def _background_node(tree, item, exposure, image):
         env = tree.nodes.new('ShaderNodeTexEnvironment')
         env.image = image(item.texture, item.layout)
         env.projection = 'EQUIRECTANGULAR'
-        if item.rotation:
+        if item.rotation or animate:
             vec = tree.nodes.new('ShaderNodeTexCoord')
             rotation = tree.nodes.new('ShaderNodeVectorRotate')
             rotation.rotation_type = 'Z_AXIS'
@@ -136,3 +136,40 @@ def set_light(native, light, exposure):
     # extent across render samples instead of casting only a hard center shadow.
     native.use_shadow_jitter = light.cast_shadows
     set_rna(native, f"Light {light.name!r}", **fields)
+
+
+class BakedWorldLighting:
+    """Use Blender's camera-ray switch for the live renderer's separate sky."""
+
+    def __init__(self, scene, rig, image):
+        self.scene = scene
+        tree = scene.world.node_tree
+        tree.nodes.clear()
+        self.sources = []
+        for item in (rig.dome, rig.background):
+            node = _background_node(tree, item, rig.exposure_ev100, image, animate=True)
+            color = node.inputs['Color']
+            tint = color.links[0].from_node.inputs[2] if color.is_linked else color
+            rotation = None
+            if color.is_linked:
+                tex = color.links[0].from_node.inputs[1].links[0].from_node
+                rotation = tex.inputs['Vector'].links[0].from_node.inputs['Angle']
+            self.sources.append((node.inputs['Strength'], tint, rotation))
+        out = tree.nodes.new('ShaderNodeOutputWorld')
+        path = tree.nodes.new('ShaderNodeLightPath')
+        mix = tree.nodes.new('ShaderNodeMixShader')
+        tree.links.new(path.outputs['Is Camera Ray'], mix.inputs[0])
+        for i, source in enumerate(self.sources, 1):
+            tree.links.new(source[0].node.outputs[0], mix.inputs[i])
+        tree.links.new(mix.outputs[0], out.inputs['Surface'])
+        scene.render.film_transparent = rig.background is None
+
+    def keyframe(self, rig, frame):
+        for (strength, tint, rotation), item in zip(self.sources, (rig.dome, rig.background)):
+            strength.default_value = 0. if item is None else radiance_gain(item.intensity, rig.exposure_ev100)
+            tint.default_value = (*((1., 1., 1.) if item is None or item.color is None else item.color), 1.)
+            for socket in (strength, tint):
+                socket.keyframe_insert('default_value', frame=frame)
+            if rotation is not None:
+                rotation.default_value = -item.rotation
+                rotation.keyframe_insert('default_value', frame=frame)
