@@ -172,6 +172,8 @@ class RenderCapabilities:
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
     #: Legacy specular/shininess/reflectance shading instead of PBR factors.
     classic_material: bool = False
+    #: Apply channel fallbacks to imported and partially patched materials too.
+    resolve_authored_materials: bool = False
     #: Renderer preserves a binary texture mask (not merely alpha blending).
     material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.

@@ -314,3 +314,32 @@ def test_contact_points_are_body_local_and_masked():
         np.testing.assert_array_equal(obs[1], pts[1])
     finally:
         env.close()
+
+
+def test_masked_geom_friction_only_updates_its_collision_source():
+    from unienv_sim import Fixed
+    from unienv_sim.assets import AssetOverrides, GeomOverride
+    from unienv_sim.assets.ir import ContactParams
+
+    link = replace(_link('base'), collisions=(
+        CollisionGeom('left', Box((.12, .12, .12)), Pose((-.1, 0., 0.)), ContactParams(friction=.21)),
+        CollisionGeom('right', Box((.12, .12, .12)), Pose((.1, 0., 0.)), ContactParams(friction=.83))))
+    patches = AssetOverrides(geoms={'base/left': GeomOverride(friction=Uniform(.2, .4)),
+                                   'base/right': GeomOverride(friction=Fixed(.83))})
+    scene = SceneSpec(.02, objects=[ObjectSpec('multi', Asset(AssetIR('multi', 'base', (link,))),
+                                             fixed=True, overrides=patches)])
+    w = make_world(scene, physics='genesis', num_envs=2, device=_device())
+    try:
+        initialize(w)
+        solver = w.native.rigid_solver
+        geoms = w.native.entities[0].get_link('base').geoms
+        ids = tuple(g.idx for g in sorted(geoms, key=lambda g: g.desc.pos[0]))
+        effective = lambda: host(solver.get_geoms_friction(ids) * solver.get_geoms_friction_ratio(ids)).copy()
+        before = effective()
+        w.reset(seed=42, mask=[False, True])
+        after = effective()
+        np.testing.assert_array_equal(before[0], after[0])
+        np.testing.assert_allclose(after[:, 1], .83, atol=1e-6)
+        assert .2 <= after[1, 0] <= .4 and after[1, 0] != before[1, 0]
+    finally:
+        w.close()

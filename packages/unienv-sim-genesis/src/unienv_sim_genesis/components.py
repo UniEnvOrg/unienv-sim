@@ -201,24 +201,9 @@ def apply_sampled_overrides(world, sample, rows):
     solver = world.native.rigid_solver
     writes = []
     for key, bind in world._rigids.items():
-        contacts = {}
         for binding, draws in world.sampled_overrides(sample, key):
-            if binding.field == "default_position":
-                continue
-            value = checked_draw(binding, draws, key)
-            if binding.scope == "geom":
-                name = binding.target.rsplit("/", 1)[0]
-                contacts.setdefault(name, []).append((binding, value))
-            else:
-                writes.append((key, bind, binding, value))
-        for name, entries in contacts.items():
-            # Native convexification is allowed to merge pieces. Only a link-wide
-            # value stays well-defined without stable per-source geom IDs.
-            authored = next(link for link in bind.ir.links if link.name == name)
-            if len(entries) != len(authored.collisions) or len({b.source for b, _ in entries}) != 1:
-                raise ValueError(f"Genesis cannot combine sampled link.friction with partial geom patches on {key!r}/{name}")
-            binding, value = entries[0]
-            writes.append((key, bind, binding, value))
+            if binding.field != "default_position":
+                writes.append((key, bind, binding, checked_draw(binding, draws, key)))
     for key, bind, binding, value in sorted(writes, key=lambda item: item[2].field != "mass"):
         scope, target, field = binding.scope, binding.target, binding.field
         if scope == "link":
@@ -238,9 +223,9 @@ def apply_sampled_overrides(world, sample, rows):
                 solver.set_links_inertia(world._array(tensor[:, None] * scale**5), ids, rows)
         elif scope == "geom":
             link = bind.native.get_link(target.rsplit("/", 1)[0])
-            ids = bind.ids([g.idx for g in link.geoms])
+            ids = bind.ids([g.idx for g in link.geoms if g.desc.mesh.metadata.get("unienv_collision") == target])
             if not len(ids):
-                raise ValueError(f"Genesis sampled link.friction on {key!r}/{link.name} has no native collider")
+                raise ValueError(f"Genesis sampled friction on {key!r}/{target} has no unambiguous native collider")
             baseline = solver.get_geoms_friction(ids).clamp(min=torch.finfo(torch.float32).tiny)
             ratio = world._array(value[:, None]) / baseline
             solver.set_geoms_friction_ratio(ratio.contiguous(), ids, rows)

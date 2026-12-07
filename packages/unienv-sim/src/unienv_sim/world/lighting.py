@@ -168,7 +168,7 @@ def _convert_light(light, caps, report):
         return None
     if isinstance(light, SpotLight) and light.cone_softness and caps.spot_profile != "cosine_power":
         action = "hard cutoff preserving axial candela" if caps.spot_profile == "cutoff" else "inner/outer angles"
-        report(FallbackItem("light.cone_softness", subject, action, "approximated: native angular profile"))
+        report(FallbackItem("light.cone_softness", subject, action, "native angular profile", category="approximated"))
     if isinstance(light, PointLight) and light.radius and not caps.soft_shadows:
         fallback("radius", "ideal")
         light = replace(light, radius=0.)
@@ -208,7 +208,7 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
     shadow_group = [l for l in lights if _shadows(caps, light_kind(l))]
     if caps.shared_shadow_switch and any(l.cast_shadows for l in shadow_group) and (len(shadow_group) != len(lights) or any(not l.cast_shadows for l in shadow_group)):
         items.extend(FallbackItem("light.shadows", f"light {l.name!r}", "off",
-                                  "dropped: shadow switch is shared by all eligible lights")
+                                  "shadow switch is shared by all lights", category="dropped")
                      for l in shadow_group if l.cast_shadows)
     dome = lighting.dome
     key = False

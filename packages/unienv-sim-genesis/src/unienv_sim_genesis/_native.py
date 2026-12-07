@@ -207,6 +207,7 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
                 geom = collider if "mesh" in info else surface_geom
                 info.update(pos=np.asarray(geom.origin.position) * scale, quat=np.asarray(geom.origin.quat))
                 if geom is collider:
+                    info["mesh"].metadata["unienv_collision"] = f"{ir.root}/{geom.name}"
                     _apply_contact(info, geom.contact, f"{name}/{ir.root}/{geom.name}", scene.options.sim.dt / scene.options.sim.substeps)
                 if geom is surface_geom:
                     mesh, _ = create_plane(plane_size=extent(geom), color_or_texture=(
@@ -221,7 +222,7 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
     return scene._sim._add_entity(desc=desc)
 
 
-def add_rigid(scene, morph, name, ir):
+def add_rigid(scene, morph, name, ir, sampled_friction=()):
     joints = {j.name: j for j in ir.movable_joints}
     special = {name: j for name, j in joints.items() if j.type in {"spherical", "floating", "planar"}}
     native_names = {}
@@ -267,8 +268,9 @@ def add_rigid(scene, morph, name, ir):
             replacements[child] = group
         model.write(morph.file, encoding="utf-8", xml_declaration=True)
     excluded = _exclusions(ir)
+    sampled_links = {target.rsplit("/", 1)[0] for target in sampled_friction}
     authored = {link.name: link.collisions for link in ir.links}
-    settings = {link: geoms for link, geoms in authored.items() if any(
+    settings = {link: geoms for link, geoms in authored.items() if link in sampled_links or any(
         geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends.get("genesis")
         or isinstance(geom.geometry, Plane) for geom in geoms)}
     planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
@@ -302,7 +304,9 @@ def add_rigid(scene, morph, name, ir):
                             analytic = _plane_info(geom, morph.scale)
                             info.clear()
                             info.update(analytic)
-                        _apply_contact(info, geom.contact, f"{name}/{link_name}/{geom.name}", scene.options.sim.dt / scene.options.sim.substeps)
+                        target = f"{link_name}/{geom.name}"
+                        info["mesh"].metadata["unienv_collision"] = target
+                        _apply_contact(info, geom.contact, f"{name}/{target}", scene.options.sim.dt / scene.options.sim.substeps)
                 if link_name in replacements:
                     infos[i] = group = replacements[link_name]
                 if replacements:
@@ -316,6 +320,25 @@ def add_rigid(scene, morph, name, ir):
                                            ("frictionloss", joint.friction)):
                             info[f"dofs_{field}"] = np.full(info["n_dofs"], val)
             return links, infos, geoms, []
+
+        def _resolve_geoms(self, morph, geoms, is_robot):
+            # An independently sampled coefficient must not share a solver
+            # geom even if today's authored values happen to match. Keep each
+            # sampled source in its own cooking group; all its subpieces may
+            # still coalesce. Ordinary links keep native cooking unchanged.
+            groups = defaultdict(list)
+            for info in geoms:
+                if "mesh" in info:
+                    key = info["mesh"].metadata.get("unienv_collision")
+                else:
+                    key = None
+                groups[key if key in sampled_friction else None].append(info)
+            collisions, visuals = [], []
+            for group in groups.values():
+                cs, vs = super()._resolve_geoms(morph, group, is_robot)
+                collisions.extend(cs)
+                visuals.extend(vs)
+            return collisions, visuals
 
     solver = scene.rigid_solver
     desc = Description.resolve([morph], gs.materials.Rigid(), gs.surfaces.Default(vis_mode="visual"),

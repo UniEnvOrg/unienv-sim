@@ -91,10 +91,11 @@ def _nyx_environment(dome):
     return env
 
 
-def _splat_placements(scene, sample):
+def _splat_placements(scene, sample, backdrop=None):
     placements = []
-    for spec in scene.splats:
-        poses = np.array(sample.values[spec.name]["pose"], dtype=float, copy=True)
+    for spec in (*scene.splats, *((backdrop,) if backdrop is not None else ())):
+        poses = (np.array([[*spec.pose.position, *spec.pose.quat]], dtype=float) if spec is backdrop
+                 else np.array(sample.values[spec.name]["pose"], dtype=float, copy=True))
         if not np.isfinite(poses).all():
             raise ValueError(f"genesis.nyx splat {spec.name!r}: pose must be finite")
         quat = poses[:, 3:]
@@ -197,7 +198,8 @@ class Cameras:
         if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
-        self.splat_placements = _splat_placements(scene, sample) if "nyx" in self.variants else ()
+        self.splat_placements = (_splat_placements(scene, sample, getattr(world, "_backdrop_geometry", {}).get("splat"))
+                                 if "nyx" in self.variants else ())
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
         self.metadata = {}
@@ -302,7 +304,8 @@ class Cameras:
             if variant == "nyx":
                 from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
 
-                opts.update(spp=self.world.options.get("nyx_spp", 4), denoise=self.world.options.get("nyx_denoise", True))
+                settings = {**self.world.options, **getattr(self.world, "render_options", {})}
+                opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True))
                 rig = self.rigs["nyx"]
                 opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
                 if not nyx_lighting_set:

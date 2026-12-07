@@ -33,10 +33,11 @@ def test_declared_extensions_have_probes(sim_backend):
             pending.append("slot:native")
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
-        pending.extend(f"override:{kind}" for kind in spec.physics.overrides)
+        probed = {"EEFPoseController", "IMU", "Range", "ForceTorque", "JointTorque", "Tactile"}
+        pending.extend(f"override:{kind}" for kind in spec.physics.overrides.keys() - probed)
     if spec.render:
         caps = spec.render.capabilities
-        if caps.pbr in {"scalar", "full"}:
+        if caps.pbr in {"scalar", "full"} and not caps.resolve_authored_materials:
             pending.append(f"pbr:{caps.pbr}")
         pending.extend(f"component:{kind}" for kind in spec.render.components)
     if pending:

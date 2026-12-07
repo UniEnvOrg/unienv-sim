@@ -22,6 +22,7 @@ from unienv_sim.state.kinematics import body_poses_from_joints, mounted_camera_p
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
+from unienv_sim.world.backdrop import BACKDROP
 
 from ._assets import physics_file, restore_glb_materials, visual_files
 from ._segmentation import source_visuals
@@ -234,7 +235,9 @@ class GenesisWorld(SimWorld, Renderer):
                                            batch_fixed_verts=self.batch_size > 1,
                                            visualization=visual is not None)
                     sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
-                    native, joint_names = self._create_native(morph, name, ir)
+                    sampled_friction = {b.target for b in self._override_plans.get(key, ())
+                                        if b.scope == "geom" and b.field == "friction"}
+                    native, joint_names = self._create_native(morph, name, ir, sampled_friction)
                 self._loaded[key] = (native, self._built_asset_irs[key], joint_names)
                 if visual is not None:
                     for link in ir.links:
@@ -247,6 +250,7 @@ class GenesisWorld(SimWorld, Renderer):
             self._soft = soft.bindings
         self._soft_scene = soft
         if self._cameras:
+            self._add_backdrop(folder)
             self._cameras.add(self._scene)
         if "physics" not in roles:
             self._scene.build(n_envs=self.batch_size)
@@ -293,10 +297,10 @@ class GenesisWorld(SimWorld, Renderer):
             raise ValueError(f"Genesis requires one positive uniform scale at build for {name!r}")
         return result
 
-    def _create_native(self, morph, name, ir):
+    def _create_native(self, morph, name, ir, sampled_friction=()):
         from ._native import add_rigid
 
-        return add_rigid(self._scene, morph, name, ir)
+        return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
     def prepare(self, mask=None):
         # Genesis allocates its batched solver in build(), after node prepare hooks.
@@ -658,6 +662,25 @@ class GenesisWorld(SimWorld, Renderer):
         self._cache = None
         return self.world_timestep
 
+    def _add_backdrop(self, folder):
+        handle = self.visual_assets.get(BACKDROP)
+        if handle is None:
+            return
+        pose = self._backdrop_geometry["mesh_pose"]
+        ir = handle.ir
+        coords = torch.tensor([[*pose.position, *pose.quat]], dtype=gs.tc_float, device=self.device)
+        q = body_poses_from_joints(ir, coords, None, backend=self.backend, device=self.device)
+        links = {link.name: (i, link) for i, link in enumerate(ir.links)}
+        for name, path in visual_files(handle, folder, BACKDROP):
+            i, link = links[name]
+            position = q[0, i].tolist()
+            entity = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False,
+                pos=tuple(position[:3]), quat=tuple(position[3:]), merge_fixed_links=False,
+                batch_fixed_verts=self.batch_size > 1), name=f"{BACKDROP}:{name}")
+            restore_glb_materials(entity.desc)
+            source = source_visuals(path)[name] if "visual" in self._cameras.segmentation.ids else None
+            self._cameras.segmentation.bind(entity, BACKDROP, link, source)
+
     def _build_visual_only(self, sample, folder):
         from ._native import add_plane
 
@@ -665,7 +688,7 @@ class GenesisWorld(SimWorld, Renderer):
         # poses instead of trying to run the other simulator's articulation in Genesis.
         deformables = {spec.name for spec in self.scene.deformables}
         for i, (key, handle) in enumerate(self.visual_assets.items()):
-            if key in deformables:
+            if key in deformables or key == BACKDROP:
                 continue
             owner = next((slot.name for slot in self.scene.slots if any(slot_asset_key(slot.name, obj.name) == key
                          for obj in slot.choices)), None)
@@ -749,10 +772,15 @@ class GenesisWorld(SimWorld, Renderer):
 
     def output_metadata(self, camera, output, renderer):
         data = dict(self._cameras.metadata[renderer]) if self._cameras is not None else {}
+        if self._cameras is not None and (camera, renderer) in self._cameras._pixel_maps:
+            data.setdefault("fallbacks", []).append(dict(feature="camera.intrinsics", subject=camera,
+                action="nearest-ray sampling of a larger centered pinhole image", category="approximated",
+                detail="at most half a native pixel of ray displacement per axis"))
         if output == "normals":
-            data.update(invalid="nan", frame="camera", fallbacks=[dict(feature="normals.source", subject=camera,
+            data.update(invalid="nan", frame="camera")
+            data.setdefault("fallbacks", []).append(dict(feature="normals.source", subject=camera,
                 action="reconstruct geometric normals from adjacent depth rays", category="approximated",
-                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles")])
+                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles"))
         return data
 
     def update_render_lighting(self, sample):

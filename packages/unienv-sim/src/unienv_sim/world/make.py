@@ -65,26 +65,27 @@ def _sources(scene):
     return assets
 
 
-def _assets(assets, backend, role, *, variant=None):
+def _assets(assets, backend, role, *, variant=None, authored_materials=False):
     result = {}
     for name, asset in assets.items():
-        handle = (asset.handle(backend, role, variant=variant) if variant and asset.needs_variant_resolution
+        handle = (asset.handle(backend, role, variant=variant) if variant and (asset.needs_variant_resolution or authored_materials)
                   else asset.handle(backend, role))
         result[name] = handle
     return Assets(result, role)
 
 
-def _ranked_render_assets(assets, backend, variants, default, backdrops):
+def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
     """Resolve before simulator init, grouping variants that can share one visual build."""
     variants = tuple(variants) or (default,)
     if default in variants:
         variants = (default, *(v for v in variants if v != default))
-    by_variant = {v: _assets(assets, backend, "render", variant=v) for v in variants}
+    by_variant = {v: _assets(assets, backend, "render", variant=v,
+                             authored_materials=caps.variants.get(v, caps).resolve_authored_materials) for v in variants}
     groups = {}
     for variant, handles in by_variant.items():
         signature = []
         for entity, handle in handles.items():
-            if assets[entity].needs_variant_resolution:
+            if handle.needs_variant_resolution:
                 handle.prepare()
                 signature.append(handle._representation())
         backdrop = backdrops.get(variant)
@@ -423,11 +424,13 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             if background := instance_backdrop(plan).get("background"):
                 plans[name][variant] = replace(plans[name][variant], backdrop_background=background)
     render_asset_variants, render_groups = {}, {}
-    if backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values()):
+    if (backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values())
+            or any(c.resolve_authored_materials for caps in capabilities.values() for c in (caps, *caps.variants.values()))):
         for name, caps in capabilities.items():
-            if name != physics and name not in plans:
+            if name not in plans and not any(a.needs_variant_resolution for a in assets.values()):
                 continue
-            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0], backdrop_plans.get(name, {}))
+            groups, by_variant = _ranked_render_assets(assets, name, caps, tuple(plans.get(name, {})),
+                                                      caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
     for entity, handle in handles[physics][0].items():
