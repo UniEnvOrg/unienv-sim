@@ -93,14 +93,18 @@ Cold launch includes first-use compilation and is not a distribution of times.
 | Native physics and renderer | Caches | Launch | Clone/reset | First three frames |
 |---|---|---:|---:|---:|
 | PhysX + Kit RTX | First launch | 229.61 | — | — |
-| PhysX + Kit RTX | Warm | 9.98 | 16.13 | 16.73 |
+| PhysX + Kit RTX | Fresh XDG and Warp caches; installed Kit caches retained | 8.48 | 11.61 | 23.10 |
+| PhysX + Kit RTX | Same caches, next process | 12.03 | 15.51 | 16.06 |
 | Newton + Warp, no Kit | Cold | 2.02 | 65.89 | 96.13 |
 | Newton + Warp, no Kit | Warm | 1.93 | 5.66 | 6.94 |
 | Newton + Kit RTX (probe only) | Warm Kit, first hybrid run | 9.59 | 62.02 | 86.19 |
 
-The first Kit run used the wrong post-launch import and did not yield a cold
-reset or frames. A later warm run of the checked-in probe yielded
-10.63 / 12.60 / 12.95 s for Kit and 1.78 / 5.68 / 7.74 s for Newton.
+The first Kit run ended after launch due to a post-launch import error, so
+there is no reset or frame time for a completely fresh install. The repeat
+isolated `XDG_CACHE_HOME` and `WARP_CACHE_PATH` without touching Kit's
+installation caches. First frames were slower on the fresh-cache run even
+though the measured launch itself was faster. Another warm run of the probe
+yielded 10.63 / 12.60 / 12.95 s for Kit and 1.78 / 5.68 / 7.74 s for Newton.
 Reproduction: run the following twice on a fresh install or
 with isolated caches (`XDG_CACHE_HOME`, `WARP_CACHE_PATH`, and separately Kit's
 user/cache directories; do not remove shared caches). No other Kit process
