@@ -202,6 +202,8 @@ class RenderCapabilities:
     #: Legacy reflectance and base-color-scaled scalar emission are distinct.
     classic_reflectance: bool = True
     base_color_emission: bool = False
+    #: Native texture samples are already treated as linear (no sRGB decode).
+    linear_baked_base_color: bool = False
     #: Apply channel fallbacks to imported and partially patched materials too.
     resolve_authored_materials: bool = False
     #: Formats whose native shader graph is consumed intact even when resolving

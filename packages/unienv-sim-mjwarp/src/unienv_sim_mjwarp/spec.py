@@ -55,7 +55,7 @@ BACKEND = BackendSpec(
         RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
                            graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
                            material_channels=BASE_COLOR_CHANNELS, classic_material=True, classic_reflectance=False,
-                           base_color_emission=True, resolve_authored_materials=True,
+                           base_color_emission=True, linear_baked_base_color=True, resolve_authored_materials=True,
                            preserve_native_material_formats=frozenset({"mjcf"}), outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(maps_exposure=True, background=frozenset({"color", "texture"}),

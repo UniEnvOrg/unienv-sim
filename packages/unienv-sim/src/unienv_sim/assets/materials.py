@@ -69,10 +69,11 @@ def needs_resolution(material):
 
 class MaterialResolver:
     def __init__(self, consumer, keys, channels, *, classic=False, classic_reflectance=True,
-                 base_color_emission=False, alpha_test=False, texture_path=None, authored=False):
+                 base_color_emission=False, linear_baked_base_color=False, alpha_test=False, texture_path=None, authored=False):
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
         self.classic, self.alpha_test, self.authored = classic, alpha_test, authored
         self.classic_reflectance, self.base_color_emission = classic_reflectance, base_color_emission
+        self.linear_baked_base_color = linear_baked_base_color
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
         self.selections = {}
 
@@ -206,7 +207,7 @@ class MaterialResolver:
         if ao or emit or opacity or cutoff or average:
             rule = dict(ao=ao, emissive=emit, opacity=opacity, cutoff=cutoff)
             if can_store:
-                changes['base_color_texture'] = bake.base_image(material, caps, path, **rule)
+                changes['base_color_texture'] = bake.base_image(material, caps, path, linear=self.linear_baked_base_color, **rule)
                 changes['base_color'] = _DEFAULT.base_color
             else:
                 rgb, alpha = bake.compose_base(material, path, **rule)
