@@ -1,0 +1,22 @@
+{
+  "backend": "mjwarp",
+  "reference": "genesis",
+  "cases": [
+    "volume_compression",
+    "volume_bounce"
+  ],
+  "overrides": {
+    "young": 21170.079436839256,
+    "damping": 0.003343558975625923
+  },
+  "relative_rmse": {
+    "volume_compression": 1.136924374914119,
+    "volume_bounce": 0.3547108416725943
+  },
+  "baseline_relative_rmse": {
+    "volume_compression": 1.1989775860124632,
+    "volume_bounce": 0.35206817308316835
+  },
+  "evaluations": 7,
+  "source": "e6aa62f08963fa6c9900cd3537096bf924bf12944464d89fc816e37e90085523"
+}

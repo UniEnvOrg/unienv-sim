@@ -4,7 +4,7 @@ import os
 from unienv_sim import Graphics
 
 GL_PATHS = (Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)),
-            Graphics("opengl-osmesa", ("cpu",)))
+            Graphics("opengl-osmesa", ("cpu",), ("cpu",)))
 FILAMENT_PATHS = (Graphics("vulkan", ("gpu:vulkan", "cpu"), ("gpu:vulkan", "cpu")),)
 
 
@@ -15,6 +15,11 @@ def setup(backend, variants, options):
     from .gpu import lavapipe, vulkan_unavailable, validate_gpu
 
     validate_gpu(options.get("render_gpu"))
+    # PyOpenGL and MuJoCo bind one loader per process. Honor an explicit
+    # headless software selection even when a hardware EGL device also exists.
+    if "gl" in variants and "graphics" not in options and "device" not in options:
+        if os.environ.get("MUJOCO_GL", "").lower() == "osmesa":
+            options = {**options, "graphics": {"gl": "opengl-osmesa"}}
 
     def available(variant, api, device):
         if device == "cpu" and type(options.get("render_gpu")) is int:

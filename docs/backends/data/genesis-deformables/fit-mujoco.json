@@ -1,0 +1,22 @@
+{
+  "backend": "mujoco",
+  "reference": "genesis",
+  "cases": [
+    "volume_compression",
+    "volume_bounce"
+  ],
+  "overrides": {
+    "young": 26243.96851798302,
+    "damping": 0.0009984549788806928
+  },
+  "relative_rmse": {
+    "volume_compression": 1.192004181712503,
+    "volume_bounce": 0.31597284038391876
+  },
+  "baseline_relative_rmse": {
+    "volume_compression": 1.3319060961505902,
+    "volume_bounce": 0.33105350579998793
+  },
+  "evaluations": 10,
+  "source": "483d347681f8ab090550cf26309165f7407ced99b7236218875c6d149db52dec"
+}

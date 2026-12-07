@@ -71,33 +71,34 @@ class Segmentation:
                                      "to a canonical visual for seg_visual")
                 self.ids["visual"][native.idx, link.idx, vgeom.idx] = core_id
 
+    def bind_soft(self, native, key, *, fem=False):
+        table = self.world.segmentation
+        for level, ids in self.ids.items():
+            core = table.geom_id(level, key, "surface", "surface")
+            ids[native.idx] = core
+            if fem and level != "entity":
+                ids[native.idx, 0] = core
+
     def finalize(self, visualizer):
         def project(key, level):
             if key == -1:
                 return key
             if level == "entity":
                 return key[0] if isinstance(key, tuple) else key
-            return key[:2] if level == "link" else key
+            return key[:2] if level == "link" and isinstance(key, tuple) else key
 
-        def lookup(variant, level, palette):
-            # Genesis compact ID 0 is background for both variants.
-            lut = np.array([self.ids[level].get(palette.idxc_map[i], 0)
-                            for i in range(len(palette.idxc_map))], dtype=np.int32)
+        def lookup(variant, level, palette, *, reduce=False):
+            # Genesis compact ID 0 is background for both variants. Raster's
+            # native codes are stable even when recon creates new mesh nodes;
+            # derive every requested level with a lookup, not a node-map swap.
+            keys = (palette.idxc_map[i] for i in range(len(palette.idxc_map)))
+            lut = np.array([self.ids[level].get(project(key, level) if reduce else key, 0)
+                            for key in keys], dtype=np.int32)
             self.lookups[variant, level] = torch.as_tensor(lut, device=self.world.device)
 
         if self.levels["raster"]:
-            ctx = visualizer.context
-            original = ctx.seg_color_map
             for level in self.levels["raster"]:
-                if level == self.finest:
-                    lookup("raster", level, original)
-                    continue
-                palette = SegmentationColorMap()
-                codes = {i: palette.seg_key_to_idxc(project(key, level)) for i, key in original.idxc_map.items()}
-                nodes = {node: ctx.seg_idxc_to_idxc_rgb(codes[int(rgb[0]) * 65536 + int(rgb[1]) * 256 + int(rgb[2])])
-                         for node, rgb in ctx.seg_node_map.items()}
-                self.palettes["raster", level] = (ctx, nodes)
-                lookup("raster", level, palette)
+                lookup("raster", level, visualizer.context.seg_color_map, reduce=True)
         if self.levels["batch"]:
             retriever = visualizer.batch_renderer._geom_retriever
             native_keys = [retriever.get_seg_key(vgeom) for vgeom in retriever.rigid_solver.vgeoms]
@@ -126,14 +127,6 @@ class Segmentation:
         binding = self.palettes.get((variant, level))
         if binding is None:
             yield
-        elif variant == "raster":
-            ctx, nodes = binding
-            original = ctx.seg_node_map.copy()
-            ctx.seg_node_map.update(nodes)
-            try:
-                yield
-            finally:
-                ctx.seg_node_map.update(original)
         else:
             retriever, indices = binding
             original, retriever.geom_idxc = retriever.geom_idxc, indices

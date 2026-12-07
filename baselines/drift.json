@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "reference": "pre-release: 51c3ea4 reports and 2026-12-07 Isaac drift probe",
+  "floors": {
+    "m": 1e-06,
+    "rad": 1e-06,
+    "m_s": 1e-05,
+    "rad_s": 1e-05
+  },
+  "drift": [
+    {
+      "anchor": "mujoco",
+      "candidate": "genesis",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 3.5227886155776075e-08,
+          "max_abs": 1.4901161193847656e-07
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 4.394754822262701e-07,
+          "max_abs": 1.7285346984863281e-06
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "mjwarp",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 3.1901010062059496e-08,
+          "max_abs": 1.1920928955078125e-07
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 4.2751520572078277e-07,
+          "max_abs": 1.6987323760986328e-06
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "genesis",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.0010358149154112586,
+          "max_abs": 0.003971144557029249
+        },
+        "box.root_rotation_rad": {
+          "rms": 2.5985116135302344e-07,
+          "max_abs": 9.809826960616821e-07
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.05113429247007877,
+          "max_abs": 0.2614271640777588
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 7.795242319415541e-06,
+          "max_abs": 2.7152504117111675e-05
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "mjwarp",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 1.4888763532319363e-07,
+          "max_abs": 1.7818821079989173e-07
+        },
+        "box.root_rotation_rad": {
+          "rms": 2.4708781428027376e-07,
+          "max_abs": 9.355719259778868e-07
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 8.285376271452236e-07,
+          "max_abs": 2.4182768356695306e-06
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 7.464668113867772e-06,
+          "max_abs": 2.567861884017475e-05
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "mjx",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 3.232098606825824e-08,
+          "max_abs": 1.4901161193847656e-07
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 4.82505570828361e-07,
+          "max_abs": 2.086162567138672e-06
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "mjx",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 3.2992431651092777e-06,
+          "max_abs": 3.918966086926839e-06
+        },
+        "box.root_rotation_rad": {
+          "rms": 6.502795250210734e-06,
+          "max_abs": 2.023538826368173e-05
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 1.9419846346596276e-05,
+          "max_abs": 5.811416485812515e-05
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 0.00021617632503075331,
+          "max_abs": 0.0008016932988539338
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0010301069425625684,
+          "max_abs": 0.002040758728981018
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.007544205163650222,
+          "max_abs": 0.01693117618560791
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 2.4556165726721014e-08,
+          "max_abs": 2.4556165726721014e-08
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.0014051296903108588,
+          "max_abs": 0.004977047596685196
+        },
+        "box.root_rotation_rad": {
+          "rms": 1.9632228478008464e-06,
+          "max_abs": 8.287239554334562e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.04784078182794235,
+          "max_abs": 0.22002141177654266
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 0.002604560038341088,
+          "max_abs": 0.0028119441121816635
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab-newton",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0013410892111901244,
+          "max_abs": 0.0024385973811149597
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.012547628970781086,
+          "max_abs": 0.026962697505950928
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab-newton",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.00041065181076957105,
+          "max_abs": 0.001227654516759142
+        },
+        "box.root_rotation_rad": {
+          "rms": 2.774909400202896e-07,
+          "max_abs": 1.0216333881023022e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.015300029459567233,
+          "max_abs": 0.07887691259384155
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 7.870686932460419e-06,
+          "max_abs": 2.7690430215443484e-05
+        }
+      }
+    }
+  ]
+}

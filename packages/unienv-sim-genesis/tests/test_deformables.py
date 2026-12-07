@@ -1,0 +1,163 @@
+"""Genesis-specific tests not covered by the portable L0 probes."""
+import os
+
+import numpy as np
+import pytest
+
+from unienv_sim import CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, Intrinsics, ParticleBlock
+from unienv_sim import PhysicsSpec, Pose, SceneSpec, VolumeGrid, make_world
+from unienv_sim.conformance.scenes import initialize
+from unienv_sim.state import fields as f
+
+
+def _device():
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    return os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+
+
+def _particle(solver, *, radius=.025):
+    return DeformableSpec("soft", "particles", ParticleBlock((.14, .14, .14)),
+                          material=DeformableMaterial(radius=radius, overrides={"genesis": {"solver": solver}}),
+                          max_particles=27, initial_particles=20, pose=Pose((-.1, 0, 1.)))
+
+
+@pytest.mark.parametrize("model", ["pbd", "mpm"])
+def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model):
+    torch = pytest.importorskip("torch")
+    d = _particle(model)
+    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=_device(), num_envs=2)
+    mask = np.array([True, False])
+    try:
+        initialize(world)
+        start = world.state()["soft"]
+        active = start[f.PARTICLE_ACTIVE][:1].clone()
+        active[:, 3] = False
+        active[:, 20] = True
+        pos = start[f.PARTICLE_POS][:1].clone()
+        pos[:, 20] = pos[:, 3] + .02
+        world.write_state({"soft": {f.PARTICLE_ACTIVE: active, f.PARTICLE_POS: pos}}, mask=mask)
+        for _ in range(4):
+            world.step()
+        changed = world.state(mask)["soft"]
+        torch.testing.assert_close(changed[f.PARTICLE_ACTIVE], active)
+        assert torch.isfinite(changed[f.PARTICLE_POS]).all()
+        assert not torch.equal(changed[f.PARTICLE_POS], pos)
+        world.reset(mask=~mask)
+        for key, value in changed.items():
+            torch.testing.assert_close(world.state(mask)["soft"][key], value, rtol=0, atol=0)
+    finally:
+        world.close()
+
+
+def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched():
+    torch = pytest.importorskip("torch")
+    d = _particle("mpm")
+    world = make_world(SceneSpec(.002, deformables=[d]), physics="genesis", device=_device(), num_envs=2)
+    mask = np.array([False, True])
+    try:
+        initialize(world)
+        initial = world.state(include_native=True)[f.NATIVE]["genesis"]["mpm"]
+        saved = world.state(mask, include_native=True)
+        saved[f.NATIVE]["genesis"]["mpm"]["C"][..., 0, 1] = .125
+        saved[f.NATIVE]["genesis"]["mpm"]["F"][..., 0, 0] = .96
+        saved[f.NATIVE]["genesis"]["mpm"]["Jp"].fill_(.97)
+        world.write_state(saved, mask)
+        actual = world.state(include_native=True)[f.NATIVE]["genesis"]["mpm"]
+        for key in actual:
+            torch.testing.assert_close(actual[key][:1], initial[key][:1], rtol=0, atol=0)
+            torch.testing.assert_close(actual[key][1:], saved[f.NATIVE]["genesis"]["mpm"][key], rtol=0, atol=0)
+        world.reset(mask=~mask)
+        for key, value in world.state(mask, include_native=True)[f.NATIVE]["genesis"]["mpm"].items():
+            torch.testing.assert_close(value, saved[f.NATIVE]["genesis"]["mpm"][key], rtol=0, atol=0)
+        assert f.NATIVE not in world.record_state()["physics"]
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("model", ["cloth", "volume", "sph", "mpm", "pbd"])
+@pytest.mark.parametrize("variant", ["raster", "nyx"])
+def test_deformable_render_honors_live_state(model, variant):
+    torch = pytest.importorskip("torch")
+    device = _device()
+    if variant == "nyx":
+        if device == "cpu":
+            pytest.skip("Nyx requires CUDA")
+        pytest.importorskip("gs_nyx_plugin.nyx_camera_options")
+        if model == "pbd":
+            pytest.skip("Nyx does not reconstruct PBD liquid")
+    if model == "cloth":
+        d = DeformableSpec("soft", model, ClothGrid((.28, .28), (4, 4)), pose=Pose((0., 0., 1.)))
+    elif model == "volume":
+        d = DeformableSpec("soft", model, VolumeGrid((.2, .2, .2), (2, 2, 2)), pose=Pose((0., 0., 1.)))
+    else:
+        d = _particle(model, radius=.029)
+    outputs = {"rgb": f"genesis.{variant}"}
+    if variant == "raster":
+        outputs.update(depth="genesis.raster", seg_visual="genesis.raster", seg_entity="genesis.raster")
+    cam = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
+    scene = SceneSpec(.01, deformables=[d], cameras=[cam], physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    world = make_world(scene, physics="genesis", device=device, num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        original = pipe.render(["cam"])["cam"]
+        key = f.VERTEX_POS if d.representation != "particles" else f.PARTICLE_POS
+        rows = np.array([False, True])
+        p = world.state(rows)["soft"][key].clone()
+        p[..., 0] += .33
+        # Render again without stepping, so stale sensor and reconstruction data are exposed.
+        world.write_state({"soft": {key: p}}, rows)
+        moved = pipe.render(["cam"], mask=rows)["cam"]
+        if variant == "raster":
+            assert original["seg_visual"][1].any() and moved["seg_visual"][0].any()
+            assert (moved["seg_visual"][0] != original["seg_visual"][1]).any()
+            assert torch.isfinite(moved["depth"]).any()
+            torch.testing.assert_close(moved["seg_entity"].bool(), moved["seg_visual"].bool())
+        else:
+            assert (moved["rgb"][0].float() - original["rgb"][1].float()).abs().mean() > .1
+    finally:
+        world.close()
+
+
+def test_split_genesis_raster_uses_canonical_volume_state():
+    torch = pytest.importorskip("torch")
+    if torch.cuda.is_available() and os.getenv("UNIENV_GENESIS_TEST_DEVICE") != "cpu":
+        pytest.skip("Run the CPU split test in a CPU Genesis process")
+    d = DeformableSpec("soft", "volume", VolumeGrid((.20, .20, .20), (2, 2, 2)), pose=Pose((0., 0., 1.)))
+    cam = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"seg_visual": "genesis.raster"})
+    scene = SceneSpec(.01, deformables=[d], cameras=[cam], physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    pytest.importorskip("mujoco")
+    world = make_world(scene, physics="mujoco", render="genesis", device="cpu", num_envs=2)
+    try:
+        initialize(world)
+        before = world.render_pipeline.render(["cam"])["cam"]["seg_visual"].clone()
+        assert before[:, 30, 32].all()
+        mask = np.array([True, False])
+        p = world.state(mask)["soft"][f.VERTEX_POS].copy()
+        p[..., 0] += .35
+        world.write_state({"soft": {f.VERTEX_POS: p}}, mask=mask)
+        after = world.render_pipeline.render(["cam"])["cam"]["seg_visual"]
+        assert after[0, 30, 32] == 0 and after[0, 30, 53] == before[0, 30, 32]
+        assert (after[1] == before[1]).all()
+    finally:
+        world.close()
+
+
+def test_mpm_rejects_out_of_grid_activation_before_writing():
+    torch = pytest.importorskip("torch")
+    world = make_world(SceneSpec(.002, deformables=[_particle("mpm")]), physics="genesis", device=_device())
+    try:
+        initialize(world)
+        start = world.state()["soft"]
+        pos = start[f.PARTICLE_POS].clone()
+        pos[0, -1] = 1e6  # inactive slots may hold arbitrary finite values
+        world.write_state({"soft": {f.PARTICLE_POS: pos}})
+        active = start[f.PARTICLE_ACTIVE].clone()
+        active[0, -1] = True
+        with pytest.raises(ValueError, match="outside the grid stencil"):
+            world.write_state({"soft": {f.PARTICLE_ACTIVE: active}})
+        torch.testing.assert_close(world.state()["soft"][f.PARTICLE_ACTIVE], start[f.PARTICLE_ACTIVE])
+        world.step()
+    finally:
+        world.close()
