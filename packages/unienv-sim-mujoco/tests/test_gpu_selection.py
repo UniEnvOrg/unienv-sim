@@ -21,3 +21,35 @@ def test_egl_ordinal_follows_cuda_visibility(monkeypatch, tmp_path):
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "1")
     with pytest.raises(ValueError, match="not in CUDA_VISIBLE_DEVICES"):
         gpu._selection(0, "gl")
+
+
+def test_two_live_filament_worlds_render_independently():
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.world.graphics import GraphicsUnavailable
+    from unienv_sim_mujoco.gpu import vulkan_unavailable
+    import numpy as np
+    import pytest
+
+    # Do not require a particular NVIDIA card or a display in the package suite.
+    if error := vulkan_unavailable("cpu", None):
+        pytest.skip(error)
+    scene = _projection_scene("mujoco.filament", ["rgb", "depth", "seg_visual"])
+    worlds = []
+    try:
+        for _ in range(2):
+            world = make_world(scene, physics="mujoco", render_options={"mujoco": {"device": "cpu"}})
+            worlds.append(world)
+            initialize(world)
+        first = worlds[0].render_pipeline.render(["camera"])["camera"]
+        second = worlds[1].render_pipeline.render(["camera"])["camera"]
+        again = worlds[0].render_pipeline.render(["camera"])["camera"]
+        for key in first:
+            np.testing.assert_array_equal(again[key], first[key])
+            np.testing.assert_array_equal(second[key], first[key])
+    except GraphicsUnavailable as exc:
+        pytest.skip(str(exc))
+    finally:
+        for world in worlds:
+            world.close()

@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 from threading import RLock
+from weakref import ref
 
 
 _EGL = Path("/usr/share/glvnd/egl_vendor.d/10_nvidia.json")
@@ -102,27 +103,43 @@ def _environment(settings):
                 os.environ[k] = v
 
 
-def make_classic(model, width, height, max_geom, gpu, api):
+def make_classic(model, width, height, max_geom, gpu, api, surface=None):
     from .model import mj
+    from unienv_sim.world._gl_loader import gl_driver_metadata
 
     global _egl_choice
     settings, wanted = _selection(gpu, "gl") if api == "opengl-egl" else ({}, None)
     with _LOCK, _environment(settings):
         if wanted and _egl_choice is not None and _egl_choice != wanted[0]:
             raise ValueError("mujoco.gl: EGL device is process-wide; select a different GPU in another process")
-        renderer = mj.Renderer(model, width=width, height=height, max_geom=max_geom)
+        renderer = None
+        created = False
         try:
-            from unienv_sim.world._gl_loader import gl_driver_metadata
+            if api == "opengl-egl":
+                from mujoco.egl import GLContext
+                from .egl import EglRenderer
 
-            metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
+                if surface is None:
+                    surface = GLContext(width, height)
+                    created = True
+                renderer = EglRenderer(model, max_geom, surface)
+                renderer.resize(width, height)
+                with surface.as_current():
+                    metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
+            else:
+                renderer = mj.Renderer(model, width=width, height=height, max_geom=max_geom)
+                metadata = gl_driver_metadata(api, None)
             if wanted:
                 if wanted[1] not in metadata.get("render_hardware", ""):
                     raise RuntimeError(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
                                        "select the EGL device before creating other GL contexts")
                 _egl_choice = wanted[0]
-            return renderer, metadata
+            return renderer, metadata, surface
         except BaseException:
-            renderer.close()
+            if renderer is not None:
+                renderer.close()
+            if created:
+                surface.free()
             raise
 
 
@@ -223,7 +240,7 @@ def vulkan_unavailable(device, gpu):
         return str(exc)
 
 
-def filament_context(gpu, device="gpu:vulkan"):
+def filament_context(owner, gpu, device="gpu:vulkan"):
     from mujoco import mjrf
 
     from unienv_sim.world.graphics import GraphicsUnavailable
@@ -233,16 +250,22 @@ def filament_context(gpu, device="gpu:vulkan"):
         raise GraphicsUnavailable(f"mujoco.filament: vulkan/{device} unavailable: {error}")
     with _LOCK, _environment(settings):
         key = tuple(os.environ.get(k) for k in _VK_ENV)
-        if key not in _contexts:
-            metadata = {"render_api": "vulkan", "render_device": device,
-                        "render_gpu": wanted[0] if wanted else None}
-            if len(devices) == 1:
-                metadata["render_hardware"] = devices[0]
-            if wanted:
-                metadata["render_vendor"] = "NVIDIA"
-            try:
-                context = mjrf.Context(mjrf.ContextConfig(graphics_api=mjrf.GraphicsApi.GRAPHICS_API_VULKAN))
-            except RuntimeError as exc:
-                raise GraphicsUnavailable(f"mujoco.filament: unable to create vulkan/{device} context ({devices})") from exc
-            _contexts[key] = context, metadata
-        return _contexts[key]
+        pool = _contexts.setdefault(key, [])
+        for i, (lease, context, metadata) in enumerate(pool):
+            if lease() is None:
+                pool[i] = ref(owner), context, metadata
+                return context, metadata
+        # MuJoCo 4.0.1 cannot render two live sets of ModelResources on the
+        # same Context. Lease one engine per live world, then reuse idle ones.
+        metadata = {"render_api": "vulkan", "render_device": device,
+                    "render_gpu": wanted[0] if wanted else None}
+        if len(devices) == 1:
+            metadata["render_hardware"] = devices[0]
+        if wanted:
+            metadata["render_vendor"] = "NVIDIA"
+        try:
+            context = mjrf.Context(mjrf.ContextConfig(graphics_api=mjrf.GraphicsApi.GRAPHICS_API_VULKAN))
+        except RuntimeError as exc:
+            raise GraphicsUnavailable(f"mujoco.filament: unable to create vulkan/{device} context ({devices})") from exc
+        pool.append((ref(owner), context, metadata))
+        return context, metadata

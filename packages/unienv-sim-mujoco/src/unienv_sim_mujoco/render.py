@@ -82,8 +82,9 @@ class ClassicGL:
                 self._spec.worldbody.add_light(name="__unienv_ambient", type=mj.mjtLightType.mjLIGHT_DIRECTIONAL,
                                                castshadow=False, diffuse=(0., 0., 0.), specular=(0., 0., 0.))
                 size = self._skybox_size
-                self._spec.add_texture(name="__unienv_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                                       width=size, height=6*size, nchannel=3, data=np.zeros(18*size*size, dtype=np.uint8))
+                skybox = self._spec.add_texture(name="__unienv_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                                                width=size, height=6*size, nchannel=3)
+                skybox.data = bytes(18*size*size)
 
     def _bind_render(self):
         m = self._model
@@ -223,12 +224,19 @@ class ClassicGL:
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament
         w, h = camera.resolution
-        if (w, h) not in self._gl:
+        api = self.graphics_paths[variant][0]
+        key = None if api == "opengl-egl" else (w, h)
+        if key not in self._gl:
             m = self._model
-            self._gl[w, h], self._render_metadata[variant] = make_classic(
-                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, self.graphics_paths[variant][0])
-            self._gl[w, h]._unienv_geoms = self._gl[w, h].scene.geoms
-        return self._gl[w, h]
+            renderer, metadata, surface = make_classic(
+                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, api, getattr(self, "_egl_surface", None))
+            self._gl[key], self._render_metadata[variant], self._egl_surface = renderer, metadata, surface
+            if key is not None:
+                renderer._unienv_geoms = renderer.scene.geoms
+        renderer = self._gl[key]
+        if key is None:
+            renderer.resize(w, h)
+        return renderer
 
     def output_metadata(self, camera, output, renderer):
         self._renderer(renderer, self._cameras[camera])
@@ -261,9 +269,12 @@ class ClassicGL:
             model, idx = self._model, self._skybox_id
             start = model.tex_adr[idx]
             model.tex_data[start:start+pixels.size] = pixels.ravel()
-            if renderer._gl_context is not None:
-                renderer._gl_context.make_current()
-            mj.mjr_uploadTexture(model, renderer._mjr_context, idx)
+            if hasattr(renderer, "upload_texture"):
+                renderer.upload_texture(model, idx)
+            else:
+                if renderer._gl_context is not None:
+                    renderer._gl_context.make_current()
+                mj.mjr_uploadTexture(model, renderer._mjr_context, idx)
             renderer._unienv_sky = pixels
         renderer.scene.flags[mj.mjtRndFlag.mjRND_SKYBOX] = True
 
@@ -383,16 +394,13 @@ class ClassicGL:
                         for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
                             frames[key][i] = self._geometry_output(key, seg, results, c, classic)
                     if "rgb_debug" in classic:
-                        self._append_debug(renderer.scene, row, renderer._unienv_geoms)
+                        self._append_debug(renderer.scene, row, renderer.geoms if hasattr(renderer, "geoms") else renderer._unienv_geoms)
                         renderer.render(out=frames["rgb_debug"][i])
                         frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
         finally:
             m.geom_group[:] = groups
             m.light_diffuse[:], m.light_ambient[:], m.light_active[:] = diffuse, ambient, active
             m.vis.map.znear, m.vis.map.zfar = clip
-            for renderer in self._gl.values():
-                renderer.disable_depth_rendering()
-                renderer.disable_segmentation_rendering()
         return result
 
     def _set_visual_base_color(self, variant, ids, gids, color):
@@ -455,9 +463,12 @@ class ClassicGL:
             else:
                 raise ValueError(f"mujoco: unsupported debug primitive {kind!r}")
 
-    def _close_gl(self):
+    def _close_gl(self, *, keep_egl=False):
         for renderer in getattr(self, "_gl", {}).values():
             renderer.close()
         if hasattr(self, "_gl"):
             self._gl.clear()
         self._filament = None
+        if not keep_egl and getattr(self, "_egl_surface", None) is not None:
+            self._egl_surface.free()
+            self._egl_surface = None
