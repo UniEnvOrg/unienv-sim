@@ -79,6 +79,8 @@ class SimWorld(World, ABC):
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
+        self._built_asset_irs = {}
+        self._built_asset_scales = {}
         self._scene_values = {}
         self._compiled = False
         self._pending = None
@@ -279,7 +281,9 @@ class SimWorld(World, ABC):
         n = len(ids)
 
         def joint_defaults(key, ir, selected_ids, values):
-            overrides = {binding.target: binding.value(values["overrides"])
+            linear = {joint.name for joint in ir.movable_joints if joint.type == "prismatic"}
+            scale = self._built_asset_scales.get(key, 1.)
+            overrides = {binding.target: binding.value(values["overrides"]) * (scale if binding.target in linear else 1.)
                          for binding in self._override_plans.get(key, ()) if binding.field == "default_position"}
             overrides.update(values.get("initial_joint_positions", {}))
             slices = joint_slices(ir)
@@ -379,7 +383,7 @@ class SimWorld(World, ABC):
                                     dtype=self.state_space[slot][f.ROOT_POSE].dtype)
 
     def asset_ir(self, entity: str):
-        """Canonical IR of an entity, or an explicitly named ``slot/choice`` asset.
+        """Canonical IR (including build-time instance scale where supported), for an entity or ``slot/choice``.
 
         The unqualified slot name returns the first variant, representative of the
         shared state schema. Use the qualified name for that variant's geometry.
@@ -388,7 +392,8 @@ class SimWorld(World, ABC):
             if entity in self.split_slots:
                 raise ValueError(f"Slot {entity!r} is a root alias; use a qualified choice for its IR")
             entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
-        return self.physics_assets[self._variant_assets.get(entity, entity)].ir
+        key = self._variant_assets.get(entity, entity)
+        return self._built_asset_irs[key] if key in self._built_asset_irs else self.physics_assets[key].ir
 
     def body_poses(self, entity: str, state: Optional[StateDict] = None):
         """Link poses from an existing snapshot, falling back to batched FK when absent."""

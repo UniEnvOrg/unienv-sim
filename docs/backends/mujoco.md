@@ -16,7 +16,8 @@ The entry point is light: discovery does not import MuJoCo or create a graphics 
 - **Slots.** Park slots switch collisions off per environment: parked geoms get zero `contype` and `conaffinity`, and are frozen, spaced apart and hidden. Explicit MJCF `<pair>` elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Native slots and masked model reloads are not supported.
 - **Native handles.** `world.native_batch` is the live batch handle; `world.native_model(row)` is the effective model of a row, including masked edits. The legacy `world.native` pair `(model, tuple[MjData, ...])` switches the world to per-row stepping to keep those handles live. Neither is safe to mutate while the world steps or renders.
 - **Determinism.** Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 checkpoints do not promise a bitwise solver restart.
-- Not part of the portable contract: non-unit scale, flex and particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (`-1`).
+- **Object scale.** A positive scalar or isotropic `Vec3` resizes the local collision and visual model at full build. Density is preserved unless `ObjectSpec.mass` sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.
+- Not part of the portable contract: flex and particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (`-1`).
 
 Components: `Contact` (per-body net contact force, NaN until the first step) and `BodyProperties`.
 

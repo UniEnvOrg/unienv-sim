@@ -260,3 +260,40 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     initialize(w)
     assert w.state()["slot"]["choice"].tolist() == [0, 0, 0]
     assert_close(w.state()["slot"]["root_pose"][:, 2], 1)
+
+
+def test_masked_fixed_root_writes_move_links_and_collisions(create_world, sim_backend):
+    """Teleport fixed roots in one environment without changing their fixed dynamics."""
+    if get_backend(sim_backend).purpose == "testing":
+        pytest.skip("requires contact dynamics, not a testing backend")
+    box = asset("box.urdf")
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", asset("ball.xml"), base_pose=Pose((-2., 0., 1.)))],
+                      objects=[ObjectSpec("support", box, fixed=True, pose=Pose((-.6, 0., 0.))),
+                               ObjectSpec("falling", box, pose=Pose((.6, 0., .55)))])
+    world = create_world(scene, num_envs=2)
+    try:
+        initialize(world)
+        mask = np.array([False, True])
+        before = host(world.body_poses("arm")).copy()
+        world.write_state({"support": {f.ROOT_POSE: [[.6, 0., 0., 1., 0., 0., 0.]]},
+                           "arm": {f.ROOT_POSE: [[-2., .7, 1., 1., 0., 0., 0.]]}}, mask=mask)
+        after = host(world.body_poses("arm"))
+        # Test the full articulation, not just the root read-back.
+        assert after.shape[1] > 1
+        assert_close(after[0], before[0], atol=1e-6)
+        assert_close(after[1, :, :3] - before[1, :, :3],
+                     np.broadcast_to([0., .7, 0.], after[1, :, :3].shape), atol=1e-6)
+        assert_close(after[1, :, 3:], before[1, :, 3:], atol=1e-6)
+        assert_close(world.state()["support"][f.ROOT_POSE][:, 0], [-.6, .6], atol=1e-6)
+        for name in ("support", "arm"):
+            with pytest.raises(ValueError, match="(?i)fixed|twist"):
+                world.write_state({name: {f.ROOT_TWIST: [[.1, 0., 0., 0., 0., 0.]]}}, mask=mask)
+            assert_close(world.state()[name][f.ROOT_TWIST], 0.)
+        for _ in range(round(.65 / world.world_timestep)):
+            world.step()
+        z = host(world.state()["falling"][f.ROOT_POSE])[:, 2]
+        assert z[0] < -.25, z
+        assert z[1] == pytest.approx(.18, abs=.02)
+        assert abs(host(world.state()["falling"][f.ROOT_TWIST])[1, 2]) < .07
+    finally:
+        world.close()

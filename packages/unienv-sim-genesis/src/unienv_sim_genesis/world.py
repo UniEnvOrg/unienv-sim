@@ -368,6 +368,30 @@ class GenesisWorld(SimWorld, Renderer):
             if self.slot_modes[name] == "reload" and not torch.equal(chosen, self._choices[name][rows]):
                 raise ValueError(f"Genesis slot {name!r} requires a full reload to change choices")
             changes[name] = chosen
+        # Validate all roots before writing anything. A slot alias targets only
+        # the newly selected variant, whereas a qualified write targets that
+        # variant directly, even when it is currently parked.
+        fixed_twists = []
+        for name, data in updates.items():
+            twist = data.get(f.ROOT_TWIST)
+            if twist is None:
+                continue
+            if name in self._slots_by_name:
+                for i, obj in enumerate(self._slots_by_name[name].choices):
+                    if obj.fixed:
+                        fixed_twists.append((name, twist[changes[name] == i]))
+            elif name in self._owner:
+                slot_name, asset_key = self._owner[name]
+                if any(obj.fixed and slot_asset_key(slot_name, obj.name) == asset_key
+                       for obj in self._slots_by_name[slot_name].choices):
+                    fixed_twists.append((name, twist))
+            elif name in self._rigids and not len(self._rigids[name].root_dofs):
+                fixed_twists.append((name, twist))
+        if fixed_twists:
+            invalid = torch.stack([(twist != 0).any() for _, twist in fixed_twists])
+            if invalid.any():
+                name = fixed_twists[int(invalid.to(torch.int32).argmax())][0]
+                raise ValueError(f"Genesis: cannot set nonzero twist on fixed root {name!r}")
         for name, data in updates.items():
             if name not in self._slots_by_name and name not in self._owner:
                 if name in self._rigids:
