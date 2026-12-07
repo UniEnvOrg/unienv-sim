@@ -58,6 +58,7 @@ class _Reader:
         self.current = None
         self.locations = defaultdict(list)
         self.kind_locations = defaultdict(list)
+        self.xml_errors = {}
         self.geometry = {}
         self.materials = {}
         self.textures = {}
@@ -75,10 +76,18 @@ class _Reader:
             name = match[1] if match else ""
             candidates = self.locations.get(name, ())
             located = [item for item in candidates if line_no is None or item.line == line_no]
-            loc = located[0] if len(located) == 1 else Location(name or "mujoco", line_no)
+            reason = native_exception("MuJoCo", exc)
+            xml_error = self.xml_errors.get(self.f.path.resolve())
+            if len(located) == 1:
+                loc = located[0]
+            elif xml_error is not None:
+                loc = Location(name or "mujoco", xml_error.lineno, column=xml_error.offset + 1)
+                reason += native_exception("Expat", xml_error)
+            else:
+                loc = Location(name or "mujoco", line_no)
             self.f.add("error", "MJCF_COMPILE_ERROR", "MuJoCo rejected the MJCF specification", loc,
                        "Correct the reported element or dependency and retry with MuJoCo 4. For an include fragment, load its top-level model.",
-                       native=native_exception("MuJoCo", exc))
+                       native=reason)
             self.f.check()
         m = self.model
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
@@ -136,8 +145,11 @@ class _Reader:
             seen.add(path)
             try:
                 root, index = read_xml(path)
-            except (OSError, ValueError, ExpatError):
-                continue  # native parse supplies the authoritative diagnostic
+            except ExpatError as exc:
+                self.xml_errors[path] = exc
+                continue  # Native parser remains authoritative; Expat can add column info.
+            except (OSError, ValueError):
+                continue
             parents = {child: owner for owner in root.iter() for child in owner}
             in_world = {}
             owners = {}

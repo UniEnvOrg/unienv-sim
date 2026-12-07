@@ -192,3 +192,14 @@ def test_urdf_source_metadata_is_lossless_but_does_not_affect_hash():
     assert restored.to_dict() == ir.to_dict()
     changed = replace(ir, links=(replace(ir.links[0], source=SourceLocation("elsewhere", 4, 2, "somewhere")), *ir.links[1:]))
     assert changed == ir and changed.content_hash() == ir.content_hash()
+
+
+def test_mjcf_malformed_xml_reports_native_parse_and_expat_column(tmp_path):
+    pytest.importorskip("mujoco")
+    path = tmp_path / "malformed.xml"
+    path.write_text('<mujoco>\n  <worldbody>\n  </mujoco>')
+    with pytest.raises(AssetError) as error:
+        get_importer("mjcf").load(path)
+    diagnostic = next(d for d in error.value.diagnostics if d.code == "MJCF_COMPILE_ERROR")
+    assert (diagnostic.file, diagnostic.line, diagnostic.column) == (str(path), 3, 5)
+    assert [(d.library, bool(d.text)) for d in diagnostic.native] == [("MuJoCo", True), ("Expat", True)]
