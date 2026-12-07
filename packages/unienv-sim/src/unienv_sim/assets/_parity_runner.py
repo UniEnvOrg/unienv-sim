@@ -116,9 +116,8 @@ def _run(args):
                 report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
                 interrupted |= any(item.get('cause') == 'worker_interrupted' for item in report['items'])
                 reports.append(report)
-                # A completed pair survives a later timeout, crash or overall
-                # nightly deadline. No simulator heap is shared between pairs.
-                # Periodic atomic snapshots, not a quadratic rewrite for every pair.
+                # Periodic atomic snapshots retain progress without rewriting
+                # the aggregate on every pair. No simulator heap is shared.
                 now = monotonic()
                 if now - last_report >= 15:
                     _publish(args.out, reports)

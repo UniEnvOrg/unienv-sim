@@ -159,7 +159,9 @@ elif kind.startswith("record"):
                 dtype=env.action_space.dtype,
                 device=w.device,
             )
-            measure(f"{physics}/{n}/recording={rec}", lambda env=env, u=u: env.step(u), 12)
+            measure(
+                f"{physics}/{n}/recording={rec}", lambda env=env, u=u: env.step(u), 12
+            )
             t = time.perf_counter()
             env.close()
             print(
@@ -200,8 +202,14 @@ elif kind == "viewer":
     from unienv_sim.viz import Viewer
 
     w = initialize(make_world(arm_scene(), physics="reference", num_envs=64))
-    with Viewer(w, max_envs=32, port=0, cameras=[], plot_reward=False,
-                instanced=args.physics == "reference") as v:
+    with Viewer(
+        w,
+        max_envs=32,
+        port=0,
+        cameras=[],
+        plot_reward=False,
+        instanced=args.physics == "reference",
+    ) as v:
         q = w.state()["arm"]["joint_pos"].copy()
 
         def update():
@@ -232,7 +240,11 @@ elif kind == "ik":
         )[:, None]
         solver = NumpyDampedLeastSquaresIK()
         solver.setup(ir, ["attachment_site"], names)
-        measure(f"FR3 IK / {n}", lambda solver=solver, target=target, init=init: solver.solve(target, init), 5)
+        measure(
+            f"FR3 IK / {n}",
+            lambda solver=solver, target=target, init=init: solver.solve(target, init),
+            5,
+        )
 elif kind == "usd":
     from unienv_sim.assets import get_exporter
     from unienv_sim.assets._cache import export_cached

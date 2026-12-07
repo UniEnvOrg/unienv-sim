@@ -162,7 +162,7 @@ class Session:
             cmd = ["micromamba", "run", "-n", cfg.env, "python", *args]
         else:
             cmd = [cfg.interpreter or sys.executable, *args]
-        if self._kill_on_owner_exit and not cfg.docker:
+        if not cfg.docker and self._kill_on_owner_exit:
             cmd[-1] = "--kill-on-parent-stdin"
             if sys.platform == "linux":
                 cmd = [sys.executable, "-m", "unienv_sim._owned_process", str(os.getpid()), *cmd]

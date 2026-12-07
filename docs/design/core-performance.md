@@ -22,7 +22,7 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
 | Same camera case, previous image retained | 22.28 → 22.48 ms | 867 → 867 MiB |
 | MuJoCo recorded step, 1 / 8 / 64 rows | 1.63 → 0.54 / 9.69 → 1.31 / 80.84 → 4.44 ms | 917 → 919 / 970 → 919 / 1,375 → 930 MiB |
 | Reference recorded step, 64 rows | 71.77 → 2.74 ms | 1,356 → 918 MiB |
-| Reference viewer server update, 32 shown of 64 rows | 5.16 → 0.84 ms | 951 → 949 MiB |
+| Reference viewer server update, 32 shown of 64 rows (opt-in instancing) | 5.16 → 0.84 ms | 951 → 949 MiB |
 | CPU debug overlay, 32 lines at 112×80 / 320×240 | 473 → 11.0 / 313 → 29.8 ms | 809 → 944 / 811 → 945 MiB |
 | NumPy FR3 pose IK, 1 / 64 / 512 rows | 14.5 → 17.6 / 29.5 → 22.2 / 112.0 → 44.0 ms | 884 → 884 MiB (combined) |
 | FR3 cold derivative cache, USD artifact | 2,311 → 1,578 ms; 38.47 → 11.41 MB | 1,118 → 1,113 MiB |
@@ -34,20 +34,22 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
 - Public state mappings no longer alias backend caches: deletion and injection
   are both isolated. Cached array leaves are not deep-copied. The recording
   schema now projects the backend's declared spaces without fetching native state.
-- Sparse NumPy camera writes reuse an owning array on CPython only when no
-  previous strong consumer references its storage. Held arrays and views take
-  the conservative copy path. Dense results and row masks are unchanged.
+- Sparse NumPy camera writes reuse storage only when no published view owns a
+  weakly tracked lease. Held arrays and views take the conservative copy path.
+  Dense results and row masks are unchanged. A raw integer pointer does not own
+  storage and is not part of the snapshot contract.
 - Recording stages up to 32 frames per row and budgets 64 MiB of frame payload
-  across selected rows per recorder, capped at 8 MiB per row. Over-budget blocks
-  are spooled locally; Python object overhead and transient buffers are separate.
-  Completed episodes keep the same HDF5/ReplayBuffer format. The I/O moves to
-  block spills and publication: in the 62-tick 64-row MuJoCo probe `close()` rose
-  from 1.54 to 2.21 s, but the step-plus-finalization total fell from approximately
-  6.56 to 2.48 s. This is not asynchronous episode publication.
+  across selected rows per recorder, capped at 8 MiB per row. Blocks are written
+  and flushed during the episode in a hidden directory next to the output, not
+  copied at completion. The tail and episode metadata are finalized before an
+  atomic rename publishes the same HDF5/ReplayBuffer format. The next run reaps
+  orphaned staging directories but leaves active recorders' data alone.
 - CPU Warp tiling costs about 135 MiB of additional process RSS including the
   optional runtime, and first-use compilation can dominate a short session.
-  Small draws, missing Warp and oversized tile lists use NumPy. Viewer timings
-  measure publication on the server, not network/display latency. The analytic
+  Small draws, missing Warp and oversized tile lists use NumPy. Set
+  `UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY=1` to opt out. Viewer timings measure
+  publication on the server, not network/display latency; individual handles
+  remain the default. To reproduce the comparison, run `viewer` and `viewer reference`. The analytic
   IK Jacobian is most useful in batches; no N=1 speedup was established.
 - Hosted split rendering can sync and draw in one ordered request. This saves
   one round trip but did not measurably improve the local Unix socket test;
@@ -76,8 +78,3 @@ recorder needs HDF5. For the hosted parity isolation smoke, run
 `python -m unienv_sim assets parity --backends mujoco --host-env mujoco=ENV --device cpu
 --samples 1 --source ABSOLUTE_ARM_PATH --source ABSOLUTE_BOX_PATH --out build/parity.json
 --require-coverage` with the same checkout on the host's import path.
-
-The maintenance review replaced CPython refcount checks with a weak ownership
-lease over NumPy's array-interface view. Direct arrays, reshapes, transposes,
-`memoryview` and DLPack keep old images alive. A raw integer pointer does not
-own storage and is not part of the snapshot contract.
