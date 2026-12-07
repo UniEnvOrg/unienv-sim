@@ -1,14 +1,14 @@
 - feature: joint.internal_planar
   rung: refused
   fallback: Use Newton, or author an explicit serial chain instead of a single planar articulation joint.
-  reason: PhysX reduced-coordinate articulations cannot express two translations and one rotation in one internal joint.
+  reason: The Isaac Lab v3.0.0 PhysX API and release notes do not expose an internal planar articulation joint; the installed Isaac Sim 6.2 PhysX plugin locks translation DOFs when an internal D6 is parsed.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX articulations expose an internal planar joint or equivalent supported D6 freedom pattern.
   probe: test_world.py::test_planar_initial_coordinates
 - feature: joint.internal_floating
   rung: refused
   fallback: Floating articulation roots are supported; an internal floating joint is not.
-  reason: A free joint within a PhysX reduced-coordinate articulation cannot have all six axes free.
+  reason: The Isaac Lab v3.0.0 PhysX API and release notes do not expose an internal free articulation joint; the installed Isaac Sim 6.2 PhysX D6 articulation parser requires all translation axes to be locked.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
   probe: test_world.py::test_floating_internal_coordinates
@@ -50,7 +50,7 @@
 - feature: render.rtx.material.occlusion
   rung: dropped
   fallback: Do not count the Preview Surface AO input as a shaded channel; use a baked alternative if needed.
-  reason: The shipped RTX UsdPreviewSurface MDL declares occlusion but does not use it in the evaluated material.
+  reason: The Isaac Lab v3.0.0 renderer reference and release notes do not promise Preview Surface AO. Isaac Sim 6.2 ships an RTX UsdPreviewSurface MDL that declares occlusion but does not use it in the evaluated material.
   checked_with: {isaacsim: '6.2.0.0'}
   recheck_when: The Preview Surface implementation evaluates authored occlusion textures in rendered lighting.
   probe: null

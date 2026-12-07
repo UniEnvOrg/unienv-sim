@@ -22,8 +22,8 @@
 - feature: joint.velocity_limit
   rung: refused
   fallback: Controller-side limits can bound a command but not enforce a physical joint velocity cap.
-  reason: Newton's SolverMuJoCo does not enforce the populated joint_velocity_limit field.
-  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
+  reason: The Isaac Lab v3.0.0 physics API and release notes do not add a cap to the selected MJWarp solver. The Newton 1.6.1 SolverMuJoCo reference and installed implementation explicitly exclude joint_velocity_limit.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: The selected solver enforces the cap during integration, including masked limits when supported.
   probe: test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze
 - feature: deformable.rigid_coupling
@@ -113,7 +113,7 @@
 - feature: render.warp.mdl
   rung: refused
   fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.
-  reason: The Kit-less renderer has no native MDL evaluator.
+  reason: The Isaac Lab v3.0.0 renderer guide and release notes separate RTX material shading from the Newton Warp renderer; the installed Newton 1.6.1 Warp sensor traces textured albedo and has no MDL evaluator.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The Kit-less renderer consumes authored MDL bindings and evaluates their shaders.
   probe: null
