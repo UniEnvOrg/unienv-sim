@@ -161,6 +161,31 @@ environments. Process VRAM was **1886 / 1907 / 1965 MiB**, 184 MiB over the
 corresponding empty-scene baselines. `examples/benchmark_splats.py` regenerates
 the cloud and measures the full batch; the asset is not checked in.
 
+
+### Runtime edits and batch memory
+
+Genesis 1.4.6 has no public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). Reproduce with `packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py`. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.
+
+A batch draw that needs to rebuild lighting raises `GraphicsUnavailable` if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (`EGL_BAD_CONTEXT`). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.
+
+In a separate feasibility probe, re-calling the public gs-madrona adapter `init` on a live adapter with the same light count took 3.4–4.5 ms per edit, with no observed VRAM growth across eight edits. An existing raster context stayed usable in a mixed-renderer probe. Both probes reached the adapter through a private Genesis handle; UniEnv Sim does not use that path. A public Genesis light-update method or a public adapter handle would let the backend avoid teardown.
+
+Nyx refreshes visual state before reading a frame after a portable pose write or reset, even if the simulation has not stepped.
+
+Raster's OpenGL readback still draws the configured batch and decodes segmentation on the host. UniEnv Sim uploads only the requested rows for sparse camera outputs, but this does not reduce drawing or decode cost. Nyx particle reconstruction still runs on the CPU. See the [upstream limitation register](support-matrix.md#genesis) for the interfaces that would remove these costs.
+
+The default PBD and SPH hash tables are sized from per-row particle capacity and capped by the old 0.32 m grid. The resulting cell counts, cell size, slots per environment, and whether the grid was automatic or explicit are in the world build report under `genesis_hash_grids`. Hashing wraps across cells and native distance checks still determine physical neighbours. An explicit `options={"pbd": {"hash_grid_res": (...)}}` or equivalent `sph` option still takes precedence. The compiler, simulation state, and renderer allocate memory independently. On a shared GPU, size the scene and batch from **process** memory, not just `torch.cuda.max_memory_allocated()`: that counter does not include the engine's hash buffers, Madrona, or Nyx allocations.
+
+For one 25-vertex PBD cloth per environment on an RTX 3080, comparing the old 0.32 m default with the capacity-sized grid (79,507 → 729 slots per environment):
+
+| Environments | Step before → after (ms) | Peak host RSS before → after (MiB) | Sampled process VRAM before → after (MiB) |
+| ---: | ---: | ---: | ---: |
+| 64 | 1.70 → 0.32 | 1726 → 1794 | 591 → 559 |
+| 256 | 7.95 → 0.33 | 1767 → 1771 | 719 → 559 |
+| 1024 | 34.05 → 0.70 | 1727 → 1785 | 1201 → 593 |
+
+Host peaks include interpreter and native imports. Device peaks were sampled using `nvidia-smi`; the two native 32-bit slot fields alone went from 636,056 to 5,832 bytes per environment, excluding fixed overhead and particle fields. No motion was observed in the zero-gravity rest probe with either grid. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_cloth_grid.py` (run each batch size in a fresh process, with and without `--legacy-grid`). Contact-rich cloth is not asserted to be bitwise identical between grids; use the cloth conformance and calibration fixtures for physical checks.
+
 ## Conformance
 
 ```bash

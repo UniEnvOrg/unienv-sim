@@ -15,8 +15,10 @@ from genesis.engine.entities.fem_entity import FEMEntity, FEMVisGeom
 from genesis.engine.entities.pbd_entity import PBD2DEntity
 from genesis.utils.misc import qd_from_torch, qd_to_torch
 
-from unienv_sim.assets.deformables import initial_deformable_state, rest_geometry
+from unienv_interface.backends import NumpyComputeBackend
+from unienv_sim.assets.deformables import rest_geometry
 from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import _rotate
 from ._native_options import option
 
 
@@ -123,6 +125,37 @@ def _material(spec):
     return model, mat(**(kwargs | overrides)), recon
 
 
+def _posed_points(vertices, poses):
+    return poses[:, None, :3] + _rotate(poses[:, None, 3:], vertices[None], NumpyComputeBackend)
+
+
+def _particle_bounds(vertices, poses):
+    """Exact build-time extrema without a full (env, capacity, 3) host mirror."""
+    if not len(vertices):
+        return poses[:, :3].min(0), poses[:, :3].max(0)
+    dtype = np.result_type(vertices.dtype, poses.dtype)
+    lo, hi = np.full(3, np.inf, dtype=dtype), np.full(3, -np.inf, dtype=dtype)
+    shared_orientation = np.all(poses[:, 3:] == poses[:1, 3:])
+    # Bound the scratch for the quaternion rotation even with large batches.
+    # Also chunk vertices so a large single emitter does not exceed that budget.
+    for start in range(0, len(vertices), 32768):
+        points = vertices[start:start + 32768]
+        if shared_orientation:
+            rotated = _rotate(poses[:1, 3:], points, NumpyComputeBackend)
+            np.minimum(lo, rotated.min(0), out=lo)
+            np.maximum(hi, rotated.max(0), out=hi)
+            continue
+        row_block = max(1, 32768 // len(points))
+        for row in range(0, len(poses), row_block):
+            posed = _posed_points(points, poses[row:row + row_block])
+            np.minimum(lo, posed.min((0, 1)), out=lo)
+            np.maximum(hi, posed.max((0, 1)), out=hi)
+    if shared_orientation:
+        lo = poses[:, :3].min(0) + lo
+        hi = poses[:, :3].max(0) + hi
+    return lo, hi
+
+
 class SoftScene:
     def __init__(self, world, sample, physics):
         self.bindings = {}
@@ -130,47 +163,59 @@ class SoftScene:
         configs = {key: dict(world.options.get(key, {})) for key in ("pbd", "fem", "mpm", "sph")}
         radii = {key: set() for key in configs}
         damping = {key: set() for key in configs}
-        particle_positions = {"mpm": [], "sph": []}
+        particle_bounds = {"mpm": [], "sph": []}
+        hash_particles = {"pbd": 0, "sph": 0}
         for spec in world.scene.deformables:
             rest = (world.rest_geometry(spec.name) if physics else
                     rest_geometry(world.visual_assets[spec.name].ir, spec.representation))
-            initial = initial_deformable_state(spec, rest, sample.values[spec.name]["pose"])
+            poses = sample.values[spec.name]["pose"]
+            mesh = spec.representation != "particles"
             model, material, recon = _material(spec)
-            self.entries.append((spec, rest, initial, model, material, recon))
+            first = _posed_points(rest.vertices, poses[:1])[0] if mesh else None
+            self.entries.append((spec, rest, first, model, material, recon))
+            if model in hash_particles:
+                hash_particles[model] += len(rest.vertices) if mesh else spec.max_particles
             if spec.material.radius is not None:
                 radii[model].add(2 * spec.material.radius)
             damping[model].add(spec.material.damping)
-            if model in particle_positions:
-                active = initial[f.PARTICLE_ACTIVE]
-                positions = initial[f.PARTICLE_POS][active]
-                empty_rows = ~active.any(axis=1)
-                particle_positions[model].append(np.concatenate((positions, sample.values[spec.name]["pose"][empty_rows, :3])))
+            if model in particle_bounds:
+                n = spec.initial_particles if spec.initial_particles is not None else len(rest.vertices)
+                particle_bounds[model].append(_particle_bounds(rest.vertices[:n], poses))
         for key in ("pbd", "sph", "mpm"):
             if len(radii[key]) > 1 and "particle_size" not in configs[key]:
                 raise ValueError(f"genesis: {key} needs one particle diameter per scene; set options['{key}']['particle_size']")
             if radii[key]:
                 configs[key].setdefault("particle_size", min(radii[key]))
         configs["pbd"].setdefault("lower_bound", (-100., -100., -100.))
-        for key in ("pbd", "sph"):
-            configs[key].setdefault("hash_grid_res", (.32, .32, .32))
-        if particle_positions["mpm"]:
+        for key, n in hash_particles.items():
+            if n and "hash_grid_res" not in configs[key]:
+                # The grid stores hash buckets, not the spatial domain. Keep
+                # at least eight cells per axis when the old grid permits it;
+                # never grow the table beyond the old 0.32 m default.
+                diameter = configs[key].get("particle_size", .01 if key == "pbd" else .02)
+                cell = configs[key].get("hash_grid_cell_size") or diameter * (1.25 if key == "pbd" else 2.)
+                legacy = math.ceil(.32 / cell)
+                cells = min(legacy, max(8, math.ceil((24 * n)**(1 / 3))))
+                width = .32 if cells == legacy else cell * (cells - .125)
+                configs[key]["hash_grid_res"] = (width,) * 3
+        if particle_bounds["mpm"]:
             # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
-            p = np.concatenate(particle_positions["mpm"])
+            minima, maxima = zip(*particle_bounds["mpm"])
             configs["mpm"].setdefault("grid_density", 24.)
             pad = 4. / configs["mpm"]["grid_density"]
-            lower = p.min(0) - (.5, .35, .3) - pad
+            lower = np.min(minima, axis=0) - (.5, .35, .3) - pad
             lower[2] = min(lower[2], -.3)  # vertical room for falling material
             configs["mpm"].setdefault("lower_bound", tuple(lower))
-            configs["mpm"].setdefault("upper_bound", tuple(p.max(0) + (1.5, .35, .3) + pad))
-        if particle_positions["sph"]:
+            configs["mpm"].setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
+        if particle_bounds["sph"]:
             # Nyx reserves GPU mesh storage based on domain area. Do not size
             # it from Genesis's +/-100 m SPH domain when rendering compact scenes.
-            p = np.concatenate(particle_positions["sph"])
+            minima, maxima = zip(*particle_bounds["sph"])
             pad = 4 * configs["sph"].get("particle_size", .02)
-            lower = p.min(0) - (.35, .35, .3) - pad
+            lower = np.min(minima, axis=0) - (.35, .35, .3) - pad
             lower[2] = min(lower[2], -.12)
             configs["sph"].setdefault("lower_bound", tuple(lower))
-            configs["sph"].setdefault("upper_bound", tuple(p.max(0) + (1.5, .35, .3) + pad))
+            configs["sph"].setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
@@ -181,7 +226,7 @@ class SoftScene:
 
     def add(self, scene, cameras):
         sim = scene.sim
-        for spec, rest, initial, model, material, recon in self.entries:
+        for spec, rest, points, model, material, recon in self.entries:
             mesh = spec.representation != "particles"
             variants = cameras.variants if cameras else set()
             if not mesh and model == "pbd" and "nyx" in variants:
@@ -194,7 +239,6 @@ class SoftScene:
             if not mesh:
                 entity = scene.add_entity(gs.morphs.Nowhere(n_particles=spec.max_particles), material, surface, name=spec.name)
             else:
-                points = initial[f.VERTEX_POS][0]
                 # Nyx only exports mesh/primitive morphs for FEM and PBD.
                 # The placeholder mesh is never used for simulation or drawing.
                 morph = gs.morphs.Box(size=(1., 1., 1.), collision=False)

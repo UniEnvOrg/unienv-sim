@@ -9,7 +9,6 @@ import math
 import genesis as gs
 import numpy as np
 import torch
-from genesis.utils.misc import qd_to_torch
 
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
@@ -95,16 +94,18 @@ class GenesisWorld(SimWorld, Renderer):
         self._files = None
         self._rng_seed = None
         self._cache = None
+        self._all_rows = None
+        self._target_columns = {}
         self._cameras = None
         self._space = None
-        self._observe_contacts = False
         self._observe_contact_points = False
-        self._contact_points_snapshot = None
-        self._contact_points_poses = {}
-        self._contact_snapshot = None
+        self._contact_observers = []
         self._tactile_pads = {}
         self._wrench_sensors = {}
         self._park_bounds = None
+        self._park_plan = {}
+        self._park_target = None
+        self._park_batch = None
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
@@ -146,7 +147,9 @@ class GenesisWorld(SimWorld, Renderer):
                 raise ValueError(f"Expected a boolean mask of shape ({self.batch_size},)")
             return mask.to(self.device).nonzero().flatten()
         if mask is None:
-            return torch.arange(self.batch_size, device=self.device)
+            if self._all_rows is None:
+                self._all_rows = torch.arange(self.batch_size, device=self.device)
+            return self._all_rows
         return torch.as_tensor(_mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
 
     def _array(self, value, dtype=None):
@@ -165,19 +168,24 @@ class GenesisWorld(SimWorld, Renderer):
     def _drop_scene(self):
         if self._scene is not None:
             self._scene.destroy()
+        if self._cameras is not None:
+            self._cameras.release()
         self._scene = None
         self._rigids.clear()
+        self._target_columns.clear()
         self._visuals.clear()
         self._soft.clear()
         self._soft_scene = None
         self._cameras = None
         self._cache = None
-        self._contact_snapshot = None
-        self._contact_points_snapshot = None
-        self._contact_points_poses.clear()
+        self._contact_observers.clear()
+        self._observe_contact_points = False
         self._tactile_pads.clear()
         self._wrench_sensors.clear()
         self._park_bounds = None
+        self._park_plan = {}
+        self._park_target = None
+        self._park_batch = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -333,6 +341,7 @@ class GenesisWorld(SimWorld, Renderer):
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
         self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
+        self._combined_drives = tuple(bind for bind in self._rigids.values() if bind.force_drives)
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
@@ -366,30 +375,88 @@ class GenesisWorld(SimWorld, Renderer):
                 ids.append(link.idx)
                 radii.append(radius)
         t = lambda values: torch.as_tensor(values, device=self.device, dtype=torch.long)
-        groups = [(name, choice, t(cols), self._park_pose(name, choice, 1)[0, :3])
+        groups = [(name, choice, cols, self._park_pose(name, choice, 1)[0, :3])
                   for (name, choice), cols in groups.items()]
         self._park_bounds = t(ids), self._array(radii), groups, t(planes)
+        for name, choice, *_ in groups:
+            self._park_plan[name] = None
+
+    def _prepare_park_plan(self):
+        if self._park_target is not None and all(p is not None for p in self._park_plan.values()):
+            return
+        ids, _, groups, _ = self._park_bounds
+        for name, plan in self._park_plan.items():
+            if plan is not None:
+                continue
+            choices = self._choices[name]
+            rows = self._rows(None)
+            self._park_plan[name] = [
+                (i, self._rigids[slot_asset_key(name, obj.name)], inactive, self._park_pose(name, i, len(inactive)))
+                for i, obj in enumerate(self._slots_by_name[name].choices) if len(inactive := rows[choices != i])]
+        # Structural assignment is updated outside the hot path; reuse the
+        # full per-link bounds until a portable slot switch changes a row.
+        target = self._zeros((self.batch_size, len(ids), 3))
+        for name, choice, cols, park in groups:
+            target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
+        self._park_target = target
+        # Only combine repins if every row was going to have its contacts
+        # invalidated anyway, and no unrelated body can be woken. Read/write
+        # just the candidate coordinates through the public rigid solver API.
+        entries = [item for plan in self._park_plan.values() for item in plan]
+        self._park_batch = None
+        if (self.device.type != "cuda" or self._scene.options.rigid.use_hibernation
+                or self._scene.options.sim.requires_grad
+                or not entries or not all(len(bind.root_dofs) for _, bind, _, _ in entries)
+                or not any(sum(len(item[2]) for item in plan) >= self.batch_size for plan in self._park_plan.values())):
+            return
+        qs, dofs, slices = [], [], []
+        for _, bind, rows, pose in entries:
+            q_width = len(bind._park_columns)
+            v_width = bind.native.n_dofs
+            slices.append((bind, rows, pose, slice(len(qs), len(qs) + q_width), slice(len(dofs), len(dofs) + v_width)))
+            qs.extend(bind._park_columns)
+            dofs.extend(range(bind.native.dof_start, bind.native.dof_end))
+        self._park_batch = tuple(qs), tuple(dofs), slices
+
+    def _repin_slots(self):
+        if self._park_batch is not None:
+            qs, dofs, slices = self._park_batch
+            solver = self._scene.rigid_solver
+            qpos, velocity = solver.get_qpos(qs), solver.get_dofs_velocity(dofs)
+            for bind, rows, pose, qslice, vslice in slices:
+                if len(bind.qs):
+                    pose = torch.cat((pose, bind.saved[f.JOINT_POS][rows]), dim=-1)
+                qpos[rows, qslice] = pose
+                velocity[rows, vslice] = 0.
+            solver.set_dofs_velocity(velocity, dofs, skip_forward=True)
+            solver.set_qpos(qpos, qs)
+            return
+        for plan in self._park_plan.values():
+            for _, bind, rows, pose in plan:
+                bind.repin(rows, pose)
 
     def _check_park_bounds(self):
         if self._park_bounds is None:
             return
-        ids, radii, groups, planes = self._park_bounds
+        self._prepare_park_plan()
+        ids, radii, _, planes = self._park_bounds
         if not len(ids):
             return
         solver = self._scene.rigid_solver
         pos = solver.get_links_pos(ids)
-        target = torch.zeros_like(pos)
-        for name, choice, cols, park in groups:
-            target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
-        if not bool(((pos - target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()):
-            raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
+        bounded = ((pos - self._park_target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()
         if len(planes):
             quat = solver.get_geoms_quat(planes)
             normal = rotate(quat, quat.new_tensor((0., 0., 1.)).expand_as(quat[..., :3]))
             position = solver.get_geoms_pos(planes)
-            if not bool((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
-                        & (position.abs() < _PARK_ENVELOPE).all()):
+            planes_valid = ((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
+                            & (position.abs() < _PARK_ENVELOPE).all())
+            if not bool(bounded & planes_valid):
+                if not bool(bounded):
+                    raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
                 raise ValueError("Genesis park slots require horizontal upward-facing infinite planes near the scene; use reload")
+        elif not bool(bounded):
+            raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
 
     def _schemas(self):
         xp = self.backend
@@ -455,7 +522,7 @@ class GenesisWorld(SimWorld, Renderer):
     def state(self, mask=None, *, include_native=False):
         if self._cache is None:
             rows = self._rows(None)
-            state = {name: bind.read(rows) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
+            state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
             for name, slot in self._slots_by_name.items():
                 space = self._space[name]
                 alias = {field: self._zeros(space[field].shape) for field in space.keys() if field != f.SLOT_CHOICE}
@@ -464,7 +531,7 @@ class GenesisWorld(SimWorld, Renderer):
                     active = self._choices[name] == i
                     bind = self._rigids.get(key)
                     if bind is not None:
-                        fields = bind.read(rows)
+                        fields = bind.read(None)
                         for field in alias:
                             alias[field][active] = fields[field][active]
                     elif name in self.split_slots:
@@ -579,13 +646,15 @@ class GenesisWorld(SimWorld, Renderer):
         for name, data in updates.items():
             if name not in self._slots_by_name and name not in self._owner:
                 if name in self._rigids:
-                    self._rigids[name].write(rows, data)
+                    self._rigids[name].write(None if mask is None else rows, data)
                 elif name in self._soft:
                     self._soft[name].write(rows, data)
                 elif f.ACTIVE not in data or torch.any(data[f.ACTIVE]):
                     raise ValueError(f"Genesis entity {name!r} is not loaded")
         for name, chosen in changes.items():
             self._choices[name][rows] = chosen
+            if name in self._park_plan:
+                self._park_plan[name] = None
             alias = updates.get(name, {})
             for i, obj in enumerate(self._slots_by_name[name].choices):
                 bind = self._rigids.get(slot_asset_key(name, obj.name))
@@ -605,6 +674,8 @@ class GenesisWorld(SimWorld, Renderer):
             write_native()
         self._valid_contacts[rows] = False
         self._cache = None
+        if self._cameras and any(data.keys() - TARGETS.values() for data in updates.values()):
+            self._cameras.geometry_changed()
         commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
@@ -619,7 +690,16 @@ class GenesisWorld(SimWorld, Renderer):
             raise ValueError(f"Invalid packed actuator target shape: {tuple(values.shape)}")
         if not ids or not len(rows):
             return
-        columns = torch.tensor(ids, device=self.device)
+        plan_key = (entity, kind, tuple(ids))
+        columns = self._target_columns.get(plan_key)
+        if columns is None:
+            columns = self._target_columns[plan_key] = torch.tensor(ids, device=self.device)
+        if entity in self._rigids and mask is None:
+            bind = self._rigids[entity]
+            bind.targets[key][:, columns] = values
+            bind.apply_targets(None, kind=kind)
+            self._cache = None
+            return
         for binding, selected in self._bindings(entity, rows):
             chosen = rows[selected]
             if not len(chosen):
@@ -627,7 +707,7 @@ class GenesisWorld(SimWorld, Renderer):
             binding.targets[key][chosen[:, None], columns] = values[selected]
             if binding.saved is not None:
                 binding.saved[key][chosen[:, None], columns] = values[selected]
-            binding.apply_targets(chosen)
+            binding.apply_targets(chosen, kind=kind)
         self._cache = None
 
     def _park_pose(self, slot, choice, nrows):
@@ -647,6 +727,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._park(bind, slot, choice, rows, capture=bind.saved is None, pose=pose)
         self._valid_contacts[rows] = False
         self._cache = None
+        if self._cameras:
+            self._cameras.geometry_changed()
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
@@ -662,6 +744,22 @@ class GenesisWorld(SimWorld, Renderer):
                     bind.last_parked[rows] = False
             self._valid_contacts[rows] = False
             self._cache = None
+            if self._cameras:
+                self._cameras.geometry_changed()
+
+    def build_report(self):
+        report = super().build_report()
+        if self._soft:
+            grids = {}
+            for model in sorted({bind.model for bind in self._soft.values()} & {"pbd", "sph"}):
+                solver = getattr(self._scene.sim, f"{model}_solver")
+                cells = tuple(int(n) for n in solver.hash_grid_res)
+                grids[model] = dict(hash_grid_cells=list(cells), hash_grid_cell_size_m=float(solver.hash_grid_cell_size),
+                                    hash_grid_slots=math.prod(cells),
+                                    source="option" if "hash_grid_res" in self.options.get(model, {}) else "auto")
+            if grids:
+                report["genesis_hash_grids"] = grids
+        return report
 
     def _deformable_report(self):
         from unienv_sim.world._build_report import DEFORMABLE_RULES
@@ -740,33 +838,28 @@ class GenesisWorld(SimWorld, Renderer):
 
     def step(self):
         self._check_park_bounds()
-        for bind in self._rigids.values():
+        for bind in self._combined_drives:
             bind.apply_combined_forces()
         self._scene.step()
         self._check_park_bounds()
-        if self._observe_contact_points:
+        if self._observe_contact_points or self._wrench_sensors:
             contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
-            valid = torch.arange(contacts['link_a'].shape[-1], device=self.device)[None, :] < contacts['n_contacts'][:, None]
-            self._contact_points_snapshot = {key: contacts[key].clone() for key in ("position", "normal")}
-            self._contact_points_snapshot.update({key: contacts[key].masked_fill(~valid, -1) for key in ("link_a", "link_b")})
-            self._contact_points_poses = {bind: torch.cat((bind.native.get_links_pos(bind.body_ids),
-                bind.native.get_links_quat(bind.body_ids)), dim=-1) for bind in self._rigids.values()}
-        for capture, _ in self._wrench_sensors.values():
-            capture()
+            valid = torch.arange(contacts["link_a"].shape[1], device=self.device)[None] < contacts["n_contacts"][:, None]
+            if self._observe_contact_points:
+                for observer in self._contact_observers:
+                    if observer.max_points:
+                        observer.capture_points(contacts, valid)
+            for capture, _ in self._wrench_sensors.values():
+                capture(contacts, valid)
         if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's
             # contacts before pinning inactive variants back at their park poses.
-            if self._observe_contacts:
-                self._contact_snapshot = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
-                                                      transpose=True, copy=True)
+            for observer in self._contact_observers:
+                observer.capture_forces()
             for pad in self._tactile_pads.values():
                 pad.capture()
-        for slot in self.scene.slots:
-            if self.slot_modes[slot.name] == "park":
-                for i, obj in enumerate(slot.choices):
-                    bind = self._rigids[slot_asset_key(slot.name, obj.name)]
-                    self._park(bind, slot.name, i, self._rows(None)[self._choices[slot.name] != i], capture=False)
+        self._repin_slots()
         self._valid_contacts.fill_(True)
         self._cache = None
         return self.world_timestep
@@ -852,6 +945,8 @@ class GenesisWorld(SimWorld, Renderer):
                 pos = torch.where(visible[:, None], pose[:, :3], pose.new_tensor((1.e6, 1.e6, -1.e6)))
                 link.set_pos(pos, rows, skip_forward=True)
                 link.set_quat(pose[:, 3:], rows)
+        if self._cameras:
+            self._cameras.geometry_changed()
 
     def _mounted_camera(self, mount, local, rows):
         entity = mount[0]
@@ -909,7 +1004,7 @@ class GenesisWorld(SimWorld, Renderer):
 
     def update_render_lighting(self, sample):
         if self._cameras:
-            self._cameras.update_lighting(self._scene, sample)
+            self._cameras.update_lighting(sample)
 
     def render(self, requests, mask=None):
         rows = self._rows(mask)
