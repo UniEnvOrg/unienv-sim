@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import os
+import signal
 from pathlib import Path
 import sys
 
@@ -97,6 +99,25 @@ def test_execute_records_timeout_and_defers_busy_gpu(tmp_path, monkeypatch):
     assert waiting and never["status"] == "deferred" and "GPU busy" in never["reason"]
     timed = nightly.execute("timeout", command, tmp_path, {}, args)
     assert timed["status"] == "failed" and "timed out" in timed["reason"]
+
+
+def test_native_abort_keeps_diagnostics_in_pytest_job_log(tmp_path):
+    probe = tmp_path / "test_native_abort.py"
+    probe.write_text("import os, resource\n"
+                     "def test_abort():\n"
+                     "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
+                     "    os.write(2, b'native stderr before abort\\n')\n"
+                     "    os.abort()\n", encoding="utf-8")
+    args = nightly.parse_args([])
+    env = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTEST_ADDOPTS": ""}
+    job = nightly.execute("native-abort", [sys.executable, "-m", "pytest", "-v", "--capture=no", probe],
+                          tmp_path, env, args)
+    assert job["status"] == "failed" and job["returncode"] == -signal.SIGABRT
+    assert job["signal"] == "SIGABRT" and job["reason"] == "exit -6 (SIGABRT)"
+    log = (tmp_path / job["log"]).read_text()
+    assert "native stderr before abort" in log
+    assert "Fatal Python error: Aborted" in log and "in test_abort" in log
+    assert "[nightly] native-abort: exit -6 (SIGABRT)" in log
 
 
 def test_plan_starts_no_simulator(tmp_path, capsys):
