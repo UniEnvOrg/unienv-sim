@@ -22,6 +22,7 @@ class Visual:
     # (geom ids, canonical body ids), bound after compile
     ids: tuple = ()
     body_map: dict = None
+    generated_geom_names: bool = False
 
 
 def attach_visual(parent, path, part, handle):
@@ -40,7 +41,8 @@ def attach_visual(parent, path, part, handle):
     parent.attach(spec, prefix=prefix, frame=wrapper.add_frame())
     body_map = {canonical: source for source, canonical in handle.body_map.items()
                 if spec.body(source) is not None and spec.body(canonical) is None}
-    return Visual(part, prefix, spec.worldbody.name, body_map=body_map)
+    return Visual(part, prefix, spec.worldbody.name, body_map=body_map,
+                  generated_geom_names=path != handle.source_path)
 
 
 def validate_scale(key, values):

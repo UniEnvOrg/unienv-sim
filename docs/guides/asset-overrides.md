@@ -40,7 +40,7 @@ Output:
 ['OVERRIDE_NO_MATCH']
 masses at build: [0.263 0.369 0.249]
 masked reset:    [0.279 0.369 0.249]
-{"links": {"upper": {"mass": 0.8, "com": null, "inertia": null, "friction": null, "restitution": null, "material": null} ...
+{"links": {"upper": {"mass": 0.8, "com": null, "inertia": null, "friction": null, "restitution": null, "material": null, ...
 ```
 
 The elbow's `kp` reads 56 N·m/rad: the MJCF actuator has `kp=14` and `gear=2`, and the IR states gains physically, at the joint.

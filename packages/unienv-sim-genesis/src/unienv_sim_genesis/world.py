@@ -21,6 +21,7 @@ from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from ._assets import physics_file, restore_glb_materials, visual_files
+from ._segmentation import source_visuals
 from ._logging import initialize
 from ._render import Cameras
 from ._rigid import Rigid, TARGETS
@@ -167,6 +168,7 @@ class GenesisWorld(SimWorld, Renderer):
                 native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,
                                    pose, scale, fixed, self.batch_size > 1)
                 joint_names = {}
+                path = None
                 if native is None:
                     path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
                     for item in handle.loss("urdf+glb").entries:
@@ -176,10 +178,13 @@ class GenesisWorld(SimWorld, Renderer):
                                            align=False, scale=scale, merge_fixed_links=False, default_armature=0.,
                                            batch_fixed_verts=self.batch_size > 1,
                                            visualization=visual is not None)
+                    sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
                     native, joint_names = self._create_native(morph, name, ir)
                 self._loaded[key] = (native, ir, joint_names)
                 if visual is not None:
-                    self._label_links(native, ir, key, owner)
+                    for link in ir.links:
+                        source = None if path is None else sources.get(link.name, ())
+                        self._cameras.segmentation.bind(native, key, link, source)
         else:
             self._build_visual_only(sample, folder)
         if self._cameras:
@@ -215,13 +220,6 @@ class GenesisWorld(SimWorld, Renderer):
         from ._native import add_rigid
 
         return add_rigid(self._scene, morph, name, ir)
-
-    def _label_links(self, native, ir, key, owner):
-        split = owner in self.split_slots
-        entity = key if owner is None else slot_entity(owner, key.split("/", 1)[1]) if split else owner
-        for link in ir.links:
-            name = entity if len(ir.links) == 1 else f"{entity}/{link.name}"
-            self._cameras.label(native, native.get_link(link.name), name)
 
     def prepare(self, mask=None):
         # Genesis allocates its batched solver in build(), after node prepare hooks.
@@ -488,6 +486,7 @@ class GenesisWorld(SimWorld, Renderer):
                               scale, True, self.batch_size > 1)
             if plane is not None:
                 sources = [(handle.ir.root, plane)]
+                self._cameras.segmentation.bind(plane, key, handle.ir.links[0], None)
             else:
                 sources = []
                 for link, path in visual_files(handle, folder, i):
@@ -495,9 +494,9 @@ class GenesisWorld(SimWorld, Renderer):
                         merge_fixed_links=False, batch_fixed_verts=self.batch_size > 1), name=f"{key}:{link}")
                     restore_glb_materials(native.desc)
                     sources.append((link, native))
-            for link, native in sources:
-                entity = key if owner is None else slot_entity(owner, key.split("/", 1)[1]) if owner in self.split_slots else owner
-                self._cameras.label(native, native.get_link(link), entity if len(handle.ir.links) == 1 else f"{entity}/{link}")
+                    canonical = next(item for item in handle.ir.links if item.name == link)
+                    source = source_visuals(path)[link] if "visual" in self._cameras.segmentation.ids else None
+                    self._cameras.segmentation.bind(native, key, canonical, source)
             self._visuals[key] = (owner, sources, [link.name for link in handle.ir.links])
 
     def sync(self, state, mask=None):
@@ -546,6 +545,3 @@ class GenesisWorld(SimWorld, Renderer):
 
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask))
-
-    def segmentation_labels(self):
-        return self._cameras.labels() if self._cameras else {0: "background"}

@@ -9,7 +9,7 @@ from _paths import ASSETS
 
 front = Pose((0.2, -1.2, 0.7), (0.7071068, -0.7071068, 0, 0))
 camera = CameraSpec("front", resolution=(96, 64), intrinsics=Intrinsics(80, 80, 48, 32), pose=front,
-                    outputs={"rgb": None, "depth": None, "seg": None})
+                    outputs={"rgb": None, "depth": None, "seg_link": None})
 scene = SceneSpec(0.02, robots=[RobotSpec("arm", Asset.load(ASSETS / "arm.xml"), base_pose=Pose((0, 0, 0.5)))],
                   cameras=[camera])
 
@@ -36,7 +36,7 @@ print("paired:", meta, frames["depth"].shape)
 
 # Per output: each camera output can name its own renderer, "<backend>" or "<backend>.<variant>".
 mixed = CameraSpec("front", resolution=(96, 64), intrinsics=Intrinsics(80, 80, 48, 32), pose=front,
-                   outputs={"rgb": "mujoco.gl", "depth": "mujoco.gl", "seg": "reference-camera"})
+                   outputs={"rgb": "mujoco.gl", "depth": "mujoco.gl", "seg_link": "reference-camera"})
 scene.cameras = [mixed]
 frames, meta = first_frame(make_world(scene, physics="mujoco", num_envs=2))
 print("mixed:", meta)

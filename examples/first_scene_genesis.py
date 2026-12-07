@@ -20,7 +20,7 @@ scene = SceneSpec(
     cameras=[CameraSpec("front", resolution=(320, 240), intrinsics=Intrinsics(250, 250, 160, 120),
                         pose=Pose((1.8, 0.0, 0.6), (0.5, -0.5, -0.5, 0.5)),
                         # The default variant is genesis.raster; name one per output to mix.
-                        outputs={"rgb": "genesis.raster", "depth": "genesis.raster", "seg": "genesis.raster"})],
+                        outputs={"rgb": "genesis.raster", "depth": "genesis.raster", "seg_link": "genesis.raster"})],
 )
 
 
