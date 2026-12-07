@@ -128,7 +128,8 @@ def make_world(
         rows = get_backend_from_tensor(render_mask).to_numpy(render_mask)
     else:
         rows = render_mask
-    _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)))
+    _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+            fused_device=_device_kind(device) if device is not None else None)
     if physics_host is not None or render_host is not None:
         raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
     if spec.physics.world_type != "world":

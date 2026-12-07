@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, initialize
+from .scenes import asset, host, initialize
 
 
 @pytest.fixture
@@ -33,12 +33,13 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
     if pairing == "split" and sim_backend in {"reference", "reference-camera"}:
         pytest.skip("reference-camera is the split reference renderer")
     for variant in caps.renderers:
-        outputs = caps.outputs & {"rgb", "depth", "seg"}
+        variant_caps = caps.variants.get(variant, caps)
+        outputs = variant_caps.outputs & {"rgb", "depth", "seg"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
         scene = _projection_scene(f"{sim_backend}.{variant}", outputs)
         physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
-        world = make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1)
+        world = make_world(scene, physics=physics, render=sim_backend, num_envs=2 if variant_caps.batched else 1)
         try:
             initialize(world)
             # Render only the second row (when batched) and check its projection
@@ -46,7 +47,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
             mask = np.arange(world.batch_size) == world.batch_size - 1
             marker_pose = np.array([[.18, .30, 1.8, *scene.objects[0].pose.quat]])
             world.write_state({"marker": {"root_pose": marker_pose}}, mask)
-            frames = world.render_pipeline.render(["camera"], mask)["camera"]
+            frames = {k: host(v) for k, v in world.render_pipeline.render(["camera"], mask)["camera"].items()}
             empty = world.render_pipeline.render(["camera"], mask & False)["camera"]
             for key in outputs:
                 assert empty[key].shape[0] == 0
@@ -70,7 +71,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
                     lo, hi = np.min(corners, axis=0), np.max(corners, axis=0)
                     np.testing.assert_allclose([xx.min(), yy.min()], lo, atol=1.6)
                     np.testing.assert_allclose([xx.max(), yy.max()], hi, atol=1.6)
-                if "rgb" in frames and caps.pbr != "none":
+                if "rgb" in frames and variant_caps.pbr != "none":
                     color = frames["rgb"][0, round(v), round(u)]
                     assert color[0] > color[1] and color[0] > color[2]  # the authored orange base color
                 if "depth" in frames:

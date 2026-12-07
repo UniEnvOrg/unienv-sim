@@ -9,7 +9,7 @@ from unienv_sim.state import check_compatible, select
 from unienv_sim.state import fields as f
 
 from .pytest_plugin import requested_backends
-from .scenes import arm_scene, contact_scene, initialize
+from .scenes import arm_scene, contact_scene, host, initialize
 
 
 def _drift(reference, candidate, scene, duration):
@@ -38,6 +38,8 @@ def _drift(reference, candidate, scene, duration):
                 for _ in range(round(scene.control_dt / world.world_timestep)):
                     world.step()
             sa, sb = select(a.state(), "L0"), select(b.state(), "L0")
+            sa, sb = ({name: {key: host(value) for key, value in fields.items()}
+                       for name, fields in snapshot.items()} for snapshot in (sa, sb))
             for name, fields in sa.items():
                 aa, bb = fields[f.ROOT_POSE].astype(float), sb[name][f.ROOT_POSE].astype(float)
                 store(f"{name}.root_translation_m", np.linalg.norm(aa[:, :3] - bb[:, :3], axis=-1))
