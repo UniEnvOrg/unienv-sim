@@ -660,6 +660,11 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                        detail='baseline and perturbed integrations advanced different durations')
                 continue
             ideal, measured = float(dv[i]), float(observed[i] - rest[i])
+            if native_drives and native_drives['neutralized']:
+                native_drives.setdefault('portable_drive_probes', {})[d.name] = {
+                    'dt_s': dt, 'command_delta': delta, 'canonical_delta_velocity': ideal,
+                    'measured_delta_velocity': measured, 'residual': measured - ideal,
+                }
             detail = f'{kind}, one native step ({dt:g} s), command step {delta:g}; canonical M(q), gains and dry friction'
             atol, rtol = a.tol.response_velocity, a.tol.response_rtol
             # Keep the same argument order as Audit.compare: relative
