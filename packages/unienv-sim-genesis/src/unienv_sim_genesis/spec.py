@@ -10,7 +10,7 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
-                              slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
+                              slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", deterministic="per_process", body_pose_in_state=True,
                               deformables=frozenset({"cloth", "volume"}),
                               particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
                               deformable_self_collision=frozenset({"cloth"}),
@@ -24,17 +24,19 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
 RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), material_channels=SCALAR_CHANNELS | {"metallic_roughness_texture", "normal_texture", "occlusion_texture", "emissive", "emissive_texture"},
     deformable_surfaces=True, particle_surfaces=True,
     graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
-    outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
+    outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
+    lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadow_lights=frozenset({"distant"}),
+                                  shared_shadow_switch=True, uniform_dome_shadows="never"))
 BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), material_channels=BASE_COLOR_CHANNELS,
     graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
-    outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
+    outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
+    lighting=LightingCapabilities(dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
 NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
     graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True,
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
-                                  dome_background_coupled=True, texture_dome_shadows="always"))
+                                  dome_background_coupled=True, texture_dome_shadows="always",
+                                  uniform_dome_shadows="always", spot_profile="inner_outer"))
 BACKEND = BackendSpec(
     "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {

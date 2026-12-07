@@ -12,8 +12,11 @@ from unienv_sim.state.layout import slot_asset_key
 class Contact(ContactContract):
     after_reload_priorities = {0}
 
-    def __init__(self, world, name, entity, bodies=None):
+    def __init__(self, world, name, entity, bodies=None, *, points=0):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
+        if type(points) is not int or points < 0:
+            raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
+        self.max_points = points
 
     def after_reload(self, *, priority=0, mask=None):
         names = self.world.index[self.entity].body_names
@@ -26,11 +29,18 @@ class Contact(ContactContract):
             select.update(matches)
         self._ids = sorted(select)
         self.world._observe_contacts = True
-        self.observation_space = DictSpace(self.backend, {"net_force": BoxSpace(self.backend, low=-float("inf"),
-            high=float("inf"), shape=(self.world.batch_size, len(self._ids), 3),
-            dtype=self.world.state_space[self.entity]["root_pose"].dtype, device=self.device,
-            metadata=proprio_metadata(frame="world", body_names=[names[i] for i in self._ids], units=["N"] * 3))},
-            device=self.device)
+        dtype = self.world.state_space[self.entity]["root_pose"].dtype
+        body_names = [names[i] for i in self._ids]
+        shape = (self.world.batch_size, len(self._ids))
+        spaces = {"net_force": BoxSpace(self.backend, low=-float("inf"), high=float("inf"), shape=(*shape, 3),
+            dtype=dtype, device=self.device, metadata=proprio_metadata(frame="world", body_names=body_names, units=["N"] * 3))}
+        if self.max_points:
+            self.world._observe_contact_points = True
+            spaces["points"] = BoxSpace(self.backend, low=-float("inf"), high=float("inf"),
+                shape=(*shape, self.max_points, 6), dtype=dtype, device=self.device,
+                metadata=proprio_metadata(frame="link", body_names=body_names, units=["m"] * 3 + ["1"] * 3,
+                    order=["x", "y", "z", "nx", "ny", "nz"], normal="towards body", padding="nan"))
+        self.observation_space = DictSpace(self.backend, spaces, device=self.device)
 
     def get_observation(self, mask=None):
         rows = self.world._rows(mask)
@@ -48,7 +58,43 @@ class Contact(ContactContract):
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
         forces[~self.world._valid_contacts[rows]] = float("nan")
-        return {"net_force": forces}
+        output = {"net_force": forces}
+        if self.max_points:
+            output["points"] = self._points(rows)
+        return output
+
+    def _points(self, rows):
+        from ._rigid import rotate
+
+        world, cap = self.world, self.max_points
+        data = world._contact_points_snapshot
+        out = world._zeros((len(rows), len(self._ids), cap, 6)).fill_(float("nan"))
+        if data is None or data["link_a"].shape[1] == 0:
+            return out
+        for bind, select in world._bindings(self.entity, rows):
+            chosen = rows[select]
+            if not len(chosen):
+                continue
+            local = bind.body_ids[self._ids]
+            ids = local + bind.native.link_start
+            a, b = (data[f"link_{k}"][chosen, None] == ids[None, :, None] for k in ("a", "b"))
+            hits = (a | b) & world._valid_contacts[chosen, None, None]
+            if bind.last_parked is not None:
+                hits &= ~bind.last_parked[chosen, None, None]
+            # Preserve deterministic collider order up to the declared cap.
+            count = min(cap, hits.shape[-1])
+            indices = torch.arange(hits.shape[-1], device=hits.device)
+            idx = torch.where(hits, indices, hits.shape[-1]).topk(count, largest=False).values
+            valid = idx < hits.shape[-1]
+            idx = idx.clamp(max=hits.shape[-1] - 1)
+            normals = data["normal"][chosen[:, None, None], idx]
+            normals = torch.where(a.gather(-1, idx)[..., None], normals, -normals)
+            pos = data["position"][chosen[:, None, None], idx]
+            parent = world._contact_points_poses[bind][chosen][:, self._ids]
+            q = torch.cat((parent[..., 3:4], -parent[..., 4:]), -1)[:, :, None].expand(-1, -1, count, -1)
+            packed = torch.cat((rotate(q, pos - parent[..., None, :3]), rotate(q, normals)), -1)
+            out[select, :, :count] = packed.masked_fill(~valid[..., None], float("nan"))
+        return out
 
 
 _RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "

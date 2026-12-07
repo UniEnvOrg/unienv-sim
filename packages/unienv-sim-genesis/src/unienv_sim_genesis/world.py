@@ -67,6 +67,9 @@ class GenesisWorld(SimWorld, Renderer):
         self._cameras = None
         self._space = None
         self._observe_contacts = False
+        self._observe_contact_points = False
+        self._contact_points_snapshot = None
+        self._contact_points_poses = {}
         self._contact_snapshot = None
         self._tactile_pads = {}
         self._wrench_sensors = {}
@@ -138,6 +141,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._contact_snapshot = None
+        self._contact_points_snapshot = None
+        self._contact_points_poses.clear()
         self._tactile_pads.clear()
         self._wrench_sensors.clear()
         if self._files is not None:
@@ -626,6 +631,13 @@ class GenesisWorld(SimWorld, Renderer):
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
+        if self._observe_contact_points:
+            contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
+            valid = torch.arange(contacts['link_a'].shape[-1], device=self.device)[None, :] < contacts['n_contacts'][:, None]
+            self._contact_points_snapshot = {key: contacts[key].clone() for key in ("position", "normal")}
+            self._contact_points_snapshot.update({key: contacts[key].masked_fill(~valid, -1) for key in ("link_a", "link_b")})
+            self._contact_points_poses = {bind: torch.cat((bind.native.get_links_pos(bind.body_ids),
+                bind.native.get_links_quat(bind.body_ids)), dim=-1) for bind in self._rigids.values()}
         for capture in self._wrench_sensors.values():
             capture()
         if "park" in self.slot_modes.values():
@@ -736,7 +748,12 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.update(sample, self._rows(mask))
 
     def output_metadata(self, camera, output, renderer):
-        return self._cameras.metadata[renderer] if self._cameras is not None else {}
+        data = dict(self._cameras.metadata[renderer]) if self._cameras is not None else {}
+        if output == "normals":
+            data.update(invalid="nan", frame="camera", fallbacks=[dict(feature="normals.source", subject=camera,
+                action="reconstruct geometric normals from adjacent depth rays", category="approximated",
+                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles")])
+        return data
 
     def update_render_lighting(self, sample):
         if self._cameras:

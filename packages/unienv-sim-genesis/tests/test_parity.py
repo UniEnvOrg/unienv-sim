@@ -242,3 +242,75 @@ def test_signed_transmission_bounds_are_intersected_in_physical_units():
     sampled = torch.tensor([[-1., 1.], [-4., -2.]])
     with pytest.raises(ValueError, match='do not intersect'):
         Rigid._validate_bounds(a, torch.tensor([1., .4]), sampled)
+
+
+def test_raster_distant_shadows_can_be_enabled():
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.assets import PBRMaterial
+
+    def box(name, size, z):
+        geom = VisualGeom('surface', Box(size), material=PBRMaterial(base_color=(.7, .7, .7, 1.)))
+        return ObjectSpec(name, Asset(AssetIR(name, name, (Link(name, visuals=(geom,)),))),
+                          fixed=True, pose=Pose((0., 0., z)))
+
+    sun = DistantLight('sun', illuminance=1000., angle=0., cast_shadows=False,
+                       pose=Pose(quat=(np.cos(np.pi / 8), 0., np.sin(np.pi / 8), 0.)))
+    scene = SceneSpec(.02, objects=[box('card', (2., 2., .02), 0.), box('occluder', (.25, .25, .25), .5)],
+                      cameras=[CameraSpec('view', (128, 128), Intrinsics(112, 112, 64, 64),
+                          pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={'rgb': 'genesis.raster'})],
+                      lighting=Lighting(lights=[sun], dome=None))
+    images = []
+    for shadow in (False, True):
+        lit = replace(scene, lighting=Lighting(lights=[replace(sun, cast_shadows=shadow)], dome=None))
+        w = make_world(lit, physics='genesis', num_envs=2, device=_device())
+        try:
+            initialize(w)
+            images.append(host(w.render_pipeline.render(['view'])['view']['rgb']).copy())
+        finally:
+            w.close()
+    before, after = images
+    assert ((before.astype(float) - after).mean(axis=-1) > 40.).sum() > 100
+
+
+def test_named_range_with_mount_collision_automatically_uses_derived():
+    from unienv_sim.nodes import RangeNode
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim import make_env
+
+    scene, config = sensor_case('Range')
+    eye = Asset(AssetIR('eye', 'eye', (_link('eye'),)))
+    scene = replace(scene, objects=(replace(scene.objects[0], asset=eye), scene.objects[1]))
+    w = make_world(scene, physics='genesis', num_envs=2, device=_device())
+    sensor = RangeNode(w, 'ranges', **config)
+    assert sensor.computed == 'derived'
+    env = make_env(w, [sensor])
+    try:
+        env.reset()
+        np.testing.assert_allclose(host(sensor.get_observation()['range']), [[2., np.inf]] * 2, atol=.001)
+    finally:
+        env.close()
+
+
+def test_contact_points_are_body_local_and_masked():
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis.components import Contact
+
+    w = make_world(contact_scene(), physics='genesis', num_envs=2, device=_device())
+    touch = Contact(w, 'touch', 'box', points=8)
+    env = make_env(w, [touch])
+    try:
+        env.reset()
+        assert np.isnan(host(touch.get_observation()['points'])).all()
+        for _ in range(210):
+            w.step()
+        pts = host(touch.get_observation()['points'])
+        valid = pts[1, 0, np.isfinite(pts[1, 0, :, 0])]
+        assert len(valid)
+        np.testing.assert_allclose(valid[:, 3:], np.broadcast_to([0., 0., 1.], valid[:, 3:].shape), atol=.02)
+        w.write_state({'box': {'root_pose': host(w.state()['box']['root_pose'][:1])}}, [True, False])
+        obs = host(touch.get_observation()['points'])
+        assert np.isnan(obs[0]).all()
+        np.testing.assert_array_equal(obs[1], pts[1])
+    finally:
+        env.close()

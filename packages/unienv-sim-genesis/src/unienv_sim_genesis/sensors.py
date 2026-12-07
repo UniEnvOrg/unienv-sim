@@ -118,6 +118,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
 
 def wrench(world, entity, link):
     """Estimate the parent-on-child wrench by balancing the rigid subtree."""
+    import numpy as np
     import torch
     from ._rigid import rotate
 
@@ -125,16 +126,16 @@ def wrench(world, entity, link):
     rigid, ir = bind.native, bind.ir
     if ir.loop_closures or ir.couplings or ir.tendons:
         raise ValueError(f"Genesis ForceTorque on {entity}/{link}: cross-cut constraint wrench is unavailable")
-    ids = {link}
-    for joint in ir.joints:
-        if joint.parent in ids:
-            ids.add(joint.child)
-    native_links = [rigid.get_link(name) for name in ids]
-    local = tuple(sorted(l.idx_local for l in native_links))
+    mount_link = rigid.get_link(link)
+    native_indices = {mount_link.idx}
+    for native_link in rigid.links:
+        if native_link.parent_idx in native_indices:
+            native_indices.add(native_link.idx)
+    local = tuple(i.idx_local for i in rigid.links if i.idx in native_indices)
     glob = bind.ids([i + rigid.link_start for i in local])
     mount = rigid.get_link(link).idx_local
     mount_index = local.index(mount)
-    q_inertial = world._array([rigid.links[i].desc.inertial_quat for i in local])
+    q_inertial = world._array(np.asarray([rigid.links[i].desc.inertial_quat for i in local]))
     gravity = world._array(world.scene.physics.gravity)
     zeros = world._zeros((world.batch_size, 3))
     out = [None, None, None, None]

@@ -123,6 +123,11 @@ class LightingCapabilities:
     dome_background_coupled: bool = False
     #: Whether occlusion of image-based lighting can be controlled.
     texture_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
+    uniform_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
+    #: Native angular profile relative to the portable cosine-power cone.
+    spot_profile: Literal["cosine_power", "cutoff", "inner_outer"] = "cosine_power"
+    #: A single shared shadow switch for all lights of the supported types.
+    shared_shadow_switch: bool = False
 
 
 @dataclass(frozen=True)
