@@ -18,7 +18,7 @@ RASTER = RenderCapabilities(renderers=("raster",), devices=("cuda", "cpu"), pbr=
     lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
 BATCH = RenderCapabilities(renderers=("batch",), devices=("cuda",), pbr="base_color",
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
-NYX = RenderCapabilities(renderers=("nyx",), devices=("cuda",), pbr="scalar", outputs=frozenset({"rgb"}),
+NYX = RenderCapabilities(renderers=("nyx",), devices=("cuda",), pbr="scalar", outputs=frozenset({"rgb"}), splats=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
 BACKEND = BackendSpec(

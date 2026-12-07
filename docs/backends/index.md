@@ -23,5 +23,5 @@ Backends marked in progress register nothing on `main`: `make_world(..., physics
 | CPU physics with contacts, tendons and loop closures; the parity anchor for drift checks | `mujoco` |
 | Thousands of MuJoCo environments on one GPU, with drift from CPU MuJoCo near float precision | `mjwarp` |
 | GPU-batched rigid physics, PBR rasterization or path-traced RGB | `genesis` |
-| Gaussian splats in camera images | `mjwarp` |
+| Gaussian splats in camera images | `genesis.nyx` (RGB), `mjwarp` (RGB and depth) |
 | A different renderer for the same physics | Any physics backend with `render="<backend>"`, or per output in `CameraSpec.outputs` |

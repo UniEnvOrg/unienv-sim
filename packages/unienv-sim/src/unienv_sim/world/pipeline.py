@@ -18,6 +18,12 @@ from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
 
+def _variant_caps(capabilities, route):
+    backend, variant = route
+    caps = capabilities[backend]
+    return caps.variants.get(variant, caps)
+
+
 def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
     """Validate the wiring using specs alone; no simulator import is needed."""
     routes = {}
@@ -51,14 +57,26 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
-            if scene.splats and not caps.splats:
-                raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
             if scene.deformables and not caps.deformable_surfaces:
                 raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {scene.deformables[0].name!r}")
             selected[output] = backend, variant
+        if scene.splats:
+            rgb_route = selected.get("rgb")
+            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).splats
+            for output, route in selected.items():
+                if route is None or _variant_caps(capabilities, route).splats:
+                    continue
+                # Allow explicit geometry passes alongside an RGB route that
+                # sees the splats. Metadata identifies these as rigid-only.
+                if rgb_has_splats and output in {"depth", "seg", "normals"}:
+                    continue
+                backend, variant = route
+                raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
+            if scene.splats and not _variant_caps(capabilities, selected["depth"]).splats:
+                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
                     or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
@@ -151,6 +169,11 @@ class RenderPipeline:
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
         split = any(self.renderers[backend] is not self.world for backend, _ in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
+        if self.world.scene.splats:
+            if route is not None:
+                data.setdefault("includes_splats", _variant_caps(self.capabilities, route).splats)
+            else:
+                data["includes_splats"] = self.output_metadata(camera, "rgb")["includes_splats"]
         if output == "seg":
             data["labels"] = {str(key): label for key, label in self.segmentation_labels(camera).items()}
         return data
