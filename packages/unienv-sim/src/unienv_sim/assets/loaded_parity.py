@@ -41,8 +41,8 @@ class Audit:
         self.counts[check, status] += 1
         if status != 'passed':
             physical_structure = check.startswith(('kinematics', 'joint_state', 'joint_limits', 'collision_filter'))
-            default_category = ('refused' if status == 'unavailable' or check == 'native_build' or physical_structure
-                                else 'approximated')
+            default_category = ('refused' if status in ('skipped', 'unavailable') or check == 'native_build'
+                                or physical_structure else 'approximated')
             row = dict(check=check, subject=subject, status=status, cause=cause or
                        ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
                        category=category or default_category, detail=detail, expected=expected, actual=actual,
@@ -149,7 +149,8 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
 
 def _newton_inertia_approximation(model, link, reference, native):
     """Match the observed tensor to documented Newton 1.6.1 import rules."""
-    if model.get('newton_version') != '1.6.1':
+    if (model.get('newton_version') != '1.6.1' or native.shape != reference.shape or not np.isfinite(native).all()
+            or not np.isfinite(reference).all()):
         return None
     lo, _, hi = np.linalg.eigvalsh(reference)
     threshold = max(1e-6 * hi, 1e-10)
@@ -185,7 +186,8 @@ def _static(a, model):
         atol, rtol = max(a.tol.inertia_kg_m2, precision), a.tol.static_rtol
         native = np.asarray(observed['tensor'])
         explanation = (_newton_inertia_approximation(model, link, reference, native)
-                       if not np.allclose(reference, native, atol=atol, rtol=rtol) else None)
+                       if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=rtol)
+                       else None)
         if explanation is None:
             a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
                       atol=atol, rtol=rtol, detail='tensor about COM in the link frame')
