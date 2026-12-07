@@ -69,3 +69,8 @@ FR3 scene improved from 502/695 to 389/312 ms. The steady RGB-only frame was
 speedup. A 256×6×256 RGB skybox's Python texture input path fell from 63.3
 to 1.58 ms using the public bytes setter. The 640×480 CPU normals stencil
 (synthetic sloped depth with a segmentation boundary) took 74.8 → 17.6 ms.
+
+The default worker count (4 → 8 at 64 rows, 16 → 64 at 1024) measured
+0.300 → 0.184 ms and 1.020 → 0.975 ms respectively for FR3 stepping. Legacy
+mutable `native` mode continues to have Python per-row costs; it is opt-in
+via the warned accessor, not the route for bulk throughput.
