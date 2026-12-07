@@ -95,7 +95,9 @@ core and do not depend on renderer IDs. Kit's semantic predicate is global to
 its render pipeline, so RTX asks for the finest level used by any camera in the
 world; Warp asks for each camera's own level. Only Warp advertises `normals`:
 RTX returns shading normals, not the geometric camera-space normals required
-by the contract.
+by the contract. Both variants declare base-color materials for ranked material
+selection, not a full portable PBR pipeline. Inspect `world.asset_report()` for
+the selected material alternatives and any dropped channels.
 
 The adapter uses the role-specific core USD export or a supplied Z-up,
 metre-scale USD override. Supply overrides with `Asset.load({"*": canonical,
@@ -163,7 +165,7 @@ See the project's remote hosting guide for transport and asset-sharing requireme
 - PhysX cannot expose the translational axes of internal D6 joints in reduced
   coordinates. Newton binds internal planar joints; it does not expose
   internal floating joints with the portable quaternion and child-frame
-  angular velocity. All three backends support floating entity roots, scalar
+  angular velocity. Both backends support floating entity roots, scalar
   affine mimic and point/weld loop closures. Passive spring/limited tendons,
   deformables, particles, L2 native snapshots and simulator-internal seeding
   are not advertised.
