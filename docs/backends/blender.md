@@ -1,11 +1,41 @@
 # Blender
 
-!!! warning "In progress"
-    `unienv-sim-blender` is planned and not on `main`. Nothing on this page is available yet.
+`unienv-sim-blender` is a render-only plugin. Choose `blender.cycles` for path-traced frames or `blender.eevee` for rasterized frames. Pair either with a physics world or re-render a [state recording](../guides/recording.md). `bpy` 5.3 uses Python 3.13; see the package README for install commands, then use [remote hosting](../guides/remote-hosting.md) from your task environment.
 
-Blender will be the first **render-only** backend: Cycles and EEVEE, driven by link poses from any physics world, for offline renders, figures and re-rendering recorded episodes.
+## Camera outputs
 
-- The planned renderer would load render-role exports (glTF / GLB or USD) with full PBR (Principled BSDF), map typed direct lights to Blender lamps, and use Blender World for a textured `DomeLight`. It would choose a [ranked lighting rig](../concepts/lighting-and-alternatives.md) like other renderer variants. No lighting capabilities are registered for Blender yet.
-- Its `bpy` module needs Python 3.13, so it is expected to run as a remote renderer through UniEnv's remote execution (`render_host=`, which raises `NotImplementedError` on `main`). A recorded episode can be re-rendered by [state replay](../guides/recording.md).
+Calibrated cameras accept OpenCV intrinsics `(fx, fy, cx, cy)`, including off-center principal points and unequal focal lengths. RGB is `uint8` sRGB; visual depth is `float32` metres along the optical axis, with +∞ for misses. Normals are world-space Blender render-pass normals rotated into the OpenCV camera frame; smoothing and material normal maps can affect the pass. Segmentation uses Blender's Cryptomatte object IDs and the canonical link/visual identity stored in the asset export. It supplies `seg_visual`, `seg_link` and `seg_entity`; the core derives `seg_class`. Pixel labels use the leading Cryptomatte contributor at 50% coverage or greater, not a blended ID.
 
-Until then, any physics backend can be paired with another local renderer; see [Worlds and Renderers](../concepts/worlds-and-renderers.md#fused-and-paired). See the [design document](../design/index.md#backends).
+Render poses follow the canonical synced bodies, falling back to FK on inputs without body poses. The backend shares one scene and mesh/material set, and re-poses it for each selected row. Masks skip unused rows entirely. This is not a tiled renderer: rendering more rows means more Blender frames. Gaussian splats and deformable surfaces are not supported. The plugin consumes core-exported GLB by default. A role-specific USD export is also supported; set it as the `blender:render` source to use the native USD importer. Its indexed link/visual prims must come from the core USD exporter. If the visual-only USD triggered a consistency diagnostic because it omits the physics topology, use `strict=False` only for a source whose canonical correspondence you have verified.
+
+## Lighting
+
+The [shared lighting planner](../concepts/lighting-and-alternatives.md) selects a rig per variant. Sun, Point, Spot and rectangular/disk Area lights map to native Blender lights. Dome lighting uses a Blender World shader; an independent, exposure-normalized background is composited behind the native transparent film. This keeps a camera-only sky from also lighting the scene. Photometric values are mapped to exposure-normalized **scene-linear** Blender irradiance/radiant power, not real lamp consumption wattage. Sun irradiance scales with `lux / (1.2 × 2**EV100)`; omnidirectional flux and the analytic on-axis spot intensity are normalized before assigning Blender's Light energy. The Blender spot edge profile differs from the analytic core profile. The World scales texture radiance by `nits / (1.2 × 2**EV100)`. EEVEE's world lighting does not provide Cycles' path-traced environment occlusion.
+
+## Example
+
+```python
+--8<-- "examples/remote_blender.py"
+```
+
+Output:
+```text
+rgb: (1, 72, 96, 3) uint8
+depth: (1, 72, 96) float32
+seg_link: (1, 72, 96) int32
+Rendered rows: [0]
+```
+
+## Measured performance
+
+Warm end-to-end time per rendered row in ms (batch wall time divided by rows), including transport, on an RTX PRO 6000 Blackwell Max-Q, CUDA Cycles (4 samples, OpenImageDenoise) and Vulkan EEVEE (4 samples). One moving rigid asset, RGB + depth + link IDs, two timed batches per cell. These are workload-specific measurements, not throughput guarantees.
+
+| Env rows | Cycles 320×240 | Cycles 640×480 | EEVEE 320×240 | EEVEE 640×480 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 229 | 879 | 57 | 137 |
+| 8 | 244 | 777 | 49 | 102 |
+| 64 | 221 | 800 | 55 | 104 |
+
+The pose-sync RPC alone took 0.36–0.59 ms median across those masks. Fused rendering has no `sync()` call or state transfer. Reproduce with `scripts/benchmark_remote_blender.py`.
+
+The separate `scripts/benchmark_blender_placement.py` microbenchmark used 32 linked objects. At 8 and 64 rows, one re-posed set took 0.23 and 0.41 ms per placement/dependency-graph update, versus 1.96 and 4.13 ms for switching between per-env collections. Re-posing kept 32 object blocks instead of 256 or 2,048. The timed placement stage excludes rasterization and serialization, which dominate the end-to-end numbers.

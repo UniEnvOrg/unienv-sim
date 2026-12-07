@@ -251,7 +251,7 @@ def material_color(mat):
     return tuple(np.asarray(mat.baseColorFactor, dtype=float) / 255) if mat.baseColorFactor is not None else (1.,)*4
 
 
-def glb_bytes(scene, pbr_factors=None):
+def glb_bytes(scene, pbr_factors=None, node_extras=None):
     import trimesh
 
     # trimesh rejects a completely empty scene; a camera-less, empty glTF scene is valid.
@@ -264,13 +264,17 @@ def glb_bytes(scene, pbr_factors=None):
         return struct.pack("<4sIIII", b"glTF", 2, 20 + len(body), len(body), 0x4E4F534A) + body
     def restore_factors(tree):
         for material in tree.get("materials", ()):
-            entry = pbr_factors.get(material.get("name"))
+            entry = (pbr_factors or {}).get(material.get("name"))
             if entry:
                 name, rgba = entry
                 material["name"] = name
                 material.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = rgba
 
-    return trimesh.exchange.gltf.export_glb(scene, tree_postprocessor=restore_factors if pbr_factors else None)
+        for node in tree.get("nodes", ()):
+            if tags := (node_extras or {}).get(node.get("name")):
+                node.setdefault("extras", {}).update(tags)
+
+    return trimesh.exchange.gltf.export_glb(scene, tree_postprocessor=restore_factors if pbr_factors or node_extras else None)
 
 
 def visual_glb(out, geom):

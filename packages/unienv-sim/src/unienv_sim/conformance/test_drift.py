@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from unienv_sim import make_world
+from unienv_sim import HostConfig, make_world
 from unienv_sim.plugins import get_backend
 from unienv_sim.state import check_compatible, select
 from unienv_sim.state import fields as f
@@ -12,12 +12,14 @@ from .pytest_plugin import requested_backends
 from .scenes import arm_scene, contact_scene, host, initialize
 
 
-def _drift(reference, candidate, scene, duration):
+def _drift(reference, candidate, scene, duration, *, anchor_subprocess=False):
     if not (get_backend(reference).physics and get_backend(candidate).physics):
         return {"unsupported": "drift needs two physics roles"}
-    a = make_world(scene, physics=reference, num_envs=1, seed=91)
-    b = make_world(scene, physics=candidate, num_envs=1, seed=91)
+    a = make_world(scene, physics=reference, num_envs=1, seed=91,
+                   physics_host=HostConfig() if anchor_subprocess else None)
+    b = None
     try:
+        b = make_world(scene, physics=candidate, num_envs=1, seed=91)
         initialize(a)
         initialize(b)
         compatibility = check_compatible(a.state_space, b.state_space)
@@ -64,7 +66,8 @@ def _drift(reference, candidate, scene, duration):
                 "physics_dt_s": {reference: a.world_timestep, candidate: b.world_timestep}, "metrics": metrics}
     finally:
         a.close()
-        b.close()
+        if b is not None:
+            b.close()
 
 
 @pytest.mark.parametrize("scene_name, factory, duration", [("two_link_arm", arm_scene, 1.), ("box_drop", contact_scene, .6)])
@@ -72,6 +75,7 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     # Drift is only meaningful between simulators: testing backends (the kinematic reference
     # double) are never compared, neither as the anchor nor as a candidate.
     names = [name for name in requested_backends(pytestconfig) if get_backend(name).purpose == "simulator"]
+    anchor_subprocess = pytestconfig.getoption("--anchor-subprocess")
     baseline = pytestconfig.getoption("--drift-anchor")
     if baseline and get_backend(baseline).purpose != "simulator":
         pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
@@ -83,8 +87,8 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     results = []
     for reference, candidate in pairs:
         try:
-            result = _drift(reference, candidate, factory(), duration)
+            result = _drift(reference, candidate, factory(), duration, anchor_subprocess=anchor_subprocess)
         except (ValueError, RuntimeError, NotImplementedError, KeyError) as exc:
             result = {"error": f"{type(exc).__name__}: {exc}"}
-        results.append({"anchor": reference, "candidate": candidate, "scene": scene_name, **result})
+        results.append({"anchor": reference, "anchor_subprocess": anchor_subprocess, "candidate": candidate, "scene": scene_name, **result})
     record_property("drift", results)

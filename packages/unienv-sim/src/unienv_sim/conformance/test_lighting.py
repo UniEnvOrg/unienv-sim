@@ -17,10 +17,15 @@ from .scenes import grey_card, host, initialize
 @pytest.fixture
 def variants(sim_backend):
     backend = get_backend(sim_backend)
-    if not backend.render or not backend.physics:
-        pytest.skip("requires fused rendering")
+    if not backend.render:
+        pytest.skip("requires a renderer")
     caps = backend.render.capabilities
     return {v: caps.variants.get(v, caps).lighting for v in caps.renderers if "rgb" in caps.variants.get(v, caps).outputs}
+
+
+def _make_world(scene, backend, **kwargs):
+    physics = backend if get_backend(backend).physics else "reference"
+    return make_world(scene, physics=physics, render=backend, **kwargs)
 
 
 def _camera(consumer, name="camera"):
@@ -48,7 +53,7 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
                 continue
             lighting = Lighting(lights=[light], dome=None, exposure_ev100=ev)
             scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[_camera(consumer)], lighting=lighting)
-            world = make_world(scene, physics=sim_backend)
+            world = _make_world(scene, sim_backend)
             try:
                 initialize(world)
                 rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
@@ -79,7 +84,7 @@ def test_spot_axis_and_cone(sim_backend, variants, tmp_path):
                               power=lux*spot_solid_angle(angle, 0.), cast_shadows=False)
             scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
                               lighting=Lighting(lights=[light], dome=None))
-            world = make_world(scene, physics=sim_backend)
+            world = _make_world(scene, sim_backend)
             try:
                 initialize(world)
                 frame = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
@@ -121,7 +126,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
         if pinned:
             lighting = _ranked(path, overrides={"*": 50, f"{sim_backend}:render": 0,
                                                 **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
-        world = make_world(replace(scene, lighting=lighting), physics=sim_backend)
+        world = _make_world(replace(scene, lighting=lighting), sim_backend)
         try:
             by_consumer = world.render_pipeline.lighting_report()
             assert set(by_consumer) == {f"{sim_backend}.{v}" for v in variants}
@@ -160,7 +165,7 @@ def test_per_env_blocking_item(sim_backend, variants):
         alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
         c = _camera(f"{sim_backend}.{variant}")
         with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
-            make_world(SceneSpec(.02, cameras=[c], lighting=alt), physics=sim_backend, num_envs=2)
+            _make_world(SceneSpec(.02, cameras=[c], lighting=alt), sim_backend, num_envs=2)
         return
     pytest.skip("all lighting fields can vary per environment on every variant")
 
@@ -176,7 +181,7 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
         light = DistantLight("sun", illuminance=Uniform(500., 1300.), angle=0., cast_shadows=False)
         scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
                           lighting=Lighting(dome=None, lights=[light], exposure_ev100=ev))
-        world = make_world(scene, physics=sim_backend, num_envs=4, seed=28)
+        world = _make_world(scene, sim_backend, num_envs=4, seed=28)
         try:
             initialize(world)
             mask = np.array([False, True, False, True])
