@@ -6,7 +6,8 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
+from unienv_sim.components import BodyProperties as BodyPropertiesContract
+from unienv_sim.components import Contact as ContactContract
 from unienv_sim.plugins import BackendSpec
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
@@ -19,14 +20,26 @@ from . import _native_options, sensors
 from ._checkpoint import Checkpoint
 from ._flex import Flex, attach_flexes, configure_flex
 from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
-from ._native_options import observe as observe_physics_options
-from ._overrides import _CONSTANTS as CONSTANT_FIELDS, bind_native_overrides, native_writes, prepare_native_drives
-from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms, validate_camera
-from ._scene import attach_entities, bind_backdrop_ids
-from ._scale import check_built_scale, validate_scene_scales
-from ._segmentation import palettes
-from ._surface import body_contact_geoms, contact_geoms, ratio_to_restitution, restitution_to_ratio
 from ._model import Part, mj, native_id
+from ._native_options import observe as observe_physics_options
+from ._overrides import _CONSTANTS as CONSTANT_FIELDS
+from ._overrides import bind_native_overrides, native_writes, prepare_native_drives
+from ._render_bind import (
+    RenderHost,
+    add_camera,
+    bind_mounts,
+    bind_part_geoms,
+    validate_camera,
+)
+from ._scale import check_built_scale, validate_scene_scales
+from ._scene import attach_entities, bind_backdrop_ids
+from ._segmentation import palettes
+from ._surface import (
+    body_contact_geoms,
+    contact_geoms,
+    ratio_to_restitution,
+    restitution_to_ratio,
+)
 from .visual_materials import VisualMaterials, explicit_rgba
 
 __all__ = (

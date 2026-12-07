@@ -17,9 +17,9 @@ def setup(backend, variants, options):
     validate_gpu(options.get("render_gpu"))
     # PyOpenGL and MuJoCo bind one loader per process. Honor an explicit
     # headless software selection even when a hardware EGL device also exists.
-    if "gl" in variants and "graphics" not in options and "device" not in options:
-        if os.environ.get("MUJOCO_GL", "").lower() == "osmesa":
-            options = {**options, "graphics": {"gl": "opengl-osmesa"}}
+    if ("gl" in variants and "graphics" not in options and "device" not in options
+            and os.environ.get("MUJOCO_GL", "").lower() == "osmesa"):
+        options = {**options, "graphics": {"gl": "opengl-osmesa"}}
 
     def available(variant, api, device):
         if device == "cpu" and type(options.get("render_gpu")) is int:

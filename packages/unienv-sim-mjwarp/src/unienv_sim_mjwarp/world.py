@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 
 import mujoco_warp as mjw
 import numpy as np
@@ -9,31 +10,39 @@ import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
-from collections.abc import Sequence
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
 from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
-from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim_mujoco import family
-from unienv_sim_mujoco.family import Checkpoint, bind_native_overrides, prepare_native_drives
-from unienv_sim_mujoco.family import attach_flexes, configure_flex
-from unienv_sim_mujoco.family import attach_entities
-from unienv_sim_mujoco.family import validate_scene_scales
-from unienv_sim_mujoco.family import mj
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import split_slot_assets
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role
+from unienv_sim_mujoco import family
+from unienv_sim_mujoco.family import (
+    Checkpoint,
+    attach_entities,
+    attach_flexes,
+    bind_native_overrides,
+    configure_flex,
+    mj,
+    prepare_native_drives,
+    validate_scene_scales,
+)
 
 from . import kernels
-from .components import BATCHED_PROPERTIES, apply_native_overrides, apply_scene_properties
-from .device import Cuda
-from .tactile import tactile
 from ._parts import WarpFlex, WarpPart
-from .render import RayRenderer, _BATCH_LIGHTS
+from .components import (
+    BATCHED_PROPERTIES,
+    apply_native_overrides,
+    apply_scene_properties,
+)
+from .device import Cuda
+from .render import _BATCH_LIGHTS, RayRenderer
 from .spec import BACKEND
+from .tactile import tactile
 
 # Data fields that feed the next solve, not its recomputable work buffers.
 _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
@@ -442,7 +451,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         return self._with_controller_state(out, mask)
 
     def _put(self, target, rows, columns, value):
-        if isinstance(rows, slice) or isinstance(columns, slice) or isinstance(columns, int):
+        if isinstance(rows, slice) or isinstance(columns, (slice, int)):
             target[rows, columns] = value
         else:
             target[rows[:, None], columns] = value
@@ -710,7 +719,6 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             self.update_scene(sample, mask)
 
     def _apply_scene_properties(self, sample, mask):
-        from .components import apply_native_overrides, apply_scene_properties
         apply_scene_properties(self, sample, mask)
         apply_native_overrides(self, sample, mask)
 

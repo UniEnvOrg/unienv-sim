@@ -3,9 +3,12 @@
 import logging
 import os
 import sys
+
 from unienv_sim_mujoco.family_spec import default_gl
 
 from ._upstream import has_initialized_gpu_client
+
+__all__ = ("jax", "jnp")
 
 # All MJX runtime entry points go through here before importing the engine.
 default_gl()

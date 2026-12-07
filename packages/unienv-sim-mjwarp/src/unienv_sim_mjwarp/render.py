@@ -11,20 +11,30 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
-from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials, explicit_rgba
-from unienv_sim_mujoco.family import bind_backdrop_ids
-from unienv_sim_mujoco.family import palettes
-from unienv_sim_mujoco.family import RenderHost, add_camera, bind_mounts, bind_part_geoms
-from unienv_sim_mujoco.family import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from unienv_sim.scene.spec import SpotLight
-from unienv_sim.world.lighting import direction, spot_exponent
-from unienv_sim_mujoco.family import mj, native_id
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.world.lighting import direction, spot_exponent
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+from unienv_sim_mujoco.family import (
+    RenderHost,
+    add_camera,
+    ambient_rgb,
+    bind_backdrop_ids,
+    bind_mounts,
+    bind_part_geoms,
+    explicit_rgba,
+    light_args,
+    mj,
+    native_id,
+    palettes,
+    skybox_pixels,
+    unitless_rgb,
+)
+from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials
 
 from .kernels import offset_ray_origins, pack_camera
 from .splats import splat_groups
@@ -50,7 +60,11 @@ class RayHost(RenderHost, Protocol):
     _host: mj.MjModel
     _model: mjw.Model
     _data: mjw.Data
+    _poses: torch.Tensor
+    _choices: dict[str, torch.Tensor]
+    _all_rows: torch.Tensor
 
+    def _rows(self, mask): ...
     def _tensor(self, values, dtype): ...
     def _cuda(self): ...
 
@@ -211,6 +225,7 @@ class RayRenderer:
                     vals["light_active"][row, lid] = True
                     vals["light_ambient"][row, lid] = ambient_rgb(rig.dome, rig.exposure_ev100)
         self._light_values = {key: self._tensor(value) for key, value in vals.items()}
+
     def _set_visibility(self, p, rows):
         if "render" not in self.roles or not p.slot:
             return
@@ -389,8 +404,7 @@ class RayRenderer:
     def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         from unienv_sim.world.graphics import cuda_metadata
 
-        metadata = cuda_metadata("warp", self.device)
-        return metadata
+        return cuda_metadata("warp", self.device)
 
     def _set_visual_base_color(self, variant, ids, gids, color):
         if variant != "raytrace":

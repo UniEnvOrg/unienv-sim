@@ -1,37 +1,41 @@
 """Stateful UniEnv adapter for the pure MJX simulation."""
 from __future__ import annotations
+
 from functools import partial
 from types import MappingProxyType
 
 from ._jax import jax, jnp  # isort: skip
-from ._upstream import data_field
-import mujoco as mj
-from mujoco import mjx
-import numpy as np
+# isort: split
+from collections.abc import Sequence
 
+import mujoco as mj
+import numpy as np
+from mujoco import mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
-from collections.abc import Sequence
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
 from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
-from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim.state import fields as f
 from unienv_sim.state import entity_state_space
-from unienv_sim.world.sim_world import SimWorld
+from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco import family
-from unienv_sim_mujoco.family import Checkpoint
-from unienv_sim_mujoco.family import bind_native_overrides, native_writes, prepare_native_drives
-from unienv_sim_mujoco.family import attach_entities
+from unienv_sim_mujoco.family import (
+    Checkpoint,
+    attach_entities,
+    bind_native_overrides,
+    native_writes,
+    prepare_native_drives,
+)
 
+from ._upstream import data_field
 from .cache import configure_compilation_cache
 from .components import property_columns
 from .functional import MjxFuncWorld, put_properties, select_rows
 from .sensors import motion, tactile, wrench
 from .spec import BACKEND
-
 
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
                 "tendon_invweight0"}

@@ -4,21 +4,32 @@ from collections.abc import Mapping, Sequence
 from typing import Protocol
 
 import numpy as np
-from unienv_sim.scene.spec import CameraSpec
+from unienv_sim.scene.spec import CameraSpec, SceneSpec
+from unienv_sim.world.segmentation import SegmentationTable
 
-from ._segmentation import bind_geom_ids
+from ._flex import Flex
 from ._model import Part, is_virtual_link, mj, native_id
+from ._scene import Visual
+from ._segmentation import bind_geom_ids
 
 
 class RenderHost(Protocol):
     """Scene/address data the renderer mixins borrow from their world."""
 
-    _spec: mj.MjSpec
-    _parts: Mapping[str, Part]
-    graphics_paths: Mapping
-    _render_only: bool
-    _cameras: Mapping[str, CameraSpec]
+    scene: SceneSpec
+    roles: frozenset[str]
     batch_size: int
+    graphics_paths: Mapping[str, tuple[str, str]]
+    segmentation: SegmentationTable
+    _spec: mj.MjSpec
+    _render_only: bool
+    _parts: Mapping[str, Part]
+    _visuals: Sequence[Visual]
+    _flexes: Mapping[str, Flex]
+    _static_backdrop: Visual | None
+    _render_routes: Mapping[str, Sequence[tuple[str, str]]]
+    _lighting_plans: Mapping
+    _backdrop_geometry: Mapping
 
     def _entity_parts(self, entity: str) -> Sequence[Part]: ...
 

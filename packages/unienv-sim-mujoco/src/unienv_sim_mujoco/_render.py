@@ -5,27 +5,25 @@ from contextlib import ExitStack, nullcontext
 from typing import Protocol
 
 import numpy as np
-
-from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
 from unienv_sim.scene.spec import PointLight, SpotLight
-from unienv_sim.world.light_texture import linear_to_srgb
-from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
+from unienv_sim.world.light_texture import linear_to_srgb
+from unienv_sim.world.lighting import direction, spot_exponent
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
-from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms
-from ._scene import bind_backdrop_ids
-from ._segmentation import palettes
 from ._gpu import make_classic, validate_gpu
 from ._image_passes import classic_geometry, normals_from_depth
 from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from ._model import mj, native_id
+from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms
+from ._scene import bind_backdrop_ids
+from ._segmentation import palettes
 from .visual_materials import explicit_rgba
-
 
 _SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
 _GL_AXES = np.diag([1., -1., -1.])  # OpenCV right/down/forward -> GL right/up/back
@@ -39,7 +37,11 @@ def rotation(quat):
 
 class ClassicHost(RenderHost, Protocol):
     _host: mj.MjModel
+    _choices: dict[str, np.ndarray]
+    _synced: dict
+    _synced_rows: np.ndarray
 
+    def _ids(self, mask): ...
     def _refresh(self, rows): ...
     def _render_data(self, row): ...
 

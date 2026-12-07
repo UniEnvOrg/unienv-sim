@@ -1,15 +1,16 @@
 """Lockstep stepping on MuJoCo's native worker pool, retaining its solver data."""
 
-from concurrent.futures import ThreadPoolExecutor
-from copy import copy
 import os
 import warnings
+from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 
 import numpy as np
-from mujoco.batch import Batch, MODEL_FIELDS
 
-from ._model import mj
+from ._model import mj  # load the runtime GL default before mujoco.batch
 
+# isort: split
+from mujoco.batch import MODEL_FIELDS, Batch
 
 _INTEGRATION = mj.mjtState.mjSTATE_INTEGRATION
 
@@ -290,7 +291,6 @@ class _LiveRows(_Rows):
             mj.mj_comPos(model, data)
             mj.mj_camlight(model, data)
         return data
-
 
     def native_snapshot(self, row):
         model, data = copy(self.models[row]), copy(self.data[row])

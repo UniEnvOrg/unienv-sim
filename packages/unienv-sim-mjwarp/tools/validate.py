@@ -13,7 +13,6 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-import numpy as np
 import torch
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world

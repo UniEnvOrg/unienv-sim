@@ -1,6 +1,10 @@
 """Scene-linear RGB composition and Blender's display transform."""
 import numpy as np
-from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sample_texture
+from unienv_sim.world.light_texture import (
+    linear_texture,
+    linear_to_srgb,
+    sample_texture,
+)
 from unienv_sim.world.lighting import radiance_gain
 
 

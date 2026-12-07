@@ -1,40 +1,42 @@
 """CPU MuJoCo world backed by native Batch or live MjData rows."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-
 from unienv_interface.space import DictSpace
-from collections.abc import Sequence
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
 from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.sample import SceneSample, _mask_ids
 from unienv_sim.scene.spec import SceneSpec
-from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import split_slot_assets
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 
-from . import _native_options
-from . import family
+from . import _native_options, family
+from ._batched import simulation_rows, worker_count
 from ._checkpoint import Checkpoint
-from ._overrides import _CONSTANTS, apply_native_overrides, bind_native_overrides, prepare_native_drives
-from ._tactile import prepare as prepare_tactile, tactile
+from ._flex import attach_flexes, configure_flex
+from ._model import Part, mj
+from ._overrides import (
+    _CONSTANTS,
+    apply_native_overrides,
+    bind_native_overrides,
+    prepare_native_drives,
+)
+from ._render import ClassicGL, rotation
+from ._scale import validate_scene_scales
+from ._scene import attach_entities
+from ._tactile import prepare as prepare_tactile
+from ._tactile import tactile
 from .components import object_property
 from .sensors import wrench
-from ._flex import attach_flexes, configure_flex
-from ._batched import simulation_rows, worker_count
-from ._model import Part, mj
-from ._render import ClassicGL, rotation
-from ._scene import attach_entities
-from ._scale import validate_scene_scales
 from .spec import BACKEND
-
 
 
 def _span(ids, *, ordered=True):

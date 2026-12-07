@@ -1,12 +1,13 @@
 """Read the solved MJX contact and reaction fields without leaving JAX."""
 
 from ._jax import jax, jnp  # isort: skip
+# isort: split
 import numpy as np
 from mujoco import mjx
-
-from ._upstream import contact_force_dim, data_field
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import _cross, compose_pose
+
+from ._upstream import contact_force_dim, data_field
 
 
 def motion(world, entity, link):

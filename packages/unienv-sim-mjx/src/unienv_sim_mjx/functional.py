@@ -2,15 +2,21 @@
 from typing import NamedTuple
 
 from ._jax import jax, jnp  # isort: skip
-from ._upstream import data_field
-from mujoco import mjtStage, mjx
+# isort: split
 import numpy as np
-
+from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim_mujoco.family import TARGET_FIELD_BY_KIND, quaternion_slices, resolve_actuator_ids
+from unienv_sim_mujoco.family import (
+    TARGET_FIELD_BY_KIND,
+    quaternion_slices,
+    resolve_actuator_ids,
+)
+
+from ._upstream import data_field
+
 
 class MjxState(NamedTuple):
     data: mjx.Data
@@ -285,10 +291,10 @@ class MjxFuncWorld(FuncWorld):
                 value = select_rows(a[:, idx], value, mask)
             return a.at[:, idx].set(value)
 
-        for name, fields in fields.items():
+        for name, patch in fields.items():
             entity = self.aliases.get(name, name)
             p = self.entities[entity]
-            changes = {k: v for k, v in fields.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}
+            changes = {k: v for k, v in patch.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}
             if not p.present:
                 if f.ROOT_POSE in changes:
                     q = changes[f.ROOT_POSE]

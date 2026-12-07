@@ -1,10 +1,17 @@
 """Blender render-role declaration, importable even in a different Python env."""
 from dataclasses import replace
 
-from unienv_sim.world.lighting import register_exposure_mapping
-from unienv_sim.scene.parity import ParityRule, ParityRules
+from unienv_sim.plugins import (
+    BackendSpec,
+    Graphics,
+    Hosting,
+    LightingCapabilities,
+    RenderCapabilities,
+    RenderRole,
+)
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
-from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, RenderCapabilities, RenderRole
+from unienv_sim.scene.parity import ParityRule, ParityRules
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 LIGHTING_RULES = ParityRules("lighting", (

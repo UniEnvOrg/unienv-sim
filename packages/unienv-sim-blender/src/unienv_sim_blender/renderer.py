@@ -1,39 +1,41 @@
 """Native Blender rendering with a shared scene and masked, packed pose updates."""
 from __future__ import annotations
 
+import os
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
-from typing import NamedTuple
 from tempfile import TemporaryDirectory
 from threading import current_thread, main_thread
-import os
+from typing import NamedTuple
 
 import numpy as np
-
-from unienv_sim.world.renderer import RenderOutputs, RenderRequests
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.state.fields import StateDict
-from unienv_sim.assets.asset import Assets
-from unienv_sim.scene.spec import SceneSpec
-from unienv_sim.world.sim_world import Role
 from unienv_sim import Intrinsics, rest_geometry
+from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.deformables import surface_mesh
-from unienv_sim.scene.sample import _mask_ids
+from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, link_pose_map
-from unienv_sim.world.segmentation import BACKDROP
+from unienv_sim.state.fields import StateDict
+from unienv_sim.state.kinematics import (
+    body_poses_from_joints,
+    compose_pose,
+    link_pose_map,
+)
 from unienv_sim.state.layout import slot_entity
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer
 from unienv_sim.world._native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.segmentation import BACKDROP
+from unienv_sim.world.sim_world import Role
 
 from . import _native_options
 from ._asset_handle import render_selection
-from ._mesh_cache import CACHE as _MESH_CACHE
-from ._import import import_splat, mesh_parts
 from ._color import _display_rgb, _rgb
+from ._import import import_splat, mesh_parts
+from ._mesh_cache import CACHE as _MESH_CACHE
 from ._passes import _ENGINE, _passes, add_rgb_compositor, decode_frame
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .particles import make_particle_surface

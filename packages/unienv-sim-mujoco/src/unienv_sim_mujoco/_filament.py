@@ -27,7 +27,6 @@ _DEFAULT_SKY_INTENSITY = 5000.
 _SRGB8 = np.rint(linear_to_srgb(np.minimum(1., np.arange(256)*_FIXED_CAMERA_GAIN/255.))*255.).astype(np.uint8)
 
 
-
 def _sky_ktx(rgb, gain):
     """A linear RGBA16F cubemap, keeping HDR sky texels until camera exposure."""
     _, size, _, _ = rgb.shape
@@ -37,6 +36,7 @@ def _sky_ktx(rgb, gain):
     header = bytes.fromhex("ab4b5458203131bb0d0a1a0a") + struct.pack(
         "<13I", 0x04030201, 0x140B, 2, 0x1908, 0x881A, 0x1908, size, size, 0, 0, 6, 1, 0)
     return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
+
 
 class Filament:
     def __init__(self, model, option, gpu, device, flexes=()):
@@ -105,7 +105,6 @@ class Filament:
             if flex.id not in self._flex_added:
                 self.scene.add_renderable(drawable)
                 self._flex_added.add(flex.id)
-
 
     def _target(self, w, h, output):
         api = self.api
