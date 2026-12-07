@@ -1,6 +1,8 @@
 # Writing a Backend Plugin
 
 A new simulator is added from its own package, with no change to the core. This walkthrough builds a minimal physics backend, `teleport`, registers it, uses it with the generic nodes, and runs the conformance kit on it. It follows the shape of the core's [reference backend](../backends/reference.md) (`packages/unienv-sim/src/unienv_sim/_reference/`), which is the shortest complete implementation of both roles; read it next.
+See the [Adapter API](../design/adapter-api.md) for composer inputs, binding lifetimes, and shared helpers.
+
 
 What you write:
 

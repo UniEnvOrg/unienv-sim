@@ -30,7 +30,7 @@ BACKENDS = tuple(NEEDS)
 def cache_dir():
     # The cache implementation is stdlib-only, but importing its package would
     # load NumPy in a scheduler meant to run under system Python.
-    cache = runpy.run_path(str(ROOT / "packages/unienv-sim/src/unienv_sim/assets/_cache_store.py"))
+    cache = runpy.run_path(str(ROOT / "packages/unienv-sim/src/unienv_sim/assets/cache_store.py"))
     return cache["cache_home"]()
 
 
