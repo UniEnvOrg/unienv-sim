@@ -18,7 +18,7 @@ from ._mesh import geometry, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "3"
+    version = "4"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -39,7 +39,10 @@ def origin(node, pose):
     r = rotation(pose.quat)
     c = math.hypot(r[0, 0], r[1, 0])
     pitch = math.atan2(-r[2, 0], c)
-    roll, yaw = ((math.atan2(r[2, 1], r[2, 2]), math.atan2(r[1, 0], r[0, 0])) if c > 1e-12
+    # Near pitch ±pi/2 the independent roll/yaw formulas divide the
+    # information between nearly-zero matrix entries and lose precision.
+    # Holding yaw at zero preserves the observable rotation at the pole.
+    roll, yaw = ((math.atan2(r[2, 1], r[2, 2]), math.atan2(r[1, 0], r[0, 0])) if c > 1e-8
                  else (math.atan2(-r[1, 2], r[1, 1]), 0.))
     ET.SubElement(node, "origin", xyz=numbers(pose.position), rpy=numbers((roll, pitch, yaw)))
 

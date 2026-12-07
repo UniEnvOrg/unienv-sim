@@ -512,3 +512,15 @@ def test_usd_preserves_submilliradian_body_rotation(tmp_path):
     output = get_exporter("usd").export(ir, tmp_path)
     exported, aliases = _normalize_world(ir, get_importer("usd").load(output.path).ir, "usd")
     assert not compare_structure(ir, exported, body_map=aliases)
+
+
+def test_urdf_preserves_rotation_close_to_euler_gimbal_pole(tmp_path):
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._consistency import compare_structure
+
+    q = (.5000000000024483, .5, -.5, .4999999999975517)
+    ir = AssetIR("pole", "base", (Link("base"), Link("child")), (
+        Joint("offset", "fixed", "base", "child", Pose((.1, .2, .3), q)),
+    ))
+    result = get_exporter("urdf+glb").export(ir, tmp_path)
+    assert not compare_structure(ir, get_importer("urdf").load(result.path).ir)
