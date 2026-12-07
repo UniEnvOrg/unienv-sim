@@ -257,8 +257,11 @@ class SimWorld(World, ABC):
                 items.append(item.to_metadata())
             if result := spec.material.calibration.get(self.backend_name):
                 row["calibration"] = result
+                detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
+                if held_out := result.get("validation_channel_relative_rmse"):
+                    detail += f"; held-out per-channel relative RMSE: {held_out}"
                 item = DEFORMABLE_RULES.decide("deformable.calibration", subject, **args, accepted=("deformable.calibration",),
-                    detail=f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}")
+                                              detail=detail)
                 items.append(item.to_metadata())
         return rows
 
