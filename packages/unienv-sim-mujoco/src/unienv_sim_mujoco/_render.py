@@ -16,7 +16,7 @@ from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
-from ._gpu import make_classic, validate_gpu
+from .gpu import make_classic, validate_gpu
 from ._image_passes import classic_geometry, normals_from_depth
 from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from ._model import mj, native_id

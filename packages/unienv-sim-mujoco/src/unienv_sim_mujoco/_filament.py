@@ -12,7 +12,7 @@ from unienv_sim.world.lighting import candela, radiance_gain
 
 from ._ibl import image_model
 from ._lighting import skybox_radiance
-from ._gpu import filament_context
+from .gpu import filament_context
 from ._model import mj
 
 

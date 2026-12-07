@@ -1,4 +1,4 @@
-"""Process-local loader selection and render-device provenance (Linux)."""
+"""MuJoCo graphics discovery and loader setup; importing this module does not load an engine."""
 
 from contextlib import contextmanager
 import ctypes as c
