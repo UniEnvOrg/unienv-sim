@@ -70,7 +70,7 @@ class IsaacWorld(SimWorld, Renderer):
         self.world_timestep = self._dt
         self._native_sensors = []
         self._native_assets = {}
-        self._sim = self._cameras = None
+        self._sim = self._cameras = self._visual_pose_writer = None
         self._cache = None
         self._all_rows = None
         self._mask_indices = None
@@ -131,13 +131,15 @@ class IsaacWorld(SimWorld, Renderer):
             return
         sim, self._sim = self._sim, None
         try:
+            if self._visual_pose_writer is not None:
+                self._visual_pose_writer.close()
+                self._visual_pose_writer = None
             type(sim).clear_instance()
         finally:
             self._rigids = {}
             self._target_ids.clear()
             self._mask_indices = None
             self._visuals = {}
-            self._visual_xform_ops = {}
             self._splats = {}
             self._native_assets = {}
             self._native_sensors.clear()
@@ -193,7 +195,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
-        self._visual_xform_ops = {}
         self._splats = {}
         self._splat_poses = {}
         self._visual_irs = {}
@@ -779,9 +780,9 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim.forward()
 
     def _write_visual_xforms(self, rows, updates):
-        if not updates:
+        if not updates or not len(rows):
             return
-        from pxr import Gf, Sdf, UsdGeom
+        from ._usd import VisualPoseWriter
 
         # Transfer env indices and all link poses in one ordered copy. USD
         # still owns these hierarchy roots: writing just a FabricFrameView
@@ -794,18 +795,12 @@ class IsaacWorld(SimWorld, Renderer):
         host = staging.cpu()
         indices = host[:start].view(rows.dtype).tolist()
         values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
-        stage = self._sim.stage
-        ops = self._visual_xform_ops
-        with Sdf.ChangeBlock():
-            for j, (suffix, _) in enumerate(updates):
-                for env, pose in zip(indices, values[:, j], strict=True):
-                    key = suffix, env
-                    if (pair := ops.get(key)) is None:
-                        xf = UsdGeom.Xformable(stage.GetPrimAtPath(_ENV.format(env) + suffix))
-                        pair = ops[key] = xf.GetTranslateOp(), xf.GetOrientOp()
-                    t, q = pair
-                    t.Set(Gf.Vec3d(*map(float, pose[:3])))
-                    q.Set(Gf.Quatd(*map(float, pose[3:])))
+        if self._visual_pose_writer is None:
+            self._visual_pose_writer = VisualPoseWriter(self._sim.stage)
+        self._visual_pose_writer.write(
+            (_ENV.format(env) + suffix for suffix, _ in updates for env in indices),
+            (pose for j in range(len(updates)) for pose in values[:, j]),
+        )
 
     def _mount_pose(self, entity, link, rows):
         fused = "physics" in self.roles

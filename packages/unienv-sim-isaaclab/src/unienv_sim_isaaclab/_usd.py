@@ -15,6 +15,18 @@ from unienv_sim.state.kinematics import planar_axes
 from ._binding import bound, drive_plan, physx_drive_damping
 
 
+_TRANSLATION_TYPES = {
+    UsdGeom.XformOp.PrecisionDouble: Gf.Vec3d,
+    UsdGeom.XformOp.PrecisionFloat: Gf.Vec3f,
+    UsdGeom.XformOp.PrecisionHalf: Gf.Vec3h,
+}
+_ORIENTATION_TYPES = {
+    UsdGeom.XformOp.PrecisionDouble: Gf.Quatd,
+    UsdGeom.XformOp.PrecisionFloat: Gf.Quatf,
+    UsdGeom.XformOp.PrecisionHalf: Gf.Quath,
+}
+
+
 def _source_names(mapping, name):
     return {name, *(src for src, dest in mapping.items() if dest == name)}
 
@@ -44,17 +56,79 @@ def open_asset(handle):
     return str(path), asset
 
 
-def set_pose(prim, values):
+def _pose_ops(prim):
     xf = UsdGeom.Xformable(prim)
-    t = xf.GetTranslateOp() or xf.AddTranslateOp()
-    q = xf.GetOrientOp() or xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble)
-    t.Set(Gf.Vec3d(*map(float, values[:3])))
-    w, x, y, z = map(float, values[3:])
-    if q.GetPrecision() == UsdGeom.XformOp.PrecisionDouble:
-        q.Set(Gf.Quatd(w, x, y, z))
-    else:
-        q.Set(Gf.Quatf(w, x, y, z))
-    xf.SetXformOpOrder([t, q])
+    # An authored attribute can survive removal from xformOpOrder. Reuse its
+    # type instead of re-adding it at the default precision.
+    t = xf.GetTranslateOp() or UsdGeom.XformOp(prim.GetAttribute("xformOp:translate")) or xf.AddTranslateOp()
+    q = (xf.GetOrientOp() or UsdGeom.XformOp(prim.GetAttribute("xformOp:orient"))
+         or xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble))
+    if list(xf.GetXformOpOrderAttr().Get() or ()) != [t.GetOpName(), q.GetOpName()]:
+        xf.SetXformOpOrder([t, q])
+    return t, q, _TRANSLATION_TYPES[t.GetPrecision()], _ORIENTATION_TYPES[q.GetPrecision()]
+
+
+def _write_pose_ops(ops, values):
+    t, q, vec, quat = ops
+    t.Set(vec(*map(float, values[:3])))
+    q.Set(quat(*map(float, values[3:])))
+
+
+def set_pose(prim, values):
+    _write_pose_ops(_pose_ops(prim), values)
+
+
+class VisualPoseWriter:
+    """Own a bounded cache of authored rigid visual root ops on one USD stage."""
+
+    # Keep at most ~4 MiB of Python/Usd handles in a large split renderer.
+    max_cached = 8192
+
+    def __init__(self, stage):
+        from pxr import Tf
+
+        self.stage = stage
+        self.ops = {}
+        self._notice = Tf.Notice.Register(Usd.Notice.ObjectsChanged, self._changed, stage)
+
+    def _changed(self, notice, _sender):
+        # A recompose or a removed parent can invalidate descendant handles.
+        # Ordinary value writes and unrelated property changes do not.
+        if not self.ops:
+            return
+        for path in notice.GetResyncedPaths():
+            if not path.IsPropertyPath():
+                self.ops.clear()
+                return
+            if path.name in {"xformOpOrder", "xformOp:translate", "xformOp:orient"}:
+                self.ops.pop(path.GetPrimPath(), None)
+        for path in notice.GetChangedInfoOnlyPaths():
+            if path.name == "xformOpOrder":
+                self.ops.pop(path.GetPrimPath(), None)
+
+    def close(self):
+        self._notice.Revoke()
+        self.ops.clear()
+
+    def write(self, paths, values):
+        # Recover order on cache miss, including an externally cleared order.
+        # Do not walk the stage to find dirty ops or continually evict handles
+        # when the working set exceeds the cache. Reusing a stable subset is
+        # preferable to cycling the entire working set into the cache.
+        remember = {}
+        with Sdf.ChangeBlock():
+            for path, pose in zip(paths, values, strict=True):
+                path = Sdf.Path(path)
+                if (ops := self.ops.get(path)) is None:
+                    prim = self.stage.GetPrimAtPath(path)
+                    ops = _pose_ops(prim)
+                    if len(self.ops) + len(remember) < self.max_cached:
+                        remember[path] = ops
+                _write_pose_ops(ops, pose)
+        # Our own new/changed orders publish notices as ChangeBlock exits;
+        # populate misses afterward, when the authored order is visible.
+        self.ops.update(remember)
+
 
 
 def _joint_axis(prim):
