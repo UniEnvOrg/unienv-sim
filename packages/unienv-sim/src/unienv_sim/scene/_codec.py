@@ -12,6 +12,7 @@ import numpy as np
 
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, Uniform
+from .native import NativeElement
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
 _UNIONS = (Union, UnionType)
@@ -33,13 +34,14 @@ def _hints_for_deformable_source():
     return _hints(DeformableSpec)["asset"]
 
 
+@lru_cache(maxsize=512)
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
         return {(get_origin(t) or t).__name__: t for t in get_args(annotation)
                 if is_dataclass(get_origin(t) or t)}
     return {}
 
-
+@lru_cache(maxsize=512)
 def _container(annotation, origins):
     if get_origin(annotation) in origins:
         return annotation
@@ -48,7 +50,7 @@ def _container(annotation, origins):
     return Any
 
 
-
+@lru_cache(maxsize=512)
 def _record_hints(annotation, cls):
     # get_type_hints doesn't accept a subscripted alias and otherwise leaves T unbound.
     args = get_args(annotation)
@@ -74,20 +76,33 @@ def _dist_hints(cls, inner, hints):
         return {**hints, **{key: components for key in ("low", "high", "mean") if key in hints}}
     return hints
 
+
 def encode(value, annotation=Any):
     from ..assets.asset import Asset
 
-    from .native import NativeElement
+    return _encode(value, annotation, Asset)
+
+
+def _encode(value, annotation, Asset):
+    # Most IR leaves are plain scalars. Never run typing/dataclass inspection
+    # or a recursive module import for these.
+    if type(value) in (str, bool, int) or value is None:
+        return value
+    if type(value) is float:
+        if isfinite(value):
+            return value
+        if isinf(value):
+            return {"_float": "inf" if value > 0 else "-inf"}
 
     if isinstance(value, NativeElement):
         if not value.recordable:
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
-        return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": encode(value.data)}
+        return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": _encode(value.data, Any, Asset)}
     if isinstance(value, Asset):
         if value.has_alternatives or annotation == _hints_for_deformable_source():
             # A plain source map would lose canonical_option and alias maps.
             return {"_type": "Asset", **value.to_dict()}
-        return encode(value.sources, annotation)
+        return _encode(value.sources, annotation, Asset)
     if isinstance(value, Dist) and type(value) not in _DISTS.values():
         raise TypeError(f"Cannot serialize distribution {type(value).__name__}")
     if is_dataclass(value) and not isinstance(value, type):
@@ -97,7 +112,7 @@ def encode(value, annotation=Any):
             dist = _container(annotation, (Dist,))
             if get_args(dist):
                 hints = _dist_hints(cls, get_args(dist)[0], hints)
-        data = {f.name: encode(getattr(value, f.name), hints[f.name]) for f in fields(value)}
+        data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
         if isinstance(value, Dist):
             data["_dist"] = cls.__name__
         elif len(_alternatives(annotation)) > 1 or (cls is Alternatives and get_origin(annotation) in _UNIONS):
@@ -109,11 +124,11 @@ def encode(value, annotation=Any):
         if not all(isinstance(k, str) for k in value):
             raise TypeError("Scene document mapping keys must be strings")
         args = get_args(_container(annotation, (Mapping, dict)))
-        data = {k: encode(v, args[1] if args else Any) for k, v in value.items()}
+        data = {k: _encode(v, args[1] if args else Any, Asset) for k, v in value.items()}
         # Backend extras are arbitrary string-keyed mappings, including marker-like keys.
         return {"_mapping": data} if len(data) == 1 and any(key in data for key in _MARKERS) else data
     if isinstance(value, (np.ndarray, np.generic)):
-        return encode(value.tolist(), annotation)
+        return _encode(value.tolist(), annotation, Asset)
     if isinstance(value, PurePath):
         return str(value)
     if isinstance(value, (str, bool, int)) or value is None:
@@ -127,8 +142,8 @@ def encode(value, annotation=Any):
         seq = _container(annotation, (Sequence, tuple, list))
         args = get_args(seq)
         if args and get_origin(seq) is tuple and args[-1] is not Ellipsis:
-            return [encode(v, t) for v, t in zip(value, args, strict=True)]
-        data = [encode(v, args[0] if args else Any) for v in value]
+            return [_encode(v, t, Asset) for v, t in zip(value, args, strict=True)]
+        data = [_encode(v, args[0] if args else Any, Asset) for v in value]
         # A tuple in a typed tuple field is inferred on decode; generic Sequence
         # and opaque fields (including backend dictionaries) require a marker.
         return {"_tuple": data} if isinstance(value, tuple) and get_origin(seq) is not tuple else data
@@ -136,7 +151,9 @@ def encode(value, annotation=Any):
 
 
 def decode(value, annotation):
-    if value is None:
+    # A JSON scalar matching its plain annotation cannot carry a codec tag
+    # and needs no conversion. Leave unions and unusual typed values alone.
+    if value is None or (type(value) is annotation and annotation in (str, int, bool, float)):
         return value
     origin, args = get_origin(annotation), get_args(annotation)
     if isinstance(value, Mapping):

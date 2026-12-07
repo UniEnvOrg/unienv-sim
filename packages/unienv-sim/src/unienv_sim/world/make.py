@@ -251,26 +251,27 @@ def make_world(
     paths independently of the array ``device``. Use ``physics_host`` / ``render_host`` or
     ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host a role remotely.
     """
-    from ..plugins.registry import get_backend
+    from ..plugins.registry import backends, get_backend
 
     if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
         raise ValueError("num_envs must be a positive integer")
-    spec = get_backend(physics)
+    discovered = backends()
+    spec = get_backend(physics, _installed=discovered)
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
     def compose(snapshot, checks, sensor_choices):
-        return _compose(snapshot, spec=spec, render=render, num_envs=num_envs, device=device, seed=seed,
+        return _compose(snapshot, spec=spec, discovered=discovered, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
                         options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices)
 
     return _ComposedWorld(scene, spec, num_envs, device, compose)
 
 
-def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, render_host, render_mask, options, render_options,
+def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options, render_options,
              checks, sensor_choices):
-    from ..plugins.registry import _load, backends, get_backend
+    from ..plugins.registry import _load, get_backend
 
     physics = spec.name
     if not np.isfinite(scene.control_dt) or scene.control_dt <= 0:
@@ -294,7 +295,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
     default = render if render is not None else (physics if spec.render else None)
     render_specs = {}
     if default is not None:
-        render_specs[default] = get_backend(default)
+        render_specs[default] = get_backend(default, _installed=discovered)
     for camera in scene.cameras:
         if camera.period is not None and (not np.isfinite(camera.period) or camera.period < scene.control_dt):
             raise ValueError(f"Camera {camera.name!r} period must be at least one control step")
@@ -304,7 +305,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
             if selector is not None and selector != "overlay":
                 name = selector.partition(".")[0]
                 if name not in render_specs:
-                    render_specs[name] = get_backend(name)
+                    render_specs[name] = get_backend(name, _installed=discovered)
     for name, r in render_specs.items():
         if not r.render:
             raise ValueError(f"Backend {name!r} has no render role")
@@ -326,7 +327,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
     routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
                      fused_device=_device_kind(device) if device is not None else None)
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
-        check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in backends().items()}),
+        check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in discovered.items()}),
                             what="lighting")
     plans = {}
     # Build the recipe for each routed variant before importing either simulator role.
@@ -370,7 +371,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
         for selector, material in replacements(asset.overrides):
             what = f"{entity}: material override {selector}"
             validate_replacement(material, what)
-            check_override_keys(material, installed_keys({name: status.spec for name, status in backends().items()}), what=what)
+            check_override_keys(material, installed_keys({name: status.spec for name, status in discovered.items()}), what=what)
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}

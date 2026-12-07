@@ -44,9 +44,13 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
         else:
             SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
-            unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "cone", "impratio"} - _CAPACITY
+            unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "cone", "impratio",
+                                             "defer_step_graph"} - _CAPACITY
             if unknown:
                 raise ValueError(f"mjwarp: unknown physics options {sorted(unknown)}")
+            self._defer_step_graph = self.options.get("defer_step_graph", False)
+            if type(self._defer_step_graph) is not bool:
+                raise ValueError("mjwarp: defer_step_graph must be a boolean")
             self.world_subtimestep = float(self.options.get("timestep", scene.control_dt / max(1, round(scene.control_dt / .002))))
             self._substeps = self.options.get("substeps", 1)
             for key in {"substeps", "iterations"} | _CAPACITY:
@@ -270,7 +274,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._apply_scene_properties(self.sampled_scene(), None)
             self._prepare_sensor_frames()
             start = time.perf_counter()
-            self._graphs["step"] = self._capture(self._step_graph)
+            if not self._defer_step_graph:
+                self._graphs["step"] = self._capture(self._step_graph)
             self._graphs["pose"] = self._capture(self._refresh_poses)
             self._graphs["reset"] = self._capture(lambda: mjw.reset_data(self._model, self._data, self._wp_reset))
             self.graph_capture_seconds = time.perf_counter() - start
@@ -355,6 +360,12 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         return tactile(self, entity, link, pose, size, shape, depth)
 
     def step(self):
+        if "step" not in self._graphs:
+            # CUDA capture records launches without executing them. Launch the
+            # recorded graph exactly once below, as with eager capture.
+            start = time.perf_counter()
+            self._graphs["step"] = self._capture(self._step_graph)
+            self.graph_capture_seconds += time.perf_counter() - start
         self._launch(self._graphs["step"])
         self._cached = None
         return self.world_timestep
