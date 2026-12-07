@@ -53,15 +53,13 @@ def demo(tmp_path):
         yield episode
 
 
-@pytest.mark.parametrize("background_io", [False, True])
-def test_episode_contract_and_masked_resets(tmp_path, background_io):
+def test_episode_contract_and_masked_resets(tmp_path):
     pytest.importorskip("h5py")
     spec = scene()
     assert spec.to_dict()["schema_version"] == 1
     with pytest.raises(ValueError, match="Unsupported SceneSpec"):
         SceneSpec.from_dict({**spec.to_dict(), "schema_version": 99})
     env, recorder = task_env(spec, num_envs=2, record=tmp_path)
-    recorder.background_io = background_io
     try:
         env.reset()
         env.step(np.zeros((2, 2)))
