@@ -576,3 +576,25 @@ def test_sparse_camera_updates_keep_published_arrays_and_views():
     np.testing.assert_array_equal(middle, 1)
     pipeline.schedule("a", ("rgb",), [False, False, True])
     np.testing.assert_array_equal(pipeline.observation("a", ("rgb",))["rgb"][:, 0, 0, 0], [2, 3, 4])
+
+
+@pytest.mark.parametrize("hold", [lambda a: a.reshape(-1), lambda a: a.T[..., :1], memoryview, np.from_dlpack])
+def test_sparse_camera_cache_tracks_lifetime_of_indirect_views(hold):
+    scene = SceneSpec(.1, cameras=[CameraSpec("a", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": None})])
+    pipeline = RenderPipeline(EmptyWorld(scene), {"stub": Recorder()}, default="stub")
+    pipeline.schedule("a", ["rgb"])
+    published = pipeline.observation("a", ["rgb"])["rgb"]
+    allocation = published.ctypes.data
+    del published
+    pipeline.schedule("a", ["rgb"], [True, False, False])
+    first = pipeline.observation("a", ["rgb"])["rgb"]
+    assert first.ctypes.data == allocation
+    held = hold(first)
+    first[0] = 10
+    expected = np.array(held, copy=True)
+    del first
+    pipeline.schedule("a", ["rgb"], [True, False, False])
+    latest = pipeline.observation("a", ["rgb"])["rgb"]
+    assert latest.ctypes.data != allocation
+    np.testing.assert_array_equal(np.asarray(held), expected)
+    np.testing.assert_array_equal(latest, 0)
