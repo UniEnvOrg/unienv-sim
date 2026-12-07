@@ -332,7 +332,10 @@ def _brightness(light):
     return lux * (np.asarray(light.color) @ LUMA)
 
 
-@lru_cache(maxsize=64)
+_MAX_LIGHTING_PROFILES = 64
+
+
+@lru_cache(maxsize=_MAX_LIGHTING_PROFILES)
 def _cache_profile(caps):
     def normalize(value):
         return tuple(sorted(value)) if isinstance(value, frozenset) else value

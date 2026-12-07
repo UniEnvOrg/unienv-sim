@@ -7,12 +7,18 @@ from functools import lru_cache
 from importlib import metadata
 
 
+_MAX_DIRECTORY_SCANS = 128
+_MAX_ENTRY_POINT_QUERIES = 64
+_MAX_DISTRIBUTION_VERSIONS = 256
+
+
 def _identity(info):
     return info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns
 
 
-@lru_cache(maxsize=128)
+@lru_cache(maxsize=_MAX_DIRECTORY_SCANS)
 def _distributions(path, directory_identity):
+    # directory_identity is a cache key, not an input to the scan.
     # Re-list only when the import directory changes. Its own timestamp is
     # not a cache key: ordinary source/output file churn is not an install.
     try:
@@ -47,8 +53,9 @@ def _search_path():
     return tuple(result)
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=_MAX_ENTRY_POINT_QUERIES)
 def _entry_points(source, group, search_path):
+    # search_path is an invalidation key for installed metadata.
     return tuple(source(group=group))
 
 
@@ -56,8 +63,9 @@ def installed_entries(group, *, source=None):
     return _entry_points(metadata.entry_points if source is None else source, group, _search_path())
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=_MAX_DISTRIBUTION_VERSIONS)
 def _installed_version(source, name, search_path):
+    # search_path is an invalidation key for installed metadata.
     try:
         return source(name)
     except metadata.PackageNotFoundError:
