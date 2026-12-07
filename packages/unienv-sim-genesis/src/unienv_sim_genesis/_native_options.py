@@ -54,9 +54,9 @@ def scene_options(world, scene, physics, gs, options, soft):
         'gravity': tuple(scene.physics.gravity)}, 'sim')
     opts['rigid_options'] = option(gs.options.RigidOptions, {
         'enable_neutral_collision': True, 'enable_adjacent_collision': True,
-        **source.get('rigid', {}), 'batch_links_info': True, 'batch_dofs_info': any(
+        **source.get('rigid', {}), 'batch_links_info': True, 'batch_dofs_info': physics and any(
             b.scope in {'joint', 'actuator'} and b.field != 'default_position'
-            for plan in getattr(world, '_override_plans', {}).values() for b in plan)}, 'rigid')
+            for plan in world.physics_plan.override_bindings.values() for b in plan)}, 'rigid')
     return opts
 
 

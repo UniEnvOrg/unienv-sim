@@ -41,3 +41,21 @@ def test_default_scene_step_uses_a_divisor_no_larger_than_two_ms():
             assert world.world_timestep == (1 / hz) / steps
         finally:
             world.close()
+
+
+@pytest.mark.parametrize('field, expected', [('default_position', False), ('damping', True)])
+def test_sampled_dof_properties_require_per_environment_native_storage(genesis_device, field, expected):
+    pytest.importorskip('genesis')
+    from unienv_sim import RobotSpec, Uniform
+    from unienv_sim.assets import AssetOverrides, JointOverride
+    from unienv_sim.conformance.helpers import mechanism
+
+    overrides = AssetOverrides(joints={'slide': JointOverride(**{field: Uniform(.1, .5)})})
+    scene = SceneSpec(.02, robots=[RobotSpec('slide', mechanism(), overrides=overrides)])
+    world = make_world(scene, physics='genesis', device=genesis_device, num_envs=3)
+    try:
+        initialize(world)
+        options = world.build_report()['native_options']['physics']['effective']['rigid']
+        assert options['batch_dofs_info'] is expected
+    finally:
+        world.close()
