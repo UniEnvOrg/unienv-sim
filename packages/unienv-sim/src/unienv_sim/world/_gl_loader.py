@@ -13,29 +13,22 @@ def software_gl(name):
 
 
 @lru_cache(maxsize=8)
-def _probe(platform, egl_driver, egl_device):
+def _probe(platform, egl_driver, egl_device, probe_command):
     if not sys.platform.startswith("linux"):
         return f"{platform} is implemented only on Linux"
     library = "OSMesa" if platform == "osmesa" else "EGL"
     if not find_library(library):
         return f"lib{library} is not installed"
-    root = "mujoco.osmesa" if platform == "osmesa" else "mujoco.egl"
     # Use a clean interpreter. Importing PyOpenGL binds its platform until exit,
     # and probing EGL in the caller could disturb a live renderer's display.
-    command = (f"from {root} import GLContext; from OpenGL import GL; "
-               "c = GLContext(16, 16); c.make_current(); "
-               "print(GL.glGetString(GL.GL_RENDERER).decode()); c.free()")
     env = dict(os.environ, MUJOCO_GL=platform, PYOPENGL_PLATFORM=platform)
     if egl_driver is None:
         env.pop("__EGL_VENDOR_LIBRARY_FILENAMES", None)
     else:
         env["__EGL_VENDOR_LIBRARY_FILENAMES"] = egl_driver
-    if egl_device is None:
-        env.pop("MUJOCO_EGL_DEVICE_ID", None)
-    else:
-        env["MUJOCO_EGL_DEVICE_ID"] = egl_device
     try:
-        result = subprocess.run([sys.executable, "-c", command], env=env, capture_output=True, text=True, timeout=15)
+        result = subprocess.run([sys.executable, "-c", probe_command, egl_device or ""],
+                                env=env, capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.SubprocessError) as exc:
         return f"{platform} context probe failed: {exc}"
     if result.returncode:
@@ -45,9 +38,8 @@ def _probe(platform, egl_driver, egl_device):
     return None
 
 
-def gl_unavailable(api, *, egl_device=None):
-    platform = api.removeprefix("opengl-")
-    return _probe(platform, os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"), egl_device if egl_device is not None else os.environ.get("MUJOCO_EGL_DEVICE_ID"))
+def gl_unavailable(api, probe_command, *, egl_device=None):
+    return _probe(api.removeprefix("opengl-"), os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"), egl_device, probe_command)
 
 
 def set_gl_loader(backend, api):

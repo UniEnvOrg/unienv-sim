@@ -5,6 +5,7 @@ from itertools import combinations
 
 import numpy as np
 import pytest
+from unienv_interface.remote import RemoteError
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, SplatSpec, make_world
 from unienv_sim.assets import AssetOverrides, LinkOverride
@@ -86,12 +87,20 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
         try:
             world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1,
                                render_options={render: settings})
+            try:
+                initialize(world)
+            except BaseException:
+                world.close()
+                raise
         except GraphicsUnavailable as exc:
             if not forced:
                 pytest.skip(str(exc))
             raise
+        except RemoteError as exc:
+            if not forced and exc.type == GraphicsUnavailable.__name__:
+                pytest.skip(exc.message)
+            raise
         try:
-            initialize(world)
             # Render only the second row (when batched) and check its projection
             # moved with physics, not with row zero's pose.
             mask = np.arange(world.batch_size) == world.batch_size - 1

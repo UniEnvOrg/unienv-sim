@@ -132,6 +132,7 @@ def test_host_functional_mjx_as_stateful_world():
 
 def test_remote_rejects_unavailable_drawing_device_on_host():
     scene = _projection_scene("reference-camera", ("rgb",))
-    with pytest.raises(RemoteError, match="available here: numpy/cpu"):
+    with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
         make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(),
                    render_options={"reference-camera": {"device": "gpu:vulkan"}})
+    assert err.value.type == "GraphicsUnavailable"
