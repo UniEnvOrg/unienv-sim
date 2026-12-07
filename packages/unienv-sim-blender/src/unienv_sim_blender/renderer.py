@@ -25,6 +25,7 @@ from unienv_sim.world._native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
 
 from . import _native_options
+from ._asset_handle import render_selection
 from ._mesh_cache import CACHE as _MESH_CACHE
 from ._import import import_splat, mesh_parts
 from ._color import _display_rgb, _rgb
@@ -119,6 +120,7 @@ class BlenderRenderer(Renderer):
         self._particle_fallbacks = []
         self._ids_by_object, self._luts = {}, {}
         self._rgb_compositors = defaultdict(list)
+        self._native_view_defaults, self._native_view_variant = {}, None
         self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
     @property
@@ -280,7 +282,8 @@ class BlenderRenderer(Renderer):
             if key == BACKDROP:
                 self._ir[key] = h.ir
             slot, _, choice = key.partition('/')
-            ir = h.ir if getattr(h, "selection", None) is not None or getattr(h, "provenance", None) is not None else self._ir[key]
+            selected, target = render_selection(h)
+            ir = h.ir if selected else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
             for link in ir.links:
@@ -290,9 +293,6 @@ class BlenderRenderer(Renderer):
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
-            target = getattr(h, "target", None) or getattr(getattr(h, "provenance", None), "target", None)
-            if target is None:
-                target = "usd" if h.source_path and h.source_path.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"} else "gltf"
             path = h.file(target)
             authored = h.source_path is not None and path.resolve() == h.source_path.resolve()
             # Only conversions produced by our static GLB exporter. Authored

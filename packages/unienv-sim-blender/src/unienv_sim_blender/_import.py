@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 
+from ._asset_handle import consistency_passed
 from ._mesh_cache import Part as _MeshPart
 
 
@@ -31,8 +32,7 @@ def mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fing
         if 'FINISHED' not in status:
             raise RuntimeError(f'{key}: Blender did not import {path}')
         scene.view_layers[0].update()
-    consistency = getattr(handle, 'consistency', None)
-    checked = getattr(handle, 'consistency_passed', False) or (consistency is not None and consistency.ok)
+    checked = consistency_passed(handle)
     result = []
     for obj in scene.objects:
         if obj.as_pointer() in before:

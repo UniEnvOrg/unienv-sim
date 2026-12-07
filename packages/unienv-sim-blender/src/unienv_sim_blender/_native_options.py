@@ -34,9 +34,9 @@ def _observe(target, fields):
 
 
 def bind_view(renderer, scene, variant):
-    baseline = getattr(renderer, '_native_view_defaults', {})
+    baseline = renderer._native_view_defaults
     values = getattr(renderer, '_requested_render_options', {}).get(variant, {}).get('view', {})
-    if not baseline or getattr(renderer, '_native_view_variant', None) == variant:
+    if not baseline or renderer._native_view_variant == variant:
         return
     # A look is valid only for its view transform. Set transform first, then
     # let Blender choose its default look if the new transform lacks the old one.

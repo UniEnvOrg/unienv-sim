@@ -1,11 +1,10 @@
 """Installed Blender node providers, called on the native scene's main thread."""
-from math import isfinite
+from .native_elements import check_stops
 
 
 class StudioExposure:
     def __init__(self, renderer, name, *, variant, exposure_ev):
-        if type(exposure_ev) not in (float, int) or not isfinite(exposure_ev):
-            raise ValueError("exposure_ev must be a finite number")
+        exposure_ev = check_stops(exposure_ev)
         if variant not in renderer._lighting_plans:
             raise ValueError(f"Studio exposure needs a routed Blender variant, got {variant!r}")
         self.renderer, self.name, self.variant, self.stops = renderer, name, variant, exposure_ev
