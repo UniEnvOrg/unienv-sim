@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from . import _stat_cache as cache
+from ._cache_store import entry_lock, lock
 from .convert import Diagnostic, ImportResult, LossEntry, LossReport
 from .ir import AssetIR
 
@@ -18,6 +19,17 @@ def load_mjcf(importer, path):
         return importer.load(path)
     key = f"1:{mujoco.__version__}:{importer.version}:{path}"
     file = cache.entry(cache.cache_dir("imports"), key)
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(lock(entry_lock(file)))
+        except OSError:
+            return importer.load(path)
+        return _load_locked(importer, path, mujoco, file)
+
+
+def _load_locked(importer, path, mujoco, file):
     payload = cache.read(file)
     if isinstance(payload, dict):
         try:

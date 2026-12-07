@@ -360,6 +360,7 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
     if target == "ir-json":
         from .exporters.ir_json import IRJSONExporter
         from ..scene.dist import Choice, Fixed
+        from ..scene.alternatives import Alternatives
         from .ir import Mesh
 
         def asset_resources(patch):
@@ -376,10 +377,13 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
                 geom = getattr(link_patch, "geometry", None)
                 if isinstance(geom, Mesh):
                     yield geom.path
-                if link_patch.material:
-                    for f in fields(link_patch.material):
-                        if f.name.endswith("_texture"):
-                            yield from paths(getattr(link_patch.material, f.name))
+                material = link_patch.material
+                candidates = (o.value for o in material.options) if isinstance(material, Alternatives) else (material,)
+                for candidate in candidates:
+                    if candidate is not None:
+                        for f in fields(candidate):
+                            if f.name.endswith("_texture"):
+                                yield from paths(getattr(candidate, f.name))
 
         count = 0
 

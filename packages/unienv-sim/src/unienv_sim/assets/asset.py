@@ -112,6 +112,8 @@ class Asset:
         self._repair = None
         self._known, self._families, self._backends = discovery
         self._explicit_backends = None
+        self._strict_sources = {}
+        self._manifest = None
 
     @classmethod
     def load(
@@ -121,6 +123,7 @@ class Asset:
         canonical: str = "*",
         canonical_option: Optional[OptionRef] = None,
         strict: bool = True,
+        strict_sources: Optional[Mapping[str, bool]] = None,
         joint_map: Optional[Mapping[str, Mapping[str, str]]] = None,
         body_map: Optional[Mapping[str, Mapping[str, str]]] = None,
         overrides: Optional[AssetOverrides] = None,
@@ -145,6 +148,17 @@ class Asset:
         """
         if repair not in (None, "inertia"):
             raise ValueError(f"Unknown asset repair option {repair!r}")
+        manifest = None
+        if isinstance(source, (str, Path)):
+            candidate = Path(source).expanduser()
+            if candidate.name == "manifest.json" or candidate.is_dir():
+                from .manifest import read_manifest
+
+                manifest = read_manifest(candidate)
+                source, canonical = manifest.sources, manifest.canonical
+                canonical_option = manifest.canonical_option if canonical_option is None else canonical_option
+                strict_sources = {**manifest.strict, **(strict_sources or {})}
+                name = name if name is not None else manifest.name
         known, families, backends = _discover()
         if known_backends is not None:
             known = tuple(known_backends)
@@ -158,6 +172,9 @@ class Asset:
             if base not in allowed or (base != key and (base in variants or role not in ("physics", "render"))):
                 raise ValueError(f"Invalid asset source key {key!r}. Known backends: {', '.join(sorted(known))}; "
                                  f"families: {', '.join(sorted(families))}; fallback: *; roles: physics, render")
+        strict_sources = dict(strict_sources or {})
+        if strict_sources.keys() - sources.keys() or any(type(value) is not bool for value in strict_sources.values()):
+            raise ValueError("strict_sources must map known source keys to booleans")
         if canonical not in sources:
             raise ValueError(f"Canonical key {canonical!r} not found; select one of: {', '.join(sources)}")
         def normalize(value):
@@ -200,6 +217,7 @@ class Asset:
             asset = cls(canonical_ir, overrides=overrides)
             asset._known, asset._families, asset._backends = known, families, backends
         asset._repair = repair
+        asset._manifest, asset._strict_sources = manifest, strict_sources
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._canonical_path, asset._canonical_option = canonical_path, canonical_option
         asset._alternative_imports[canonical_path] = imported
@@ -226,13 +244,19 @@ class Asset:
                 problems = (f"could not check supplied asset: {detail}",)
             asset._reports[key] = ConsistencyReport(key, not problems, problems)
             if problems:
-                diagnostic = Diagnostic("error" if strict else "warning", "ASSET_INCONSISTENT",
+                required = strict_sources.get(key, strict)
+                diagnostic = Diagnostic("error" if required else "warning", "ASSET_INCONSISTENT",
                                         f"{key}: {'; '.join(problems)}", str(path))
-                if strict:
+                if required:
                     raise AssetError(f"Asset {ir.name!r} has an inconsistent supplied file", (diagnostic,))
                 asset._diagnostics += (diagnostic,)
                 warnings.warn(str(diagnostic), UserWarning, stacklevel=2)
         return asset
+
+    @property
+    def manifest(self):
+        """Validated sources-only manifest (or None for directly supplied files)."""
+        return self._manifest
 
     @property
     def name(self) -> str:
@@ -279,6 +303,10 @@ class Asset:
 
         form = {"name": self.name, "overrides": self.overrides.to_dict()}
         if self._sources:
+            if self._manifest is not None:
+                form["manifest"] = str(self._manifest.path)
+            if self._strict_sources:
+                form["strict_sources"] = dict(self._strict_sources)
             form.update(sources=encode(self._sources, Mapping[str, AssetSourceValue]), canonical=self._canonical,
                         strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
             if self._canonical_option is not None:
@@ -300,11 +328,16 @@ class Asset:
 
         sources = decode(data["sources"], Mapping[str, AssetSourceValue])
         canonical = data.get("canonical", "*")
-        source = sources if data.get("supplied", True) else sources[canonical]
+        source = data.get("manifest") or (sources if data.get("supplied", True) else sources[canonical])
         return cls.load(source, canonical=canonical, canonical_option=data.get("canonical_option"),
-                        strict=data.get("strict", True), overrides=overrides,
+                        strict=data.get("strict", True), strict_sources=data.get("strict_sources"), overrides=overrides,
                         body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),
                         known_backends=data.get("known_backends"), repair=data.get("repair"))
+
+    @property
+    def consistency(self):
+        """Canonical consistency results for each checked explicit source key."""
+        return MappingProxyType(self._reports)
 
     @property
     def sources(self) -> Mapping[str, Union[Path, Alternatives[Path]]]:
@@ -316,7 +349,9 @@ class Asset:
 
     @property
     def needs_variant_resolution(self) -> bool:
-        return self.has_alternatives or any("." in key for key in self._sources)
+        from .materials import replacements
+
+        return self.has_alternatives or any("." in key for key in self._sources) or any(replacements(self.overrides))
 
     def _ranked_consistency(self, source, path, key, role):
         checked = (path, key, role)
@@ -341,13 +376,13 @@ class Asset:
             raise ValueError(f"invalid asset consumer role/variant: {role!r}/{variant!r}")
         keys = consumer_keys(backend, role, (f for f, members in self._families.items() if backend in members), variant)
         selected = next((k for k in keys if k in self._sources), None) if self._supplied else None
-        return AssetHandle(self, backend, role, selected, keys)
+        return AssetHandle(self, backend, role, selected, keys, variant=variant)
 
 
 class AssetHandle:
     """Backend/role-specific lookup; ranked options are evaluated only for a requested consumer."""
 
-    def __init__(self, asset, backend, role, key, keys=()):
+    def __init__(self, asset, backend, role, key, keys=(), *, variant=None):
         self._asset, self._backend, self._role, self._key = asset, backend, role, key
         self._keys = keys
         self._results = {}
@@ -355,6 +390,19 @@ class AssetHandle:
         self._used_native = None
         self._choice = None
         self._render_ir = None
+        self._target_versions = None
+        self._material_resolver = None
+        if role == "render" and variant is not None:
+            from .materials import MaterialResolver, replacements
+
+            spec = asset._backends.get(backend)
+            if spec and spec.render and any(replacements(asset.overrides)):
+                caps = spec.render.capabilities
+                self._material_resolver = MaterialResolver(keys[0], keys, caps.variants.get(variant, caps).material_channels)
+
+    @property
+    def material_report(self):
+        return self._material_resolver.report if self._material_resolver else {}
 
     @property
     def ranked(self):
@@ -386,7 +434,7 @@ class AssetHandle:
         selection = Selection(self._keys[0], 0, option, fallbacks, reason)
         self._reports[target or "ir"] = self._choice = AssetSelection(self._key or self._asset._canonical, self.role,
             target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, path, native)
-        if self.role == "render" and source is not None:
+        if self.role == "render" and (source is not None or self._material_resolver is not None):
             self._render_ir = self._render_representation(source, path)
 
     @property
@@ -434,11 +482,17 @@ class AssetHandle:
 
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
-        return bool(target and not proxy and target == _format(path) and (not accepted or target in accepted))
+        return bool(self._material_resolver is None and target and not proxy and target == _format(path) and (not accepted or target in accepted))
 
     def _converted_ir(self, source, path):
         if path == self._asset._canonical_path or source is None:
-            return self._asset.ir, ()
+            if self._material_resolver is None:
+                return self._asset.ir, ()
+            base = self._asset._canonical_ir
+            ir, diagnostics = apply_overrides(base, self.overrides, material_resolver=self._material_resolver)
+            if hasattr(base, "_bundle_paths"):
+                bind(ir, base._bundle_paths)
+            return ir, diagnostics
         from ._rename import rename_ir
 
         actual = source.ir
@@ -451,7 +505,7 @@ class AssetHandle:
             from .repair import repair_inertia
 
             ir, repairs = repair_inertia(ir)
-        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides)
+        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=self._material_resolver)
         if hasattr(source.ir, "_bundle_paths"):
             bind(ir, source.ir._bundle_paths)
         return ir, (*repairs, *diagnostics)
@@ -482,7 +536,7 @@ class AssetHandle:
                 else:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path)
-                    result = _cache.export_cached(ir, exporter, self.role, proxy)
+                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
                     result = replace(result, loss=LossReport((*source.loss.entries, *result.loss.entries)),
                                      diagnostics=(*source.diagnostics, *diagnostics, *result.diagnostics))
                 evaluated[value] = result, source, path, native
@@ -519,12 +573,20 @@ class AssetHandle:
             else:
                 self._record_explicit(None, path, None, False)
 
+    def for_target_versions(self, versions):
+        """Use the host's simulator versions while keeping the same consumer policy."""
+        if tuple(versions) != self._target_versions:
+            self._target_versions = tuple(versions)
+            self._results.clear()
+        return self
+
     def _representation(self):
         """Build-time identity, independent of how the consumer justified the choice."""
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
         if self._choice is not None:
             report = self._choice
-            return report.resolved_path, report.target, report.native, aliases
+            material = self.ir.content_hash() if self._material_resolver is not None else None
+            return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
 
     def _result(self, target, proxy):
@@ -553,7 +615,7 @@ class AssetHandle:
                     "error", "ASSET_SOURCE_UNCONVERTIBLE", f"No usable IR for {self._key}", str(supplied)),))
             ir, diagnostics = self._converted_ir(source, supplied or self._asset._canonical_path)
             import_loss = source.loss if source else LossReport()
-            result = _cache.export_cached(ir, exporter, self.role, proxy)
+            result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
             self._results[key] = replace(result, loss=LossReport((*import_loss.entries, *result.loss.entries)),
                                          diagnostics=(*diagnostics, *result.diagnostics))
         if not proxy:

@@ -1,0 +1,51 @@
+name: Hosted asset parity
+
+on:
+  pull_request:
+    paths:
+      - 'assets/**'
+      - 'packages/unienv-sim/**'
+      - '.github/workflows/hosted-asset-parity.yml'
+  workflow_dispatch:
+    inputs:
+      package_path:
+        description: Path in the checkout to an asset manifest or a tree of packages
+        default: assets
+        required: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    env:
+      PACKAGE_PATH: ${{ inputs.package_path || 'assets' }}
+      OPENBLAS_NUM_THREADS: '1'
+      PXR_WORK_THREAD_LIMIT: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Locate sources
+        id: sources
+        run: |
+          if [ -f "$PACKAGE_PATH" ] || find "$PACKAGE_PATH" -name manifest.json -print -quit 2>/dev/null | grep -q .; then
+            echo 'have_manifests=true' >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "No asset manifest under $PACKAGE_PATH" >&2
+            exit 1
+          else
+            echo 'No hosted asset packages yet; skipping.'
+          fi
+      - name: Install parity tools
+        if: steps.sources.outputs.have_manifests == 'true'
+        run: python -m pip install './packages/unienv-sim[mesh,usd,mjcf]'
+      - name: Run parity
+        if: steps.sources.outputs.have_manifests == 'true'
+        run: python -m unienv_sim assets parity "$PACKAGE_PATH" --out reports/parity.json
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.sources.outputs.have_manifests == 'true'
+        with:
+          name: hosted-asset-parity
+          path: reports/*.json

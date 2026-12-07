@@ -3,13 +3,16 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from ._cache_store import cache_home, mark_used, start_expiry
+
 
 def cache_dir(name):
-    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "unienv_sim" / name
+    base = cache_home()
+    start_expiry(base)
+    return base / name
 
 
 def entry(root, key):
@@ -28,7 +31,9 @@ def snapshot(path):
 
 def read(path):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        mark_used(path)
+        return data
     except (OSError, ValueError):
         return None
 
@@ -42,6 +47,7 @@ def write(path, data):
             temp = Path(stream.name)
             json.dump(data, stream, separators=(",", ":"), allow_nan=False)
         temp.replace(path)
+        mark_used(path)
     except (OSError, ValueError, TypeError):
         pass  # A cache cannot make a valid asset fail to load.
     finally:

@@ -22,7 +22,7 @@ def scene_document(scene):
                    slots=tuple(replace(s, choices=tuple(map(strip, s.choices))) for s in scene.slots)).to_dict()
 
 
-def archive_assets(spec, physics, visual, roles):
+def archive_assets(spec, physics, visual, roles, *, target_versions=None):
     archive = {}
     bundles = {}
     for assets in (physics, visual):
@@ -38,6 +38,8 @@ def archive_assets(spec, physics, visual, roles):
             if selected is None and targets:
                 native = _format(handle.source_path) if handle.source_path is not None else None
                 selected = next((t for t in targets if _FORMATS.get(t, t) == native), targets[0])
+            if selected is not None and target_versions is not None:
+                handle.for_target_versions(target_versions)
             files = {} if selected is None else {selected: str(handle.file(selected).absolute())}
             losses = {} if selected is None else {selected: [asdict(e) for e in handle.loss(selected).entries]}
             # Materializing the target can update the render IR and aliases.
