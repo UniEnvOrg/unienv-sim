@@ -2,25 +2,24 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping, Optional, get_args
-
-from ..remote.launch import HostConfig, by_backend
+from collections.abc import Iterable, Mapping
+from typing import Any, get_args
 
 import numpy as np
-
-from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from unienv_interface.utils.control_util import is_integer_multiple
+from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
-from ..assets.asset import Asset, Assets
 from ..assets._source_selection import consumer_keys, installed_keys
+from ..assets.asset import Asset, Assets
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..remote.launch import HostConfig, by_backend
+from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
-from ..scene.spec import CameraOutput, SceneSpec
-from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.sample import _mask_ids
-from ..viz.api import Viz
+from ..scene.spec import CameraOutput, SceneSpec
 from ..state.layout import slot_entity, split_slot_assets
+from ..viz.api import Viz
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .lighting import resolve
@@ -119,6 +118,7 @@ class _ComposedWorld:
         self._composed_viz = Viz(num_envs)
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
+        self._composed_sensor_nodes = {}
 
     @property
     def __class__(self):
@@ -156,7 +156,8 @@ class _ComposedWorld:
 
     def freeze_scene(self):
         if self._composed_world is None:
-            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices)
+            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices,
+                                         self._composed_sensor_nodes)
             self.viz._camera_debug = world.viz._camera_debug
             self.viz._enabled |= self.viz._camera_debug
             world.viz = self.viz
@@ -219,15 +220,15 @@ def make_world(
     scene: SceneSpec,
     *,
     physics: str,
-    render: Optional[str] = None,
+    render: str | None = None,
     num_envs: int = 1,
     device: Any = None,
-    seed: Optional[int] = None,
+    seed: int | None = None,
     physics_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_mask: Any = None,
-    options: Optional[Mapping[str, Any]] = None,
-    render_options: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    options: Mapping[str, Any] | None = None,
+    render_options: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> SimWorld:
     """Open a scene for contributions without importing a simulator implementation.
 
@@ -247,16 +248,16 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
-    def compose(snapshot, checks, sensor_choices):
+    def compose(snapshot, checks, sensor_choices, sensor_nodes):
         return _compose(snapshot, spec=spec, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
-                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices)
+                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes)
 
     return _ComposedWorld(scene, spec, num_envs, device, compose)
 
 
 def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, render_host, render_mask, options, render_options,
-             checks, sensor_choices):
+             checks, sensor_choices, sensor_nodes):
     from ..plugins.registry import _load, backends, get_backend
 
     physics = spec.name
@@ -388,11 +389,6 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
                                              resolve_handlers=p_host is None)
     for check in checks:
         check(scene, handles[physics][0])
-    if p_host is not None:
-        for name, choice in sensor_choices.items():
-            if choice["computed"] != "derived" or choice["kind"] != "Range":
-                raise ValueError(f"Sensor {name!r} needs local solver access; only derived Range is supported with hosted physics")
-
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
         if len(groups) > 1 and host is not None and host.address is not None:
@@ -428,9 +424,11 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
         world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     else:
         from ..remote.proxy import RemoteSimWorld
+        from ..remote.sensors import attach_hosted_node
 
         world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs, device=device, seed=seed, options=merged,
-                               render_options=instance_options.get((physics, 0)), graphics_variants=group_variants.get((physics, 0), ()))
+                               render_options=instance_options.get((physics, 0)), graphics_variants=group_variants.get((physics, 0), ()),
+                               sensor_choices=sensor_choices)
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
         world.roles = roles
@@ -482,6 +480,9 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
                 renderer.close()
         world.close()
         raise
+    if p_host is not None:
+        for node in sensor_nodes.values():
+            attach_hosted_node(node)
     return world
 
 
@@ -531,10 +532,14 @@ class _SimWorldEnv(WorldEnv):
     def step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
-        return super().step(action)
+        interval = getattr(self.world, "_sensor_interval", None)
+        if interval is None:
+            return super().step(action)
+        with interval(self._n_world_substeps, self._update_dt):
+            return super().step(action)
 
 
-def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto",
+def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | None = "auto",
              direct_return: bool = True) -> WorldEnv:
     """Build the world and node spaces at the scene control rate without reading observations.
 

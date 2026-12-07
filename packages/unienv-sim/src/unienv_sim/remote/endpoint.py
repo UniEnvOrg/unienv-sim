@@ -19,13 +19,14 @@ from ..world._native_elements import apply_native, bind_native, plan_native
 from ..world.capabilities import resolve_slot_modes
 from ..world.lighting import resolve
 from .documents import open_assets, open_sample, open_segmentation
+from .sensors import HostSensors
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Compile returns native-element dispositions, and scene documents carry declarations and owners.
-_WIRE = 5
+_WIRE = 6
 
 
 class MainThread:
@@ -57,6 +58,8 @@ class Endpoint(DataTransformation):
         self.spec, self.executor = spec, executor
         self.obj = self.lease = None
         self.roles = frozenset()
+        self.sensors = None
+        self.sensor_choices = {}
 
     def get_target_space_from_source(self, source_space):
         return None
@@ -85,6 +88,8 @@ class Endpoint(DataTransformation):
     def _close(self):
         obj, self.obj = self.obj, None
         self.lease = None
+        self.sensors = None
+        self.sensor_choices = {}
         if obj is not None:
             obj.close()
 
@@ -102,7 +107,25 @@ class Endpoint(DataTransformation):
             pending = apply_native(self.obj)
             self.obj.compile()
             self.obj._native_objects = bind_native(self.obj, pending)
+            self.obj._compiled = True
             return self.obj._native_report
+        if self.sensors is not None and "physics" in self.roles:
+            if op == "sensor_bind":
+                return self.sensors.bind(*args, **kw)
+            if op == "sensor_reset":
+                self.sensors.reset(*args, **kw)
+                return self.sensors.snapshot()
+            if op == "sensor_snapshot":
+                return self.sensors.snapshot()
+            if op == "step":
+                pre, post = args
+                if pre is not None:
+                    self.sensors.phase("pre", pre)
+                dt = self.obj.step()
+                if post is None:
+                    return dt, None
+                self.sensors.phase("post", post)
+                return dt, self.sensors.snapshot()
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
                     self.obj._built_asset_scales)
@@ -119,7 +142,7 @@ class Endpoint(DataTransformation):
             args = (tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in args[0]), *args[1:])
         return getattr(self.obj, op)(*args, **kw)
 
-    def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=()):
+    def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=(), sensor_choices=None):
         from functools import partial
 
         from ..world.renderer import Renderer
@@ -163,6 +186,7 @@ class Endpoint(DataTransformation):
         if "physics" in roles:
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
+        self.sensor_choices = sensor_choices or {}
         self.lease = uuid4().hex
         from ..assets._cache import simulator_versions
 
@@ -176,6 +200,8 @@ class Endpoint(DataTransformation):
         if "physics" in self.roles:
             fused = "render" in self.roles
             obj._native_objects = {}
+            obj._compiled = False
+            self.sensors = HostSensors(obj, self.sensor_choices, physics) if self.sensor_choices else None
             obj._native_plan, obj._native_report = plan_native(
                 self.scene, spec, {spec.name: spec} if fused else {},
                 [(spec.name, variant) for variant in variants] if fused else (),

@@ -68,15 +68,27 @@ def _sensor_case(kind):
     return SceneSpec(.01, robots=(RobotSpec("rig", _tree(joint)),)), params
 
 
+@pytest.fixture
+def sensor_world(create_world, pytestconfig):
+    from unienv_sim import HostConfig
+
+    def create(scene, **kwargs):
+        if pytestconfig.getoption("--host-sensors"):
+            kwargs["physics_host"] = HostConfig(call_timeout=240.)
+        return create_world(scene, **kwargs)
+
+    return create
+
+
 @pytest.mark.parametrize("kind", list(CASES))
 @pytest.mark.parametrize("implementation", ["native", "derived"])
-def test_sensor_analytics(sim_backend, physics, create_world, kind, implementation, record_property):
+def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementation, record_property):
     if implementation == "native" and kind not in physics.overrides:
         pytest.skip("no native contract implementation declared")
     if implementation == "derived" and kind not in physics.capabilities.derived_sensors:
         pytest.skip("no derived contract implementation declared")
     scene, params = sensor_case(kind, sim_backend)
-    world = create_world(scene, num_envs=2)
+    world = sensor_world(scene, num_envs=2)
     impl = backends()[sim_backend].distribution if implementation == "native" else "generic"
     node = CASES[kind](world, "sensor", impl=impl, **params)
     env = make_env(world, [node])
@@ -124,7 +136,7 @@ def test_sensor_analytics(sim_backend, physics, create_world, kind, implementati
         env.close()
 
 
-def test_native_sensor_scene_recording(create_world, physics, sim_backend):
+def test_native_sensor_scene_recording(sensor_world, physics, sim_backend):
     import json
 
     from unienv_sim import NativeElement
@@ -134,7 +146,7 @@ def test_native_sensor_scene_recording(create_world, physics, sim_backend):
         pytest.skip("native IMU is not declared")
     path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
     scene = SceneSpec(.01)
-    world = create_world(scene)
+    world = sensor_world(scene)
     world.scene.add_object(ObjectSpec("wall", str(path), fixed=True), owner="task")
     if sim_backend == "mjx":
         world.scene.add_object(ObjectSpec("free", str(path.with_name("box.urdf")), Pose((4., 0., 0.))), owner="task")
@@ -152,7 +164,7 @@ def test_native_sensor_scene_recording(create_world, physics, sim_backend):
         original = host(node.get_observation()["specific_force"]).copy()
     finally:
         env.close()
-    replay = create_world(SceneSpec.from_dict(record["scene"]))
+    replay = sensor_world(SceneSpec.from_dict(record["scene"]))
     recreated = sensor_from_config(replay, "imu", record["build"]["sensors"]["imu"])
     env = make_env(replay, [recreated])
     try:
