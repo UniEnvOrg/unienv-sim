@@ -306,7 +306,8 @@ def test_textured_glb(target, textured_box, tmp_path):
         roles = mj.mjtTextureRole
         for role in (roles.mjTEXROLE_RGB, roles.mjTEXROLE_ORM, roles.mjTEXROLE_NORMAL, roles.mjTEXROLE_EMISSIVE):
             assert data.mat_texid[0, int(role)] >= 0
-        assert any(p.suffix == ".obj" for p in result.files)
+        assert any(p.suffix == ".msh" for p in result.files)
+        assert data.mesh_texcoordnum[0] > 0
     elif target == "usd":
         pytest.importorskip("pxr")
         from pxr import Usd, UsdShade
@@ -480,7 +481,13 @@ def test_cache_tracks_resource_bytes(textured_box, tmp_path):
 
     exporter = get_exporter("ir-json")
     first = export_cached(textured_box, exporter, None, False, tmp_path / "cache")
-    Image.new("RGB", (2, 2), (200, 30, 30)).save(tmp_path / "rgb.png")
+    import os
+
+    image = tmp_path / "rgb.png"
+    before = image.stat()
+    Image.new("RGB", (2, 2), (200, 30, 30)).save(image)
+    os.utime(image, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert image.stat().st_size == before.st_size
     second = export_cached(textured_box, exporter, None, False, tmp_path / "cache")
     assert first.path != second.path
     assert Asset.load(first.path).ir == Asset.load(second.path).ir == textured_box

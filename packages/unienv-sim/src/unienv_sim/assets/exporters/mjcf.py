@@ -1,9 +1,12 @@
 """MuJoCo 4 MJCF authored and validated with MjSpec."""
 from __future__ import annotations
 
+from itertools import islice
 import math
+import mmap
 import re
 import shutil
+import struct
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -20,7 +23,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "8"
+    version = "9"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -85,6 +88,15 @@ def finish(spec, out, filename="asset.xml"):
     path = out.path(filename)
     path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
     return path
+
+
+def _next_index(spec, out, collection):
+    counters = out.memo.setdefault("mj_indices", {})
+    index = counters.get(collection)
+    if index is None:
+        index = len(getattr(spec, collection))
+    counters[collection] = index + 1
+    return index
 
 
 def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy=None):
@@ -213,7 +225,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 out.memo.setdefault("mj_collision_sources", {})[geom.name] = source
                 shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name)
                 p = compose(offset, geom.origin)
-                name = f"collision_{len(spec.geoms)}_{geom.name}"
+                name = f"collision_{_next_index(spec, out, 'geoms')}_{geom.name}"
                 body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
                               group=3, rgba=(0., 0., 0., 0.), **shape, **params)
                 collision_geoms.setdefault(link.name, []).append((contype, conaffinity))
@@ -446,7 +458,7 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None):
 def _mesh_fields(spec, out, path, mode, kwargs, *, key, item, collision, shape, approximation=None):
     import mujoco as mj
 
-    name = f"mesh_{len(spec.meshes)}"
+    name = f"mesh_{_next_index(spec, out, 'meshes')}"
     if mode is not None:
         kwargs["inertia"] = getattr(mj.mjtMeshInertia, f"mjMESH_INERTIA_{mode.upper()}")
     spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
@@ -465,22 +477,29 @@ def _converted_mesh_fields(spec, out, mesh, mode, *, key, item, collision, shape
         mesh, approximation = _solid_collision_mesh(mesh)
         if approximation:
             mode = "convex"
-    path = out.resource(".obj")
-    _write_obj(path, mesh, collision)
+    path = out.resource(".msh")
+    _write_msh(path, mesh, collision)
     return _mesh_fields(spec, out, path, mode, {}, key=key, item=item, collision=collision, shape=shape,
                         approximation=approximation)
 
 
-def _write_obj(path, mesh, collision):
-    obj = mesh.export(file_type="obj", include_texture=not collision, return_texture=False)
-    # MjSpec binds texture layers independently; the OBJ needs UVs, not MTL references.
-    lines = [line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))]
-    if not collision and len(mesh.vertices) == 3:
-        # Native OBJ requires four vertex records even for a visual-only mesh.
-        # A duplicate unused vertex does not change the authored faces or UVs.
-        first = next(i for i, line in enumerate(lines) if line.startswith("v "))
-        lines.insert(first + 3, lines[first])
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _write_msh(path, mesh, collision):
+    # MuJoCo's native binary MSH supports a shared index for position, normal,
+    # and UV, just like the unmerged Trimesh data. It uses top-origin UVs.
+    vertices, faces = np.asarray(mesh.vertices), np.asarray(mesh.faces)
+    normals = (np.asarray(mesh.vertex_normals) if "vertex_normals" in mesh._cache.cache else np.empty((0, 3)))
+    uv = None if collision else getattr(mesh.visual, "uv", None)
+    texcoords = np.column_stack((uv[:, 0], 1. - uv[:, 1])) if uv is not None else np.empty((0, 2))
+    if not collision and len(vertices) == 3:
+        # The native reader requires four records; the unused duplicate does
+        # not change any triangle or corner data.
+        vertices = np.concatenate((vertices, vertices[:1]))
+        normals = np.concatenate((normals, normals[:1]))
+        texcoords = np.concatenate((texcoords, texcoords[:1]))
+    with path.open("wb") as stream:
+        stream.write(struct.pack("<4i", len(vertices), len(normals), len(texcoords), len(faces)))
+        for array, dtype in ((vertices, "<f4"), (normals, "<f4"), (texcoords, "<f4"), (faces, "<i4")):
+            stream.write(memoryview(np.ascontiguousarray(array, dtype=dtype)).cast("B") if array.size else b"")
 
 
 def _repair_native_collision(spec, out, exc, repaired):
@@ -489,11 +508,23 @@ def _repair_native_collision(spec, out, exc, repaired):
     message = str(exc)
     match = re.search(r"Element name '([^']+)'", message)
     inputs = out.memo.get("mj_mesh_inputs", {}).get(match[1]) if match else None
-    if not inputs or not inputs[2] or match[1] in repaired:
+    if not inputs or match[1] in repaired:
         return False
     name = match[1]
-    shape, items, _ = inputs
+    shape, items, collision = inputs
     mesh = spec.mesh(name)
+    if not collision:
+        # Only the verbatim native fast path can fall back to an actual
+        # geometry conversion here; do not hide errors in converted assets.
+        if name not in out.memo.get("mj_native_visuals", ()):
+            return False
+        from trimesh.util import concatenate
+
+        path = out.resource(".msh")
+        _write_msh(path, concatenate(geometry(out, shape)), collision=False)
+        mesh.file = path.relative_to(out.root).as_posix()
+        repaired.add(name)
+        return True
     if "mesh volume is too small" in message:
         mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_SHELL
         detail = "used shell rather than volume integration for a collision mesh with insufficient enclosed volume"
@@ -503,8 +534,8 @@ def _repair_native_collision(spec, out, exc, repaired):
         hull, detail = _solid_collision_mesh(concatenate(geometry(out, shape)))
         if detail is None:
             return False
-        path = out.resource(".obj")
-        _write_obj(path, hull, collision=True)
+        path = out.resource(".msh")
+        _write_msh(path, hull, collision=True)
         mesh.file = path.relative_to(out.root).as_posix()
         mesh.refpos, mesh.refquat, mesh.scale = (0., 0., 0.), (1., 0., 0., 0.), (1., 1., 1.)
         mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_CONVEX
@@ -552,8 +583,51 @@ def _native_stl(path):
     return 1 <= count <= 200_000 and path.stat().st_size == 84 + 50 * count
 
 
+def _direct_visual(spec, out, geom):
+    """Bypass trimesh when one plain native mesh is fully overridden by IR PBR."""
+    shape, pbr = geom.geometry, geom.material
+    if out.proxy or not isinstance(shape, Mesh) or pbr is None:
+        return None
+    if any(getattr(pbr, field) for field in ("base_color_texture", "metallic_roughness_texture", "normal_texture",
+                                             "occlusion_texture", "emissive_texture", "metallic_texture",
+                                             "roughness_texture", "opacity_texture")):
+        return None  # Missing UVs still need the regular UV-generation and diagnostics path.
+    source = resolve(out.ir, shape.path)
+    suffix = source.suffix.lower()
+    key = ("mj_visual", source, shape.scale, shape.reference)
+    if key in out.memo:
+        return out.memo[key]
+    if suffix == ".obj":
+        if not source.stat().st_size:
+            return None
+        with source.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as raw:
+            # OBJ-only path for a single material, non-colored, triangulated
+            # surface with >=4 vertex records. Keep all authored normals/UVs.
+            materials = set(re.findall(rb"(?m)^[ \t]*usemtl[ \t]+([^\r\n]+)", raw))
+            if len(materials) > 1 or re.search(rb"(?m)^v[ \t]+(?:\S+[ \t]+){3}[^\s#]", raw):
+                return None
+            if len(list(islice(re.finditer(rb"(?m)^v[ \t]+", raw), 4))) < 4:
+                return None
+            if re.search(rb"(?m)^f[ \t]+(?:[^\s#]+[ \t]+){3}[^\s#]", raw):
+                return None
+    elif suffix != ".stl" or not _native_stl(source):
+        return None
+    if shape.scale != (1., 1., 1.) or shape.reference != Pose():
+        return None  # Avoid changing transform/negative-scale semantics.
+    path = out.resource(suffix)
+    shutil.copyfile(source, path)
+    fields = _mesh_fields(spec, out, path, "shell", {}, key=None, item=geom.name, collision=False, shape=shape)
+    out.memo[key] = fields
+    out.memo.setdefault("mj_native_visuals", set()).add(fields["meshname"])
+    return fields
+
+
 def add_visual(spec, body, out, geom, pose):
     shape = geom.geometry
+    if fields := _direct_visual(spec, out, geom):
+        body.add_geom(name=f"visual_{_next_index(spec, out, 'geoms')}_{geom.name}", pos=pose.position, quat=pose.quat,
+                      contype=0, conaffinity=0, mass=0., material=add_material(spec, out, geom, None), **fields)
+        return
     data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" or out.proxy else [None]
     for mesh in data:
         if not out.proxy:
@@ -566,7 +640,7 @@ def add_visual(spec, body, out, geom, pose):
                     out.loss("mesh_colors", geom.name, "MJCF OBJ does not carry vertex/face colors")
         else:
             mat = ""
-        body.add_geom(name=f"visual_{len(spec.geoms)}_{geom.name}", pos=pose.position, quat=pose.quat,
+        body.add_geom(name=f"visual_{_next_index(spec, out, 'geoms')}_{geom.name}", pos=pose.position, quat=pose.quat,
                       contype=0, conaffinity=0, mass=0., material=mat, **geom_fields(spec, out, shape, mesh=mesh))
 
 
@@ -589,7 +663,7 @@ def add_material(spec, out, geom, embedded):
             return
         path = out.resource(".png")
         img.convert("RGBA" if role == "RGBA" else "RGB").save(path)
-        name = f"tex_{len(spec.textures)}"
+        name = f"tex_{_next_index(spec, out, 'textures')}"
         spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, file=path.relative_to(out.root).as_posix())
         texture_names[int(getattr(mj.mjtTextureRole, "mjTEXROLE_" + role))] = name
 
@@ -649,7 +723,7 @@ def add_material(spec, out, geom, embedded):
     elif np.any(e):
         srgb = np.where(e <= .0031308, 12.92*e, 1.055*e**(1/2.4)-.055)
         layer("EMISSIVE", Image.new("RGB", (1, 1), tuple(int(x*255+.5) for x in np.clip(srgb, 0, 1))))
-    name = f"material_{len(spec.materials)}"
+    name = f"material_{_next_index(spec, out, 'materials')}"
     metallic = pbr.metallic if pbr else embedded.metallicFactor
     roughness = pbr.roughness if pbr else embedded.roughnessFactor
     spec.add_material(name=name, rgba=rgba, textures=texture_names,

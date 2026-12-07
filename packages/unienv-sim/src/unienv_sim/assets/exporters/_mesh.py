@@ -24,7 +24,7 @@ def geometry(out, shape):
         key = ("mesh", source, tuple(shape.scale), reference)
         if key not in out.memo:
             try:
-                scene = t.load_scene(source, process=False)
+                scene = _load_msh(t, source) if source.suffix.lower() == ".msh" else t.load_scene(source, process=False)
                 transform = np.diag((*shape.scale, 1)) @ matrix(inverse(reference))
                 if source.suffix.lower() in (".glb", ".gltf"):
                     transform = transform @ Y_TO_Z
@@ -85,6 +85,33 @@ def geometry(out, shape):
     else:
         raise out.fail("UNSUPPORTED_GEOMETRY", repr(shape))
     return [mesh]
+
+
+def _load_msh(t, source):
+    import struct
+
+    raw = source.read_bytes()
+    nv, nn, nt, nf = struct.unpack_from("<4i", raw)
+    if nv < 4 or nn not in (0, nv) or nt not in (0, nv) or nf < 0 or len(raw) != 16 + 12 * (nv + nn + nf) + 8 * nt:
+        raise ValueError(f"invalid MuJoCo MSH dimensions: {nv, nn, nt, nf}")
+    offset = 16
+
+    def read(count, width, dtype):
+        nonlocal offset
+        array = np.frombuffer(raw, dtype=dtype, count=count * width, offset=offset).reshape(count, width)
+        offset += array.nbytes
+        return array
+
+    vertices, normals, uv = (read(nv, 3, "<f4"), read(nn, 3, "<f4"), read(nt, 2, "<f4"))
+    faces = read(nf, 3, "<i4")
+    if nf and (faces.min() < 0 or faces.max() >= nv):
+        raise ValueError("MuJoCo MSH face index is outside the vertex array")
+    if not nf:
+        return t.Scene(t.convex.convex_hull(vertices))
+    mesh = t.Trimesh(vertices=vertices, faces=faces, vertex_normals=normals if nn else None, process=False)
+    if nt:
+        mesh.visual = t.visual.TextureVisuals(uv=np.column_stack((uv[:, 0], 1. - uv[:, 1])))
+    return t.Scene(mesh)
 
 
 def image(out, ref):
