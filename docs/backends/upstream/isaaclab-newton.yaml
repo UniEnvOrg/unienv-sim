@@ -1,7 +1,7 @@
 - feature: contact.rigid_restitution
   rung: approximated
   fallback: Translate per-shape restitution to MuJoCo `solref` damping; use PhysX if the native coefficient is required.
-  reason: SolverMuJoCo ignores Newton's restitution scalar. Isaac Lab 3.0.0 `MujocoCollisionCfg` authors explicit `mjc:solref`; masked runtime edits use Newton 1.6.1 custom shape attributes through the public ArticulationView in `_upstream.py`. A drop probe tests resulting rebound, not just scalar readback.
+  reason: SolverMuJoCo ignores Newton's restitution scalar. Isaac Lab 3.0.0 `MujocoCollisionCfg` authors explicit `mjc:solref`; masked runtime edits use Newton 1.6.1 custom shape attributes through the public ArticulationView in `_upstream.py`. A drop probe measured 0.420 m/s after a masked 0.9 request, versus 0.159 m/s in the zero-restitution clone.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: The explicit-solref RAW mode or ModelFlags notification changes, or SolverMuJoCo consumes the native restitution scalar and passes a drop probe.
   probe: test_isaaclab.py::test_newton_solref_restitution_rebound

@@ -15,7 +15,7 @@
 - feature: lighting.rtx.per_clone
   rung: mapped
   fallback: Partition direct lights by clone using the plain RTX `omni:scenePartition` token. The dome and visible sky stay shared.
-  reason: The token used by tiled cameras also isolates distant and spherical lights. Checked by editing only one clone, with the sphere physically above the other clone.
+  reason: The token used by tiled cameras also isolates distant and spherical lights. A masked edit gave 177.5 RGB counts (distant) and 19.2 (sphere) in the target clone; its neighbour stayed at 0, even with the sphere physically above it.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The Kit RTX camera partition token or USD light partition inheritance changes.
   probe: test_isaaclab.py::test_rtx_lights_isolate_clones
