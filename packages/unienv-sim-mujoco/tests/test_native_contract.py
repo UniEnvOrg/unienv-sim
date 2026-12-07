@@ -41,10 +41,17 @@ def test_slot_parking_is_row_scoped_immobile_and_collision_free():
         assert np.linalg.norm(saved_parked[0, :3] - saved_parked[1, :3]) >= 1e6
         for row, sim in enumerate(data):
             hidden = parts[1-row]
-            with world._collision_masks(row):
-                assert not model.geom_contype[hidden.gids].any()
-                assert not model.geom_conaffinity[hidden.gids].any()
-                assert model.geom_contype[parts[row].gids].any()
+            private = world.native_model(row)
+            assert not private.geom_contype[hidden.gids].any()
+            assert not private.geom_conaffinity[hidden.gids].any()
+            assert private.geom_contype[parts[row].gids].any()
+            # Put the parked variant on top of the active one and the floor:
+            # no collision even when geometric spacing is removed.
+            sl = slice(hidden.qroot, hidden.qroot+7)
+            sim.qpos[sl] = (0., 0., .04, 1., 0., 0., 0.)
+            mj.mj_forward(private, sim)
+            assert not np.isin(sim.contact.geom, hidden.gids).any()
+            sim.qpos[sl] = saved_parked[row]
             np.testing.assert_array_equal(model.geom_contype, initial_masks)
         for _ in range(190):
             world.step()
@@ -54,7 +61,7 @@ def test_slot_parking_is_row_scoped_immobile_and_collision_free():
             np.testing.assert_array_equal(sim.qvel[p.vroot:p.vroot+6], 0.)
             assert not np.isin(sim.contact.geom, p.gids).any()
             assert len(sim.contact) > 0
-        assert not world.capabilities.per_env_collision_toggle
+        assert world.capabilities.per_env_collision_toggle
     finally:
         world.close()
 
@@ -80,3 +87,45 @@ def test_contact_force_sign_and_world_frame_on_tilted_plane():
         np.testing.assert_allclose(plane.get_observation()["net_force"][0, 0], -force, atol=1e-6)
     finally:
         world.close()
+
+
+def test_private_properties_scale_inertia_without_copying_other_models():
+    from unienv_sim import Uniform
+    from unienv_sim.conformance.scenes import contact_scene
+
+    scene = contact_scene()
+    world = initialize(make_world(scene, physics="mujoco", num_envs=3))
+    try:
+        base = world.native_model(0)
+        assert all(world.native_model(i) is base for i in range(3))
+        properties = resolve_component("mujoco", "BodyProperties")(world, "properties")
+        bid = world.index["box"].native_body_ids[0]
+        inertia = base.body_inertia[bid].copy()
+        properties.set("box", "mass", [[5.]], [False, True, False])
+        private = world.native_model(1)
+        assert private is not base and world.native_model(2) is base
+        assert private.body_mass[bid] == 5. and base.body_mass[bid] == 2.
+        np.testing.assert_allclose(private.body_inertia[bid], inertia * 2.5)
+        vroot = world._ordinary["box"].vroot
+        world.native_batch.qfrc_applied[:, vroot] = 2.
+        dt = world.step()
+        np.testing.assert_allclose(world.state()["box"][f.ROOT_TWIST][:,0], 2. * dt / np.array([2.,5.,2.]))
+        properties.set("box", "friction", [[.22]], [False, True, False])
+        assert world.native_model(1) is private
+        properties.set("box", "mass", [[3.], [3.], [3.]])
+        np.testing.assert_allclose(properties.get("box", "mass"), 3.)
+        np.testing.assert_allclose(private.body_inertia[bid], inertia * 1.5)
+    finally:
+        world.close()
+    scene.objects[1].mass = Uniform(1., 4.)
+    other = initialize(make_world(scene, physics="mujoco", num_envs=3), seed=5)
+    try:
+        props = resolve_component("mujoco", "BodyProperties")(other, "props")
+        before = props.get("box", "mass")[:,0]
+        assert len(set(before)) == 3
+        other.reset(mask=[True, False, True], seed=12)
+        after = props.get("box", "mass")[:,0]
+        np.testing.assert_allclose(after, other.sampled_scene().values["box"]["mass"], rtol=1e-14)
+        assert before[1] == after[1] and before[0] != after[0] and before[2] != after[2]
+    finally:
+        other.close()

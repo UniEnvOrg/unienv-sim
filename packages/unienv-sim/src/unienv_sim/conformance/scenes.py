@@ -25,3 +25,25 @@ def initialize(world, *, seed=None):
     world.reload_stage2()
     world.after_reload()
     return world
+
+
+def host(value):
+    """Materialize observations on the host for NumPy assertions and reports."""
+    import numpy as np
+    from unienv_interface.backends import get_backend_from_tensor
+
+    if hasattr(value, "__dlpack__") and not isinstance(value, np.ndarray):
+        return get_backend_from_tensor(value).to_numpy(value)
+    return np.asarray(value)
+
+
+def assert_close(actual, desired, *args, **kwargs):
+    import numpy as np
+
+    np.testing.assert_allclose(host(actual), host(desired), *args, **kwargs)
+
+
+def assert_equal(actual, desired, *args, **kwargs):
+    import numpy as np
+
+    np.testing.assert_array_equal(host(actual), host(desired), *args, **kwargs)

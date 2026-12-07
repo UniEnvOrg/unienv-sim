@@ -1,0 +1,400 @@
+"""MJWarp ray tracing for fused physics and externally supplied link poses."""
+
+from copy import copy
+from dataclasses import dataclass
+
+import mujoco_warp as mjw
+import numpy as np
+import torch
+import warp as wp
+from unienv_sim_mujoco.model import mj, native_id
+from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import _rotate, compose_pose
+
+from .kernels import offset_ray_origins, pack_camera
+from .visual_assets import skybox, splat_groups
+
+_RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir")
+_RENDER_MODEL = ("geom_rgba", "light_diffuse")
+
+
+def _matrix(q):
+    eye = torch.eye(3, device=q.device, dtype=q.dtype)
+    return _rotate(q[..., None, :], eye, _TorchCross).transpose(-1, -2)
+
+
+class _TorchCross:
+    stack = staticmethod(lambda args, axis: torch.stack(args, dim=axis))
+
+
+@dataclass
+class Batch:
+    graph: object
+    context: object
+    packed: dict
+
+
+class RayRenderer:
+    def _dispose_render(self):
+        self._synced = {}
+        self._synced_rows = None
+        self._camera_pose_samples = {}
+        self._camera_matrices = {}
+        self._splats = {}
+        self._splat_poses = {}
+        self._render_geoms = []
+        self._labels = {0: "background"}
+        self._render_views = {}
+        self._empty_rows = self._empty_outputs = self._geom_labels = None
+
+    def _check_splat_segmentation(self, camera):
+        if self.scene.splats:
+            raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
+                             "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the 'seg' output "
+                             "or render a scene without splats.")
+
+    def _build_render(self, sample):
+        self._cameras = {c.name: c for c in self.scene.cameras}
+        for i, c in enumerate(self._cameras.values()):
+            if "seg" in c.outputs:
+                route = c.outputs["seg"]
+                pipeline = self.render_pipeline
+                if route in {"mjwarp", "mjwarp.raytrace"} or (
+                    route is None and pipeline is not None and pipeline.default == "mjwarp"
+                ):
+                    self._check_splat_segmentation(c.name)
+            k = c.intrinsics
+            w, h = c.resolution
+            if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (
+                0 < c.near < c.far and min(k.fx, k.fy, w, h) > 0
+            ):
+                raise ValueError(f"mjwarp: camera {c.name!r} needs valid explicit pinhole intrinsics and clipping planes")
+            self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
+                                            sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
+                                            principal_pixel=(w/2-k.cx-.5, h/2-k.cy-.5))
+        for i, light in enumerate(self.scene.lighting.lights):
+            if light.kind == "area":
+                raise ValueError("mjwarp: area lights are unsupported")
+            self._spec.worldbody.add_light(name=f"__light{i}", castshadow=light.cast_shadows,
+                diffuse=light.color, type=mj.mjtLightType.__members__["mjLIGHT_"+light.kind.upper()])
+        lighting = sample.values["_lighting"]
+        self._sky_settings = {key: np.array(lighting.get(key, [default]*self.batch_size), copy=True)
+                              for key, default in (("env_map", None), ("env_map_intensity", 1.), ("env_map_rotation", 0.))}
+        if self._sky_settings["env_map"][0] is not None:
+            if any(np.any(v != v[0]) for v in self._sky_settings.values()):
+                raise ValueError("mjwarp: SceneSpec skybox must be shared across the batch")
+            texture = skybox(*(self._sky_settings[k][0] for k in self._sky_settings))
+            # Place the SceneSpec texture first (native rendering chooses the first skybox).
+            self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                width=texture.shape[1], height=texture.shape[0], nchannel=3, data=texture.ravel())
+        self._splats, self._splat_ids, self._splat_poses = splat_groups(self.scene, sample)
+        self._render_sample = sample
+
+    def _prepare_render_model(self):
+        m = self._host
+        self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
+        self._light_ids = [native_id(m, "light", f"__light{i}") for i in range(len(self.scene.lighting.lights))]
+        # Normalize groups for the ray tracer: Menagerie uses 0-2 for display, 3+
+        # for collision. Do not render proxy geoms in role-specific physics files.
+        m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
+        visual_by_key = {v.part.key: v for v in self._visuals}
+        self._host_render_geoms = []
+        self._geom_labels_host = np.zeros(m.ngeom+1, np.int32)
+        labels = {}
+        for p in self._parts.values():
+            if not p.present:
+                continue
+            visual = visual_by_key.get(p.key)
+            if visual is not None and not self._render_only:
+                # Unnamed geoms still carry an entity-scoped body name.
+                for bid in range(m.nbody):
+                    name = m.body(bid).name
+                    if name.startswith(p.prefix) and not name.startswith(visual.prefix):
+                        m.geom_group[m.geom_bodyid == bid] = 5
+            all_gids = []
+            for i, link in enumerate(p.ir.links):
+                if visual:
+                    source = visual.body_map.get(link.name, link.name)
+                    name = visual.prefix + ("root" if source == visual.root_name else source)
+                    bid = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, name)
+                else:
+                    try:
+                        bid = p.body_id(m, link.name)
+                    except ValueError:
+                        if not link.name.startswith("__mj_intermediate_"):
+                            raise
+                        bid = -1
+                if bid < 0:
+                    continue
+                gids = np.flatnonzero((m.geom_bodyid == bid) & (m.geom_group == 0))
+                all_gids.extend(gids)
+                label = p.entity if p.slot and len(p.ir.links) == 1 else f"{p.entity}/{link.name}"
+                if label not in labels:
+                    labels[label] = len(self._labels)
+                    self._labels[labels[label]] = label
+                self._geom_labels_host[gids] = labels[label]
+                if visual is not None and len(gids):
+                    self._host_render_geoms.append((p, i, gids))
+            p.draw_gids = np.asarray(all_gids, dtype=np.intp)
+        for p in self._parts.values():
+            if not p.present or not p.slot:
+                continue
+            gids = p.draw_gids
+            outside = np.flatnonzero(m.geom_group == 0)
+            outside = outside[~np.isin(outside, gids)]
+            mats = m.geom_matid[gids]
+            if np.isin(mats[mats >= 0], m.geom_matid[outside]).any():
+                raise ValueError(f"mjwarp: slot {p.key!r} cannot share a visible material with other entities")
+        # MJWarp only reads the RGB slot. Keep the color of an RGBA base layer
+        # when it is the only one authored, without claiming texture alpha support.
+        rgb, rgba = mj.mjtTextureRole.mjTEXROLE_RGB, mj.mjtTextureRole.mjTEXROLE_RGBA
+        use_rgba = (m.mat_texid[:, rgb] < 0) & (m.mat_texid[:, rgba] >= 0)
+        m.mat_texid[use_rgba, rgb] = m.mat_texid[use_rgba, rgba]
+        self._has_skybox = bool(np.any(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX))
+
+    def _bind_render(self):
+        m = self._host
+        self._geom_labels = wp.array(self._geom_labels_host, dtype=int)
+        self._empty_rows = wp.empty(0, dtype=int)
+        self._empty_outputs = {k: wp.empty((0, 0, 0), dtype=dtype) for k, dtype in
+                               (("rgb", wp.vec3ub), ("depth", float), ("seg", int))}
+        for p in self._parts.values():
+            if p.present:
+                gids = p.draw_gids
+                p.draw_unmat = self._tensor(gids[m.geom_matid[gids] < 0], torch.long)
+                mids = np.unique(m.geom_matid[gids])
+                p.draw_mat = self._tensor(mids[mids >= 0], torch.long)
+                p.geom_alpha = self._tensor(m.geom_rgba[gids[m.geom_matid[gids] < 0], 3])
+                p.mat_alpha = self._tensor(m.mat_rgba[mids[mids >= 0], 3])
+        self._render_views = {k: wp.to_torch(getattr(self._data, k)) for k in _RENDER_DATA if getattr(self._data, k).size}
+        for k in (*_RENDER_MODEL, "mat_rgba"):
+            a = getattr(self._model, k)
+            if a.size:
+                self._render_views[k] = wp.to_torch(a)
+        self._render_geoms = [(p, i, self._tensor(gids, torch.long), self._tensor(np.c_[m.geom_pos[gids], m.geom_quat[gids]], torch.float32))
+                              for p, i, gids in self._host_render_geoms]
+        self._mounts = {}
+        for name, c in self._cameras.items():
+            if not c.mount:
+                continue
+            entity, link = c.mount
+            entries = []
+            for p in self._entity_parts(entity):
+                frame = next((fr for fr in p.ir.frames if fr.name == link), None)
+                index = tuple(l.name for l in p.ir.links).index(frame.link if frame else link)
+                offset = None if frame is None else self._tensor((*frame.origin.position, *frame.origin.quat), torch.float32)
+                entries.append((p, index, offset))
+            self._mounts[name] = entity, entries
+        self._synced_rows = np.zeros(self.batch_size, bool)
+        sample = self._render_sample
+        self._camera_pose_samples = {name: self._tensor(sample.values[name]["pose"], torch.float32) for name in self._cameras}
+        lights = sample.values["_lighting"]["lights"]
+        self._light_values = [(self._tensor(v["pose"], torch.float32), self._tensor(v["intensity"], torch.float32))
+                              for v in lights.values()]
+        self._axes = self._tensor([1., -1., -1.], torch.float32)
+        self._camera_matrices = {name: _matrix(pose[:, 3:]) * self._axes
+                                 for name, pose in self._camera_pose_samples.items() if name not in self._mounts}
+
+    def _set_visibility(self, p, rows):
+        if "render" not in self.roles or not p.slot:
+            return
+        active = self._active(p, rows)[:, None]
+        for key, idx, alpha in (("geom_rgba", p.draw_unmat, p.geom_alpha), ("mat_rgba", p.draw_mat, p.mat_alpha)):
+            if len(idx):
+                self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
+
+    def segmentation_labels(self):
+        return dict(self._labels)
+
+    def update_scene(self, sample, mask=None):
+        ids = sample.env_ids
+        settings = sample.values.get("_lighting", {})
+        for key, old in self._sky_settings.items():
+            if key in settings and np.any(settings[key] != old[ids]):
+                raise ValueError("mjwarp: skybox changes require a full reload")
+        for name, old in self._splat_poses.items():
+            if name in sample.values and np.any(sample.values[name]["pose"] != old[ids]):
+                raise ValueError("mjwarp: splat pose changes require a full reload")
+        rows = self._tensor(ids, torch.long)
+        for name, tensor in self._camera_pose_samples.items():
+            if "pose" in sample.values.get(name, {}):
+                value = self._tensor(sample.values[name]["pose"], torch.float32)
+                tensor[rows] = value
+                if name in self._camera_matrices:
+                    self._camera_matrices[name][rows] = _matrix(value[:, 3:]) * self._axes
+        for i, (pose, intensity) in enumerate(self._light_values):
+            v = settings.get("lights", {}).get(str(i), {})
+            if "pose" in v:
+                pose[rows] = self._tensor(v["pose"], torch.float32)
+            if "intensity" in v:
+                intensity[rows] = self._tensor(v["intensity"], torch.float32)
+
+    def sync(self, state, mask=None):
+        if not self._render_only:
+            return
+        ids = self._ids(mask)
+        rows = slice(None) if mask is None else self._tensor(ids, torch.long)
+        for name, fields in state.items():
+            current = self._synced.setdefault(name, {})
+            for key in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE):
+                if key in fields:
+                    value = self._tensor(fields[key])
+                    if key not in current:
+                        current[key] = value.new_zeros((self.batch_size, *value.shape[1:]))
+                    current[key][rows] = value
+        self._synced_rows[ids] = True
+        for p in self._parts.values():
+            self._set_visibility(p, rows)
+
+    def _active(self, p, rows):
+        if self._render_only:
+            return self._synced[p.slot][f.SLOT_CHOICE][rows] == p.choice
+        return p.active[rows]
+
+    def _part_poses(self, p, rows):
+        return self._synced[p.entity][f.BODY_POSE][rows] if self._render_only else self._body(p, rows)
+
+    def _update_transforms(self, requests, rows):
+        out = self._render_views
+        for p, index, gids, local in self._render_geoms:
+            pose = compose_pose(self._part_poses(p, rows)[:, index, None, :], local, self.backend)
+            self._put(out["geom_xpos"], rows, gids, pose[..., :3])
+            self._put(out["geom_xmat"], rows, gids, _matrix(pose[..., 3:]))
+        for name in requests:
+            pose = self._camera_pose_samples[name][rows]
+            if name in self._mounts:
+                entity, entries = self._mounts[name]
+                mounts = []
+                for p, idx, local in entries:
+                    if not p.present:
+                        continue
+                    parent = self._part_poses(p, rows)[:, idx]
+                    parent = parent if local is None else compose_pose(parent, local, self.backend)
+                    mounts.append((p, parent))
+                parent = mounts[0][1]
+                for p, candidate in mounts[1:]:
+                    parent = torch.where(self._active(p, rows)[:, None], candidate, parent)
+                pose = compose_pose(parent, pose, self.backend)
+                matrix = _matrix(pose[:, 3:]) * self._axes
+            else:
+                matrix = self._camera_matrices[name][rows]
+            cid = self._camera_ids[name]
+            out["cam_xpos"][rows, cid] = pose[:, :3]
+            out["cam_xmat"][rows, cid] = matrix
+        for lid, light, (pose, intensity) in zip(self._light_ids, self.scene.lighting.lights, self._light_values):
+            out["light_xpos"][rows, lid] = pose[rows, :3]
+            out["light_xdir"][rows, lid] = -_matrix(pose[rows, 3:])[..., 2]
+            out["light_diffuse"][rows, lid] = intensity[rows, None] * self._tensor(light.color, torch.float32)
+
+    def _batch(self, count, signature, full):
+        key = count, signature, full
+        hit = self._contexts.pop(key, None)
+        if hit is not None:
+            self._contexts[key] = hit
+            return hit
+        cameras = [self._cameras[name] for name, _ in signature]
+        m, d = self._model, self._data
+        packed = {}
+        if not full:
+            m, d = copy(m), copy(d)
+            d.nworld = count
+            for native, fields in ((d, _RENDER_DATA), (m, (*_RENDER_MODEL, "mat_rgba"))):
+                for field in fields:
+                    a = getattr(native, field)
+                    if a.size and (native is d or a.shape[0] > 1):
+                        new = wp.empty((count, *a.shape[1:]), dtype=a.dtype)
+                        setattr(native, field, new)
+                        packed[field] = wp.to_torch(new)
+        params = dict(self._splats)
+        if params:
+            params["splat_group_id"] = self._splat_ids
+        # BVH/texture creation requires a Warp-owned stream (not Torch stream 0).
+        with wp.ScopedStream(self._capture_stream, sync_enter=False):
+            rc = mjw.create_render_context(self._host, nworld=count,
+                cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
+                render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
+                render_seg=["seg" in keys for _, keys in signature], render_skybox=self._has_skybox,
+                use_shadows=any(l.cast_shadows for l in self.scene.lighting.lights), **params)
+            # MJWarp reads per-pixel origin offsets only when this static flag
+            # is enabled. Rays remain perspective; shift their origins onto the
+            # optical near plane so a clipped foreground cannot occlude the scene.
+            rc.has_orthographic_camera = True
+            rc.zfar = float(cameras[0].far - cameras[0].near)
+            wp.launch(offset_ray_origins, rc.total_rays, [cameras[0].near, rc.ray, rc.ray_offset])
+        wp.synchronize_stream(self._capture_stream)
+
+        def trace():
+            if rc.bvh_ngeom:
+                mjw.refit_bvh(m, d, rc)
+            mjw.render(m, d, rc)
+
+        graph = self._capture(trace)
+        hit = Batch(graph, rc, packed)
+        if len(self._contexts) >= 4:
+            # Retired contexts must remain alive until in-flight rays finish.
+            torch.cuda.current_stream(self.device).synchronize()
+            self._contexts.pop(next(iter(self._contexts)))
+        self._contexts[key] = hit
+        return hit
+
+    def render(self, requests, mask=None):
+        for name, outputs in requests.items():
+            if "seg" in outputs:
+                self._check_splat_segmentation(name)
+        ids = self._ids(mask)
+        n = len(ids)
+        if self._render_only and not self._synced_rows[ids].all():
+            raise ValueError("mjwarp: sync selected rows before rendering")
+        result = {name: {} for name in requests}
+        # Stable camera ordering also determines upstream output offsets.
+        for name, outputs in requests.items():
+            c = self._cameras[name]
+            w, h = c.resolution
+            for key, variant in outputs.items():
+                if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
+                    raise ValueError(f"mjwarp: unsupported camera output {variant}.{key}")
+                if not n:
+                    shape, dtype = {"rgb": ((h, w, 3), torch.uint8), "depth": ((h, w), torch.float32),
+                                    "seg": ((h, w), torch.int32)}[key]
+                    result[name][key] = torch.empty((0, *shape), device=self.device, dtype=dtype)
+        signature = tuple((name, tuple(sorted(requests[name]))) for name in self._cameras if requests.get(name))
+        if not n or not signature:
+            return result
+        full = n == self.batch_size or bool(self._splats)
+        rows = slice(None) if n == self.batch_size else self._tensor(ids, torch.long)
+        with self._cuda():
+            self._update_transforms(dict(signature), rows)
+            ranges = {}
+            for name, keys in signature:
+                c = self._cameras[name]
+                ranges.setdefault((c.near, c.far), []).append((name, keys))
+            for group in ranges.values():
+                self._render_group(tuple(group), full, rows, n, result)
+        return result
+
+    def _render_group(self, signature, full, rows, n, result):
+        batch = self._batch(self.batch_size if full else n, signature, full)
+        for field, out in batch.packed.items():
+            torch.index_select(self._render_views[field], 0, rows, out=out)
+        self._launch(batch.graph)
+        rc = batch.context
+        dr, rr, sr = 0, 0, 0
+        selected = wp.from_torch(rows.to(torch.int32)) if full and not isinstance(rows, slice) else self._empty_rows
+        for name, keys in signature:
+            c = self._cameras[name]
+            w, h = c.resolution
+            outputs = dict(self._empty_outputs)
+            for key in keys:
+                shape, torch_type, warp_type = {
+                    "rgb": ((n, h, w, 3), torch.uint8, wp.vec3ub),
+                    "depth": ((n, h, w), torch.float32, wp.float32),
+                    "seg": ((n, h, w), torch.int32, wp.int32),
+                }[key]
+                output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
+                outputs[key] = wp.from_torch(output, dtype=warp_type)
+            wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
+                self._geom_labels, w, c.near, c.far, rr, dr, sr,
+                outputs["rgb"], outputs["depth"], outputs["seg"]])
+            dr += w*h
+            rr += w*h if "rgb" in keys else 0
+            sr += w*h if "seg" in keys else 0
