@@ -7,6 +7,9 @@ import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
+from unienv_sim.plugins import BackendSpec
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices, slot_asset_key
 from unienv_sim.world import EntityIndex
@@ -50,11 +53,11 @@ def new_spec() -> mj.MjSpec:
     return spec
 
 
-def default_substep(scene) -> float:
+def default_substep(scene: SceneSpec) -> float:
     return scene.control_dt / max(1, round(scene.control_dt / .002))
 
 
-def physics_options(scene, options: Mapping, backend, *,
+def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,
                     legacy_integer_keys: frozenset[str] = frozenset()) -> tuple[float, int, dict]:
     """Validate adapter options once; core owns validation of the native section."""
     allowed = set(read_schema(backend.native_options_schema)["physics_adapter_keys"])
@@ -91,7 +94,7 @@ def physics_options(scene, options: Mapping, backend, *,
     return step, options.get("substeps", 1), parsed
 
 
-def apply_physics_options(opt: mj.MjOption, scene, step: float, parsed: Mapping, values: Mapping, backend: str,
+def apply_physics_options(opt: mj.MjOption, scene: SceneSpec, step: float, parsed: Mapping, values: Mapping, backend: str,
                           *, native=None, implied=()) -> None:
     opt.timestep, opt.gravity = step, scene.physics.gravity
     for key, value in parsed.items():
@@ -168,7 +171,7 @@ def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: boo
                     yield part, choices.get(split_asset_key(part.key)[1], {})
 
 
-def iter_sampled_properties(world, sample, backend: str, *, part_order: bool = False,
+def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_order: bool = False,
                             sampled_choices_only: bool = False) -> Iterator[tuple[Part, str, object]]:
     for part, values in _sampled_parts(world, sample, part_order=part_order, sampled_choices_only=sampled_choices_only):
         # Warp also checks the compiled scale of sampled but inactive choices.
@@ -203,7 +206,7 @@ class FamilyWorldMixin:
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
 
-    def reload_envs(self, sample, mask) -> None:
+    def reload_envs(self, sample: SceneSample, mask) -> None:
         # The masked sampler retains reload-mode choices and compiled scales.
         self.reset_envs(mask)
         self.apply_reset_sample(sample, mask)

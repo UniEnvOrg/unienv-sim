@@ -1,4 +1,5 @@
 """Stateful UniEnv adapter for the pure MJX simulation."""
+from __future__ import annotations
 from functools import partial
 from types import MappingProxyType
 
@@ -11,6 +12,12 @@ import numpy as np
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
+from collections.abc import Sequence
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
+from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.spec import SceneSpec
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim.state import fields as f
 from unienv_sim.state import entity_state_space
 from unienv_sim.world.sim_world import SimWorld
@@ -117,7 +124,8 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def native(self):
         return self._spec if self._host is None else (self.func_world.model, self.world_state)
 
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: frozenset[Role]) -> None:
         self._host = self._cached = self._space = self._index = self.world_state = None
         self._contact_cache = None
         self._sensor_motion_readers = {}
@@ -149,7 +157,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._space = DictSpace(self.backend, spaces, device=self.device)
         return entities, aliases, choices
 
-    def compile(self):
+    def compile(self) -> None:
         prepare_native_drives(self)
         host = self._spec.compile()
         for p in self._parts.values():
@@ -191,7 +199,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if full:
             self.func_world._initial = self.world_state
 
-    def reset_envs(self, mask=None):
+    def reset_envs(self, mask: jax.Array | np.ndarray | None = None) -> None:
         FuncWorldBasedWorld.reset(self, mask=self._mask(mask))
         self._cached = None
 
@@ -203,7 +211,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._apply_sample(sample, mask)
         self._cached = None
 
-    def apply_reset_sample(self, sample, mask=None):
+    def apply_reset_sample(self, sample: SceneSample, mask: jax.Array | np.ndarray | None = None) -> None:
         self._apply_sample(sample, mask)
 
     def after_reset(self, *, seed=None, mask=None, **kwargs):
@@ -259,7 +267,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def _mask(self, mask):
         return None if mask is None else self.backend.asarray(mask, dtype=jnp.bool_, device=self.device)
 
-    def state(self, mask=None, *, include_native=False):
+    def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
             ids = self._ids(mask)
             leaves, _ = self._checkpoint_leaves()
@@ -319,7 +327,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._cached = self._contact_cache = None
         commit()
 
-    def write_state(self, fields, mask=None):
+    def write_state(self, fields: StateDict, mask: jax.Array | np.ndarray | None = None) -> None:
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
@@ -360,7 +368,8 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self._cached = None
         commit()
 
-    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: jax.Array | np.ndarray,
+                             actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
         if kind not in family.TARGET_FIELD_BY_KIND:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
         rows = self._ids(mask)
@@ -410,7 +419,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self.world_state = result
         self._cached = None
 
-    def close(self):
+    def close(self) -> None:
         SimWorld.close(self)
         self._cached = self.world_state = self.func_world = self._spec = self._host = None
         self._contact_cache = None

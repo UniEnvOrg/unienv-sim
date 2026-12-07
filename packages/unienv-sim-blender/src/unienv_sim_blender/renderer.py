@@ -11,6 +11,12 @@ import os
 
 import numpy as np
 
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
+from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.spec import SceneSpec
+from unienv_sim.world.sim_world import Role
 from unienv_sim import Intrinsics, rest_geometry
 from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.parity import ParityRule, ParityRules
@@ -139,7 +145,7 @@ class BlenderRenderer(Renderer):
             self._owned.extend(block for name, ids in before.items() for block in getattr(self._bpy.data, name)
                                if block.as_pointer() not in ids)
 
-    def close(self):
+    def close(self) -> None:
         self._view_image = self._view_rgba = None
         if self._owned:
             self._scene = None
@@ -170,7 +176,8 @@ class BlenderRenderer(Renderer):
         self._scene.cycles.device = 'GPU'
         self._paths['cycles'].update(render_gpu=0, render_hardware=available[0].name)
 
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: frozenset[Role]) -> None:
         self.close()
         before = self._snapshot()
         built = False
@@ -350,7 +357,7 @@ class BlenderRenderer(Renderer):
                 if visible:
                     obj.matrix_world = transform @ rest
 
-    def update_scene(self, sample, mask=None):
+    def update_scene(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
         # Mostly camera poses; lighting changing topology goes through build.
         def merge(full, update):
             for key, value in update.items():
@@ -385,7 +392,7 @@ class BlenderRenderer(Renderer):
         self._sample.values['_lighting'] = sample.values['_lighting']
         self._rig_cache.clear()
 
-    def sync(self, state, mask=None):
+    def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
         self._sync_rows = {env: i for i, env in enumerate(_mask_ids(mask, self.batch_size))}
         # Only canonical pose/selection fields are used; never materialize joint
         # targets, twists, images, or other native state on the Blender host.
@@ -536,7 +543,7 @@ class BlenderRenderer(Renderer):
         decode_frame(self, file, camera, variant, outputs, buffers, i, rotation, rig)
         file.unlink()
 
-    def render(self, requests, mask=None):
+    def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
         ids = _mask_ids(mask, self.batch_size)
         result = {}
         for name, outputs in requests.items():
@@ -583,7 +590,7 @@ class BlenderRenderer(Renderer):
                         detail="Cycles World always sees geometric occlusion", **args).to_metadata())
         return rows
 
-    def output_metadata(self, camera, output, renderer):
+    def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         result = dict(self._paths.get(renderer, {'render_api': renderer}),
                       render_bpy=self._bpy.app.version_string,
                       render_bpy_build=self._bpy.app.build_hash.decode(errors='replace'))

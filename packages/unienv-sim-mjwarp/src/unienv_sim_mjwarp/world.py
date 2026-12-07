@@ -1,4 +1,5 @@
 """CUDA-resident MuJoCo Warp physics and fused/split rendering."""
+from __future__ import annotations
 
 import time
 
@@ -8,6 +9,12 @@ import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
+from collections.abc import Sequence
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
+from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.spec import SceneSpec
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco import family
 from unienv_sim_mujoco.family import Checkpoint, bind_native_overrides, prepare_native_drives
 from unienv_sim_mujoco.family import attach_flexes, configure_flex
@@ -75,7 +82,8 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._visuals = []
         self._dispose_render()
 
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: frozenset[Role]) -> None:
         self._dispose()
         self.scene, self.roles = scene, roles
         self._spec = family.new_spec()
@@ -175,7 +183,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             part.park_args = (wp.from_torch(part.active), wp.array(q, dtype=int), wp.array(v, dtype=int), part.park_q)
             part.park_dim = max(len(q), len(v))
 
-    def compile(self):
+    def compile(self) -> None:
         m, d, fields = self._compile_host()
         with self._cuda():
             self._build_model_and_data(m, d, fields)
@@ -344,7 +352,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._cached = None
         return self.world_timestep
 
-    def reset_envs(self, mask=None):
+    def reset_envs(self, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if mask is None:
             self._reset_mask.fill_(True)
             self._contact.fill_(torch.nan)
@@ -403,7 +411,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             out = torch.where(flag, read(part, rows), out)
         return out
 
-    def state(self, mask=None, *, include_native=False):
+    def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
             if self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
                 raise ValueError("mjwarp: native checkpoints do not support sleeping")
@@ -549,7 +557,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._cached = None
         commit()
 
-    def write_state(self, fields, mask=None):
+    def write_state(self, fields: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
@@ -666,7 +674,8 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._invalidate_render_transforms()
         self._cached = None
 
-    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
+                             actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if kind not in family.TARGET_FIELD_BY_KIND:
             raise ValueError(f"mjwarp: unknown actuator kind {kind!r}")
         ir = self.asset_ir(entity)
@@ -694,7 +703,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
                 self._put(self._data_view("ctrl"), subset, aid, val * scale)
         self._cached = None
 
-    def apply_reset_sample(self, sample, mask=None):
+    def apply_reset_sample(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
         self._apply_scene_properties(sample, mask)
         if "render" in self.roles:
             self.update_scene(sample, mask)
@@ -704,7 +713,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         apply_scene_properties(self, sample, mask)
         apply_native_overrides(self, sample, mask)
 
-    def close(self):
+    def close(self) -> None:
         if not self._render_only:
             SimWorld.close(self)
         self._dispose()

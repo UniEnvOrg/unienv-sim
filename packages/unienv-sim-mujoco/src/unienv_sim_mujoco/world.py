@@ -1,10 +1,17 @@
 """CPU MuJoCo world backed by native Batch or live MjData rows."""
+from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
 
 from unienv_interface.space import DictSpace
+from collections.abc import Sequence
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
+from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.spec import SceneSpec
+from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
@@ -78,7 +85,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def _ids(self, mask):
         return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: frozenset[Role]) -> None:
         self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
@@ -114,7 +122,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if mask is None:
             self._build_properties = self._sampled_properties(self.sampled_scene())
 
-    def compile(self):
+    def compile(self) -> None:
 
         if not self._render_only:
             prepare_native_drives(self)
@@ -307,7 +315,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._contact_dirty[row] = False
         return forces
 
-    def state(self, mask=None, *, include_native=False):
+    def state(self, mask: np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
             ids = self._ids(mask)
             if self._host.nplugin or self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
@@ -398,7 +406,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._cached = None
         commit()
 
-    def write_state(self, fields, mask=None):
+    def write_state(self, fields: StateDict, mask: np.ndarray | None = None) -> None:
         """Scatter ordinary patches in bulk; slot changes carry row-local state and parking."""
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
@@ -630,7 +638,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         for row in rows:
             self._parked[row] = tuple(p for p in parts if p.parked[row])
 
-    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
+                             actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
         ids = self._ids(mask)
         ir = self.asset_ir(entity)
         targets = family.resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
@@ -649,7 +658,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                     self._sim.set_controls(rows[active], list(native), packed[active] * np.asarray(scales))
             self._cached = None
 
-    def reset_envs(self, mask=None):
+    def reset_envs(self, mask: np.ndarray | None = None) -> None:
         ids = self._ids(mask)
         self._sim.reset(ids)
         self._contact_valid[ids] = False
@@ -687,12 +696,12 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         for part, prop, values, rows in properties:
             object_property(self, part, prop, values, rows)
 
-    def apply_reset_sample(self, sample, mask=None):
+    def apply_reset_sample(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
         self._apply_properties(self._sampled_properties(sample))
         apply_native_overrides(self, sample)
         self.update_scene(sample, mask)
 
-    def close(self):
+    def close(self) -> None:
         self._close_gl()
         if self._sim is not None:
             self._sim.close()

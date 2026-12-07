@@ -1,10 +1,14 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
+from __future__ import annotations
 
 from contextlib import ExitStack, nullcontext
 from typing import Protocol
 
 import numpy as np
 
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
 from unienv_sim.scene.spec import PointLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import direction, spot_exponent
@@ -118,7 +122,7 @@ class ClassicGL:
         self._mounts = {name: (entity, {p.key: (index, offset) for p, index, offset in entries})
                         for name, (entity, entries) in mounts.items()}
 
-    def update_scene(self, sample, mask=None):
+    def update_scene(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
         for name in self._cameras:
             if name in sample.values:
                 self._render_sample[name]["pose"][sample.env_ids] = sample.values[name]["pose"]
@@ -127,7 +131,7 @@ class ClassicGL:
         for variant in self._rigs:
             self._rigs[variant] = self.lighting(variant).batch(sample)
 
-    def sync(self, state, mask=None):
+    def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
         if not self._render_only:
             return
         ids = self._ids(mask)
@@ -217,7 +221,7 @@ class ClassicGL:
                     rows.append({**item.to_metadata(), "outputs": [subject]})
         return rows
 
-    def output_metadata(self, camera, output, renderer):
+    def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         self._renderer(renderer, self._cameras[camera])
         metadata = dict(self._render_metadata[renderer])
         if output == "normals":
@@ -265,7 +269,7 @@ class ClassicGL:
             return self._geom_ids_with_background[key[4:]][ids] if "normals" in keys else ids
         return results[key]
 
-    def render(self, requests, mask=None):
+    def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
         rows = self._ids(mask)
         if not self._render_only:
             self._refresh(rows)

@@ -1,4 +1,5 @@
 """MJWarp ray tracing for fused physics and externally supplied link poses."""
+from __future__ import annotations
 
 from copy import copy
 from dataclasses import dataclass
@@ -10,6 +11,9 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.state.fields import StateDict
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials, explicit_rgba
 from unienv_sim_mujoco.family import bind_backdrop_ids
@@ -215,7 +219,7 @@ class RayRenderer:
             if len(idx):
                 self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
 
-    def update_scene(self, sample, mask=None):
+    def update_scene(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
         self._invalidate_render_transforms()
         ids = sample.env_ids
         for name, old in self._splat_poses.items():
@@ -247,7 +251,7 @@ class RayRenderer:
         self._bind_light_values()
         self._invalidate_render_transforms()
 
-    def sync(self, state, mask=None):
+    def sync(self, state: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if not self._render_only:
             return
         ids = self._ids(mask)
@@ -382,7 +386,7 @@ class RayRenderer:
         self._contexts[key] = hit
         return hit
 
-    def output_metadata(self, camera, output, renderer):
+    def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         from unienv_sim.world.graphics import cuda_metadata
 
         metadata = cuda_metadata("warp", self.device)
@@ -406,7 +410,7 @@ class RayRenderer:
             rows.extend({**item, "outputs": affected} for item in self._splat_fallbacks)
         return rows
 
-    def render(self, requests, mask=None):
+    def render(self, requests: RenderRequests, mask: torch.Tensor | np.ndarray | None = None) -> RenderOutputs:
         for name, outputs in requests.items():
             if SEG_OUTPUTS.intersection(outputs):
                 self._check_splat_segmentation(name)
