@@ -11,7 +11,7 @@ override paths; flex labels and masked BVH refits in fused and split rendering;
 and depth-derived camera normals. Core hosted tests exercise fused and split
 `raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
 
-**Latest run:** 107 passed, 18 skipped; package tests: 22 passed, including
+**Latest run:** 108 passed, 18 skipped; package tests: 23 passed, including
 effective options read from the translated Warp model.
 
 ## Historical benchmark setup
@@ -221,3 +221,18 @@ no Genesis source was changed. The MJWarp/MuJoCo drift metrics were unchanged
 from the initial table: the largest pose errors were 1.78×10⁻⁷ m and
 9.36×10⁻⁷ rad on the box drop. This round rechecked CPU throughput rather than
 repeating the initial full CUDA benchmark matrix.
+
+## Ray-context reuse
+
+On RTX 3080 (8 rows, static RGB/depth/visual-label scene), repeated renders
+were bitwise identical and took 0.35 ms versus 3.80 ms in the audit. Cycling
+five distinct mask sizes took 0.69 ms versus 59.88 ms; power-of-two capacities
+reuse four contexts rather than evicting on every call. Rows are still packed
+in environment order; tests compare each masked image to the appropriate full
+image rows and verify that physics steps invalidate cached transforms.
+
+Physics-only GPU memory (RTX 3080, toy arm, NVML process peak) was unchanged:
+360/392/488 MiB at 64/256/1024 environments, about 140 kB per additional row
+across that range. Peak host RSS was 1.66–1.69 GB both before and after; fixed
+imports/native load dominate that footprint. Ray context changes do not alter
+simulator allocator defaults or physics-only buffer capacities.

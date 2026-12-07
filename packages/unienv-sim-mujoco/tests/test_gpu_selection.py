@@ -1,4 +1,5 @@
 """The EGL ordinal is not the host's nvidia-smi index when CUDA is remapped."""
+import numpy as np
 import pytest
 from unienv_sim_mujoco import gpu
 
@@ -28,12 +29,9 @@ def test_two_live_filament_worlds_render_independently():
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.conformance.test_render import _projection_scene
     from unienv_sim.world.graphics import GraphicsUnavailable
-    from unienv_sim_mujoco.gpu import vulkan_unavailable
-    import numpy as np
-    import pytest
 
     # Do not require a particular NVIDIA card or a display in the package suite.
-    if error := vulkan_unavailable("cpu", None):
+    if error := gpu.vulkan_unavailable("cpu", None):
         pytest.skip(error)
     scene = _projection_scene("mujoco.filament", ["rgb", "depth", "seg_visual"])
     worlds = []

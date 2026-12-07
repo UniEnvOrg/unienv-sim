@@ -100,3 +100,11 @@ To reproduce from the repository root (in the simulator environment):
 ```bash
 CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py mjwarp.raytrace
 ```
+
+Ray tracing reuses transforms across unchanged fused frames, and keeps a bounded
+cache of ray contexts by power-of-two mask capacity and output signature. No
+output buffer is reused across calls while callers may still hold the returned
+image. Accessing the mutable native handles bypasses the transform reuse when
+untracked native edits could invalidate it. CUDA allocator reservations (Warp's
+device pool and Torch's caching allocator) can remain visible in `nvidia-smi`
+after a world closes; do not interpret that alone as live simulation storage.

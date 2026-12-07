@@ -148,11 +148,11 @@ rollout graph.
 ## Stateful versus pure JAX parity
 
 The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
-JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 57 skipped**,
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **69 passed, 57 skipped**,
 including two report-only drift comparisons against MuJoCo. Its real split CameraNode
 case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.
-The current CPU package run passed 13 tests, including native option readback,
+The current CPU package run passed 14 tests, including native option readback,
 with the CUDA-only split test skipped. A separate RTX 3080 run passed all three
 selected cases: masked split projection through GL and `mjwarp.raytrace`, and
 the staged-controller scan.
@@ -170,3 +170,18 @@ addresses are required throughout a trace. Rebind after a structural compile;
 retain or supply a resolved reset/reload template for seeded variations. There
 is no cross-device bitwise promise or general reverse-mode guarantee through
 contact solves. `packages/unienv-sim-mjx/tests` exercises the functional cases.
+
+## Packed I/O and explicit fused ticks
+
+RTX 3080, `XLA_PYTHON_CLIENT_PREALLOCATE=false`, 64 toy-arm worlds: masked
+one-row native restore fell from 147.27 to 4.65 ms; unmasked restore was 3.55
+versus 3.16 ms. Reading four packed rows fell from 16.3 ms to 0.36 ms in the
+repeated read probe. These are warm medians; new mask lengths compile new
+packed gather/scatter shapes. `step_with_targets` was checked against separate
+masked target/step/read calls and preserves the state on validation failure.
+
+An opt-in persistent JAX cache reduced first-step wall time for the lightweight
+arm in a fresh process from 7.60 to 2.70 s; initialization was 6.23 and 5.04 s.
+The full FR3 collision model was not given a completed cold-compile/cache-hit
+pair. The cache cannot help until a compatible executable has finished
+compiling. No JAX allocation defaults are modified by the plugin.
