@@ -73,7 +73,7 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   uniform object scale is supported at build, preserving density.
 - **Per-env properties:** `Contact` provides per-body net force (NaN until after
   a physics step); `BodyProperties` supports mass with inertia scaling, sliding
-  friction and restitution via the MuJoCo damping ratio. Friction/restitution
+  friction and approximate restitution via the positive-format MuJoCo damping ratio. The [4.0.1 direct-solref law](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) used by MuJoCo and MJWarp was tested on installed `mujoco-mjx==4.0.1` (`mujoco.mjx._src.constraint`/`solver`). JAX did not reproduce one-step rebound in the six-row impact matrix; the [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) does not advertise direct-law parity for MJX-JAX. Friction/restitution
   on explicit contact pairs cannot be overridden through these body operations.
   Supported [per-environment asset override paths](../guides/asset-overrides.md#distributions-in-overrides)
   match the shared MuJoCo declarations. The controller's authored velocity

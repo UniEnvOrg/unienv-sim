@@ -1,0 +1,108 @@
+"""Direct solref parity with portable, batched impact geometries."""
+import os
+
+import numpy as np
+import pytest
+
+from unienv_sim import Asset, ObjectSpec, PhysicsSpec, Pose, SceneSpec, make_world
+from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, ContactParams, Inertial, Link, Plane, Sphere
+from unienv_sim.conformance.scenes import host, initialize
+from unienv_sim.plugins import resolve_component
+
+
+_COEFFICIENTS = np.array([.1, .2, .5, .8, .95, .99], dtype=np.float32)
+
+
+def _body(name, geometry, *, authored=None, fixed=False, quaternion=(1., 0., 0., 0.)):
+    link = Link(name, None if fixed else Inertial(1., inertia=(.02, .02, .02, 0., 0., 0.)),
+                collisions=(CollisionGeom(name, geometry, contact=ContactParams(friction=.01, restitution=authored)),))
+    return ObjectSpec(name, Asset(AssetIR(name, name, (link,))), fixed=fixed, pose=Pose(quat=quaternion))
+
+
+@pytest.fixture(params=['mujoco', 'mjwarp'])
+def restitution_backend(request):
+    if request.param == 'mjwarp' and os.environ.get('UNIENV_TEST_MJWARP_GPU') != '1':
+        pytest.skip('set UNIENV_TEST_MJWARP_GPU=1 for the Warp CUDA parity probe')
+    return request.param
+
+
+@pytest.mark.parametrize('geometry,tilt', [('sphere', 0.), ('box', 0.), ('box', .4), ('edge', .4)])
+@pytest.mark.parametrize('dt', [.001, .002, .004])
+def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, dt):
+    backend = restitution_backend
+    q = (np.cos(tilt / 2), 0., np.sin(tilt / 2), 0.)
+    normal = np.array([np.sin(tilt), 0., np.cos(tilt)])
+    impact = Sphere(.1) if geometry == 'sphere' else Box((.2, .2, .2))
+    edge = .23 if geometry == 'edge' else 0.
+    obj_q = (np.cos((tilt + edge)/2), 0., np.sin((tilt + edge)/2), 0.)
+    extent = .1 * (np.cos(edge) + np.sin(edge))
+    scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
+        _body('ground', Plane((2., 2.)), fixed=True, quaternion=q), _body('impact', impact)])
+    world = initialize(make_world(scene, physics=backend, num_envs=len(_COEFFICIENTS),
+                                  options={"timestep": dt, "option": {"tolerance": 1e-6 if backend == "mjwarp" else 1e-10}}))
+    try:
+        props = resolve_component(backend, 'BodyProperties')(world, 'restitution')
+        assert world.world_subtimestep == pytest.approx(dt)
+        for name in ('ground', 'impact'):
+            props.set(name, 'restitution', _COEFFICIENTS[:, None])
+            np.testing.assert_allclose(host(props.get(name, 'restitution'))[:, 0], _COEFFICIENTS, atol=2e-7)
+        # Start one-and-a-half native steps before impact. The geometry first
+        # touches during the same control interval at all three subdivisions.
+        pose = np.r_[normal * (extent + 1.5 * dt), obj_q]
+        twist = np.r_[-normal, (0., 0., 0.)]
+        world.write_state({'impact': {'root_pose': np.broadcast_to(pose, (len(_COEFFICIENTS), 7)).copy(),
+                                      'root_twist': np.broadcast_to(twist, (len(_COEFFICIENTS), 6)).copy()}})
+        velocities = []
+        for _ in range(6):
+            world.step()
+            velocities.append(host(world.state()['impact']['root_twist'])[:, :3].copy())
+        velocities = np.stack(velocities)
+        if geometry == 'edge':
+            # Oblique edge contact can transfer normal energy into spin. It
+            # must still rebound more at high e without gaining COM energy.
+            along = (velocities @ normal).max(axis=0)
+            assert along[-1] > along[0] + .15, along
+            assert np.abs(along).max() < 1.05, along
+        else:
+            actual = (velocities @ normal).max(axis=0)
+            np.testing.assert_allclose(actual, _COEFFICIENTS, atol=.055)
+            np.testing.assert_allclose(velocities - (velocities @ normal)[..., None] * normal, 0., atol=.045)
+    finally:
+        world.close()
+
+
+def test_authored_restitution_retimes_with_enclosing_world():
+    ground = _body('ground', Plane((2., 2.)), fixed=True, authored=.2)
+    sphere = _body('impact', Sphere(.1), authored=.8)
+    scene = SceneSpec(.008, objects=[ground, sphere])
+    for dt in (.001, .004):
+        world = initialize(make_world(scene, physics='mujoco', options={"timestep": dt}))
+        try:
+            props = resolve_component('mujoco', 'BodyProperties')(world, 'restitution')
+            np.testing.assert_allclose(props.get('ground', 'restitution'), [[.2]])
+            np.testing.assert_allclose(props.get('impact', 'restitution'), [[.8]])
+            m = world.native_model(0)
+            mask = m.geom_contype != 0
+            np.testing.assert_allclose(m.geom_solref[mask], [[-100., -1.2/dt], [-100., -1.8/dt]])
+            np.testing.assert_allclose(m.geom_solimp[mask, :3], [[.995, .995, .001]] * 2)
+        finally:
+            world.close()
+
+
+def test_native_solref_is_not_retimed_or_overwritten():
+    from dataclasses import replace
+
+    sphere = _body('impact', Sphere(.1), authored=.8)
+    link = sphere.asset.ir.links[0]
+    params = ContactParams(restitution=.8, backends={'mujoco': {'solref': (-450., -60.)}})
+    ir = replace(sphere.asset.ir, links=(replace(link, collisions=(replace(link.collisions[0], contact=params),)),))
+    world = initialize(make_world(SceneSpec(.008, objects=[replace(sphere, asset=Asset(ir))]),
+                                  physics='mujoco', options={"timestep": .001}))
+    try:
+        native = world.native_model(0)
+        np.testing.assert_allclose(native.geom_solref[native.geom_contype != 0], [[-450., -60.]])
+        props = resolve_component('mujoco', 'BodyProperties')(world, 'restitution')
+        with pytest.raises(ValueError, match="authored direct-format"):
+            props.set('impact', 'restitution', [[.5]])
+    finally:
+        world.close()

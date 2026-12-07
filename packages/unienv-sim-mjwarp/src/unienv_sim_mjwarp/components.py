@@ -11,8 +11,10 @@ from unienv_sim_mujoco.contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    ratio_to_restitution,
-    restitution_to_ratio,
+    DIRECT_RESTITUTION_IMPEDANCE,
+    DIRECT_RESTITUTION_STIFFNESS,
+    direct_restitution_damping,
+    read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
 
@@ -20,7 +22,7 @@ from ._upstream import mjw
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
-BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref",
+BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp",
     "body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0", "actuator_acc0",
     "cam_pos0", "cam_poscom0", "cam_mat0", "light_pos0", "light_poscom0", "light_dir0")
 
@@ -92,10 +94,11 @@ class BodyProperties(FamilyBodyProperties):
                     result[match, i] = wp.to_torch(w._model.body_mass)[ids, bid] if bid >= 0 else 0.
                 else:
                     gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
-                    data, channel = (w._model.geom_friction, 0) if prop == "friction" else (w._model.geom_solref, 1)
-                    value = wp.to_torch(data)[ids][:, gids, channel]
-                    if prop == "restitution":
-                        value = ratio_to_restitution(value, torch)
+                    if prop == "friction":
+                        value = wp.to_torch(w._model.geom_friction)[ids][:, gids, 0]
+                    else:
+                        value = read_restitution(wp.to_torch(w._model.geom_solref)[ids][:, gids],
+                                                w.world_subtimestep, torch)
                     if not bool((value == value[:, :1]).all()):
                         raise ValueError(f"mjwarp: body {bid} has heterogeneous geom {prop}; no scalar body value")
                     result[match, i] = value[:, 0]
@@ -138,8 +141,11 @@ def _set(w, writes):
                 target = wp.to_torch(m.geom_friction)[..., 0]
             else:
                 checks.append((value < 1).all())
-                target = wp.to_torch(m.geom_solref)[..., 1]
-                value = restitution_to_ratio(value, torch, tiny=torch.finfo(value.dtype).tiny, tensor_pi=True)
+                damping = direct_restitution_damping(value, w.world_subtimestep)
+                solref = torch.stack((torch.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), dim=-1)
+                updates.append((wp.to_torch(m.geom_solref), rows, gids, solref[:, None, :]))
+                updates.append((wp.to_torch(m.geom_solimp), rows, gids, w._tensor(DIRECT_RESTITUTION_IMPEDANCE)))
+                continue
             updates.append((target, rows, gids, value[:, None]))
     if checks and not bool(torch.stack(checks).all()):
         raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")

@@ -10,8 +10,10 @@ from .contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    ratio_to_restitution,
-    restitution_to_ratio,
+    DIRECT_RESTITUTION_IMPEDANCE,
+    DIRECT_RESTITUTION_STIFFNESS,
+    direct_restitution_damping,
+    read_restitution,
 )
 
 
@@ -120,9 +122,10 @@ def _surface(world, rows, bid, prop):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
     base, sim = world._host, world._sim
     gids = contact_geoms(base, bid, prop, "mujoco", collision=world._base_collision,
-                         solref=lambda gids: sim.model_values("geom_solref", rows, gids))
+                         solref=lambda gids: sim.model_values("geom_solref", rows, gids),
+                         solimp=lambda gids: sim.model_values("geom_solimp", rows, gids))
     if prop == "restitution":
-        return "geom_solref", (gids, 1)
+        return "geom_solref", (gids,)
     return "geom_friction", (gids, 0)
 
 
@@ -132,7 +135,7 @@ def _get(world, rows, bid, prop):
     name, index = _surface(world, rows, bid, prop)
     values = world._sim.model_values(name, rows, *index)
     if prop == "restitution":
-        values = ratio_to_restitution(values, np)
+        values = read_restitution(values, world.world_subtimestep, np)
     if np.any(values != values[:, :1]):
         raise ValueError(f"mujoco: body {bid} has heterogeneous geom {prop}; no scalar body value")
     return values[:, 0]
@@ -160,8 +163,13 @@ def _edit(world, prop, groups):
                 name, index = _surface(world, rows, bid, prop)
                 if prop == "restitution":
                     if np.any(value >= 1):
-                        raise ValueError("mujoco: restitution must be less than 1 (positive solref damping)")
-                    value = restitution_to_ratio(value, np)
+                        raise ValueError("mujoco: restitution must be less than 1")
+                    damping = direct_restitution_damping(value, world.world_subtimestep)
+                    solref = np.stack((np.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), axis=-1)
+                    writes.append(("geom_solref", rows, index, solref[:, None, :]))
+                    writes.append(("geom_solimp", rows, index, np.asarray(DIRECT_RESTITUTION_IMPEDANCE)))
+                    changed[rows] = True
+                    continue
                 keep = (sim.model_values(name, rows, *index) != value[:, None]).any(axis=1)
                 selected = rows[keep]
                 if len(selected):

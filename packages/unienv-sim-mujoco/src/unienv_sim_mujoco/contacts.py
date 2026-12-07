@@ -6,6 +6,8 @@ import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
 from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
+from unienv_sim.assets.exporters.mjcf import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
+                                                direct_restitution_damping)
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -16,7 +18,7 @@ def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
     return np.flatnonzero((model.geom_bodyid == bid) & ((contype != 0) | (affinity != 0) | paired))
 
 
-def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, solref=None) -> np.ndarray:
+def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, solref=None, solimp=None) -> np.ndarray:
     gids = body_contact_geoms(model, bid, collision)
     if not len(gids):
         raise ValueError(f"{backend}: {prop} requires contact geoms on body {bid}")
@@ -24,24 +26,19 @@ def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, s
         raise ValueError(f"{backend}: {prop} on explicitly paired contact geoms is unsupported")
     if prop == "restitution":
         values = model.geom_solref[gids] if solref is None else solref(gids)
-        if np.any(values <= 0):
-            raise ValueError(f"{backend}: restitution requires positive (time constant, damping ratio) solref")
+        positive = (values[..., 0] > 0) & (values[..., 1] > 0)
+        imp = model.geom_solimp[gids] if solimp is None else solimp(gids)
+        mapped = direct_restitution_mask(values, imp)
+        if np.any(~(positive | mapped)):
+            raise ValueError(f"{backend}: restitution cannot overwrite an authored direct-format solref")
     return gids
 
 
-def restitution_to_ratio(value, xp, *, tiny=None, tensor_pi=False):
-    """Map restitution to a positive-format solref damping ratio.
-
-    Only the device adapters floor small values. Warp's Torch path also
-    needs a same-device tensor for the other operand to hypot.
-    """
-    if tiny is None:
-        safe = xp.where(value == 0, 1., value)
-    else:
-        safe = value.clamp(min=tiny) if tensor_pi else xp.maximum(value, tiny)
+def restitution_to_ratio(value, xp, *, tiny=None):
+    """Positive-format law retained for the MJX JAX solver."""
+    safe = xp.where(value == 0, 1., value) if tiny is None else xp.maximum(value, tiny)
     log = -xp.log(safe)
-    pi = xp.full_like(log, xp.pi) if tensor_pi else xp.pi
-    return xp.where(value == 0, 1., damping_ratio(log, hypot=xp.hypot, half_period_angle=pi))
+    return xp.where(value == 0, 1., damping_ratio(log, hypot=xp.hypot))
 
 
 def ratio_to_restitution(ratio, xp, *, tiny=None):
@@ -60,6 +57,20 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
         return restitution_coefficient(ratio, (1 - ratio.square()).sqrt(), exp=xp.exp)
     denom = xp.sqrt(xp.maximum(1 - ratio * ratio, tiny))
     return xp.where(ratio < 1, restitution_coefficient(ratio, denom, exp=xp.exp), 0.)
+
+
+def direct_restitution_mask(solref, solimp, xp=np):
+    """Identify our direct format without treating arbitrary native damping as restitution."""
+    imp = xp.isclose(solimp[..., 0], .995) & xp.isclose(solimp[..., 1], .995) & xp.isclose(solimp[..., 2], .001)
+    return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
+
+
+def read_restitution(solref, timestep, xp, *, tiny=None):
+    """Read canonical writes and retain legacy positive-format native reads."""
+    direct = solref[..., 0] <= 0
+    damping = solref[..., 1]
+    old = ratio_to_restitution(xp.where(direct, 1., damping), xp, tiny=tiny)
+    return xp.where(direct, xp.maximum(-damping * timestep - 1., xp.zeros_like(damping)), old)
 
 
 class FamilyContact(ContactContract):

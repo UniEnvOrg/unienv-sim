@@ -4,7 +4,8 @@ import numpy as np
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from .contacts import body_contact_geoms, restitution_to_ratio
+from .contacts import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
+                       body_contact_geoms, direct_restitution_damping, direct_restitution_mask, restitution_to_ratio)
 from .model import mj
 from .segmentation import canonical_geom_name
 
@@ -12,7 +13,7 @@ from .segmentation import canonical_geom_name
 # replicate whole actuator/DOF tables for scenes that never use them).
 _NATIVE = {
     "mass": {"body_mass", "body_inertia"}, "com": {"body_ipos"}, "inertia": {"body_inertia", "body_iquat"},
-    "friction": {"geom_friction"}, "restitution": {"geom_solref"},
+    "friction": {"geom_friction"}, "restitution": {"geom_solref", "geom_solimp"},
     "joint.friction": {"dof_frictionloss"}, "damping": {"dof_damping"}, "armature": {"dof_armature"},
     "kp": {"actuator_gainprm", "actuator_biasprm"}, "kd": {"actuator_gainprm", "actuator_biasprm"},
     "effort_limit": {"actuator_forcerange"}, "ctrl_range": {"actuator_ctrlrange"},
@@ -57,7 +58,8 @@ def bind_native_overrides(world, model):
             scope, target, field = binding.scope, binding.target, binding.field
             if field == "default_position":
                 continue  # canonical initial-state writer handles this path
-            fields.update(_NATIVE["joint.friction" if scope == "joint" and field == "friction" else field])
+            native = _NATIVE["joint.friction" if scope == "joint" and field == "friction" else field]
+            fields.update(native - {"geom_solimp"} if world.family_name == "mjx" else native)
             if scope == "link":
                 bid = part.index.native_body_ids[part.index.body_names.index(target)]
                 if bid <= 0 or model.body_mass[bid] <= 0:
@@ -78,8 +80,9 @@ def bind_native_overrides(world, model):
                 gid = hits[0]
                 if gid in model.pair_geom1 or gid in model.pair_geom2:
                     raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
-                if field == "restitution" and np.any(model.geom_solref[gid] <= 0):
-                    raise ValueError(f"{world.family_name}: sampled geom.restitution on {part.key!r}/{target} requires positive solref")
+                if (field == "restitution" and np.any(model.geom_solref[gid] <= 0)
+                        and not direct_restitution_mask(model.geom_solref[gid], model.geom_solimp[gid])):
+                    raise ValueError(f"{world.family_name}: sampled restitution cannot override authored direct solref on {part.key!r}/{target}")
                 local[binding] = gid
             elif scope == "joint":
                 _, _, start, width = joint_slices(part.ir)[target]
@@ -126,9 +129,12 @@ def native_writes(world, model, sample):
                     factor = part.scale**3 if field == "mass" else part.scale
                     writes.append((name, (index,), value * factor))
             elif scope == "geom":
-                if field == "restitution":
-                    ratio = restitution_to_ratio(value, np, tiny=np.finfo(float).tiny)
-                    writes.append(("geom_solref", (index, 1), ratio))
+                if field == "restitution" and world.family_name == "mjx":
+                    writes.append(("geom_solref", (index, 1), restitution_to_ratio(value, np, tiny=np.finfo(float).tiny)))
+                elif field == "restitution":
+                    damping = direct_restitution_damping(value, world.world_subtimestep)
+                    writes.append(("geom_solref", (index,), np.stack((np.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), axis=-1)))
+                    writes.append(("geom_solimp", (index,), np.broadcast_to(DIRECT_RESTITUTION_IMPEDANCE, (len(value), 5))))
                 else:
                     writes.append(("geom_friction", (index, 0), value))
             elif scope == "joint":

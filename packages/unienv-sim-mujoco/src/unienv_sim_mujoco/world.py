@@ -182,7 +182,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                     continue
                 if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                     raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-        fields |= {"body_mass", "body_inertia", "geom_friction", "geom_solref"}
+        fields |= {"body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp"}
         if any(self.slot_modes[name] == "park" for name in self._slots):
             fields.update(self._base_collision)
         if any(flex.equalities for flex in self._flexes.values()):
