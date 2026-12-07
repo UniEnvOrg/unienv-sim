@@ -27,37 +27,38 @@ from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space import DictSpace
 from unienv_interface.utils.control_util import is_integer_multiple
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
 from ..errors import unsupported
-from ..scene.parity import FallbackItem
 from ..scene.sample import SceneSample, SceneSampler, _mask_ids
-from ..scene.spec import ClothGrid, ParticleBlock, Rod, SceneSpec, VolumeGrid
+from ..scene.spec import SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
-from ..state.kinematics import body_poses_from_joints, compose_pose
+from ..state.kinematics import body_poses_from_joints
 from ..state.layout import (
-    joint_reference_position,
-    joint_slices,
     slot_asset_key,
     slot_entity,
 )
 from ..viz.api import Viz
 from ._build_report import (
-    DEFORMABLE_RULES,
-    OVERRIDE_RULES,
     WORLD_RULES,
     BuildReport,
-    deformable_adapter_decisions,
-    sensor_decision,
-    slot_decision,
+    _deformable_report,
+    _physics_build_evidence,
+    _plan_deformables,
+    _record_asset_decisions,
+    _record_build_decisions,
+    asset_report,
+    build_report,
 )
 from ._controller_state import ControllerState
+from ._initial_state import write_initial_state
 from ._native_elements import apply_native, bind_native
 from ._plans import PhysicsPlan, RenderInputs, Role
+from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps
 
@@ -68,7 +69,7 @@ _LOG = logging.getLogger("unienv_sim.build")
 _LOCAL_CONTROL_INTERVAL = nullcontext()  # Stateless; returning it per tick does not allocate.
 
 
-class SimWorld(World, RenderInputs, ABC):
+class SimWorld(World, RenderInputs, RecordingState, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
     ``backend`` / ``device``. ``world_timestep`` is set by the backend (its physics step times its
     substeps) and must divide ``scene.control_dt``."""
@@ -217,17 +218,13 @@ class SimWorld(World, RenderInputs, ABC):
             self.seed_rng(self.sampler.global_seed)
 
     # ------------------------------------------------------------ lifecycle (implemented by the core)
-    def asset_report(self):
-        """Ranked source provenance by consumer, then entity (including slot choices)."""
-        physics = {name: handle.provenance for name, handle in self.physics_assets.items()
-                   if getattr(handle, "provenance", None) is not None}
-        report = {f"{self.backend_name}:physics": physics} if physics else {}
-        if self.render_pipeline is not None:
-            report.update({key: items for key, items in self.render_pipeline.asset_report().items() if items})
-            materials = {key: items for key, items in self.render_pipeline.material_report().items() if items}
-            if materials:
-                report["materials"] = materials
-        return report
+    asset_report = asset_report
+    _plan_deformables = _plan_deformables
+    _deformable_report = _deformable_report
+    _physics_build_evidence = _physics_build_evidence
+    _record_asset_decisions = _record_asset_decisions
+    _record_build_decisions = _record_build_decisions
+    build_report = build_report
 
     def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
         """Scope consecutive physics ticks; local worlds require no staging."""
@@ -338,143 +335,8 @@ class SimWorld(World, RenderInputs, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
-    def recorded_scene(self, *, build_report=None):
-        """Snapshot of the authored scene plus native settings observed at build."""
-        from dataclasses import replace
-
-        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
-        report = self.build_report() if build_report is None else build_report
-        physics = scene.physics
-        if options := getattr(self, "_recorded_option_overrides", None):
-            # A driven replay has no original make_world(options=...) call.
-            # Record only the explicit overrides, not the observed defaults.
-            key = f"{self.backend_name}:physics"
-            section = dict(physics.backends.get(key, {}))
-            for group, value in options.items():
-                base = section.get(group, {})
-                section[group] = ({**base, **value} if isinstance(base, Mapping) and isinstance(value, Mapping) else value)
-            physics = replace(physics, backends={**physics.backends, key: section})
-        return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
-
-    def _plan_deformables(self):
-        """Compute static rest and calibration evidence once per frozen scene."""
-        if hasattr(self, "_deformable_plan_rows"):
-            return
-        rows = self._deformable_plan_rows = {}
-        consumer = f"{self.backend_name}:physics"
-        for spec in self.scene.deformables:
-            row = rows[spec.name] = {"representation": spec.representation}
-            subject = f"deformable/{spec.name}"
-            args = dict(subject=spec.name, consumer=consumer, role="physics")
-            if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
-                self._parity.plan_deformable(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args))
-            for item in deformable_adapter_decisions(self.backend_name, spec.representation, subject, **args):
-                self._parity.plan_deformable(item)
-            if result := spec.material.calibration.get(self.backend_name):
-                row["calibration"] = result
-                detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
-                if held_out := result.get("validation_channel_relative_rmse"):
-                    detail += f"; held-out per-channel relative RMSE: {held_out}"
-                self._parity.plan_deformable(DEFORMABLE_RULES.decide(
-                    "deformable.calibration", subject, **args, accepted=("deformable.calibration",), detail=detail))
-
-    def _deformable_report(self):
-        """Planned view for adapters that still contribute build evidence through this hook."""
-        self._plan_deformables()
-        return {name: {**row, "fallbacks": [item.to_metadata() for item in self._parity.deformable_plan(f"deformable/{name}")]}
-                for name, row in self._deformable_plan_rows.items()}
-
-    def _physics_build_evidence(self, full):
-        items = ()
-        if full:
-            self._plan_deformables()
-            if type(self)._deformable_report is SimWorld._deformable_report:
-                self._deformable_build_rows = self._deformable_plan_rows
-                items = self._parity.deformable_plan()
-            else:
-                # Consume legacy adapter contributions once, not on every report read.
-                rows = self._deformable_report()
-                items = tuple(FallbackItem(**item) for row in rows.values() for item in row.pop("fallbacks"))
-                self._deformable_build_rows = rows
-        return (*items, *self._physics_adapter_decisions())
-
-    def _record_asset_decisions(self):
-        if self.render_pipeline is not None:
-            self.render_pipeline._record_asset_decisions()
-        for entity, handle in self.physics_assets.items():
-            for report in getattr(handle, "selections", {}).values():
-                for item in report.selection.fallbacks:
-                    self._parity.add(item, scope=f"entity/{entity}")
-
     def _physics_adapter_decisions(self):
         return ()
-
-    def _record_build_decisions(self, *, full=True):
-        consumer = f"{self.backend_name}:physics"
-        self._record_asset_decisions()
-        for name, sensor in self._sensor_choices.items():
-            self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
-                             outputs=(f"sensor/{name}",))
-        for name, mode in self.slot_modes.items():
-            self._parity.add(slot_decision(self.backend_name, name, mode))
-        for entity, bindings in self._override_plans.items():
-            for binding in bindings:
-                target = f"{binding.scope}/{binding.target}/{binding.field}"
-                self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",
-                                                      subject=entity, detail=target, consumer=consumer, role="physics"))
-        items = self._physics_build_evidence(full)
-        sensor_outputs = {f"sensor/{name}" for name in self._sensor_choices}
-        for item in items:
-            outputs = (item.subject_id,) if item.subject_id in sensor_outputs else ()
-            self._parity.add(item, outputs=outputs)
-        if self.render_pipeline is not None:
-            self.render_pipeline._record_output_decisions()
-        return items
-
-    def build_report(self):
-        """Versioned applied decisions and provenance for the most recent build attempt."""
-        from ..plugins.upstream import version_warnings
-        from .native_options import build_evidence
-
-        if self._parity.status == "failed":
-            self._record_asset_decisions()
-        pipeline = self.render_pipeline
-        # The failed operation can have lost its host or left native readback
-        # unavailable. In either case, preserve the original failure.
-        if self._parity.status == "failed":
-            options = {"unavailable": "build did not complete"}
-        else:
-            try:
-                options = build_evidence(self)
-            except (ConnectionError, TimeoutError, OSError) as error:
-                options = {"unavailable": str(error)}
-        assets = self.asset_report()
-        materials = assets.pop("materials", {})
-        self._plan_deformables()
-        ledger = self._parity
-        planned = ledger.status in {"frozen", "building"}
-        deformables = {}
-        for name, row in (getattr(self, "_deformable_build_rows", None) or self._deformable_plan_rows).items():
-            subject = f"deformable/{name}"
-            fallbacks = ([item.to_metadata() for item in ledger.deformable_plan(subject)] if planned
-                         else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
-            deformables[name] = {**row, "fallbacks": fallbacks}
-        return self._parity.snapshot(
-            native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
-            native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
-            upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
-            deformables=deformables,
-            slots={name: {"mode": mode, "fallbacks": ledger.records(
-                       role="physics", subject_id=f"slot/{name}", fallbacks_only=True)}
-                   for name, mode in self.slot_modes.items()},
-            render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
-            lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}
-                      for consumer, selected in pipeline.lighting_report().items()}
-            if pipeline is not None else {},
-            assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
-                    for consumer, rows in assets.items()}, materials=materials,
-            backdrop=pipeline.backdrop_report() if pipeline is not None else {},
-        )
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
         """A concrete snapshot of the current scene, including values retained from earlier phases.
@@ -489,65 +351,6 @@ class SimWorld(World, RenderInputs, ABC):
                     for key, value in tree.items()}
 
         return SceneSample("build", ids, pack(self._scene_values))
-
-    def record_state(self, mask=None, *, level="L1", include_render=None):
-        """Pack transferable physics state and, when controlled, runtime rendering values.
-
-        Set ``include_render=True`` up front for a recording whose cameras or
-        lights will be edited after the first frame. The backend's physics
-        state schema is unchanged; this envelope is for recording and replay.
-        """
-        from ..state.compat import select
-
-        out = {"physics": select(self.state(mask=mask), level)}
-        render = self._record_render_state(mask, include_render)
-        if render is not None:
-            out["render"] = render
-        return out
-
-    def _record_render_state(self, mask, include_render):
-        pipe = self.render_pipeline
-        if pipe is None or not (pipe.has_runtime_render_state if include_render is None else include_render):
-            return None
-
-        def convert(tree):
-            return {k: convert(v) if isinstance(v, Mapping) else
-                    self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
-                    for k, v in tree.items() if not isinstance(v, Mapping) or v}
-
-        return convert(pipe.render_state(mask))
-
-    def record_state_space(self, *, level="L1", include_render=None):
-        """Batched schema suitable for a UniEnv replay buffer (unbatch when recording one env)."""
-        from ..state.compat import select
-
-        xp, device = self.backend, self.device
-
-        def spaces(tree):
-            return DictSpace(xp, {k: spaces(v) if isinstance(v, Mapping) else BoxSpace(
-                xp, low=-np.inf, high=np.inf, shape=v.shape, dtype=v.dtype, device=device)
-                for k, v in tree.items()}, device=device)
-
-        # A backend's schema defines the canonical fields. No native read or
-        # full-batch transfer is necessary just to allocate recording storage.
-        source = self.state_space
-        selected = select({entity: fields.spaces for entity, fields in source.spaces.items()}, level)
-        out = {"physics": DictSpace(xp, {entity: DictSpace(xp, fields, device=device)
-                                        for entity, fields in selected.items()}, device=device)}
-        render = self._record_render_state(None, include_render)
-        if render is not None:
-            out["render"] = spaces(render)
-        return DictSpace(xp, out, device=device)
-
-    def write_record_state(self, snapshot, mask=None):
-        """Restore a recorded physics/render packet for state replay."""
-        if "render" in snapshot:
-            if self.render_pipeline is None:
-                raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
-        self.write_state(snapshot["physics"], mask=mask)
-        if "render" in snapshot:
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
@@ -569,111 +372,7 @@ class SimWorld(World, RenderInputs, ABC):
     def _initial_state_array(self, value, space):
         return self.backend.asarray(value, dtype=space.dtype, device=self.device)
 
-    def _write_initial_state(self, ids, mask):
-        fields = {}
-        n = len(ids)
-
-        def joint_defaults(key, ir, selected_ids, values):
-            linear = {joint.name for joint in ir.movable_joints if joint.type == "prismatic"}
-            scale = self._built_asset_scales.get(key, 1.)
-            overrides = {binding.target: binding.value(values["overrides"]) * (scale if binding.target in linear else 1.)
-                         for binding in self._override_plans.get(key, ()) if binding.field == "default_position"}
-            overrides.update(values.get("initial_joint_positions", {}))
-            slices = joint_slices(ir)
-            unknown = overrides.keys() - slices.keys()
-            if unknown:
-                raise ValueError(f"Unknown initial joints on {ir.name!r}: {sorted(unknown)}")
-            coords = []
-            for j in ir.movable_joints:
-                _, width, _, _ = slices[j.name]
-                m = len(selected_ids)
-                if j.name in overrides:
-                    q = np.asarray(overrides[j.name][selected_ids], dtype=float)
-                    if width == 1 and q.shape == (m,):
-                        q = q[:, None]
-                    if q.shape != (m, width):
-                        raise ValueError(f"Initial {j.name!r} must supply {width} coordinates per row")
-                else:
-                    q = np.broadcast_to(joint_reference_position(j), (m, width))
-                if j.type in ("spherical", "floating"):
-                    q = q.copy()
-                    norm = np.linalg.norm(q[:, -4:], axis=1, keepdims=True)
-                    if not np.all(np.isfinite(norm) & (norm > 0)):
-                        raise ValueError(f"Initial {j.name!r} quaternion must be finite and nonzero")
-                    q[:, -4:] /= norm
-                coords.append(q)
-            return np.concatenate(coords, axis=1) if coords else np.empty((len(selected_ids), 0))
-
-        def initial(entity, pose, ir=None, q=None, choices=None, active=None):
-            space = self.state_space[entity]
-            data = {f.ROOT_POSE: pose, f.ROOT_TWIST: np.zeros((n, 6))}
-            if choices is not None:
-                data[f.SLOT_CHOICE] = choices
-            if active is not None:
-                data[f.ACTIVE] = active
-            if ir is not None and q is not None:
-                if f.JOINT_POS in space.keys():
-                    data[f.JOINT_POS] = q
-                    data[f.JOINT_VEL] = np.zeros((n, space[f.JOINT_VEL].shape[1]))
-                if ir.actuators:
-                    targets = np.zeros((n, len(ir.actuators)))
-                    slices = joint_slices(ir)
-                    for i, actuator in enumerate(ir.actuators):
-                        start, width, _, _ = slices[actuator.joint]
-                        if actuator.kind == "position" and width == 1:
-                            targets[:, i] = q[:, start]
-                    data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
-                                 f.ACTUATOR_EFFORT: np.zeros_like(targets)})
-            fields[entity] = {key: self._initial_state_array(value, space[key])
-                              for key, value in data.items() if key in space.keys()}
-
-        for entity in (*self.scene.robots, *self.scene.objects):
-            values = self._scene_values[entity.name]
-            pose = values["base_pose" if "base_pose" in values else "pose"][ids]
-            ir = self.asset_ir(entity.name)
-            initial(entity.name, pose, ir, joint_defaults(entity.name, ir, ids, values))
-
-        for slot in self.scene.slots:
-            values = self._scene_values[slot.name]
-            indices = values["choice"][ids]
-            split = slot.name in self.split_slots
-            representative = None if split else self.asset_ir(slot.name)
-            local = np.empty((n, 7))
-            q = None if split else np.empty((n, sum(v[1] for v in joint_slices(representative).values())))
-            for i, obj in enumerate(slot.choices):
-                selected = indices == i
-                local_pose = values["choices"][obj.name]["pose"][ids]
-                local[selected] = local_pose[selected]
-                key = slot_asset_key(slot.name, obj.name)
-                variant = self.asset_ir(key)
-                choice_values = values["choices"][obj.name]
-                if split:
-                    initial(slot_entity(slot.name, obj.name), compose_pose(values["pose"][ids], local_pose),
-                            variant, joint_defaults(key, variant, ids, choice_values), active=selected)
-                else:
-                    q[selected] = joint_defaults(key, variant, ids[selected], choice_values)
-            initial(slot.name, compose_pose(values["pose"][ids], local), representative, q, choices=indices)
-        for spec in self.scene.deformables:
-            from ..assets.deformables import initial_deformable_state
-
-            fields[spec.name] = initial_deformable_state(spec, self.rest_geometry(spec.name),
-                                                         self._scene_values[spec.name]["pose"][ids])
-        if fields:
-            self.write_state(fields, mask=mask)
-        if any(spec.attachments for spec in self.scene.deformables):
-            self.bind_deformable_attachments(mask=mask)
-
-        for slot in self.scene.slots:
-            if self.slot_modes[slot.name] != "park":
-                continue
-            indices = self._scene_values[slot.name]["choice"][ids]
-            for choice in range(len(slot.choices)):
-                inactive = ids[indices != choice]
-                if len(inactive):
-                    selection = np.zeros(self.batch_size, dtype=bool)
-                    selection[inactive] = True
-                    self.park_slot_choice(slot.name, choice, self._park_pose(slot.name, choice, len(inactive)),
-                                          self.backend.asarray(selection, device=self.device))
+    _write_initial_state = write_initial_state
 
     def _park_pose(self, slot, choice, nrows):
         # Keep choices apart even when collision filtering cannot vary per environment.

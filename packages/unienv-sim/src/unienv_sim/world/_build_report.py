@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import replace
 
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
+from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
 
 REPORT_VERSION = 3
 
@@ -191,3 +192,139 @@ def _appearance_only(item):
     return domain in {"material", "light", "lighting", "dome", "background", "per_env"} or (
         domain == "asset" and feature in APPEARANCE or item.rule_id.startswith("lighting.")
         or item.rule_id == "backdrop.hdri")
+
+
+def asset_report(self):
+    """Ranked source provenance by consumer, then entity (including slot choices)."""
+    physics = {name: handle.provenance for name, handle in self.physics_assets.items()
+               if getattr(handle, "provenance", None) is not None}
+    report = {f"{self.backend_name}:physics": physics} if physics else {}
+    if self.render_pipeline is not None:
+        report.update({key: items for key, items in self.render_pipeline.asset_report().items() if items})
+        materials = {key: items for key, items in self.render_pipeline.material_report().items() if items}
+        if materials:
+            report["materials"] = materials
+    return report
+
+
+def _plan_deformables(self):
+    """Compute static rest and calibration evidence once per frozen scene."""
+    if hasattr(self, "_deformable_plan_rows"):
+        return
+    rows = self._deformable_plan_rows = {}
+    consumer = f"{self.backend_name}:physics"
+    for spec in self.scene.deformables:
+        row = rows[spec.name] = {"representation": spec.representation}
+        subject = f"deformable/{spec.name}"
+        args = dict(subject=spec.name, consumer=consumer, role="physics")
+        if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
+            self._parity.plan_deformable(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args))
+        for item in deformable_adapter_decisions(self.backend_name, spec.representation, subject, **args):
+            self._parity.plan_deformable(item)
+        if result := spec.material.calibration.get(self.backend_name):
+            row["calibration"] = result
+            detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
+            if held_out := result.get("validation_channel_relative_rmse"):
+                detail += f"; held-out per-channel relative RMSE: {held_out}"
+            self._parity.plan_deformable(DEFORMABLE_RULES.decide(
+                "deformable.calibration", subject, **args, accepted=("deformable.calibration",), detail=detail))
+
+
+def _deformable_report(self):
+    """Planned view for adapters that still contribute build evidence through this hook."""
+    self._plan_deformables()
+    return {name: {**row, "fallbacks": [item.to_metadata() for item in self._parity.deformable_plan(f"deformable/{name}")]}
+            for name, row in self._deformable_plan_rows.items()}
+
+
+def _physics_build_evidence(self, full):
+    items = ()
+    if full:
+        self._plan_deformables()
+        if type(self)._deformable_report is _deformable_report:
+            self._deformable_build_rows = self._deformable_plan_rows
+            items = self._parity.deformable_plan()
+        else:
+            # Consume legacy adapter contributions once, not on every report read.
+            rows = self._deformable_report()
+            items = tuple(FallbackItem(**item) for row in rows.values() for item in row.pop("fallbacks"))
+            self._deformable_build_rows = rows
+    return (*items, *self._physics_adapter_decisions())
+
+
+def _record_asset_decisions(self):
+    if self.render_pipeline is not None:
+        self.render_pipeline._record_asset_decisions()
+    for entity, handle in self.physics_assets.items():
+        for report in getattr(handle, "selections", {}).values():
+            for item in report.selection.fallbacks:
+                self._parity.add(item, scope=f"entity/{entity}")
+
+
+def _record_build_decisions(self, *, full=True):
+    consumer = f"{self.backend_name}:physics"
+    self._record_asset_decisions()
+    for name, sensor in self._sensor_choices.items():
+        self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
+                         outputs=(f"sensor/{name}",))
+    for name, mode in self.slot_modes.items():
+        self._parity.add(slot_decision(self.backend_name, name, mode))
+    for entity, bindings in self._override_plans.items():
+        for binding in bindings:
+            target = f"{binding.scope}/{binding.target}/{binding.field}"
+            self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",
+                                                  subject=entity, detail=target, consumer=consumer, role="physics"))
+    items = self._physics_build_evidence(full)
+    sensor_outputs = {f"sensor/{name}" for name in self._sensor_choices}
+    for item in items:
+        outputs = (item.subject_id,) if item.subject_id in sensor_outputs else ()
+        self._parity.add(item, outputs=outputs)
+    if self.render_pipeline is not None:
+        self.render_pipeline._record_output_decisions()
+    return items
+
+
+def build_report(self):
+    """Versioned applied decisions and provenance for the most recent build attempt."""
+    from ..plugins.upstream import version_warnings
+    from .native_options import build_evidence
+
+    if self._parity.status == "failed":
+        self._record_asset_decisions()
+    pipeline = self.render_pipeline
+    # The failed operation can have lost its host or left native readback
+    # unavailable. In either case, preserve the original failure.
+    if self._parity.status == "failed":
+        options = {"unavailable": "build did not complete"}
+    else:
+        try:
+            options = build_evidence(self)
+        except (ConnectionError, TimeoutError, OSError) as error:
+            options = {"unavailable": str(error)}
+    assets = self.asset_report()
+    materials = assets.pop("materials", {})
+    self._plan_deformables()
+    ledger = self._parity
+    planned = ledger.status in {"frozen", "building"}
+    deformables = {}
+    for name, row in (getattr(self, "_deformable_build_rows", None) or self._deformable_plan_rows).items():
+        subject = f"deformable/{name}"
+        fallbacks = ([item.to_metadata() for item in ledger.deformable_plan(subject)] if planned
+                     else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
+        deformables[name] = {**row, "fallbacks": fallbacks}
+    return self._parity.snapshot(
+        native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
+        native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
+        upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
+        deformables=deformables,
+        slots={name: {"mode": mode, "fallbacks": ledger.records(
+                   role="physics", subject_id=f"slot/{name}", fallbacks_only=True)}
+               for name, mode in self.slot_modes.items()},
+        render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
+        lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}
+                  for consumer, selected in pipeline.lighting_report().items()}
+        if pipeline is not None else {},
+        assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
+                for consumer, rows in assets.items()}, materials=materials,
+        backdrop=pipeline.backdrop_report() if pipeline is not None else {},
+    )

@@ -704,8 +704,8 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             cam = scene.cameras[0].name
             pipe.schedule(cam, ['depth', 'seg_link'])
             result = pipe.observation(cam, ['depth', 'seg_link'])
-            assert pipe._cache[cam, 'depth'].flags.owndata
-            seg_cache = pipe._cache[cam, 'seg_link']
+            assert pipe._images._images[cam, 'depth'].flags.owndata
+            seg_cache = pipe._images._images[cam, 'seg_link']
             assert seg_cache.flags.owndata and seg_cache.base is None
             stale = result['seg_link']
             expected = stale.copy()
@@ -713,7 +713,7 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             pipe.schedule(cam, ['depth'])
             seg = pipe.observation(cam, ['depth', 'seg_link'])['seg_link']
             assert np.shares_memory(seg, stale)
-            assert pipe._cache[cam, 'seg_link'] is seg_cache
+            assert pipe._images._images[cam, 'seg_link'] is seg_cache
             np.testing.assert_array_equal(stale, expected)
         finally:
             world.close()

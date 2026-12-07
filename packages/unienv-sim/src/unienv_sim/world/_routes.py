@@ -1,0 +1,119 @@
+"""Route camera outputs from scene and capabilities without importing simulators."""
+import numpy as np
+
+from ..errors import UnsupportedError
+from ._build_report import OUTPUT_RULES, output_id
+from .segmentation import SEG_OUTPUTS, segmentation_sources
+
+
+def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
+    """Validate the wiring using specs alone; no simulator import is needed."""
+    routes = {}
+
+    def refuse(rule, camera, output, consumer, message):
+        item = OUTPUT_RULES.decide(rule, output_id(camera.name, output), subject=f"{camera.name}/{output}",
+                                   detail=message, consumer=consumer, role="render")
+        raise UnsupportedError(message, items=(item,))
+
+    for camera in scene.cameras:
+        routes[camera.name] = selected = {}
+        for output, selector in camera.outputs.items():
+            if output == "rgb_debug" and (selector == "overlay" or (
+                selector is None and (default not in capabilities or not capabilities[default].debug_draw_separate_pass
+                                      or output not in capabilities[default].outputs)
+            )):
+                selected[output] = None
+                continue
+            selector = selector or default
+            if selector is None:
+                refuse("output.instance.unsupported", camera, output, None,
+                       f"Camera {camera.name!r} output {output!r} has no default renderer")
+            # A full backend name takes precedence over a renderer inside a backend.
+            backend, sep, variant = (selector, "", "") if selector in capabilities else selector.partition(".")
+            if backend not in capabilities:
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Camera {camera.name!r}: unknown renderer {selector!r}")
+            caps = capabilities[backend]
+            if not caps.renderers:
+                refuse("output.instance.unsupported", camera, output, backend,
+                       f"Backend {backend!r} declares no renderer variants")
+            variant = variant if sep else caps.renderers[0]
+            if variant not in caps.renderers:
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+            caps = caps.for_variant(variant)
+            if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
+                refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} "
+                       f"for {camera.name!r}; offers {caps.output_devices}")
+            if output in SEG_OUTPUTS and scene.splats and not caps.rigid_segmentation_with_splats:
+                consumer = f"{backend}.{variant}"
+                refuse("output.splats.unsupported", camera, output, consumer,
+                       f"Renderer {consumer}: camera {camera.name!r} requests segmentation "
+                       "in a scene with Gaussian splats; this variant cannot label splats. "
+                       "Select a separate rigid-only segmentation renderer or remove the output.")
+            if output in SEG_OUTPUTS and segmentation_sources((output,), caps.seg_levels) is None:
+                consumer = f"{backend}.{variant}"
+                refuse("output.segmentation.unsupported", camera, output, consumer,
+                       f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
+                       f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
+            if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
+                refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
+            count = num_envs if backend == fused or split_count is None else split_count
+            if count > 1 and not caps.batched:
+                refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support batched camera environments")
+            for entity in scene.deformables:
+                if entity.representation == "particles" and not caps.particle_surfaces:
+                    refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
+                if entity.representation != "particles" and not caps.deformable_surfaces:
+                    refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: deformable surfaces needed by {entity.name!r} are unsupported")
+            selected[output] = backend, variant
+        if scene.splats:
+            rgb_route = selected.get("rgb")
+            rgb_has_splats = rgb_route is not None and capabilities[rgb_route[0]].for_variant(rgb_route[1]).draws_splats("rgb")
+            for output, route in selected.items():
+                if route is None or capabilities[route[0]].for_variant(route[1]).draws_splats(output):
+                    continue
+                # An explicit geometry route can exclude splats even if that
+                # variant could render RGB splats (e.g. Blender). Do not silently
+                # use undefined geometry passes from the selected splat RGB route.
+                backend, variant = route
+                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
+                    if route != rgb_route:
+                        continue
+                    refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
+                           "this output needs a separate rigid-only route")
+                refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
+        if "rgb_debug" in selected and selected["rgb_debug"] is None:
+            if not {"rgb", "depth"} <= selected.keys():
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
+            depth_backend, depth_variant = selected["depth"]
+            if scene.splats and not capabilities[depth_backend].for_variant(depth_variant).draws_splats("depth"):
+                refuse("output.splats.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
+            k = camera.intrinsics
+            if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
+                    or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
+    return routes
+
+
+def _output_spec(camera, output, xp):
+    w, h = camera.resolution
+    if output in {"rgb", "rgb_debug"}:
+        return (h, w, 3), xp.uint8
+    if output == "normals":
+        return (h, w, 3), xp.float32
+    if output == "depth":
+        return (h, w), xp.float32
+    if output in SEG_OUTPUTS:
+        return (h, w), xp.int32
+    raise ValueError(f"No array schema for camera output {output!r}")

@@ -28,13 +28,14 @@ from ._build_report import (
 )
 from ._native_elements import plan_native
 from ._plans import NativePlan, PhysicsPlan, configure_render
+from ._routes import plan_routes
 from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
 from .graphics import device_kind
 from .lighting import ResolvedLighting, resolve
 from .native_options import physics_options, validate_sections
 from .native_options import render_groups as resolve_native_render
-from .pipeline import RenderPipeline, _routes
+from .pipeline import RenderPipeline
 from .sim_world import SimWorld
 
 
@@ -194,7 +195,7 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
         rows = to_numpy(render_mask)
     else:
         rows = render_mask
-    routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+    routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
                      fused_device=device_kind(device) if device is not None else None)
     return render_specs, capabilities, routes
 
