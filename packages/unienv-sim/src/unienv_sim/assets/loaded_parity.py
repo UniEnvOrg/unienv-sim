@@ -423,13 +423,6 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
     friction = np.asarray([j.friction for j in joints], dtype=float)
-    if a.backend == 'isaaclab':
-        for j in joints:
-            if j.friction:
-                a.item('joint.dry_friction', j.name, 'failed', category='dropped', cause='upstream',
-                       expected=j.friction, actual=None,
-                       detail='PhysX uses load-dependent joint friction; the IR specifies absolute force or torque')
-        friction = np.zeros_like(friction)
     by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
     baseline = {}
     for kind, entries in by_kind.items():

@@ -40,10 +40,3 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
   probe: null
-- feature: physics.joint.absolute_dry_friction
-  rung: dropped
-  fallback: Author PhysX-specific friction coefficients when an absolute resisting effort is not required.
-  reason: PhysX joint friction is load-dependent; the MJCF frictionloss value is an absolute force or torque bound.
-  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: PhysX articulations expose an absolute dry-friction bound.
-  probe: null

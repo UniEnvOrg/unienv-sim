@@ -220,9 +220,13 @@ def _isaac(world, entity):
         limits = array(raw).reshape(world.batch_size, -1, 2)[0]
         if world.physx:
             # PhysX's tensor projection of unbounded USD limits is ±FLT_MAX.
-            # Recognize that sentinel, not arbitrary large finite authored stops.
-            unbounded = limits == np.asarray([-1, 1]) * np.finfo(np.float32).max
-            limits = np.where(unbounded, np.copysign(np.inf, limits), limits)
+            sentinel = np.finfo(np.float32).max
+        else:
+            from newton import MAXVAL
+
+            sentinel = MAXVAL
+        unbounded = limits == np.asarray([-sentinel, sentinel], dtype=limits.dtype)
+        limits = np.where(unbounded, np.copysign(np.inf, limits), limits)
         joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids)}
     elif index.joint_names:
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'

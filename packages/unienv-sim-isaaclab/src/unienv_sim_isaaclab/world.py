@@ -259,8 +259,8 @@ class IsaacWorld(SimWorld, Renderer):
         # independent generalized inertia and cannot be recovered from them.
         scalar = [j for j in ir.movable_joints if j.type in {"revolute", "prismatic", "continuous"}]
         armature = {joints[j.name]: j.armature for j in scalar if j.armature}
-        # Newton's API explicitly uses absolute friction force/torque, unlike
-        # PhysX's load-dependent coefficient. Do not equate those quantities.
+        # Newton consumes the actuator-config field directly. PhysX uses
+        # the absolute tensor friction channels when the simulation binds.
         friction = {joints[j.name]: j.friction for j in scalar if j.friction} if not self.physx else {}
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
