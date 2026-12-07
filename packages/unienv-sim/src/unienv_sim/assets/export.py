@@ -140,6 +140,7 @@ def _object_physics(ir, mass, friction, restitution, out):
 def _with_asset(out, ir):
     child = Output(ir, out.root, None, False, out.target)
     child.files, child.losses, child.diagnostics = out.files, out.losses, out.diagnostics
+    child._file_set, child._loss_set = out._file_set, out._loss_set
     child.memo = out.memo
     if ir.deformable_rest:
         child.loss("deformable_rest", ir.name, "only rigid scene entities are written")

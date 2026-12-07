@@ -1,8 +1,10 @@
 """Import a default glTF scene as a single, file-backed rigid asset."""
 
-from json import JSONDecodeError
+from json import JSONDecodeError, load as json_load, loads
 from pathlib import Path
 import os
+import struct
+from types import SimpleNamespace
 from urllib.parse import unquote, urlsplit
 
 from ..convert import AssetError, native_exception
@@ -22,7 +24,10 @@ class GLTFImporter:
             f.add("error", "GLTF_DEPENDENCY_UNAVAILABLE", str(exc), None, "Install unienv-sim[mesh].")
             f.check()
         try:
-            gltf = GLTF2().load(str(f.path))
+            try:
+                gltf = _scene_metadata(f.path)
+            except _MetadataFallback:
+                gltf = GLTF2().load(str(f.path))
             return _read(f, gltf, self.version)
         except AssetError:
             raise
@@ -31,6 +36,71 @@ class GLTFImporter:
             f.add("error", "GLTF_READ_ERROR", "could not read glTF document", loc,
                   "Supply a valid glTF 2.0 document and its dependencies.", native=native_exception("pygltflib", exc))
             f.check()
+
+
+class _MetadataFallback(Exception):
+    pass
+
+
+def _scene_metadata(path):
+    """Read only the metadata of large scenes with no single material binding.
+
+    File-backed geometry doesn't use accessors, binary buffers or the many
+    unselected material/primitive fields. Small or unusual files still use the
+    general-purpose loader, including its native error reporting.
+    """
+    try:
+        with path.open("rb") as stream:
+            if path.suffix.lower() == ".glb":
+                magic, version, length, size, kind = struct.unpack("<4sIIII", stream.read(20))
+                if magic != b"glTF" or version != 2 or kind != 0x4E4F534A or not (0 < size <= length - 20 <= path.stat().st_size - 20):
+                    raise _MetadataFallback
+                data = loads(stream.read(size))
+            else:
+                data = json_load(stream)
+        if (len(data.get("nodes", ())) < 512 or len(data.get("materials", ())) < 2
+                or any(not isinstance(data.get(k, []), list) for k in ("meshes", "scenes", "nodes", "images", "buffers"))):
+            raise _MetadataFallback
+        # The fast path only applies when the selected scene actually has
+        # multiple materials. Then _read cannot lower it to one PBR override.
+        scenes, nodes, meshes = data["scenes"], data["nodes"], data["meshes"]
+        scene = data.get("scene") or 0
+        todo = list(scenes[scene].get("nodes") or [])
+        seen, materials = set(), set()
+        while todo and len(materials) < 2:
+            i = todo.pop()
+            if i in seen:
+                continue
+            seen.add(i)
+            node = nodes[i]
+            todo.extend(node.get("children") or [])
+            if (index := node.get("mesh")) is not None:
+                materials.update(p.get("material") for p in meshes[index]["primitives"]
+                                 if p.get("mode") in (None, 4, 5, 6) and p["attributes"].get("POSITION") is not None)
+        if len(materials) < 2:
+            raise _MetadataFallback
+
+        def record(values, keys):
+            return SimpleNamespace(**{key: values.get(key) for key in keys})
+
+        meta = record(data, ("scene", "animations", "extensionsRequired"))
+        meta.asset = record(data["asset"], ("version",))
+        meta.scenes = [record(x, ("name", "nodes")) for x in scenes]
+        meta.nodes = [record(x, ("name", "mesh", "children", "skin", "weights")) for x in nodes]
+        meta.meshes = []
+        for mesh in meshes:
+            row = record(mesh, ("name", "weights"))
+            row.primitives = []
+            for prim in mesh["primitives"]:
+                view = record(prim, ("mode", "material"))
+                view.attributes = record(prim["attributes"], ("POSITION", "COLOR_0"))
+                row.primitives.append(view)
+            meta.meshes.append(row)
+        meta.images = [record(x, ("uri",)) for x in data.get("images", [])]
+        meta.buffers = [record(x, ("uri",)) for x in data.get("buffers", [])]
+        return meta
+    except (ValueError, TypeError, OSError, IndexError, KeyError, AttributeError, struct.error) as exc:
+        raise _MetadataFallback from exc
 
 
 def _read(f, gltf, version):

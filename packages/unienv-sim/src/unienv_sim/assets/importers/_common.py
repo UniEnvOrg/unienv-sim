@@ -128,10 +128,12 @@ def tensor_components(matrix):
     return vec([matrix[i, j] for i, j in ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))])
 
 
-def name_for(preferred, used):
-    name, i = preferred, 2
+def name_for(preferred, used, next_suffix=None):
+    name, i = preferred, next_suffix.get(preferred, 2) if next_suffix is not None else 2
     while name in used:
         name = f"{preferred}_{i}"
         i += 1
     used.add(name)
+    if next_suffix is not None:
+        next_suffix[preferred] = i
     return name
