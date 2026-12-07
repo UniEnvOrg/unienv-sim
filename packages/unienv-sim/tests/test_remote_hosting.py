@@ -556,3 +556,106 @@ def test_split_renderer_restart_rebuilds_current_scene():
         np.testing.assert_array_equal(pipe.render(['camera'])['camera']['depth'], before)
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("custom_hook", [False, True])
+def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypatch):
+    from unienv_interface.world import WorldNode
+    from unienv_sim import make_env
+    from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
+
+    pytest.importorskip("mujoco")
+
+    class Probe(WorldNode):
+        pre_environment_step_priorities = post_environment_step_priorities = {0}
+
+        def __init__(self, w, dt):
+            super().__init__()
+            self.world, self.name, self.update_timestep = w, "probe", dt
+            self.trace = []
+
+        def pre_environment_step(self, dt, *, priority=0):
+            self.trace.append(("pre", dt, self.world.state()["arm"]["joint_pos"].copy()))
+
+        def post_environment_step(self, dt, *, priority=0):
+            self.trace.append(("post", dt, self.world.state()["arm"]["joint_pos"].copy()))
+
+    def build(host_config):
+        world = make_world(arm_scene(), physics="mujoco", num_envs=2, physics_host=host_config)
+        dt = world.scene.control_dt / 2
+        targets = ActuatorTargetNode(world, "targets", "arm")
+        sense = JointStateNode(world, "joints", "arm")
+        targets.update_timestep = sense.update_timestep = dt
+        probe = Probe(world, dt)
+        return world, make_env(world, [targets, sense, *([probe] if custom_hook else [])]), probe
+
+    lhs, local, lhs_probe = build(None)
+    rhs, remote, rhs_probe = build(HostConfig())
+    try:
+        local.reset()
+        remote.reset()
+        calls, original = [], rhs._call
+
+        def call(op, *args, **kwargs):
+            calls.append(op)
+            return original(op, *args, **kwargs)
+
+        monkeypatch.setattr(rhs._composed_world, "_call", call)
+        assert remote._n_update_substeps == 2
+        assert remote._n_world_substeps > 1
+        for value in (.15, -.07, .23):
+            calls.clear()
+            action = np.array([[value, -.04], [.05, value]], dtype=np.float32)
+            a, b = local.step(action), remote.step(action)
+            assert a[-1]["control_step_elapsed_time"] == b[-1]["control_step_elapsed_time"]
+            for key in a[0]:
+                np.testing.assert_allclose(a[0][key], b[0][key], atol=1e-7)
+            assert calls.count("control_interval") == 2
+            assert "step" not in calls
+            if custom_hook:
+                assert calls.count("set_actuator_targets") == 2  # no target deferral across an arbitrary hook
+            else:
+                assert calls == ["control_interval"] * 2
+        assert len(lhs_probe.trace) == len(rhs_probe.trace) == (12 if custom_hook else 0)
+        for (stage_a, dt_a, data_a), (stage_b, dt_b, data_b) in zip(lhs_probe.trace, rhs_probe.trace, strict=True):
+            assert (stage_a, dt_a) == (stage_b, dt_b)
+            np.testing.assert_allclose(data_a, data_b, atol=1e-7)
+    finally:
+        local.close()
+        remote.close()
+
+
+def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
+    from unienv_sim import make_env
+    from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
+
+    pytest.importorskip("mujoco")
+    world = make_world(arm_scene(), physics="mujoco", num_envs=2, physics_host=HostConfig())
+    env = make_env(world, [ActuatorTargetNode(world, "targets", "arm"), JointStateNode(world, "joints", "arm")])
+    try:
+        env.reset()
+        before = world.state()["arm"]["joint_pos"].copy()
+        original, calls = world._call, []
+
+        def call(op, *args, **kwargs):
+            calls.append(op)
+            return original(op, *args, **kwargs)
+
+        monkeypatch.setattr(world._composed_world, "_call", call)
+        with pytest.raises(ValueError, match="finite actuator values"):
+            env.step(np.full((2, 2), np.nan))
+        with world._sensor_interval(4, world.scene.control_dt, defer_targets=True):
+            for values, kwargs, message in (
+                (np.zeros((1, 2)), {}, "finite actuator values"),
+                (np.zeros((2, 2)), {"actuator_ids": [0, 7]}, "Invalid position actuator IDs"),
+                (np.zeros((2, 2)), {"mask": np.ones(2, dtype=np.int64)}, "boolean env mask"),
+            ):
+                with pytest.raises(ValueError, match=message):
+                    world.set_actuator_targets("arm", "position", values, **kwargs)
+        assert not calls
+        np.testing.assert_array_equal(world.state()["arm"]["joint_pos"], before)
+        calls.clear()
+        env.step(np.full((2, 2), .1))
+        assert calls == ["control_interval"]
+    finally:
+        env.close()

@@ -9,6 +9,7 @@ from math import prod
 import numpy as np
 
 from ..scene.sample import _mask_ids
+from ..state import fields as f
 from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
@@ -16,6 +17,9 @@ from ..world.sim_world import SimWorld
 from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
 from .endpoint import _WIRE
 from .launch import Session
+
+
+_TARGET_FIELD = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
 
 class _Remote:
@@ -403,6 +407,7 @@ class RemoteSimWorld(_Remote, SimWorld):
     def write_state(self, fields, mask=None):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
+            self._flush_interval_targets()
             self._state_cache = self._sensor_cache = self._host_node_cache = None
             self._call("write_state", native, mask=mask)
         commit()
@@ -414,12 +419,27 @@ class RemoteSimWorld(_Remote, SimWorld):
                 self._call("set_actuator_targets", *target, **options)
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        self._state_cache = self._host_node_cache = None
-        if self._interval_targets is None:
-            self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
+        if self._interval_targets is not None:
+            # Validate before queuing so a bad action raises at the setter,
+            # not after later hooks or as a remote solver-step error.
+            if (field := _TARGET_FIELD.get(kind)) is None:
+                raise ValueError(f"Unknown actuator target kind {kind!r}")
+            actuators = self.asset_ir(entity).actuators
+            matching = tuple(i for i, a in enumerate(actuators) if a.kind == kind)
+            ids = matching if actuator_ids is None else tuple(actuator_ids)
+            if any(not isinstance(i, (int, np.integer)) or i not in matching for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+            selected = None if mask is None else np.array(_numpy(mask), copy=True)
+            count = self.batch_size if selected is None else len(_mask_ids(selected, self.batch_size))
+            packed = np.array(_numpy(values), copy=True)
+            dtype = self._state_space[entity][field].dtype if ids else np.float32
+            with np.errstate(over="ignore", invalid="ignore"):
+                if packed.shape != (count, len(ids)) or not np.isfinite(packed.astype(dtype, copy=False)).all():
+                    raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
+            self._interval_targets.append(((entity, kind, packed), dict(actuator_ids=ids, mask=selected)))
         else:
-            self._interval_targets.append(((entity, kind, np.array(values, copy=True)),
-                                          dict(actuator_ids=actuator_ids, mask=mask)))
+            self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
+        self._state_cache = self._host_node_cache = None
 
     def seed_rng(self, seeds, mask=None):
         self._call("seed_rng", seeds, mask=mask)
