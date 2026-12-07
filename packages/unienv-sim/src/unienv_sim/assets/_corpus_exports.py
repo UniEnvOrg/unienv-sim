@@ -32,8 +32,8 @@ def run_export(path, ir, *, scratch, combined_only=False):
             results[target, role] = result
             diagnostics.extend(_target_diagnostics(result.diagnostics, label))
             for entry in result.loss.entries:
-                diagnostics.append(Diagnostic.at("warning", "EXPORT_LOSS_" + entry.feature.upper(),
-                                                f"{label}: {entry.action}: {entry.detail}", sources.get(entry.item),
+                diagnostics.append(Diagnostic.at("info" if entry.category == "exact" else "warning", "EXPORT_LOSS_" + entry.feature.upper(),
+                                                f"{label}: {entry.category}: {entry.detail}", sources.get(entry.item),
                                                 file=str(path), element=entry.item, target=target, role=role or "both",
                                                 hint="Choose a target that supports this feature if the loss is unacceptable."))
     return (ir, results), tuple(diagnostics)
@@ -162,12 +162,22 @@ def _parity(path, target, role, difference, losses):
     # An exporter must name the feature and affected element, not just the format.
     role = role or "both"
     allowed = (difference.feature, *_LOSS_ALIASES.get(difference.feature, ()))
+    if difference.feature == "material" and difference.field in {"PBR.emissive", "PBR.emissive_texture"}:
+        allowed += ("texture_emissive_layer",)
     if difference.feature == "material" and difference.field in {
         "PBR.metallic_roughness_texture", "PBR.occlusion_texture", "PBR.roughness_texture", "PBR.metallic_texture"
     }:
         allowed += ("texture_orm_packing",)
     items = (difference.item, *difference.loss_items)
-    declared = [e for e in losses if e.feature in allowed and e.item in items]
+    def structural_encoding(e):
+        # These are representational nodes, not an excuse for FK loss. The
+        # contracted tree has its FK checked independently above.
+        return (target == "urdf+glb" and e.item == difference.item and (
+            (e.feature == "body" and difference.expected is None and difference.field == "name")
+            or (e.feature == "joint_pivot" and difference.field == "parent/child tree")))
+
+    declared = [e for e in losses if e.feature in allowed and e.item in items
+                and (e.category not in {"native", "exact"} or structural_encoding(e))]
     detail = f"{target}/{role}: {difference}"
     if declared:
         detail += "; declared export loss: " + "; ".join(f"{e.feature}/{e.item}: {e.detail}" for e in declared)
