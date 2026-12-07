@@ -563,7 +563,7 @@ def run(args, directory):
     for name in selected:
         report = directory / f"{name}.json"
         python = cpu_python if name == "blender" else interpreters[name]
-        command = [python, "-m", "pytest", "-p", "unienv_sim.conformance.pytest_plugin", "--pyargs",
+        command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
                    "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
                    "-p", "no:cacheprovider"]
         if name in DRIFT_CANDIDATES:

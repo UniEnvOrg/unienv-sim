@@ -15,6 +15,7 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 
 from .helpers import projection_scene
 from .parity_evidence import claim
+from .pytest_plugin import requested_backends
 from .scenes import asset, grey_card, host, initialize
 
 

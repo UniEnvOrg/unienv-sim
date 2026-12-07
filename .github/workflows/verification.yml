@@ -61,10 +61,10 @@ jobs:
       - name: MuJoCo unit tests and full conformance
         run: |
           python -m pytest -q packages/unienv-sim-mujoco/tests -k "not mjwarp"
-          python -m pytest -q -p unienv_sim.conformance.pytest_plugin --pyargs unienv_sim.conformance --backend mujoco --report build/ci/mujoco.json
+          python -m pytest -q -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report build/ci/mujoco.json
       - name: Require the CPU graphics paths, not a capability skip
         run: |
-          python -m pytest -q -p unienv_sim.conformance.pytest_plugin --pyargs unienv_sim.conformance \
+          python -m pytest -q -p unienv_sim_conformance --pyargs unienv_sim.conformance \
             --backend mujoco -k test_projection_metric_depth_and_labels \
             --graphics-path mujoco.gl/opengl-osmesa/cpu --graphics-path mujoco.filament/vulkan/cpu \
             --report build/ci/mujoco-graphics.json

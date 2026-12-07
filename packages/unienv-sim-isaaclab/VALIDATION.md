@@ -39,7 +39,7 @@ run_isaac() (
     micromamba run -n "$env_name" python -u "$@"
 )
 for backend in isaaclab isaaclab-newton; do
-    run_isaac "$backend" -m pytest -p unienv_sim.conformance.pytest_plugin \
+    run_isaac "$backend" -m pytest -p unienv_sim_conformance \
         packages/unienv-sim/src/unienv_sim/conformance "$pkg/tests" --backend "$backend" \
         --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
         --report "build/$backend.json"

@@ -108,7 +108,7 @@ round-trip through MuJoCo) and reproduce the dynamic FR3 report:
 
 ```sh
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src"
-MUJOCO_GL=egl JAX_PLATFORMS=cpu python -m pytest --pyargs unienv_sim.conformance \
+MUJOCO_GL=egl JAX_PLATFORMS=cpu python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend reference,mujoco --report backend-report.json
 JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py \
   --tracking-backend mujoco --settle-steps 1 10 25

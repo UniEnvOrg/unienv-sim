@@ -2,12 +2,15 @@
 
 The [conformance kit](../concepts/conformance.md) is a pytest plugin installed with `unienv-sim`. Run it on any installed backend:
 
+Use the `unienv_sim_conformance` pytest entry point, not its Python module
+name. This works with or without pytest plugin autoload.
+
 ```bash
 pip install -e "packages/unienv-sim[conformance]"
 
-pytest --pyargs unienv_sim.conformance --backend reference --report reference.json
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
-CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis --report genesis.json
+pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend reference --report reference.json
+MUJOCO_GL=egl pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
+CUDA_VISIBLE_DEVICES=0 pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend genesis --report genesis.json
 ```
 
 | Option | Meaning |
@@ -24,7 +27,7 @@ Ordinary pytest options work as usual: `-k test_report_only_drift` runs only the
 Name two or more backends to also compare them:
 
 ```bash
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,genesis,mjwarp \
+MUJOCO_GL=egl pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco,genesis,mjwarp \
   -k test_report_only_drift --report drift.json
 ```
 

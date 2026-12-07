@@ -119,7 +119,7 @@ backend entry points installed in the environment:
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-mjwarp/src"
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+micromamba run -n unienv-sim python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
 micromamba run -n unienv-sim python -m pytest packages/unienv-sim-mjwarp/tests
 
@@ -200,11 +200,11 @@ export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-genesis/src:$PWD/packages/unienv-sim-mjwarp/src"
 micromamba run -n unienv-sim python -m pytest \
   packages/unienv-sim/tests packages/unienv-sim-mujoco/tests packages/unienv-sim-mjwarp/tests
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+micromamba run -n unienv-sim python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mujoco --report conformance-mujoco.json
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+micromamba run -n unienv-sim python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
-micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+micromamba run -n unienv-sim python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend genesis --report conformance-genesis.json
 ```
 
