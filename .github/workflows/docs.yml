@@ -1,12 +1,7 @@
 name: Docs
 
-# Builds the site strictly on every push and pull request, and on pushes to main deploys it as
-# the `dev` version with mike to the public repository UniEnvOrg/unienv-sim-docs (gh-pages),
-# served at https://unienvorg.github.io/unienv-sim-docs/. Releases are deployed by
-# docs-release.yml. This repository is private and Pages can't serve it, hence the separate
-# repository. Deploying needs the secret DOCS_DEPLOY_KEY (an SSH deploy key with write access to
-# unienv-sim-docs); without it the deploy job is skipped and the build still runs.
-# See docs/contributing/docs-versions.md.
+# Build strictly on every push/PR. On main, publish the dev version to this
+# repository's gh-pages branch and deploy the versioned branch to GitHub Pages.
 
 on:
   push:
@@ -14,9 +9,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  DOCS_REMOTE: git@github.com:UniEnvOrg/unienv-sim-docs.git
 
 jobs:
   build:
@@ -49,23 +41,16 @@ jobs:
       - name: Build (strict)
         run: mkdocs build --strict
 
-  # Jobs can't read secrets in `if:`, so this job reports whether the deploy key exists.
-  deploy-key:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.check.outputs.present }}
-    steps:
-      - id: check
-        env:
-          KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
-        run: |
-          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCS_DEPLOY_KEY is not set; skipping deploy"; fi
-
   deploy-dev:
-    needs: [build, deploy-key]
-    if: needs.deploy-key.outputs.present == 'true'
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     runs-on: ubuntu-latest
     # Shared with docs-release.yml: deploys to gh-pages queue instead of racing.
     concurrency:
@@ -94,23 +79,38 @@ jobs:
           -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
           -e packages/unienv-sim-isaaclab
 
-      - name: Load the deploy key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.DOCS_DEPLOY_KEY }}
-
-      - name: Configure git and the docs remote
+      - name: Configure git and load gh-pages history
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add docs "$DOCS_REMOTE"
-          # mike builds on the existing gh-pages history; on the first deploy there is none yet.
-          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages" || echo "No gh-pages yet: first deploy"
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+          else
+            status=$?
+            if [ "$status" != 2 ]; then exit "$status"; fi
+          fi
 
       - name: Deploy dev
         run: |
-          mike deploy --remote docs --branch gh-pages --push dev
+          mike deploy --remote origin --branch gh-pages --push dev
           # Until a release has set `latest`, the site root redirects to dev.
-          if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
-            mike set-default --remote docs --branch gh-pages --push dev
+          if ! mike list --remote origin --branch gh-pages latest > /dev/null 2>&1; then
+            mike set-default --remote origin --branch gh-pages --push dev
           fi
+
+      # A GITHUB_TOKEN branch push does not trigger GitHub Pages. Deploy the
+      # exact gh-pages tree explicitly; configure Pages with source GitHub Actions.
+      - name: Export the versioned site
+        run: |
+          git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+          mkdir "$RUNNER_TEMP/pages-site"
+          git archive origin/gh-pages | tar -x -C "$RUNNER_TEMP/pages-site"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages-site
+
+      - name: Publish to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4

@@ -1,11 +1,7 @@
 name: Docs release
 
-# Deploys the docs of each published GitHub release, built at the release's tag, as a version
-# named after the tag (e.g. `v0.1.0`) with mike to UniEnvOrg/unienv-sim-docs (gh-pages).
-# A full release also moves the `latest` alias to it and makes `latest` the site root; a
-# prerelease is deployed under its tag only. A manual run deploys an existing tag (to backfill).
-# Needs the secret DOCS_DEPLOY_KEY (see docs.yml); without it the deploy is skipped.
-# See docs/contributing/docs-versions.md.
+# Publish each release's docs under its tag. Full releases also move latest;
+# prereleases never move that alias. Manual dispatch can backfill an old tag.
 
 on:
   release:
@@ -23,25 +19,15 @@ on:
 permissions:
   contents: read
 
-env:
-  DOCS_REMOTE: git@github.com:UniEnvOrg/unienv-sim-docs.git
-
 jobs:
-  deploy-key:
-    runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.check.outputs.present }}
-    steps:
-      - id: check
-        env:
-          KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
-        run: |
-          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCS_DEPLOY_KEY is not set; skipping deploy"; fi
-
   deploy-release:
-    needs: deploy-key
-    if: needs.deploy-key.outputs.present == 'true'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     runs-on: ubuntu-latest
     # Shared with docs.yml: deploys to gh-pages queue instead of racing.
     concurrency:
@@ -75,32 +61,35 @@ jobs:
           -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
           -e packages/unienv-sim-isaaclab
 
+      - name: Set the published URL for historical tags
+        run: |
+          sed -i 's|https://unienvorg.github.io/unienv-sim-docs/|https://unienvorg.github.io/unienv-sim/|g' mkdocs.yml
+
       - name: Build (strict)
         run: mkdocs build --strict
 
-      - name: Load the deploy key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.DOCS_DEPLOY_KEY }}
-
-      - name: Configure git and the docs remote
+      - name: Configure git and load gh-pages history
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add docs "$DOCS_REMOTE"
-          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages" || echo "No gh-pages yet: first deploy"
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+          else
+            status=$?
+            if [ "$status" != 2 ]; then exit "$status"; fi
+          fi
 
       - name: Deploy the tag
         run: |
           if [ "$LATEST" = true ]; then
-            mike deploy --remote docs --branch gh-pages --push --update-aliases --alias-type=copy "$TAG" latest
-            mike set-default --remote docs --branch gh-pages --push latest
+            mike deploy --remote origin --branch gh-pages --push --update-aliases --alias-type=copy "$TAG" latest
+            mike set-default --remote origin --branch gh-pages --push latest
           else
-            mike deploy --remote docs --branch gh-pages --push "$TAG"
+            mike deploy --remote origin --branch gh-pages --push "$TAG"
             # A prerelease before any full release: keep the root on dev, or on this version if dev is absent.
-            if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1 \
-               && ! mike list --remote docs --branch gh-pages dev > /dev/null 2>&1; then
-              mike set-default --remote docs --branch gh-pages --push "$TAG"
+            if ! mike list --remote origin --branch gh-pages latest > /dev/null 2>&1 \
+               && ! mike list --remote origin --branch gh-pages dev > /dev/null 2>&1; then
+              mike set-default --remote origin --branch gh-pages --push "$TAG"
             fi
           fi
 
@@ -108,14 +97,31 @@ jobs:
       # full release there is no `latest`, and it would redirect in a loop, so it waits for one.
       - name: Redirect unversioned links to latest
         run: |
-          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages"
-          if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
+          git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+          if ! mike list --remote origin --branch gh-pages latest > /dev/null 2>&1; then
             echo "No latest version yet; root 404 page left as is"; exit 0
           fi
-          git worktree add --detach "$RUNNER_TEMP/gh-pages" docs/gh-pages
+          git worktree add --detach "$RUNNER_TEMP/gh-pages" origin/gh-pages
           if ! cmp -s .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"; then
             cp .org-site/docs-theme/unversioned-404.html "$RUNNER_TEMP/gh-pages/404.html"
             git -C "$RUNNER_TEMP/gh-pages" add 404.html
             git -C "$RUNNER_TEMP/gh-pages" commit -m "Root 404: send unversioned links to latest"
-            git -C "$RUNNER_TEMP/gh-pages" push docs HEAD:gh-pages
+            git -C "$RUNNER_TEMP/gh-pages" push origin HEAD:gh-pages
           fi
+
+      # A GITHUB_TOKEN branch push does not trigger GitHub Pages. Deploy the
+      # exact gh-pages tree explicitly; configure Pages with source GitHub Actions.
+      - name: Export the versioned site
+        run: |
+          git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+          mkdir "$RUNNER_TEMP/pages-site"
+          git archive origin/gh-pages | tar -x -C "$RUNNER_TEMP/pages-site"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages-site
+
+      - name: Publish to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4

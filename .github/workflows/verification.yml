@@ -12,8 +12,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # 1.0.2 on PyPI predates CombinedWorldNode.promote_keys.
-  UNIENV_SOURCE: 'git+https://github.com/UniEnvOrg/UniEnv.git@8750d09870e89ed293d3c95cf307717245306e87'
   OPENBLAS_NUM_THREADS: '1'
   PXR_WORK_THREAD_LIMIT: '2'
   PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
@@ -30,7 +28,7 @@ jobs:
           cache: pip
           cache-dependency-path: packages/unienv-sim/pyproject.toml
       - name: Install portable core only
-        run: python -m pip install "$UNIENV_SOURCE" '.[dev,mesh,usd]'
+        run: python -m pip install '.[dev,mesh,usd]'
         working-directory: packages/unienv-sim
       - name: Core and verification-tool tests (no simulator)
         run: |
@@ -59,7 +57,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
       - name: Install MuJoCo and the conformance kit
-        run: python -m pip install "$UNIENV_SOURCE" './packages/unienv-sim[conformance,usd]' './packages/unienv-sim-mujoco[sim]' 'mujoco==4.0.1'
+        run: python -m pip install './packages/unienv-sim[conformance,usd]' './packages/unienv-sim-mujoco[sim]' 'mujoco==4.0.1'
       - name: MuJoCo unit tests and full conformance
         run: |
           python -m pytest -q packages/unienv-sim-mujoco/tests -k "not mjwarp"

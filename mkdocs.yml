@@ -1,8 +1,6 @@
 site_name: UniEnv Sim
 site_description: One scene, state, action and visualization contract across simulators, built on UniEnv
-# The repository is private; the built site is published from the public UniEnvOrg/unienv-sim-docs
-# repository (see docs/contributing/).
-site_url: https://unienvorg.github.io/unienv-sim-docs/
+site_url: https://unienvorg.github.io/unienv-sim/
 repo_url: https://github.com/UniEnvOrg/unienv-sim
 repo_name: UniEnvOrg/unienv-sim
 
@@ -58,7 +56,7 @@ extra:
       - name: XBArray
         url: https://unienvorg.github.io/XBArray/
       - name: UniEnv Sim
-        url: https://unienvorg.github.io/unienv-sim-docs/
+        url: https://unienvorg.github.io/unienv-sim/
       - name: Ecosystem
         url: https://unienvorg.github.io/#ecosystem
       - name: GitHub
