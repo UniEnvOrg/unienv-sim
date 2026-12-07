@@ -160,10 +160,19 @@ def _newton_inertia_approximation(model, link, reference, native):
     if lo > 0. and lo < threshold:
         corrected = reference + np.eye(3) * (threshold - lo + 1e-6)
         if np.allclose(native, corrected, atol=3e-12, rtol=1e-5):
-            return 'Newton inertial validation adds (max(1e-6 Imax, 1e-10) - Imin + 1e-6) to each principal moment'
+            return ('native_inertia_regularization',
+                    'Newton adds (max(1e-6 Imax, 1e-10) - Imin + 1e-6) to each principal moment',
+                    {'prediction': corrected.tolist(), 'residual': (native - corrected).tolist(),
+                     'canonical_residual': (native - reference).tolist(),
+                     'tolerance': {'absolute': 3e-12, 'relative': 1e-5}})
     if (not reference.any() and model.get('fixed_root') == link.name and link.inertial.mass > 0.
             and link.collisions and np.linalg.eigvalsh(native)[0] > 0.):
-        return 'Newton USD import retains computed collider inertia for an all-zero diagonal on a fixed root'
+        # USD MassAPI all zeros means unspecified for this native importer.
+        # Do not assert that the alternative tensor matches an independent
+        # inertia oracle: a fixed root supplies no dynamic observation of it.
+        return ('native_zero_inertia_unspecified',
+                'Newton USD treats a zero MassAPI diagonal as unspecified on a fixed root',
+                {'canonical_residual': (native - reference).tolist(), 'prediction': None})
     return None
 
 
@@ -196,7 +205,9 @@ def _static(a, model):
             a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
                       atol=atol, rtol=rtol, detail='tensor about COM in the link frame')
         else:
-            a.item('inertia.tensor', link.name, 'approximated', detail=explanation, cause='native_inertia_regularization',
+            cause, detail, evidence = explanation
+            a.item('inertia.tensor', link.name, 'approximated' if evidence['prediction'] is not None else 'unavailable',
+                   cause=cause, detail=detail, explanation=evidence,
                    expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': rtol})
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):

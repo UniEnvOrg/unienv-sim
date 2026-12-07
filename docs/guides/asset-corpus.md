@@ -142,6 +142,7 @@ coverage causes are:
 | `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
 | `native_observation_unavailable` | The backend cannot expose the indicated native state, shape, limit or filter. |
 | `canonical_representation_gap` | The observed native feature has no canonical equivalent to compare. |
+| `native_zero_inertia_unspecified` | Newton treats an authored zero diagonal on a fixed root as unspecified; the measured tensor is recorded, but there is no portable oracle for the substitute. |
 | `oracle_geometry_budget` / `oracle_degenerate_hull` | Shape correspondence would exceed the bounded comparison budget, or no solid hull exists. |
 | `visual_route_unavailable` / `visual_oracle_unsupported` | Requested RGB/ID output is unavailable, or the asset exceeds the independent raster oracle's finite opaque geometry contract. Visuals not requested are not missing observations. |
 | `worker_timeout` / `resource_budget` | The worker or host exceeded its time or resource budget. |
