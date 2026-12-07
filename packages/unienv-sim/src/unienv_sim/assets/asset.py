@@ -330,7 +330,7 @@ class AssetHandle:
                 if self._key != self._asset._canonical:
                     from ._rename import rename_ir
 
-                    ir, diagnostics = patch_ir(rename_ir(source.ir, self.joint_map, self.body_map), self.overrides)
+                    ir, diagnostics = apply_overrides(rename_ir(source.ir, self.joint_map, self.body_map), self.overrides)
                 import_loss = source.loss
             result = _cache.export_cached(ir, exporter, self.role, proxy)
             self._results[key] = replace(result, loss=LossReport((*import_loss.entries, *result.loss.entries)),
