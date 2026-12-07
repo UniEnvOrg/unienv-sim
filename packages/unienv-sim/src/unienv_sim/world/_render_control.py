@@ -331,14 +331,17 @@ class RuntimeRenderControl:
         for renderer in dirty:
             self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
 
-    def _flush_runtime(self, renderer):
-        dirty = self._runtime_dirty.get(renderer)
-        if not dirty:
-            return
-        if "_lighting" in dirty:
-            renderer.update_render_lighting(self._lighting_sample())
+    def _runtime_updates(self, renderer):
+        dirty = self._runtime_dirty.get(renderer, ())
+        lighting = self._lighting_sample() if "_lighting" in dirty else None
         cameras = {name: {"pose": self.world._scene_values[name]["pose"].copy()}
                    for name in dirty if name != "_lighting"}
-        if cameras:
-            renderer.update_scene(SceneSample("reset", np.arange(self.world.batch_size), cameras))
+        return lighting, (SceneSample("reset", np.arange(self.world.batch_size), cameras) if cameras else None)
+
+    def _flush_runtime(self, renderer):
+        lighting, cameras = self._runtime_updates(renderer)
+        if lighting is not None:
+            renderer.update_render_lighting(lighting)
+        if cameras is not None:
+            renderer.update_scene(cameras)
         self._runtime_dirty.pop(renderer, None)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
+from pathlib import Path
 from typing import Any, get_args
 
 import numpy as np
@@ -55,9 +56,20 @@ def _sources(scene, *, physics=None):
         refs.extend((f"{slot.name}/{obj.name}", obj) for obj in slot.choices)
     _unique([name for name, _ in refs] + [s.name for s in (*scene.slots, *scene.deformables)], "asset entity")
     assets = {}
+    paths = {}
     for name, entity in refs:
         try:
-            asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
+            if isinstance(entity.asset, Asset):
+                asset = entity.asset
+            elif isinstance(entity.asset, (str, Path)):
+                # Repeated instances share the parsed source. Apply their own
+                # overrides below, and start fresh on every new scene freeze.
+                source = Path(entity.asset).expanduser().absolute()
+                if source not in paths:
+                    paths[source] = Asset.load(entity.asset)
+                asset = paths[source]
+            else:
+                asset = Asset.load(entity.asset)
         except AssetError as exc:
             if physics is None:
                 raise
@@ -78,11 +90,16 @@ def _sources(scene, *, physics=None):
 
 
 def _assets(assets, backend, role, *, variant=None, authored_materials=False):
-    result = {}
+    result, handles = {}, {}
     for name, asset in assets.items():
-        handle = (asset.handle(backend, role, variant=variant) if variant and (asset.needs_variant_resolution or authored_materials)
-                  else asset.handle(backend, role))
-        result[name] = handle
+        # Within one consumer the same Asset has identical selection, target
+        # versions and overrides. Build a handle once for its instances.
+        key = id(asset)
+        if key not in handles:
+            handles[key] = (asset.handle(backend, role, variant=variant)
+                            if variant and (asset.needs_variant_resolution or authored_materials)
+                            else asset.handle(backend, role))
+        result[name] = handles[key]
     return Assets(result, role)
 
 
