@@ -13,6 +13,7 @@ import math
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import signal
 import subprocess
@@ -20,14 +21,20 @@ import sys
 import time
 import tomllib
 
+from _interpreters import config_path, python_path, read_interpreters
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ENVS = {
-    "mujoco": "unienv-sim-mujoco", "mjwarp": "unienv-sim-mjwarp", "mjx": "unienv-sim-mjx",
-    "genesis": "unienv-sim-genesis", "isaaclab": "unienv-sim-isaac",
-    "isaaclab-newton": "unienv-sim-newton", "blender": "unienv-sim-blender",
-}
+BACKENDS = tuple(NEEDS)
+
+
+def cache_dir():
+    # The cache implementation is stdlib-only, but importing its package would
+    # load NumPy in a scheduler meant to run under system Python.
+    cache = runpy.run_path(str(ROOT / "packages/unienv-sim/src/unienv_sim/assets/_cache_store.py"))
+    return cache["cache_home"]()
+
+
 # Pairings actually in use. Fused and reference-split paths are covered by the
 # renderer's own kit. Each entry here involves a different real physics engine.
 DEFAULT_PAIRS = (
@@ -35,7 +42,7 @@ DEFAULT_PAIRS = (
     ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
     ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
 )
-DRIFT_CANDIDATES = set(DEFAULT_ENVS) - {"mujoco", "blender"}
+DRIFT_CANDIDATES = set(BACKENDS) - {"mujoco", "blender"}
 DRIFT_SCENES = {"two_link_arm", "box_drop"}
 FLOORS = {"m": 1e-6, "rad": 1e-6, "m_s": 1e-5, "rad_s": 1e-5}
 SMOKE_TESTS = "test_ranked_sources or test_projection_metric_depth_and_labels or test_report_only_drift"
@@ -363,13 +370,6 @@ def markdown(summary):
     return "\n".join(lines)
 
 
-def interpreter(value, prefix):
-    path = Path(value).expanduser()
-    if path.is_absolute() or "/" in value:
-        return path.absolute()  # Do not resolve a virtualenv's Python symlink.
-    return prefix / "envs" / value / "bin" / "python"
-
-
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build/nightly")
@@ -377,10 +377,10 @@ def parse_args(argv=None):
     parser.add_argument("--baseline", type=Path, default=ROOT / "baselines/drift.json")
     parser.add_argument("--uni-env-source", type=Path, default=ROOT.parent / "UniEnvPy",
                         help="compatible UniEnv source checkout, if present (otherwise use installed UniEnv)")
-    parser.add_argument("--mamba-root", type=Path, default=Path(os.environ.get("MAMBA_ROOT_PREFIX", Path.home() / "micromamba")))
-    parser.add_argument("--python", action="append", default=[], metavar="BACKEND=PATH_OR_ENV",
+    parser.add_argument("--config", type=Path, default=config_path(), help="TOML file with a [python] executable map")
+    parser.add_argument("--python", action="append", default=[], metavar="BACKEND=/ABS/PYTHON",
                         help="override a simulator interpreter (repeatable)")
-    parser.add_argument("--backend", action="append", choices=DEFAULT_ENVS, help="run only these backends; no publication")
+    parser.add_argument("--backend", action="append", choices=BACKENDS, help="run only these backends; no publication")
     parser.add_argument("--pair", action="append", metavar="PHYSICS=RENDERER.VARIANT",
                         help="additional in-use pairing to validate (repeatable)")
     parser.add_argument("--asset-package", action="append", type=Path, default=[], help="extra hosted manifest or tree")
@@ -396,29 +396,34 @@ def parse_args(argv=None):
     parser.add_argument("--gpu-poll", type=float, default=5., help="admission poll interval (seconds)")
     parser.add_argument("--max-gpu-utilization", type=int, default=50, help="maximum admitted utilization percent")
     parser.add_argument("--job-timeout", type=float, default=2400., help="per-command cap (seconds)")
-    parser.add_argument("--lock", type=Path, default=Path.home() / ".cache/unienv_sim/nightly-gpu0.lock")
+    parser.add_argument("--lock", type=Path, default=cache_dir() / "nightly-gpu0.lock")
     args = parser.parse_args(argv)
     fallbacks = () if args.no_gpu_fallback else args.fallback_gpu if args.fallback_gpu is not None else (1,)
     args.fallback_gpu = tuple(i for i in dict.fromkeys(fallbacks) if i != args.preferred_gpu)
     if not (0 < args.gpu_wait < math.inf and 0 < args.gpu_poll < math.inf and 0 <= args.max_gpu_utilization <= 100
             and 0 < args.job_timeout < math.inf and min(args.preferred_gpu, *args.fallback_gpu, 0) >= 0):
         parser.error("invalid GPU admission/job timeout configuration")
-    sources = dict(DEFAULT_ENVS)
-    for spec in args.python:
-        backend, sep, value = spec.partition("=")
-        if not sep or backend not in sources or not value:
-            parser.error(f"invalid --python {spec!r}; expected BACKEND=PATH_OR_ENV")
-        sources[backend] = value
-    args.mamba_root = args.mamba_root.expanduser().absolute()
-    args.interpreters = {k: interpreter(v, args.mamba_root) for k, v in sources.items()}
-    # The parity CLI accepts Micromamba names. An explicit interpreter path
-    # still works, using the selected interpreter as the per-backend CLI worker.
-    args.host_envs = {k: v for k, v in sources.items() if not Path(v).is_absolute() and "/" not in v}
+    try:
+        sources = read_interpreters(args.config)
+        for spec in args.python:
+            backend, sep, value = spec.partition("=")
+            if not sep or not value:
+                raise ValueError(f"invalid --python {spec!r}; expected BACKEND=/ABS/PYTHON")
+            sources[backend] = value
+        if unknown := sources.keys() - set(BACKENDS):
+            raise ValueError(f"Unknown backends in interpreter map: {', '.join(sorted(unknown))}")
+        required = set(args.backend or BACKENDS) | {"mujoco"}
+        if missing := required - sources.keys():
+            raise ValueError(f"Missing Python interpreters for {', '.join(sorted(missing))}; "
+                             f"set [python] in {args.config} or pass --python BACKEND=/ABS/PYTHON")
+        args.interpreters = {name: python_path(sources[name]) for name in BACKENDS if name in required}
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     pairs = list(DEFAULT_PAIRS)
     for spec in args.pair or ():
         physics, sep, renderer = spec.partition("=")
         match = re.fullmatch(r"([a-z][a-z0-9-]*)\.([a-z][a-z0-9_-]*)", renderer)
-        if not sep or physics not in DEFAULT_ENVS or not match or match[1] not in DEFAULT_ENVS or physics == match[1]:
+        if not sep or physics not in BACKENDS or not match or match[1] not in BACKENDS or physics == match[1]:
             parser.error(f"invalid --pair {spec!r}")
         pairs.append((physics, renderer))
     args.pairs = tuple(dict.fromkeys(pairs))
@@ -430,12 +435,11 @@ def job_environment(directory, args):
     if (args.uni_env_source / "unienv_interface").is_dir():
         paths.insert(0, args.uni_env_source.absolute())
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
-               MAMBA_ROOT_PREFIX=str(args.mamba_root),
                PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
                PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
                UNIENV_BLENDER_THREADS="2",
-               WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(Path.home() / ".cache/unienv_sim/nightly-warp")))
+               WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(cache_dir() / "nightly-warp")))
     env.pop("PYTEST_ADDOPTS", None)
     env.pop("UNIENV_SIM_DISABLE", None)
     return env
@@ -491,24 +495,21 @@ def run_assets(directory, python, env, args, selected, specs):
             job.update(status="failed", reason=str(exc))
     for backend in selected:
         if specs[backend]["physics"]:
-            jobs.append(loaded_asset_job(directory, python, env, args, backend, specs[backend], packages))
+            jobs.append(loaded_asset_job(directory, env, args, backend, specs[backend], packages))
     return jobs
 
 
-def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
+def loaded_asset_job(directory, env, args, backend, spec, packages):
     """Run one native audit per physics backend with its own admission and report."""
     label = f"asset-loaded-{backend}"
     path = directory / f"{label}.json"
-    hosted = args.host_envs.get(backend)
-    python = cpu_python if hosted else args.interpreters[backend]
+    python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
                "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
     # Exact fixture inputs keep unrelated files (including geometry under a
     # corpus root) out of the default gate; explicit extra roots are opt-in.
     for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
         command.extend(("--source", source.absolute()))
-    if hosted:
-        command.extend(("--host-env", f"{backend}={hosted}"))
     gpu = "cuda" in spec["physics_devices"]
     command.extend(("--device", "cuda:0" if gpu else "cpu"))
     runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if backend == "mjx" and gpu else env
@@ -545,17 +546,15 @@ def run(args, directory):
     env = job_environment(directory, args)
     interpreters = args.interpreters
     cpu_python = interpreters["mujoco"]
-    selected = tuple(dict.fromkeys(args.backend or DEFAULT_ENVS))
+    selected = tuple(dict.fromkeys(args.backend or BACKENDS))
     full = not args.backend and not args.dry_run
     specs = full_specs(directory, cpu_python, env)
     if full and specs.keys() != interpreters.keys():
         raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
-    outside = specs.keys() - interpreters.keys()
-    if outside:
-        raise ValueError(f"Nightly has no interpreter mapping for {sorted(outside)}")
-
-    (directory / "unienv_sim.toml").write_text(f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
-                                               "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+    if "blender" in selected:
+        (directory / "unienv_sim.toml").write_text(
+            f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
+            "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
     # Blender's conformance driver uses the CPU interpreter and starts the 3.13
     # renderer via RPC. Both parent and host see the same checkout overlay.
     suites, raw = {}, {}
@@ -669,7 +668,7 @@ def main(argv=None):
     args = parse_args(argv)
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
-                          "backends": args.backend or list(DEFAULT_ENVS), "pairings": args.pairs,
+                          "backends": args.backend or list(BACKENDS), "pairings": args.pairs,
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},

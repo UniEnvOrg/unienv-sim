@@ -15,6 +15,8 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from unienv_sim.assets._cache_store import cache_home
+
 
 def measure(name, f, loops, blocks=5):
     for _ in range(2):
@@ -81,7 +83,7 @@ if kind == "metadata":
     from unienv_sim.plugins import backends
 
     src = files("unienv_sim.conformance").joinpath("fixtures", "arm.xml")
-    fr3 = Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+    fr3 = cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     s = arm_scene()
 
     def freeze():
@@ -225,7 +227,7 @@ elif kind == "ik":
     from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
     ir = Asset.load(
-        Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+        cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     ).ir
     names = [j.name for j in ir.movable_joints][:7]
     frame = next(f for f in ir.frames if f.name == "attachment_site")
@@ -250,7 +252,7 @@ elif kind == "usd":
     from unienv_sim.assets._cache import export_cached
 
     ir = Asset.load(
-        Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+        cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     ).ir
     exporter = get_exporter("usd")
 

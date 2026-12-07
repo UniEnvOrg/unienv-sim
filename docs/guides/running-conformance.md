@@ -39,6 +39,13 @@ Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming 
 Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:
 
+Configure one executable per backend under `[python]` in
+`$XDG_CONFIG_HOME/unienv-sim/nightly.toml` (default: `~/.config/unienv-sim/nightly.toml`).
+For example, `mujoco = "/absolute/path/to/bin/python"`. `--config` selects another
+file; repeat `--python BACKEND=/absolute/path/to/bin/python` to supply or override
+entries. `--plan` validates the configuration without starting simulators.
+The remote Blender benchmark uses `[python].blender` or `--host-python`.
+
 ```bash
 export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly

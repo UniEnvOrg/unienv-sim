@@ -18,8 +18,8 @@ class Need:
 # floors, not hard limits. A split job reserves memory for both processes.
 NEEDS = {
     "mujoco": Need(4096), "mjwarp": Need(8192), "mjx": Need(6144),
-    "genesis": Need(12288), "blender": Need(8192),
-    "isaaclab-newton": Need(10240), "isaaclab": Need(24576, primary_only=True),
+    "genesis": Need(12288), "isaaclab": Need(24576, primary_only=True),
+    "isaaclab-newton": Need(10240), "blender": Need(8192),
 }
 
 

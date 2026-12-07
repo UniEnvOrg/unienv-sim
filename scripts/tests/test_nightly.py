@@ -18,6 +18,23 @@ with pytest.MonkeyPatch.context() as setup:
     spec.loader.exec_module(nightly)
 
 
+@pytest.fixture(autouse=True)
+def interpreter_config(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    config = tmp_path / "unienv-sim/nightly.toml"
+    config.parent.mkdir()
+    config.write_text("[python]\n" + "".join(f"{name} = {json.dumps(sys.executable)}\n" for name in nightly.BACKENDS))
+
+
+def test_requires_config_or_explicit_interpreter(tmp_path, capsys):
+    missing = ["--config", str(tmp_path / "missing.toml"), "--backend", "mujoco", "--plan"]
+    with pytest.raises(SystemExit, match="2"):
+        nightly.main(missing)
+    assert "Missing Python interpreters for mujoco" in capsys.readouterr().err
+    assert nightly.main([*missing, "--python", f"mujoco={sys.executable}"]) == 0
+    assert json.loads(capsys.readouterr().out)["interpreters"] == {"mujoco": sys.executable}
+
+
 def rows(values, candidate="mjx", metric="box.root_translation_m"):
     return [{"anchor": "mujoco", "candidate": candidate, "scene": scene,
              "metrics": {metric: {"rms": values[0], "max_abs": values[1]}}} for scene in sorted(nightly.DRIFT_SCENES)]
@@ -123,7 +140,7 @@ def test_native_abort_keeps_diagnostics_in_pytest_job_log(tmp_path):
 def test_plan_starts_no_simulator(tmp_path, capsys):
     assert nightly.main(["--plan", "--output-dir", str(tmp_path / "absent")]) == 0
     plan = json.loads(capsys.readouterr().out)
-    assert set(plan["interpreters"]) == set(nightly.DEFAULT_ENVS)
+    assert set(plan["interpreters"]) == set(nightly.BACKENDS)
     assert set(plan["gpu"]["pinned_to_gpu0"]) == {"isaaclab", "genesis"}
     assert plan["gpu"]["pairing_roles_pinned_to_gpu0"] == ["isaaclab"]
     assert not (tmp_path / "absent").exists()
@@ -208,7 +225,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     snapshot = args.reports_dir / "isaaclab.json"
     snapshot.write_text("previous evidence")
     specs = {name: {"physics": name != "blender", "renderers": [], "verified_with": {name: "1"}}
-             for name in nightly.DEFAULT_ENVS}
+             for name in nightly.BACKENDS}
     for physics, selection in args.pairs:
         renderer, variant = selection.split(".")
         specs[renderer]["renderers"].append(variant)
@@ -256,15 +273,15 @@ def test_release_check_receives_spec_versions_and_timeout_is_advisory(tmp_path, 
     assert len(lines) == 1 and "Upstream release check unavailable" in lines[0] and "timed out" in lines[0]
 
 
-def test_loaded_parity_is_strict_and_uses_named_host_and_gpu(tmp_path, monkeypatch):
-    args = nightly.parse_args(["--python", "mjx=alternate-mjx", "--corpus-source", str(tmp_path / "corpus")])
+def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, monkeypatch):
+    args = nightly.parse_args(["--python", f"mjx={sys.executable}", "--corpus-source", str(tmp_path / "corpus")])
     package = nightly.make_hosted_fixture(tmp_path)
 
     def execute(label, command, cwd, env, args, *, gpu):
         assert label == "asset-loaded-mjx" and cwd == tmp_path and gpu == nightly.need("mjx")
-        assert command[:5] == [args.interpreters["mujoco"], "-m", "unienv_sim", "assets", "parity"]
+        assert command[:5] == [Path(sys.executable), "-m", "unienv_sim", "assets", "parity"]
         assert package in command
-        assert command[command.index("--host-env") + 1] == "mjx=alternate-mjx"
+        assert "--host-env" not in command
         assert command[command.index("--backends") + 1] == "mjx"
         assert "--require-coverage" in command and command[command.index("--device") + 1] == "cuda:0"
         assert env["JAX_PLATFORMS"] == "cuda"
@@ -278,7 +295,7 @@ def test_loaded_parity_is_strict_and_uses_named_host_and_gpu(tmp_path, monkeypat
         return {"status": "passed"}  # refuse incomplete evidence even on a zero exit
 
     monkeypatch.setattr(nightly, "execute", execute)
-    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mjx",
+    row = nightly.loaded_asset_job(tmp_path, {}, args, "mjx",
                                    {"physics_devices": ["cpu", "cuda"]}, [package])
     assert row["backend"] == "mjx" and row["status"] == "failed" and row["assets"] == 4
     assert "1 incomplete" in row["reason"]
@@ -297,6 +314,6 @@ def test_loaded_parity_uses_an_explicit_interpreter_and_rejects_empty_reports(tm
         return {"status": "passed"}
 
     monkeypatch.setattr(nightly, "execute", execute)
-    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mujoco",
+    row = nightly.loaded_asset_job(tmp_path, {}, args, "mujoco",
                                    {"physics_devices": ["cpu"]}, [package])
     assert row["status"] == "failed" and "missing or inconsistent" in row["reason"]
