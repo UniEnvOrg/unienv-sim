@@ -155,8 +155,11 @@ def _copy_mesh(mesh):
     v = mesh.visual
     uv = v.uv.copy() if v.uv is not None else None
     faces = v.face_materials.copy() if v.face_materials is not None else None
+    # Match trimesh's export convention: accessing vertex_normals would
+    # synthesize them and smooth source meshes that intentionally lack normals.
+    normals = mesh._cache.cache.get("vertex_normals")
     return Trimesh(vertices=mesh.vertices.copy(), faces=mesh.faces.copy(),
-                   vertex_normals=mesh.vertex_normals.copy(),
+                   vertex_normals=normals.copy() if normals is not None else None,
                    visual=TextureVisuals(uv=uv, material=v.material, face_materials=faces),
                    metadata=mesh.metadata.copy(), process=False)
 
