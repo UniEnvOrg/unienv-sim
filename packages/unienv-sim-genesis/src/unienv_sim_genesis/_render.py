@@ -187,6 +187,10 @@ class Cameras:
     def __init__(self, world, scene, sample):
         self.world = world
         self._nyx_transforms = {}
+        self._geometry_dirty = True
+        self._uploaded_poses = set()
+        self._nyx_ready_rows = set()
+        self._nyx_tick = None
         self._pixel_maps = {}
         self._normal_rays = {}
         cap = BACKEND.render.capabilities
@@ -416,12 +420,17 @@ class Cameras:
             camera = next(cam for (_, variant), cam in self._native.items() if variant == "nyx")
             renderer = camera._shared_metadata.renderer
             renderer._unienv_recon_warned = set()
+            renderer._unienv_recon = ({}, {}, None)
             renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
         self.segmentation.finalize(scene.visualizer)
+
+    def geometry_changed(self):
+        self._geometry_dirty = True
 
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
+            self._uploaded_poses.difference_update((name, variant) for variant in self.variants)
 
     def update_lighting(self, scene, sample):
         for variant, old in self.rigs.items():
@@ -456,7 +465,10 @@ class Cameras:
         renderer.destroy()
         for light in self._batch_lights(rig):
             renderer.add_light(**light)
-        renderer.build()
+        from ._madrona_cache import madrona_kernel_cache
+
+        with madrona_kernel_cache(self.world.device):
+            renderer.build()
         renderer.reset()
 
     def _update_nyx(self, rig):
@@ -483,6 +495,9 @@ class Cameras:
         renderer.unload_scene()
         renderer._renderer.load_scene_from_file(path)
         renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
+        if hasattr(renderer, "_unienv_recon"):
+            renderer._unienv_recon = ({}, {}, None)
+            self._nyx_ready_rows.clear()
         for sensor in meta.sensors:
             meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
         meta.last_render_timestep = -1
@@ -504,7 +519,8 @@ class Cameras:
         if isinstance(image, np.ndarray):
             image = np.ascontiguousarray(image)
         value = torch.as_tensor(image, device=self.world.device)
-        if value.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+        raster_seg = variant == "raster" and key in SEG_OUTPUTS
+        if value.ndim == len(shape) + raster_seg:  # offscreen GL squeezes one environment
             value = value[None]
         if len(rows) != self.world.batch_size:
             value = value[rows]
@@ -516,6 +532,11 @@ class Cameras:
             spec = self.cameras[name]
             clear = float(_clear_depth(spec.near, spec.far))
             value = value.masked_fill((value - clear).abs() <= abs(clear) * 2e-7, float("inf"))
+        if raster_seg:
+            # Genesis encodes the same 24-bit compact index as RGB. Decode
+            # after packing on CUDA, not through a full int64 NumPy image.
+            red, green, blue = value.to(torch.int32).unbind(-1)
+            value = (red << 16) | (green << 8) | blue
         if key in SEG_OUTPUTS:
             value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
         return value.to(dtype)
@@ -536,18 +557,49 @@ class Cameras:
         for variant, group in pending.items():
             by_name = {name: self._native[name, variant] for name, _ in group}
             for name, camera in by_name.items():
-                transform = self._transform(name, rows)
+                static = self.cameras[name].mount is None
+                if static and (name, variant) in self._uploaded_poses:
+                    continue
+                # Stage every row once, even on the first sparse request:
+                # native sensors can render all rows/cameras in a single pass.
+                upload_rows = self.world._rows(None) if static else rows
+                transform = self._transform(name, upload_rows)
                 if variant == "nyx":
                     if name not in self._nyx_transforms:
                         self._nyx_transforms[name] = torch.eye(4, dtype=transform.dtype, device=transform.device).repeat(
                             self.world.batch_size, 1, 1)
                     current = self._nyx_transforms[name]
-                    current[rows] = transform
+                    current[upload_rows] = transform
                     camera._apply_camera_transform(current)
                 else:
-                    camera.set_pose(transform=transform.cpu().numpy(), envs_idx=rows.cpu().numpy())
+                    camera.set_pose(transform=transform.cpu().numpy(), envs_idx=None if static else rows.cpu().numpy())
+                if static:
+                    self._uploaded_poses.add((name, variant))
             if not group:
                 continue
+            if variant == "nyx":
+                camera = next(iter(by_name.values()))
+                meta = camera._shared_metadata
+                renderer = meta.renderer
+                tick = self.world.native.sim.cur_step_global
+                if self._geometry_dirty:
+                    # A same-tick write, reset, or split sync has changed the
+                    # geometry without advancing Genesis's visualization tick.
+                    self.world.native.visualizer.update_visual_states(force_render=True)
+                    meta.last_render_timestep = -1
+                    camera._stale = True
+                if hasattr(renderer, "_unienv_recon"):
+                    if self._geometry_dirty or tick != self._nyx_tick:
+                        self._nyx_ready_rows.clear()
+                    wanted = None if len(rows) == self.world.batch_size else set(rows.tolist())
+                    desired = set(range(self.world.batch_size)) if wanted is None else wanted
+                    if not desired <= self._nyx_ready_rows:
+                        camera._stale = True
+                        meta.last_render_timestep = -1
+                    renderer._unienv_recon = (renderer._unienv_recon[0], {}, wanted)
+                    self._nyx_ready_rows.update(desired)
+                self._nyx_tick = tick
+                self._geometry_dirty = False
             # Madrona renders the whole camera batch once. Reuse the cached
             # passes, with per-camera palette mapping when levels differ.
             union = set().union(*(want for _, want in group)) if variant == "batch" else set()
@@ -561,12 +613,17 @@ class Cameras:
                 if variant == "nyx":
                     # Never lend CUDA interop storage to callers: a lighting
                     # edit can release it on the very next render.
-                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows).clone()
+                    renderer = cam._shared_metadata.renderer
+                    try:
+                        data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows).clone()
+                    finally:
+                        if hasattr(renderer, "_unienv_recon"):
+                            renderer._unienv_recon = (renderer._unienv_recon[0], {}, None)
                     continue
                 seg = next(iter(want & SEG_OUTPUTS), None)
                 passes = union if variant == "batch" and i == 0 else want
                 level = batch_level if variant == "batch" else seg[4:] if seg else None
-                with self.segmentation.use(variant, level):
+                with self.segmentation.use(variant, level, self.world.native.visualizer):
                     rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
                                                    segmentation=bool(passes & SEG_OUTPUTS),
                                                    force_render=i == 0 or variant != "batch")

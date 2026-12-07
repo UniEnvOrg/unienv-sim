@@ -6,6 +6,7 @@ import genesis as gs
 import numpy as np
 import torch
 
+from genesis.utils.misc import qd_to_torch
 from unienv_sim.state import fields as f
 from unienv_sim.world import EntityIndex
 
@@ -26,6 +27,11 @@ class Rigid:
         self.native, self.ir, self.world = native, ir, world
         self.links = [native.get_link(link.name) for link in ir.links]
         self.body_ids = self.ids([link.idx_local for link in self.links])
+        self._body_global = self.ids([link.idx for link in self.links])
+        solver = self.native._solver
+        global_ids = [link.idx for link in self.links]
+        self._plain_link_frames = (gs.use_zerocopy and solver._links_offset_pos_is_identity[global_ids].all()
+                                   and solver._links_offset_quat_is_identity[global_ids].all())
         self.root = native.get_link(ir.root)
         self.root_index = next(i for i, link in enumerate(ir.links) if link.name == ir.root)
         root_joints = [joint for joint in self.root.joints if joint.type == gs.JOINT_TYPE.FREE]
@@ -50,6 +56,12 @@ class Rigid:
             self.qs.extend(qs)
             self.dofs.extend(dofs)
         self.qs, self.dofs = self.ids(self.qs), self.ids(self.dofs)
+        self._qs_global = self.qs + native.q_start
+        self._dofs_global = self.dofs + native.dof_start
+        self._root_dofs_global = self.root_dofs + native.dof_start
+        self._park_qs = torch.cat((self.root_qs, self.qs))
+        self._park_qs_global = self._park_qs + native.q_start
+        self._park_dofs_global = self.ids(range(native.dof_start, native.dof_end))
         self.index = EntityIndex(tuple(starts), tuple(link.name for link in ir.links), tuple(joint_ids),
                                  tuple(link.idx for link in self.links))
         self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
@@ -87,6 +99,14 @@ class Rigid:
                 # Clip individual transmissions before summing, then honor the joint limit.
                 joint_effort = limit(getattr(limits, "effort", None))
                 native.set_dofs_force_range([-joint_effort], [joint_effort], (dof,))
+        self._native_commands = {}
+        for kind, drivers in self.native_drives.items():
+            if drivers:
+                acts, dofs, limits = zip(*drivers)
+                low, high = zip(*(self._command_bounds(ir.actuators[i], vel, None) for i, vel in zip(acts, limits)))
+                dofs = self.ids(dofs) + native.dof_start
+                self._native_commands[kind] = (self.ids(acts), dofs, world._array(low), world._array(high))
+        self._force_ids = self.ids(list(self.force_drives))
         self.last_parked = None
         self.saved = None
 
@@ -166,24 +186,33 @@ class Rigid:
                 self.drive_overrides[index, field] = self.world._zeros((self.world.batch_size, *value.shape[1:]))
             self.drive_overrides[index, field][rows] = value
 
-    def apply_targets(self, rows):
-        for kind, drivers in self.native_drives.items():
-            if not drivers:
+    def apply_targets(self, rows, *, kind=None):
+        solver = self.native._solver
+        for command, (acts, dofs, lo, hi) in self._native_commands.items():
+            if kind is not None and command != kind:
                 continue
-            values = torch.stack([self.command(self.ir.actuators[i], self.targets[TARGETS[kind]][rows, i],
-                                               self.drive_value(i, "velocity_limit", vel, rows),
-                                               self.drive_value(i, "ctrl_range", None, rows))
-                                  for i, _, vel in drivers], dim=1)
-            if kind == "position":
-                values -= self._q_offset[[dof for _, dof, _ in drivers]]
-            control = {"position": self.native.control_dofs_position, "velocity": self.native.control_dofs_velocity,
-                       "effort": self.native.control_dofs_force}[kind]
-            control(values, self.ids([dof for _, dof, _ in drivers]), rows)
+            select = slice(None) if rows is None else rows
+            if not self.drive_overrides:
+                values = self.targets[TARGETS[command]][select][:, acts].clamp(lo, hi)
+            else:
+                drivers = self.native_drives[command]
+                values = torch.stack([self.command(self.ir.actuators[i], self.targets[TARGETS[command]][select, i],
+                                                   self.drive_value(i, "velocity_limit", vel, select),
+                                                   self.drive_value(i, "ctrl_range", None, select))
+                                      for i, _, vel in drivers], dim=1)
+            if command == "position":
+                values -= self._q_offset[dofs - self.native.dof_start]
+            # Prevalidated columns. Use a host scalar for singleton indices so
+            # Genesis doesn't call .item() on a one-element CUDA tensor.
+            native_cols = self.native_drives[command][0][1] + self.native.dof_start if len(dofs) == 1 else dofs
+            control = {"position": solver.control_dofs_position, "velocity": solver.control_dofs_velocity,
+                       "effort": solver.control_dofs_force}[command]
+            control(values, native_cols, rows)
 
     def apply_combined_forces(self):
         if not self.force_drives:
             return
-        ids = self.ids(list(self.force_drives))
+        ids = self._force_ids
         pos = self.native.get_dofs_position(ids) + self._q_offset[ids]
         vel = self.native.get_dofs_velocity(ids)
         net = torch.zeros_like(pos)
@@ -215,27 +244,48 @@ class Rigid:
             values[:, cols] = rotate(quat.expand(len(values), 4), values[:, cols])
         return values
 
+    def link_pose_columns(self, local, glob, rows=None):
+        if self._plain_link_frames:
+            links = self.native._solver.dyn_state.links
+            index = (slice(None), glob) if rows is None else (rows[:, None], glob[None])
+            return tuple(qd_to_torch(value, transpose=True, copy=False)[index] for value in (links.pos, links.quat))
+        return self.native.get_links_pos(local, rows), self.native.get_links_quat(local, rows)
+
     def read(self, rows, *, physical=False):
         n = self.native
-        body_pose = torch.cat((n.get_links_pos(self.body_ids, rows), n.get_links_quat(self.body_ids, rows)), dim=-1)
+        # Gather owned snapshots from solver views; do not hand out aliases to
+        # buffers that Genesis changes at the next tick. For non-zero-copy
+        # backends keep the public getters and authored-frame conversions.
+        pos, quat = self.link_pose_columns(self.body_ids, self._body_global, rows)
+        body_pose = torch.cat((pos, quat), dim=-1)
         root_pose = body_pose[:, self.root_index].clone()
+        native_rows = slice(None) if rows is None else rows
+        solver = n._solver
+
+        def coords(local, glob, field, getter):
+            if gs.use_zerocopy:
+                source = qd_to_torch(field, transpose=True, copy=False)
+                return source[:, glob] if rows is None else source[rows[:, None], glob[None]]
+            return getter(local, rows)
+
         if len(self.root_dofs):
-            v = n.get_dofs_velocity(self.root_dofs, rows)
+            v = coords(self.root_dofs, self._root_dofs_global, solver.dyn_state.dofs.vel, n.get_dofs_velocity)
             twist = torch.cat((v[:, :3], rotate(root_pose[:, 3:], v[:, 3:])), dim=-1)
         else:
             twist = torch.zeros_like(root_pose[:, :6])
         data = {f.ROOT_POSE: root_pose, f.ROOT_TWIST: twist}
         if len(self.qs):
-            data[f.JOINT_POS] = n.get_qpos(self.qs, rows)
-            data[f.JOINT_VEL] = self._free_linear_frames(n.get_dofs_velocity(self.dofs, rows), to_parent=True)
-        data.update({key: buf[rows] for key, buf in self.targets.items()})
+            data[f.JOINT_POS] = coords(self.qs, self._qs_global, solver.rigid_info.qpos, n.get_qpos)
+            vel = coords(self.dofs, self._dofs_global, solver.dyn_state.dofs.vel, n.get_dofs_velocity)
+            data[f.JOINT_VEL] = self._free_linear_frames(vel, to_parent=True)
+        data.update({key: buf.clone() if rows is None else buf[rows] for key, buf in self.targets.items()})
         data[f.BODY_POSE] = body_pose
         if self.saved is not None and not physical:
-            parked = self.last_parked[rows]
+            parked = self.last_parked[native_rows]
             for key, val in self.saved.items():
                 if key in data:
-                    shape = (len(rows),) + (1,) * (val.ndim - 1)
-                    data[key] = torch.where(parked.reshape(shape), val[rows], data[key])
+                    shape = (len(parked),) + (1,) * (val.ndim - 1)
+                    data[key] = torch.where(parked.reshape(shape), val[native_rows], data[key])
         return data
 
     def write(self, rows, data):
@@ -266,6 +316,21 @@ class Rigid:
             self.targets[key][rows] = data[key]
         if self.targets.keys() & data.keys():
             self.apply_targets(rows)
+
+    def repin(self, rows, pose):
+        """Reassert an existing park without re-reading L0 or doing FK twice."""
+        if not len(self.root_dofs):
+            self.freeze(rows, pose, capture=False)
+            return
+        # All native DOFs of this binding are parked, including the base.
+        # Zero first without FK, then update qpos/contacts/FK through one
+        # normal Genesis setter. Zero twist is frame independent.
+        qs = self.root_qs
+        if len(self.qs):
+            qs = self._park_qs
+            pose = torch.cat((pose, self.saved[f.JOINT_POS][rows]), dim=-1)
+        self.native.set_dofs_velocity(None, envs_idx=rows, skip_forward=True)
+        self.native.set_qpos(pose, qs, rows)
 
     def freeze(self, rows, pose, *, capture):
         if not len(rows):

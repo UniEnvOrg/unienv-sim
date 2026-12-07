@@ -460,3 +460,42 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps():
         assert any(r['feature'] == 'actuator.feedback' and r['category'] == 'approximated' for r in feedback)
     finally:
         w.close()
+
+
+@pytest.mark.parametrize('variant', ['raster', 'batch', 'nyx'])
+@pytest.mark.parametrize('pairing', ['fused', 'split'])
+def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
+    if variant == 'nyx':
+        pytest.importorskip('gs_nyx_plugin')
+        if not pytest.importorskip('torch').cuda.is_available() or _device() == 'cpu':
+            pytest.skip('Nyx requires CUDA')
+    else:
+        _device(variant)
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+
+    scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200.)]),
+                      cameras=[CameraSpec('camera', (64, 48), Intrinsics(50., 50., 32., 24.),
+                                          outputs={'rgb': f'genesis.{variant}'})])
+    options = {'genesis': {'nyx_spp': 1, 'nyx_denoise': False}} if variant == 'nyx' else None
+    world = make_world(scene, physics='genesis' if pairing == 'fused' else 'reference', render='genesis',
+                       num_envs=2, render_options=options)
+    mask = np.array([False, True])
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        frame = lambda selection=None: host(pipe.render(['camera'], selection)['camera']['rgb']).copy()
+        initial = frame()
+        world.write_state({'marker': {'root_pose': [[.32, 0., 1., 1., 0., 0., 0.]]}}, mask=mask)
+        moved = frame(mask)
+        assert np.mean(initial[1] != moved[0]) > .005
+        np.testing.assert_array_equal(frame()[0], initial[0])
+        world.reset(mask=mask)
+        np.testing.assert_array_equal(frame(mask), initial[1:])
+        # Runtime edits must still be visible after the camera and geometry
+        # uploads are cached. For batch this also exercises the CUDA rebuild.
+        pipe.set_light('key', illuminance=50.)
+        assert np.mean(frame(mask) != initial[1:]) > .001
+    finally:
+        world.close()

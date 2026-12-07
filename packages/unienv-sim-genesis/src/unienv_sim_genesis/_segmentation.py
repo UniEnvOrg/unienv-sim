@@ -123,7 +123,22 @@ class Segmentation:
                 self.palettes["batch", "mixed"] = (retriever, indices)
 
     @contextmanager
-    def use(self, variant, level):
+    def use(self, variant, level, visualizer=None):
+        if variant == "raster" and level is not None and visualizer is not None:
+            context = visualizer.context
+            attr = "seg_idxc_rgb_arr_to_idxc_arr"
+            # Scope this to our render call so native cameras/users still
+            # receive Genesis's usual compact-index arrays.
+            original = vars(context).get(attr)
+            setattr(context, attr, lambda rgb: rgb)
+            try:
+                yield
+            finally:
+                if original is None:
+                    delattr(context, attr)
+                else:
+                    setattr(context, attr, original)
+            return
         binding = self.palettes.get((variant, level))
         if binding is None:
             yield

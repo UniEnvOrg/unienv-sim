@@ -131,12 +131,16 @@ class SoftScene:
         radii = {key: set() for key in configs}
         damping = {key: set() for key in configs}
         particle_positions = {"mpm": [], "sph": []}
+        hash_particles = {"pbd": 0, "sph": 0}
         for spec in world.scene.deformables:
             rest = (world.rest_geometry(spec.name) if physics else
                     rest_geometry(world.visual_assets[spec.name].ir, spec.representation))
             initial = initial_deformable_state(spec, rest, sample.values[spec.name]["pose"])
             model, material, recon = _material(spec)
             self.entries.append((spec, rest, initial, model, material, recon))
+            if model in hash_particles:
+                points = initial[f.VERTEX_POS] if f.VERTEX_POS in initial else initial[f.PARTICLE_POS]
+                hash_particles[model] += points.shape[1]
             if spec.material.radius is not None:
                 radii[model].add(2 * spec.material.radius)
             damping[model].add(spec.material.damping)
@@ -151,8 +155,16 @@ class SoftScene:
             if radii[key]:
                 configs[key].setdefault("particle_size", min(radii[key]))
         configs["pbd"].setdefault("lower_bound", (-100., -100., -100.))
-        for key in ("pbd", "sph"):
-            configs[key].setdefault("hash_grid_res", (.32, .32, .32))
+        for key, n in hash_particles.items():
+            if n and "hash_grid_res" not in configs[key]:
+                # Genesis's grid wraps into hash buckets; it is not the
+                # simulation domain. Size by capacity, not world-space span.
+                # Each axis has >= 8 cells (27 distinct neighboring buckets).
+                # Collisions between distant hash cells are distance filtered.
+                diameter = configs[key].get("particle_size", .02)
+                cell = configs[key].get("hash_grid_cell_size") or diameter * (1.25 if key == "pbd" else 2.)
+                cells = max(8, math.ceil((24 * n)**(1 / 3)))
+                configs[key]["hash_grid_res"] = (cell * (cells - .125),) * 3
         if particle_positions["mpm"]:
             # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
             p = np.concatenate(particle_positions["mpm"])
@@ -367,18 +379,31 @@ def stage_mpm_native(scene, rows, payload):
 
 
 def update_nyx_recon(renderer, slot, env_index):
-    """gs-nyx-plugin's stock reconstruction also reads inactive emitter slots."""
+    """Reconstruct only changed, requested rows; batch the particle readback."""
     from genesis.utils.particle import particles_to_mesh
 
     entity = slot.entity
-    active = entity.get_particles_active(env_index).bool().reshape(-1)
-    points = entity.get_particles_pos(env_index).reshape(-1, 3)[active].cpu().numpy()
-    mesh = particles_to_mesh(np.ascontiguousarray(points), slot.solver.particle_radius, entity.surface.recon_backend)
+    cache, staged, wanted = renderer._unienv_recon
+    if wanted is not None and env_index not in wanted:
+        return
+    if entity.uid not in staged:
+        # Fetch all rows in two calls, not separate getter/mask/copy launches
+        # for each environment. Filter inactive fixed-capacity slots on CPU.
+        staged[entity.uid] = (entity.get_particles_pos().cpu().numpy(),
+                              entity.get_particles_active().cpu().numpy())
+    pos, active = staged[entity.uid]
+    points = np.ascontiguousarray(pos[env_index].reshape(-1, 3)[active[env_index].reshape(-1).astype(bool)])
+    key = (entity.uid, env_index)
+    last = cache.get(key)
+    if last is not None and np.array_equal(last, points):
+        return
+    cache[key] = points
+    mesh = particles_to_mesh(points, slot.solver.particle_radius, entity.surface.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
     if len(mesh.vertices) > count or len(faces) > slot.max_triangles:
-        if slot.entity.uid not in renderer._unienv_recon_warned:
-            renderer._unienv_recon_warned.add(slot.entity.uid)
+        if entity.uid not in renderer._unienv_recon_warned:
+            renderer._unienv_recon_warned.add(entity.uid)
             gs.logger.warning(f"genesis.nyx: clipped reconstructed mesh for {entity.name!r}: native capacity exceeded")
     faces = faces[(faces < count).all(axis=1)][:slot.max_triangles]
     verts = renderer._deformable_verts_backend[env_index, slot.vert_start:slot.vert_start + count]

@@ -142,8 +142,8 @@ def wrench(world, entity, link):
     zeros = world._zeros((world.batch_size, 3))
     out = [None, None, None, None]
 
-    def capture():
-        pos, quat = rigid.get_links_pos(local), rigid.get_links_quat(local)
+    def capture(contacts, valid):
+        pos, quat = bind.link_pose_columns(local, glob)
         com = rotate(quat, rigid.get_links_COM(local))
         origin = pos[:, mount_index]
         arm = pos + com - origin[:, None, :]
@@ -159,13 +159,11 @@ def wrench(world, entity, link):
         inertia = r @ rigid.get_links_inertia(local) @ r.transpose(-1, -2)
         momentum = (inertia @ omega[..., None])[..., 0]
         torque = (inertia @ alpha[..., None])[..., 0] + cross(omega, momentum) + cross(arm, f)
-        contacts = rigid.get_contacts(is_padded=True)
-        values = []
-        for side in ("a", "b"):
-            present = torch.isin(contacts[f"link_{side}"], glob) & contacts["valid_mask"]
-            values.append(torch.where(present[..., None], contacts[f"force_{side}"], 0.))
-        external = values[0] + values[1]
-        contact_arm = torch.where(contacts["valid_mask"][..., None], contacts["position"] - origin[:, None], 0.)
+        # A contact entirely inside the cut cancels, even for self-collision.
+        a = torch.isin(contacts["link_a"], glob) & valid
+        b = torch.isin(contacts["link_b"], glob) & valid
+        external = torch.where((a ^ b)[..., None], torch.where(a[..., None], -contacts["force"], contacts["force"]), 0.)
+        contact_arm = torch.where(valid[..., None], contacts["position"] - origin[:, None], 0.)
         out[:] = [torch.cat((origin, quat[:, mount_index]), dim=-1), origin,
                   f.sum(1) - external.sum(1), torque.sum(1) - cross(contact_arm, external).sum(1)]
 

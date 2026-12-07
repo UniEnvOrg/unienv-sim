@@ -36,6 +36,10 @@ class Contact(ContactContract):
             dtype=dtype, device=self.device, metadata=proprio_metadata(frame="world", body_names=body_names, units=["N"] * 3))}
         if self.max_points:
             self.world._observe_contact_points = True
+            self.world._contact_observers.append(self)
+            self._snapshot = None
+            self._point_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start)
+                                 for bind, _ in self.world._bindings(self.entity, self.world._rows(None))}
             spaces["points"] = BoxSpace(self.backend, low=-float("inf"), high=float("inf"),
                 shape=(*shape, self.max_points, 6), dtype=dtype, device=self.device,
                 metadata=proprio_metadata(frame="link", body_names=body_names, units=["m"] * 3 + ["1"] * 3,
@@ -63,38 +67,37 @@ class Contact(ContactContract):
             output["points"] = self._points(rows)
         return output
 
-    def _points(self, rows):
-        from ._rigid import rotate
+    def capture_points(self, data, valid):
+        """Retain capped contacts for the observed bodies before a park clears native buffers."""
+        out = self.world._zeros((self.world.batch_size, len(self._ids), self.max_points, 6)).fill_(float("nan"))
+        count = min(self.max_points, data["link_a"].shape[1])
+        if count:
+            from ._rigid import rotate
 
-        world, cap = self.world, self.max_points
-        data = world._contact_points_snapshot
-        out = world._zeros((len(rows), len(self._ids), cap, 6)).fill_(float("nan"))
-        if data is None or data["link_a"].shape[1] == 0:
-            return out
-        for bind, select in world._bindings(self.entity, rows):
-            chosen = rows[select]
-            if not len(chosen):
-                continue
-            local = bind.body_ids[self._ids]
-            ids = local + bind.native.link_start
-            a, b = (data[f"link_{k}"][chosen, None] == ids[None, :, None] for k in ("a", "b"))
-            hits = (a | b) & world._valid_contacts[chosen, None, None]
-            if bind.last_parked is not None:
-                hits &= ~bind.last_parked[chosen, None, None]
-            # Preserve deterministic collider order up to the declared cap.
-            count = min(cap, hits.shape[-1])
-            indices = torch.arange(hits.shape[-1], device=hits.device)
-            idx = torch.where(hits, indices, hits.shape[-1]).topk(count, largest=False).values
-            valid = idx < hits.shape[-1]
-            idx = idx.clamp(max=hits.shape[-1] - 1)
-            normals = data["normal"][chosen[:, None, None], idx]
-            normals = torch.where(a.gather(-1, idx)[..., None], normals, -normals)
-            pos = data["position"][chosen[:, None, None], idx]
-            parent = world._contact_points_poses[bind][chosen][:, self._ids]
-            q = torch.cat((parent[..., 3:4], -parent[..., 4:]), -1)[:, :, None].expand(-1, -1, count, -1)
-            packed = torch.cat((rotate(q, pos - parent[..., None, :3]), rotate(q, normals)), -1)
-            out[select, :, :count] = packed.masked_fill(~valid[..., None], float("nan"))
-        return out
+            rows = self.world._rows(None)
+            order = torch.arange(data["link_a"].shape[-1], device=out.device)
+            for bind, select in self.world._bindings(self.entity, rows):
+                local, ids = self._point_links[bind]
+                a, b = (data[f"link_{k}"][:, None] == ids[None, :, None] for k in ("a", "b"))
+                hits = (a | b) & valid[:, None]
+                if bind.last_parked is not None:
+                    hits &= ~bind.last_parked[:, None, None]
+                idx = torch.where(hits, order, len(order)).topk(count, largest=False).values
+                live = idx < len(order)
+                idx = idx.clamp(max=len(order) - 1)
+                normals = data["normal"][rows[:, None, None], idx]
+                normals = torch.where(a.gather(-1, idx)[..., None], normals, -normals)
+                points = data["position"][rows[:, None, None], idx]
+                pos, q = bind.link_pose_columns(local, ids)
+                inv = torch.cat((q[..., :1], -q[..., 1:]), -1)[:, :, None].expand(-1, -1, count, -1)
+                packed = torch.cat((rotate(inv, points - pos[:, :, None]), rotate(inv, normals)), -1)
+                out[:, :, :count] = torch.where((select[:, None, None] & live)[..., None], packed, out[:, :, :count])
+        self._snapshot = out
+
+    def _points(self, rows):
+        if self._snapshot is None:
+            return self.world._zeros((len(rows), len(self._ids), self.max_points, 6)).fill_(float("nan"))
+        return torch.where(self.world._valid_contacts[rows, None, None, None], self._snapshot[rows], float("nan"))
 
 
 _RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "
