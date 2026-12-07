@@ -236,6 +236,8 @@ class SimWorld(World, ABC):
         from copy import deepcopy
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if self.render_pipeline is not None and (fallbacks := self.render_pipeline.render_fallback_report()):
+            report["render_fallbacks"] = fallbacks
         if self.scene.deformables:
             from dataclasses import asdict
             from ..scene.alternatives import FallbackItem

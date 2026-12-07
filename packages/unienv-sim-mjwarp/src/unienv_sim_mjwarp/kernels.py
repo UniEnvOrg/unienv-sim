@@ -73,7 +73,8 @@ def _srgb(raw: wp.uint32):
 
 @wp.kernel
 def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.array2d[wp.vec2i],
-                rows: wp.array[wp.int32], labels: wp.array[wp.int32], width: int, near: float, far: float,
+                rows: wp.array[wp.int32], labels: wp.array[wp.int32], ngeom: int, flex_type: int,
+                width: int, near: float, far: float,
                 rgb_at: int, depth_at: int, seg_at: int,
                 out_rgb: wp.array3d[wp.vec3ub], out_depth: wp.array3d[float], out_seg: wp.array3d[int]):
     i, y, x = wp.tid()
@@ -91,8 +92,12 @@ def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.ar
         rgba = wp.uint32(0) if clipped else rgb[row, rgb_at+pixel]
         out_rgb[i, y, x] = wp.vec3ub(_srgb(rgba >> wp.uint32(16)), _srgb(rgba >> wp.uint32(8)), _srgb(rgba))
     if out_seg.shape[0] > 0:
-        gid = -1 if clipped else seg[row, seg_at+pixel][0]
-        out_seg[i, y, x] = labels[gid] if gid >= 0 else 0
+        obj = seg[row, seg_at+pixel]
+        label = int(0)
+        if not clipped and obj[0] >= 0:
+            gid = obj[0] + ngeom if obj[1] == flex_type else obj[0]
+            label = labels[gid]
+        out_seg[i, y, x] = label
 
 
 @wp.kernel

@@ -55,6 +55,10 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS:
+                if scene.splats and caps.splats and not caps.segmentation_with_splats:
+                    raise ValueError(f"Renderer {backend}.{variant}: camera {camera.name!r} requests segmentation "
+                                     "in a scene with Gaussian splats; this variant cannot label splats. "
+                                     "Select a separate rigid-only segmentation renderer or remove the output.")
                 level = output[4:]
                 supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
                              else level in caps.seg_levels)
@@ -157,7 +161,7 @@ class RenderPipeline(RuntimeRenderControl):
                                             if self._renderer_for((name, variant)) is instance}
                 instance.segmentation = self._segmentation
                 instance._render_routes = {
-                    cam: frozenset((self._seg_sources[cam].get(output, output), route[1])
+                    cam: frozenset((self._native_output(cam, output), route[1])
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self._renderer_for(route) is instance)
                     for cam, outputs in self._routes.items()}
@@ -171,6 +175,24 @@ class RenderPipeline(RuntimeRenderControl):
             if renderer is not self.world:
                 yield renderer, self._assets[name]
         yield from self._extra_render_assets.items()
+
+    def render_fallback_report(self):
+        """Applied output and renderer fallbacks, keyed by routed variant."""
+        report = {}
+        visited = set()
+        for camera, outputs in self._routes.items():
+            for output, route in outputs.items():
+                if route is None:
+                    continue
+                target = ".".join(route)
+                renderer = self._renderer_for(route)
+                if (route, id(renderer)) not in visited and (hook := getattr(renderer, "render_fallbacks", None)):
+                    if items := hook():
+                        report.setdefault(target, []).extend(items)
+                visited.add((route, id(renderer)))
+                if self._depth_normals(camera, output):
+                    report.setdefault(target, []).extend(self.output_metadata(camera, output)["fallbacks"])
+        return report
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""
@@ -208,6 +230,14 @@ class RenderPipeline(RuntimeRenderControl):
                                fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
+    def _depth_normals(self, camera, output):
+        return output == "normals" and _variant_caps(self.capabilities, self._routes[camera][output]).depth_normals
+
+    def _native_output(self, camera, output):
+        if self._depth_normals(camera, output):
+            return "depth"
+        return self._seg_sources[camera].get(output, output)
+
     def _plan_segmentation(self):
         # One geometric output per camera AND producing renderer. Different explicitly
         # selected routes must still run on their own devices and honor their own masks.
@@ -240,6 +270,10 @@ class RenderPipeline(RuntimeRenderControl):
             if metadata := getattr(instance, "output_metadata", None):
                 data.update(metadata(camera, output, variant))
             data["renderer"] = f"{backend}.{variant}"
+            if self._depth_normals(camera, output):
+                data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
+                data.setdefault("fallbacks", []).append({"category": "approximated", "feature": "output.normals",
+                    "subject": camera, "action": "reconstruct camera-facing normals from optical depth"})
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
         asset_route = route if route is not None else self._routes[camera]["rgb"]
@@ -398,7 +432,7 @@ class RenderPipeline(RuntimeRenderControl):
             batches = [{}]
             for camera, keys in requests.items():
                 for out, variant in keys.items():
-                    source = self._seg_sources[camera].get(out, out)
+                    source = self._native_output(camera, out)
                     for batch in batches:
                         native = batch.setdefault(camera, {})
                         if native.get(source, variant) == variant:
@@ -412,13 +446,17 @@ class RenderPipeline(RuntimeRenderControl):
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:
-                    source = self._seg_sources[camera].get(output, output)
+                    source = self._native_output(camera, output)
                     frame = frames[camera, source, keys[output]]
                     shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                    if self._depth_normals(camera, output):
+                        from .image_passes import normals_from_depth
+
+                        frame = normals_from_depth(frame, self._cameras[camera])
                     if frame.shape != (len(rows), *shape):
                         raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
                                          f"{camera}.{output}; expected {(len(rows), *shape)}")
-                    if source != output:
+                    if source != output and output in SEG_OUTPUTS:
                         frame = self._derive_segmentation(source, output, frame)
                     result[camera][output] = frame
                     selected[camera, output] = rows

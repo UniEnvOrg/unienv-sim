@@ -40,6 +40,10 @@ class PhysicsCapabilities:
     per_env_collision_toggle: bool = False
     loop_closures: bool = False
     tendons: bool = False
+    #: Optional precise portable subsets; None retains an older plugin's declarations.
+    actuator_kinds: Optional[FrozenSet[str]] = None
+    loop_closure_kinds: Optional[FrozenSet[str]] = None
+    tendon_kinds: Optional[FrozenSet[str]] = None
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Features are representation-specific, including the "particles" representation.
@@ -155,6 +159,10 @@ class RenderCapabilities:
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
     lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
+    #: Segmentation may be unavailable in a splat scene even when both features work separately.
+    segmentation_with_splats: bool = True
+    #: The core produces the advertised normal output from this variant's metric optical depth.
+    depth_normals: bool = False
     deformable_surfaces: bool = False
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".

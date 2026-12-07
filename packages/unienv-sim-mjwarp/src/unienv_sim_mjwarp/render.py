@@ -7,6 +7,7 @@ import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
+from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
@@ -19,7 +20,7 @@ from unienv_sim.state.kinematics import _rotate, compose_pose
 from .kernels import offset_ray_origins, pack_camera
 from .visual_assets import splat_groups
 
-_RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir")
+_RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
 _BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active", "light_cutoff", "light_exponent")
 _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
@@ -48,7 +49,9 @@ class RayRenderer:
         self._camera_matrices = {}
         self._splats = {}
         self._splat_poses = {}
+        self._splat_fallbacks = []
         self._render_geoms = []
+        self._render_data = None
         self._render_views = {}
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
@@ -93,7 +96,7 @@ class RayRenderer:
             texture = skybox_pixels(rig.background, rig.exposure_ev100, size=size, classic_axes=True)
             self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                    width=size, height=6*size, nchannel=3, data=texture.ravel())
-        self._splats, self._splat_ids, self._splat_poses = splat_groups(self.scene, sample)
+        self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample)
         self._render_sample = sample
 
     def _prepare_render_model(self):
@@ -159,7 +162,12 @@ class RayRenderer:
 
     def _bind_render(self):
         m = self._host
-        self._geom_labels = {level: wp.array(ids, dtype=int) for level, ids in self._geom_labels_host.items()}
+        self._geom_labels = {}
+        for level, ids in self._geom_labels_host.items():
+            table = np.r_[ids, np.zeros(m.nflex, np.int32)]
+            for name, flex in self._flexes.items():
+                table[m.ngeom + flex.id] = self.segmentation.geom_id(level, name, "surface", "surface")
+            self._geom_labels[level] = wp.array(table, dtype=int)
         self._empty_rows = wp.empty(0, dtype=int)
         self._empty_outputs = {k: wp.empty((0, 0, 0), dtype=dtype) for k, dtype in
                                (("rgb", wp.vec3ub), ("depth", float), ("seg", int))}
@@ -171,7 +179,11 @@ class RayRenderer:
                 p.draw_mat = self._tensor(mids[mids >= 0], torch.long)
                 p.geom_alpha = self._tensor(m.geom_rgba[gids[m.geom_matid[gids] < 0], 3])
                 p.mat_alpha = self._tensor(m.mat_rgba[mids[mids >= 0], 3])
-        self._render_views = {k: wp.to_torch(getattr(self._data, k)) for k in _RENDER_DATA if getattr(self._data, k).size}
+        self._render_data = copy(self._data)
+        if m.nflex:
+            self._render_data.flexvert_xpos = wp.empty_like(self._data.flexvert_xpos)
+        self._render_views = {k: wp.to_torch(getattr(self._render_data, k)) for k in _RENDER_DATA
+                              if getattr(self._render_data, k).size}
         for k in (*_RENDER_MODEL, "mat_rgba"):
             a = getattr(self._model, k)
             if a.size:
@@ -277,6 +289,12 @@ class RayRenderer:
                     if key not in current:
                         current[key] = value.new_zeros((self.batch_size, *value.shape[1:]))
                     current[key][rows] = value
+        for name, flex in self._flexes.items():
+            verts = self._tensor(state[name][f.VERTEX_POS], torch.float32)
+            dest = self._render_views["flexvert_xpos"]
+            if tuple(verts.shape) != (len(ids), len(flex.origin), 3):
+                raise ValueError(f"mjwarp: invalid canonical vertex shape for {name!r}")
+            dest[rows, flex.vertices] = verts
         self._synced_rows[ids] = True
         for p in self._parts.values():
             self._set_visibility(p, rows)
@@ -291,6 +309,12 @@ class RayRenderer:
 
     def _update_transforms(self, requests, rows):
         out = self._render_views
+        if not self._render_only:
+            # Physics advances qpos after computing the solver's flex kinematics.
+            # Render the integrated positions (same canonical mapping as state()).
+            for flex in self._flexes.values():
+                q = self.tensor("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape)
+                out["flexvert_xpos"][rows, flex.vertices] = q + flex.origin_gpu
         for p, index, gids, local in self._render_geoms:
             pose = compose_pose(self._part_poses(p, rows)[:, index, None, :], local, self.backend)
             self._put(out["geom_xpos"], rows, gids, pose[..., :3])
@@ -326,7 +350,7 @@ class RayRenderer:
             self._contexts[key] = hit
             return hit
         cameras = [self._cameras[name] for name, _ in signature]
-        m, d = self._model, self._data
+        m, d = self._model, self._render_data
         packed = {}
         if not full:
             m, d = copy(m), copy(d)
@@ -357,7 +381,7 @@ class RayRenderer:
         wp.synchronize_stream(self._capture_stream)
 
         def trace():
-            if rc.bvh_ngeom:
+            if rc.bvh_ngeom or rc.bvh_nflexgeom:
                 mjw.refit_bvh(m, d, rc)
             mjw.render(m, d, rc)
 
@@ -373,7 +397,13 @@ class RayRenderer:
     def output_metadata(self, camera, output, renderer):
         from unienv_sim.world.graphics import cuda_metadata
 
-        return cuda_metadata("warp", self.device)
+        metadata = cuda_metadata("warp", self.device)
+        if output == "rgb" and self._splat_fallbacks:
+            metadata["fallbacks"] = [dict(item) for item in self._splat_fallbacks]
+        return metadata
+
+    def render_fallbacks(self):
+        return getattr(self, "_splat_fallbacks", ())
 
     def render(self, requests, mask=None):
         for name, outputs in requests.items():
@@ -389,7 +419,7 @@ class RayRenderer:
             c = self._cameras[name]
             w, h = c.resolution
             for key, variant in outputs.items():
-                if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
+                if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs or key == "normals":
                     raise ValueError(f"mjwarp: unsupported camera output {variant}.{key}")
                 if not n:
                     shape, dtype = ((h, w), torch.int32) if key in SEG_OUTPUTS else {
@@ -433,7 +463,8 @@ class RayRenderer:
                 output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
                 outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
-                self._geom_labels[seg[4:]] if seg else self._empty_rows, w, c.near, c.far, rr, dr, sr,
+                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(ObjType.FLEX),
+                w, c.near, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h
             rr += w*h if "rgb" in keys else 0
