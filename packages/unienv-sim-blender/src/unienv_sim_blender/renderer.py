@@ -19,18 +19,19 @@ from unienv_sim.world.segmentation import BACKDROP
 from unienv_sim.state.layout import slot_entity
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer
+from unienv_sim.world._native_elements import apply_native, bind_native
 from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sample_texture
 from unienv_sim.world.lighting import light_kind, radiance_gain
 
 from . import _native_options
 from .cryptomatte import object_hash
-from .lighting import load_environment, make_world_nodes, set_light
+from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .spec import BACKEND
 
 _ENGINE = {'cycles': 'CYCLES', 'eevee': 'BLENDER_EEVEE'}
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
 _DATA = ('objects', 'collections', 'meshes', 'materials', 'textures', 'images', 'lights', 'cameras',
-         'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions')
+         'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions', 'pointclouds')
 
 
 def _positive_int(name, default):
@@ -64,6 +65,9 @@ class BlenderRenderer(Renderer):
         self._tmp = self._scene = None
         self._owned = []
         self._paths = {}
+        self._material_fallbacks = []
+        self._splats = {}
+        self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
     @property
     def native(self):
@@ -108,6 +112,7 @@ class BlenderRenderer(Renderer):
         built = False
         try:
             self._build(scene, sample, physics_assets, visual_assets)
+            self._native_objects = bind_native(self, apply_native(self))
             built = True
         finally:
             self._owned = [block for name, ids in before.items() for block in getattr(self._bpy.data, name)
@@ -155,10 +160,17 @@ class BlenderRenderer(Renderer):
         self._poses = {}
         self._assets = {}
         self._deformables = {}
+        self._splats = {}
         self._ids_by_object = {}
         self._luts = {}
+        self._material_fallbacks = []
         self._sample = sample
+        for camera in scene.cameras:
+            if camera.name in getattr(self, "_render_routes", self._cameras):
+                self._set_camera(camera, sample.values[camera.name]['pose'][0])
+        self._validate_lights(sample)
         self._pass_key = None
+        self._rgb_compositors = defaultdict(list)
         self._tree = bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
         s.compositing_node_group = self._tree
         for spec in scene.deformables:
@@ -185,6 +197,11 @@ class BlenderRenderer(Renderer):
             ir = h.ir if getattr(h, "selection", None) is not None or getattr(h, "provenance", None) is not None else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
+            for link in ir.links:
+                for geom in link.visuals:
+                    if geom.material is not None and geom.material.occlusion_texture is not None:
+                        self._material_fallbacks.append(dict(category='dropped', feature='material.occlusion_texture',
+                            subject=f'{key}/{link.name}/{geom.name}', action='Blender importer does not shade the AO map'))
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
@@ -204,13 +221,21 @@ class BlenderRenderer(Renderer):
                 if 'FINISHED' not in status:
                     raise RuntimeError(f'{key}: Blender did not import {path}')
                 s.view_layers[0].update()
-            imported = [o for o in s.objects if o.as_pointer() not in before and o.type == 'MESH']
+            imported = [o for o in s.objects if o.as_pointer() not in before]
+            authored = h.source_path is not None and path == h.source_path
+            consistency = getattr(h, 'consistency', None)
+            checked = getattr(h, 'consistency_passed', False) or (consistency is not None and consistency.ok)
             asset_nodes = []
             for obj in imported:
+                if obj.type != 'MESH':
+                    continue
                 link, visual = self._usd_labels(obj, ir) if usd else (obj.get('unienv_link'), obj.get('unienv_visual'))
+                if link is None and visual is None and authored:
+                    link, visual = self._authored_labels(obj, visual_names, h.body_map, checked)
                 if link not in nodes or visual not in visual_names[link]:
                     raise ValueError(f'{key}: visual {obj.name!r} has no canonical Blender mapping. '
-                                     'Export with the UniEnv Sim glTF or USD exporter.')
+                                     'Name its link ancestor and visual node after the canonical asset (or supply body_map), '
+                                     'or use the UniEnv Sim exporter.')
                 original = obj.matrix_world.copy()
                 obj.parent = None
                 obj.name = f'UniEnvVisual{len(self._ids_by_object):08d}'
@@ -223,6 +248,12 @@ class BlenderRenderer(Renderer):
                 node = (obj, local)
                 nodes[link].append(node)
                 asset_nodes.append(node)
+            for obj in imported:
+                if obj.type == 'LIGHT':
+                    # A render-role asset may not override the scene's lighting plan.
+                    obj.hide_render = True
+            if not asset_nodes:
+                raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             if key == BACKDROP:
                 pose = self._backdrop_geometry["mesh_pose"]
                 for link in poses:
@@ -230,10 +261,41 @@ class BlenderRenderer(Renderer):
                     for obj, local in nodes[link]:
                         obj.matrix_world = self._matrix(root) @ local
                 continue  # no canonical physics state or per-frame sync
-            if not asset_nodes:
-                raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             choice_id = next((i for i, c in enumerate(self._slots[slot].choices) if c.name == choice), None) if choice else None
             self._assets[key] = (slot, choice_id, tuple(nodes.get(link.name, ()) for link in self._ir[key].links), asset_nodes)
+        for spec in scene.splats:
+            self._splats[spec.name] = self._import_splat(spec)
+        self._splat_backdrop = getattr(self, '_backdrop_geometry', {}).get('splat')
+        if self._splat_backdrop is not None:
+            self._splats[BACKDROP] = self._import_splat(self._splat_backdrop)
+
+    def _import_splat(self, spec):
+        bpy, scene = self._bpy, self._scene
+        path = Path(spec.file).expanduser()
+        before = {obj.as_pointer() for obj in scene.objects}
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            if path.suffix.lower() == '.ply':
+                status = bpy.ops.wm.ply_import(filepath=str(path), forward_axis='Y', up_axis='Z')
+            elif path.suffix.lower() == '.spz':
+                status = bpy.ops.wm.spz_import(filepath=str(path))
+            else:
+                raise ValueError(f'{spec.name}: Blender splats require a 3DGS .ply or .spz file')
+            scene.view_layers[0].update()
+        imported = [obj for obj in scene.objects if obj.as_pointer() not in before]
+        if ('FINISHED' not in status or not imported or
+                any(obj.type != 'POINTCLOUD' or obj.data.type != 'GAUSSIAN_SPLAT' for obj in imported)):
+            raise ValueError(f'{spec.name}: {path} did not import as native Blender Gaussian splats')
+        return [(obj, obj.matrix_world.copy()) for obj in imported]
+
+    def _place_splats(self, env, visible):
+        for name, objects in self._splats.items():
+            if visible:
+                pose = self._splat_backdrop.pose if name == BACKDROP else self._sample.values[name]['pose'][env]
+                transform = self._matrix(_numpy(pose) if name == BACKDROP else pose)
+            for obj, rest in objects:
+                obj.hide_render = not visible
+                if visible:
+                    obj.matrix_world = transform @ rest
 
     @staticmethod
     def _usd_labels(obj, ir):
@@ -249,6 +311,30 @@ class BlenderRenderer(Renderer):
                 pass
         return None, None
 
+    @staticmethod
+    def _authored_labels(obj, visuals, aliases, checked):
+        def names(node):
+            # Blender resolves data-block name collisions across assets with a .NNN suffix.
+            return (node.name, re.sub(r'\.\d{3,}$', '', node.name))
+
+        ancestor = obj
+        link = None
+        while ancestor is not None and link is None:
+            link = next((aliases.get(name, name) for name in names(ancestor)
+                         if aliases.get(name, name) in visuals), None)
+            ancestor = ancestor.parent
+        if link is None and checked and len(visuals) == 1:
+            # The stock glTF importer represents a named, checked rigid scene as
+            # one link; any number of mesh parts can implement its one visual.
+            link = next(iter(visuals))
+        if link is None:
+            return None, None
+        matches = visuals[link]
+        visual = next((name for name in names(obj) if name in matches), None)
+        if visual is None and len(matches) == 1:
+            visual = next(iter(matches))
+        return link, visual
+
     def update_scene(self, sample, mask=None):
         # Mostly camera poses; lighting changing topology goes through build.
         def merge(full, update):
@@ -259,7 +345,28 @@ class BlenderRenderer(Renderer):
                     full[key][sample.env_ids] = value
         merge(self._sample.values, sample.values)
 
+    def _validate_lights(self, sample):
+        # Native setter limits differ by type and can be runtime/build-dependent.
+        # Keep only one scratch ID per type (no graphics context or render).
+        checked, scratch = set(), {}
+        try:
+            for plan in self._lighting_plans.values():
+                for rig in plan.batch(sample):
+                    for light in rig.lights:
+                        key = repr(light), rig.exposure_ev100
+                        if key in checked:
+                            continue
+                        kind = _LIGHT_KIND[light_kind(light)]
+                        if kind not in scratch:
+                            scratch[kind] = self._bpy.data.lights.new('UniEnv validation', kind)
+                        set_light(scratch[kind], light, rig.exposure_ev100)
+                        checked.add(key)
+        finally:
+            for light in scratch.values():
+                self._bpy.data.lights.remove(light)
+
     def update_render_lighting(self, sample):
+        self._validate_lights(sample)
         self._sample.values['_lighting'] = sample.values['_lighting']
         self._rig_cache.clear()
 
@@ -340,14 +447,13 @@ class BlenderRenderer(Renderer):
         if not 0 < camera.near < camera.far:
             raise ValueError(f'{camera.name}: invalid clipping planes')
         pixel = k.fx / k.fy
-        s.render.resolution_x, s.render.resolution_y = w, h
-        s.render.pixel_aspect_x, s.render.pixel_aspect_y = max(1., 1./pixel), max(1., pixel)
+        label = f'Camera {camera.name!r}'
+        set_rna(s.render, label, resolution_x=w, resolution_y=h,
+                pixel_aspect_x=max(1., 1./pixel), pixel_aspect_y=max(1., pixel))
         native = s.camera.data
-        native.sensor_fit = 'HORIZONTAL'
-        native.lens = k.fx * native.sensor_width / w
-        native.shift_x = (w*.5 - k.cx - .5) / w
-        native.shift_y = (k.cy + .5 - h*.5) * pixel / w
-        native.clip_start, native.clip_end = camera.near, camera.far
+        set_rna(native, label, sensor_fit='HORIZONTAL', lens=k.fx * native.sensor_width / w,
+                shift_x=(w*.5 - k.cx - .5) / w, shift_y=(k.cy + .5 - h*.5) * pixel / w,
+                clip_start=camera.near, clip_end=camera.far)
         # Blender looks down -Z with Y up; OpenCV looks down +Z with Y down.
         cv = self._matrix(pose)
         s.camera.matrix_world = cv @ self._Matrix.Diagonal((1., -1., -1., 1.))
@@ -390,6 +496,20 @@ class BlenderRenderer(Renderer):
             self._previous_rig = signature
         return rig
 
+    def add_rgb_compositor(self, variant, name, stops):
+        # Persistent subgroups are isolated from the per-pass routing tree.
+        group = self._bpy.data.node_groups.new(name, 'CompositorNodeTree')
+        group.interface.new_socket(name='Image', in_out='INPUT', socket_type='NodeSocketColor')
+        group.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+        start = group.nodes.new('NodeGroupInput')
+        end = group.nodes.new('NodeGroupOutput')
+        exposure = group.nodes.new('CompositorNodeExposure')
+        set_rna(exposure.inputs['Exposure'], name, default_value=stops)
+        group.links.new(start.outputs['Image'], exposure.inputs['Image'])
+        group.links.new(exposure.outputs['Image'], end.inputs['Image'])
+        self._rgb_compositors[variant].append(group)
+        return group
+
     def _passes(self, variant, outputs):
         s = self._scene
         _native_options.bind_view(self, s, variant)
@@ -421,7 +541,14 @@ class BlenderRenderer(Renderer):
         for output, name, typ in passes + ([('seg', 'CryptoObject00', 'RGBA')] if seg else []):
             if output in outputs or output == 'seg':
                 out.file_output_items.new(socket_type=typ, name=output)
-                tree.links.new(r.outputs[name], out.inputs[-2])
+                socket = r.outputs[name]
+                if output == 'rgb':
+                    for subgroup in self._rgb_compositors[variant]:
+                        node = tree.nodes.new('CompositorNodeGroup')
+                        node.node_tree = subgroup
+                        tree.links.new(socket, node.inputs['Image'])
+                        socket = node.outputs['Image']
+                tree.links.new(socket, out.inputs[-2])
         self._pass_key = key
 
     @staticmethod
@@ -480,7 +607,11 @@ class BlenderRenderer(Renderer):
             level = output[4:]
             mapping = {0: 0}
             for name, values in self._ids_by_object.items():
-                key, label = object_hash(name), values[level]
+                key = object_hash(name)
+                if level == 'class':
+                    label = self.segmentation.lookups['link', 'class'][values['link']] if self.segmentation is not None else 0
+                else:
+                    label = values[level]
                 if key in mapping and mapping[key] != label:
                     raise RuntimeError(f'Cryptomatte object hash collision for {name!r}')
                 mapping[key] = label
@@ -525,8 +656,9 @@ class BlenderRenderer(Renderer):
                     n[~np.any(n, axis=-1)] = np.nan
                     buffers['normals'][i] = n
                 elif name == 'seg':
-                    output = next(k for k in outputs if k.startswith('seg_'))
-                    self._segmentation(part, output, buffers[output][i])
+                    for output in outputs:
+                        if output.startswith('seg_'):
+                            self._segmentation(part, output, buffers[output][i])
         file.unlink()
 
     def render(self, requests, mask=None):
@@ -543,14 +675,42 @@ class BlenderRenderer(Renderer):
                                    'depth': ((), np.float32)}.get(output, ((), np.int32))
                 images[output] = np.empty((len(ids), h, w, *channels), dtype=dtype)
             for variant, keys in variants.items():
+                if self._splats and 'rgb' in keys and len(keys) != 1:
+                    raise ValueError(f'Blender {variant}: splat RGB and rigid-only geometry require separate routes')
                 for i, env in enumerate(ids):
                     row = self._sync_rows[env]
                     self._place(env, row)
+                    self._place_splats(env, 'rgb' in keys)
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
     def output_metadata(self, camera, output, renderer):
-        result = dict(self._paths.get(renderer, {'render_api': renderer}))
+        result = dict(self._paths.get(renderer, {'render_api': renderer}),
+                      render_bpy=self._bpy.app.version_string,
+                      render_bpy_build=self._bpy.app.build_hash.decode(errors='replace'))
+        if output == 'rgb':
+            falls = list(self._material_fallbacks)
+            plans = getattr(self, '_lighting_plans', {})
+            if renderer in plans:
+                light_plan = plans[renderer].selection.value
+                for light in light_plan.lights:
+                    falls.append(dict(category='mapped', feature='light.photometry', subject=light.name,
+                                      action='map SI flux or illuminance through scene exposure'))
+                    if light_kind(light) == 'spot':
+                        falls.append(dict(category='approximated', feature='light.spot_profile', subject=light.name,
+                                          action='match on-axis intensity; use Blender spot falloff'))
+                if (renderer == 'cycles' and light_plan.dome is not None and light_plan.dome.texture is None
+                        and light_plan.dome.cast_shadows is False):
+                    falls.append(dict(category='approximated', feature='dome.uniform_shadows', subject='dome',
+                                      action='Cycles World always sees geometric occlusion'))
+                if light_plan.dome is not None and light_plan.dome.texture is not None and light_plan.dome.layout == 'cubemap':
+                    falls.append(dict(category='baked', feature='dome.cubemap', subject='dome',
+                                      action='resample to Blender lat-long texture'))
+            if falls:
+                result['fallback_items'] = falls
+        elif self._splats:
+            result['fallback_items'] = [dict(category='dropped', feature='render.splats', subject=name,
+                                             action='explicit rigid-only geometry pass') for name in self._splats]
         if output == 'depth':
             result.update(geometry='visual', units='m', invalid='inf')
         if output == 'normals':

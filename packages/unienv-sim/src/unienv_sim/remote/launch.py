@@ -5,10 +5,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Mapping
+from threading import Event, Thread
+from uuid import uuid4
 import logging
 from math import isfinite
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -27,17 +30,20 @@ class HostConfig:
     mounts: tuple[str, ...] = ()
     docker_args: tuple[str, ...] = ()
     startup_timeout: float = 90.
-    call_timeout: float | None = None
+    call_timeout: float | None = 120.
+    send_timeout: float = 15.
+    gpus: str | None = None
 
     def __post_init__(self):
         if sum(x is not None for x in (self.address, self.env, self.interpreter, self.docker)) > 1:
             raise ValueError("Select only one of address, env, interpreter or docker")
         if self.docker is False:
             raise ValueError("Use docker=True for the image declared in Hosting")
-        if any(not isfinite(t) or t <= 0 for t in (self.startup_timeout, self.call_timeout) if t is not None):
+        timeouts = (self.startup_timeout, self.send_timeout, self.call_timeout if self.call_timeout is not None else 1.)
+        if any(t is None or not isfinite(t) or t <= 0 for t in timeouts):
             raise ValueError("Host timeouts must be positive")
-        if not self.docker and (self.mounts or self.docker_args):
-            raise ValueError("mounts and docker_args are only for Docker hosts")
+        if not self.docker and (self.mounts or self.docker_args or self.gpus is not None):
+            raise ValueError("mounts, docker_args and gpus are only for Docker hosts")
 
 
 def by_backend(name, config):
@@ -60,16 +66,60 @@ def by_backend(name, config):
     return config
 
 
+def _bound_websocket_send(transport):
+    # UniEnv's stream transport already supports send_timeout, but its WebSocket
+    # transport does not. Close only this client's socket on a stuck send.
+    send = transport.send
+
+    def bounded(parts, size):
+        finished = Event()
+        failures = []
+
+        def worker():
+            try:
+                send(parts, size)
+            except BaseException as exc:
+                failures.append(exc)
+            finally:
+                finished.set()
+
+        Thread(target=worker, name="unienv-sim-websocket-send", daemon=True).start()
+        if not finished.wait(transport.send_timeout):
+            try:
+                transport.connection.socket.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            raise TimeoutError(f"Simulator WebSocket send exceeded {transport.send_timeout} s")
+        if failures:
+            raise failures[0]
+
+    transport.send = bounded
+
+
+class HostCallUncertain(ConnectionError):
+    """The host lost the transport/acknowledgement; the operation may have committed."""
+
+
 class Session:
     def __init__(self, spec, config):
         from unienv_interface.remote import RemoteClient
+        from unienv_interface.remote.transport import WebSocketTransport, connect
 
         self.client = self.process = self.directory = self.log = self.cid = None
         self.config = config
+        self.failure = None
+        self.container = None
         try:
             address = config.address or self._launch(spec)
-            self.client = RemoteClient.connect(address, connect_timeout=config.startup_timeout,
-                                               timeout=config.startup_timeout)
+            transport = connect(address, timeout=config.startup_timeout)
+            transport.send_timeout = min(config.startup_timeout, config.send_timeout)
+            if isinstance(transport, WebSocketTransport):
+                _bound_websocket_send(transport)
+            try:
+                self.client = RemoteClient(transport, timeout=config.startup_timeout)
+            except BaseException:
+                transport.close()
+                raise
             self.proxy = self.client.transformation(spec.name)
         except BaseException:
             self.close()
@@ -91,7 +141,10 @@ class Session:
             root = cache_root().resolve()
             root.mkdir(parents=True, exist_ok=True)
             self.cid = run / "cid"
-            cmd = ["docker", "run", "--rm", "-i", "--cidfile", str(self.cid),
+            self.container = f"unienv-sim-{uuid4().hex}"
+            if any(arg == "--name" or arg.startswith("--name=") for arg in cfg.docker_args):
+                raise ValueError("Docker host names are reserved for owned-container cleanup")
+            cmd = ["docker", "run", "--rm", "-i", "--name", self.container, "--cidfile", str(self.cid),
                    "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{run}:{run}",
                    "-v", f"{root}:{root}:ro", "-e", f"XDG_CACHE_HOME={run}/cache"]
             for path in cfg.mounts:
@@ -99,6 +152,10 @@ class Session:
                 cmd.extend(("-v", f"{p}:{p}:ro"))
             if "CUDA_VISIBLE_DEVICES" in os.environ:
                 cmd.extend(("-e", "CUDA_VISIBLE_DEVICES"))
+            if cfg.gpus is not None:
+                cmd += ["--gpus", cfg.gpus]
+                if spec.name == "blender":
+                    cmd += ["-e", "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics"]
             cmd += [*cfg.docker_args, "--entrypoint", "python", image, *args]
         elif cfg.env:
             cmd = ["micromamba", "run", "-n", cfg.env, "python", *args]
@@ -116,16 +173,39 @@ class Session:
             time.sleep(.025)
         return ready.read_text().strip()
 
-    def call(self, op, *args, **kwargs):
+    def steady_state(self):
+        self.client.timeout = self.config.call_timeout
+        self.client.transport.send_timeout = self.config.send_timeout
+
+    def check(self):
+        if self.failure is not None:
+            raise HostCallUncertain(self.failure)
         if self.client is None:
-            raise RuntimeError("This simulator host is closed")
+            raise ConnectionError("This simulator host is closed")
+
+    def call(self, op, *args, **kwargs):
+        self.check()
         try:
             return self.proxy.transform(None, (op, args, kwargs))
-        except ConnectionError as exc:
+        except (ConnectionError, TimeoutError) as exc:
+            self.failure = (f"Simulator host lost acknowledgement for {op!r}: {exc}. "
+                            "The operation may have committed. This lease is unusable; do not retry it. "
+                            "Close or restart from an explicit checkpoint.")
             if self.log is not None:
                 self.log.seek(max(0, self.log.seek(0, os.SEEK_END) - 32_768))
-                raise ConnectionError(f"{exc}\nHost log:\n{self.log.read().decode(errors='replace')}") from exc
-            raise
+                self.failure += f"\nHost log:\n{self.log.read().decode(errors='replace')}"
+            self.client.close()
+            self.client = None
+            raise HostCallUncertain(self.failure) from exc
+
+    def _remove_container(self):
+        try:
+            result = subprocess.run(["docker", "rm", "-f", self.container], timeout=5, capture_output=True)
+            if result.returncode and b"No such container" not in result.stderr:
+                logging.getLogger(__name__).warning("Could not remove simulator container %s: %r",
+                                                    self.container, result.stderr)
+        except (OSError, subprocess.SubprocessError):
+            logging.getLogger(__name__).exception("Could not remove simulator container %s", self.container)
 
     def close(self):
         if self.client is not None:
@@ -133,16 +213,13 @@ class Session:
             self.client = None
         proc, self.process = self.process, None
         if proc is not None:
-            proc.stdin.close()  # parent death also closes this pipe
+            if proc.stdin is not None:
+                proc.stdin.close()  # parent death also closes this pipe
             try:
-                proc.wait(timeout=8)
+                proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
-                if self.cid is not None and self.cid.exists():
-                    try:
-                        subprocess.run(["docker", "stop", "-t", "2", self.cid.read_text().strip()],
-                                       timeout=8, check=True, capture_output=True)
-                    except (OSError, subprocess.SubprocessError):
-                        logging.getLogger(__name__).exception("Could not stop simulator container")
+                if self.container is not None:
+                    self._remove_container()
                 for sig in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
                     if proc.poll() is not None:
                         break
@@ -153,10 +230,16 @@ class Session:
                             proc.terminate()
                         else:
                             proc.kill()
-                        proc.wait(timeout=3)
+                        proc.wait(timeout=2)
                     except (ProcessLookupError, subprocess.TimeoutExpired):
                         pass
-                proc.wait()
+                if proc.poll() is None:
+                    # An uninterruptible native call can outlive even SIGKILL.
+                    # Reap eventually without hanging the caller indefinitely.
+                    Thread(target=proc.wait, daemon=True, name="unienv-host-reaper").start()
+            # Also cover a CLI that died before EOF or before writing a cidfile.
+            if self.container is not None:
+                self._remove_container()
         if self.log is not None:
             self.log.close()
             self.log = None
