@@ -17,6 +17,7 @@ from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
 from .capabilities import RenderCapabilities
 from .sim_world import Role
+from .segmentation import SegmentationTable
 from .lighting import ResolvedLighting
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
@@ -28,6 +29,8 @@ RenderOutputs = Mapping[str, Mapping[str, Any]]
 class Renderer(ABC):
     capabilities: RenderCapabilities
     roles: FrozenSet[Role]
+    #: Core IDs for the canonical assets, available before build.
+    segmentation: SegmentationTable
 
     def __init__(self, *, num_envs: int, device: Any = None):
         """Construction of a separate (render-only) instance; fused instances use SimWorld's constructor."""
@@ -57,15 +60,13 @@ class Renderer(ABC):
     @abstractmethod
     def render(self, requests: RenderRequests, mask: Any = None) -> RenderOutputs:
         """Render every requested camera output once, for the selected envs. Depth in metres along the
-        optical axis; segmentation labels map to entity / link names (see ``segmentation_labels``)."""
+        optical axis. The pipeline requests at most one segmentation level (``seg_entity``,
+        ``seg_link`` or ``seg_visual``) per camera and variant. Return int32 core IDs for
+        that output, including 0 for background. The pipeline handles coarser levels/classes."""
 
     def output_metadata(self, camera: str, output: str, renderer: str) -> Mapping[str, Any]:
         """Optional per-output provenance, e.g. the actual graphics device."""
         return {}
-
-    def segmentation_labels(self) -> Mapping[int, str]:
-        """Segmentation id -> "entity" or "entity/link"."""
-        raise NotImplementedError
 
     def draw_debug(self, primitives: Sequence[DebugPrimitive], mask: Any = None) -> None:
         """Replace the debug pass for the next render (an empty sequence clears it).

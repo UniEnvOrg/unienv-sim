@@ -9,6 +9,7 @@ from unienv_interface.backends import get_backend_from_tensor
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
+from ..world.segmentation import SEG_OUTPUTS
 from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
 from ..scene.sample import _mask_ids
@@ -25,6 +26,7 @@ from .spec import BACKEND, CAMERA
 class MemoryHandle(AssetHandle):
     _ir: AssetIR
     _role: str
+    _overrides: object
 
     @property
     def ir(self):
@@ -33,6 +35,10 @@ class MemoryHandle(AssetHandle):
     @property
     def role(self):
         return self._role
+
+    @property
+    def overrides(self):
+        return self._overrides
 
     @property
     def supplied(self):
@@ -51,7 +57,7 @@ class MemoryAsset(Asset):
         return {"*": Path(f"{self.name}.memory")}
 
     def handle(self, backend, role):
-        return MemoryHandle(self.ir, role)
+        return MemoryHandle(self.ir, role, self.overrides)
 
 
 class _Points:
@@ -66,22 +72,18 @@ class _Points:
         for entity in scene.entity_names():
             if entity in slots:
                 slot = slots[entity]
-                for obj in slot.choices if entity in split else slot.choices[:1]:
-                    ir = visuals[slot_asset_key(entity, obj.name)].ir
+                for choice, obj in enumerate(slot.choices):
+                    key = slot_asset_key(entity, obj.name)
+                    ir = visuals[key].ir
                     state_name = slot_entity(entity, obj.name) if entity in split else entity
-                    body_assets[state_name] = ir
-                    if len(ir.links) == 1:
-                        self._points.append((state_name, 0, state_name))
-                    else:
-                        self._points.extend((state_name, i, f"{state_name}/{link.name}")
-                                            for i, link in enumerate(ir.links))
+                    body_assets.setdefault(state_name, ir)
+                    self._points.extend((state_name, i, key, link, entity, choice)
+                                        for i, link in enumerate(ir.links))
             else:
                 ir = visuals[entity].ir
                 body_assets[entity] = ir
-                for i, link in enumerate(ir.links):
-                    self._points.append((entity, i, f"{entity}/{link.name}"))
-        self._boxes = {entity: [tuple(g for g in link.visuals if isinstance(g.geometry, Box))
-                                for link in ir.links] for entity, ir in body_assets.items()}
+                self._points.extend((entity, i, entity, link, None, None) for i, link in enumerate(ir.links))
+        self._boxes = [tuple(g for g in point[3].visuals if isinstance(g.geometry, Box)) for point in self._points]
         for camera in scene.cameras:
             if isinstance(camera.intrinsics, str):
                 raise ValueError("Reference cameras require explicit Intrinsics, not a preset")
@@ -103,9 +105,6 @@ class _Points:
             if name in sample.values:
                 self._camera_pose[name][sample.env_ids] = sample.values[name]["pose"]
 
-    def segmentation_labels(self):
-        return {0: "background", **{i: name for i, (_, _, name) in enumerate(self._points, 1)}}
-
     def _render_points(self, state, requests, ids):
         self.render_calls += 1
         result = {}
@@ -122,11 +121,13 @@ class _Points:
             depth = np.full((len(ids), h, w), np.inf, np.float32)
             seg = np.zeros((len(ids), h, w), np.int32)
             k = camera.intrinsics
-            for label, (entity, index, _) in enumerate(self._points, 1):
+            for label, (entity, index, _, _, slot, choice) in enumerate(self._points, 1):
                 body = relative_pose(pose, state[entity][f.BODY_POSE][:, index])
                 x, y, z = body[:, :3].T
                 active = state[entity].get(f.ACTIVE, np.ones(len(ids), dtype=bool))
-                boxes = self._boxes[entity][index]
+                if slot is not None:
+                    active = active & (state[slot][f.SLOT_CHOICE] == choice)
+                boxes = self._boxes[label - 1]
                 if boxes:
                     u, v = np.meshgrid(np.arange(w), np.arange(h))
                     rays = np.stack(((u - k.cx) / k.fx, (v - k.cy) / k.fy, np.ones((h, w))), axis=-1)
@@ -154,7 +155,11 @@ class _Points:
                     if 0 <= u < w and 0 <= v < h and z[i] < depth[i, v, u]:
                         depth[i, v, u], seg[i, v, u] = z[i], label
             rgb = np.stack(((seg * 47) % 256, (seg * 71) % 256, (seg * 97) % 256), axis=-1).astype(np.uint8)
-            frames = {"depth": depth, "seg": seg, "rgb": rgb}
+            frames = {"depth": depth, "rgb": rgb}
+            for key in outputs.keys() & SEG_OUTPUTS:
+                palette = np.array([0, *(self.segmentation.geom_id(key[4:], asset, link.name)
+                                         for _, _, asset, link, _, _ in self._points)], dtype=np.int32)
+                frames[key] = palette[seg]
             result[name] = {key: (np.repeat(((seg > 0) * 255).astype(np.uint8)[..., None], 3, axis=-1)
                                   if key == "rgb" and variant == "flat" else frames[key])
                             for key, variant in outputs.items()}

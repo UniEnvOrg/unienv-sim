@@ -6,6 +6,7 @@ from unienv_interface.space import DictSpace
 
 from unienv_sim import CameraSpec, Intrinsics, SceneSpec
 from unienv_sim.world import PhysicsCapabilities, RenderCapabilities, RenderPipeline, SimWorld
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 
 class EmptyWorld(SimWorld):
@@ -124,20 +125,19 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])
 def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     class MaskedRenderer(Recorder):
-        capabilities = RenderCapabilities(outputs=frozenset({"rgb", "depth", "normals", "seg"}))
+        capabilities = RenderCapabilities(outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
+                                          seg_levels=frozenset({"entity", "link", "visual"}))
 
         def render(self, requests, mask=None):
             assert mask.any()
+            assert requests["camera"].keys() & SEG_OUTPUTS == {"seg_visual"}
             n = int(mask.sum())
             return {"camera": {"rgb": np.full((n, 4, 6, 3), 42, np.uint8),
                                "depth": np.full((n, 4, 6), np.inf, np.float32),
                                "normals": np.ones((n, 4, 6, 3), np.float32),
-                               "seg": np.full((n, 4, 6), 3, np.int32)}}
+                               "seg_visual": np.zeros((n, 4, 6), np.int32)}}
 
-        def segmentation_labels(self):
-            return {-1: "background", 3: "box/link"}
-
-    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg", "rgb_debug"))
+    outputs = dict.fromkeys(("rgb", "depth", "normals", *sorted(SEG_OUTPUTS), "rgb_debug"))
     outputs["rgb_debug"] = "overlay"
     world = EmptyWorld(SceneSpec(.1, cameras=[CameraSpec("camera", (6, 4), Intrinsics(3, 3, 2, 2), outputs=outputs)]))
     world._compiled = True
@@ -149,7 +149,9 @@ def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     assert np.all(frames["rgb_debug"][mask] == 42) and np.all(frames["rgb_debug"][~mask] == 0)
     assert np.isposinf(frames["depth"][mask]).all() and np.isnan(frames["depth"][~mask]).all()
     assert np.all(frames["normals"][mask] == 1) and np.isnan(frames["normals"][~mask]).all()
-    assert np.all(frames["seg"][mask] == 3) and np.all(frames["seg"][~mask] == -1)
+    for output in SEG_OUTPUTS:
+        assert frames[output].dtype == np.int32
+        assert np.all(frames[output][mask] == 0) and np.all(frames[output][~mask] == -1)
     for output in outputs:
         assert pipeline.output_metadata("camera", output)["render_env_ids"] == np.flatnonzero(mask).tolist()
-    assert pipeline.segmentation_labels("camera")[3] == "box/link"
+    assert pipeline.segmentation_labels("camera", "link") == {0: "background"}
