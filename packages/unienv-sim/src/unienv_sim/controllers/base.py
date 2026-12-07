@@ -23,13 +23,12 @@ from typing import Any, Literal, Optional, Protocol, Sequence, Union, runtime_ch
 from unienv_interface.space.space_utils.metadata_utils import action_metadata, metadata
 
 from ..nodes.generic import _GenericNode
-from ..plugins import resolve_override
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
 from ..world.sim_world import SimWorld
 from ._ik_model import SCALAR, link_paths, position_limits
-from .ik import NumpyDampedLeastSquaresIK, PortableIK, PyRokiIK
+from .ik import PortableIK
 
 
 @runtime_checkable
@@ -38,10 +37,12 @@ class Solver(Protocol):
 
     def setup(self, ir: Any, links: Sequence[str], joints: Sequence[str]) -> None: ...
 
-    def solve(self, target_poses: Any, q_init: Any, mask: Any = None) -> Any:
+    def solve(self, target_poses: Any, q_init: Any, mask: Any = None, *,
+              joint_pos: Any = None, warm_start: Any = None) -> Any:
         """Full-batch targets (N, L, 7), xyz + unit wxyz in base frame, and q_init (N, J).
 
         Return joint positions in setup's joint order; for a boolean mask, return packed selected rows.
+        Solvers that consume the wider joint vector and warm start opt in with ``uses_joint_context``.
         """
         ...
 
@@ -49,9 +50,8 @@ class Solver(Protocol):
 class _ControllerKind(type(_GenericNode)):
     def __call__(cls, world, *args, solver=None, **kwargs):
         if cls.__dict__.get("_override_kind") and (solver is None or isinstance(solver, str) and solver == "native"):
-            backend = getattr(world, "backend_name", None)
-            override = resolve_override(backend, cls._override_kind) if backend else None
-            if override is not None and override is not cls:
+            _, override = cls._provider(world, None, kwargs, automatic_fallback=False)
+            if override is not cls:
                 return override(world, *args, solver="native", **kwargs)
         return super().__call__(world, *args, solver=solver, impl="generic", **kwargs)
 
@@ -141,7 +141,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
             solver=getattr(self.solver, "name", type(self.solver).__name__), links=list(self.links),
             joint_names=list(arm), gripper_joints=list(gripper), gripper_mode="absolute" if gripper else None))
         saved = self.world._controller_state
-        if self.name not in saved.spaces.get(self.entity, {}):
+        if not saved.registered(self.entity, self.name):
             space = self._box((len(arm),), dtype, meta=metadata(
                 "controller", names=list(arm), units=[joint_units(by_name[j].type)[0][0] for j in arm]))
             saved.register(self.entity, self.name, space, self._current_arm())
@@ -171,8 +171,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
         if mask is not None:
             q = q[self._index(self.world._ids(mask))]
         saved = self.world._controller_state
-        _, updates = saved.stage({self.entity: {f.CONTROLLER: {self.name: q}}}, mask)
-        saved.commit(updates)
+        saved.write(self.entity, self.name, q, mask=mask, packed=True)
 
     def set_next_action(self, action):
         self._action = None
@@ -237,10 +236,10 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
             q_init = current[:, :width]
             grip = xp.clip(action[:, self._pose_size:], self._lo[width:], self._hi[width:])
             saved = self.world._controller_state
-            if isinstance(self.solver, (PortableIK, PyRokiIK, NumpyDampedLeastSquaresIK)):
+            if getattr(self.solver, "uses_joint_context", False):
                 fixed = xp.concat((q, grip), axis=-1)[:, self._grip_replace_ids] if self.gripper_joints else q
                 solved = self.solver.solve(xp.to_numpy(target), xp.to_numpy(q_init), joint_pos=xp.to_numpy(fixed),
-                                           warm_start=xp.to_numpy(saved.values[self.entity][self.name]))
+                                           warm_start=xp.to_numpy(saved.read(self.entity, self.name)))
             else:
                 solved = self.solver.solve(target, q_init)
             solved = self._array(solved, self._dtype)
@@ -256,4 +255,4 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
             rot = 2 * xp.arctan2(xp.sqrt(xp.sum(error[..., 4:] ** 2, axis=-1)), xp.abs(error[..., 3]))
             self._info = self._errors(pos, rot)
         self.world.set_actuator_targets(self.entity, "position", values[:, self._target_ids], self._actuator_ids)
-        self.world._controller_state.values[self.entity][self.name] = values[:, :width]
+        self.world._controller_state.write(self.entity, self.name, values[:, :width])

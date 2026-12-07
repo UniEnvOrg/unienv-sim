@@ -27,18 +27,22 @@ from ..world.sim_world import ActuatorTargetKind, SimWorld
 
 
 class _NodeKind(ABCMeta):
-    def __call__(cls, world, *args, impl=None, **kwargs):
+    def _provider(cls, world, impl, kwargs, *, automatic_fallback=True):
         from ..plugins.registry import _config_impl, _override_provider
 
         kind = cls.__dict__.get("_override_kind")
         backend = getattr(world, "backend_name", None)
-        distribution, selected = "generic", cls
-        if kind and backend and impl != "generic":
-            distribution, override = _override_provider(backend, kind, impl=impl)
-            selected = override or cls
-            if (selected is not cls and impl is None and _config_impl(f"{backend}:{kind}") is None
-                    and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
-                distribution, selected = "generic", cls
+        if not kind or not backend or impl == "generic":
+            return "generic", cls
+        distribution, override = _override_provider(backend, kind, impl=impl)
+        selected = override or cls
+        if (automatic_fallback and selected is not cls and impl is None and _config_impl(f"{backend}:{kind}") is None
+                and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
+            return "generic", cls
+        return distribution, selected
+
+    def __call__(cls, world, *args, impl=None, **kwargs):
+        distribution, selected = cls._provider(world, impl, kwargs)
         node = super().__call__(world, *args, **kwargs) if selected is cls else selected(world, *args, **kwargs)
         if "_sensor_kind" in cls.__dict__:
             world._sensor_choices[node.name]["provider"] = distribution

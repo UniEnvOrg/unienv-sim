@@ -16,6 +16,21 @@ class ControllerState:
         self.spaces.setdefault(entity, {})[name] = space
         self.values.setdefault(entity, {})[name] = value
 
+    def registered(self, entity, name):
+        return name in self.spaces.get(entity, ())
+
+    def read(self, entity, name):
+        """Return the controller's current full-batch command without copying."""
+        return self.values[entity][name]
+
+    def write(self, entity, name, value, *, mask=None, packed=False):
+        """Store a validated command directly, or apply a checked packed state update."""
+        if not packed:
+            self.values[entity][name] = value
+        else:
+            _, updates = self.stage({entity: {CONTROLLER: {name: value}}}, mask)
+            self.commit(updates)
+
     def space(self, native):
         if not self.spaces:
             return native
