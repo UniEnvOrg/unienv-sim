@@ -1,4 +1,4 @@
-# Genesis Phase 5 measurements
+# Genesis deformable measurements
 
 Genesis 1.4.6, Quadrants 1.4.0, CPU reference traces unless stated otherwise.
 These are fixed laboratory fixtures, not claims of cross-solver equivalence.

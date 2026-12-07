@@ -63,7 +63,7 @@ visual approximation and is independent of the physical contact surface.
 
 ## Validation and numbers
 
-See [the measured Phase 5 report](../../docs/backends/genesis-deformables-results.md)
+See [the measurement report](../../docs/design/genesis-deformables.md)
 for reproducible calibration traces, residuals, and throughput. Rendering and
 simulation conformance are tested separately; a low tracking residual does not
 follow from a successful topology round trip.
