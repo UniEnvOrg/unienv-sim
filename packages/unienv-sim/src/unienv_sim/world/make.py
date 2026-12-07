@@ -12,6 +12,7 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
+from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
@@ -53,9 +54,30 @@ def _sources(scene):
     return assets
 
 
-def _assets(assets, backend):
-    return tuple(Assets({name: asset.handle(backend, role) for name, asset in assets.items()}, role)
-                 for role in ("physics", "render"))
+def _assets(assets, backend, role, *, variant=None):
+    result = {}
+    for name, asset in assets.items():
+        handle = (asset.handle(backend, role, variant=variant) if variant and asset.needs_variant_resolution
+                  else asset.handle(backend, role))
+        result[name] = handle
+    return Assets(result, role)
+
+
+def _ranked_render_assets(assets, backend, variants, default):
+    """Resolve before simulator init, grouping variants that can share one visual build."""
+    variants = tuple(variants) or (default,)
+    if default in variants:
+        variants = (default, *(v for v in variants if v != default))
+    by_variant = {v: _assets(assets, backend, "render", variant=v) for v in variants}
+    groups = {}
+    for variant, handles in by_variant.items():
+        signature = []
+        for entity, handle in handles.items():
+            if assets[entity].needs_variant_resolution:
+                handle.prepare()
+                signature.append(handle._representation())
+        groups.setdefault(tuple(signature), []).append(variant)
+    return tuple(tuple(group) for group in groups.values()), by_variant
 
 
 def _device_kind(device):
@@ -179,6 +201,8 @@ class _ComposedWorld:
             object.__delattr__(self, name)
         else:
             delattr(self._composed_world, name)
+
+
 def _check_world_class(world_class, spec, modes):
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
@@ -286,16 +310,8 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
     routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
                      fused_device=_device_kind(device) if device is not None else None)
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
-        known = {"*"}
-        for status in backends().values():
-            backend = status.spec
-            if backend.render:
-                known.update(f"{backend.name}.{v}" for v in backend.render.capabilities.renderers)
-            for role in ("render", "physics"):
-                if getattr(backend, role):
-                    for key in (backend.name, *backend.families):
-                        known.update((key, f"{key}:{role}"))
-        check_override_keys(scene.lighting, known, what="lighting")
+        check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in backends().items()}),
+                            what="lighting")
     plans = {}
     # Build the recipe for each routed variant before importing either simulator role.
     variants = {route for outputs in routes.values() for route in outputs.values() if route is not None}
@@ -303,7 +319,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
         caps = capabilities[name]
         consumer = f"{name}.{variant}"
         families = tuple(f for f in render_specs[name].families if f != name)
-        keys = (consumer, f"{name}:render", name, *(f"{f}:render" for f in families), *families, "*")
+        keys = consumer_keys(name, "render", families, variant)
         plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
     p_host = by_backend(physics, physics_host)
@@ -320,7 +336,19 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
     assets = _sources(scene)
     for entity, asset in assets.items():
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
-    handles = {name: _assets(assets, name) for name in {physics, *render_specs}}
+    handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
+               for name in sorted({physics, *render_specs})}
+    for entity, handle in handles[physics][0].items():
+        if assets[entity].has_alternatives:
+            handle.prepare()
+    render_asset_variants, render_groups = {}, {}
+    if any(asset.needs_variant_resolution for asset in assets.values()):
+        for name, caps in capabilities.items():
+            if name != physics and name not in plans:
+                continue
+            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0])
+            handles[name] = (handles[name][0], by_variant[groups[0][0]])
+            render_asset_variants[name], render_groups[name] = by_variant, groups
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
         for feature in ("loop_closures", "tendons"):
@@ -334,18 +362,26 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
 
+    fused_variants = render_groups[physics][0] if physics in render_groups else None
     for element in scene.native_elements:
         _key(element.name, "native element")
         if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
             raise ValueError(f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
                              "is non-recordable and cannot be sent to a simulator host")
-    native_plan, native_report = plan_native(scene, spec, render_specs, variants, resolve_handlers=p_host is None)
+    native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
+                                             resolve_handlers=p_host is None)
     for check in checks:
         check(scene, handles[physics][0])
     if p_host is not None:
         for name, choice in sensor_choices.items():
             if choice["computed"] != "derived" or choice["kind"] != "Range":
                 raise ValueError(f"Sensor {name!r} needs local solver access; only derived Range is supported with hosted physics")
+
+    for name, groups in render_groups.items():
+        host = p_host if name == physics else r_hosts[name]
+        if len(groups) > 1 and host is not None and host.address is not None:
+            raise ValueError(f"Ranked sources for {name!r} require separate renderer instances; "
+                             "use a launching HostConfig instead of one attached host address")
 
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
     roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
@@ -358,7 +394,7 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
 
         world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs,
                                device=device, seed=seed, options=merged)
-    renderers = {}
+    renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
         world.roles = roles
         world.backend_name = physics
@@ -375,19 +411,29 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
         world._configure_slot_layouts(split)
         for name, r in render_specs.items():
             render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
-            if name == physics:
-                renderer = world
-            elif r_hosts[name] is None:
-                renderer = _load(r.render.renderer)(num_envs=num_envs, device=render_device)
-            else:
-                from ..remote.proxy import RemoteRenderer
+            host = p_host if name == physics else r_hosts[name]
+            groups = render_groups.get(name, ((),))
+            for i, group in enumerate(groups):
+                if name == physics and not i:
+                    renderer = world
+                elif host is None:
+                    factory = _load(r.render.standalone_renderer or r.render.renderer)
+                    renderer = factory(num_envs=num_envs, device=render_device)
+                else:
+                    from ..remote.proxy import RemoteRenderer
 
-                renderer = RemoteRenderer(r, r_hosts[name], scene, num_envs=num_envs, device=render_device)
-            renderers[name] = renderer
+                    renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=render_device)
+                if not i:
+                    renderers[name] = renderer
+                else:
+                    extra_render_assets[renderer] = (handles[name][0], render_asset_variants[name][group[0]])
+                routed_renderers.update({(name, variant): renderer for variant in group})
         world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                               default=default, capabilities=capabilities, assets=handles, lighting=plans)
+                                               default=default, capabilities=capabilities, assets=handles, lighting=plans,
+                                               asset_variants=render_asset_variants, routed_renderers=routed_renderers,
+                                               extra_render_assets=extra_render_assets)
     except BaseException:
-        for renderer in renderers.values():
+        for renderer in (*renderers.values(), *extra_render_assets):
             if renderer is not world:
                 renderer.close()
         world.close()

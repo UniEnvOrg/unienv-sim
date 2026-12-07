@@ -34,7 +34,7 @@ def test_scene_codec_and_canonical_ids():
     assert round_trip.objects[0].semantic == "cup"
     assert round_trip.slots[0].choices[1].semantic == "bowl"
     assert round_trip.deformables[0].semantic == "fabric"
-    _, visuals = _assets(_sources(scene), "reference")
+    visuals = _assets(_sources(scene), "reference", "render")
     table = SegmentationTable(round_trip, visuals)
     assert table.labels["entity"] == {0: "background", 1: "arm", 2: "cup", 3: "target", 4: "cloth"}
     assert table.labels["class"] == {0: "background", 1: "bowl", 2: "cup", 3: "fabric", 4: "finger", 5: "robot"}

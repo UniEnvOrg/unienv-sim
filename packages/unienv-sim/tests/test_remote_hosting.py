@@ -180,3 +180,40 @@ def test_hosted_derived_range_uses_client_collision_snapshot():
         assert world.build_report()["sensors"]["ray"]["computed"] == "derived"
     finally:
         env.close()
+
+
+def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_path):
+    from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics,
+                            ObjectSpec, Pose, SceneSpec)
+
+    paths = [tmp_path / (name + ".urdf") for name in ("point", "box")]
+    paths[0].write_text('<robot name="prop"><link name="base"/></robot>')
+    paths[1].write_text('<robot name="prop"><link name="base"><visual name="crate"><geometry>'
+                        '<box size="1 1 1"/></geometry></visual></link></robot>')
+    source = Asset.load(Alternatives(Alternative(10, paths[0], "point"), Alternative(0, paths[1], "box"),
+                                     overrides={"reference-camera.flat": "box"}))
+    scene = SceneSpec(.02, objects=[ObjectSpec("prop", source, fixed=True, pose=Pose((0, 0, 2)))],
+                      cameras=[CameraSpec(v, (24, 24), Intrinsics(20, 20, 12, 12), outputs={
+                          "rgb": f"reference-camera.{v}", "seg_link": f"reference-camera.{v}"}) for v in ("points", "flat")])
+    with pytest.raises(ValueError, match="separate renderer instances"):
+        world = make_world(scene, physics="reference", render="reference-camera",
+                           render_host=HostConfig(address="tcp://127.0.0.1:1"))
+        world.freeze_scene()
+    world = make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig())
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        instances = [pipe._renderer_for(("reference-camera", v)) for v in ("points", "flat")]
+        assert instances[0]._session.process.pid != instances[1]._session.process.pid
+        frames = pipe.render(["points", "flat"])
+        for renderer, variant, option in zip(instances, ("points", "flat"), ("point", "box")):
+            doc = renderer._archive[1]["render"]["prop"]
+            assert isinstance(doc["ir"], str) and doc["ir"].endswith(".json")
+            assert doc["selection"] == pipe.output_metadata(variant, "rgb")["asset_sources"]["prop"]
+            assert doc["selection"]["option"] == option
+            actual = frames[variant]["seg_link"]
+            assert set(np.unique(actual)) == {0, 1}
+            assert pipe.segmentation_labels(variant, "link")[1] == "prop/base"
+        assert np.count_nonzero(frames["flat"]["seg_link"]) > np.count_nonzero(frames["points"]["seg_link"])
+    finally:
+        world.close()

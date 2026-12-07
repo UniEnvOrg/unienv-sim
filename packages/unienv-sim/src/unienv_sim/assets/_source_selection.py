@@ -1,0 +1,169 @@
+"""Ranked source policy; conversion loss features are not diagnostic codes."""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields, is_dataclass
+from pathlib import Path
+from typing import Optional
+
+from ..scene.alternatives import FallbackItem, Selection
+from .convert import Role
+from .ir import Provenance
+
+# Keep unknown features conservative, including plugin-defined losses. In
+# particular, subdivision/omitted faces may also affect collision geometry.
+_APPEARANCE = frozenset({
+    "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture",
+    "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
+    "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture",
+    "visual_proxy",
+})
+_PHYSICS_ONLY = frozenset({
+    "actuator", "actuator_control_scale", "actuator_force_range", "actuator_gains", "actuator_limits",
+    "actuator_transmission", "actuator_velocity_limit", "collision", "collision_filter", "collision_geometry",
+    "contact_parameter", "contact_parameters", "inertia", "joint_armature", "joint_damping", "joint_dynamics",
+    "joint_effort_limit", "joint_friction", "joint_velocity_limit", "mesh_collision", "restitution",
+    "tendon_actuator", "tendon_passive_force", "usd_collision_approximation", "usd_collision_group",
+    "usd_drive", "usd_filtered_pair", "usd_inertia",
+})
+
+
+def loss_fallbacks(report, role, *, proxy=False, native_features=()):
+    """Project losses to the consuming role, retaining unknowns as blockers."""
+    for loss in report.entries:
+        appearance = loss.feature in _APPEARANCE
+        if (appearance and role == "physics") or (role == "render" and loss.feature in _PHYSICS_ONLY):
+            continue
+        if (appearance and loss.feature in native_features) or (proxy and loss.feature == "visual_proxy"):
+            continue  # preserved natively, or an explicitly requested proxy
+        yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, not appearance)
+
+
+def comparison_source(expected, actual, joints, bodies):
+    """Ignore an empty native world wrapper and importer-synthesized fixed-edge names.
+
+    The physical link names remain intact, so verbatim asset attachments need
+    no additional alias. Only a single identity fixed edge can be contracted.
+    """
+    from ..scene.spec import Pose
+    from ._resources import replace_ir
+
+    if actual.root == "world" and bodies.get(actual.root, actual.root) != expected.root:
+        world = next((link for link in actual.links if link.name == actual.root), None)
+        children = [joint for joint in actual.joints if joint.parent == actual.root]
+        if (world is not None and not (world.visuals or world.collisions or world.inertial)
+                and len(children) == 1 and children[0].type == "fixed" and children[0].origin == Pose()
+                and bodies.get(children[0].child, children[0].child) == expected.root
+                and not any(frame.link == world.name for frame in actual.frames)
+                and not any(world.name in (loop.link_a, loop.link_b) for loop in actual.loop_closures)
+                and not any(world.name in pair for pair in actual.collision_filter.exclude_pairs)
+                and not any(world.name in members for members in actual.collision_filter.groups.values())):
+            actual = replace_ir(actual, root=children[0].child,
+                                links=tuple(link for link in actual.links if link is not world),
+                                joints=tuple(joint for joint in actual.joints if joint != children[0]))
+    if actual.provenance is not None and actual.provenance.source_format in {"mjcf", "usd"}:
+        # Unlike movable joints, fixed edge names in these imports may be
+        # synthesized from link names. They don't occupy state slices.
+        fixed = {(joint.parent, joint.child): joint.name for joint in expected.joints if joint.type == "fixed"}
+        joints = dict(joints)
+        for joint in actual.joints:
+            pair = bodies.get(joint.parent, joint.parent), bodies.get(joint.child, joint.child)
+            if joint.type == "fixed" and pair in fixed:
+                joints.setdefault(joint.name, fixed[pair])
+    return actual, joints
+
+
+def dynamics_differences(expected, actual):
+    """Meaning not covered by the tree, drive and contact eligibility comparison."""
+    from collections.abc import Mapping
+    from math import isclose
+
+    def equal(a, b):
+        if type(a) is type(b) and is_dataclass(a):
+            return all(equal(getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if f.compare)
+        if isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)):
+            return len(a) == len(b) and all(equal(x, y) for x, y in zip(a, b))
+        if isinstance(a, Mapping) and isinstance(b, Mapping):
+            return a.keys() == b.keys() and all(equal(a[k], b[k]) for k in a)
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+            return isclose(a, b, rel_tol=1e-5, abs_tol=1e-7)
+        return a == b
+
+    def match(left, right, key, kind):
+        a, b = ({key(x): x for x in values} for values in (left, right))
+        for name in sorted(a.keys() | b.keys()):
+            if not equal(a.get(name), b.get(name)):
+                yield f"{kind} {name!r} differs: {a.get(name)!r} versus {b.get(name)!r}"
+
+    joints = {joint.name: joint for joint in actual.joints}
+    for joint in expected.joints:
+        for field in ("default_position", "damping", "friction", "armature"):
+            a, b = getattr(joint, field), getattr(joints[joint.name], field)
+            if not equal(a, b):
+                yield f"joint {joint.name!r} {field} differs: {a!r} versus {b!r}"
+    for key, kind in (("frames", "frame"), ("couplings", "coupling"), ("loop_closures", "loop closure"), ("tendons", "tendon")):
+        yield from match(getattr(expected, key), getattr(actual, key),
+                         lambda x: x.follower if key == "couplings" else x.name, kind)
+    links = {link.name: link for link in actual.links}
+    for link in expected.links:
+        before = {geom.name: geom for geom in link.collisions}
+        after = {geom.name: geom for geom in links[link.name].collisions}
+        for name in sorted(before.keys() & after.keys()):
+            a, b = before[name], after[name]
+            for field in ("origin", "contact", "mesh_approximation"):
+                if not equal(getattr(a, field), getattr(b, field)):
+                    yield f"collision {link.name!r}/{name!r} {field} differs"
+            if type(a.geometry) is not type(b.geometry) or not equal(a.geometry, b.geometry):
+                # Different filenames can encode equivalent or deliberately
+                # different meshes. Do not compare path spellings as geometry.
+                from .ir import Mesh
+
+                if not (isinstance(a.geometry, Mesh) and isinstance(b.geometry, Mesh)
+                        and equal(a.geometry.scale, b.geometry.scale)
+                        and equal(a.geometry.reference, b.geometry.reference)):
+                    yield f"collision {link.name!r}/{name!r} geometry differs"
+    if bool(expected.deformable_rest) != bool(actual.deformable_rest):
+        yield "deformable rest representation differs"
+
+
+def consumer_keys(backend, role, families, variant=None):
+    families = tuple(f for f in families if f not in (backend, "*"))
+    return (*((f"{backend}.{variant}",) if variant else ()),
+            *((f"{backend}:{role}",) if role else ()), backend,
+            *(f"{f}:{role}" for f in families if role), *families,
+            *((f"*:{role}",) if role else ()), "*")
+
+
+def installed_keys(backends):
+    known = {"*", "*:physics", "*:render"}
+    for spec in backends.values():
+        if spec.render:
+            known.update(f"{spec.name}.{variant}" for variant in spec.render.capabilities.renderers)
+        for role in ("physics", "render"):
+            if getattr(spec, role):
+                for name in (spec.name, *spec.families):
+                    known.update((name, f"{name}:{role}"))
+    return known
+
+
+@dataclass(frozen=True)
+class AssetSelection:
+    """A ranked asset choice, including source provenance and rejected higher options."""
+    source_key: str
+    role: Optional[Role]
+    target: Optional[str]
+    selection: Selection[Path]
+    canonical: Optional[Provenance]
+    source: Optional[Provenance]
+    resolved_path: Path
+    native: bool
+    considered: tuple[dict, ...] = ()
+
+    def to_metadata(self):
+        from dataclasses import asdict
+
+        return {**self.selection.to_metadata(), "consumer": self.selection.consumer, "role": self.role,
+                "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path),
+                "native": self.native, "canonical": asdict(self.canonical) if self.canonical else None,
+                "source": asdict(self.source) if self.source else None,
+                "fallback_items": [asdict(item) for item in self.selection.fallbacks],
+                "considered": list(self.considered)}

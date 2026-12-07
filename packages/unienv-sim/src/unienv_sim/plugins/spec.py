@@ -5,7 +5,7 @@ so installed backends can be listed and checked without importing them; classes 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Mapping, Optional, Tuple
+from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
 from ..world.capabilities import PhysicsCapabilities, RenderCapabilities
 
@@ -41,6 +41,12 @@ class RenderRole:
     capabilities: RenderCapabilities
     asset_targets: Tuple[str, ...]
     components: Mapping[str, str] = field(default_factory=dict)
+    #: Optional factory for a separate render instance, including extra variant builds.
+    #: Otherwise ``renderer`` must accept construction without a physics SceneSpec.
+    standalone_renderer: Optional[str] = None
+    #: Portable importer losses that don't apply to this renderer's verbatim
+    #: asset path (e.g. "mdl_material" when a native USD renderer evaluates MDL).
+    native_asset_features: FrozenSet[str] = frozenset()
 
 
 @dataclass(frozen=True)

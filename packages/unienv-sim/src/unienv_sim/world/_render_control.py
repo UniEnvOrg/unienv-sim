@@ -48,6 +48,7 @@ class RuntimeRenderControl:
     """Shared implementation for the render pipeline's public runtime controls."""
 
     def _configure_runtime_control(self):
+        # Variants can share a backend name but build independent native scenes.
         self._runtime_dirty = {}
         self._runtime_used = False
         self._authored_options = {str(i): o.value for i, o in enumerate(as_alternatives(self.world.scene.lighting).options)}
@@ -224,14 +225,15 @@ class RuntimeRenderControl:
                 name = path[0]
                 for route in self._routes[name].values():
                     if route is not None:
-                        self._runtime_dirty.setdefault(route[0], set()).add(name)
+                        self._runtime_dirty.setdefault(self._renderer_for(route), set()).add(name)
             else:
                 index = path[2]
-                for backend, _, plan in self._plans_by_option.get(index, ()):
+                for backend, variant, plan in self._plans_by_option.get(index, ()):
                     if (path[3] == "dome" and self._draws_dome(plan)) or (
                         path[3] == "lights" and _convert_light(specs[path], plan.capabilities, lambda _item: None) is not None
                     ):
-                        self._runtime_dirty.setdefault(backend, set()).add("_lighting")
+                        renderer = self._renderer_for((backend, variant))
+                        self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
         self._runtime_used = True
 
     @staticmethod
@@ -296,7 +298,7 @@ class RuntimeRenderControl:
             return
         dirty = set()
         for index, option in sample.values["_lighting"]["options"].items():
-            for backend, _, plan in self._plans_by_option.get(index, ()):
+            for backend, variant, plan in self._plans_by_option.get(index, ()):
                 rig = plan.selection.value
                 sources = [(("lights", light.name), light, f"light {light.name!r}", LIGHT_FIELDS)
                            for light in rig.lights
@@ -311,12 +313,12 @@ class RuntimeRenderControl:
                             continue
                         if len(sample.env_ids) != self.world.batch_size:
                             self._check_shared_lighting(path, label, spec, sample.env_ids, values[field], snapshot=True)
-                        dirty.add(backend)
-        for backend in dirty:
-            self._runtime_dirty.setdefault(backend, set()).add("_lighting")
+                        dirty.add(self._renderer_for((backend, variant)))
+        for renderer in dirty:
+            self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
 
-    def _flush_runtime(self, backend, renderer):
-        dirty = self._runtime_dirty.get(backend)
+    def _flush_runtime(self, renderer):
+        dirty = self._runtime_dirty.get(renderer)
         if not dirty:
             return
         if "_lighting" in dirty:
@@ -325,4 +327,4 @@ class RuntimeRenderControl:
                    for name in dirty if name != "_lighting"}
         if cameras:
             renderer.update_scene(SceneSample("reset", np.arange(self.world.batch_size), cameras))
-        self._runtime_dirty.pop(backend, None)
+        self._runtime_dirty.pop(renderer, None)

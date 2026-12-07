@@ -12,7 +12,7 @@ from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
-from .documents import archive_assets, pack_sample, scene_document
+from .documents import archive_assets, pack_sample, pack_segmentation, scene_document
 from .endpoint import _WIRE
 from .launch import Session
 
@@ -64,7 +64,7 @@ class _Remote:
             self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles)
         self._call("build", pack_sample(sample), self._archive[1],
                    {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
-                   sorted(getattr(self, "_lighting_plans", {})))
+                   sorted(getattr(self, "_lighting_plans", {})), pack_segmentation(getattr(self, "segmentation", None)))
 
     def render(self, requests, mask=None):
         # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the

@@ -5,7 +5,7 @@ from ..plugins.spec import NATIVE_ELEMENTS_GROUP
 from ..scene.native import AfterCompile, NativeBuildContext, NativeElement
 
 
-def plan_native(scene, physics, render_specs, variants, *, resolve_handlers=True):
+def plan_native(scene, physics, render_specs, variants, *, fused_variants=None, resolve_handlers=True):
     if not scene.native_elements:
         return [], {}
     handlers = {}
@@ -31,7 +31,8 @@ def plan_native(scene, physics, render_specs, variants, *, resolve_handlers=True
             continue
         # One element has one handle. Plain selectors prefer the physics role when it matches.
         backend, role, variant = matches[0]
-        if role == "render" and (len(matches) != 1 or backend != physics.name):
+        if role == "render" and (len(matches) != 1 or backend != physics.name
+                                 or (fused_variants is not None and variant not in fused_variants)):
             raise ValueError(f"{label}: select one fused render variant; split render builds do not expose a native builder")
         candidates = handlers.get(f"{backend}.{element.kind}", ()) if element.recordable else ()
         if resolve_handlers and element.callback is None and not candidates:

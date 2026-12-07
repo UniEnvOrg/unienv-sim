@@ -135,6 +135,15 @@ class SimWorld(World, ABC):
             self.seed_rng(self.sampler.global_seed)
 
     # ------------------------------------------------------------ lifecycle (implemented by the core)
+    def asset_report(self):
+        """Ranked source provenance by consumer, then entity (including slot choices)."""
+        physics = {name: handle.provenance for name, handle in self.physics_assets.items()
+                   if getattr(handle, "provenance", None) is not None}
+        report = {f"{self.backend_name}:physics": physics} if physics else {}
+        if self.render_pipeline is not None:
+            report.update({key: items for key, items in self.render_pipeline.asset_report().items() if items})
+        return report
+
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
         if self.viz.enabled:

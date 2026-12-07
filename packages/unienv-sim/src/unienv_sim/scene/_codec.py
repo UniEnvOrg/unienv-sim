@@ -77,7 +77,10 @@ def encode(value, annotation=Any):
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
         return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": encode(value.data)}
     if isinstance(value, Asset):
-        return encode(value.sources)
+        if value.has_alternatives:
+            # A plain source map would lose canonical_option and alias maps.
+            return {"_type": "Asset", **value.to_dict()}
+        return encode(value.sources, annotation)
     if isinstance(value, Dist) and type(value) not in _DISTS.values():
         raise TypeError(f"Cannot serialize distribution {type(value).__name__}")
     if is_dataclass(value) and not isinstance(value, type):
@@ -90,8 +93,9 @@ def encode(value, annotation=Any):
         data = {f.name: encode(getattr(value, f.name), hints[f.name]) for f in fields(value)}
         if isinstance(value, Dist):
             data["_dist"] = cls.__name__
-        elif len(_alternatives(annotation)) > 1:
-            # In particular, geometry variants may have identical fields.
+        elif len(_alternatives(annotation)) > 1 or (cls is Alternatives and get_origin(annotation) in _UNIONS):
+            # In particular, geometry variants may have identical fields, and
+            # a source may be either a tagged Alternatives or a plain mapping.
             data["_type"] = cls.__name__
         return data
     if isinstance(value, Mapping):
@@ -129,6 +133,15 @@ def decode(value, annotation):
         return value
     origin, args = get_origin(annotation), get_args(annotation)
     if isinstance(value, Mapping):
+        # AssetSource includes both a plain source mapping and a ranked value.
+        # A reserved tag disambiguates them; do not infer by an 'options' key.
+        if origin in _UNIONS and value.get("_type") == "Asset":
+            from ..assets.asset import Asset
+
+            if Asset in args:
+                return Asset.from_dict({k: v for k, v in value.items() if k != "_type"})
+        if origin in _UNIONS and value.get("_type") == "Alternatives" and "Alternatives" in _alternatives(annotation):
+            return decode({k: v for k, v in value.items() if k != "_type"}, _alternatives(annotation)["Alternatives"])
         if value.keys() == {"_mapping"}:
             params = get_args(_container(annotation, (Mapping, dict)))
             inner = params[1] if params else Any
