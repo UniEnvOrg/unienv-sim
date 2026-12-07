@@ -61,6 +61,10 @@ debug overlays, ranked lighting, sampled mass with masked rewrites, sampled
 initial coordinates and the body-property tests. The package tests add split
 and fused cameras mounted to moving bodies and collision isolation with
 intentionally overlapping clones (Kit: 5 passed, 1 skipped; Warp: 6 passed).
+Two subsequent targeted tests passed in both runtimes: teleporting a fixed
+box moved its collision in just one clone, and a fixed-base arm's links and
+root followed a masked write and retained the root pose after stepping.
+These tests did not cover the static plane or welded multi-link paths.
 RTX passed the grey-card and
 spot cone tests after neutralizing Kit's implicit ambient light and authoring a
 finite UsdLux emitter. Warp passed the distant-light grey-card test; it does not
