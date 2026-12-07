@@ -77,13 +77,14 @@ def dependencies(path):
             # text-mode newline and Unicode whitespace handling for those lines.
             end = data.find(b"\n", pos) + 1 or len(data)
             line = data[data.rfind(b"\n", 0, pos) + 1:end].decode("utf-8", errors="replace")
-            kw, _, value = line.strip().partition(" ")
-            if kw.lower() == "mtllib" and value:
+            parts = line.strip().split(maxsplit=1)
+            if len(parts) == 2 and parts[0].lower() == "mtllib":
+                value = parts[1]
                 yield from ([value] if (path.parent / value).is_file() else shlex.split(value))
     elif suffix == ".mtl":
         with path.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
-                kw, _, value = line.strip().partition(" ")
+                kw, _, value = line.strip().replace("\t", " ").partition(" ")
                 if kw.lower().startswith("map_") or kw.lower() in ("bump", "disp", "decal", "norm", "refl"):
                     args = shlex.split(value, comments=True)
                     if args:
@@ -115,7 +116,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import _file_hash
 
-    manifest = cache.entry(root, f"1:{path}") if root is not None else None
+    manifest = cache.entry(root, f"2:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
         try:

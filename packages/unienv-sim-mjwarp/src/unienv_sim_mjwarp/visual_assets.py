@@ -34,12 +34,17 @@ def load_3dgs(path):
     return pos, quat/norm, scale, np.concatenate((color, alpha), axis=1)
 
 
-def splat_groups(scene, sample):
-    if not scene.splats:
+def splat_groups(scene, sample, backdrop=None):
+    if not scene.splats and backdrop is None:
         return {}, None, {}
     poses = {s.name: sample.values[s.name]["pose"].copy() for s in scene.splats}
+    splats = tuple(scene.splats)
+    if backdrop is not None:
+        splats = (*splats, backdrop)
+        pose = (*backdrop.pose.position, *backdrop.pose.quat)
+        poses[backdrop.name] = np.broadcast_to(np.asarray(pose), (len(sample.env_ids), 7)).copy()
     unique, group_ids = np.unique(np.concatenate(list(poses.values()), axis=1), axis=0, return_inverse=True)
-    attrs = [load_3dgs(s.file) for s in scene.splats]
+    attrs = [load_3dgs(s.file) for s in splats]
     pos, quat, scale, rgba = [], [], [], []
     for env in unique:
         for pose, (p, q, sc, co) in zip(env.reshape(-1, 7), attrs):
