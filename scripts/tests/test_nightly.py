@@ -101,6 +101,12 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     assert not (tmp_path / "absent").exists()
 
 
+def test_missing_report_does_not_hide_idle_failure(tmp_path):
+    job = {"status": "failed", "reason": "idle guard: GPU busy"}
+    assert nightly.conformance_report("isaaclab", tmp_path / "no-report.json", job) is None
+    assert job["reason"] == "idle guard: GPU busy"
+
+
 def test_required_renderer_cannot_hide_in_skips(tmp_path):
     path = tmp_path / "mujoco.json"
     report = {"schema_version": 1, "exit_code": 0, "results": [{"outcome": "passed", "id": "physics"}],

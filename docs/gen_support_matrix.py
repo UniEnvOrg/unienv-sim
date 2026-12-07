@@ -122,7 +122,10 @@ def load_reports():
             previous = pairs.get(key)
             if not previous or report.get("nightly") or not previous[1]:
                 pairs[key] = dict(pair, file=path.name), bool(report.get("nightly"))
-    return single, [p for p, _ in pairs.values()], paired
+    # A failed nightly may have no usable drift. Do not show a historical
+    # trajectory for that candidate as if it were from the new suite.
+    return single, [p for p, from_nightly in pairs.values()
+                    if from_nightly or not single.get(p.get("candidate"), {}).get("nightly")], paired
 
 
 def cell(value):

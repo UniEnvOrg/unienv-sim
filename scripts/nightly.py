@@ -280,7 +280,10 @@ def conformance_report(backend, report_path, job, *, require_gpu=False):
                                        for row in report.get("graphics_paths", [])):
                 raise ValueError("no GPU drawing path passed")
     except (KeyError, TypeError, OSError, ValueError) as exc:
-        job.update(status="failed", reason=str(exc))
+        # A blocked/timed-out child may not have written a report at all.
+        # Preserve the actionable process failure instead of an ENOENT.
+        reason = job.get("reason") if report is None else None
+        job.update(status="failed", reason=reason or str(exc))
     return report if isinstance(report, dict) and report.get("schema_version") == 1 else None
 
 
