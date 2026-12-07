@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
+from math import isfinite
 from dataclasses import asdict
 from queue import Queue
 from threading import get_ident
@@ -27,8 +28,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Host nodes travel in builds and steps; parity exposes read-only native observations.
-_WIRE = 13
+# Includes loaded parity, fused sync/render, and fused control-interval steps.
+_WIRE = 15
 
 
 class MainThread:
@@ -95,6 +96,25 @@ class Endpoint(DataTransformation):
         if obj is not None:
             obj.close()
 
+    def _step_interval(self, ticks, pre, post, actions, return_state):
+        if pre is not None:
+            if self.nodes is not None:
+                self.nodes.actions(actions)
+                self.nodes.phase("pre_environment_step", dt=pre)
+            if self.sensors is not None:
+                self.sensors.phase("pre", pre)
+        elapsed = [self.obj.step() for _ in range(ticks)]
+        if post is None:
+            return elapsed, None, None
+        if self.nodes is not None:
+            self.nodes.phase("post_environment_step", dt=post)
+        if self.sensors is not None:
+            self.sensors.phase("post", post)
+            snapshot = self.sensors.snapshot()
+        else:
+            snapshot = (self.obj.state(), None) if return_state else None
+        return elapsed, snapshot, self.nodes.observations() if self.nodes is not None else None
+
     def dispatch(self, op, args, kw):
         if op == "open":
             return self._open(*args, **kw)
@@ -128,23 +148,21 @@ class Endpoint(DataTransformation):
                 return self.nodes.spaces() if stage == "after_reload" else None
             if op == "node_snapshot":
                 return self.nodes.observations()
+        if op == "control_interval" and "physics" in self.roles:
+            ticks, interval, actions, targets, return_state = args
+            if type(ticks) is not int or ticks < 1 or not isfinite(interval) or interval <= 0:
+                raise ValueError("Expected a positive hosted control interval and tick count")
+            for target, options in targets:
+                self.obj.set_actuator_targets(*target, **options)
+            return self._step_interval(ticks, interval, interval, actions, return_state)
         if op == "step" and "physics" in self.roles and (self.sensors is not None or self.nodes is not None):
             pre, post, actions = args
-            if pre is not None:
-                if self.nodes is not None:
-                    self.nodes.actions(actions)
-                    self.nodes.phase("pre_environment_step", dt=pre)
-                if self.sensors is not None:
-                    self.sensors.phase("pre", pre)
-            dt = self.obj.step()
-            if post is None:
-                return dt, None, None
-            if self.nodes is not None:
-                self.nodes.phase("post_environment_step", dt=post)
-            if self.sensors is not None:
-                self.sensors.phase("post", post)
-            return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
-                self.nodes.observations() if self.nodes is not None else None)
+            elapsed, snapshot, readings = self._step_interval(1, pre, post, actions, False)
+            return elapsed[0], snapshot, readings
+        if op == "sync_render" and self.roles == {"render"}:
+            state, sync_mask, requests = args
+            self.obj.sync(state, mask=sync_mask)
+            return self.dispatch("render", (self.lease, requests), kw)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "loaded_parity" and "physics" in self.roles:

@@ -9,6 +9,7 @@ import math
 import warnings
 
 from ..assets._source_selection import consumer_keys
+from ..plugins._metadata import installed_version
 
 
 @lru_cache(maxsize=None)
@@ -91,10 +92,7 @@ def check_versions(spec):
     schema = read_schema(spec.native_options_schema)
     mismatches = []
     for distro, expected in schema["versions"].items():
-        try:
-            actual = metadata.version(distro)
-        except metadata.PackageNotFoundError:
-            actual = "not installed"
+        actual = installed_version(distro, source=metadata.version) or "not installed"
         if actual != expected:
             mismatches.append(f"{distro}: schema {expected}, installed {actual}")
     if mismatches:

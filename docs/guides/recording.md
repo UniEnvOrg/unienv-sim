@@ -2,6 +2,11 @@
 
 Use `RecordingNode` with `make_env`. The node stores **state as the source of truth** in UniEnvPy's segmented `ReplayBuffer`. Install the `unienv-sim[recording]` extra and use a UniEnvPy release or checkout with ReplayBuffer episode records and the LeRobot writer. Recording-only dependencies are loaded when you record or export, not when you import the simulator.
 
+The recorder writes bounded HDF5 blocks to hidden staging directories alongside
+the requested output. A completed episode is published with an atomic rename.
+Unfinished episodes are not replayable; a later recorder removes abandoned
+staging but does not touch other active recorders or completed episodes.
+
 ```python
 from unienv_sim.nodes import RecordingNode
 

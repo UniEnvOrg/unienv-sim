@@ -21,12 +21,17 @@ def _rotate(q, v, xp):
     return v + q[..., :1] * t + _cross(u, t, xp)
 
 
-def compose_pose(parent, local, xp=NumpyComputeBackend):
-    """Compose position + unit wxyz-quaternion transforms, broadcasting leading axes."""
-    a, b = parent[..., 3:], local[..., 3:]
+def _quat_product(a, b, xp):
     aw, au, bw, bu = a[..., :1], a[..., 1:], b[..., :1], b[..., 1:]
     w = aw * bw - xp.sum(au * bu, axis=-1, keepdims=True)
     u = aw * bu + bw * au + _cross(au, bu, xp)
+    return w, u
+
+
+def compose_pose(parent, local, xp=NumpyComputeBackend):
+    """Compose position + unit wxyz-quaternion transforms, broadcasting leading axes."""
+    a = parent[..., 3:]
+    w, u = _quat_product(a, local[..., 3:], xp)
     return xp.concat((parent[..., :3] + _rotate(a, local[..., :3], xp), w, u), axis=-1)
 
 

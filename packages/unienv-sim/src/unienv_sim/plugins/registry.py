@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from importlib import import_module, metadata
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from ._metadata import installed_entries
 from .spec import (
     BACKENDS_GROUP,
     COMPONENTS_GROUP,
@@ -55,11 +57,16 @@ def _load(path):
     return value
 
 
-def _supports(spec, kind):
+@lru_cache(maxsize=64)
+def _compatible_version(core, plugin):
     try:
-        return kind in spec.contracts and Version(_CONTRACTS[kind]) in SpecifierSet(spec.contracts[kind])
+        return plugin is not None and Version(core) in SpecifierSet(plugin)
     except InvalidSpecifier:
         return False
+
+
+def _supports(spec, kind):
+    return _compatible_version(_CONTRACTS[kind], spec.contracts.get(kind))
 
 
 def _status(spec, dist):
@@ -79,7 +86,7 @@ def backends() -> Mapping[str, BackendStatus]:
     the entry point's spec module is forbidden in that case.
     """
     providers = {name: ("unregistered", spec) for name, spec in _RUNTIME.items()}
-    for ep in metadata.entry_points(group=BACKENDS_GROUP):
+    for ep in installed_entries(BACKENDS_GROUP, source=metadata.entry_points):
         dist = _distribution(ep)
         if ep.name in providers:
             raise ValueError(f"Backend {ep.name!r} is provided by both {providers[ep.name][0]!r} and {dist!r}")
@@ -148,8 +155,14 @@ def _pick(key, candidates, impl):
 
 
 def _entries(group, key=None):
-    return [(ep.name, _distribution(ep), ep.load) for ep in metadata.entry_points(group=group)
-            if (key is None or ep.name == key) and not _disabled(ep.name, _distribution(ep))]
+    result = []
+    for ep in installed_entries(group, source=metadata.entry_points):
+        if key is not None and ep.name != key:
+            continue
+        dist = _distribution(ep)
+        if not _disabled(ep.name, dist):
+            result.append((ep.name, dist, ep.load))
+    return result
 
 
 def _component_providers(status, kind):
@@ -170,8 +183,8 @@ def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
             from ..remote.components import resolve_hosted_component
 
             return resolve_hosted_component(get_backend(backend), kind, impl)
-    spec = get_backend(backend)
     available = backends()
+    spec = get_backend(backend, _installed=available)
     status = available[backend]
     key = f"{backend}:{kind}"
     candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
@@ -207,14 +220,15 @@ def resolve_override(backend: str, kind: str, *, impl: str | None = None) -> Any
 
 
 def _override_provider(backend, kind, *, impl=None):
-    spec = get_backend(backend)
+    available = backends()
+    spec = get_backend(backend, _installed=available)
     key = f"{backend}:{kind}"
     impl = impl if impl is not None else _config_impl(key)
     if impl == "generic":
         return "generic", None
     candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
     if spec.physics and kind in spec.physics.overrides:
-        candidates.append((backends()[backend].distribution, lambda: _load(spec.physics.overrides[kind])))
+        candidates.append((available[backend].distribution, lambda: _load(spec.physics.overrides[kind])))
     cls = _pick(key, candidates, impl)
     if cls is None:
         return "generic", None

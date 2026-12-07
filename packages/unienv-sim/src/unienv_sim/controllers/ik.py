@@ -8,8 +8,8 @@ import numpy as np
 
 from unienv_interface.backends import NumpyComputeBackend
 
-from ..state.kinematics import _joint_motion, body_poses_from_joints, compose_pose
-from ._ik_model import IDENTITY, SCALAR, IKModel
+from ..state.kinematics import _joint_motion, compose_pose
+from ._ik_model import SCALAR, IKModel
 
 
 def _residual(actual, target, xp, rotation_weight):
@@ -102,33 +102,32 @@ class _BoundedIK:
 
 
 class NumpyDampedLeastSquaresIK(_BoundedIK):
-    """Batched CPU solver using canonical FK and a finite-difference Jacobian."""
+    """Batched CPU solver using canonical FK and an analytic pose Jacobian."""
 
     name = "numpy_dls"
 
-    def _solve(self, target, q, fixed, saved):
-        model = self.model
-        ids = [next(i for i, link in enumerate(model.ir.links) if link.name == name) for name in model.bodies]
-        n, width = q.shape
-        q = q.astype(float)
-        delta = 1e-5 * np.eye(width)
+    def setup(self, ir, links, joints):
+        from ._numpy_ik import NumpyIKKinematics
 
-        def residual(q):
-            # The second axis holds the unperturbed and finite-difference samples.
-            n, samples, _ = q.shape
-            full = np.broadcast_to(fixed[:, None, :], (n, samples, fixed.shape[-1])).astype(float, copy=True)
-            full[..., model.selected] = q
-            poses = body_poses_from_joints(model.ir, np.broadcast_to(IDENTITY, (n * samples, 7)),
-                                           full.reshape(n * samples, -1))[:, ids]
-            poses = compose_pose(poses, model.offsets).reshape(n, samples, len(ids), 7)
-            return _residual(poses, target[:, None], np, self.rotation_weight).reshape(n, samples, -1)
+        super().setup(ir, links, joints)
+        self._kinematics = NumpyIKKinematics(self.model)
+
+    def _solve(self, target, q, fixed, saved):
+        from ._numpy_ik import residual_jacobian
+
+        model = self.model
+        n = len(q)
+        q = q.astype(float)
 
         def one(q):
-            return residual(q[:, None])[:, 0]
+            poses = self._kinematics.forward(q, fixed)
+            return _residual(poses, target, np, self.rotation_weight).reshape(n, -1)
 
         def jacobian(q):
-            values = residual(np.concatenate((q[:, None], q[:, None] + delta), axis=1))
-            return values[:, 0], (values[:, 1:] - values[:, :1]).swapaxes(1, 2) / 1e-5
+            poses, linear, angular = self._kinematics.forward(q, fixed, jacobian=True)
+            error = _residual(poses, target, np, self.rotation_weight)
+            jac = residual_jacobian(error, linear, angular, self.rotation_weight)
+            return error.reshape(n, -1), jac.reshape(n, -1, q.shape[-1])
 
         cost, saved_cost = _sq(one(q), np), _sq(one(saved), np)
         q = np.where((saved_cost < cost)[:, None], saved, q)

@@ -681,3 +681,58 @@ def test_obj_dependency_directives_preserve_text_mode_parsing(tmp_path):
                        b"v 0 0 0\n")
     (tmp_path / "has spaces.mtl").write_text('map_Kd "texture file.png"\n')
     assert {p.name for p in resource_files(source)} == {"mesh.obj", "has spaces.mtl", "other.mtl", "texture file.png"}
+
+
+def test_cached_usd_is_binary_without_changing_explicit_text_export(arm, tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Usd
+
+    from unienv_sim.assets._cache import export_cached
+
+    asset = Asset(arm)
+    authored = asset.export("usd", tmp_path / "text")
+    cached = export_cached(arm, get_exporter("usd"), None, False, cache_dir=tmp_path / "cache")
+    assert authored.path.suffix == ".usda" and cached.path.suffix == ".usdc"
+    assert cached.path.read_bytes().startswith(b"PXR-USDC")
+    a, b = (Usd.Stage.Open(str(r.path)) for r in (authored, cached))
+    assert a.GetRootLayer().ExportToString() == b.GetRootLayer().ExportToString()
+
+
+def test_textured_obj_without_normals_keeps_unspecified_shading(tmp_path):
+    import struct
+
+    pytest.importorskip("trimesh")
+    pytest.importorskip("mujoco")
+    from PIL import Image
+
+    Image.new("RGB", (8, 8), (80, 140, 220)).save(tmp_path / "tex.png")
+    (tmp_path / "box.mtl").write_text("newmtl m\nKd 1 1 1\nmap_Kd tex.png\n")
+    (tmp_path / "box.obj").write_text("""mtllib box.mtl
+v 0 0 0
+v 1 0 0
+v 0 1 0
+v 0 0 1
+vt 0 0
+vt 1 0
+vt 0 1
+usemtl m
+f 1/1 2/2 3/3
+f 1/1 4/2 2/3
+f 2/1 4/2 3/3
+f 3/1 4/2 1/3
+""")
+    (tmp_path / "asset.urdf").write_text('''<robot name="asset"><link name="base">
+<visual><geometry><mesh filename="box.obj"/></geometry></visual>
+</link></robot>''')
+    asset = Asset.load(tmp_path / "asset.urdf")
+    mjcf = asset.export("mjcf", tmp_path / "mj", role="render")
+    meshes = [path for path in mjcf.files if path.suffix == ".msh"]
+    assert meshes
+    assert all(struct.unpack_from("<4i", path.read_bytes())[1] == 0 for path in meshes)
+    gltf = asset.export("gltf", tmp_path / "gl", role="render")
+    raw = gltf.path.read_bytes()
+    length, chunk = struct.unpack_from("<II", raw, 12)
+    assert chunk == 0x4E4F534A
+    doc = json.loads(raw[20:20 + length])
+    attrs = [p["attributes"] for mesh in doc["meshes"] for p in mesh["primitives"]]
+    assert attrs and all("TEXCOORD_0" in a and "NORMAL" not in a for a in attrs)

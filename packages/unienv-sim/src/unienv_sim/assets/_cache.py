@@ -6,12 +6,12 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from importlib.metadata import PackageNotFoundError, version
 import re
 from tempfile import TemporaryDirectory
 
-from ._resources import fingerprint
+from ..plugins._metadata import installed_version
 from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from ._resources import fingerprint
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 
 
@@ -29,10 +29,8 @@ def simulator_versions(backend, *, extra_packages=()):
     """Package versions only; never import a simulator to look up an export."""
     values = []
     for name in dict.fromkeys((f"unienv-sim-{backend}", *_NATIVE.get(backend, ()), *extra_packages)):
-        try:
-            values.append(f"{name}=={version(name)}")
-        except PackageNotFoundError:
-            values.append(f"{name}=absent")
+        version = installed_version(name)
+        values.append(f"{name}=absent" if version is None else f"{name}=={version}")
     return tuple(values)
 
 
@@ -63,6 +61,9 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     if backend:
         installed = simulator_versions(backend) if target_versions is None else tuple(target_versions)
         key += "-" + hashlib.sha256(repr((backend, installed)).encode()).hexdigest()[:16]
+    export_binary = getattr(exporter, "export_cached", None) if exporter.target == "usd" else None
+    if export_binary is not None:
+        key += "-binary"
     if proxy:
         key += "-proxy"
     final = directory / key
@@ -84,7 +85,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
         with TemporaryDirectory(prefix=f".{key}-", dir=directory) as temp:
             staging = Path(temp) / "output"
             staging.mkdir()
-            result = exporter.export(ir, staging, role=role, proxy_visuals=proxy)
+            result = (export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy)
             files = tuple(dict.fromkeys((result.path, *result.files)))
             names = [Path(p).resolve().relative_to(staging.resolve()).as_posix() for p in files]
             if not all((staging / p).is_file() for p in names):

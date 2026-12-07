@@ -34,7 +34,7 @@ def test_hosted_action_observations_and_masked_reload(physics, monkeypatch):
             for node in ('joints', 'tip'):
                 for key in a[node]:
                     np.testing.assert_allclose(a[node][key], b[node][key], atol=1e-6)
-        assert calls == ['step'] * len(calls) and calls
+        assert calls == ['control_interval', 'control_interval']
         mask = np.array([False, True, False])
         a, b = env.reset(mask=mask)[1], other.reset(mask=mask)[1]
         np.testing.assert_array_equal(a['joints']['joint_position'], b['joints']['joint_position'])

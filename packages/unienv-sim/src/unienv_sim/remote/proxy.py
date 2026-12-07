@@ -9,6 +9,7 @@ from math import prod
 import numpy as np
 
 from ..scene.sample import _mask_ids
+from ..state import fields as f
 from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
@@ -16,6 +17,9 @@ from ..world.sim_world import SimWorld
 from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
 from .endpoint import _WIRE
 from .launch import Session
+
+
+_TARGET_FIELD = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
 
 class _Remote:
@@ -81,6 +85,12 @@ class _Remote:
             self._native_report = report
 
     def render(self, requests, mask=None):
+        return self._render_chunks(requests, mask, self._draw)
+
+    def _draw(self, requests, mask):
+        return self._call("render", requests, mask=mask)
+
+    def _render_chunks(self, requests, mask, draw):
         # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
         # response would exceed it; ordinary requests preserve the direct wire buffers.
         sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
@@ -88,10 +98,10 @@ class _Remote:
                         for cam, outputs in requests.items())
         limit = 240 * 1024**2
         if not row_bytes or row_bytes * self.batch_size <= limit:
-            return self._call("render", requests, mask=mask)
+            return draw(requests, mask)
         ids = _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
         if row_bytes * len(ids) <= limit:
-            return self._call("render", requests, mask=mask)
+            return draw(requests, mask)
         take = limit // row_bytes
         if take == 0:
             raise ValueError("A single camera row exceeds the remote frame limit; request fewer outputs per call")
@@ -100,7 +110,7 @@ class _Remote:
         for lo in range(0, len(ids), take):
             hi = min(lo + take, len(ids))
             batch_mask[ids[lo:hi]] = True
-            frame = self._call("render", requests, mask=batch_mask)
+            frame = draw(requests, batch_mask)
             if result is None:
                 result = {cam: {key: np.empty((len(ids), *a.shape[1:]), dtype=a.dtype)
                                 for key, a in images.items()} for cam, images in frame.items()}
@@ -155,12 +165,27 @@ class RemoteRenderer(_Remote, Renderer):
             raise NotImplementedError(f"Native element {name!r} lives in the renderer host")
         return super().native_element(name)
 
-    def sync(self, state, mask=None):
+    def _sync_state(self, state):
         if self._sync_fields is not None:
             # A host can narrow its own transfer without changing Renderer.sync.
-            state = {name: {k: v for k, v in data.items() if k in self._sync_fields}
-                     for name, data in state.items()}
-        self._call("sync", state, mask=mask)
+            return {name: {k: v for k, v in data.items() if k in self._sync_fields}
+                    for name, data in state.items()}
+        return state
+
+    def sync(self, state, mask=None):
+        self._call("sync", self._sync_state(state), mask=mask)
+
+    def _sync_render(self, state, requests, mask=None):
+        pending = True
+
+        def draw(requests, chunk_mask):
+            nonlocal pending
+            if pending:
+                pending = False
+                return self._call("sync_render", self._sync_state(state), mask, requests, mask=chunk_mask)
+            return self._draw(requests, chunk_mask)
+
+        return self._render_chunks(requests, mask, draw)
 
     def close(self):
         self._close_host()
@@ -188,6 +213,9 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._bound_contacts = {}
         self._host_node_spaces, self._host_node_actions, self._host_node_cache = {}, {}, None
         self._interval = None
+        self._interval_results = None
+        self._interval_targets = None
+        self._interval_state = False
 
     def close(self):
         try:
@@ -329,12 +357,15 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._host_node_cache
 
     @contextmanager
-    def _sensor_interval(self, ticks, dt):
-        previous, self._interval = self._interval, (ticks, dt, 0)
+    def _sensor_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+        previous = self._interval, self._interval_results, self._interval_targets, self._interval_state
+        self._interval, self._interval_results = (ticks, dt), None
+        self._interval_targets = [] if defer_targets else None
+        self._interval_state = return_state
         try:
             yield
         finally:
-            self._interval = previous
+            self._interval, self._interval_results, self._interval_targets, self._interval_state = previous
 
     def _host_sensor_readings(self):
         self._session.check()
@@ -343,18 +374,28 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._sensor_cache
 
     def step(self):
+        # WorldEnv calls step consecutively without any task hook between these
+        # ticks. Use the existing host node pre/post path around that interval.
+        if self._interval is not None and self._interval_results is not None:
+            elapsed = next(self._interval_results, None)
+            if elapsed is not None:
+                return elapsed
+            self._interval_results = None
         self._state_cache = self._sensor_cache = self._host_node_cache = None
-        if not self._has_host_sensors and not self._host_nodes:
+        if self._interval is None and not self._has_host_sensors and not self._host_nodes:
             return self._call("step")
-        ticks, dt, index = self._interval or (1, self.world_timestep, 0)
-        actions = self._host_node_actions if index == 0 else {}
-        if index == 0:
-            self._host_node_actions = {}
-        elapsed, snapshot, readings = self._call("step", dt if index == 0 else None,
-                                                 dt if index == ticks - 1 else None, actions)
+        actions, self._host_node_actions = self._host_node_actions, {}
+        if self._interval is None:
+            elapsed, snapshot, readings = self._call("step", self.world_timestep, self.world_timestep, actions)
+        else:
+            ticks, dt = self._interval
+            targets = self._interval_targets or []
+            if self._interval_targets is not None:
+                self._interval_targets = []
+            elapsed, snapshot, readings = self._call("control_interval", ticks, dt, actions, targets, self._interval_state)
+            self._interval_results = iter(elapsed)
+            elapsed = next(self._interval_results)
         self._host_node_cache = readings
-        if self._interval is not None:
-            self._interval = ticks, dt, (index + 1) % ticks
         if snapshot is not None:
             self._state_cache, self._sensor_cache = snapshot
         return elapsed
@@ -371,6 +412,7 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def state(self, mask=None):
         self._session.check()
+        self._flush_interval_targets()
         if mask is None:
             if self._state_cache is None:
                 self._state_cache = self._call("state")
@@ -386,13 +428,39 @@ class RemoteSimWorld(_Remote, SimWorld):
     def write_state(self, fields, mask=None):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
+            self._flush_interval_targets()
             self._state_cache = self._sensor_cache = self._host_node_cache = None
             self._call("write_state", native, mask=mask)
         commit()
 
+    def _flush_interval_targets(self):
+        if self._interval_targets:
+            pending, self._interval_targets = self._interval_targets, []
+            for target, options in pending:
+                self._call("set_actuator_targets", *target, **options)
+
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+        if self._interval_targets is not None:
+            # Validate before queuing so a bad action raises at the setter,
+            # not after later hooks or as a remote solver-step error.
+            if (field := _TARGET_FIELD.get(kind)) is None:
+                raise ValueError(f"Unknown actuator target kind {kind!r}")
+            actuators = self.asset_ir(entity).actuators
+            matching = tuple(i for i, a in enumerate(actuators) if a.kind == kind)
+            ids = matching if actuator_ids is None else tuple(actuator_ids)
+            if any(not isinstance(i, (int, np.integer)) or i not in matching for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+            selected = None if mask is None else np.array(_numpy(mask), copy=True)
+            count = self.batch_size if selected is None else len(_mask_ids(selected, self.batch_size))
+            packed = np.array(_numpy(values), copy=True)
+            dtype = self._state_space[entity][field].dtype if ids else np.float32
+            with np.errstate(over="ignore", invalid="ignore"):
+                if packed.shape != (count, len(ids)) or not np.isfinite(packed.astype(dtype, copy=False)).all():
+                    raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
+            self._interval_targets.append(((entity, kind, packed), dict(actuator_ids=ids, mask=selected)))
+        else:
+            self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
         self._state_cache = self._host_node_cache = None
-        self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
 
     def seed_rng(self, seeds, mask=None):
         self._call("seed_rng", seeds, mask=mask)
