@@ -4,6 +4,7 @@ before importing the simulator, and the generated support matrix is built from t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
 from ..scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS, SCALAR_CHANNELS, MaterialChannel
@@ -101,6 +102,24 @@ class LightingCapabilities:
 
 
 @dataclass(frozen=True)
+class Graphics:
+    """One drawing API, its upstream device families, and the verified subset."""
+    api: str
+    devices: Tuple[str, ...]
+    verified: Tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", self.api):
+            raise ValueError(f"Invalid graphics API {self.api!r}")
+        if not self.devices or len(set(self.devices)) != len(self.devices) or any(
+            d != "cpu" and not re.fullmatch(r"[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*", d) for d in self.devices
+        ):
+            raise ValueError(f"Invalid graphics devices for {self.api!r}: {self.devices!r}")
+        if len(set(self.verified)) != len(self.verified) or not set(self.verified) <= set(self.devices):
+            raise ValueError(f"Graphics.verified must be a subset of devices for {self.api!r}")
+
+
+@dataclass(frozen=True)
 class RenderCapabilities:
     #: Renderers this backend offers, addressed as "<backend>.<renderer>" in CameraSpec.outputs
     #: (the first is the default), e.g. ("raster", "nyx", "batch") for Genesis.
@@ -113,7 +132,10 @@ class RenderCapabilities:
     deformable_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
-    devices: Tuple[str, ...] = ("cuda",)
+    #: Where the renderer returns its native image arrays; unrelated to drawing hardware.
+    output_devices: Tuple[str, ...] = ("cuda",)
+    #: Drawing paths in default preference order. Omitted variants inherit these paths.
+    graphics: Tuple[Graphics, ...] = ()
     #: Optional per-variant capability tables. Omitted variants inherit the backend table.
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
     #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
@@ -122,6 +144,9 @@ class RenderCapabilities:
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
 
     def __post_init__(self):
+        if len({g.api for g in self.graphics}) != len(self.graphics):
+            raise ValueError("A renderer may declare a graphics API only once")
+
         channels = self.material_channels
         if channels is None:
             channels = {"none": frozenset(), "base_color": BASE_COLOR_CHANNELS,

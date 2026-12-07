@@ -21,6 +21,18 @@ def test_spec_is_lazy():
                     "assert 'genesis' not in sys.modules"], check=True)
 
 
+@pytest.mark.parametrize(("variant", "extra"), [("batch", "batch"), ("nyx", "nyx")])
+def test_optional_renderer_unavailable_without_native_package(monkeypatch, variant, extra):
+    from unienv_sim.world.graphics import GraphicsUnavailable
+    from unienv_sim_genesis import _graphics
+    from unienv_sim_genesis.spec import BACKEND
+
+    monkeypatch.setattr(_graphics, "find_spec", lambda _: None)
+    caps = BACKEND.render.capabilities.variants[variant]
+    with pytest.raises(GraphicsUnavailable, match=rf"unienv-sim-genesis\[{extra}\]"):
+        _graphics.setup("genesis", {variant: caps}, {})
+
+
 def _link(name, size=(.2, .2, .2), mass=.5, *, collision=True):
     box = Box(size)
     return Link(name, Inertial(mass, inertia=(.01, .01, .01, 0, 0, 0)),

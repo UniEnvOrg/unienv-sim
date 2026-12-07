@@ -83,34 +83,24 @@ def _environment(settings):
                 os.environ[k] = v
 
 
-def make_classic(model, width, height, max_geom, gpu):
+def make_classic(model, width, height, max_geom, gpu, api):
     from .model import mj
 
     global _egl_choice
-    settings, wanted = _selection(gpu, "gl")
+    settings, wanted = _selection(gpu, "gl") if api == "opengl-egl" else ({}, None)
     with _LOCK, _environment(settings):
         if wanted and _egl_choice is not None and _egl_choice != wanted[0]:
             raise ValueError("mujoco.gl: EGL device is process-wide; select a different GPU in another process")
         renderer = mj.Renderer(model, width=width, height=height, max_geom=max_geom)
         try:
-            native = mj.MjrRendererInfo()
-            mj.mjr_getRendererInfo(native)
-            metadata = {"render_api": native.backend or "opengl"}
-            if os.environ.get("MUJOCO_GL", "egl").lower() in {"egl", "glfw", "glx", "osmesa", "enable"}:
-                from OpenGL import GL
+            from unienv_sim.world._gl_loader import gl_driver_metadata
 
-                for token, field in ((GL.GL_RENDERER, "render_device"), (GL.GL_VENDOR, "render_vendor")):
-                    val = GL.glGetString(token)
-                    if val:
-                        metadata[field] = val.decode(errors="replace")
+            metadata = gl_driver_metadata(api, wanted[0] if wanted else None)
             if wanted:
-                if wanted[1] not in metadata.get("render_device", ""):
-                    raise RuntimeError(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_device')!r}; "
-                                       "select the device before any other EGL context is created")
+                if wanted[1] not in metadata.get("render_hardware", ""):
+                    raise RuntimeError(f"mujoco.gl: requested {wanted[1]}, EGL selected {metadata.get('render_hardware')!r}; "
+                                       "select the EGL device before creating other GL contexts")
                 _egl_choice = wanted[0]
-                metadata["render_gpu"] = wanted[0]
-            else:
-                metadata.setdefault("render_device", "OpenGL driver did not report a device")
             return renderer, metadata
         except BaseException:
             renderer.close()
@@ -158,33 +148,82 @@ def _vulkan_devices():
 _contexts = {}
 
 
-def filament_context(gpu):
+@lru_cache(maxsize=1)
+def lavapipe():
+    """Find an installed Mesa software ICD without depending on a distro suffix."""
+    roots = [Path("/usr/share/vulkan/icd.d"), Path("/etc/vulkan/icd.d")]
+    if prefix := os.environ.get("CONDA_PREFIX"):
+        roots.insert(0, Path(prefix) / "share/vulkan/icd.d")
+    return next((p for root in roots for p in sorted(root.glob("lvp_icd*.json"))), None)
+
+
+def _vulkan_settings(device, gpu):
+    if device == "cpu":
+        if not (icd := lavapipe()):
+            raise ValueError("mujoco.filament: Mesa lavapipe ICD is not installed")
+        return {"VK_DRIVER_FILES": str(icd), "VK_ICD_FILENAMES": str(icd), "NODEVICE_SELECT": "1"}, None
+    return _selection(gpu, "filament")
+
+
+@lru_cache(maxsize=16)
+def _probe_vulkan(loader):
+    env = dict(os.environ)
+    env.update({k: v for k, v in loader if v is not None})
+    try:
+        probe = subprocess.run([sys.executable, "-c", "from unienv_sim_mujoco.gpu import _vulkan_devices; "
+                                "import json; print(json.dumps(_vulkan_devices()))"], env=env,
+                               check=True, capture_output=True, text=True, timeout=10)
+        return json.loads(probe.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+_VK_ENV = ("VK_DRIVER_FILES", "VK_ICD_FILENAMES", "MESA_VK_DEVICE_SELECT", "VK_LOADER_DEVICE_SELECT",
+           "VK_INSTANCE_LAYERS", "NODEVICE_SELECT")
+
+
+def _vulkan_probe(device, gpu):
+    from unienv_sim.world._gl_loader import software_gl
+
+    settings, wanted = _vulkan_settings(device, gpu)
+    loader = tuple((k, settings.get(k, os.environ.get(k))) for k in _VK_ENV)
+    devices = _probe_vulkan(loader)
+    if wanted and devices != [wanted[1]]:
+        return settings, wanted, devices, f"could not isolate {wanted[1]!r}; Vulkan sees {devices!r}"
+    if not devices or not all(software_gl(d) == (device == "cpu") for d in devices):
+        # Don't let Filament silently pick a CPU from a mixed list. Vulkan does
+        # not expose Filament's actual selected device through the Python API.
+        return settings, wanted, devices, f"driver did not isolate the requested device family; Vulkan sees {devices!r}"
+    return settings, wanted, devices, None
+
+
+def vulkan_unavailable(device, gpu):
+    try:
+        return _vulkan_probe(device, gpu)[-1]
+    except ValueError as exc:
+        return str(exc)
+
+
+def filament_context(gpu, device="gpu:vulkan"):
     from mujoco import mjrf
 
-    settings, wanted = _selection(gpu, "filament")
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    settings, wanted, devices, error = _vulkan_probe(device, gpu)
+    if error:
+        raise GraphicsUnavailable(f"mujoco.filament: vulkan/{device} unavailable: {error}")
     with _LOCK, _environment(settings):
-        key = tuple(os.environ.get(k) for k in ("VK_DRIVER_FILES", "VK_ICD_FILENAMES", "MESA_VK_DEVICE_SELECT",
-                                                "VK_LOADER_DEVICE_SELECT", "VK_INSTANCE_LAYERS", "NODEVICE_SELECT"))
+        key = tuple(os.environ.get(k) for k in _VK_ENV)
         if key not in _contexts:
-            # NVIDIA's vkDestroyInstance from a probe can terminate the EGL
-            # display of live classic worlds. Probe in an isolated process.
-            try:
-                probe = subprocess.run([sys.executable, "-c", "from unienv_sim_mujoco.gpu import _vulkan_devices; "
-                                        "import json; print(json.dumps(_vulkan_devices()))"],
-                                       check=True, capture_output=True, text=True, timeout=10)
-                devices = json.loads(probe.stdout)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                devices = []
-            if wanted and devices != [wanted[1]]:
-                raise RuntimeError(f"mujoco.filament: could not isolate {wanted[1]!r}; Vulkan sees {devices!r}. "
-                                   "Check the NVIDIA ICD and the Mesa device-select layer.")
-            metadata = {"render_api": "vulkan", "render_device": devices[0] if len(devices) == 1 else
-                        "Vulkan driver selected (device identity not exposed by MuJoCo)"}
+            metadata = {"render_api": "vulkan", "render_device": device,
+                        "render_gpu": wanted[0] if wanted else None}
+            if len(devices) == 1:
+                metadata["render_hardware"] = devices[0]
             if wanted:
-                metadata.update(render_gpu=wanted[0], render_vendor="NVIDIA")
+                metadata["render_vendor"] = "NVIDIA"
             try:
                 context = mjrf.Context(mjrf.ContextConfig(graphics_api=mjrf.GraphicsApi.GRAPHICS_API_VULKAN))
             except RuntimeError as exc:
-                raise RuntimeError("mujoco.filament requires a working headless Vulkan driver") from exc
+                raise GraphicsUnavailable(f"mujoco.filament: unable to create vulkan/{device} context ({devices})") from exc
             _contexts[key] = context, metadata
         return _contexts[key]

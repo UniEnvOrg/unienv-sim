@@ -112,7 +112,7 @@ class Endpoint(DataTransformation):
             args = (tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in args[0]), *args[1:])
         return getattr(self.obj, op)(*args, **kw)
 
-    def _open(self, wire, version, roles, scene, num_envs, device, seed, options):
+    def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=()):
         from functools import partial
 
         from ..world.renderer import Renderer
@@ -125,6 +125,16 @@ class Endpoint(DataTransformation):
         spec = self.spec
         if not roles or not roles <= {role for role in ("physics", "render") if getattr(spec, role)}:
             raise ValueError(f"Invalid roles {roles} for {spec.name}")
+        graphics = {}
+        if "render" in roles:
+            from ..world.graphics import configure_graphics
+
+            caps = spec.render.capabilities
+            if unknown := set(variants) - set(caps.renderers):
+                raise ValueError(f"Unknown renderer variants: {sorted(unknown)}")
+            active = {v: caps.variants.get(v, caps) for v in variants}
+            setup = _load(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
+            graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
             cls = _load(spec.physics.world)
@@ -142,12 +152,13 @@ class Endpoint(DataTransformation):
             factory = cls
         self.obj = obj = factory(num_envs=num_envs, device=device)
         self.roles = obj.roles = roles
+        obj.graphics_paths, obj.render_options = graphics, render_options or {}
         if "physics" in roles:
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
         self.lease = uuid4().hex
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None))
+                getattr(obj, "_remote_sync_fields", None), graphics)
 
     def _build(self, sample, archive, render_routes, variants, segmentation):
         obj, spec = self.obj, self.spec

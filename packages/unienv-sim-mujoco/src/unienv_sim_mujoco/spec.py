@@ -8,6 +8,7 @@ from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANN
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from ._graphics import GL_PATHS, FILAMENT_PATHS
 from ._override_spec import PER_ENV_OVERRIDES
 
 _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
@@ -15,7 +16,7 @@ _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"dist
 _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, texture_dome_shadows="never", dome=frozenset({"uniform", "texture"}))
 
 _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
-_RENDER = RenderCapabilities(renderers=("gl", "filament"), devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
+_RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, lighting=_GL_LIGHTING)
@@ -31,11 +32,11 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         _WORLD,
-        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",)),
-                                   "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING,
+        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS),
+                                   "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
-        ("mjcf",),
+        ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
 )

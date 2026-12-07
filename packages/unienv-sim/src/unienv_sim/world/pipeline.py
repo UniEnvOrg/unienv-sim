@@ -52,8 +52,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if variant not in caps.renderers:
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.variants.get(variant, caps)
-            if backend == fused and fused_device is not None and fused_device not in caps.devices:
-                raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
+            if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
+                raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS:
                 level = output[4:]
                 supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
@@ -197,8 +197,12 @@ class RenderPipeline(RuntimeRenderControl):
     def check(self) -> None:
         """Check output support and shared scene/camera requirements for mixed renderers."""
         fused = next((name for name, renderer in self.renderers.items() if renderer is self.world), None)
+        device = getattr(self.world, "device", None)
+        # Backends may resolve a default device in their constructor even when
+        # make_world(device=...) was not specified. Validate the resolved one.
+        output_device = getattr(device, "platform", str(device).partition(":")[0]) if device is not None else None
         self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
-                               fused=fused, split_count=len(self.world._ids(self.render_mask)))
+                               fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
     def _plan_segmentation(self):
@@ -222,11 +226,16 @@ class RenderPipeline(RuntimeRenderControl):
         """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
         if route is None:
-            data = {"renderer": "overlay", "lighting": self.output_metadata(camera, "rgb")["lighting"]}
+            rgb = self.output_metadata(camera, "rgb")
+            data = {k: v for k, v in rgb.items() if k == "lighting" or k.startswith("render_")}
+            data["renderer"] = "overlay"
         else:
             backend, variant = route
-            metadata = getattr(self._renderer_for(route), "output_metadata", None)
-            data = dict(metadata(camera, output, variant)) if metadata is not None else {}
+            instance = self._renderer_for(route)
+            api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
+            data = {"render_api": api, "render_device": device, "render_gpu": None}
+            if metadata := getattr(instance, "output_metadata", None):
+                data.update(metadata(camera, output, variant))
             data["renderer"] = f"{backend}.{variant}"
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
