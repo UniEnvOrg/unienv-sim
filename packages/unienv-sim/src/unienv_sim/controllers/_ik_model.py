@@ -8,7 +8,6 @@ from ..assets.ir import AssetIR, JointLimits, Link
 from ..state.kinematics import _unit_axis
 from ..state.layout import joint_reference_position, joint_slices
 
-
 SCALAR = frozenset({"revolute", "continuous", "prismatic"})
 IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
 

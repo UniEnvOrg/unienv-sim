@@ -217,6 +217,7 @@ Whenever a scene, asset, material, light, sensor or output asks for something a 
 
 - **Each domain has a rule table** that lists, per feature, which rung each backend capability leads to: lighting (Section 3, "Lighting"), materials (below), asset conversion losses (Section 4), sensors (Section 9), segmentation, deformables (Section 6). A feature without a rule is refused, so gaps are found, not guessed.
 - **Every applied rung below native is a `FallbackItem`** with its rung (`category`), the feature, the subject and the action. `exact` and equivalent `mapped` items are reported too, for transparency, but never count against an option. Items are listed in the build report, in each output's metadata and in the support matrix (one cell per backend and feature, showing the rung).
+- **Reporting:** applied fallbacks are ledger entries, not warnings. To opt in to a one-time build summary per world, set the `unienv_sim.build` logger to `INFO`. Python warnings are for diagnostic conditions such as schema-version mismatch or a plugin misusing the metadata contract, not applied parity decisions. Invalid arguments raise ordinary validation errors; unsupported capability or placement raises `UnsupportedError` with typed decisions.
 - **Ranked alternatives** count distinct subjects affected by a `baked`, `approximated`, or `dropped` decision (one light converted twice is one subject). `native`, `exact`, and equivalent `mapped` decisions do not count; a `refused` decision makes the option ineligible.
 - **Opt-in for rungs that change meaning.** A rule whose result means something different (emission baked into albedo, a per-environment value collapsed to one) is off by default and enabled per feature (`bake={"emissive": True}`, an explicit `Alternatives` option), never applied silently.
 - **Derived artifacts** (baked textures, HDRI reductions, remeshes, calibrations) are cached in the local asset cache, keyed by their inputs and the target's capabilities.
@@ -328,7 +329,8 @@ For exposure `EV`, saturation radiance is `S = 1.2 × 2^EV` nits. A grey Lambert
 ### Native backend options
 
 Option groups follow native APIs (`option`, `rigid`, `physx`, `solver`, `cycles`,
-etc.). Keys use asset source precedence and merge per field. Core-owned
+etc.). Keys use asset source precedence and merge per field. The `adapter`
+group is scoped to the active physics backend, not to its families. Core-owned
 settings such as the derived timestep, shared gravity and clone/batch layout
 are reserved. Each plugin ships an introspected, versioned schema so the scene
 can reject invalid fields before loading simulators. The native adapter
@@ -1063,7 +1065,6 @@ Each is a Python entry-point group. A package can provide any subset; a backend 
 | `unienv_sim.components` | `"<backend>:<Kind>"` → a component (or an override of a generic node) for a backend the package *doesn't* own | `"genesis:Tactile" = "tacto_gs:Tactile"`, `"genesis:VisualMaterials" = "my_pkg:Materials"` |
 | `unienv_sim.asset_importers` | format → importer into the asset IR | SDF, Gazebo worlds, OnShape exports |
 | `unienv_sim.asset_exporters` | target → exporter from the IR, returning files plus a loss report | Drake's SDFormat dialect |
-| `unienv_sim.solvers` | name → IK / planning solver for the generic controller nodes | `pink`, `mink`, a lab-internal planner |
 
 Native nodes (Section 9) need no registry: they are ordinary classes that declare `backends = {...}`, imported by whoever uses them.
 
@@ -1084,13 +1085,13 @@ BACKEND = BackendSpec(
         overrides={},                                         # e.g. {"LinkPose": "...:FastLinkPose"}
         asset_targets=("drake_sdf", "urdf"),                  # physics export: no visuals
         capabilities=PhysicsCapabilities(parallel_envs="processes", devices=("cpu",),
-                                         deformables="none", liquids="none", deterministic=True),
+                                         deterministic="per_process"),
     ),
     render=RenderRole(                                        # omit for a physics-only backend
         renderer="unienv_sim_drake.render:DrakeRenderer",
         asset_targets=("gltf",),                              # visual export: no collision
-        capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg_link"), batched=False,
-                                        pbr="base_color", splats=False),
+        capabilities=RenderCapabilities(outputs=frozenset({"rgb", "depth", "seg_link"}), batched=False,
+                                        material_channels=frozenset({"base_color"})),
     ),
     contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
     hosting=Hosting(python=">=3.10", extras="sim", docker="ghcr.io/me/drake-sim:1.2"),
@@ -1138,7 +1139,7 @@ pytest --pyargs unienv_sim.conformance --backend drake --report conformance-drak
 - **Components**: contract tests for each component the spec claims, at the claimed versions.
 - **Overrides**: each override must match the generic node it replaces within tolerance on the reference scenes.
 - **Asset parity** on bundled reference assets: a two-link arm, a Franka FR3, a box with known inertia, a mug with full PBR maps, a tendon-coupled finger.
-- **Capability probes**: each declared capability is exercised (declared `liquids` must pour; declared `pbr="full"` must render the reference mug's metallic map).
+- **Capability probes**: each declared capability is exercised (declared liquid `particles` must pour; declared full `material_channels` must render the reference mug's metallic map).
 - **Drift** against MuJoCo CPU as the reference, on the reference scenes; reported, not gated.
 
 The JSON report (plugin version, core version, environment, results) ships with each plugin release. The support matrix reads it: a backend is **conformant** when its latest report passes on the current contracts, **declared** when it only has a spec, and **experimental** when it says so. The website lists every backend that registers.

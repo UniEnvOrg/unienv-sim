@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from .. import __version__
 from ..plugins.spec import Hosting
-from ..remote.endpoint import Endpoint
+from ..remote.endpoint import LeasedEndpoint
 from ..remote.launch import Session
 from ._curobo import Engine
 
@@ -12,10 +12,12 @@ _WIRE = 1
 SPEC = SimpleNamespace(name="curobo", hosting=Hosting(extras=None))
 
 
-class PlanningEndpoint(Endpoint):
+class PlanningEndpoint(LeasedEndpoint):
     """Only the planner operations are exposed, not arbitrary solver methods."""
 
-    def dispatch(self, op, args, kw):
+    _lease_name = "cuRobo planner"
+
+    def _dispatch(self, op, args, kw):
         if op == "open":
             if self.obj is not None:
                 raise RuntimeError("This lease already owns a cuRobo planner")
@@ -25,10 +27,8 @@ class PlanningEndpoint(Endpoint):
             self.obj = Engine(document, **kw)
             self.lease = uuid4().hex
             return self.lease
-        if self.lease is None or not args or args[0] != self.lease:
-            raise RuntimeError("This client does not own the cuRobo planner lease")
         if op == "solve":
-            return self.obj.solve(*args[1:], **kw)
+            return self.obj.solve(*args, **kw)
         if op == "reset_mpc":
             return self.obj.reset_mpc()
         if op == "close":

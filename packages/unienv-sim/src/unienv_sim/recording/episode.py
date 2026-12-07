@@ -10,6 +10,8 @@ from unienv_interface.backends import NumpyComputeBackend as NP
 from unienv_interface.space import DictSpace
 from unienv_interface.space.space_utils import batch_utils as batches
 
+from ..state._arrays import to_numpy
+
 SCHEMA_VERSION = 1
 
 
@@ -19,7 +21,7 @@ def numpy_tree(tree, backend):
     if isinstance(tree, tuple):
         return tuple(numpy_tree(v, backend) for v in tree)
     if backend.is_backendarray(tree):
-        return np.asarray(backend.to_numpy(tree)).copy()
+        return to_numpy(tree, backend=backend).copy()
     return tree
 
 

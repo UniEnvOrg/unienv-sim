@@ -2,9 +2,8 @@
 
 from functools import lru_cache
 
-from unienv_interface.backends import NumpyComputeBackend
-
 import numpy as np
+from unienv_interface.backends import NumpyComputeBackend
 
 from ..state.kinematics import _rotate
 

@@ -1,14 +1,46 @@
-from dataclasses import replace
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 from unienv_interface.world import WorldNode
-
-from unienv_sim import Asset, AssetIR, CameraSpec, Intrinsics, NativeNode, NodeVariants, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets.ir import Actuator, Box, Inertial, Joint, JointLimits, Link, VisualGeom
-from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, RecordingNode, TaskNode, TaskSignals
-from unienv_sim.recording import Episode, EpisodeRenderer, StateReplay, action_replay, export_lerobot, replay_gate
+from unienv_sim import (
+    Asset,
+    AssetIR,
+    CameraSpec,
+    Intrinsics,
+    NativeNode,
+    NodeVariants,
+    Pose,
+    RobotSpec,
+    SceneSpec,
+    make_env,
+    make_world,
+)
+from unienv_sim.assets.ir import (
+    Actuator,
+    Box,
+    Inertial,
+    Joint,
+    JointLimits,
+    Link,
+    VisualGeom,
+)
+from unienv_sim.nodes import (
+    ActuatorTargetNode,
+    JointStateNode,
+    RecordingNode,
+    TaskNode,
+    TaskSignals,
+)
+from unienv_sim.recording import (
+    Episode,
+    EpisodeRenderer,
+    StateReplay,
+    action_replay,
+    export_lerobot,
+    replay_gate,
+)
 
 
 class Reach(TaskNode):
@@ -56,7 +88,7 @@ def demo(tmp_path):
 def test_episode_contract_and_masked_resets(tmp_path):
     pytest.importorskip("h5py")
     spec = scene()
-    assert spec.to_dict()["schema_version"] == 1
+    assert spec.to_dict()["schema_version"] == 2
     with pytest.raises(ValueError, match="Unsupported SceneSpec"):
         SceneSpec.from_dict({**spec.to_dict(), "schema_version": 99})
     env, recorder = task_env(spec, num_envs=2, record=tmp_path)
@@ -71,7 +103,7 @@ def test_episode_contract_and_masked_resets(tmp_path):
     rows = []
     for path in recorder.episodes:
         with Episode(path) as episode:
-            assert episode.metadata["scene"]["schema_version"] == 1
+            assert episode.metadata["scene"]["schema_version"] == 2
             assert episode.metadata["assets"]["physics"]["arm"]["content_hash"]
             assert episode.metadata["seed"]["stream_key"] >= 0
             assert episode.metadata["build_report"]["native_elements"] == {}

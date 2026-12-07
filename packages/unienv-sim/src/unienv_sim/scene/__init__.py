@@ -1,18 +1,56 @@
-from .dist import Dist, Fixed, Uniform, Normal, Choice, Value, ResampleOn
-from .spec import (
-    Pose, AssetSource, RobotSpec, ObjectSpec, ObjectSlot,
-    DeformableRepresentation, ParticleKind, Rod, ClothGrid, VolumeGrid, ParticleBlock,
-    DeformableSource, DeformableMaterial, Attachment, DeformableSpec,
-    CameraOutput, SegmentationLevel, Intrinsics, CameraSpec,
-    Light, DistantLight, PointLight, SpotLight, RectLight, DiskLight, AnyLight,
-    Gradient, Background, DomeLight, Lighting, SplatSpec, Backdrop, SplatBackdrop, MeshBackdrop, HDRIBackdrop, PhysicsSpec, RenderSpec, SceneSpec,
-)
-from .sample import SceneSample, SceneSampler
 from .alternatives import (
-    Alternative, Alternatives, FallbackItem, Selection, SelectionError, as_alternatives, choose,
+    Alternative,
+    Alternatives,
+    FallbackItem,
+    Selection,
+    SelectionError,
+    as_alternatives,
     check_override_keys,
+    choose,
 )
-from .parity import ParityCategory, ParityRefusal, ParityRule, ParityRules
-from .intrinsics import register_intrinsics_preset
-from .native import NativeElement, NativeBuildContext, AfterCompile
 from .contributions import SceneContributions, SceneOpenError
+from .dist import Choice, Dist, Fixed, Normal, ResampleOn, Uniform, Value
+from .intrinsics import register_intrinsics_preset
+from .native import AfterCompile, NativeBuildContext, NativeElement
+from .parity import ParityCategory, ParityRefusal, ParityRule, ParityRules
+from .sample import SceneSample, SceneSampler
+from .spec import (
+    AnyLight,
+    AssetSource,
+    Attachment,
+    Backdrop,
+    Background,
+    CameraOutput,
+    CameraSpec,
+    ClothGrid,
+    DeformableMaterial,
+    DeformableRepresentation,
+    DeformableSource,
+    DeformableSpec,
+    DiskLight,
+    DistantLight,
+    DomeLight,
+    Gradient,
+    HDRIBackdrop,
+    Intrinsics,
+    Light,
+    Lighting,
+    MeshBackdrop,
+    ObjectSlot,
+    ObjectSpec,
+    ParticleBlock,
+    ParticleKind,
+    PhysicsSpec,
+    PointLight,
+    Pose,
+    RectLight,
+    RenderSpec,
+    RobotSpec,
+    Rod,
+    SceneSpec,
+    SegmentationLevel,
+    SplatBackdrop,
+    SplatSpec,
+    SpotLight,
+    VolumeGrid,
+)

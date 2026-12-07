@@ -61,11 +61,6 @@ usd = "unienv_sim.assets.exporters.usd:USDExporter"
 gltf = "unienv_sim.assets.exporters.gltf:GLTFExporter"
 ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"
 
-[project.entry-points."unienv_sim.solvers"]
-portable = "unienv_sim.controllers.ik:PortableIK"
-pyroki = "unienv_sim.controllers.ik:PyRokiIK"
-numpy-dls = "unienv_sim.controllers.ik:NumpyDampedLeastSquaresIK"
-
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -74,8 +69,11 @@ reference = "unienv_sim._reference.spec:BACKEND"
 reference-camera = "unienv_sim._reference.spec:CAMERA"
 
 [tool.pytest.ini_options]
-addopts = "-m 'not slow'"
-markers = ["slow: optional corpus/controller tracking sweeps"]
+addopts = "-m 'not slow and not hosting'"
+markers = [
+    "slow: optional corpus/controller tracking sweeps",
+    "hosting: tests that start a real host subprocess or container",
+]
 
 [tool.setuptools.package-data]
 "unienv_sim.conformance" = ["fixtures/*.xml", "fixtures/*.urdf"]

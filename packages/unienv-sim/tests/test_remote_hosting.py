@@ -1,13 +1,13 @@
 import numpy as np
 import pytest
 from unienv_interface.remote import RemoteError
-
 from unienv_sim import HostConfig, ObjectSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.conformance.helpers import projection_scene
 
 
 @pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
+@pytest.mark.hosting
 def test_remote_world_state_and_masked_writes(backend):
     pytest.importorskip("mujoco")
     if backend == "mjwarp":
@@ -35,6 +35,7 @@ def test_remote_world_state_and_masked_writes(backend):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_split_remote_render_mask_and_labels(monkeypatch):
     scene = projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
@@ -53,7 +54,7 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
 
         monkeypatch.setattr(renderer, "_call", record)
         images = world.render_pipeline.render(["camera"])["camera"]
-        assert calls == ["sync_render"]
+        assert calls == ["render_synced"]
         assert images["depth"].shape == (1, 80, 112)
         assert images["seg_link"].dtype == np.int32
         metadata = world.render_pipeline.output_metadata("camera", "depth")
@@ -64,12 +65,14 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
         make_world(SceneSpec(.02), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
     assert "Traceback" in str(err.value)
 
 
+@pytest.mark.hosting
 def test_hosted_build_refusal_keeps_typed_decisions(tmp_path):
     import subprocess
     import sys
@@ -122,6 +125,7 @@ main()
             raise
 
 
+@pytest.mark.hosting
 def test_attach_single_lease_then_reopen(tmp_path):
     import subprocess
     import sys
@@ -161,6 +165,7 @@ def test_attach_single_lease_then_reopen(tmp_path):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_remote_world_returns_effective_asset_scale():
     from unienv_sim import ObjectSpec, SceneSpec
     from unienv_sim.conformance.scenes import asset
@@ -177,6 +182,7 @@ def test_remote_world_returns_effective_asset_scale():
         world.close()
 
 
+@pytest.mark.hosting
 def test_host_functional_mjx_as_stateful_world():
     from unienv_sim.plugins import backends
 
@@ -199,6 +205,7 @@ def test_host_functional_mjx_as_stateful_world():
         w.close()
 
 
+@pytest.mark.hosting
 def test_host_builds_native_elements_from_frozen_contributions():
     from unienv_sim import NativeElement, SceneSpec
 
@@ -232,6 +239,7 @@ def test_remote_freeze_rejects_in_process_callback():
     assert not w.scene_frozen
 
 
+@pytest.mark.hosting
 def test_hosted_derived_range_uses_client_collision_snapshot():
     from unienv_sim import make_env
     from unienv_sim.conformance.helpers import sensor_case
@@ -251,6 +259,7 @@ def test_hosted_derived_range_uses_client_collision_snapshot():
         env.close()
 
 
+@pytest.mark.hosting
 def test_remote_rejects_unavailable_drawing_device_on_host():
     scene = projection_scene("reference-camera", ("rgb",))
     with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
@@ -259,6 +268,7 @@ def test_remote_rejects_unavailable_drawing_device_on_host():
     assert err.value.type == "GraphicsUnavailable"
 
 
+@pytest.mark.hosting
 def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_path):
     from unienv_sim import (
         Alternative,
@@ -309,6 +319,7 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
         world.close()
 
 
+@pytest.mark.hosting
 def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.conformance.helpers import sensor_case
@@ -336,10 +347,15 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
                                    derived.get_observation()["specific_force"], atol=.02)
         assert world.state()["rig"]["joint_pos"].shape == (2, 1)
         assert calls == ["control_interval"]
+        calls.clear()
+        assert world.step() == pytest.approx(world.world_timestep)
+        assert native.get_observation()["specific_force"].shape == (2, 3)
+        assert calls == ["control_interval"]
     finally:
         env.close()
 
 
+@pytest.mark.hosting
 def test_hosted_targets_and_snapshot_share_substep_call(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.conformance.scenes import arm_scene
@@ -386,6 +402,7 @@ def test_hosted_targets_and_snapshot_share_substep_call(monkeypatch):
 
 @pytest.mark.parametrize("renderer", ["mujoco.gl", "mujoco.filament", "mjwarp.raytrace"])
 @pytest.mark.parametrize("role", ["fused", "split"])
+@pytest.mark.hosting
 def test_hosted_mujoco_family_render_roles(renderer, role):
     from unienv_sim.plugins import backends
     from unienv_sim.world.graphics import GraphicsUnavailable
@@ -422,6 +439,7 @@ def test_hosted_mujoco_family_render_roles(renderer, role):
         world.close()
 
 
+@pytest.mark.hosting
 def test_hosted_mujoco_components_and_placement():
     from unienv_sim import make_env
     from unienv_sim.conformance.scenes import contact_scene
@@ -451,6 +469,7 @@ def test_hosted_mujoco_components_and_placement():
         w.close()
 
 
+@pytest.mark.hosting
 def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch):
     from unienv_sim import Asset, RobotSpec
     from unienv_sim.assets.ir import AssetIR, Joint, Link
@@ -499,7 +518,8 @@ def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch)
 
 def test_stream_send_timeout_bounds_stalled_peer():
     import socket
-    from unienv_interface.remote.transport import StreamTransport, _NONBLOCKING_SEND
+
+    from unienv_interface.remote.transport import _NONBLOCKING_SEND, StreamTransport
 
     if not _NONBLOCKING_SEND:
         pytest.skip("requires nonblocking stream sends")
@@ -520,6 +540,7 @@ def test_websocket_send_timeout_closes_stalled_transport():
     from socket import SHUT_RDWR
     from threading import Event
     from types import SimpleNamespace
+
     from unienv_sim.remote.launch import _bound_websocket_send
 
     closed = Event()
@@ -539,12 +560,14 @@ def test_websocket_send_timeout_closes_stalled_transport():
     assert closed.is_set()
 
 
+@pytest.mark.hosting
 def test_hung_owned_host_is_killed_and_reaped(tmp_path):
     import os
     import signal
     import subprocess
     import sys
     from time import monotonic, sleep
+
     from unienv_sim.remote.launch import Session
 
     if os.name != "posix":
@@ -572,6 +595,7 @@ def test_hung_owned_host_is_killed_and_reaped(tmp_path):
 
 def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     from types import SimpleNamespace
+
     from unienv_sim.remote import launch
 
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
@@ -603,6 +627,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     assert commands[1] == ["docker", "rm", "-f", container]
 
 
+@pytest.mark.hosting
 def test_split_renderer_restart_rebuilds_current_scene():
     scene = projection_scene('reference-camera', ('depth', 'seg_link'))
     world = make_world(scene, physics='reference', render='reference-camera', render_host=HostConfig())
@@ -619,8 +644,10 @@ def test_split_renderer_restart_rebuilds_current_scene():
         world.close()
 
 
+@pytest.mark.hosting
 def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
     from dataclasses import replace
+
     from unienv_sim import Pose
 
     scene = projection_scene('reference-camera', ('depth', 'seg_link'))
@@ -652,6 +679,7 @@ def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
         local.close()
 
 
+@pytest.mark.hosting
 def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     import subprocess
     import sys
@@ -700,20 +728,21 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 18])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 19])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
-    from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
+    from unienv_sim.remote.endpoint import _WIRE, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert _WIRE == 17
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 17'):
+    assert _WIRE == 18
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 18'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 
 
 @pytest.mark.parametrize("custom_hook", [False, True])
+@pytest.mark.hosting
 def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypatch):
     from unienv_interface.world import WorldNode
     from unienv_sim import make_env
@@ -780,6 +809,7 @@ def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypa
         remote.close()
 
 
+@pytest.mark.hosting
 def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
@@ -799,7 +829,7 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
         monkeypatch.setattr(world._composed_world, "_call", call)
         with pytest.raises(ValueError, match="finite actuator values"):
             env.step(np.full((2, 2), np.nan))
-        with world._sensor_interval(4, world.scene.control_dt, defer_targets=True):
+        with world.control_interval(4, world.scene.control_dt, defer_targets=True):
             for values, kwargs, message in (
                 (np.zeros((1, 2)), {}, "finite actuator values"),
                 (np.zeros((2, 2)), {"actuator_ids": [0, 7]}, "Invalid position actuator IDs"),
@@ -817,21 +847,24 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
 
 
 @pytest.mark.parametrize('operation', ['update_scene', 'update_render_lighting'])
-def test_render_synced_preserves_typed_refusal_from_runtime_update(operation):
+@pytest.mark.parametrize('capability_refusal', [False, True])
+def test_render_synced_preserves_typed_refusal_from_runtime_update(operation, capability_refusal):
     from types import SimpleNamespace
 
+    from unienv_sim.errors import SelectionError, UnsupportedError
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.documents import pack_sample
     from unienv_sim.remote.endpoint import Endpoint, MainThread
     from unienv_sim.remote.proxy import RemoteRenderer
-    from unienv_sim.scene.alternatives import SelectionError
     from unienv_sim.scene.parity import FallbackItem
     from unienv_sim.scene.sample import SceneSample
 
     item = FallbackItem('test.camera', 'cam', 'Refuse the proposed edit', category='refused', role='render')
 
+    error = UnsupportedError if capability_refusal else SelectionError
+
     def refuse(_sample):
-        raise SelectionError('runtime edit refused', items=(item,))
+        raise error('runtime edit refused', items=(item,))
 
     def unexpected(*args, **kwargs):
         pytest.fail('host attempted to sync or draw after refusing the edit')
@@ -845,6 +878,87 @@ def test_render_synced_preserves_typed_refusal_from_runtime_update(operation):
     proxy._lease = endpoint.lease
     sample = pack_sample(SceneSample('reset', np.array([0], dtype=np.int64), {}))
     lighting, cameras = (None, sample) if operation == 'update_scene' else (sample, None)
-    with pytest.raises(SelectionError, match='runtime edit refused') as exc:
+    with pytest.raises(error, match='runtime edit refused') as exc:
         proxy._call('render_synced', {'cam': {'rgb': 'points'}}, None, {}, None, lighting, cameras)
+    assert type(exc.value) is error
     assert exc.value.items == (item,)
+
+
+@pytest.mark.hosting
+def test_host_placement_is_fixed_before_scene_freeze(monkeypatch, tmp_path):
+    cfg = tmp_path / 'unienv_sim.toml'
+    cfg.write_text('[hosting.reference]\n')
+    monkeypatch.chdir(tmp_path)
+    world = make_world(SceneSpec(.02), physics='reference')
+    other = tmp_path / 'other'
+    other.mkdir()
+    monkeypatch.chdir(other)
+    try:
+        assert world.hosted_physics
+        initialize(world)
+        assert world.hosted_physics and world._session.process.poll() is None
+    finally:
+        world.close()
+
+
+def test_named_host_env_resolves_an_interpreter_without_activation(monkeypatch, tmp_path):
+    import os
+    import sys
+
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote import launch
+
+    spec = get_backend('reference')
+    envs = tmp_path / 'envs'
+    relative = 'python.exe' if os.name == 'nt' else 'bin/python'
+    python = envs / 'known-host' / relative
+    python.parent.mkdir(parents=True)
+    python.touch()
+    monkeypatch.setenv('CONDA_ENVS_PATH', str(envs))
+    calls = []
+
+    class LaunchCaptured(Exception):
+        pass
+
+    def popen(command, **kwargs):
+        calls.append(command[0])
+        assert tuple(command[1:5]) == ('-u', '-m', 'unienv_sim', 'host')
+        assert 'env' not in kwargs
+        raise LaunchCaptured
+
+    monkeypatch.setattr(launch.subprocess, 'Popen', popen)
+    default = HostConfig()
+    assert default.env is None
+    with pytest.raises(LaunchCaptured):
+        launch.Session(spec, default)
+    with pytest.raises(LaunchCaptured):
+        launch.Session(spec, HostConfig(env='known-host'))
+    assert calls == [sys.executable, str(python)]
+    with pytest.raises(ValueError, match=r"No Python executable found for host env.*interpreter="):
+        launch.Session(spec, HostConfig(env='unknown-unienv-test-host'))
+    assert len(calls) == 2
+
+
+@pytest.mark.hosting
+def test_hosted_mujoco_rod_keeps_build_evidence_across_masked_reload():
+    from unienv_sim import DeformableSpec, Rod
+
+    pytest.importorskip('mujoco')
+    scene = SceneSpec(.01, deformables=[DeformableSpec('rod', 'rod', Rod(.25, 4))])
+    world = make_world(scene, physics='mujoco', num_envs=2, physics_host=HostConfig())
+    try:
+        initialize(world)
+        before = world.build_report()['deformables']['rod']
+        assert any(row['category'] == 'approximated' for row in before['fallbacks'])
+        untouched = world.state()['rod']['vertex_pos'][1].copy()
+        mask = np.array([True, False])
+        for _ in range(2):
+            world.reload(mask=mask)
+            world.reload_stage2(mask=mask)
+            world.after_reload(mask=mask)
+            report = world.build_report()
+            assert report['status'] == 'built'
+            assert report['deformables']['rod'] == before
+            np.testing.assert_array_equal(world.state()['rod']['vertex_pos'][1], untouched)
+    finally:
+        world.close()

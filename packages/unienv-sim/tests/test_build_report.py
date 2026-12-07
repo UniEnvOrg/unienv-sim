@@ -3,13 +3,27 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
-from unienv_sim import (Background, CameraSpec, DistantLight, DomeLight, Gradient, Intrinsics, Lighting, SceneSpec,
-                        make_env, make_world)
-from unienv_sim.world.capabilities import LightingCapabilities
-from unienv_sim.world.light_texture import bake_gradient, generated_texture, reduce_texture, tint_texture
-from unienv_sim.world.lighting import resolve
+from unienv_sim import (
+    Background,
+    CameraSpec,
+    DistantLight,
+    DomeLight,
+    Gradient,
+    Intrinsics,
+    Lighting,
+    SceneSpec,
+    make_env,
+    make_world,
+)
 from unienv_sim.scene.sample import SceneSampler
+from unienv_sim.world.capabilities import LightingCapabilities
+from unienv_sim.world.light_texture import (
+    bake_gradient,
+    generated_texture,
+    reduce_texture,
+    tint_texture,
+)
+from unienv_sim.world.lighting import resolve
 
 
 def test_reports_only_applied_lighting_and_filters_outputs():
@@ -23,7 +37,7 @@ def test_reports_only_applied_lighting_and_filters_outputs():
     env = make_env(world, [])
     try:
         report = world.build_report()
-        assert report['version'] == 2 and report['status'] == 'built'
+        assert report['version'] == 3 and report['status'] == 'built'
         assert json.loads(json.dumps(report, allow_nan=False)) == report
         rgb = world.render_pipeline.output_metadata('view', 'rgb')
         depth = world.render_pipeline.output_metadata('view', 'depth')
@@ -104,7 +118,7 @@ def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch
     ('native', 'world.host.non_recordable', 'native_element/demo'),
 ])
 def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
-    from unienv_sim import HostConfig, SelectionError
+    from unienv_sim import HostConfig, UnsupportedError
 
     outputs = {'rgb': {'variant': 'reference.bad', 'unknown': 'missing-backend'}.get(case)}
     if case == 'overlay':
@@ -116,7 +130,7 @@ def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
         from unienv_sim import NativeElement
 
         world.scene.add(NativeElement('demo', 'reference', 'demo', callback=lambda ctx, element: None), owner='test')
-    with pytest.raises(SelectionError) as exc:
+    with pytest.raises(UnsupportedError) as exc:
         world.freeze_scene()
     item, = exc.value.items
     assert (item.rule_id, item.subject_id, item.category) == (rule, subject, 'refused')
@@ -134,3 +148,68 @@ def test_visual_material_fallback_is_not_reported_for_depth():
     ledger.add(item)
     assert ledger.output_fallbacks('camera/p/rgb', consumers=['renderer.gl']) == ledger.records()
     assert not ledger.output_fallbacks('camera/p/depth', consumers=['renderer.gl'], appearance=False)
+
+
+def _report_section(report):
+    return {'test_backend': {'approximation_count': sum(row['category'] == 'approximated' for row in report['decisions'])}}
+
+
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
+def test_backend_report_section_uses_client_ledger(monkeypatch, hosted):
+    from dataclasses import replace
+
+    from unienv_sim import HostConfig
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.plugins import registry
+
+    original = registry.backends
+
+    def backends():
+        backends = original()
+        status = backends['reference']
+        backends['reference'] = replace(status, spec=replace(status.spec, report_sections=f'{__name__}:_report_section'))
+        return backends
+
+    monkeypatch.setattr(registry, 'backends', backends)
+    scene = SceneSpec(.02, cameras=[CameraSpec('view', (8, 8), Intrinsics(6, 6, 4, 4),
+                                            outputs={'rgb': None, 'depth': None, 'rgb_debug': 'overlay'})])
+    # Hosted physics with a separate renderer: both routes must use the client-side ledger.
+    world = make_world(scene, physics='reference', render='reference-camera',
+                       physics_host=HostConfig() if hosted else None)
+    try:
+        initialize(world)
+        report = world.build_report()
+        assert report['test_backend'] == _report_section(report)['test_backend']
+        assert report['test_backend']['approximation_count'] > 0
+    finally:
+        world.close()
+
+
+def test_host_describe_reads_contract_not_report():
+    from types import SimpleNamespace
+
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.endpoint import Endpoint, MainThread
+
+    endpoint = Endpoint(get_backend('reference'), MainThread())
+    endpoint.lease, endpoint.roles = 'lease', {'physics'}
+    endpoint.obj = SimpleNamespace(state_space={}, index={}, _built_asset_scales={'block': 2.})
+    # A contract refresh must not require assembling any build evidence.
+    assert endpoint.dispatch('describe', ('lease',), {}) == ({}, {}, {'block': 2.})
+
+
+def test_slot_refusal_reports_every_unsupported_slot():
+    from unienv_sim import ObjectSlot, ObjectSpec, UnsupportedError
+    from unienv_sim.conformance.scenes import asset
+
+    box = asset('box.urdf')
+    slots = [ObjectSlot(name, [ObjectSpec('box', box)], mode=mode)
+             for name, mode in [('a', 'native'), ('b', 'park'), ('c', 'native')]]
+    world = make_world(SceneSpec(.02, slots=slots), physics='reference')
+    try:
+        with pytest.raises(UnsupportedError, match="unsupported for 'a'") as refused:
+            world.freeze_scene()
+        assert [item.subject_id for item in refused.value.items] == ['slot/a', 'slot/c']
+        assert [item['subject_id'] for item in world.build_report()['fallbacks']] == ['slot/a', 'slot/c']
+    finally:
+        world.close()

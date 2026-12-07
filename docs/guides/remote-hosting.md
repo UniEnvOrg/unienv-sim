@@ -18,7 +18,7 @@ world = make_world(scene, physics="mjwarp", render="blender",
 
 Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use `resolve_component(world, kind)` from `unienv_sim.plugins`. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure `FuncWorld` and JIT rollouts stay in the host process.
 
-For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role.
+For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role. Placement is captured by `make_world`; changes to the file or working directory apply to new worlds only.
 
 ```toml
 [hosting.blender]

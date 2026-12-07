@@ -1,9 +1,9 @@
 """Shared Linux offscreen-GL setup; must run before importing native renderers."""
-from ctypes.util import find_library
-from functools import lru_cache
 import os
 import subprocess
 import sys
+from ctypes.util import find_library
+from functools import lru_cache
 
 from .graphics import GraphicsUnavailable
 

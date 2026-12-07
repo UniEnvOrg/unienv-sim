@@ -23,9 +23,22 @@ the import/export loss report).
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import (Any, Callable, Collection, Generic, Iterable, Literal, Mapping, Optional, Sequence, Tuple,
-                    TypeVar, Union)
+from typing import (
+    Any,
+    Callable,
+    Collection,
+    Generic,
+    Iterable,
+    Literal,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+    TypeVar,
+    Union,
+)
 
+from ..errors import SelectionError as SelectionError
 from .parity import FallbackItem  # re-exported for existing callers
 
 T = TypeVar("T")
@@ -34,14 +47,6 @@ T = TypeVar("T")
 OptionRef = Union[int, str]
 SelectRule = Literal["fewest_fallbacks", "priority"]
 FallbackPolicy = Literal["approximate", "strict"]
-
-
-class SelectionError(ValueError):
-    """No option can be used, with the refused decisions available for reporting."""
-
-    def __init__(self, message, *, items: Iterable[FallbackItem] = ()):
-        super().__init__(message)
-        self.items = tuple(items)
 
 
 @dataclass(frozen=True)

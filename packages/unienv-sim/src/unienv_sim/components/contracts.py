@@ -7,7 +7,7 @@ environments (``None``: all) and values passed for a mask hold the selected rows
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any, ClassVar, Literal, Mapping, Optional, Sequence
+from typing import Any, ClassVar, Literal, Mapping, Optional
 
 from .base import Component
 

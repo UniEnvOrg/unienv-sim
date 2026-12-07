@@ -1,7 +1,6 @@
 """Batched rigid transforms and tree kinematics in canonical link order."""
 
 import numpy as np
-
 from unienv_interface.backends import NumpyComputeBackend
 
 from ..scene.spec import Pose

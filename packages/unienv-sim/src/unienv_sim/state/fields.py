@@ -36,6 +36,7 @@ BODY_TWIST = "body_twist"          # (N, B, 6) optional
 ACTUATOR_TARGET_POS = "actuator_target_pos"   # (N, A)
 ACTUATOR_TARGET_VEL = "actuator_target_vel"   # (N, A)
 ACTUATOR_EFFORT = "actuator_effort"           # (N, A) commanded effort
+ACTUATOR_TARGET_FIELDS = {"position": ACTUATOR_TARGET_POS, "velocity": ACTUATOR_TARGET_VEL, "effort": ACTUATOR_EFFORT}
 CONTROLLER = "controller"          # node name -> (N, J) IK warm-start coordinates in canonical order
 # ---- deformables (L0)
 VERTEX_POS = "vertex_pos"          # (N, V, 3) world frame

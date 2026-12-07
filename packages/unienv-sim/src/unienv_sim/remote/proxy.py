@@ -1,14 +1,14 @@
 """Client adapters for the simulator roles; the composer retains scene and task state."""
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import fields
+from dataclasses import dataclass, fields
 from math import prod
 
 import numpy as np
 
-from ..scene.alternatives import SelectionError
+from ..errors import SelectionError, UnsupportedError
 from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..state import fields as f
@@ -16,22 +16,26 @@ from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
-from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
-from .endpoint import _PARITY_OPS, _WIRE
+from .documents import (
+    archive_assets,
+    pack_lighting,
+    pack_sample,
+    pack_segmentation,
+    scene_document,
+)
+from .endpoint import _WIRE, wraps_refusal
 from .launch import Session
 
 
-_TARGET_FIELD = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
-
-
 def _parity_result(op, response):
-    if op not in _PARITY_OPS:
+    if not wraps_refusal(op):
         return response
     ok, payload = response
     if ok:
         return payload
-    message, items = payload
-    raise SelectionError(message, items=(FallbackItem(**item) for item in items))
+    message, items, *kind = payload
+    error = UnsupportedError if kind == ["unsupported"] else SelectionError
+    raise error(message, items=(FallbackItem(**item) for item in items))
 
 
 class _Remote:
@@ -194,19 +198,7 @@ class RemoteRenderer(_Remote, Renderer):
     def sync(self, state, mask=None):
         self._call("sync", self._sync_state(state), mask=mask)
 
-    def _sync_render(self, state, requests, mask=None):
-        pending = True
-
-        def draw(requests, chunk_mask):
-            nonlocal pending
-            if pending:
-                pending = False
-                return self._call("sync_render", self._sync_state(state), mask, requests, mask=chunk_mask)
-            return self._draw(requests, chunk_mask)
-
-        return self._render_chunks(requests, mask, draw)
-
-    def _render_synced(self, state, requests, *, mask, lighting, cameras):
+    def render_synced(self, state, requests, *, mask, lighting=None, cameras=None):
         # On an oversized image call, stage updates once and synchronize the
         # whole selected state before the first chunk, as with standalone sync.
         payload = (self._sync_state(state), mask, pack_sample(lighting) if lighting is not None else None,
@@ -226,6 +218,36 @@ class RemoteRenderer(_Remote, Renderer):
         self._close_host()
 
 
+@dataclass(slots=True)
+class _HostCaches:
+    state: dict | None = None
+    sensors: dict | None = None
+    nodes: dict | None = None
+
+    def drop(self, *, state=True, sensors=True, nodes=True):
+        if state:
+            self.state = None
+        if sensors:
+            self.sensors = None
+        if nodes:
+            self.nodes = None
+
+
+@dataclass(slots=True)
+class _Interval:
+    ticks: int
+    dt: float
+    return_state: bool
+    targets: list | None
+    elapsed: Iterator[float] | None = None
+
+    def take_targets(self):
+        if self.targets is None:
+            return []
+        pending, self.targets = self.targets, []
+        return pending
+
+
 class RemoteSimWorld(_Remote, SimWorld):
     hosted_physics = True
 
@@ -242,15 +264,13 @@ class RemoteSimWorld(_Remote, SimWorld):
         self.device = None
         self._state_space = None
         self._index = {}
-        self._state_cache = None
+        self._host_caches = _HostCaches()
         self._has_host_sensors = bool(sensor_choices)
-        self._host_sensor_spaces, self._sensor_cache = {}, None
-        self._bound_contacts = {}
-        self._host_node_spaces, self._host_node_actions, self._host_node_cache = {}, {}, None
+        self._host_sensor_spaces = {}
+        self._host_nodes = []
+        self._host_node_spaces, self._host_node_actions = {}, {}
         self._interval = None
-        self._interval_results = None
-        self._interval_targets = None
-        self._interval_state = False
+        self._bound_contacts = {}
 
     def close(self):
         try:
@@ -290,7 +310,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         validate(select(as_tree(self.state_space)), checkpoint["physics"], "physics")
         sample = self.sampled_scene()
         self._close_host()
-        self._state_cache = self._sensor_cache = None
+        # Restart refreshes state and sensors; node caches are dropped by node phases.
+        self._host_caches.drop(nodes=False)
         self._compiled = False
         self.device = self._host_device
         try:
@@ -320,16 +341,15 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        report, self._host_deformable_report, self._host_physics_decisions = self._call("compile")
+        report, self._deformable_build_rows, decisions = self._call("compile")
+        self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
         self._native_report.update({name: row for name, row in report.items()
                                     if row["status"] != "ignored" or name not in self._native_report})
         self._refresh_contract()
 
-    def _deformable_report(self):
-        return getattr(self, "_host_deformable_report", None) or super()._deformable_report()
-
-    def _physics_adapter_decisions(self):
-        return tuple(FallbackItem(**item) for item in getattr(self, "_host_physics_decisions", ()))
+    def _physics_build_evidence(self, full):
+        items, self._pending_host_evidence = self._pending_host_evidence, ()
+        return items
 
     def native_element(self, name):
         if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
@@ -341,35 +361,24 @@ class RemoteSimWorld(_Remote, SimWorld):
         raise NotImplementedError(f"Native element {name!r} lives in the simulator host; see build_report() for its disposition")
 
     def _refresh_contract(self):
-        self._state_cache = None
+        # Describing spaces/layout only invalidates state readback.
+        self._host_caches.drop(sensors=False, nodes=False)
         from ..assets._scale import scale_ir
 
-        self._state_space, index, *scales = self._call("describe")
-        self._built_asset_scales = scales[0] if scales else {}
-        self._host_build_report = scales[1] if len(scales) > 1 else {}
+        self._state_space, index, self._built_asset_scales = self._call("describe")
         self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
-    def build_report(self):
-        # Keep client-owned sensor/provider provenance; expose additional
-        # diagnostics produced by the simulator on the host.
-        from copy import deepcopy
-
-        report = {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
-        if "isaac_parity" in report:
-            report["isaac_parity"] = [item for item in report["decisions"]
-                                     if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
-        return report
-
     def _node_phase(self, stage, **kwargs):
         if self._host_nodes:
-            self._host_node_cache = None
+            # Only hosted node lifecycle observations depend on this phase.
+            self._host_caches.drop(state=False, sensors=False)
             return self._call("node_phase", stage, **kwargs)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
         if mask is None or not self._compiled:
-            self._host_deformable_report, self._host_physics_decisions = None, ()
+            self._pending_host_evidence = ()
         super().reload(seed=seed, mask=mask, **kwargs)
         self._host_node_actions.clear()
         self._node_phase("reload", seed=seed, mask=self._pending[2], **kwargs)
@@ -383,7 +392,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         super().after_reload(mask=mask, **kwargs)
         if self._has_host_sensors:
             self._host_sensor_spaces = self._call("sensor_bind", mask)
-            self._sensor_cache = None
+            # Rebinding sensors replaces their observation contract only.
+            self._host_caches.drop(state=False, nodes=False)
         if self._host_nodes:
             self._host_node_spaces = self._node_phase("after_reload", mask=effective_mask)
 
@@ -395,56 +405,53 @@ class RemoteSimWorld(_Remote, SimWorld):
     def after_reset(self, *, mask=None, **kwargs):
         self._node_phase("after_reset", mask=mask)
         if self._has_host_sensors:
-            self._state_cache, self._sensor_cache = self._call("sensor_reset", mask)
+            self._host_caches.state, self._host_caches.sensors = self._call("sensor_reset", mask)
 
     def _host_node_readings(self):
         self._session.check()
-        if self._host_node_cache is None:
-            self._host_node_cache = self._call("node_snapshot")
-        return self._host_node_cache
+        if self._host_caches.nodes is None:
+            self._host_caches.nodes = self._call("node_snapshot")
+        return self._host_caches.nodes
 
     @contextmanager
-    def _sensor_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
-        previous = self._interval, self._interval_results, self._interval_targets, self._interval_state
-        self._interval, self._interval_results = (ticks, dt), None
-        self._interval_targets = [] if defer_targets else None
-        self._interval_state = return_state
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+        previous = self._interval
+        self._interval = _Interval(ticks, dt, return_state, [] if defer_targets else None)
         try:
             yield
         finally:
-            self._interval, self._interval_results, self._interval_targets, self._interval_state = previous
+            self._interval = previous
 
     def _host_sensor_readings(self):
         self._session.check()
-        if self._sensor_cache is None:
-            self._state_cache, self._sensor_cache = self._call("sensor_snapshot")
-        return self._sensor_cache
+        if self._host_caches.sensors is None:
+            self._host_caches.state, self._host_caches.sensors = self._call("sensor_snapshot")
+        return self._host_caches.sensors
 
     def step(self):
         # WorldEnv calls step consecutively without any task hook between these
         # ticks. Use the existing host node pre/post path around that interval.
-        if self._interval is not None and self._interval_results is not None:
-            elapsed = next(self._interval_results, None)
+        interval = self._interval
+        if interval is not None and interval.elapsed is not None:
+            elapsed = next(interval.elapsed, None)
             if elapsed is not None:
                 return elapsed
-            self._interval_results = None
-        self._state_cache = self._sensor_cache = self._host_node_cache = None
-        if self._interval is None and not self._has_host_sensors and not self._host_nodes:
+            interval.elapsed = None
+        self._host_caches.drop()
+        if interval is None and not self._has_host_sensors and not self._host_nodes:
             return self._call("step")
         actions, self._host_node_actions = self._host_node_actions, {}
-        if self._interval is None:
-            elapsed, snapshot, readings = self._call("step", self.world_timestep, self.world_timestep, actions)
+        if interval is None:
+            elapsed, snapshot, readings = self._call("control_interval", 1, self.world_timestep, actions, [], False)
+            elapsed = elapsed[0]
         else:
-            ticks, dt = self._interval
-            targets = self._interval_targets or []
-            if self._interval_targets is not None:
-                self._interval_targets = []
-            elapsed, snapshot, readings = self._call("control_interval", ticks, dt, actions, targets, self._interval_state)
-            self._interval_results = iter(elapsed)
-            elapsed = next(self._interval_results)
-        self._host_node_cache = readings
+            elapsed, snapshot, readings = self._call("control_interval", interval.ticks, interval.dt, actions,
+                                                     interval.take_targets(), interval.return_state)
+            interval.elapsed = iter(elapsed)
+            elapsed = next(interval.elapsed)
+        self._host_caches.nodes = readings
         if snapshot is not None:
-            self._state_cache, self._sensor_cache = snapshot
+            self._host_caches.state, self._host_caches.sensors = snapshot
         return elapsed
 
     @property
@@ -461,13 +468,13 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._session.check()
         self._flush_interval_targets()
         if mask is None:
-            if self._state_cache is None:
-                self._state_cache = self._call("state")
-            state = self._state_cache
-        elif self._state_cache is not None:
+            if self._host_caches.state is None:
+                self._host_caches.state = self._call("state")
+            state = self._host_caches.state
+        elif self._host_caches.state is not None:
             ids = self._ids(mask)
             state = {entity: {key: value[ids] for key, value in data.items()}
-                     for entity, data in self._state_cache.items()}
+                     for entity, data in self._host_caches.state.items()}
         else:
             state = self._call("state", mask=mask)
         return self._with_controller_state(state, mask)
@@ -476,21 +483,21 @@ class RemoteSimWorld(_Remote, SimWorld):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
             self._flush_interval_targets()
-            self._state_cache = self._sensor_cache = self._host_node_cache = None
+            self._host_caches.drop()
             self._call("write_state", native, mask=mask)
         commit()
 
     def _flush_interval_targets(self):
-        if self._interval_targets:
-            pending, self._interval_targets = self._interval_targets, []
-            for target, options in pending:
+        if self._interval is not None and self._interval.targets:
+            for target, options in self._interval.take_targets():
                 self._call("set_actuator_targets", *target, **options)
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        if self._interval_targets is not None:
+        interval = self._interval
+        if interval is not None and interval.targets is not None:
             # Validate before queuing so a bad action raises at the setter,
             # not after later hooks or as a remote solver-step error.
-            if (field := _TARGET_FIELD.get(kind)) is None:
+            if (field := f.ACTUATOR_TARGET_FIELDS.get(kind)) is None:
                 raise ValueError(f"Unknown actuator target kind {kind!r}")
             actuators = self.asset_ir(entity).actuators
             matching = tuple(i for i, a in enumerate(actuators) if a.kind == kind)
@@ -504,10 +511,11 @@ class RemoteSimWorld(_Remote, SimWorld):
             with np.errstate(over="ignore", invalid="ignore"):
                 if packed.shape != (count, len(ids)) or not np.isfinite(packed.astype(dtype, copy=False)).all():
                     raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
-            self._interval_targets.append(((entity, kind, packed), dict(actuator_ids=ids, mask=selected)))
+            interval.targets.append(((entity, kind, packed), dict(actuator_ids=ids, mask=selected)))
         else:
             self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
-        self._state_cache = self._host_node_cache = None
+        # Target writes change state and node reads, but not sampled sensor readings.
+        self._host_caches.drop(sensors=False)
 
     def seed_rng(self, seeds, mask=None):
         self._call("seed_rng", seeds, mask=mask)
@@ -516,14 +524,15 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("bind_deformable_attachments", mask=mask)
 
     def reset_envs(self, mask=None):
-        self._state_cache = self._sensor_cache = self._host_node_cache = None
+        self._host_caches.drop()
         self._call("reset_envs", mask=mask)
 
     def apply_reset_sample(self, sample, mask=None):
         self._call("apply_reset_sample", pack_sample(sample), pack_sample(self.sampled_scene()), mask=mask)
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        self._state_cache = None
+        # Parking changes canonical state; observation caches refresh in the node/sensor phases.
+        self._host_caches.drop(sensors=False, nodes=False)
         self._call("park_slot_choice", slot, choice, pose, mask)
 
     def reload_envs(self, sample, mask=None):
