@@ -46,8 +46,13 @@ Only Young's modulus (20 kPa → 10.28 kPa) was fitted to the nominal load.
 A separate modulus sweep with the authored contact parameters found disjoint
 MuJoCo Young's-modulus windows for ±10% of **mean compression**: 13.07–16.06,
 9.29–11.48, and 7.24–9.02 kPa, respectively. A material-only E override thus
-cannot pass all three loads even if transient errors are ignored. This is a
-measured **approximation**, not a transferable material override.
+cannot pass all three loads even if transient errors are ignored. A bounded
+[MuJoCo fit to all three loads](data/genesis-deformables/compression-mujoco-multi-v2.json),
+allowing E, Poisson ratio, shell radius, and both contact coefficients to vary,
+still left **23.36%, 10.18%, 26.76%** error. This is evidence about this fixture
+and parameterization, not a proof that no contact model could match it.
+Compression remains a measured **approximation**, not a transferable material
+override.
 
 ### Bounce: independent contact fits transfer to nearby drop heights
 
