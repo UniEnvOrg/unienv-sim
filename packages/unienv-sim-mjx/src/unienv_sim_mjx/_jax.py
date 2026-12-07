@@ -3,7 +3,7 @@
 import logging
 import os
 import sys
-from unienv_sim_mujoco._gl_default import default_gl
+from unienv_sim_mujoco.family_spec import default_gl
 
 from ._upstream import has_initialized_gpu_client
 

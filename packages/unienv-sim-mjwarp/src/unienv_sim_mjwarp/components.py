@@ -164,7 +164,7 @@ def apply_scene_properties(w, sample, mask):
 
 
 def apply_native_overrides(w, sample, mask):
-    from unienv_sim_mujoco._overrides import _CONSTANTS, native_writes
+    from unienv_sim_mujoco.family import CONSTANT_FIELDS, native_writes
 
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
@@ -176,6 +176,6 @@ def apply_native_overrides(w, sample, mask):
         if name == "body_mass":
             wp.to_torch(m.body_inertia)[i] *= (value / buffer[i])[:, None]
         buffer[i] = value
-    if any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes):
+    if any(name in CONSTANT_FIELDS or name == "mass_only" for name, _, _ in writes):
         with w._cuda():
             mjw.set_const(m, w._data)

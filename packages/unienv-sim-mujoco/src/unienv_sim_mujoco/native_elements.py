@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from unienv_sim.scene import AfterCompile
 
-from .model import mj
+from ._model import mj
 
 _SITE_TYPES = {"accelerometer", "gyro", "framequat", "force", "torque", "touch", "rangefinder"}
 _JOINT_TYPES = {"jointactuatorfrc", "jointpos", "jointvel"}

@@ -1,7 +1,7 @@
 """Use MuJoCo's dense contact sensor as a batched transport, not as a pressure model."""
 import numpy as np
 
-from .model import mj
+from ._model import mj
 
 # The found field contains the full count (including contacts beyond the array).
 # Dense storage is bounded independently of the number of geoms in the scene;

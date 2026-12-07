@@ -1,4 +1,6 @@
-"""Shared vocabulary for the two adapters of the MuJoCo model."""
+"""Lightweight friend API for MuJoCo-family discovery and runtime bootstrap."""
+import os
+
 from unienv_sim.assets import OverridePath as P
 
 PER_ENV_OVERRIDES = frozenset(p.value for p in (
@@ -7,3 +9,11 @@ PER_ENV_OVERRIDES = frozenset(p.value for p in (
     P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
     P.ACTUATOR_KP, P.ACTUATOR_KD, P.ACTUATOR_EFFORT_LIMIT, P.ACTUATOR_CTRL_RANGE,
 ))
+
+
+__all__ = ("PER_ENV_OVERRIDES", "default_gl")
+
+
+def default_gl() -> None:
+    """Set the default before the first MuJoCo engine import."""
+    os.environ.setdefault("MUJOCO_GL", "egl")

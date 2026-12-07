@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .model import mj
+from ._model import mj
 
 
 def classic_geometry(renderer, outputs, model, labels):

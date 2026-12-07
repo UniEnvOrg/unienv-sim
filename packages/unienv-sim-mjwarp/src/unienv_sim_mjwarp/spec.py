@@ -6,9 +6,9 @@ from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
-from unienv_sim.world.capabilities import LightingCapabilities
+from unienv_sim.plugins import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
+from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 

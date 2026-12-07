@@ -8,13 +8,12 @@ import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
-from unienv_sim_mujoco import _native_options
 from unienv_sim_mujoco import family
-from unienv_sim_mujoco._checkpoint import Checkpoint
-from unienv_sim_mujoco._flex import attach_flexes, configure_flex
-from unienv_sim_mujoco._scene import attach_entities
-from unienv_sim_mujoco._scale import validate_scene_scales
-from unienv_sim_mujoco.model import mj
+from unienv_sim_mujoco.family import Checkpoint
+from unienv_sim_mujoco.family import attach_flexes, configure_flex
+from unienv_sim_mujoco.family import attach_entities
+from unienv_sim_mujoco.family import validate_scene_scales
+from unienv_sim_mujoco.family import mj
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
 from unienv_sim.state.layout import split_slot_assets
@@ -200,7 +199,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
 
     def _compile_host(self):
         from .components import BATCHED_PROPERTIES
-        from unienv_sim_mujoco._overrides import bind_native_overrides, prepare_native_drives
+        from unienv_sim_mujoco.family import bind_native_overrides, prepare_native_drives
 
         if not self._render_only:
             prepare_native_drives(self)
@@ -239,7 +238,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
     def _build_model_and_data(self, m, d, fields):
         self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
         if not self._render_only:
-            _native_options.observe(self, mj, m.opt, "mjwarp", self._model.opt)
+            family.observe_physics_options(self, mj, m.opt, "mjwarp", self._model.opt)
         self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
                                       if not self._render_only else {})

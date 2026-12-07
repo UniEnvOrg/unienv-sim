@@ -14,11 +14,10 @@ from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.state import fields as f
 from unienv_sim.state import entity_state_space
 from unienv_sim.world.sim_world import SimWorld
-from unienv_sim_mujoco import _native_options
 from unienv_sim_mujoco import family
-from unienv_sim_mujoco._checkpoint import Checkpoint
-from unienv_sim_mujoco._overrides import bind_native_overrides, native_writes, prepare_native_drives
-from unienv_sim_mujoco._scene import attach_entities
+from unienv_sim_mujoco.family import Checkpoint
+from unienv_sim_mujoco.family import bind_native_overrides, native_writes, prepare_native_drives
+from unienv_sim_mujoco.family import attach_entities
 
 from .cache import configure_compilation_cache
 from .functional import MjxFuncWorld, select_rows
@@ -185,7 +184,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
-        _native_options.observe(self, mj, host.opt, "mjx", model.opt)
+        family.observe_physics_options(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,

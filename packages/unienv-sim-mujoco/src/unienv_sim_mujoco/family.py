@@ -13,10 +13,29 @@ from unienv_sim.world import EntityIndex
 from unienv_sim.world.native_options import read_schema
 
 from . import _native_options, sensors
-from ._render_bind import add_camera, bind_mounts, bind_part_geoms, RenderHost, validate_camera
-from ._scale import check_built_scale
+from ._checkpoint import Checkpoint
+from ._flex import Flex, attach_flexes, configure_flex
+from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from ._native_options import observe as observe_physics_options
+from ._overrides import _CONSTANTS as CONSTANT_FIELDS, bind_native_overrides, native_writes, prepare_native_drives
+from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms, validate_camera
+from ._scene import attach_entities, bind_backdrop_ids
+from ._scale import check_built_scale, validate_scene_scales
+from ._segmentation import palettes
 from ._surface import body_contact_geoms, contact_geoms, ratio_to_restitution, restitution_to_ratio
-from .model import Part, mj
+from ._model import Part, mj, native_id
+from .visual_materials import VisualMaterials, explicit_rgba
+
+__all__ = (
+    "Checkpoint", "CONSTANT_FIELDS", "FamilyBodyProperties", "FamilyContact", "FamilyWorldMixin", "Flex", "Part",
+    "RenderHost", "TARGET_FIELD_BY_KIND", "VisualMaterials", "add_camera", "ambient_rgb", "apply_physics_options",
+    "attach_entities", "attach_flexes", "bind_backdrop_ids", "bind_mounts", "bind_native_overrides", "bind_part_geoms",
+    "body_contact_geoms", "build_state_spaces", "configure_flex", "contact_geoms", "default_substep", "explicit_rgba",
+    "iter_sampled_properties", "light_args", "mj", "native_id", "native_writes", "new_spec", "observe_physics_options",
+    "palettes", "physics_options", "prepare_native_drives", "quaternion_slices", "ratio_to_restitution",
+    "resolve_actuator_ids", "restitution_to_ratio", "skybox_pixels", "split_asset_key", "unitless_rgb",
+    "validate_camera", "validate_scene_scales",
+)
 
 TARGET_FIELD_BY_KIND = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL,
                         "effort": f.ACTUATOR_EFFORT}

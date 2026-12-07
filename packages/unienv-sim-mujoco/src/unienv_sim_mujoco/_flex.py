@@ -7,7 +7,7 @@ import numpy as np
 from unienv_sim.assets import initial_deformable_state, rest_geometry
 from unienv_sim.state import fields as f
 
-from .model import mj, native_id
+from ._model import mj, native_id
 
 FLEX_KINDS = frozenset({"rod", "cloth", "volume"})
 

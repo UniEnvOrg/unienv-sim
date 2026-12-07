@@ -111,7 +111,7 @@ def wrench(world, entity, link):
     model = world.host_model
     bid = world._ordinary[entity].body_id(model, link)
     root = int(model.body_rootid[bid])
-    from .model import mj
+    from ._model import mj
 
     # Batch keeps its full solver contact state only on its contact path.
     world._enable_contacts()
@@ -131,7 +131,7 @@ def wrench(world, entity, link):
 
 
 def _ragged_tactile(world, entity, link, pose, size, shape, depth):
-    from .model import mj
+    from ._model import mj
 
     bid = world._ordinary[entity].body_id(world._host, link)
     world._enable_contacts()

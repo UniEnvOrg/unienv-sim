@@ -8,7 +8,7 @@ import warnings
 import numpy as np
 from mujoco.batch import Batch, MODEL_FIELDS
 
-from .model import mj
+from ._model import mj
 
 
 _INTEGRATION = mj.mjtState.mjSTATE_INTEGRATION

@@ -2,7 +2,7 @@
 
 import json
 
-from .gpu import _vulkan_devices
+from ._gpu import _vulkan_devices
 
 
 if __name__ == "__main__":

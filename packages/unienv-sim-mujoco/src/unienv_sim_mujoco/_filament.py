@@ -10,10 +10,10 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 
-from .ibl import image_model
-from .lighting import skybox_radiance
-from .gpu import filament_context
-from .model import mj
+from ._ibl import image_model
+from ._lighting import skybox_radiance
+from ._gpu import filament_context
+from ._model import mj
 
 
 # With post-processing disabled, the wheel uses a fixed camera exposure

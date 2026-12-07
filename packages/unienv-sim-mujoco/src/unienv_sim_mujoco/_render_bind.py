@@ -7,7 +7,7 @@ import numpy as np
 from unienv_sim.scene.spec import CameraSpec
 
 from ._segmentation import bind_geom_ids
-from .model import Part, is_virtual_link, mj, native_id
+from ._model import Part, is_virtual_link, mj, native_id
 
 
 class RenderHost(Protocol):

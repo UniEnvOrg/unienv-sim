@@ -7,8 +7,8 @@ from PIL import Image
 
 from unienv_sim.world.light_texture import linear_texture, linear_to_srgb
 
-from .lighting import cube_rgb
-from .model import mj
+from ._lighting import cube_rgb
+from ._model import mj
 
 
 @lru_cache(maxsize=16)

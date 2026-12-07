@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from ._gl_default import default_gl
+from .family_spec import default_gl
 
 default_gl()
 import mujoco as mj

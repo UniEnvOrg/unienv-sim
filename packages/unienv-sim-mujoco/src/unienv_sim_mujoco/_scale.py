@@ -5,7 +5,7 @@ import numpy as np
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key
 
-from .model import mj
+from ._model import mj
 
 
 def _factor(value, key, backend):

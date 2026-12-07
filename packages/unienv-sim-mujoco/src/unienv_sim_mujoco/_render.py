@@ -16,10 +16,10 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 from ._render_bind import RenderHost, add_camera, bind_mounts, bind_part_geoms
 from ._scene import bind_backdrop_ids
 from ._segmentation import palettes
-from .gpu import make_classic, validate_gpu
-from .image_passes import classic_geometry, normals_from_depth
-from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
-from .model import mj, native_id
+from ._gpu import make_classic, validate_gpu
+from ._image_passes import classic_geometry, normals_from_depth
+from ._lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from ._model import mj, native_id
 from .visual_materials import explicit_rgba
 
 
@@ -186,7 +186,7 @@ class ClassicGL:
     def _renderer(self, variant, camera):
         if variant == "filament":
             if self._filament is None:
-                from .filament import Filament
+                from ._filament import Filament
                 self._filament = Filament(self._host, self._vis_option, self._gpu, self.graphics_paths[variant][1], self._flexes.values())
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament

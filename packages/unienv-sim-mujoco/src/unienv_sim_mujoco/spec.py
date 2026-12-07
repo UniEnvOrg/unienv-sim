@@ -8,11 +8,11 @@ from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
-from unienv_sim.world.capabilities import LightingCapabilities
+from unienv_sim.plugins import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._graphics import GL_PATHS, FILAMENT_PATHS
-from ._override_spec import PER_ENV_OVERRIDES
+from .family_spec import PER_ENV_OVERRIDES
 
 _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
                                    per_env=frozenset({"lights", "dome", "background"}))

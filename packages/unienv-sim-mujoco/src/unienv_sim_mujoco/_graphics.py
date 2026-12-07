@@ -1,7 +1,7 @@
 """MuJoCo drawing path declarations and lazy local selection."""
 import os
 
-from unienv_sim import Graphics
+from unienv_sim.plugins import Graphics
 
 GL_PATHS = (Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)),
             Graphics("opengl-osmesa", ("cpu",), ("cpu",)))
@@ -12,7 +12,7 @@ def setup(backend, variants, options):
     from unienv_sim.world._gl_loader import gl_unavailable, set_gl_loader
     from unienv_sim.world.graphics import configure_graphics
 
-    from .gpu import lavapipe, vulkan_unavailable, validate_gpu
+    from ._gpu import lavapipe, vulkan_unavailable, validate_gpu
 
     validate_gpu(options.get("render_gpu"))
     # PyOpenGL and MuJoCo bind one loader per process. Honor an explicit

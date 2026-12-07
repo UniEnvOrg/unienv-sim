@@ -12,7 +12,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.world.segmentation import BACKDROP
 
 from ._scale import sampled_scale, scale_spec, validate_scene_scales
-from .model import Part, attach_physics, is_virtual_link, native_spec
+from ._model import Part, attach_physics, is_virtual_link, native_spec
 
 
 @dataclass

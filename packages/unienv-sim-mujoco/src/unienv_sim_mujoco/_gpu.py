@@ -104,7 +104,7 @@ def _environment(settings):
 
 
 def make_classic(model, width, height, max_geom, gpu, api, surface=None):
-    from .egl import ClassicRenderer
+    from ._classic import ClassicRenderer
     from unienv_sim.world._gl_loader import gl_driver_metadata
 
     global _egl_choice

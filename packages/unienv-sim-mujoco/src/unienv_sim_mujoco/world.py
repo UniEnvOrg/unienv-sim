@@ -18,9 +18,9 @@ from . import family
 from ._checkpoint import Checkpoint
 from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
 from ._flex import attach_flexes, configure_flex
-from .batched import simulation_rows, worker_count
-from .model import Part, mj
-from .render import ClassicGL, rotation
+from ._batched import simulation_rows, worker_count
+from ._model import Part, mj
+from ._render import ClassicGL, rotation
 from ._scene import attach_entities
 from ._scale import validate_scene_scales
 from .spec import BACKEND

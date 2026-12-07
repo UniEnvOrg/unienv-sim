@@ -10,14 +10,14 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials, explicit_rgba
-from unienv_sim_mujoco._scene import bind_backdrop_ids
-from unienv_sim_mujoco._segmentation import palettes
+from unienv_sim_mujoco.family import VisualMaterials as _VisualMaterials, explicit_rgba
+from unienv_sim_mujoco.family import bind_backdrop_ids
+from unienv_sim_mujoco.family import palettes
 from unienv_sim_mujoco.family import RenderHost, add_camera, bind_mounts, bind_part_geoms
-from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from unienv_sim_mujoco.family import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from unienv_sim.scene.spec import SpotLight
 from unienv_sim.world.lighting import direction, spot_exponent
-from unienv_sim_mujoco.model import mj, native_id
+from unienv_sim_mujoco.family import mj, native_id
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, compose_pose
 

@@ -1,7 +1,7 @@
 """The EGL ordinal is not the host's nvidia-smi index when CUDA is remapped."""
 import numpy as np
 import pytest
-from unienv_sim_mujoco import gpu
+from unienv_sim_mujoco import _gpu as gpu
 
 
 def test_egl_ordinal_follows_cuda_visibility(monkeypatch, tmp_path):

@@ -2,9 +2,8 @@
 from dataclasses import replace
 
 from unienv_sim.world.lighting import register_exposure_mapping
-from unienv_sim.plugins import BackendSpec, Hosting, RenderRole
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
-from unienv_sim.world.capabilities import Graphics, LightingCapabilities, RenderCapabilities
+from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, RenderCapabilities, RenderRole
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 _CYCLES = RenderCapabilities(

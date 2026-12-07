@@ -7,7 +7,7 @@ from unienv_sim.state.layout import joint_slices
 
 from ._segmentation import canonical_geom_name
 from ._surface import body_contact_geoms, restitution_to_ratio
-from .model import mj
+from ._model import mj
 
 # Batched only when a scene actually has these overrides (MJWarp need not
 # replicate whole actuator/DOF tables for scenes that never use them).
