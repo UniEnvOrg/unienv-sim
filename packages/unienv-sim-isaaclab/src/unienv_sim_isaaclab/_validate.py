@@ -42,7 +42,7 @@ def _validate_joints(assets, backend):
             speed = physical_speed_cap(joint)
             for field, value in (("damping", joint.damping), ("armature", joint.armature), ("friction", joint.friction), ("velocity_limit", speed)):
                 if value is not None and (not math.isfinite(value) or value < 0.):
-                    _refuse(backend, "joint_dynamics", f"entity/{label}", f"{backend}: {label} {field} must be finite and nonnegative")
+                    raise ValueError(f"{backend}: {label} {field} must be finite and nonnegative")
             if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_DOF:
                 _refuse(backend, "joint_dynamics", f"entity/{label}", f"{backend}: {label} joint dynamics mapping requires a scalar joint")
             if speed is not None and backend == "isaaclab-newton":
@@ -66,15 +66,16 @@ def _validate_tendons(assets, backend):
         for t in asset.ir.tendons:
             label = f"{name}/{t.name}"
             if not t.joints or len(t.joints) != len({key for key, _ in t.joints}):
-                _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} requires distinct scalar tendon axes")
-            if any(key not in joints or joints[key].type not in SCALAR_DOF or not math.isfinite(coef)
-                   for key, coef in t.joints):
-                _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} requires finite scalar tendon axes")
+                raise ValueError(f"{backend}: {label} requires distinct tendon axes")
+            if any(key not in joints or not math.isfinite(coef) for key, coef in t.joints):
+                raise ValueError(f"{backend}: {label} requires movable tendon axes and finite coefficients")
+            if any(joints[key].type not in SCALAR_DOF for key, _ in t.joints):
+                _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} requires scalar tendon axes")
             if not all(math.isfinite(gain) and gain >= 0. for gain in (t.stiffness, t.damping)):
-                _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} tendon gains must be finite and nonnegative")
+                raise ValueError(f"{backend}: {label} tendon gains must be finite and nonnegative")
             for interval in (t.range, t.spring_length):
                 if interval is not None and (not all(math.isfinite(v) for v in interval) or interval[0] > interval[1]):
-                    _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} requires finite ordered tendon limits and rest lengths")
+                    raise ValueError(f"{backend}: {label} requires finite ordered tendon limits and rest lengths")
             if t.range is not None and "limits" not in caps.fixed_tendon_features:
                 _refuse(backend, "tendon", f"entity/{label}", f"{backend}: {label} fixed tendon limits are not supported")
             if t.spring_length is not None and t.stiffness and t.spring_length[0] != t.spring_length[1]:

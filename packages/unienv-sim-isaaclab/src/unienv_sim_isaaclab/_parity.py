@@ -18,7 +18,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
-    ParityRule("output.isaac.splat.dc", "splat.rgb", "mapped", "composite native Warp Gaussian hit pixels"),
+    ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))
 
 

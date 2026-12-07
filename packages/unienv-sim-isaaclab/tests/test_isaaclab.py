@@ -366,6 +366,28 @@ def test_newton_rejects_physical_speed_limit_at_freeze():
         world.freeze_scene()
 
 
+@pytest.mark.parametrize(("joint_args", "tendon_args", "message"), [
+    ({"armature": -.1}, None, "armature must be finite and nonnegative"),
+    ({"friction": float("nan")}, None, "friction must be finite and nonnegative"),
+    ({}, {"damping": -1.}, "tendon gains must be finite and nonnegative"),
+    ({}, {"range": (1., -1.)}, "requires finite ordered tendon limits"),
+])
+def test_isaac_invalid_values_are_not_capability_refusals(joint_args, tendon_args, message):
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+
+    tendons = () if tendon_args is None else (Tendon("invalid", (("joint", 1.),), **tendon_args),)
+    asset = _scalar_joint_asset("bad", "prismatic", tendons=tendons, **joint_args)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("bad", asset, fixed=True)]), physics="isaaclab")
+    try:
+        with pytest.raises(ValueError, match=message) as exc:
+            world.freeze_scene()
+        assert type(exc.value) is ValueError
+        assert exc.value.build_report["fallbacks"] == []
+    finally:
+        world.close()
+
+
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
 def test_scalar_joint_dynamics_in_si(joint_type):
     from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
@@ -693,7 +715,7 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
         assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
         assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
         item, = [item for item in world.build_report()["isaac_parity"] if item["feature"] == "splat.rgb"]
-        assert item["category"] == "mapped" and item["consumer"] == "isaaclab-newton.warp"
+        assert item["category"] == "approximated" and item["consumer"] == "isaaclab-newton.warp"
         assert item in world.render_pipeline.output_metadata("camera", "rgb")["fallbacks"]
     finally:
         world.close()
