@@ -29,8 +29,15 @@ from ._assets import physics_file, restore_glb_materials, visual_files
 from ._segmentation import source_visuals
 from ._logging import initialize
 from ._render import Cameras
-from ._rigid import Rigid, TARGETS
+from ._rigid import Rigid, TARGETS, rotate
 from .spec import BACKEND, PHYSICS
+
+
+# The solver has no per-row geom masks. Reject out-of-envelope scenes rather
+# than treating distant geometry as exactly disabled. Radii conservatively
+# bound the cooked collision and render geometry about each native link.
+_PARK_ENVELOPE = 1e4
+_PARK_HEIGHT = 1e6
 
 
 def _validate_structural_properties(scene):
@@ -96,6 +103,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._contact_snapshot = None
         self._tactile_pads = {}
         self._wrench_sensors = {}
+        self._park_bounds = None
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
@@ -168,6 +176,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._contact_points_poses.clear()
         self._tactile_pads.clear()
         self._wrench_sensors.clear()
+        self._park_bounds = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -180,6 +189,8 @@ class GenesisWorld(SimWorld, Renderer):
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         _validate_structural_properties(scene)
         if "physics" in roles:
+            if "park" in self.slot_modes.values() and scene.deformables:
+                raise ValueError("Genesis park slots with deformables cannot guarantee collision isolation; use reload")
             for slot in scene.slots:
                 if self.slot_modes[slot.name] != "park":
                     continue
@@ -321,8 +332,60 @@ class GenesisWorld(SimWorld, Renderer):
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
+        if "park" in self.slot_modes.values():
+            self._bind_park_bounds()
         if self._cameras:
             self._cameras.finalize(self._scene)
+
+    def _bind_park_bounds(self):
+        ids, radii, groups, planes = [], [], {}, []
+        variant = {slot_asset_key(slot.name, obj.name): (slot.name, i)
+                   for slot in self.scene.slots if self.slot_modes[slot.name] == "park"
+                   for i, obj in enumerate(slot.choices)}
+        for key, bind in self._rigids.items():
+            for link in bind.native.links:
+                radius = 0.
+                for geom in link.geoms:
+                    if geom.type == gs.GEOM_TYPE.PLANE:
+                        planes.append(geom.idx)
+                    else:
+                        radius = max(radius, np.linalg.norm(geom.desc.mesh.verts, axis=-1).max(initial=0.)
+                                     + np.linalg.norm(geom.desc.pos))
+                for geom in link.vgeoms:
+                    radius = max(radius, np.linalg.norm(geom.desc.vmesh.verts, axis=-1).max(initial=0.)
+                                 + np.linalg.norm(geom.desc.pos))
+                if not np.isfinite(radius) or radius >= _PARK_ENVELOPE:
+                    raise ValueError(f"Genesis park link {key}/{link.name}: geometry is outside the {_PARK_ENVELOPE:g} m safety envelope")
+                group = variant.get(key)
+                if group is not None:
+                    groups.setdefault(group, []).append(len(ids))
+                ids.append(link.idx)
+                radii.append(radius)
+        t = lambda values: torch.as_tensor(values, device=self.device, dtype=torch.long)
+        groups = [(name, choice, t(cols), self._park_pose(name, choice, 1)[0, :3])
+                  for (name, choice), cols in groups.items()]
+        self._park_bounds = t(ids), self._array(radii), groups, t(planes)
+
+    def _check_park_bounds(self):
+        if self._park_bounds is None:
+            return
+        ids, radii, groups, planes = self._park_bounds
+        if not len(ids):
+            return
+        solver = self._scene.rigid_solver
+        pos = solver.get_links_pos(ids)
+        target = torch.zeros_like(pos)
+        for name, choice, cols, park in groups:
+            target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
+        if not bool(((pos - target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()):
+            raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
+        if len(planes):
+            quat = solver.get_geoms_quat(planes)
+            normal = rotate(quat, quat.new_tensor((0., 0., 1.)).expand_as(quat[..., :3]))
+            position = solver.get_geoms_pos(planes)
+            if not bool((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
+                        & (position.abs() < _PARK_ENVELOPE).all()):
+                raise ValueError("Genesis park slots require horizontal upward-facing infinite planes near the scene; use reload")
 
     def _schemas(self):
         xp = self.backend
@@ -438,6 +501,9 @@ class GenesisWorld(SimWorld, Renderer):
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
+                if (key == f.ROOT_POSE and self._park_bounds is not None and
+                        not bool((value[:, :3].abs() < _PARK_ENVELOPE).all())):
+                    raise ValueError(f"Genesis park root {name!r} leaves the {_PARK_ENVELOPE:g} m safety envelope; use reload")
                 out[key] = value.to(leaf.dtype)
         return checked
 
@@ -560,6 +626,11 @@ class GenesisWorld(SimWorld, Renderer):
             binding.apply_targets(chosen)
         self._cache = None
 
+    def _park_pose(self, slot, choice, nrows):
+        p = super()._park_pose(slot, choice, nrows).clone()
+        p[:, 2] = _PARK_HEIGHT  # above the half-space of every allowed analytic plane
+        return p
+
     def _park(self, bind, slot, choice, rows, *, capture, pose=None):
         if len(rows):
             pose = self._park_pose(slot, choice, len(rows)) if pose is None else pose
@@ -657,9 +728,11 @@ class GenesisWorld(SimWorld, Renderer):
         return wrench(self, entity, link)
 
     def step(self):
+        self._check_park_bounds()
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
+        self._check_park_bounds()
         if self._observe_contact_points:
             contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
             valid = torch.arange(contacts['link_a'].shape[-1], device=self.device)[None, :] < contacts['n_contacts'][:, None]
@@ -813,4 +886,11 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.update_lighting(self._scene, sample)
 
     def render(self, requests, mask=None):
-        return self._cameras.render(requests, self._rows(mask))
+        rows = self._rows(mask)
+        if self._park_bounds is not None and len(rows):
+            self._check_park_bounds()
+            for name in requests:
+                pose = self._cameras._transform(name, rows)[..., :3, 3]
+                if not bool((pose.abs().amax(-1) + self._cameras.cameras[name].far < _PARK_ENVELOPE).all()):
+                    raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
+        return self._cameras.render(requests, rows)

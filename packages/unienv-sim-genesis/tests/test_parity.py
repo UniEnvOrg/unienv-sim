@@ -387,12 +387,14 @@ def test_masked_park_switch_changes_collision_and_visible_choice():
         # Move the probe out of the field of view until after checking IDs.
         offscreen = [[.5, 0., .4, 1., 0., 0., 0.]] * 2
         w.write_state({'drop': {'root_pose': offscreen}})
+        with pytest.raises(ValueError, match='park root .*safety envelope'):
+            w.write_state({'drop': {'root_pose': [[1e6, 0., 1e6, 1., 0., 0., 0.]]}}, mask)
         w.write_state({'support': {'choice': [1]}}, mask)
         pipe = w.render_pipeline
         ids = pipe.segmentation_labels('cam', 'visual')
         seg = host(pipe.render(['cam'])['cam']['seg_visual'])
-        assert '/solid/' in ids[seg[0, 16, 16]]
-        assert '/ghost/' in ids[seg[1, 16, 16]]
+        assert ids[seg[0, 16, 16]] == 'support.solid/base/surface'
+        assert ids[seg[1, 16, 16]] == 'support.ghost/base/surface'
         masked = host(pipe.render(['cam'], mask)['cam']['seg_visual'])
         np.testing.assert_array_equal(masked, seg[1:])
         w.write_state({'drop': {'root_pose': [[0., 0., .4, 1., 0., 0., 0.]] * 2}})
@@ -402,3 +404,33 @@ def test_masked_park_switch_changes_collision_and_visible_choice():
         assert z[0] == pytest.approx(.12, abs=.018) and z[1] < -.4, z
     finally:
         w.close()
+
+
+def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
+    from unienv_sim import make_env
+    from unienv_sim.nodes import ForceTorqueNode
+
+    mass = .4
+    gravity = 9.81
+    base = _link('base', visible=False, collision=False)
+    plate = replace(_link('plate'), inertial=Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)),
+                    collisions=(CollisionGeom('plate', Box((.44, .44, .12))),))
+    tree = Asset(AssetIR('sensor_plate', 'base', (base, plate), (Joint('fix', 'fixed', 'base', 'plate'),)))
+    ball = Asset(AssetIR('load', 'load', (replace(_link('load'), inertial=Inertial(mass, inertia=(.01, .01, .01, 0., 0., 0.))),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec('stand', tree, fixed=True), ObjectSpec('load', ball, pose=Pose((.1, 0., .3)))])
+    w = make_world(scene, physics='genesis', device=_device(), num_envs=2)
+    sensors = [ForceTorqueNode(w, name, mount=('stand', 'plate'), impl='generic') for name in ('one', 'two')]
+    env = make_env(w, sensors)
+    try:
+        env.reset()
+        env.step(None)
+        np.testing.assert_allclose(host(sensors[0].get_observation()['wrench'])[:, 2], gravity, atol=.06)
+        for _ in range(32):
+            env.step(None)
+        expected = [0., 0., (1. + mass) * gravity, 0., -mass * gravity * .1, 0.]
+        for sensor in sensors:
+            np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * 2, atol=.16)
+        assert any(r['feature'] == 'sensor.ForceTorque' and r['category'] == 'approximated'
+                   for r in w.build_report()['genesis_physics_fallbacks'])
+    finally:
+        env.close()
