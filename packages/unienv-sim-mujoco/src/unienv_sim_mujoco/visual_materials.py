@@ -59,7 +59,7 @@ def mesh_geom_ids(renderer, entity, geom):
     part = renderer._ordinary[entity]
     source, gids = renderer._material_geoms[entity]
     if geom is not None:
-        m = renderer._host if hasattr(renderer, "_host") else renderer._model
+        m = renderer.host_model
 
         def canonical(i):
             name = m.geom(int(i)).name.removeprefix(source.prefix)

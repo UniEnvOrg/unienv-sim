@@ -79,7 +79,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if self._sim is not None:
             self._sim.close()
             self._sim = None
-        self._model = None
+        self._host = None
         self.roles = roles
         self.scene = scene
         self._spec = family.new_spec()
@@ -114,7 +114,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
             prepare_native_drives(self)
             prepare(self)
-        self._model = m = self._spec.compile()
+        self._host = m = self._spec.compile()
         if not self._render_only:
             _native_options.observe(self, mj, m.opt, "mujoco")
         for flex in self._flexes.values():
@@ -133,7 +133,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         fields = bind_native_overrides(self, m)
         self._sim = simulation_rows(m, self.batch_size, self._threads)
         self._parked = [()] * self.batch_size
-        self._base_collision = {key: getattr(self._model, key).copy()
+        self._base_collision = {key: getattr(self._host, key).copy()
                                 for key in ("geom_contype", "geom_conaffinity")}
         self._body_contacts = False
         self._contact_valid = np.zeros(self.batch_size, bool)
@@ -197,12 +197,12 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     @property
     def native(self):
-        if self._model is None:
+        if self._host is None:
             return self._spec
         if self._render_only:
-            return self._model, (self._render_scratch,)
+            return self._host, (self._render_scratch,)
         self._sim = self._sim.as_live()
-        return self._model, self._sim.data
+        return self._host, self._sim.data
 
     @property
     def native_batch(self):
@@ -285,7 +285,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             return None
         if self._contact_dirty[row]:
             d = self._sim.snapshot(row)
-            m = self._model if self.native_batch is not None else self._sim.model_at(row)
+            m = self._host if self.native_batch is not None else self._sim.model_at(row)
             forces.fill(0)
             force6 = np.zeros(6)
             for ci in range(d.ncon):
@@ -305,7 +305,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def state(self, mask=None, *, include_native=False):
         if include_native:
             ids = self._ids(mask)
-            if self._model.nplugin or self._model.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
+            if self._host.nplugin or self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
                 raise ValueError("mujoco: native checkpoints do not support plugins or sleeping")
             state = self.state(mask)
             payload = self._checkpoint_layout()
@@ -348,12 +348,12 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         return self._with_controller_state(state, mask)
 
     def _checkpoint_layout(self):
-        size = mj.mj_stateSize(self._model, mj.mjtState.mjSTATE_INTEGRATION)
+        size = mj.mj_stateSize(self._host, mj.mjtState.mjSTATE_INTEGRATION)
         park = [p for name, parts in self._slots.items() if self.slot_modes[name] == "park" for p in parts]
         return {
             "integration": np.broadcast_to(0., (self.batch_size, size)),
             "parameters": {k: np.broadcast_to(v, (self.batch_size, *v.shape))
-                           for k in self._checkpoint_fields for v in (getattr(self._model, k),)},
+                           for k in self._checkpoint_fields for v in (getattr(self._host, k),)},
             "choices": self._choices,
             "parked": {p.key: p.parked for p in park},
             "values": {p.key: p.values for p in self._parts.values()},
@@ -651,6 +651,11 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.reset(ids)
         self._contact_valid[ids] = False
         self._cached = None
+
+    def sensor_field(self, key: str) -> np.ndarray:
+        return self._sim.sensor_field(key)
+
+    _sensor_wrench = family.sensors.wrench
 
     def _sensor_tactile(self, entity, link, pose, size, shape, depth):
         from ._tactile import tactile

@@ -97,7 +97,7 @@ def _geoms(m, bid, collision=None):
 def _surface(world, rows, bid, prop):
     if prop not in ("friction", "restitution"):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
-    base, sim = world._model, world._sim
+    base, sim = world._host, world._sim
     pairs = np.r_[base.pair_geom1, base.pair_geom2]
     gids = _geoms(base, bid, world._base_collision)
     if not len(gids):
@@ -174,7 +174,7 @@ def object_property(world, part, prop, values, rows):
             raise ValueError(f"mujoco: positive mass and existing inertia required for {part.key!r}")
         values = masses * (values / total)[:, None]
     else:
-        bids = tuple(bid for bid in bids if len(_geoms(world._model, bid, world._base_collision)))
+        bids = tuple(bid for bid in bids if len(_geoms(world._host, bid, world._base_collision)))
         if not bids:
             raise ValueError(f"mujoco: no contact geoms on {part.key!r} for {prop}")
         values = np.broadcast_to(values[:, None], (len(rows), len(bids)))

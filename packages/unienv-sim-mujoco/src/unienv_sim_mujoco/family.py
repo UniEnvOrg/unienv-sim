@@ -163,7 +163,11 @@ class FamilyWorldMixin:
 
     _sensor_motion = sensors.motion
     _sensor_joint_effort = sensors.joint_effort
-    _sensor_wrench = sensors.wrench
+
+    @property
+    def host_model(self) -> mj.MjModel:
+        """The compiled host template, not a row's mutable runtime model."""
+        return self._host
 
     def _entity_parts(self, name: str) -> Sequence[Part]:
         if name in self._parts:

@@ -34,7 +34,7 @@ def rotation(quat):
 
 
 class ClassicHost(RenderHost, Protocol):
-    _model: mj.MjModel
+    _host: mj.MjModel
 
     def _refresh(self, rows): ...
     def _render_data(self, row): ...
@@ -91,7 +91,7 @@ class ClassicGL:
                 skybox.data = bytes(18*size*size)
 
     def _bind_render(self):
-        m = self._model
+        m = self._host
         self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
         self._light_ids = {variant: {key: native_id(m, "light", val) for key, val in bank.items()}
                            for variant, bank in self._light_names.items()}
@@ -153,7 +153,7 @@ class ClassicGL:
         return choices[row] != part.choice
 
     def _update_visuals(self, row, data):
-        m = self._model
+        m = self._host
         if self._render_only:
             for name, flex in self._flexes.items():
                 data.qpos[flex.q] = self._synced[name][f.VERTEX_POS][row] - flex.origin
@@ -187,14 +187,14 @@ class ClassicGL:
         if variant == "filament":
             if self._filament is None:
                 from .filament import Filament
-                self._filament = Filament(self._model, self._vis_option, self._gpu, self.graphics_paths[variant][1], self._flexes.values())
+                self._filament = Filament(self._host, self._vis_option, self._gpu, self.graphics_paths[variant][1], self._flexes.values())
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament
         w, h = camera.resolution
         api = self.graphics_paths[variant][0]
         key = None if api == "opengl-egl" else (w, h)
         if key not in self._gl:
-            m = self._model
+            m = self._host
             renderer, metadata, surface = make_classic(
                 m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, api, getattr(self, "_egl_surface", None))
             self._gl[key], self._render_metadata[variant], self._egl_surface = renderer, metadata, surface
@@ -227,7 +227,7 @@ class ClassicGL:
         return metadata
 
     def _activate_lights(self, data, variant, row):
-        model = self._model
+        model = self._host
         rig = self._rigs[variant][row]
         model.light_active[:] = False
         ids = self._light_ids[variant]
@@ -245,7 +245,7 @@ class ClassicGL:
     def _set_gl_skybox(self, renderer, rig):
         pixels = skybox_pixels(rig.background, rig.exposure_ev100, size=self._skybox_size, classic_axes=True)
         if getattr(renderer, "_unienv_sky", None) is not pixels:
-            model, idx = self._model, self._skybox_id
+            model, idx = self._host, self._skybox_id
             start = model.tex_adr[idx]
             model.tex_data[start:start+pixels.size] = pixels.ravel()
             if hasattr(renderer, "upload_texture"):
@@ -278,7 +278,7 @@ class ClassicGL:
             self._refresh(rows)
         if self._render_only and not self._synced_rows[rows].all():
             raise ValueError("mujoco.gl: sync selected environments before rendering")
-        m = self._model
+        m = self._host
         result = {}
         groups = m.geom_group.copy()
         gl_edits = self._material_colors.get("gl", {})
@@ -340,7 +340,7 @@ class ClassicGL:
         return frames
 
     def _render_row_filament(self, d, c, pose, cid, row, filament, frames, i):
-        m = self._model
+        m = self._host
         seg = next(iter(filament & SEG_OUTPUTS), None)
         labels = self._geometry_labels(seg, filament)
         native = filament - SEG_OUTPUTS - {"normals"}
@@ -356,7 +356,7 @@ class ClassicGL:
             frames[key][i] = self._geometry_output(key, seg, results, c, filament)
 
     def _render_row_gl(self, d, c, cid, row, classic, frames, i, renderer, row_edits, gl_color_ids, original_rgba):
-        m = self._model
+        m = self._host
         rig = self._activate_lights(d, "gl", row)
         if row_edits:
             m.geom_rgba[list(row_edits)] = list(row_edits.values())
@@ -388,7 +388,7 @@ class ClassicGL:
             frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
 
     def _patch_gl_lights(self, renderer, rig):
-        m = self._model
+        m = self._host
         # Classic mjv_updateScene in 4.0.1 doesn't propagate the
         # deprecated attenuation/exponent fields from MjModel.
         lights = {self._light_ids["gl"][light.name]: light for light in rig.lights}

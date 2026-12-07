@@ -12,7 +12,7 @@ class _Native:
         slices = tuple(self.world.native_element(name).slice for name in names)
         world = self.world
         def read():
-            values = sensor_field(world, "sensordata")
+            values = world.sensor_field("sensordata")
             return [values[:, col] for col in slices]
         return read
 
@@ -55,7 +55,7 @@ class JointTorque(_Native, JointTorqueNode):
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
         indices = self.world.native_element(self._element)
-        self._read_effort = lambda: sensor_field(self.world, "sensordata")[:, indices]
+        self._read_effort = lambda: self.world.sensor_field("sensordata")[:, indices]
 
 
 def _ray_quat(direction):
@@ -86,76 +86,54 @@ class Range(_Native, RangeNode):
         self._indices = self.world.native_element(self._element)
 
     def get_observation(self):
-        values = sensor_field(self.world, "sensordata")[:, self._indices]
+        values = self.world.sensor_field("sensordata")[:, self._indices]
         return {"range": self._as_value("range", self.backend.where((values >= 0) & (values <= self.max_range), values, np.inf))}
 
 
-def sensor_field(world, key):
-    if world.backend_name == "mjwarp":
-        return world.tensor(key)
-    if world.backend_name == "mjx":
-        data = world.world_state.data
-        return getattr(data, key) if hasattr(data, key) else getattr(data._impl, key)
-    return world._sim.sensor_field(key)
-
-
-def host_model(world):
-    return world._host if world.backend_name in {"mjx", "mjwarp"} else world._model
-
-
 def motion(world, entity, link):
-    model = host_model(world)
+    model = world.host_model
     bid = world._ordinary[entity].body_id(model, link)
-    pose = world.backend.concat((sensor_field(world, "xpos")[:, bid], sensor_field(world, "xquat")[:, bid]), axis=-1)
-    vel = sensor_field(world, "cvel")[:, bid]
-    com = sensor_field(world, "subtree_com")[:, int(model.body_rootid[bid])]
+    pose = world.backend.concat((world.sensor_field("xpos")[:, bid], world.sensor_field("xquat")[:, bid]), axis=-1)
+    vel = world.sensor_field("cvel")[:, bid]
+    com = world.sensor_field("subtree_com")[:, int(model.body_rootid[bid])]
     omega = vel[:, :3]
     return pose, vel[:, 3:] + _cross(omega, pose[:, :3] - com, world.backend), omega
 
 
 def joint_effort(world, entity, names):
-    model = host_model(world)
+    model = world.host_model
     part = world._ordinary[entity]
     indices = tuple(int(model.jnt_dofadr[part.index.native_joint_ids[part.index.joint_names.index(j)]]) for j in names)
-    return lambda: sensor_field(world, "qfrc_actuator")[:, indices]
+    return lambda: world.sensor_field("qfrc_actuator")[:, indices]
 
 
 def wrench(world, entity, link):
-    model = host_model(world)
+    model = world.host_model
     bid = world._ordinary[entity].body_id(model, link)
     root = int(model.body_rootid[bid])
-    if world.backend_name == "mjwarp":
-        col = world._sensor_frame_ids[entity, link]
+    from .model import mj
 
-        def read():
-            import torch
+    # Batch keeps its full solver contact state only on its contact path.
+    world._enable_contacts()
 
-            spatial = torch.where(torch.isnan(world._contact[:, :1, 0]), torch.nan, world.tensor("cfrc_int")[:, bid])
-            return world._sensor_frames[:, col], world.tensor("subtree_com")[:, root], spatial[:, 3:], spatial[:, :3]
-    else:
-        from .model import mj
-
-        # Batch keeps its full solver contact state only on its contact path.
-        world._enable_contacts()
-
-        def read():
-            poses = np.empty((world.batch_size, 7))
-            reference = np.empty((world.batch_size, 3))
-            spatial = np.empty((world.batch_size, 6))
-            for row in range(world.batch_size):
-                row_model = world._sim.model_at(row, scratch=True)
-                data = world._sim.snapshot(row)
-                mj.mj_rnePostConstraint(row_model, data)
-                poses[row, :3], poses[row, 3:] = data.xpos[bid], data.xquat[bid]
-                reference[row], spatial[row] = data.subtree_com[root], data.cfrc_int[bid]
-            return poses, reference, spatial[:, 3:], spatial[:, :3]
+    def read():
+        poses = np.empty((world.batch_size, 7))
+        reference = np.empty((world.batch_size, 3))
+        spatial = np.empty((world.batch_size, 6))
+        for row in range(world.batch_size):
+            row_model = world._sim.model_at(row, scratch=True)
+            data = world._sim.snapshot(row)
+            mj.mj_rnePostConstraint(row_model, data)
+            poses[row, :3], poses[row, 3:] = data.xpos[bid], data.xquat[bid]
+            reference[row], spatial[row] = data.subtree_com[root], data.cfrc_int[bid]
+        return poses, reference, spatial[:, 3:], spatial[:, :3]
     return read
 
 
 def _ragged_tactile(world, entity, link, pose, size, shape, depth):
     from .model import mj
 
-    bid = world._ordinary[entity].body_id(world._model, link)
+    bid = world._ordinary[entity].body_id(world._host, link)
     world._enable_contacts()
     ny, nx = shape
     dx, dy = size[0] / nx, size[1] / ny
@@ -176,7 +154,7 @@ def _ragged_tactile(world, entity, link, pose, size, shape, depth):
             data = world._sim.snapshot(row)
             if not data.ncon:
                 continue
-            model = world._model if world.native_batch is not None else world._sim.model_at(row)
+            model = world._host if world.native_batch is not None else world._sim.model_at(row)
             contacts = data.contact
             geoms = contacts.geom
             owners = model.geom_bodyid[geoms]

@@ -280,7 +280,6 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         wp.launch(kernels.gather_poses, (self.batch_size, m.nbody), [d.xpos, d.xquat, self._wp_poses])
 
     def _prepare_sensor_frames(self):
-        from unienv_sim_mujoco.sensors import host_model
 
         nodes = [row for row in self._sensor_choices.values()
                  if row["computed"] == "derived" and row["kind"] in {"ForceTorque", "Tactile"}]
@@ -288,7 +287,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._sensor_frame_ids = {mount: i for i, mount in enumerate(mounts)}
         self._sensor_rne = any(row["kind"] == "ForceTorque" for row in nodes)
         if mounts:
-            bids = [self._ordinary[entity].body_id(host_model(self), link) for entity, link in mounts]
+            bids = [self._ordinary[entity].body_id(self.host_model, link) for entity, link in mounts]
             self._wp_sensor_bids = wp.array(bids, dtype=wp.int32)
             self._wp_sensor_frames = wp.full((self.batch_size, len(bids), 7), float("nan"), dtype=wp.float32)
             self._sensor_frames = wp.to_torch(self._wp_sensor_frames)
@@ -313,6 +312,21 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             wp.launch(kernels.contact_sum, d.naconmax, [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address,
                 c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
+
+    def sensor_field(self, key: str) -> torch.Tensor:
+        return self.tensor(key)
+
+    def _sensor_wrench(self, entity, link):
+        model = self.host_model
+        bid = self._ordinary[entity].body_id(model, link)
+        root = int(model.body_rootid[bid])
+        col = self._sensor_frame_ids[entity, link]
+
+        def read():
+            spatial = torch.where(torch.isnan(self._contact[:, :1, 0]), torch.nan, self.sensor_field("cfrc_int")[:, bid])
+            return self._sensor_frames[:, col], self.sensor_field("subtree_com")[:, root], spatial[:, 3:], spatial[:, :3]
+
+        return read
 
     def _sensor_tactile(self, entity, link, pose, size, shape, depth):
         from .tactile import tactile

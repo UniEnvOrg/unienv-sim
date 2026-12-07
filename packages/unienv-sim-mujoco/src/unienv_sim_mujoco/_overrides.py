@@ -158,7 +158,7 @@ def native_writes(world, model, sample):
 
 
 def apply_native_overrides(world, sample):
-    writes = native_writes(world, world._model, sample)
+    writes = native_writes(world, world._host, sample)
     if not writes:
         return
     constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)

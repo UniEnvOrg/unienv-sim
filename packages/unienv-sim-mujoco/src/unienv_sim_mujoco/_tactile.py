@@ -38,8 +38,8 @@ def tactile(world, entity, link, pose, size, shape, depth):
     if names is None:
         return _ragged_tactile(world, entity, link, pose, size, shape, depth)
     world._enable_contacts()
-    ids = [world._model.sensor(name).id for name in names]
-    slices = [slice(int(world._model.sensor_adr[i]), int(world._model.sensor_adr[i] + world._model.sensor_dim[i])) for i in ids]
+    ids = [world._host.sensor(name).id for name in names]
+    slices = [slice(int(world._host.sensor_adr[i]), int(world._host.sensor_adr[i] + world._host.sensor_dim[i])) for i in ids]
     ny, nx = shape
     dx, dy = size[0] / nx, size[1] / ny
     from unienv_sim.nodes.sensors import inverse_rotate

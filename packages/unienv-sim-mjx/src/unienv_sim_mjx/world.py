@@ -235,6 +235,10 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def after_reset(self, *, seed=None, mask=None, **kwargs):
         SimWorld.after_reset(self, seed=seed, mask=mask, **kwargs)
 
+    def sensor_field(self, key: str) -> jax.Array:
+        data = self.world_state.data
+        return getattr(data, key) if hasattr(data, key) else getattr(data._impl, key)
+
     def _sensor_motion(self, entity, link):
         from .sensors import motion
 

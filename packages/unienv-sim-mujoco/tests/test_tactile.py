@@ -23,7 +23,7 @@ def test_tactile_dense_matches_ragged(monkeypatch, slots):
         baseline = _ragged_tactile(world, *kwargs["mount"], kwargs["pose"], kwargs["size"], kwargs["shape"], kwargs["depth"])
         for _ in range(100):
             env.step(None)
-        native = world._model.sensor(world._dense_tactile[kwargs["mount"]][0])
+        native = world._host.sensor(world._dense_tactile[kwargs["mount"]][0])
         counts = world._sim.sensor_field("sensordata")[:, native.adr.item()]
         assert (counts > 1).all()
         np.testing.assert_allclose(node.get_observation()["pressure"], baseline(), atol=1e-6)

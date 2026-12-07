@@ -199,7 +199,7 @@ def test_unparking_after_mass_randomization_restores_floor_contact():
     try:
         world.reset(seed=8)  # recompute mass constants while choice b is parked
         hidden = world._slots["s"][1]
-        bids = world._model.geom_bodyid[hidden.gids]
+        bids = world._host.geom_bodyid[hidden.gids]
         assert not world.native_model(1).body_contype[bids].any()
         world.write_state({"s": {f.SLOT_CHOICE: [1]}}, [False, True, False])
         model = world.native_model(1)

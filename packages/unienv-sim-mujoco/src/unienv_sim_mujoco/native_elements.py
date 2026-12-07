@@ -6,7 +6,6 @@ import numpy as np
 from unienv_sim.scene import AfterCompile
 
 from .model import mj
-from .sensors import host_model
 
 _SITE_TYPES = {"accelerometer", "gyro", "framequat", "force", "torque", "touch", "rangefinder"}
 _JOINT_TYPES = {"jointactuatorfrc", "jointpos", "jointvel"}
@@ -50,7 +49,7 @@ class SensorAddress:
 
 
 def _address(world, name):
-    model = host_model(world)
+    model = world.host_model
     index = model.sensor(name).id
     return SensorAddress(index, int(model.sensor_adr[index]), int(model.sensor_dim[index]))
 
@@ -134,7 +133,7 @@ def collision_range(context, element):
         raise ValueError("quats must contain at least one ray quaternion")
 
     def bind(world):
-        model = host_model(world)
+        model = world.host_model
         collidable = (model.geom_contype != 0) | (model.geom_conaffinity != 0)
         collidable[model.pair_geom1] = collidable[model.pair_geom2] = True
         geom_alpha = model.geom_rgba[:, 3].copy()
