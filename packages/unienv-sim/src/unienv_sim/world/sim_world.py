@@ -60,7 +60,7 @@ from ._native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
-from .index import IndexMaps
+from .index import IndexMaps, NativeBinding, _native_binding_row, _native_binding_unavailable
 
 ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
@@ -81,6 +81,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     roles: FrozenSet[Role]
     #: Set by make_world: the render pipeline cameras go through.
     render_pipeline: Any = None
+    hosted_physics = False
     viz: Viz
 
     def __init__(self, scene: SceneSpec, *, num_envs: int, device: Any = None,
@@ -561,6 +562,25 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     @abstractmethod
     def index(self) -> IndexMaps:
         """Canonical <-> native joint / body index maps per entity."""
+
+    def native_model(self, env_id: int) -> object | None:
+        """Compiled native model for a local row. Override for row-specific handles."""
+        return self.native
+
+    def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:
+        """Return the compiled local model and canonical index for an entity.
+
+        An invalid ``env_id`` raises ValueError. Hosted, uncompiled and unknown
+        entity bindings raise UnsupportedError and do not expose native handles.
+        """
+        row = _native_binding_row(env_id, self.batch_size)
+        if self._compiled and not self.hosted_physics:
+            binding = self.index.get(entity)
+            if binding is not None:
+                model = self.native_model(row)
+                if model is not None:
+                    return NativeBinding(model, binding)
+        raise _native_binding_unavailable(self.backend_name, entity)
 
     @property
     @abstractmethod

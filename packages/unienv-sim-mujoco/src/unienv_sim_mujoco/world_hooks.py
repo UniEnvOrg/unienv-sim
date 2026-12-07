@@ -19,6 +19,10 @@ class FamilyWorldMixin:
         """The compiled host template, not a row's mutable runtime model."""
         return self._host
 
+    def native_model(self, env_id):
+        """MJX and MJWarp expose their compiled host topology for inspection."""
+        return self.host_model
+
     def _entity_parts(self, name: str) -> Sequence[Part]:
         if name in self._parts:
             return (self._parts[name],)
