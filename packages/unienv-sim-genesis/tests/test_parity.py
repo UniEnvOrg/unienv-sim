@@ -418,7 +418,8 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
     tree = Asset(AssetIR('sensor_plate', 'base', (base, plate), (Joint('fix', 'fixed', 'base', 'plate'),)))
     ball = Asset(AssetIR('load', 'load', (replace(_link('load'), inertial=Inertial(mass, inertia=(.01, .01, .01, 0., 0., 0.))),)))
     scene = SceneSpec(.02, objects=[ObjectSpec('stand', tree, fixed=True), ObjectSpec('load', ball, pose=Pose((.1, 0., .3)))])
-    w = make_world(scene, physics='genesis', device=_device(), num_envs=2)
+    n_envs = 3  # deliberately different from the number of links in stand
+    w = make_world(scene, physics='genesis', device=_device(), num_envs=n_envs)
     sensors = [ForceTorqueNode(w, name, mount=('stand', 'plate'), impl='generic') for name in ('one', 'two')]
     env = make_env(w, sensors)
     try:
@@ -429,7 +430,7 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
             env.step(None)
         expected = [0., 0., (1. + mass) * gravity, 0., -mass * gravity * .1, 0.]
         for sensor in sensors:
-            np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * 2, atol=.16)
+            np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * n_envs, atol=.16)
         assert any(r['feature'] == 'sensor.ForceTorque' and r['category'] == 'approximated'
                    for r in w.build_report()['genesis_physics_fallbacks'])
     finally:
