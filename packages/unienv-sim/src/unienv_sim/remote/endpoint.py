@@ -1,0 +1,186 @@
+"""Private simulator RPC adapter over UniEnv's public transformation proxy."""
+from __future__ import annotations
+
+from concurrent.futures import Future
+from dataclasses import asdict
+from queue import Queue
+from threading import get_ident
+from uuid import uuid4
+
+from unienv_interface.transformations.transformation import DataTransformation
+
+from .. import __version__
+from ..assets.runtime_overrides import bind_overrides
+from ..plugins.registry import _load
+from ..scene.spec import SceneSpec
+from ..state.layout import split_slot_assets
+from ..viz.api import DebugPrimitive
+from ..world._native_elements import apply_native, bind_native, plan_native
+from ..world.capabilities import resolve_slot_modes
+from ..world.lighting import resolve
+from ..world.segmentation import SegmentationTable
+from .documents import open_assets, open_sample
+
+# Do not expose generic method dispatch or native handles over the network.
+_PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
+                      "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
+_RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
+_WIRE = 3
+
+
+class MainThread:
+    """Blender and Kit must be initialized and driven on the host's main thread."""
+
+    def __init__(self):
+        self.tasks = Queue()
+        self.owner = get_ident()
+
+    def call(self, fn, *args):
+        if get_ident() == self.owner:
+            return fn(*args)
+        result = Future()
+        self.tasks.put((result, fn, args))
+        return result.result()
+
+    def run_one(self, timeout=None):
+        result, fn, args = self.tasks.get(timeout=timeout)
+        try:
+            result.set_result(fn(*args))
+        except BaseException as exc:
+            result.set_exception(exc)
+
+
+class Endpoint(DataTransformation):
+    has_inverse = False
+
+    def __init__(self, spec, executor):
+        self.spec, self.executor = spec, executor
+        self.obj = self.lease = None
+        self.roles = frozenset()
+
+    def get_target_space_from_source(self, source_space):
+        return None
+
+    def serialize(self, source_space=None):
+        raise NotImplementedError
+
+    @classmethod
+    def deserialize_from(cls, json_data, source_space=None):
+        raise NotImplementedError
+
+    def transform(self, source_space, data):
+        op, args, kw = data
+        return self.executor.call(self.dispatch, op, args, kw)
+
+    def close(self):
+        if self.obj is not None:
+            self.executor.call(self._close)
+
+    def __del__(self):
+        # UniEnv's factory owns explicit close. GC may finalize after the main
+        # executor was stopped, or on the executor itself while it builds the
+        # next lease. Don't schedule native work from a finalizer.
+        pass
+
+    def _close(self):
+        obj, self.obj = self.obj, None
+        self.lease = None
+        if obj is not None:
+            obj.close()
+
+    def dispatch(self, op, args, kw):
+        if op == "open":
+            return self._open(*args, **kw)
+        if self.lease is None or not args or args[0] != self.lease:
+            raise RuntimeError("This client does not own the simulator lease")
+        args = args[1:]
+        if op == "close":
+            return self._close()
+        if op == "build":
+            return self._build(*args, **kw)
+        if op == "compile" and "physics" in self.roles:
+            pending = apply_native(self.obj)
+            self.obj.compile()
+            self.obj._native_objects = bind_native(self.obj, pending)
+            return self.obj._native_report
+        if op == "describe" and "physics" in self.roles:
+            return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
+                    self.obj._built_asset_scales)
+        if op not in ((_PHYSICS if "physics" in self.roles else frozenset()) |
+                      (_RENDER if "render" in self.roles else frozenset())):
+            raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")
+        if op in ("reload_envs", "apply_reset_sample"):
+            sample, retained, *rest = args
+            self.obj._scene_values = open_sample(retained).values
+            args = (open_sample(sample), *rest)
+        if op in ("update_scene", "update_render_lighting"):
+            args = (open_sample(args[0]), *args[1:])
+        if op == "draw_debug":
+            args = (tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in args[0]), *args[1:])
+        return getattr(self.obj, op)(*args, **kw)
+
+    def _open(self, wire, version, roles, scene, num_envs, device, seed, options):
+        from functools import partial
+
+        from ..world.renderer import Renderer
+
+        if self.lease is not None:
+            raise RuntimeError("Host already owns a simulator; use a separate host for another world")
+        if wire != _WIRE or version != __version__:
+            raise RuntimeError(f"Incompatible unienv-sim client ({version}, wire {wire}); host is {__version__}, wire {_WIRE}")
+        roles = frozenset(roles)
+        spec = self.spec
+        if not roles or not roles <= {role for role in ("physics", "render") if getattr(spec, role)}:
+            raise ValueError(f"Invalid roles {roles} for {spec.name}")
+        self.scene = scene = SceneSpec.from_dict(scene)
+        if "physics" in roles:
+            cls = _load(spec.physics.world)
+            if "render" in roles and spec.render.renderer != spec.physics.world:
+                raise ValueError("Fused roles must use one implementation")
+            from ..world.make import _check_world_class
+
+            modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
+            _check_world_class(cls, spec, modes)
+            factory = partial(cls, scene, seed=seed, options=options)
+        else:
+            cls = _load(spec.render.renderer)
+            if not issubclass(cls, Renderer):
+                raise TypeError(f"{spec.render.renderer} must implement Renderer")
+            factory = cls
+        self.obj = obj = factory(num_envs=num_envs, device=device)
+        self.roles = obj.roles = roles
+        if "physics" in roles:
+            obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
+            obj.slot_modes = obj.sampler.slot_modes = modes
+        self.lease = uuid4().hex
+        return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
+                getattr(obj, "_remote_sync_fields", None))
+
+    def _build(self, sample, archive, render_routes, variants):
+        obj, spec = self.obj, self.spec
+        physics, visual = open_assets(archive)
+        sample = open_sample(sample)
+        if "physics" in self.roles:
+            fused = "render" in self.roles
+            obj._native_objects = {}
+            obj._native_plan, obj._native_report = plan_native(
+                self.scene, spec, {spec.name: spec} if fused else {},
+                [(spec.name, variant) for variant in variants] if fused else (),
+            )
+            obj.physics_assets, obj.visual_assets = physics, visual
+            obj._configure_slot_layouts(split_slot_assets(self.scene, physics))
+            obj._override_plans = {key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}
+            obj._scene_values = sample.values
+        if "render" in self.roles:
+            caps = spec.render.capabilities
+            obj.segmentation = SegmentationTable(self.scene, visual)
+            obj._render_routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
+            families = tuple(f for f in spec.families if f != spec.name)
+            obj._lighting_plans = {
+                variant: resolve(self.scene.lighting, caps.variants.get(variant, caps).lighting,
+                                 consumer=f"{spec.name}.{variant}", num_envs=obj.batch_size,
+                                 override_keys=(f"{spec.name}.{variant}", f"{spec.name}:render", spec.name,
+                                                *(f"{f}:render" for f in families), *families, "*"))
+                for variant in variants
+            }
+        obj.build(self.scene, sample, physics, visual, self.roles)

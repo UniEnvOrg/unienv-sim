@@ -44,4 +44,6 @@ MuJoCo-family native rangefinders use ray visibility, not collision masks. They 
 
 Genesis's native `ContactForce` is not a joint-cut wrench. Its native `JointTorque` includes passive effort and armature terms outside this node's contract. MuJoCo `touch` and Genesis's model-driven tactile sensors do not implement the projected, disjoint contact bins above; raw native sensors can still be added explicitly for backend-specific nodes. The portable tactile node uses rigid–rigid solver contact positions and forces. It does not model deformation or interpolate force between taxels.
 
+With hosted physics, derived `RangeNode(..., impl="generic")` works against the client’s state snapshot. The other sensor nodes need direct solver access and are rejected at freeze rather than reading unavailable native objects. Stateless native element declarations themselves can still be built in the host.
+
 For recording, save the frozen scene and the build report. `sensor_from_config(world, name, report["sensors"][name])` recreates the node configuration before the new world freezes, resolving the implementation on the new backend. Replaying states alone does not recreate dynamic signals that depend on a solver step or a history window.

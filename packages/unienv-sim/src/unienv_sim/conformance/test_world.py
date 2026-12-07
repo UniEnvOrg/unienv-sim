@@ -266,7 +266,7 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     assert_close(replacement.state()["slot"]["root_pose"][:, 2], 1)
 
 
-def test_masked_fixed_root_writes_move_links_and_collisions(create_world, sim_backend):
+def test_masked_fixed_root_writes_move_links_and_collisions(create_world, sim_backend, physics):
     """Teleport fixed roots in one environment without changing their fixed dynamics."""
     if get_backend(sim_backend).purpose == "testing":
         pytest.skip("requires contact dynamics, not a testing backend")

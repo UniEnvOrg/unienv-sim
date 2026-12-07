@@ -46,6 +46,7 @@ DOC_ORDER = {
     "guides/debug-drawing-and-viewer.md": "Debug Drawing and the Viewer",
     "guides/eef-control.md": "End-Effector Control",
     "guides/recording.md": "Recording and Replay",
+    "guides/remote-hosting.md": "Remote Hosting",
     "backends/index.md": "Backends",
     "backends/support-matrix.md": "Support Matrix",
     "backends/reference.md": "Reference",

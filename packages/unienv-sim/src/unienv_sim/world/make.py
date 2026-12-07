@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Optional, get_args
 
+from ..remote.launch import HostConfig, by_backend
+
 import numpy as np
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
@@ -132,7 +134,7 @@ class _ComposedWorld:
 
     def freeze_scene(self):
         if self._composed_world is None:
-            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks)
+            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices)
             self.viz._camera_debug = world.viz._camera_debug
             self.viz._enabled |= self.viz._camera_debug
             world.viz = self.viz
@@ -177,6 +179,16 @@ class _ComposedWorld:
             object.__delattr__(self, name)
         else:
             delattr(self._composed_world, name)
+def _check_world_class(world_class, spec, modes):
+    if not issubclass(world_class, SimWorld):
+        raise TypeError(f"{spec.physics.world} must implement SimWorld")
+    if spec.physics.world_type == "funcworld":
+        from unienv_interface.world import FuncWorldBasedWorld
+
+        if not issubclass(world_class, FuncWorldBasedWorld):
+            raise TypeError(f"{spec.physics.world} must expose its FuncWorld through FuncWorldBasedWorld")
+    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
+        raise ValueError(f"Backend {spec.name!r} declares but does not implement park-mode slots")
 
 
 def make_world(
@@ -187,8 +199,8 @@ def make_world(
     num_envs: int = 1,
     device: Any = None,
     seed: Optional[int] = None,
-    physics_host: Optional[str] = None,
-    render_host: Optional[str] = None,
+    physics_host: HostConfig | str | Mapping[str, Any] | None = None,
+    render_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_mask: Any = None,
     options: Optional[Mapping[str, Any]] = None,
 ) -> SimWorld:
@@ -197,7 +209,8 @@ def make_world(
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
     freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
-    Remote hosts are not implemented yet.
+    Use ``physics_host``, ``render_host`` or ``[hosting.<backend>]`` in
+    ``unienv_sim.toml`` to host a role remotely. A fused backend is hosted only once.
     """
     from ..plugins.registry import get_backend
 
@@ -208,16 +221,16 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
-    def compose(snapshot, checks):
+    def compose(snapshot, checks, sensor_choices):
         return _compose(snapshot, spec=spec, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
-                        options=options, checks=checks)
+                        options=options, checks=checks, sensor_choices=sensor_choices)
 
     return _ComposedWorld(scene, spec, num_envs, device, compose)
 
 
 def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
-             checks):
+             checks, sensor_choices):
     from ..plugins.registry import _load, backends, get_backend
 
     physics = spec.name
@@ -293,8 +306,14 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
         keys = (consumer, f"{name}:render", name, *(f"{f}:render" for f in families), *families, "*")
         plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
-    if physics_host is not None or render_host is not None:
-        raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
+    p_host = by_backend(physics, physics_host)
+    if render_host is not None and default is None:
+        raise ValueError("render_host needs a default render backend")
+    r_hosts = {name: by_backend(name, render_host if name == default else None) for name in render_specs}
+    if r_hosts.get(physics) is not None:
+        if p_host is not None and r_hosts[physics] != p_host:
+            raise ValueError("Fused physics and render roles must use the same host")
+        p_host = r_hosts[physics]
     if spec.physics.world_type not in {"world", "funcworld"}:
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
@@ -311,47 +330,68 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
              for entity, handle in handles[physics][0].items()}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
+             *(element.name for element in scene.native_elements),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
 
     for element in scene.native_elements:
         _key(element.name, "native element")
-    native_plan, native_report = plan_native(scene, spec, render_specs, variants)
+        if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
+            raise ValueError(f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
+                             "is non-recordable and cannot be sent to a simulator host")
+    native_plan, native_report = plan_native(scene, spec, render_specs, variants, resolve_handlers=p_host is None)
     for check in checks:
         check(scene, handles[physics][0])
+    if p_host is not None:
+        for name, choice in sensor_choices.items():
+            if choice["computed"] != "derived" or choice["kind"] != "Range":
+                raise ValueError(f"Sensor {name!r} needs local solver access; only derived Range is supported with hosted physics")
 
-    world_class = _load(spec.physics.world)
-    if not issubclass(world_class, SimWorld):
-        raise TypeError(f"{spec.physics.world} must implement SimWorld")
-    if spec.physics.world_type == "funcworld":
-        from unienv_interface.world import FuncWorldBasedWorld
-
-        if not issubclass(world_class, FuncWorldBasedWorld):
-            raise TypeError(f"{spec.physics.world} must expose its FuncWorld through FuncWorldBasedWorld")
-    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
-        raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
-    world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
-    world.backend_name = physics
-    world._native_plan, world._native_report = native_plan, native_report
-    if getattr(world, "capabilities", None) != spec.physics.capabilities:
-        world.capabilities = spec.physics.capabilities
-    world.slot_modes = world.sampler.slot_modes = modes
-    world._override_plans = override_plans
-    world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
-    if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
-            or not is_integer_multiple(scene.control_dt, world.world_timestep)):
-        raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
-    world.physics_assets, world.visual_assets = handles[physics]
-    world._configure_slot_layouts(split)
+    roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
+    if p_host is None:
+        world_class = _load(spec.physics.world)
+        _check_world_class(world_class, spec, modes)
+        world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
+    else:
+        from ..remote.proxy import RemoteSimWorld
+
+        world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs,
+                               device=device, seed=seed, options=merged)
     renderers = {}
-    if physics in render_specs:
-        world.roles = frozenset({"physics", "render"})
-    for name, r in render_specs.items():
-        render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
-        renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
-    world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                           default=default, capabilities=capabilities, assets=handles, lighting=plans)
+    try:
+        world.roles = roles
+        world.backend_name = physics
+        world._native_plan, world._native_report = native_plan, native_report
+        if getattr(world, "capabilities", None) != spec.physics.capabilities:
+            world.capabilities = spec.physics.capabilities
+        world.slot_modes = world.sampler.slot_modes = modes
+        world._override_plans = override_plans
+        world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
+        if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
+                or not is_integer_multiple(scene.control_dt, world.world_timestep)):
+            raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
+        world.physics_assets, world.visual_assets = handles[physics]
+        world._configure_slot_layouts(split)
+        for name, r in render_specs.items():
+            render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
+            if name == physics:
+                renderer = world
+            elif r_hosts[name] is None:
+                renderer = _load(r.render.renderer)(num_envs=num_envs, device=render_device)
+            else:
+                from ..remote.proxy import RemoteRenderer
+
+                renderer = RemoteRenderer(r, r_hosts[name], scene, num_envs=num_envs, device=render_device)
+            renderers[name] = renderer
+        world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
+                                               default=default, capabilities=capabilities, assets=handles, lighting=plans)
+    except BaseException:
+        for renderer in renderers.values():
+            if renderer is not world:
+                renderer.close()
+        world.close()
+        raise
     return world
 
 
