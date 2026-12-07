@@ -316,7 +316,7 @@ class AssetIR:
             if is_dataclass(value):
                 data = {}
                 for f in fields(value):
-                    if f.name == "provenance" and isinstance(value, AssetIR) or not f.compare:
+                    if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
                     if item and (

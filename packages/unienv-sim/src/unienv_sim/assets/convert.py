@@ -93,9 +93,10 @@ class Diagnostic:
     @classmethod
     def at(cls, severity, code, message, source: Optional[SourceLocation], *, file=None, element=None, **kwargs):
         """Prefer an element's source pointer over the caller's asset-level fallback."""
-        return cls(severity, code, message, source.file or file if source else file,
-                   source.line if source else None, source.element_path or element if source else element,
-                   column=source.column if source else None, **kwargs)
+        if source is None:
+            return cls(severity, code, message, file, element=element, **kwargs)
+        return cls(severity, code, message, source.file or file, source.line, source.element_path or element,
+                   column=source.column, **kwargs)
 
     def __str__(self) -> str:
         where = self.file or ""
