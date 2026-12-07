@@ -76,13 +76,24 @@ def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path, rec
     variants = {v: c for v, c in _cameras(sim_backend).items() if "distant" in c.lighting.lights}
     if not variants:
         pytest.skip("no native distant lights")
+    if not split and get_backend(sim_backend).physics is None:
+        pytest.skip("render-only backend has no fused role")
+    metrics = {}
+    record_property("runtime_brightness", metrics)
+    # Madrona rebuilds its native renderer to update lights. Do not keep a
+    # Genesis EGL raster context alive across that rebuild.
+    if sim_backend == "genesis" and "batch" in variants:
+        _check_runtime_light_photometry(sim_backend, {"batch": variants.pop("batch")}, split, tmp_path, metrics)
+    if variants:
+        _check_runtime_light_photometry(sim_backend, variants, split, tmp_path, metrics)
+
+
+def _check_runtime_light_photometry(sim_backend, variants, split, tmp_path, metrics):
     cameras = [CameraSpec(v, (64, 64), Intrinsics(64., 64., 32., 32.), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
                           outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
     sun = DistantLight("sun", illuminance=450., angle=0., cast_shadows=False)
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "runtime-card.urdf")], cameras=cameras,
                       lighting=Lighting(dome=None, lights=[sun]))
-    if not split and get_backend(sim_backend).physics is None:
-        pytest.skip("render-only backend has no fused role")
     world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2, seed=48)
     try:
         initialize(world)
@@ -95,8 +106,6 @@ def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path, rec
         pipe.set_light("sun", illuminance=900.)
         after = brightness()
         snap = pipe.render_state()
-        metrics = {}
-        record_property("runtime_brightness", metrics)
         expected = float(255*linear_to_srgb(.5*900/(math.pi*saturation_luminance(9.))))
         for variant in variants:
             ratio = srgb_to_linear(after[variant]/255.) / srgb_to_linear(before[variant]/255.)
