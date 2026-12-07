@@ -18,6 +18,16 @@ machines with different GPU architectures, expose only the GPU being used:
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX.
 
+**GPU memory default.** When MJX is the first to load JAX, it defaults to
+`XLA_PYTHON_CLIENT_PREALLOCATE=false` so starting a simulator does not reserve
+most of a shared GPU. It respects existing `XLA_PYTHON_CLIENT_*` settings and
+`XLA_CLIENT_MEM_FRACTION`. Set `XLA_PYTHON_CLIENT_PREALLOCATE=true` before
+starting Python to restore JAX's preallocation. If the application or another
+library already imported JAX, MJX leaves it alone and warns once when the
+default/preallocating allocator may reserve GPU memory. In that case set
+`XLA_PYTHON_CLIENT_PREALLOCATE=false` before importing JAX.
+
+
 ## Stateful and functional paths
 
 ```python

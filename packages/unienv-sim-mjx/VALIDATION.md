@@ -176,15 +176,16 @@ contact solves. `packages/unienv-sim-mjx/tests` exercises the functional cases.
 RTX 3080, `XLA_PYTHON_CLIENT_PREALLOCATE=false`, 64 toy-arm worlds: masked
 one-row native restore fell from 147.27 to 4.65 ms; unmasked restore was 3.55
 versus 3.16 ms. Reading four packed rows fell from 16.3 ms to 0.36 ms in the
-repeated read probe. These are warm medians; new mask lengths compile new
-packed gather/scatter shapes. `step_with_targets` was checked against separate
+repeated read probe. These are warm medians from the whole-tree I/O change. Masked gather/scatter
+now share executables by power-of-two capacities; packing or trimming the
+public, exact-length arrays still involves shape-specific adapter operations. `step_with_targets` was checked against separate
 masked target/step/read calls and preserves the state on validation failure.
 
 An opt-in persistent JAX cache reduced first-step wall time for the lightweight
 arm in a fresh process from 7.60 to 2.70 s; initialization was 6.23 and 5.04 s.
 The full FR3 collision model was not given a completed cold-compile/cache-hit
 pair. The cache cannot help until a compatible executable has finished
-compiling. No JAX allocation defaults are modified by the plugin.
+compiling. MJX now opts out of GPU preallocation when it loads JAX first and no user memory settings are present.
 
 The explicit fused tick measured 2.42 ms against 3.34 ms for separate calls
 with the same narrow observations (RTX 3080, one arm world, blocked results).

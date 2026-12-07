@@ -274,3 +274,24 @@ def test_fused_command_tick_matches_separate_masked_calls_and_validates_before_s
         assert world.world_state is committed
     finally:
         world.close()
+
+
+def test_bucketed_checkpoint_packing_and_scatter_preserve_mask_and_order():
+    from unienv_sim_mjx.world import _bucket_ids
+
+    np.testing.assert_array_equal(_bucket_ids(np.array([0, 2, 4]), 7), [0, 2, 4, 7])
+    np.testing.assert_array_equal(_bucket_ids(np.array([0, 1, 3, 4, 5, 6]), 7), [0, 1, 3, 4, 5, 6, 7])
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=7))
+    try:
+        take = np.array([True, False, True, False, False, True, False])
+        checkpoint = world.state(mask=take, include_native=True)
+        assert checkpoint["arm"]["joint_pos"].shape == (3, 2)
+        assert world.state(mask=np.zeros(7, bool))["arm"]["joint_pos"].shape == (0, 2)
+        changed = np.broadcast_to(np.array([.17, -.2], dtype=np.float32), (7, 2))
+        world.write_state({"arm": {"joint_pos": changed}})
+        world.write_state(checkpoint, mask=take)
+        got = np.asarray(world.state()["arm"]["joint_pos"])
+        np.testing.assert_array_equal(got[take], checkpoint["arm"]["joint_pos"])
+        np.testing.assert_array_equal(got[~take], changed[~take])
+    finally:
+        world.close()

@@ -1,8 +1,7 @@
 """Device-resident MJX state and pure operations on a single compiled topology."""
 from typing import NamedTuple
 
-import jax
-import jax.numpy as jnp
+from ._jax import jax, jnp
 from mujoco import mjtStage, mjx
 import numpy as np
 
