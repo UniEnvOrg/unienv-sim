@@ -25,7 +25,7 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 | Spec | Describes | Per-environment fields |
 | --- | --- | --- |
 | `RobotSpec(name, asset, base_pose, fixed_base, initial_joint_positions, overrides, resample_on)` | An articulated robot | `base_pose`, `initial_joint_positions` |
-| `ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on)` | A rigid object (free, or `fixed=True`), or an articulated prop | `pose`, `scale`, `mass`, `friction`, `restitution` |
+| `ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on)` | A rigid object (free, or `fixed=True`), or an articulated prop | `pose`, `mass`, `friction`, `restitution` (scale is typically structural) |
 | `ObjectSlot(name, choices, p, mode, pose, resample_on)` | A place filled by one of several `ObjectSpec`s per environment | `pose`, the choice, and each choice's own fields |
 | `CameraSpec(name, resolution, intrinsics, pose, mount, outputs, near, far, period, resample_on)` | A camera; `outputs` maps each output to the renderer that produces it | `pose` |
 | `Lighting(background, dome, lights, exposure_ev100)` or `Alternatives[Lighting]` | [Lighting rigs](lighting-and-alternatives.md) selected per renderer variant | `Value` fields drawn at build and reload |
@@ -33,6 +33,12 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 | `DeformableSpec`, `SplatSpec` | Deformable bodies and particle systems; Gaussian splats | |
 
 `asset` is a file path, a mapping of per-backend files, or an already loaded `Asset`; see [Assets](assets.md).
+
+On MuJoCo, MuJoCo Warp and Genesis, use one positive uniform `ObjectSpec.scale` per object (or slot choice):
+`2.0` and `(2.0, 2.0, 2.0)` are equivalent. Anisotropic scale is not supported. The factor resizes both the visuals and
+colliders about the asset frame, without scaling the scene pose. Doubling size at the same density makes the object
+eight times as massive; give `ObjectSpec.mass` to set the final mass in kilograms. A scale change needs a full reload.
+MuJoCo and MuJoCo Warp reject per-environment scale distributions; `Fixed` is allowed.
 
 Backend sections of `PhysicsSpec.backends` are merged with `make_world(..., options=...)` and passed to that backend only. A key the backend does not know is an error, so a typo can't be silently ignored.
 
@@ -46,7 +52,7 @@ exact `(width, height)`; there is no implicit rescaling. Unknown names list the 
 
 ## Distributions
 
-Any field typed `Value[...]` takes either a plain value or a distribution: `Fixed`, `Uniform`, `Normal` (optionally clipped) or `Choice` (with optional probabilities). The core, never the backend, samples them per environment, so one seed gives the same scene on every backend.
+Fields typed `Value[...]` can take a plain value or, where the backend supports variation, a distribution: `Fixed`, `Uniform`, `Normal` (optionally clipped) or `Choice` (with optional probabilities). The core, never the backend, samples them per environment, so one seed gives the same scene on every backend.
 
 A pose distribution draws `(x, y, z, qw, qx, qy, qz)` rows. Use `Pose` bounds for `Uniform`, a `Pose` mean and optional bounds for `Normal`, or `Choice` over `Pose` objects. Flat 7-component bounds still work. Drawn quaternions are normalized; component sampling is not uniform over 3D rotations. Use `Choice` for a set of exact orientations.
 

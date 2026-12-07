@@ -7,7 +7,8 @@ from ._resources import replace_ir
 from .ir import Box, Capsule, Cylinder, Ellipsoid, Mesh, Plane, Sphere, TriangleMesh
 
 
-def scale_ir(ir, factor):
+def scale_ir(ir, factor, *, preserve_density=False):
+    """Resize an asset, keeping mass by default (or density for ObjectSpec.scale)."""
     if not isfinite(factor) or factor <= 0:
         raise ValueError("asset scale must be positive")
     if factor == 1:
@@ -35,9 +36,12 @@ def scale_ir(ir, factor):
             s = replace(s, vertices=tuple(map(vec, s.vertices)))
         return replace(g, origin=pose(g.origin), geometry=s)
 
+    mass_factor = factor**3 if preserve_density else 1.
+
     def link(l):
         i = l.inertial
-        return replace(l, inertial=replace(i, com=vec(i.com), inertia=vec(i.inertia, factor**2)) if i else None,
+        return replace(l, inertial=replace(i, mass=i.mass*mass_factor, com=vec(i.com),
+                                               inertia=vec(i.inertia, mass_factor*factor**2)) if i else None,
                        collisions=tuple(geom(g) for g in l.collisions), visuals=tuple(geom(g) for g in l.visuals))
 
     def joint(j):

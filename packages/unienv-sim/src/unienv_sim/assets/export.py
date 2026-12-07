@@ -92,7 +92,7 @@ def _entities(scene, sampler, out):
             if isinstance(scale, (int, float)):
                 # URDF and IR JSON manifest already carry scale metadata. Bake only once.
                 if out.target in ("usd", "mjcf"):
-                    ir = scale_ir(ir, scale)
+                    ir = scale_ir(ir, scale, preserve_density=True)
             elif out.target in ("mjcf", "usd"):
                 out.loss("scale", name, "anisotropic scale is not baked into rigid kinematics")
             mass, friction, restitution = (sampler.leaf(getattr(spec, field), values.get(field))

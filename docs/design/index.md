@@ -145,7 +145,7 @@ Isaac Lab (one `SimulationContext`, separate asset and sensor classes) and MuJoC
 
 ## 3. Scene description (SceneSpec)
 
-A plain, serializable (JSON / YAML) description of *what* is in the world. It holds no reward, task or algorithm logic; those are nodes. A backend's World consumes it in `reload` and `reload_stage2`: entities are added in the first stage, and per-environment variation (scale, materials, textures) is applied in the second, before the backend compiles or starts.
+A plain, serializable (JSON / YAML) description of *what* is in the world. It holds no reward, task or algorithm logic; those are nodes. A backend's World consumes it in `reload` and `reload_stage2`: entities are added in the first stage, and supported per-environment variation (e.g. materials, textures) is applied in the second, before the backend compiles or starts.
 
 | Convention | Definition (fixed across all backends) | Why |
 | --- | --- | --- |
@@ -154,10 +154,23 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 | Joint and body order | The asset's kinematic-tree order (depth-first, as authored), written into the asset IR. Each backend adaptor keeps a permutation to and from its native order. | RoboVerse used alphabetical order, and Newton dropping bodies changed tensor widths. Ours is fixed by the asset, not the backend. |
 | Cameras | OpenCV convention (x right, y down, z forward) with a 3×3 intrinsics matrix. Images are HWC uint8 RGB; depth is metres along the optical axis. | Matches real-camera adaptors such as the ZED, so sim and real share a schema. |
 | Batching | Always batched: `num_envs >= 1` (never `None`), and every state field, observation and action is shaped `(N, ...)`, so all code is written once against batched shapes; one simulated environment is `N = 1`. | Real robots stay unbatched in UniEnv (`batch_size=None`); a simulated env's spaces are the batched form of the real robot's per-environment schema, and UniEnv's `BatchifyWrapper` / `UnBatchifyWrapper` bridge the two (e.g. a policy trained in batched sim runs on the robot as `N = 1`). |
-| Per-env variation | Any leaf may be a distribution (`Uniform`, `Choice`, ...) sampled per env. A `resample_on` setting says when: build, reload, or reset. | Maps to Isaac's prestartup / startup / reset events and to Genesis heterogeneous entities. |
+| Per-env variation | Supported `Value` fields may be distributions (`Uniform`, `Choice`, ...) sampled per env. A `resample_on` setting says when: build, reload, or reset. | Maps to Isaac's prestartup / startup / reset events and to Genesis heterogeneous entities. |
 | Seeding | All scene randomization (poses, masses, materials, slot choices) is drawn by the core from per-env seeded streams, never by a backend. | One seed gives the same sampled scene on every backend. |
 | Timesteps | The control rate is shared; each backend picks its physics `dt` and substeps (MuJoCo might use 2 ms, PhysX 1/120 s), recorded in metadata. | Matching `dt` exactly would force every backend onto its worst-case step. |
 | Backend overrides | `physics.common` holds what every backend understands (dt, gravity, substeps). `physics.mujoco`, `physics.physx`, `physics.genesis`, ... hold the rest. An unknown key for the active backend is an error. | Avoids RoboVerse's matrix where most parameters work only on Isaac. |
+
+### Rigid object scale
+
+`ObjectSpec.scale` acts on local asset lengths, not the object or slot's scene placement. A uniform factor `s` scales
+both collision and visual geometry, local frames and prismatic coordinates. It preserves density: by default mass
+scales as `s³` and the inertia tensor as `s⁵`. `ObjectSpec.mass`, when provided, is an absolute mass in kilograms,
+not a factor: it replaces the object's scaled mass and adjusts inertia by the same mass ratio. Asset overrides are
+in asset units before `ObjectSpec.scale`; that scale is separate from `AssetOverrides.scale`.
+
+MuJoCo, MuJoCo Warp and Genesis require one positive uniform scale per object or slot choice per full build. Use a
+scalar or a `Vec3` with all components equal. Changing the factor requires a full reload. MuJoCo and MuJoCo Warp
+reject distributions other than `Fixed` at composition: model geometry and acceleration structures are shared across
+environments, even though some physical properties can be varied per row.
 
 ### Nodes contribute to the scene
 
