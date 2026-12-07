@@ -75,6 +75,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
 
     return read
 
+
 def _ragged_tactile(world, entity, link, pose, size, shape, depth):
     bid = world._ordinary[entity].body_id(world._host, link)
     world._enable_contacts()

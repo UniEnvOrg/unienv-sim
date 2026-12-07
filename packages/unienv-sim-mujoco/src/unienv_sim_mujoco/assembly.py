@@ -27,7 +27,6 @@ class Visual:
     body_map: dict = None
     generated_geom_names: bool = False
 
-
     def body_name(self, link: str) -> str:
         source = self.body_map.get(link, link)
         return self.prefix + ("root" if source == self.root_name else source)
@@ -109,12 +108,10 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
     return parts, ordinary, slots, split_owner, visuals, backdrop
 
 
-
 def split_asset_key(key: str) -> tuple[str, str]:
     """Split a native asset key, keeping slashes in the choice intact."""
     slot, choice = key.split("/", 1)
     return slot, choice
-
 
 
 def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: bool) -> Iterator[tuple[Part, Mapping]]:
@@ -135,7 +132,6 @@ def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: boo
             else:
                 for part in world._slots[name]:
                     yield part, choices.get(split_asset_key(part.key)[1], {})
-
 
 
 def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_order: bool = False,

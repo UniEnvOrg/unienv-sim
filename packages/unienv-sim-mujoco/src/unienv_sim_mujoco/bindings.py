@@ -20,7 +20,6 @@ def quaternion_slices(ir) -> Iterator[slice]:
     return (slice(q + n - 4, q + n) for q, n, _, _ in joint_slices(ir).values() if n in (4, 7))
 
 
-
 def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, backend: str) -> list[int]:
     """Resolve optional actuator IDs, rejecting wrong kinds and duplicates."""
     if ids is None:
@@ -30,7 +29,6 @@ def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, 
            for i in targets) or len(set(targets)) != len(targets):
         raise ValueError(f"{backend}: invalid {kind} actuator IDs for {entity!r}")
     return targets
-
 
 
 def build_state_spaces(world, make_space: Callable, *, int_dtype, device=None, merge_bounds: Callable | None = None,

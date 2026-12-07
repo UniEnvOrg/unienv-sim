@@ -107,7 +107,6 @@ def sensor(context, element):
 
 def joint_effort(context, element):
 
-
     fields(element.data, required={"entity", "joints"})
     entity = element.data["entity"]
     names = tuple(j.name for j in part_for(context, entity).ir.movable_joints)

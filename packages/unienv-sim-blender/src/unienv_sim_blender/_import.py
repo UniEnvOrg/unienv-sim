@@ -52,6 +52,7 @@ def mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fing
                               for obj, matrix, link, visual in result), (obj.data for obj, *_ in result))
     return result
 
+
 def import_splat(self, spec):
     bpy, scene = self._bpy, self._scene
     path = Path(spec.file).expanduser()
@@ -70,6 +71,7 @@ def import_splat(self, spec):
         raise ValueError(f'{spec.name}: {path} did not import as native Blender Gaussian splats')
     return [(obj, obj.matrix_world.copy()) for obj in imported]
 
+
 def usd_labels(obj, ir):
     # Render-role USD exports use L<link>_name/V<visual>_<part>_name.
     # Numeric canonical indexes survive Blender's shortening and suffixing.
@@ -82,6 +84,7 @@ def usd_labels(obj, ir):
         except IndexError:
             pass
     return None, None
+
 
 def authored_labels(obj, visuals, aliases, checked):
     def names(node):

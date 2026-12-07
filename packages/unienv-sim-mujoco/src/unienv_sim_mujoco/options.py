@@ -93,11 +93,9 @@ def new_spec() -> mj.MjSpec:
     return spec
 
 
-
 def default_substep(scene: SceneSpec) -> float:
     """Choose the nearest subdivision to a 2 ms physics step."""
     return scene.control_dt / max(1, round(scene.control_dt / .002))
-
 
 
 def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,
@@ -135,7 +133,6 @@ def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,
             except KeyError as exc:
                 raise ValueError(f"{backend.name}: unknown {key} {value!r}") from exc
     return step, options.get("substeps", 1), parsed
-
 
 
 def apply_physics_options(opt: mj.MjOption, scene: SceneSpec, step: float, parsed: Mapping, values: Mapping, backend: str,

@@ -22,6 +22,7 @@ def add_rgb_compositor(self, variant, name, stops):
     self._rgb_compositors[variant].append(group)
     return group
 
+
 def _passes(self, variant, outputs):
     s = self._scene
     _native_options.bind_view(self, s, variant)

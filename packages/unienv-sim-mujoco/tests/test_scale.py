@@ -99,7 +99,6 @@ def test_fixed_scale_and_full_reload_keep_asset_and_placement_separate():
         w.close()
 
 
-
 def test_scale_applies_to_sampled_asset_units_on_masked_reset():
     pytest.importorskip("mujoco")
     patch = AssetOverrides(

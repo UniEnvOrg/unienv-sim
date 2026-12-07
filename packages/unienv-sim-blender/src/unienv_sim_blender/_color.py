@@ -15,6 +15,7 @@ def _rays(camera):
     X, Y = np.broadcast_arrays((x-k.cx)/k.fx, (y-k.cy)/k.fy)
     return np.stack((X, Y, np.ones_like(X)), axis=-1).astype(np.float32)
 
+
 def _rgb(self, channels, camera, rotation, rig, out, variant):
     rgb = np.stack([channels[f'rgb.{c}'].pixels for c in 'RGB'], axis=-1)
     b = rig.background
@@ -34,6 +35,7 @@ def _rgb(self, channels, camera, rotation, rig, out, variant):
         self._display_rgb(rgb, camera.resolution, out)
     else:
         out[:] = np.rint(linear_to_srgb(np.clip(rgb, 0., 1.)) * 255.)
+
 
 def _display_rgb(self, linear, resolution, out):
     from PIL import Image

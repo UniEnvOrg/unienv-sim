@@ -96,6 +96,7 @@ if gpu.platform.device_type_get().lower() == 'software':
         _gpu_probe_failed(f'Blender EEVEE probe failed (exit {result.returncode}): '
                           f'{detail[-1] if detail else "no process output"}')
 
+
 @pytest.fixture
 def software_draw(request, bpy):
     """Run CPU render assertions in a disposable process with a known ICD."""

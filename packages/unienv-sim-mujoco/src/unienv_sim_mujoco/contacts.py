@@ -74,7 +74,6 @@ class FamilyContact(ContactContract):
         self.bodies = None if bodies is None else tuple(bodies)
 
 
-
 class FamilyBodyProperties(BodyPropertiesContract):
     """Common constructor for adapters with different body property storage."""
 
