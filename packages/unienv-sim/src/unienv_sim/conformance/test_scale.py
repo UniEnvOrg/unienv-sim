@@ -26,20 +26,17 @@ def test_uniform_object_scale_collision_and_mass(create_world, sim_backend, phys
         ObjectSpec("mass_replaced", box, scale=2., mass=3.5, pose=Pose((6., 0., .72))),
     ])
     world = create_world(scene, num_envs=2)
-    try:
-        initialize(world)
-        if "BodyProperties" in physics.components:
-            props = resolve_component(sim_backend, "BodyProperties")(world, "props")
-            np.testing.assert_allclose(host(props.get("density_preserved", "mass")), 16., rtol=1e-6)
-            np.testing.assert_allclose(host(props.get("mass_replaced", "mass")), 3.5, rtol=1e-6)
-        for _ in range(round(.75 / world.world_timestep)):
-            world.step()
-        state = world.state()
-        np.testing.assert_allclose(host(state["caught"]["root_pose"])[:, 2], .36, atol=.018)
-        assert np.all(host(state["missed"]["root_pose"])[:, 2] < -.4)
-        assert np.all(np.abs(host(state["caught"]["root_twist"])[:, 2]) < .07)
-    finally:
-        world.close()
+    initialize(world)
+    if "BodyProperties" in physics.components:
+        props = resolve_component(sim_backend, "BodyProperties")(world, "props")
+        np.testing.assert_allclose(host(props.get("density_preserved", "mass")), 16., rtol=1e-6)
+        np.testing.assert_allclose(host(props.get("mass_replaced", "mass")), 3.5, rtol=1e-6)
+    for _ in range(round(.75 / world.world_timestep)):
+        world.step()
+    state = world.state()
+    np.testing.assert_allclose(host(state["caught"]["root_pose"])[:, 2], .36, atol=.018)
+    assert np.all(host(state["missed"]["root_pose"])[:, 2] < -.4)
+    assert np.all(np.abs(host(state["caught"]["root_twist"])[:, 2]) < .07)
 
 
 def test_scaled_object_rendered_size(sim_backend, create_world):

@@ -12,6 +12,12 @@ register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
 
+PYTHON_VERSION = (3, 12)
+# Older core builds add the compatibility section via IsaacWorld.build_report.
+REPORT_SECTIONS = ({"report_sections": "unienv_sim_isaaclab._report:report_sections"}
+                   if hasattr(BackendSpec, "report_sections") else {})
+
+
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, dome=frozenset({"uniform", "texture"}),
                             dome_background_coupled=True, texture_dome_shadows="always")
@@ -20,14 +26,14 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
                              texture_dome_shadows="never")
 
 
-def _backend(name, world, extra, renderer, lighting):
+def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
-        families=("isaac",), hosting=Hosting(python="==3.12.*", extras=extra),
+        families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendons=True, loop_closures=True,
@@ -51,7 +57,7 @@ def _backend(name, world, extra, renderer, lighting):
             **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange",
                 "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if renderer == "warp" else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
-        }, validate_scene=f"unienv_sim_isaaclab._validate:{extra}_scene"),
+        }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
@@ -68,9 +74,12 @@ def _backend(name, world, extra, renderer, lighting):
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
-        prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
+        prepare_assets=f"unienv_sim_isaaclab._runtime:{prepare}",
+        **REPORT_SECTIONS,
     )
 
 
-KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX)
-NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP)
+KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX,
+               validate="kit_scene", prepare="prepare_kit_assets")
+NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP,
+                  validate="newton_scene", prepare="prepare_newton_assets")

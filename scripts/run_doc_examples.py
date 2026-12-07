@@ -52,7 +52,7 @@ def main(args):
         start = time.perf_counter()
         with tempfile.TemporaryDirectory() as cwd:
             result = subprocess.run([sys.executable, str(script)], cwd=cwd, env=env,
-                                    capture_output=True, text=True, timeout=900)
+                                    capture_output=True, text=True, timeout=900, check=False)
         status = "ok" if result.returncode == 0 else f"FAILED ({result.returncode})"
         for page, text in quoted.get(script.stem, ()) if not result.returncode else ():
             if _normalize(text) != _normalize(result.stdout):

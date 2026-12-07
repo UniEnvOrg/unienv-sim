@@ -91,22 +91,20 @@ an asset's canonical IR. This is separate from portable file parity and the
 corpus `load` smoke test. Pass manifest paths or package directories as
 positional arguments, and add standalone files or corpus roots with `--source`:
 
+Run the command once per backend with the interpreter where you installed it.
+For example, set `ISAAC_PYTHON` to the absolute path to the Kit interpreter:
+
 ```bash
-python -m unienv_sim assets parity path/to/hosted-packages \
+"$ISAAC_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
   --source "$MENAGERIE_DIR" --pattern 'franka_fr3/fr3.xml' \
-  --backends mujoco mjwarp mjx genesis isaaclab isaaclab-newton \
-  --backend-device mjwarp=cuda:0 --backend-device genesis=cuda:0 \
-  --backend-device isaaclab=cuda:0 --backend-device isaaclab-newton=cuda:0 \
-  --host-env isaaclab=unienv-sim-isaac --host-env isaaclab-newton=unienv-sim-newton \
-  --samples 4 --out reports/loaded-parity.json
+  --backends isaaclab --device cuda:0 \
+  --samples 4 --out reports/loaded-parity-isaaclab.json
 ```
 
-Each asset/backend pair runs serially in a fresh subprocess. With
-`--host-env BACKEND=ENV`, each pair also gets a fresh native host, so native
+Each asset/backend pair runs serially in a fresh subprocess, so native
 allocators and asset caches cannot accumulate across a sweep. Source packages
-and the derivative cache must be readable in the host. `--timeout` limits each
-asset worker (and, separately, native host startup). This isolation trades
-repeated simulator startup for bounded process lifetime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
+and the derivative cache must be readable by the worker. `--timeout` limits
+its runtime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
 accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend

@@ -9,18 +9,13 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb, srgb_to_linear
 from unienv_sim.world.lighting import saturation_luminance
 
+from .helpers import physics_for_render
 from .scenes import asset, grey_card, host, initialize
 
 
 def _cameras(backend):
     caps = get_backend(backend).render.capabilities
     return {v: caps.variants.get(v, caps) for v in caps.renderers}
-
-
-def _reload(world):
-    world.reload()
-    world.reload_stage2()
-    world.after_reload()
 
 
 @pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])
@@ -70,18 +65,10 @@ def test_runtime_camera_projection(sim_backend, render_role, split):
         pipe.write_render_state(snapshot)
         world.reset()
         check((.12, -.12))
-        _reload(world)
+        initialize(world)
         check((.12, -.12))
     finally:
         world.close()
-
-
-@pytest.fixture
-def render_role(sim_backend):
-    role = get_backend(sim_backend).render
-    if role is None:
-        pytest.skip("backend has no renderer")
-    return role
 
 
 @pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])
@@ -143,7 +130,7 @@ def _check_runtime_light_photometry(sim_backend, variants, split, tmp_path, metr
             pipe.write_render_state(snap)
         world.reset()
         np.testing.assert_allclose(pipe.light("sun")["illuminance"], 900.)
-        _reload(world)
+        initialize(world)
         np.testing.assert_allclose(pipe.light("sun")["illuminance"], 450.)
         pipe.write_render_state(snap)
         for variant, value in brightness().items():
@@ -160,7 +147,7 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
                           outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "dome-card.urdf")], cameras=cameras,
                       lighting=Lighting(lights=(), dome=DomeLight(intensity=170., runtime_control=True)))
-    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    physics = physics_for_render(sim_backend)
     world = make_world(scene, physics=physics, render=sim_backend)
     try:
         initialize(world)
@@ -177,7 +164,7 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
         if "nyx" in red_frames:
             retained = host(red_frames["nyx"]["rgb"])[0, 21:27, 21:27].mean((0, 1))
             assert retained[0] > retained[2] + 20
-        _reload(world)
+        initialize(world)
         np.testing.assert_allclose(pipe.render_state()["options"]["0"]["dome"]["color"], [(.05, .05, 1.)])
         for v, images in pipe.render(list(variants)).items():
             blue = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
@@ -215,7 +202,7 @@ def test_runtime_material_base_color_is_row_local(sim_backend, render_role):
 
 
 def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family lighting limits")
     for variant, caps in _cameras(sim_backend).items():
         cap = caps.lighting.max_lights

@@ -33,7 +33,36 @@ jobs:
       - name: Core and verification-tool tests (no simulator)
         run: |
           python -c 'from importlib.util import find_spec; assert all(find_spec(s) is None for s in ("mujoco", "genesis", "isaaclab", "bpy"))'
-          python -m pytest -q -m 'not slow' packages/unienv-sim/tests scripts/tests
+          python -m pytest -q -m 'not slow and not hosting' packages/unienv-sim/tests scripts/tests
+
+  core-hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            packages/unienv-sim/pyproject.toml
+            packages/unienv-sim-mujoco/pyproject.toml
+      - name: Install CPU graphics and hosting dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
+          python -m pip install './packages/unienv-sim[dev,mesh,usd,sensors]' './packages/unienv-sim-mujoco[sim]'
+      - name: Run real simulator hosting tests
+        run: |
+          status=0
+          python -m pytest -q -o addopts= -m hosting packages/unienv-sim/tests || status=$?
+          # Before the marker lands, pytest's empty selection exits 5.
+          if [ "$status" -eq 5 ]; then echo 'No hosting tests marked yet'; else exit "$status"; fi
 
   mujoco-cpu:
     runs-on: ubuntu-latest
@@ -61,10 +90,10 @@ jobs:
       - name: MuJoCo unit tests and full conformance
         run: |
           python -m pytest -q packages/unienv-sim-mujoco/tests -k "not mjwarp"
-          python -m pytest -q -p unienv_sim.conformance.pytest_plugin --pyargs unienv_sim.conformance --backend mujoco --report build/ci/mujoco.json
+          python -m pytest -q -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report build/ci/mujoco.json
       - name: Require the CPU graphics paths, not a capability skip
         run: |
-          python -m pytest -q -p unienv_sim.conformance.pytest_plugin --pyargs unienv_sim.conformance \
+          python -m pytest -q -p unienv_sim_conformance --pyargs unienv_sim.conformance \
             --backend mujoco -k test_projection_metric_depth_and_labels \
             --graphics-path mujoco.gl/opengl-osmesa/cpu --graphics-path mujoco.filament/vulkan/cpu \
             --report build/ci/mujoco-graphics.json

@@ -56,7 +56,8 @@ def author_lights(stage, rig):
             intensity = .45 * spec.illuminance
         elif isinstance(spec, RectLight):
             light = UsdLux.RectLight.Define(stage, path)
-            light.CreateWidthAttr(spec.size[0]); light.CreateHeightAttr(spec.size[1])
+            light.CreateWidthAttr(spec.size[0])
+            light.CreateHeightAttr(spec.size[1])
             intensity = candela(spec) / math.prod(spec.size)
         elif isinstance(spec, DiskLight):
             light = UsdLux.DiskLight.Define(stage, path)
@@ -160,19 +161,19 @@ class Cameras:
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner._render_routes.items()}
-        self.splats = bool(not owner.kit and scene.splats and any("rgb" in keys for keys in routes.values()))
+        self.splats = bool(not owner.uses_kit and scene.splats and any("rgb" in keys for keys in routes.values()))
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
         self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
-        if owner.kit:
+        if owner.uses_kit:
             self.levels = {self.rtx_level} if self.rtx_level is not None else set()
         for i, spec in enumerate(scene.cameras):
             outputs = sorted(routes.get(spec.name, ()))
             if not outputs:
                 continue
-            level = self.rtx_level if owner.kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level, splats=self.splats)
+            level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level, splats=self.splats)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -186,7 +187,7 @@ class Cameras:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if self.world.kit and self._rig is not None:
+        if self.world.uses_kit and self._rig is not None:
             author_lights(self.world._sim.stage, self._rig)
 
     def _set_rig(self, sample):
@@ -194,7 +195,7 @@ class Cameras:
         if not w._lighting_plans:
             return
         plan = w.lighting(w.render_capabilities.renderers[0])
-        if w.kit:
+        if w.uses_kit:
             self._rig = plan.at(sample)
             return
         rigs = plan.batch(sample)
@@ -241,7 +242,7 @@ class Cameras:
 
     def _seg(self, name, level, image, info):
         entries = info.get("idToLabels", {})
-        source = self.rtx_level if self.world.kit else level
+        source = self.rtx_level if self.world.uses_kit else level
         table = self.world.segmentation
         cached = self.seg_luts.get((name, level))
         if cached is None or cached[0] != entries:
@@ -280,6 +281,21 @@ class Cameras:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
+        rotations = self._draw(chosen, select, rows)
+        gaussian_shapes = None
+        if self.splats and len(rows):
+            from newton import GeoType
+            import warp as wp
+
+            model = w.native.physics_manager.get_model()
+            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
+        result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name), gaussian_shapes)
+                  for name, spec in chosen.items()}
+        self._frame_cache = (requests, rows, result)
+        return result
+
+    def _draw(self, chosen, select, rows):
+        w = self.world
         rotations = {}
         if len(rows):
             for name, spec in chosen.items():
@@ -295,63 +311,57 @@ class Cameras:
                     self.cameras[name].set_world_poses(full[:, :3] + w._origins, xyzw(full[:, 3:]), convention="ros")
                     self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
-            if w.kit:
+            if w.uses_kit:
                 w._sim.forward()
             w._sim.render()
-        result = {}
-        if self.splats and len(rows):
-            from newton import GeoType
+        return rotations
+
+    def _gather(self, name, spec, outputs, rows, select, rotation, gaussian_shapes):
+        w, camera = self.world, self.cameras[name]
+        cam = {}
+        if not len(rows):
+            width, height = spec.resolution
+            for key in outputs:
+                shape = (0, height, width, 3) if key in ("rgb", "normals") else (0, height, width)
+                dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
+                cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
+            return cam
+        camera.update(w._sim.get_physics_dt(), force_recompute=True)
+        data = camera.data
+        gaussian_hit = None
+        if self.splats and "rgb" in outputs:
             import warp as wp
 
-            model = w.native.physics_manager.get_model()
-            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
-        for name, spec in chosen.items():
-            camera = self.cameras[name]
-            cam = result[name] = {}
-            if not len(rows):
-                width, height = spec.resolution
-                for key in requests[name]:
-                    shape = (0, height, width, 3) if key in ("rgb", "normals") else (0, height, width)
-                    dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
-                    cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
-                continue
-            camera.update(w._sim.get_physics_dt(), force_recompute=True)
-            data = camera.data
-            gaussian_hit = None
-            if self.splats and "rgb" in requests[name]:
-                import warp as wp
-
-                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
-                gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
-                gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
-            valid = depth = None
-            if {"rgb", "depth", "normals"}.intersection(requests[name]):
-                depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
-                valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
-            for key in requests[name]:
-                native = _OUTPUTS[key]
-                if key == "rgb":
-                    image = self._color(data, rows, valid)
-                    if gaussian_hit is not None:
-                        native_rgb = data.output["rgb"].torch[select, ..., :3]
-                        image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
-                else:
-                    image = data.output[native].torch[rows]
-                if key.startswith("seg_"):
-                    image = self._seg(name, key[4:], image, data.info[native] or {})
-                if key == "normals" and not w.kit:
-                    inverse = rotations[name].clone()
-                    inverse[:, 1:] *= -1
-                    image = _rotate(inverse[:, None, None], image, w.backend)
-                if key in {"depth", "normals"}:
-                    image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
-                cam[key] = image
-        self._frame_cache = (requests, rows, result)
-        return result
+            index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
+            gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
+            gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
+        valid = depth = None
+        if {"rgb", "depth", "normals"}.intersection(outputs):
+            depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
+            valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
+        for key in outputs:
+            native = _OUTPUTS[key]
+            if key == "rgb":
+                image = self._color(data, rows, valid)
+                if gaussian_hit is not None:
+                    native_rgb = data.output["rgb"].torch[select, ..., :3]
+                    image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
+            else:
+                image = data.output[native].torch[rows]
+            if key.startswith("seg_"):
+                image = self._seg(name, key[4:], image, data.info[native] or {})
+            if key == "normals" and not w.uses_kit:
+                inverse = rotation.clone()
+                inverse[:, 1:] *= -1
+                image = _rotate(inverse[:, None, None], image, w.backend)
+            if key in {"depth", "normals"}:
+                image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
+            cam[key] = image
+        return cam
 
     def _color(self, data, rows, valid):
         w, rig = self.world, self._rig
-        if w.kit:
+        if w.uses_kit:
             rgb = data.output["rgb"].torch[rows]
         else:
             # Warp returns native albedo and geometric normals. Its packaged

@@ -9,7 +9,7 @@ import pytest
 
 from unienv_sim import Asset, HostConfig, make_world
 from unienv_sim.conformance.scenes import asset, initialize
-from unienv_sim.conformance.test_render import _projection_scene
+from unienv_sim.conformance.helpers import projection_scene
 
 
 @pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
@@ -20,7 +20,7 @@ def test_native_usd_link_identity_over_rpc():
     usd = box.handle('blender', 'render').file('usd')
     # A render-role USD may omit the scene's synthetic world attachment.
     source = Asset.load({'*': Path(box.sources['*']), 'blender:render': usd})
-    scene = _projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
+    scene = projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
     scene = replace(scene, objects=[replace(obj, asset=source) for obj in scene.objects])
     world = make_world(scene, physics='mujoco', render='blender',
                        render_host=HostConfig(env=os.environ['BLENDER_ENV']))
@@ -49,7 +49,7 @@ def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
     ET.ElementTree(root).write(hidden)
     source = Asset.load(Alternatives(Alternative(10, portable, 'visible'), Alternative(0, hidden, 'hidden'),
                                      overrides={'blender.cycles': 'hidden'}))
-    scene = _projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
+    scene = projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
     cameras = [scene.cameras[0], replace(scene.cameras[0], name='cycles', outputs={'seg_link': 'blender.cycles'})]
     scene = replace(scene, cameras=cameras, objects=[replace(obj, asset=source) for obj in scene.objects])
     world = make_world(scene, physics='mujoco', render='blender',
@@ -169,7 +169,7 @@ def Xform "box" (prepend apiSchemas = ["PhysicsRigidBodyAPI"]) {
 
 @pytest.mark.skipif(not os.environ.get('BLENDER_DOCKER_IMAGE'), reason='set to a local bpy + UniEnv Sim Docker image')
 def test_docker_blender_gpu_smoke():
-    scene = _projection_scene('blender.eevee', ('rgb', 'depth'))
+    scene = projection_scene('blender.eevee', ('rgb', 'depth'))
     host = HostConfig(docker=os.environ['BLENDER_DOCKER_IMAGE'],
                       gpus=os.environ.get('BLENDER_DOCKER_GPUS', 'all'),
                       docker_args=('--pull=never',))
@@ -221,7 +221,7 @@ def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
     from unienv_sim.nodes import RecordingNode
     from unienv_sim.recording import Episode, EpisodeRenderer
 
-    scene = _projection_scene('reference-camera', ('rgb', 'depth', 'seg_link'))
+    scene = projection_scene('reference-camera', ('rgb', 'depth', 'seg_link'))
     scene = replace(scene, cameras=[replace(scene.cameras[0], runtime_control=True)])
     world = make_world(scene, physics='reference', render='reference-camera')
     recorder = RecordingNode(world, directory=tmp_path)
@@ -251,11 +251,11 @@ def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
 def test_host_node_variant_builds_against_bpy_scene(tmp_path):
     from unienv_sim import HostNode, NodeVariants, make_env
     from unienv_sim.conformance.scenes import grey_card
-    from unienv_sim.conformance.test_lighting import _camera
+    from unienv_sim.conformance.helpers import lighting_camera
     from unienv_sim import DistantLight, Lighting, SceneSpec
 
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / 'grey.urdf')],
-                      cameras=[_camera('blender.cycles', 'c'), _camera('blender.eevee', 'e')],
+                      cameras=[lighting_camera('blender.cycles', 'c'), lighting_camera('blender.eevee', 'e')],
                       lighting=Lighting(lights=[DistantLight('key', illuminance=300.)], dome=None))
     selection = NodeVariants(name='grade', blender=HostNode('studio_exposure', role='render',
                              config={'variant': 'cycles', 'exposure_ev': 1.}))

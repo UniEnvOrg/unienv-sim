@@ -426,7 +426,7 @@ def _isaac(world, entity):
     bodies = {}
     unavailable = {}
     result = {}
-    if world.physx:
+    if world.uses_kit:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
         result['documented_unavailable'] = {
@@ -450,8 +450,8 @@ def _isaac(world, entity):
     if not world._rigids[entity].welded_static:
         masses = array(data.body_mass).reshape(world.batch_size, -1)[0]
         inertia = array(data.body_inertia).reshape(world.batch_size, -1, 3, 3)[0]
-        width = 7 if world.physx else 3
-        com = array(data.body_com_pose_b if world.physx else data.body_com_pos_b).reshape(world.batch_size, -1, width)[0]
+        width = 7 if world.uses_kit else 3
+        com = array(data.body_com_pose_b if world.uses_kit else data.body_com_pos_b).reshape(world.batch_size, -1, width)[0]
         # The PhysX tensor API already reconstructs inertia in the body frame
         # (a non-axis-aligned COM orientation is separate). Do not rotate twice.
         bodies = {n: body(masses[i], com[i, :3], inertia[i])
@@ -462,7 +462,7 @@ def _isaac(world, entity):
     joints = {}
     if raw is not None:
         limits = array(raw).reshape(world.batch_size, -1, 2)[0]
-        if world.physx:
+        if world.uses_kit:
             # PhysX's tensor projection of unbounded USD limits is ±FLT_MAX.
             sentinel = np.finfo(np.float32).max
         else:

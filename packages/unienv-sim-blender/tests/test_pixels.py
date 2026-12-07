@@ -9,7 +9,7 @@ from unienv_sim import (Asset, CameraSpec, DiskLight, DistantLight, Intrinsics, 
                         RectLight, SceneSpec, SpotLight, make_world)
 from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
 from unienv_sim.conformance.scenes import asset, grey_card, initialize
-from unienv_sim.conformance.test_lighting import _camera
+from unienv_sim.conformance.helpers import gaussian_ply_header, lighting_camera, solid_texture
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import saturation_luminance
 
@@ -26,7 +26,7 @@ def run(scene):
 
 
 def cameras(outputs=('rgb',)):
-    return [replace(_camera(f'blender.{variant}', variant), outputs=dict.fromkeys(outputs, f'blender.{variant}'))
+    return [replace(lighting_camera(f'blender.{variant}', variant), outputs=dict.fromkeys(outputs, f'blender.{variant}'))
             for variant in ('cycles', 'eevee')]
 
 
@@ -42,7 +42,7 @@ def test_rect_disk_flux_and_size(tmp_path, record_property):
                 center = float(data['rgb'][0, 30:34, 30:34].mean())
                 measurements.setdefault(variant, {})[f'{type(light).__name__}:{size}'] = center
                 assert center == pytest.approx(expected, abs=14), (variant, light, center)
-    record_property('area_flux_srgb8', {'expected': expected, 'actual': measurements})
+    record_property('backend.blender.area_flux_srgb8', {'expected': expected, 'actual': measurements})
 
 
 def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
@@ -55,7 +55,7 @@ def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
     # Upper block casts onto the receiver; offset the light so the shadow isn't hidden
     # by the block itself in the top-down camera.
     occluder = ObjectSpec('block', asset('box.urdf'), fixed=True, pose=Pose((-.02, 0., .22)))
-    cam = _camera('blender.eevee', 'eevee')
+    cam = lighting_camera('blender.eevee', 'eevee')
     cam = replace(cam, resolution=(96, 64), intrinsics=Intrinsics(175., 175., 48., 32.))
     widths = {}
     for size in (.02, .38):
@@ -64,22 +64,20 @@ def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
         profile = frames['eevee']['rgb'][0, 29:35, 28:41].mean(axis=(0, 2))
         # Measure shades between the dark shadow and lit patch, not antialiasing at the card boundary.
         widths[str(size)] = profile.tolist()
-    record_property('spot_profiles_srgb8', profiles)
-    record_property('eevee_shadow_profiles_srgb8', widths)
+    record_property('backend.blender.spot_profiles_srgb8', profiles)
+    record_property('backend.blender.eevee_shadow_profiles_srgb8', widths)
     assert not np.allclose(widths['0.02'], widths['0.38'], atol=4)
 
 
 @pytest.mark.parametrize('target', ['gltf', 'usd'])
 def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
-    from PIL import Image
 
     canonical = asset('box.urdf')
     if target == 'usd':
         pytest.importorskip('pxr.Usd')
     def texture(name, color):
         file = tmp_path / f'{name}.png'
-        Image.new('RGB', (4, 4), color).save(file)
-        return str(file)
+        return solid_texture(file, color, (4, 4))
 
     neutral = PBRMaterial(base_color=(.32, .32, .32, 1.), roughness=.44)
     # Each column changes just the authored channel or texture.
@@ -146,7 +144,7 @@ def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
             # still require a delta appreciably larger than the unmodified pair.
             threshold = 2.5 if field in {'metallic', 'roughness'} else 8.
             assert by_field[field] > threshold, (variant, field, by_field)
-    record_property('pbr_pixel_deltas', differences)
+    record_property('backend.blender.pbr_pixel_deltas', differences)
 
 
 @pytest.mark.parametrize("as_backdrop", [False, True])
@@ -155,8 +153,8 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
 
     path = tmp_path / 'cloud.ply'
     fields = 'x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'
-    path.write_text('ply\nformat ascii 1.0\nelement vertex 1\n' + ''.join(f'property float {k}\n' for k in fields.split())
-                    + 'end_header\n0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
+    path.write_text(gaussian_ply_header(fields.split(), 1)
+                    + '0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
     cam = CameraSpec('c', (40, 40), Intrinsics(40., 40., 20., 20.),
                      outputs={'rgb': 'blender.cycles', 'depth': 'blender.eevee'})
     splat = SplatSpec('gs', str(path), Pose((0, 0, 1.)))

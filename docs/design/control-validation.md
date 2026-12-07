@@ -108,7 +108,7 @@ round-trip through MuJoCo) and reproduce the dynamic FR3 report:
 
 ```sh
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src"
-MUJOCO_GL=egl JAX_PLATFORMS=cpu python -m pytest --pyargs unienv_sim.conformance \
+MUJOCO_GL=egl JAX_PLATFORMS=cpu python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend reference,mujoco --report backend-report.json
 JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py \
   --tracking-backend mujoco --settle-steps 1 10 25
@@ -149,8 +149,8 @@ CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_PLATFORMS=cuda \
 
 ## Verification environment
 
-The shared `unienv` environment was used via `micromamba run`; the core
-package was loaded via `PYTHONPATH` and its editable install was not changed.
+The commands used the interpreter with the planner dependencies installed.
+The core package was loaded via `PYTHONPATH` without changing its editable install.
 `pip install pyroki` found no PyPI distribution, so PyRoki was installed from
 upstream at `388e43e1fc0d0ee382968d3dd72970fd62a0450c`. Pip's installed set was:
 

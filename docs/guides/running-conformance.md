@@ -2,12 +2,15 @@
 
 The [conformance kit](../concepts/conformance.md) is a pytest plugin installed with `unienv-sim`. Run it on any installed backend:
 
+Use the `unienv_sim_conformance` pytest entry point, not its Python module
+name. This works with or without pytest plugin autoload.
+
 ```bash
 pip install -e "packages/unienv-sim[conformance]"
 
-pytest --pyargs unienv_sim.conformance --backend reference --report reference.json
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
-CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis --report genesis.json
+pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend reference --report reference.json
+MUJOCO_GL=egl pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
+CUDA_VISIBLE_DEVICES=0 pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend genesis --report genesis.json
 ```
 
 | Option | Meaning |
@@ -24,7 +27,7 @@ Ordinary pytest options work as usual: `-k test_report_only_drift` runs only the
 Name two or more backends to also compare them:
 
 ```bash
-MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco,genesis,mjwarp \
+MUJOCO_GL=egl pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco,genesis,mjwarp \
   -k test_report_only_drift --report drift.json
 ```
 
@@ -39,24 +42,26 @@ Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming 
 Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:
 
+Configure one executable per backend under `[python]` in
+`$XDG_CONFIG_HOME/unienv-sim/nightly.toml` (default: `~/.config/unienv-sim/nightly.toml`).
+For example, `mujoco = "/absolute/path/to/bin/python"`. `--config` selects another
+file; repeat `--python BACKEND=/absolute/path/to/bin/python` to supply or override
+entries. `--plan` validates the configuration without starting simulators.
+The remote Blender benchmark uses `[python].blender` or `--host-python`.
+
 ```bash
 export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly
 ```
 
-Run from any working directory with Python 3.11+ on Linux. Use `--plan` to see
-the backend-to-interpreter mappings. The defaults are Micromamba environments
-`unienv-sim-{mujoco,mjwarp,mjx,genesis,isaac,newton,blender}` in
-`MAMBA_ROOT_PREFIX` (default `~/micromamba`). For this host's existing setup, use
-the absolute paths to the interpreter environments or override a backend with
-`--python mujoco=/path/to/cpu/python`; repeat `--python` for each override.
-Install each backend's documented simulator extra in its environment, and put
-`pytest` and the core's optional export/sensor dependencies there as required.
-The Isaac environments must retain their own upstream MuJoCo/Warp versions;
-install `pytest`, not the `conformance` extra, in those environments. A compatible
-sibling `UniEnvPy` checkout is used automatically; override `--uni-env-source`
-if needed. The runner overlays current checkout code and entry points without
-writing into the environments.
+Run from any working directory with Python 3.11+ on Linux. Install each backend's
+documented simulator extra and `pytest` in the corresponding interpreter. The
+Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
+`pytest`, not the `conformance` extra, there. The runner overlays this checkout's
+code and entry points without writing to the environments. If needed, set the
+optional top-level `uni_env_source = "/path/to/UniEnvPy"` before `[python]`, or
+pass `--uni-env-source` to use a compatible UniEnv source checkout instead of
+the installed UniEnv.
 
 GPU jobs run serially under one user-level lock. A GPU can admit a job while
 other work is running if it has enough free VRAM and its utilization is at or
@@ -102,9 +107,8 @@ corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
 manifests. Loaded parity requires coverage: a mismatch, failed load, or
-unavailable requested observation fails that backend's check. Named Micromamba
-environments run through `--host-env`; an explicit `--python` path runs the
-parity worker in that interpreter. Use `--asset-package` and `--corpus-source`
+unavailable requested observation fails that backend's check. Nightly runs each
+loaded-parity job in the configured backend interpreter. Use `--asset-package` and `--corpus-source`
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
@@ -120,3 +124,7 @@ explicitly unbaselined metrics; experimental means no qualifying full nightly,
 failed conformance/checks, or regressed drift. Renderer-only Blender and the
 MuJoCo anchor do not require a drift comparison against themselves. Reference
 backends are test doubles and do not receive a simulator tier.
+
+When adding tests, use `record_property("backend.<backend>.<key>", value)` for
+backend-specific observations. The report groups those under `backend_extensions`
+without requiring a change to the conformance plugin.

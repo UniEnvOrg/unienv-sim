@@ -193,9 +193,12 @@ class AssetSelection:
     def to_metadata(self):
         from dataclasses import asdict
 
+        items = self.selection.fallbacks
+        fallbacks = [item for item in items if item.category != "native"]
+        # As in the build ledger, a retained native feature is a decision, not a fallback.
         return {**self.selection.to_metadata(), "consumer": self.selection.consumer, "role": self.role,
                 "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path) if self.resolved_path is not None else None,
                 "native": self.native, "canonical": asdict(self.canonical) if self.canonical else None,
                 "source": asdict(self.source) if self.source else None,
-                "fallback_items": [asdict(item) for item in self.selection.fallbacks],
-                "considered": list(self.considered)}
+                "fallbacks": [str(item) for item in fallbacks], "fallback_items": [asdict(item) for item in fallbacks],
+                "decisions": [asdict(item) for item in items], "considered": list(self.considered)}

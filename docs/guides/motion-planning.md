@@ -4,15 +4,13 @@
 
 ## Install and run
 
-Use a dedicated environment for NVIDIA cuRobo **0.9.0**. This Linux/CUDA 13 setup installs Python 3.12.16, PyTorch 2.14.1+cu130, and the dependencies for verifying with MuJoCo, MuJoCo Warp, Genesis, and MJX. It assumes `micromamba`, a CUDA 13-compatible NVIDIA driver, and sibling checkouts of `UniEnvPy` and `XBArray`. Use the stable `unienv-sim` checkout for the editable installs so the environment keeps working after temporary Git worktrees are removed.
+Use a dedicated environment for NVIDIA cuRobo **0.9.0**. This Linux/CUDA 13 setup installs Python 3.12.16, PyTorch 2.14.1+cu130, and the dependencies for verifying with MuJoCo, MuJoCo Warp, Genesis, and MJX. It assumes a CUDA 13-compatible NVIDIA driver, a C++ compiler, and sibling checkouts of `UniEnvPy` and `XBArray`. Set `planner_python` to the absolute path of a dedicated Python 3.12.16 interpreter with pip. Use the stable `unienv-sim` checkout for the editable installs so the environment keeps working after temporary Git worktrees are removed.
 
 ```sh
-cd "$HOME/Documents/Projects/UniEnvDev/unienv-sim"
+# Run from the repository root.
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
-micromamba create -y -n unienv-sim-curobo --override-channels -c conda-forge \
-  python=3.12.16 pip cxx-compiler
-planner_python="$(micromamba run -n unienv-sim-curobo python -c 'import sys; print(sys.executable)')"
+planner_python="/path/to/planner/python"
 
 "$planner_python" -m pip install --index-url https://download.pytorch.org/whl/cu130 \
   'torch==2.14.1+cu130'

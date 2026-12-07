@@ -13,7 +13,6 @@ import sys
 import tempfile
 import time
 from dataclasses import replace
-from pathlib import Path
 
 
 def measure(name, f, loops, blocks=5):
@@ -32,32 +31,9 @@ def measure(name, f, loops, blocks=5):
     )
 
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument(
-    "case",
-    choices=(
-        "cold",
-        "cold-discovery",
-        "metadata",
-        "camera",
-        "camera-retained",
-        "record-1",
-        "record-8",
-        "record-64",
-        "overlay-112-80",
-        "overlay-320-240",
-        "viewer",
-        "ik",
-        "usd",
-        "remote-render",
-    ),
-)
-parser.add_argument(
-    "physics", choices=("mujoco", "reference"), default="mujoco", nargs="?"
-)
-args = parser.parse_args()
-kind = args.case
-if kind.startswith("cold"):
+def cold(args):
+    kind = args.case
+
     ts = time.perf_counter()
     import unienv_sim as sim
 
@@ -69,19 +45,21 @@ if kind.startswith("cold"):
     print(
         f"{kind}: {(time.perf_counter() - ts) * 1000:.3f} ms; loaded {sorted({'torch', 'jax', 'numpy'} & sys.modules.keys())}"
     )
-    raise SystemExit
+    return
 
-import numpy as np
-from unienv_sim import Asset, make_env, make_world
-from unienv_sim.conformance.scenes import arm_scene, initialize
 
-if kind == "metadata":
+def metadata(_args):
+
+    from unienv_sim import Asset, make_world
+    from unienv_sim.conformance.scenes import arm_scene, initialize
+    from unienv_sim.assets._cache_store import cache_home
+
     from importlib.resources import files
 
     from unienv_sim.plugins import backends
 
     src = files("unienv_sim.conformance").joinpath("fixtures", "arm.xml")
-    fr3 = Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+    fr3 = cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     s = arm_scene()
 
     def freeze():
@@ -109,10 +87,18 @@ if kind == "metadata":
         )
         measure(f"cached state / {n}", w.state, 1000)
         w.close()
-elif kind.startswith("camera"):
-    from unienv_sim.conformance.test_render import _projection_scene
 
-    scene = _projection_scene("reference-camera.flat", ("rgb",))
+
+def camera(args):
+    kind = args.case
+
+    import numpy as np
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import initialize
+
+    from unienv_sim.conformance.helpers import projection_scene
+
+    scene = projection_scene("reference-camera.flat", ("rgb",))
     scene.cameras = [replace(scene.cameras[0], name="a", resolution=(640, 480))]
     w = initialize(
         make_world(scene, physics="reference", render="reference-camera", num_envs=64)
@@ -138,17 +124,26 @@ elif kind.startswith("camera"):
 
     measure(kind, sparse, 6)
     w.close()
-elif kind.startswith("record"):
-    from unienv_sim.conformance.test_recording import _Reach
+
+
+def record(args):
+    kind = args.case
+    physics = args.physics
+
+    import numpy as np
+    from unienv_sim import make_env, make_world
+    from unienv_sim.conformance.scenes import arm_scene
+
+    from unienv_sim.conformance.helpers import ReachTask
     from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
     from unienv_sim.recording import Episode
 
     n = int(kind.split("-")[-1])
-    physics = args.physics
+
     for rec in (False, True):
         with tempfile.TemporaryDirectory() as out:
             w = make_world(arm_scene(), physics=physics, num_envs=n)
-            nodes = [ActuatorTargetNode(w, "targets", "arm"), _Reach(w, "reach")]
+            nodes = [ActuatorTargetNode(w, "targets", "arm"), ReachTask(w, "reach")]
             if rec:
                 node = RecordingNode(w, directory=out, task="perf")
                 nodes.append(node)
@@ -171,7 +166,13 @@ elif kind.startswith("record"):
             if rec:
                 with Episode(node.episodes[0]) as ep:
                     print("episode steps", len(ep), flush=True)
-elif kind.startswith("overlay"):
+
+
+def overlay(args):
+    kind = args.case
+
+    import numpy as np
+
     from unienv_sim import CameraSpec, Intrinsics
     from unienv_sim.viz import Viz
     from unienv_sim.viz.overlay import composite
@@ -197,7 +198,15 @@ elif kind.startswith("overlay"):
     draw()
     print("first draw ms:", (time.perf_counter() - t) * 1000)
     measure(kind, draw, 6)
-elif kind == "viewer":
+
+
+def viewer(args):
+    kind = args.case
+    physics = args.physics
+
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, initialize
+
     # Pass "reference" to measure opt-in instancing; default is individual handles.
     from unienv_sim.viz import Viewer
 
@@ -208,7 +217,7 @@ elif kind == "viewer":
         port=0,
         cameras=[],
         plot_reward=False,
-        instanced=args.physics == "reference",
+        instanced=physics == "reference",
     ) as v:
         q = w.state()["arm"]["joint_pos"].copy()
 
@@ -220,12 +229,19 @@ elif kind == "viewer":
         print("instanced:", bool(v._links[0].instances))
         measure(kind, update, 15)
     w.close()
-elif kind == "ik":
+
+
+def ik(_args):
+
+    import numpy as np
+    from unienv_sim import Asset
+    from unienv_sim.assets._cache_store import cache_home
+
     from unienv_sim.controllers import NumpyDampedLeastSquaresIK
     from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
     ir = Asset.load(
-        Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+        cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     ).ir
     names = [j.name for j in ir.movable_joints][:7]
     frame = next(f for f in ir.frames if f.name == "attachment_site")
@@ -245,12 +261,19 @@ elif kind == "ik":
             lambda solver=solver, target=target, init=init: solver.solve(target, init),
             5,
         )
-elif kind == "usd":
+
+
+def usd(args):
+    kind = args.case
+
+    from unienv_sim import Asset
+    from unienv_sim.assets._cache_store import cache_home
+
     from unienv_sim.assets import get_exporter
     from unienv_sim.assets._cache import export_cached
 
     ir = Asset.load(
-        Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
+        cache_home() / "corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     ).ir
     exporter = get_exporter("usd")
 
@@ -265,11 +288,17 @@ elif kind == "usd":
 
     print("format, total bytes, main bytes", write(), flush=True)
     measure(kind, write, 2, 3)
-elif kind == "remote-render":
-    from unienv_sim import HostConfig
-    from unienv_sim.conformance.test_render import _projection_scene
 
-    scene = _projection_scene("reference-camera.flat", ("rgb", "depth"))
+
+def remote_render(_args):
+
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import initialize
+
+    from unienv_sim import HostConfig
+    from unienv_sim.conformance.helpers import projection_scene
+
+    scene = projection_scene("reference-camera.flat", ("rgb", "depth"))
     w = initialize(
         make_world(
             scene,
@@ -287,3 +316,34 @@ elif kind == "remote-render":
         )
     finally:
         w.close()
+
+
+CASES = {
+    "cold": cold,
+    "cold-discovery": cold,
+    "metadata": metadata,
+    "camera": camera,
+    "camera-retained": camera,
+    "record-1": record,
+    "record-8": record,
+    "record-64": record,
+    "overlay-112-80": overlay,
+    "overlay-320-240": overlay,
+    "viewer": viewer,
+    "ik": ik,
+    "usd": usd,
+    "remote-render": remote_render,
+}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", choices=CASES)
+    parser.add_argument("physics", choices=("mujoco", "reference"), default="mujoco", nargs="?",
+                        help="physics for record cases; reference selects viewer instancing")
+    args = parser.parse_args(argv)
+    CASES[args.case](args)
+
+
+if __name__ == "__main__":
+    main()

@@ -3,6 +3,8 @@ import math
 
 from pxr import Gf, Sdf
 
+from ._usd_joints import joint_axis
+
 
 def _attribute(prim, name, typ, value):
     prim.CreateAttribute(name, typ).Set(value)
@@ -36,14 +38,12 @@ def author_tendons(stage, root, ir, prims, *, newton):
             tag = f"UniEnvFixedTendon_{i}"
             ns = f"physxTendon:{tag}:"
             for prim, joint, coef in entries:
-                from ._usd import _joint_axis
-
                 is_root = joint.parent not in children
                 prim.AddAppliedSchema(f"PhysxTendonAxis{'Root' if is_root else ''}API:{tag}")
                 _attribute(prim, ns + "gearing", types.FloatArray,
                            [coef * math.pi / 180 if joint.type != "prismatic" else coef])
                 _attribute(prim, ns + "forceCoefficient", types.FloatArray, [coef])
-                _attribute(prim, ns + "jointAxis", types.TokenArray, [_joint_axis(prim)])
+                _attribute(prim, ns + "jointAxis", types.TokenArray, [joint_axis(prim)])
                 if not is_root:
                     continue
                 for field, value in (("stiffness", tendon.stiffness), ("damping", tendon.damping),

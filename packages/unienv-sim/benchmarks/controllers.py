@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from unienv_sim.assets._cache_store import cache_home
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.conformance.controllers import benchmark_solver, track_reference_trajectories
 from unienv_sim.controllers import NumpyDampedLeastSquaresIK, PyRokiIK
@@ -15,8 +16,8 @@ from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solver", choices=("pyroki", "numpy"), default="pyroki")
-    parser.add_argument("--asset", type=Path, default=Path.home() /
-                        ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml")
+    parser.add_argument("--asset", type=Path, default=cache_home() /
+                        "corpus/mujoco_menagerie/franka_fr3/fr3.xml")
     parser.add_argument("--tracking-backend", help="track circle/line/orientation in this backend instead of timing IK")
     parser.add_argument("--settle-steps", type=int, nargs="+", default=[1], help="control ticks per tracking sample")
     args = parser.parse_args()
