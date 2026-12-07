@@ -64,11 +64,15 @@
   probe: test_native_contract.py::test_rod_axial_stiffness_under_distributed_load
 - feature: asset_parity.dry_friction_transient
   rung: approximated
-  fallback: Compare the native friction effort bound separately from an ideal stick–slip transient.
-  reason: MuJoCo solves dry friction as a regularized constraint. On Menagerie Talos, changing only friction impedance in an isolated diagnostic moved the native one-step delta from 0.00837 to 0.00330 rad/s (ideal IR oracle 0.00335 rad/s), without changing the authored friction bound.
-  checked_with: {mujoco: '4.0.1'}
-  recheck_when: An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.
-  probe: null
+  fallback: Use three NoSlip iterations in the rigid loaded-asset audit when a joint has dry friction; compare the friction effort bound independently.
+  reason: >-
+    The [MuJoCo 4.0.1 modeling guide](https://mujoco.readthedocs.io/en/4.0.1/modeling.html) documents NoSlip as a
+    friction-only correction (not an exact general multi-contact guarantee); see the [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    `mjOption.noslip_iterations` suppresses creep in the isolated sticking joint probe. Installed MJWarp 4.0.1
+    `io.py` rejects this option under discrete integration; the rigid audit uses implicit-fast. No simulator default is changed.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: The solver guarantees unsmoothed multi-contact stick–slip, or the portable oracle describes solver regularization.
+  probe: test_loaded_parity_runner.py::test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction
 - feature: performance.mjs_texture_constructor
   rung: exact
   fallback: Construct the texture without data, then set its public data property from bytes.

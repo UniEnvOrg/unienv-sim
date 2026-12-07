@@ -149,3 +149,33 @@ raise SystemExit(runner.run(SimpleNamespace(samples=1, timeout=2, backends=['ref
     report = json.loads(out.read_text())
     assert [r['source'] for r in report['reports']] == ['one', 'two', 'three']
     assert report['failed'] == report['incomplete'] == 0
+
+
+@pytest.mark.parametrize('dry_friction', [0., 1.])
+def test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction(dry_friction):
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+    from unienv_sim.assets.loaded_parity import _rigid_probe_options, run_loaded
+    from unienv_sim.plugins import get_backend
+
+    get_backend('mujoco')
+    mujoco = pytest.importorskip('mujoco')
+    ir = AssetIR('slide', 'base', (Link('base'), Link('carriage', Inertial(1., inertia=(.01, .01, .01, 0, 0, 0)))),
+                 (Joint('slide', 'prismatic', 'base', 'carriage', axis=(1., 0., 0.), friction=dry_friction),))
+    options = _rigid_probe_options('mujoco', ir)
+    assert _rigid_probe_options('mjx', ir) == {}
+    model = mujoco.MjModel.from_xml_string(f'<mujoco><option gravity=".5 0 0" integrator="implicitfast"/>'
+        f'<worldbody><body><joint type="slide" axis="1 0 0" frictionloss="{dry_friction}"/>'
+        '<geom size=".1" mass="1"/></body></worldbody></mujoco>')
+    data = mujoco.MjData(model)
+    mujoco.mj_step(model, data)
+    assert data.qvel[0] > 9e-5
+    model.opt.noslip_iterations = options.get('option', {}).get('noslip_iterations', 0)
+    mujoco.mj_resetData(model, data)
+    mujoco.mj_step(model, data)
+    if dry_friction:
+        assert abs(data.qvel[0]) < 1e-10
+    else:
+        assert data.qvel[0] > 9e-5
+    report = run_loaded(Asset(ir), 'mujoco', samples=1)
+    assert report['evidence'].get('native_probe_options', {}) == options
