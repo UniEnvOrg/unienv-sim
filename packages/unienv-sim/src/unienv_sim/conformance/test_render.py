@@ -51,8 +51,12 @@ def _graphics_cases(metafunc):
                     path = f"{backend}.{variant}/{g.api}/{device}"
                     if (path in force if force else device in g.verified):
                         cases.append(pytest.param(backend, (variant, g.api, device, path in force), id=path))
-            if not paths and not force:
-                cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
+            if not force:
+                if not paths:
+                    cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
+                elif not any(g.verified for g in paths):
+                    cases.append(pytest.param(backend, None, id=f"{backend}.{variant}/unverified",
+                                              marks=pytest.mark.skip(reason="no verified graphics path; use --graphics-path")))
     if force:
         unknown = force - {p.id for p in cases}
         if unknown:
