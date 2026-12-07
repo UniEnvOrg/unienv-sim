@@ -187,7 +187,8 @@ def open_lighting(doc, lighting, spec, *, num_envs):
         if type(index) is not int or not 0 <= index < len(options):
             raise ValueError(f"{consumer}: invalid hosted lighting option index {index!r}")
         option = options[index]
-        items = tuple(evaluate(option.value, native, per_env=num_envs > 1))
+        items = tuple(replace(item, consumer=consumer) for item in
+                      evaluate(option.value, native, per_env=num_envs > 1, consumer=consumer))
         if _lighting_caps(native) != row["capabilities"] or [asdict(item) for item in items] != row["fallbacks"]:
             raise ValueError(f"{consumer}: lighting plans differ between task and host; use matching plugins and core revisions")
         plans[variant] = ResolvedLighting(Selection(consumer, index, option, items, row["reason"]), native)

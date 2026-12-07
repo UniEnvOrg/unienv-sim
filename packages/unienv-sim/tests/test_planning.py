@@ -37,3 +37,29 @@ def test_planning_requires_built_scene_and_fixed_base(tmp_path):
             PlanningScene(world, "robot", "tcp", tmp_path, .05)
     finally:
         world.close()
+
+
+def test_planning_velocity_is_metadata_and_bounds_curobo_urdf(tmp_path):
+    from xml.etree import ElementTree
+
+    from unienv_sim import Asset, make_world
+    from unienv_sim.assets._scale import scale_ir
+    from unienv_sim.conformance.planning_case import planning_case
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.planning._scene import PlanningScene
+
+    scene = planning_case()
+    ir = scene.robots[0].asset.ir
+    loaded = Asset.load(Asset(ir).export("ir-json", tmp_path / "ir").path).ir
+    assert all(j.limits.velocity is None and j.limits.planning_velocity == 2. for j in loaded.movable_joints)
+    assert all(j.limits.planning_velocity == 4. for j in scale_ir(loaded, 2.).movable_joints)
+    physical = Asset(loaded).export("urdf+glb", tmp_path / "physics", role="physics").path
+    world = initialize(make_world(scene, physics="reference", num_envs=2))
+    try:
+        planner = PlanningScene(world, "robot", "tcp", tmp_path / "planner", .04)
+        assert planner.document["velocity"] == [2., 2.]
+        assert all(j.limits.velocity is None for j in world.asset_ir("robot").movable_joints)
+        original = ElementTree.parse(physical).findall("./joint/limit")
+        assert all(lim.get("velocity") != "2" for lim in original)
+    finally:
+        world.close()

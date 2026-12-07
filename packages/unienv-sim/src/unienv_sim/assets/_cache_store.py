@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+from tempfile import NamedTemporaryFile
 from threading import Lock, Thread
 from time import sleep, time
 from uuid import uuid4
@@ -74,7 +75,28 @@ def entry_lock(path):
     return path.parent / f".{path.name}.lock"
 
 
+def derived_file(domain, digest, suffix, write):
+    """Materialize one content-addressed artifact; never publish partial writes."""
+    root = cache_home()
+    path = root / "derived" / domain / (digest + suffix)
+    with lock(entry_lock(path)):
+        if not path.is_file():
+            # Close before handing the path to encoders (also works on Windows).
+            with NamedTemporaryFile(dir=path.parent, prefix=".pending-", suffix=suffix, delete=False) as temp:
+                pending = Path(temp.name)
+            try:
+                write(pending)
+                os.replace(pending, path)
+            finally:
+                pending.unlink(missing_ok=True)
+        mark_used(path)
+    start_expiry(root)
+    return path
+
+
 def _entries(root):
+    yield from (p for p in (root / "derived").glob("*/*") if not p.name.startswith(".")
+                and p.is_file() and p.suffix != ".last-use")
     yield from (p.parent for p in (root / "exports").glob("*/*/.export.json") if not p.is_symlink())
     for scope in ("imports", "consistency"):
         yield from (root / scope).glob("*/*.json")

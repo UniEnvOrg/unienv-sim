@@ -144,10 +144,10 @@ def cell(value):
     return f"`{value}`"
 
 
-def render_cell(caps, key):
+def render_cell(caps, key, consumer):
     if key != "graphics":
         return cell(getattr(caps, key))
-    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if d in g.verified else "")
+    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if (consumer, g.api, d) in graphics_evidence else "")
                                                for d in g.devices) for g in caps.graphics) or "—"
 
 
@@ -251,9 +251,9 @@ def write_upstream_tables(specs):
 
 def status(name, spec, report):
     if spec.purpose == "testing":
-        return "conformant" if report and report.get("exit_code") == 0 and report["counts"].get("passed") else "not verified"
+        return "conformant" if name in current else "not verified"
     evidence = (report or {}).get("nightly") or {}
-    return evidence.get("tier", "experimental")
+    return evidence.get("tier", "experimental") if name in current else "experimental"
 
 
 def outcome_rows(report, name):
@@ -274,6 +274,15 @@ def outcome_rows(report, name):
 specs = registered_specs()
 write_upstream_tables(specs)
 reports, drift, pairings = load_reports()
+from unienv_sim.conformance.parity_evidence import checkout_fingerprints, current_report, verified_claims
+
+fingerprints = checkout_fingerprints(Path.cwd(), (dist for dist, _ in specs.values()))
+current = {name for name, report in reports.items() if name in specs and current_report(report, name, specs[name][0], fingerprints)}
+evidence = set().union(*(verified_claims(reports[name], name) for name in current))
+graphics_evidence = {(row.get("renderer"), row.get("render_api"), row.get("render_device"))
+                     for name in current for row in reports[name].get("graphics_paths", ())
+                     if row.get("outcome") == "passed"}
+
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
 testing = [n for n in specs if specs[n][1].purpose == "testing"]
@@ -337,7 +346,7 @@ w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<bac
   "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
   "API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.\n\n")
 header = ["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)]
-rows = [[label] + [render_cell(caps, key) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
+rows = [[label] + [render_cell(caps, key, f"{backend}.{variant}") for backend, variant, caps in columns] for key, label in RENDER_ROWS.items()]
 w(table(header, rows))
 
 w("\n## Lighting by renderer variant\n\n")
@@ -345,6 +354,141 @@ w("These are native capabilities. See [Lighting and Alternatives](../concepts/li
   "for selection, fallback, and reporting. An independent background does not provide illumination.\n\n")
 rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
 w(table(header, rows))
+
+w("\n## Feature parity ladder\n\n")
+w("Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report "
+  "with current source fingerprints; unmarked cells are declarations, not test evidence. "
+  "A refused feature cannot be supplied by the evaluated route.\n\n")
+
+
+def rung(consumer, feature, category):
+    return f"`{category}`" + (" ✓" if (consumer, feature, category) in evidence else "")
+
+
+from unienv_sim.scene.spec import Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting, PointLight, RectLight, SpotLight
+from unienv_sim.assets.materials import MaterialResolver
+from unienv_sim.assets.ir import PBRMaterial
+from unienv_sim.world.lighting import evaluate
+from unienv_sim.world.segmentation import segmentation_sources
+from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
+from unienv_sim.world.capabilities import resolve_slot_modes
+from unienv_sim.scene.spec import ObjectSlot, SceneSpec
+
+def light_rung(rig, caps, name, variant, feature):
+    items = evaluate(rig, caps, per_env=False, consumer=f"{name}.{variant}")
+    category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+    return rung(f"{name}.{variant}", feature, category)
+
+
+PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
+lights = {"distant": DistantLight, "point": PointLight, "spot": SpotLight, "rect": RectLight, "disk": DiskLight}
+rows = []
+for label, light in lights.items():
+    light = light(label, cast_shadows=False, **({"angle": 0.} if label == "distant" else {}))
+    rig = Lighting(lights=[light], dome=None)
+    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+for label, rig in (("gradient", Lighting(background=Background(gradient=Gradient()), lights=(), dome=None)),
+                   ("HDR dome", Lighting(dome=DomeLight(texture="fixture.hdr", visible=False), lights=()))):
+    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+for label in ("entity", "link", "visual", "class"):
+    cells = []
+    for backend, variant, caps in columns:
+        output = f"seg_{label}"
+        plan = segmentation_sources((output,), caps.seg_levels) if output in caps.outputs else None
+        category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
+        cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
+    rows.append([f"Segmentation (standalone): {label}", *cells])
+for output in ("rgb", "depth"):
+    rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
+                 "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
+                 for n, v, caps in columns)])
+for label, fixture in (
+    ("roughness", PBRMaterial(roughness=.4)),
+    ("normal map", PBRMaterial(normal_texture="normal.png")),
+    ("occlusion map", PBRMaterial(occlusion_texture="ao.png")),
+    ("separate ORM", PBRMaterial(roughness_texture="r.png", metallic_texture="m.png")),
+    ("emission (opt-in)", PBRMaterial(emissive=(.3, 0., 0.), bake={"emissive": True})),
+):
+    cells = []
+    for backend, variant, caps in columns:
+        consumer = f"{backend}.{variant}"
+        resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
+                                    classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+        items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
+        category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+        cells.append(rung(consumer, f"material.{label}", category))
+    rows.append([f"Materials: {label}", *cells])
+w(table(header, rows))
+
+rows = []
+for kind in sorted(sensor_kinds):
+    for implementation in ("native", "derived"):
+        cells = []
+        for name in present:
+            physics = specs[name][1].physics
+            offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
+            consumer = f"{name}:physics"
+            item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
+            cells.append(rung(consumer, f"sensor.{kind}", item.category))
+        rows.append([f"{kind} ({implementation})", *cells])
+w("\n### Physics sensors\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
+
+rows = []
+for representation in ("rod", "cloth", "volume"):
+    cells = []
+    for name in present:
+        caps = specs[name][1].physics.capabilities
+        consumer = f"{name}:physics"
+        items = tuple(deformable_adapter_decisions(name, representation, "sample", consumer=consumer, role="physics"))
+        category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+        if representation not in caps.deformables:
+            category = "refused"
+        cells.append(rung(consumer, f"deformable.{representation}", category))
+    rows.append([f"Deformable: {representation}", *cells])
+for mode in ("native", "reload", "park"):
+    cells = []
+    fixture = SceneSpec(.02, slots=[ObjectSlot("sample", (), mode=mode)])
+    for name in present:
+        try:
+            resolve_slot_modes(fixture, specs[name][1].physics.capabilities, name)
+        except ValueError:
+            category = "refused"
+        else:
+            category = slot_decision(name, "sample", mode).category
+        cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
+    rows.append([f"Slot: {mode}", *cells])
+w("\n### Deformable and slot policies\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
+
+from unienv_sim.assets._loss_policy import transport_rules, verbatim_asset
+from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.convert import LossEntry, LossReport
+from unienv_sim.assets.ir import AssetIR, Link
+
+rows = []
+for label, target, loss, native_source in (
+    ("Imported MJCF inline mesh", "mjcf", LossEntry("inline_mesh", "shape", "dropped"), True),
+    ("Passive velocity limit on MJCF export", "mjcf", LossEntry("joint_velocity_limit", "hinge", "dropped"), False),
+    ("Joint dynamics omitted by URDF transport", "urdf+glb", LossEntry("joint_dynamics", "hinge", "dropped"), False),
+):
+    cells = []
+    for name in present:
+        role = specs[name][1].physics
+        consumer = f"{name}:physics"
+        if target not in role.asset_targets:
+            cells.append("—")
+            continue
+        fixture = AssetIR("sample", "base", (Link("base"),))
+        native = (loss.feature,) if native_source and verbatim_asset(name, "physics", target) else ()
+        restored = None if native_source else transport_rules(name, "physics", target, fixture)
+        item, = loss_fallbacks(LossReport((loss,)), "physics", consumer=consumer, native_features=native, restored=restored)
+        cells.append(rung(consumer, item.feature, item.category))
+    rows.append([label, *cells])
+w("\n### Asset transport policies\n\n")
+w("These inputs are representative parser/exporter losses. A dash means the role does not declare the target; "
+  "it does not mean that the feature is unavailable through another format.\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
 
 w("\n## Task replay and portability\n\n")
 w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")

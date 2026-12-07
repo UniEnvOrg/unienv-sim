@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import warnings
+from dataclasses import replace
 from weakref import ref
 
 from typing import Any, Mapping, Optional, Sequence
@@ -11,12 +13,15 @@ import numpy as np
 
 from unienv_interface.backends import get_backend_from_tensor
 
+from ..scene.alternatives import SelectionError
+from ..scene.parity import FallbackItem
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
 from ..viz.api import _numpy
+from ._build_report import OUTPUT_RULES, output_id
 from ._render_control import RuntimeRenderControl
 from .renderer import Renderer, RenderOutputs
-from .segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, SegmentationTable, gather_ids
+from .segmentation import SEG_OUTPUTS, SegmentationTable, gather_ids, segmentation_sources
 from .sim_world import SimWorld
 
 
@@ -45,6 +50,12 @@ def _variant_caps(capabilities, route):
 def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
     """Validate the wiring using specs alone; no simulator import is needed."""
     routes = {}
+
+    def refuse(rule, camera, output, consumer, message):
+        item = OUTPUT_RULES.decide(rule, output_id(camera.name, output), subject=f"{camera.name}/{output}",
+                                   detail=message, consumer=consumer, role="render")
+        raise SelectionError(message, items=(item,))
+
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
         for output, selector in camera.outputs.items():
@@ -56,41 +67,51 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 continue
             selector = selector or default
             if selector is None:
-                raise ValueError(f"Camera {camera.name!r} output {output!r} has no default renderer")
+                refuse("output.instance.unsupported", camera, output, None,
+                       f"Camera {camera.name!r} output {output!r} has no default renderer")
             # A full backend name takes precedence over a renderer inside a backend.
             backend, sep, variant = (selector, "", "") if selector in capabilities else selector.partition(".")
             if backend not in capabilities:
-                raise ValueError(f"Camera {camera.name!r}: unknown renderer {selector!r}")
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Camera {camera.name!r}: unknown renderer {selector!r}")
             caps = capabilities[backend]
             if not caps.renderers:
-                raise ValueError(f"Backend {backend!r} declares no renderer variants")
+                refuse("output.instance.unsupported", camera, output, backend,
+                       f"Backend {backend!r} declares no renderer variants")
             variant = variant if sep else caps.renderers[0]
             if variant not in caps.renderers:
-                raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
+                refuse("output.instance.unsupported", camera, output, selector,
+                       f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
-                raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
-            if output in SEG_OUTPUTS:
-                if scene.splats and not caps.rigid_segmentation_with_splats:
-                    raise ValueError(f"Renderer {backend}.{variant}: camera {camera.name!r} requests segmentation "
-                                     "in a scene with Gaussian splats; this variant cannot label splats. "
-                                     "Select a separate rigid-only segmentation renderer or remove the output.")
-                level = output[4:]
-                supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
-                             else level in caps.seg_levels)
-                if not supported:
-                    raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}; "
-                                     f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
+                refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} "
+                       f"for {camera.name!r}; offers {caps.output_devices}")
+            if output in SEG_OUTPUTS and scene.splats and not caps.rigid_segmentation_with_splats:
+                consumer = f"{backend}.{variant}"
+                refuse("output.splats.unsupported", camera, output, consumer,
+                       f"Renderer {consumer}: camera {camera.name!r} requests segmentation "
+                       "in a scene with Gaussian splats; this variant cannot label splats. "
+                       "Select a separate rigid-only segmentation renderer or remove the output.")
+            if output in SEG_OUTPUTS and segmentation_sources((output,), caps.seg_levels) is None:
+                consumer = f"{backend}.{variant}"
+                refuse("output.segmentation.unsupported", camera, output, consumer,
+                       f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
+                       f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
-                raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
+                refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
-                raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
+                refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support batched camera environments")
             for entity in scene.deformables:
                 if entity.representation == "particles" and not caps.particle_surfaces:
-                    raise ValueError(f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
+                    refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
                 if entity.representation != "particles" and not caps.deformable_surfaces:
-                    raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {entity.name!r} are unsupported")
+                    refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: deformable surfaces needed by {entity.name!r} are unsupported")
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
@@ -105,18 +126,23 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
                     if route != rgb_route:
                         continue
-                    raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
-                                     "this output needs a separate rigid-only route")
-                raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
+                    refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
+                           "this output needs a separate rigid-only route")
+                refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
-                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
             if scene.splats and not _variant_caps(capabilities, selected["depth"]).draws_splats("depth"):
-                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
+                refuse("output.splats.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
                     or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
-                raise ValueError(f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
     return routes
 
 
@@ -215,19 +241,9 @@ class RenderPipeline(RuntimeRenderControl):
     def render_fallback_report(self):
         """Applied output and renderer fallbacks, keyed by routed variant."""
         report = {}
-        visited = set()
-        for camera, outputs in self._routes.items():
-            for output, route in outputs.items():
-                if route is None:
-                    continue
-                target = ".".join(route)
-                renderer = self._renderer_for(route)
-                if (route, id(renderer)) not in visited and (hook := getattr(renderer, "render_fallbacks", None)):
-                    if items := hook():
-                        report.setdefault(target, []).extend(items)
-                visited.add((route, id(renderer)))
-                if output == "normals" and (items := self.output_metadata(camera, output).get("fallbacks")):
-                    report.setdefault(target, []).extend(items)
+        for item in self.world._parity.records():
+            if item["role"] == "render" and item["category"] != "native":
+                report.setdefault(item["consumer"], []).append(item)
         return report
 
     def lighting_report(self):
@@ -237,9 +253,16 @@ class RenderPipeline(RuntimeRenderControl):
 
     def asset_report(self):
         """Renderer variant → entity → ranked source selection."""
-        return {f"{backend}.{variant}": {entity: handle.provenance for entity, handle in assets.items()
-                                         if getattr(handle, "provenance", None) is not None}
-                for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
+        reports = {}
+        for backend, variants in self._lighting.items():
+            for variant in variants:
+                instance = self._renderer_for((backend, variant))
+                visual = self._asset_variants.get(backend, {}).get(variant)
+                if visual is None:
+                    visual = self.world.visual_assets if instance is self.world else self._assets.get(backend, ({}, {}))[1]
+                reports[f"{backend}.{variant}"] = {entity: report for entity, handle in visual.items()
+                                                   if (report := getattr(handle, "provenance", None)) is not None}
+        return reports
 
     def backdrop_report(self):
         """Resolved backdrop and refused higher-priority choices by renderer variant."""
@@ -256,7 +279,7 @@ class RenderPipeline(RuntimeRenderControl):
         if not self._lighting_logged:
             logger = logging.getLogger(__name__)
             for selection in self.lighting_report().values():
-                if selection.fallbacks:
+                if any(item.counted for item in selection.fallbacks):
                     logger.warning("Lighting fallbacks: %s", selection.describe())
             self._lighting_logged = True
 
@@ -289,12 +312,65 @@ class RenderPipeline(RuntimeRenderControl):
                 groups.setdefault(outputs[out], []).append(out)
             plans[camera] = sources = {}
             for (backend, variant), keys in groups.items():
-                finest = max(GEOMETRIC_LEVELS.index("link" if k == "seg_class" else k[4:]) for k in keys)
                 caps = self.capabilities[backend]
                 levels = caps.variants.get(variant, caps).seg_levels
-                source = next(level for level in GEOMETRIC_LEVELS[finest:] if level in levels)
-                sources.update(dict.fromkeys(keys, f"seg_{source}"))
+                sources.update(segmentation_sources(keys, levels))
         return plans
+
+    def _record_asset_decisions(self):
+        ledger = self.world._parity
+        for consumer, rows in self.asset_report().items():
+            for entity, report in rows.items():
+                for item in report.selection.fallbacks:
+                    ledger.add(replace(item, consumer=consumer, role="render"), scope=f"entity/{entity}")
+        for consumer, rows in self.material_report().items():
+            for entity, geoms in rows.items():
+                for report in geoms.values():
+                    for metadata in report["fallback_items"]:
+                        item = FallbackItem(**metadata)
+                        ledger.add(replace(item, consumer=consumer, role="render"), scope=f"entity/{entity}")
+
+    def _record_output_decisions(self):
+        ledger = self.world._parity
+        ledger.discard_domain("lighting")
+        grouped = {}
+        for backend, variants in self._lighting.items():
+            for variant in variants:
+                instance = self._renderer_for((backend, variant))
+                grouped.setdefault(instance, []).append(variant)
+        for instance, variants in grouped.items():
+            sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
+            if len(sample.env_ids):
+                from .renderer import Renderer
+
+                trace = getattr(instance, "_parity_render_decisions", None)
+                entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
+                for metadata in entries:
+                    item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
+                    ledger.add(item, outputs=metadata.get("outputs", ()))
+        for variants in self._backdrops.values():
+            for plan in variants.values():
+                for item in plan.selection.fallbacks:
+                    ledger.add(item)
+        for camera, outputs in self._routes.items():
+            for output, route in outputs.items():
+                subject = output_id(camera, output)
+                consumer = "overlay" if route is None else ".".join(route)
+                args = dict(consumer=consumer, role="render")
+                if route is None:
+                    ledger.add(OUTPUT_RULES.decide("output.debug.overlay", subject, **args), outputs=(subject,))
+                if self._depth_normals(camera, output):
+                    item = OUTPUT_RULES.decide("output.normals.depth", subject, subject=camera, **args)
+                    ledger.add(item, outputs=(subject,))
+                if output in SEG_OUTPUTS and (source := self._seg_sources[camera][output]) != output:
+                    ledger.add(OUTPUT_RULES.decide("output.segmentation.derive", subject, detail=f"{source} → {output}",
+                                                   **args), outputs=(subject,))
+                if (route is not None and self.world.scene.splats
+                        and not _variant_caps(self.capabilities, route).draws_splats(output)):
+                    for splat in self.world.scene.splats:
+                        item = OUTPUT_RULES.decide("output.splats.rigid_only", f"splat/{splat.name}",
+                                                   subject=splat.name, **args)
+                        ledger.add(item, outputs=(subject,))
 
     def output_metadata(self, camera: str, output: str, mask=None, *, include_runtime=True):
         """Describe the output, including which global rows its route renders."""
@@ -313,12 +389,17 @@ class RenderPipeline(RuntimeRenderControl):
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):
-                data.update(metadata(camera, output, variant))
+                custom = dict(metadata(camera, output, variant))
+                for key in ("fallbacks", "fallback_items"):
+                    if key in custom:
+                        warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
+                                      "publish typed items through _parity_render_decisions instead",
+                                      stacklevel=2)
+                        custom.pop(key)
+                data.update(custom)
             data["renderer"] = f"{backend}.{variant}"
             if self._depth_normals(camera, output):
                 data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
-                data.setdefault("fallbacks", []).append({"category": "approximated", "feature": "output.normals",
-                    "subject": camera, "action": "reconstruct camera-facing normals from optical depth"})
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()
                 if data["backdrop"]["kind"] == "splat":
@@ -348,7 +429,16 @@ class RenderPipeline(RuntimeRenderControl):
             data.setdefault("includes_splats", False)
         if output in SEG_OUTPUTS:
             data["segmentation_level"] = output[4:]
+            if (source := self._seg_sources[camera][output]) != output:
+                data["derived_from"] = source[4:]
             data["labels"] = self.segmentation_labels(camera, output[4:])
+        consumers = tuple(".".join(key) for key in routes)
+        data["fallbacks"] = self.world._parity.output_fallbacks(output_id(camera, output), consumers=consumers,
+                                                                appearance=output in {"rgb", "rgb_debug"})
+        if route is None:
+            for dependency in ("rgb", "depth"):
+                records = self.world._parity.output_fallbacks(output_id(camera, dependency))
+                data["fallbacks"].extend(item for item in records if item not in data["fallbacks"])
         return data
 
     def _metadata_rows(self, routes, mask):

@@ -15,8 +15,8 @@ from unienv_sim.world.lighting import candela, direction, evaluate, resolve, spo
 
 
 LOOK = Lighting(lights=(), dome=None)
-ITEM = FallbackItem("light.rect", "panel", "spot")
-BLOCKING = FallbackItem("per_env.lights", "sun", "unsupported", changes_meaning=True)
+ITEM = FallbackItem("light.rect", "panel", "spot", category="approximated")
+BLOCKING = FallbackItem("per_env.lights", "sun", "unsupported", category="refused")
 
 
 def test_choose_override_and_lazy_native_first():
@@ -31,7 +31,7 @@ def test_choose_override_and_lazy_native_first():
     options = Alternatives(Alternative(100, 1, "top"), Alternative(-5, 3), Alternative(50, 2),
                            overrides={"mujoco.gl": "top", "mujoco:render": 50, "*": 100})
     got = choose(options, evaluate, consumer="mujoco.gl")
-    assert got.index == 2 and visits == [1, 2] and got.considered == ((0, (ITEM,)), (2, ()))
+    assert got.index == 2 and visits == [1, 2] and got.considered == ((0, (replace(ITEM, consumer="mujoco.gl"),)), (2, ()))
     visits.clear()
     got = choose(options, evaluate, consumer="mujoco.gl", override_keys=("mujoco.gl", "mujoco:render", "*"))
     assert got.index == 0 and visits == [1]
@@ -40,7 +40,7 @@ def test_choose_override_and_lazy_native_first():
 
 
 def test_choose_rank_and_ineligible():
-    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, replace(ITEM, subject="fill")]),
+    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, replace(ITEM, subject="fill", subject_id="fill")]),
             Alternative(20, [ITEM]), Alternative(0, [ITEM]))
     for rule, want in (("priority", 50), ("fewest_fallbacks", 20)):
         got = choose(Alternatives(*opts, select=rule), iter, consumer="test")
@@ -148,7 +148,7 @@ def test_shape_shadow_and_count_fallbacks():
     plan = resolve(rig, caps, consumer="test")
     feats = [f.feature for f in plan.selection.fallbacks]
     assert set(feats) == {"light.rect", "light.disk", "light.spot", "light.radius", "light.angle", "light.count",
-                          "light.shadows"}
+                          "light.shadows", "light.temperature"}
     assert feats.count("light.spot") == 3
     native = {l.name: l for l in plan.lighting.lights}
     assert set(native) == {"rect", "disk", "spot", "sun"}
@@ -205,16 +205,17 @@ def test_gradient_and_per_env_items():
     rig = replace(LOOK, background=Background(gradient=gradient))
     caps = LightingCapabilities(background=frozenset({"texture"}))
     plan = resolve(rig, caps, consumer="test")
-    assert not plan.selection.fallbacks
+    assert [(item.feature, item.category) for item in plan.selection.fallbacks] == [("background.gradient", "exact")]
     bg = plan.lighting.background
-    assert bg.gradient is None and bg.texture == bake_gradient(gradient)
+    assert bg.gradient is None
+    np.testing.assert_array_equal(linear_texture(bg.texture), linear_texture(bake_gradient(gradient)))
     pixels = linear_texture(bg.texture)
     assert pixels[0, 0, 0] > .998 and pixels[-1, 0, 2] > .998
     varied = replace(rig, background=Background(texture=Choice(["a", "b"])),
                      dome=DomeLight(intensity=Uniform(0, 10)), lights=[DistantLight("sun", illuminance=Uniform(1, 2))])
-    assert {x.feature for x in evaluate(varied, caps) if x.changes_meaning} == {
+    assert {x.feature for x in evaluate(varied, caps) if x.category == "refused"} == {
         "per_env.background", "per_env.dome", "per_env.lights"}
-    assert not any(x.changes_meaning for x in evaluate(varied, caps, per_env=False))
+    assert not any(x.category == "refused" for x in evaluate(varied, caps, per_env=False))
 
 
 def test_variant_selection_and_metadata():
@@ -275,3 +276,21 @@ def test_textured_dome_shadow_policy(mode, explicit):
     plan = resolve(Alternatives(Alternative(100, required), Alternative(0, LOOK)), caps, consumer="test")
     assert plan.selection.option.priority == 0
     assert [item.feature for item in evaluate(required, caps)] == ["dome.shadows"]
+
+
+@pytest.mark.parametrize(('variant', 'expected'), [('gl', 50), ('filament', 100)])
+def test_unit_mapping_is_reported_without_changing_rank_or_strict(variant, expected):
+    from unienv_sim.plugins import get_backend
+
+    caps = get_backend('mujoco').render.capabilities.variants[variant].lighting
+    consumer = f'mujoco.{variant}'
+    sun = DistantLight('sun', cast_shadows=False, angle=0.)
+    light = Lighting(lights=(sun,), dome=None)
+    strict = resolve(Alternatives(Alternative(0, light), fallback='strict'), caps, consumer=consumer)
+    assert [(item.rule_id, item.category) for item in strict.selection.fallbacks] == [('lighting.exposure', 'mapped')]
+    rigs = Alternatives(
+        Alternative(100, replace(light, dome=DomeLight(texture='studio.exr', visible=True))),
+        Alternative(50, replace(light, background=Background(texture='studio.exr'))),
+        Alternative(0, light),
+    )
+    assert resolve(rigs, caps, consumer=consumer).selection.option.priority == expected

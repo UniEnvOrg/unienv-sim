@@ -173,7 +173,10 @@ class JointLimits:
     lower: float
     upper: float
     effort: Optional[float] = None
+    #: Physical joint speed cap, not a planner or actuator target clamp.
     velocity: Optional[float] = None
+    #: Optional planning-only speed bound in m/s or rad/s. Never sent to physics.
+    planning_velocity: Optional[float] = None
 
 
 JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating", "planar"]
@@ -330,6 +333,8 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
+                    if isinstance(value, JointLimits) and f.name == "planning_velocity" and item is None:
+                        continue  # keep existing canonical hashes for assets with no planning metadata
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
                         or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))

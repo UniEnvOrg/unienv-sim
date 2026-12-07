@@ -105,9 +105,12 @@ class PlanningScene:
             raise ValueError("cuRobo needs bounded scalar hinge/slide joints with finite increasing limits")
         self.lower = np.asarray([j.limits.lower for j in joints], dtype=np.float32)
         self.upper = np.asarray([j.limits.upper for j in joints], dtype=np.float32)
-        velocity = [j.limits.velocity for j in joints]
-        if any(v is None or not np.isfinite(v) or v <= 0 for v in velocity):
-            raise ValueError("cuRobo requires finite positive joint speed limits in the IR")
+        velocity = []
+        for joint in joints:
+            stated = [v for v in (joint.limits.planning_velocity, joint.limits.velocity) if v is not None]
+            if not stated or any(not np.isfinite(v) or v <= 0 for v in stated):
+                raise ValueError("cuRobo requires finite positive planning_velocity or physical velocity limits in the IR")
+            velocity.append(min(stated))
         self.names = tuple(j.name for j in joints)
         self.units = tuple("m" if j.type == "prismatic" else "rad" for j in joints)
         spheres = {link.name: sum((_sphere_cover(ir, g, sphere_spacing) for g in link.collisions), [])
@@ -138,8 +141,11 @@ class PlanningScene:
                 self._groups.append((spec.name, tuple(i for i, _ in group), np.asarray([p for _, p in group])))
         # A kinematics-only URDF needs no per-host visual resources. Collision
         # geometry is represented by the explicit sphere cover instead.
-        urdf = Asset(replace(ir, links=tuple(replace(l, visuals=(), collisions=()) for l in ir.links))).export(
-            "urdf+glb", folder, role="physics").path
+        speed = dict(zip((joint.name for joint in joints), velocity, strict=True))
+        planner_model = replace(ir, links=tuple(replace(l, visuals=(), collisions=()) for l in ir.links),
+                                joints=tuple(replace(j, limits=replace(j.limits, velocity=speed[j.name]))
+                                             if j.name in speed else j for j in ir.joints))
+        urdf = Asset(planner_model).export("urdf+glb", folder, role="physics").path
         collision = ir.collision_filter
         links = {link.name: link for link in ir.links}
         blocked = {frozenset(pair) for pair in collision.group_exclusions}

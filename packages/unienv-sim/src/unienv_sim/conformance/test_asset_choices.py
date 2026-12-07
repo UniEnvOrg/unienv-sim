@@ -72,8 +72,11 @@ def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_p
         reports = {}
         for name, caps in variants.items():
             report = pipe.output_metadata(name, "rgb")["materials"]["card"]["base/panel"]
-            expected = "metallic" if "metallic" in caps.material_channels else "color"
-            assert report["option"] == expected and not report["fallback_items"]
+            native = "metallic" in caps.material_channels
+            expected = "metallic" if native or caps.classic_material else "color"
+            assert report["option"] == expected
+            expected_decisions = {("material.metallic", "mapped")} if caps.classic_material and not native else set()
+            assert {(item["feature"], item["category"]) for item in report["fallback_items"]} == expected_decisions
             center = np.mean(host(frames[name]["rgb"])[0, 13:19, 13:19], axis=(0, 1))
             # Keep the photometric check insensitive to tonemapping/exposure.
             assert (center[0] > center[2]) if expected == "metallic" else (center[2] > center[0]), (name, center)

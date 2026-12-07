@@ -404,8 +404,6 @@ class RayRenderer:
         from unienv_sim.world.graphics import cuda_metadata
 
         metadata = cuda_metadata("warp", self.device)
-        if output == "rgb" and self._splat_fallbacks:
-            metadata["fallbacks"] = [dict(item) for item in self._splat_fallbacks]
         return metadata
 
     def _set_visual_base_color(self, variant, ids, gids, color):
@@ -415,8 +413,16 @@ class RayRenderer:
         cols = self._tensor(gids, torch.long)
         self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
-    def render_fallbacks(self):
-        return getattr(self, "_splat_fallbacks", ())
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import output_id
+        from unienv_sim.world.renderer import Renderer
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
+                    for output, variant in routes if variant in variants and output in {"rgb", "rgb_debug"}]
+        if affected:
+            rows.extend({**item, "outputs": affected} for item in self._splat_fallbacks)
+        return rows
 
     def render(self, requests, mask=None):
         for name, outputs in requests.items():

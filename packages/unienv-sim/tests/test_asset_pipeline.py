@@ -138,6 +138,11 @@ def test_asset_load_repair_is_opt_in_and_serializes(tmp_path):
     repaired = Asset.load(path, repair="inertia")
     assert not validate_ir(repaired.ir)
     assert [d.code for d in repaired.diagnostics] == ["INERTIA_REPAIRED"]
+    handle = repaired.handle("reference", "physics")
+    handle.prepare()
+    item, = handle.provenance.selection.fallbacks
+    assert (item.rule_id, item.category, item.requires_opt_in, item.opted_in) == (
+        "asset.diagnostic.inertia_repaired", "approximated", True, True)
     assert Asset.from_dict(json.loads(json.dumps(repaired.to_dict()))).ir == repaired.ir
 
 

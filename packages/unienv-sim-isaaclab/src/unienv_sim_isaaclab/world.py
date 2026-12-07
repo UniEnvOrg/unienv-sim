@@ -1,6 +1,6 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
 import math
-from functools import partial
+from functools import lru_cache, partial
 from types import MappingProxyType
 
 import numpy as np
@@ -19,12 +19,26 @@ from unienv_sim.world.index import EntityIndex
 from . import _native_options
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
-from ._scale import scaled, scene_scales
+from ._scale import ScaledAsset, scaled, scene_scales
 from .spec import KIT, NEWTON
 
 _ENV = "/World/envs/env_{}"
 _ENV0 = _ENV.format(0)
 _REGEX = _ENV.format("[^/]+")
+
+
+@lru_cache(maxsize=256)
+def _index_tensor(device, indices):
+    return torch.tensor(indices, device=device, dtype=torch.long)
+
+
+def _validate_device_checks(checks):
+    if checks:
+        flags = torch.stack([flag for flag, _ in checks]).tolist()
+        for failed, (_, message) in zip(flags, checks, strict=True):
+            if failed:
+                raise ValueError(message)
+
 
 
 class IsaacWorld(SimWorld, Renderer):
@@ -56,8 +70,12 @@ class IsaacWorld(SimWorld, Renderer):
         self.world_timestep = self._dt
         self._native_sensors = []
         self._native_assets = {}
-        self._sim = self._cameras = None
+        self._sim = self._cameras = self._visual_pose_writer = None
         self._cache = None
+        self._all_rows = None
+        self._mask_indices = None
+        self._target_ids = {}
+        self._reset_selection = None
 
     @property
     def native(self):
@@ -83,11 +101,26 @@ class IsaacWorld(SimWorld, Renderer):
         return torch.zeros(shape, device=self.device)
 
     def _ids_tensor(self, data):
+        if isinstance(data, (tuple, list)):
+            return _index_tensor(self.device, tuple(data))
         return self._array(data, torch.long)
 
     def _rows(self, mask):
+        if self._reset_selection is not None and mask is self._reset_selection[0]:
+            return self._reset_selection[2]
         if mask is None:
-            return torch.arange(self.batch_size, device=self.device)
+            if self._all_rows is None:
+                self._all_rows = torch.arange(self.batch_size, device=self.device)
+            return self._all_rows
+        if not isinstance(mask, torch.Tensor) or mask.device.type == "cpu":
+            mask = np.asarray(mask)
+            if mask.dtype != np.bool_ or mask.shape != (self.batch_size,):
+                raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
+            if self._mask_indices is not None and np.array_equal(mask, self._mask_indices[0]):
+                return self._mask_indices[1]
+            ids = self._rows(None) if mask.all() else self._ids_tensor(np.flatnonzero(mask))
+            self._mask_indices = mask.copy(), ids
+            return ids
         mask = self.backend.asarray(mask, device=self.device)
         if mask.dtype != torch.bool or mask.shape != (self.batch_size,):
             raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
@@ -98,9 +131,14 @@ class IsaacWorld(SimWorld, Renderer):
             return
         sim, self._sim = self._sim, None
         try:
+            if self._visual_pose_writer is not None:
+                self._visual_pose_writer.close()
+                self._visual_pose_writer = None
             type(sim).clear_instance()
         finally:
             self._rigids = {}
+            self._target_ids.clear()
+            self._mask_indices = None
             self._visuals = {}
             self._splats = {}
             self._native_assets = {}
@@ -157,6 +195,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._scaled_handles = []
         self._splats = {}
         self._splat_poses = {}
         self._visual_irs = {}
@@ -197,8 +236,8 @@ class IsaacWorld(SimWorld, Renderer):
             if "physics" in roles:
                 for i, (name, spec, values) in enumerate(self._entities(scene, sample)):
                     scale = self._scales.get(name, 1.)
-                    handle = scaled(physics_assets[name], scale, name)
-                    visual = scaled(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
+                    handle = self._scale_asset(physics_assets[name], scale, name)
+                    visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
                     self._built_asset_irs[name] = handle.ir
                     self._spawn_physics(i, name, spec, values, handle, visual)
             else:
@@ -208,6 +247,14 @@ class IsaacWorld(SimWorld, Renderer):
         except BaseException:
             self._drop()
             raise
+
+    def _scale_asset(self, handle, scale, name):
+        consumer = (f"{self.backend_name}:physics" if handle.role == "physics"
+                    else f"{self.backend_name}.{self.render_capabilities.renderers[0]}")
+        result = scaled(handle, scale, name, consumer)
+        if isinstance(result, ScaledAsset):
+            self._scaled_handles.append(result)
+        return result
 
     def _spawn_physics(self, index, name, spec, values, handle, visual):
         from isaaclab.actuators import ImplicitActuatorCfg
@@ -304,7 +351,7 @@ class IsaacWorld(SimWorld, Renderer):
 
         self._slots_by_name = {slot.name: slot for slot in scene.slots}
         for i, (name, asset) in enumerate(assets.items()):
-            handle = scaled(asset, self._scales.get(name, 1.), name)
+            handle = self._scale_asset(asset, self._scales.get(name, 1.), name)
             self._visual_irs[name] = handle.ir
             label = partial(self._cameras.label_visual, name)
             for j, link in enumerate(handle.ir.links):
@@ -433,7 +480,7 @@ class IsaacWorld(SimWorld, Renderer):
                     yield self._rigids[key], self._choices[entity][rows] == i
         else:
             key = self._variant_names.get(entity, entity)
-            yield self._rigids[key], torch.ones(len(rows), dtype=torch.bool, device=self.device)
+            yield self._rigids[key], None
 
     def state(self, mask=None):
         if self._cache is None:
@@ -449,7 +496,8 @@ class IsaacWorld(SimWorld, Renderer):
                     fields = bind.read(rows) if bind is not None else self._unloaded.get(key)
                     if fields is not None:
                         for field in alias:
-                            alias[field][active] = fields[field][active]
+                            where = active.reshape((len(rows),) + (1,) * (alias[field].ndim - 1))
+                            alias[field] = torch.where(where, fields[field], alias[field])
                         if name in self.split_slots:
                             self._cache[slot_entity(name, obj.name)] = {**fields, f.ACTIVE: active}
                 self._cache[name] = {**alias, f.SLOT_CHOICE: choices.clone()}
@@ -459,7 +507,7 @@ class IsaacWorld(SimWorld, Renderer):
         return self._with_controller_state({name: {key: value[rows] for key, value in data.items()}
                                             for name, data in self._cache.items()}, mask)
 
-    def _checked_state(self, fields, rows):
+    def _checked_state(self, fields, rows, checks):
         updates = {}
         for name, data in fields.items():
             space = self._space[name]
@@ -468,30 +516,56 @@ class IsaacWorld(SimWorld, Renderer):
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 leaf = space[key]
-                array = self.backend.asarray(value, device=self.device)
-                if array.shape != (len(rows), *leaf.shape[1:]) or not torch.isfinite(array).all():
-                    raise ValueError(f"Invalid shape or nonfinite state for {name}.{key}")
+                # For CPU replay/initial-state arrays, validate without moving
+                # scalar checks to CUDA and back. GPU inputs share one fence.
+                host = isinstance(value, np.ndarray) or (isinstance(value, torch.Tensor) and value.device.type == "cpu")
+                array = torch.as_tensor(value) if host else self.backend.asarray(value, device=self.device)
+
+                def require(failed, message):
+                    if host:
+                        if failed:
+                            raise ValueError(message)
+                    else:
+                        checks.append((failed, message))
+
+                message = f"Invalid shape or nonfinite state for {name}.{key}"
+                if array.shape != (len(rows), *leaf.shape[1:]):
+                    raise ValueError(message)
+                require(~torch.isfinite(array).all(), message)
                 if key == f.ACTIVE and array.dtype != torch.bool:
                     raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((array != array.to(torch.int32)) | (array < 0) |
-                                             (array >= len(self._slots_by_name[name].choices))).any():
-                    raise ValueError(f"Invalid slot choice for {name!r}")
-                array = array.to(leaf.dtype).clone()
+                if key == f.SLOT_CHOICE:
+                    require(((array != array.to(torch.int32)) | (array < 0) |
+                             (array >= len(self._slots_by_name[name].choices))).any(),
+                            f"Invalid slot choice for {name!r}")
+                if (key == f.ROOT_TWIST and name not in self._choices and name not in self._variant_names
+                        and self._rigids[name].fixed):
+                    require(array.to(leaf.dtype).any(), f"Cannot set nonzero twist on fixed entity {name!r}")
+                array = array.to(dtype=leaf.dtype, copy=True)
                 norms = [slice(3, 7)] if key == f.ROOT_POSE else []
                 if key == f.JOINT_POS:
                     norms.extend(slice(p+n-4, p+n) for p, n, _, _ in joint_slices(self.asset_ir(name)).values() if n in (4, 7))
                 for coords in norms:
                     length = array[:, coords].norm(dim=-1, keepdim=True)
-                    if (length == 0).any():
-                        raise ValueError(f"Zero quaternion for {name}.{key}")
+                    require((length == 0).any(), f"Zero quaternion for {name}.{key}")
+                    if host:
+                        # Keep arithmetic on the device (including normalization)
+                        # to match the canonical write path for both input types.
+                        continue
                     array[:, coords] /= length
+                if host:
+                    array = array.to(self.device)
+                    for coords in norms:
+                        array[:, coords] /= array[:, coords].norm(dim=-1, keepdim=True)
                 patch[key] = array
         return updates
 
     def write_state(self, fields, mask=None):
         fields, commit = self._stage_controller_write(fields, mask)
         rows = self._rows(mask)
-        updates = self._checked_state(fields, rows)
+        checks = []
+        updates = self._checked_state(fields, rows, checks)
+        _validate_device_checks(checks)
         changes, actions = {}, []
         for name, patch in updates.items():
             if name not in self._choices and name not in self._variant_names:
@@ -526,14 +600,14 @@ class IsaacWorld(SimWorld, Renderer):
                             raise ValueError(f"Cannot set nonzero twist on fixed entity {key!r}")
                 actions.append((key, rows, actual, active))
                 actions.append((key, rows[active], packed, None))
-        for name, _, patch, _ in actions:
-            if name not in self._slot_sources and self._rigids[name].fixed and f.ROOT_TWIST in patch and patch[f.ROOT_TWIST].any():
-                raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
         if len(rows) and updates:
             self._cache = None
             if self._cameras:
                 self._cameras.invalidate()
-            self._valid_contacts[rows] = False
+            if rows is self._all_rows:
+                self._valid_contacts.fill_(False)
+            else:
+                self._valid_contacts.index_fill_(0, rows, False)
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
             for name, selected, patch, active in actions:
@@ -582,25 +656,66 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        ir = self.asset_ir(entity)
-        matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
-        ids = sorted(matching) if actuator_ids is None else list(actuator_ids)
-        if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
-            raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+        key = entity, kind, None if actuator_ids is None else tuple(actuator_ids)
+        if (plan := self._target_ids.get(key)) is None:
+            ir = self.asset_ir(entity)
+            matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
+            ids = tuple(sorted(matching)) if actuator_ids is None else key[2]
+            if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+            plan = ids, self._ids_tensor(ids), ids == tuple(range(len(ir.actuators)))
+            if len(self._target_ids) >= 256:
+                self._target_ids.clear()
+            self._target_ids[key] = plan
+        ids, cols, all_columns = plan
         rows = self._rows(mask)
-        values = self._array(values)
+        # Invalid public inputs must still fail synchronously before mutation.
+        # torch._assert_async on CUDA would instead poison the CUDA context.
+        message = "Expected finite actuator values with shape (selected rows, selected actuators)"
+        host = not isinstance(values, torch.Tensor) or values.device.type == "cpu"
+        values = torch.as_tensor(values, dtype=torch.float32) if host else self._array(values)
         if values.shape != (len(rows), len(ids)) or not torch.isfinite(values).all():
-            raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
+            raise ValueError(message)
+        values = values.to(self.device) if host else values
         if len(rows) and ids:
             self._cache = None
-            cols = self._ids_tensor(ids)
             for bind, selected in self._bindings(entity, rows):
-                active = rows[selected]
-                bind.targets[TARGET[kind]][active[:, None], cols] = values[selected]
-                if bind.saved is not None:
-                    bind.saved[TARGET[kind]][active[:, None], cols] = values[selected]
-                if len(active):
-                    bind.update_targets(active)
+                active, packed = (rows, values) if selected is None else (rows[selected], values[selected])
+                if not len(active):
+                    continue
+                for buffers in (bind.targets, bind.saved):
+                    if buffers is None:
+                        continue
+                    dest = buffers[TARGET[kind]]
+                    if all_columns:
+                        if active is self._all_rows:
+                            dest.copy_(packed)
+                        else:
+                            dest.index_copy_(0, active, packed)
+                    else:
+                        dest[active[:, None], cols] = packed
+                bind.update_targets(active)
+
+    def _ids(self, mask):
+        if self._reset_selection is not None and mask is self._reset_selection[0]:
+            return self._reset_selection[1]
+        return super()._ids(mask)
+
+    def reset(self, *, seed=None, mask=None, **kwargs):
+        if not self._compiled:
+            return super().reset(seed=seed, mask=mask, **kwargs)
+        ids = self._ids(mask)
+        rows = self._rows(None) if len(ids) == self.batch_size else self._ids_tensor(ids)
+        previous, self._reset_selection = self._reset_selection, (mask, ids, rows)
+        try:
+            return super().reset(seed=seed, mask=mask, **kwargs)
+        finally:
+            self._reset_selection = previous
+
+    def _initial_state_array(self, value, space):
+        # Sampling already happens on the CPU. Keep the packed state there
+        # through validation instead of copying it back to check finite values.
+        return torch.as_tensor(value, dtype=space.dtype)
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
@@ -674,16 +789,27 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim.forward()
 
     def _write_visual_xforms(self, rows, updates):
-        from pxr import Sdf
-        from ._usd import set_pose
+        if not updates or not len(rows):
+            return
+        from ._usd import VisualPoseWriter
 
-        indices = rows.tolist()
-        host = [(suffix, poses.cpu().numpy()) for suffix, poses in updates]
-        with Sdf.ChangeBlock():
-            for suffix, poses in host:
-                for env, pose in zip(indices, poses, strict=True):
-                    prim = self._sim.stage.GetPrimAtPath(_ENV.format(env) + suffix)
-                    set_pose(prim, pose)
+        # Transfer env indices and all link poses in one ordered copy. USD
+        # still owns these hierarchy roots: writing just a FabricFrameView
+        # would not propagate transforms to their referenced child meshes.
+        poses = torch.stack([pose for _, pose in updates], dim=1)
+        start = rows.numel() * rows.element_size()
+        staging = torch.empty(start + poses.numel() * poses.element_size(), dtype=torch.uint8, device=self.device)
+        staging[:start].copy_(rows.view(torch.uint8))
+        staging[start:].view(poses.dtype).reshape_as(poses).copy_(poses)
+        host = staging.cpu()
+        indices = host[:start].view(rows.dtype).tolist()
+        values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
+        if self._visual_pose_writer is None:
+            self._visual_pose_writer = VisualPoseWriter(self._sim.stage)
+        self._visual_pose_writer.write(
+            (_ENV.format(env) + suffix for suffix, _ in updates for env in indices),
+            (pose for j in range(len(updates)) for pose in values[:, j]),
+        )
 
     def _mount_pose(self, entity, link, rows):
         fused = "physics" in self.roles
@@ -817,49 +943,65 @@ class IsaacWorld(SimWorld, Renderer):
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
-    def build_report(self):
-        from dataclasses import asdict
-        from unienv_sim.scene.alternatives import FallbackItem
+    def _physics_adapter_decisions(self):
+        from ._parity import PHYSICS_RULES
 
-        report = super().build_report()
-        decisions = []
+        consumer = f"{self.backend_name}:physics"
 
-        def add(feature, subject, action, category="mapped", *, role="physics", detail=""):
-            item = FallbackItem(feature, subject, action, detail)
-            decisions.append({**asdict(item), "category": category, "role": role,
-                              "rule_id": f"isaac.{feature}.{category}", "subject_id": subject,
-                              "consumer": self.backend_name})
+        def item(rule, subject, detail=""):
+            return PHYSICS_RULES.decide(f"physics.isaac.{rule}", subject, detail=detail, consumer=consumer, role="physics")
 
+        for handle in self._scaled_handles:
+            if handle.role == "physics":
+                for _, items in handle.decisions.values():
+                    yield from items
         for name, bind in self._rigids.items():
-            scale = self._scales.get(name, 1.)
-            if scale != 1.:
-                add("asset.uniform_scale", name, "bake scaled SI values into cached USD", "exact")
-            sampled_damping = {draw.target for draw in self._override_plans.get(name, ())
-                               if draw.scope == "joint" and draw.field == "damping"}
+            entity = f"entity/{name}"
+            if self._scales.get(name, 1.) != 1.:
+                yield item("uniform_scale", entity)
+            dynamics = {field: {draw.target for draw in self._override_plans.get(name, ())
+                                if draw.scope == "joint" and draw.field == field}
+                        for field in ("armature", "friction", "damping")}
             for joint in bind.ir.movable_joints:
-                subject = f"{name}/{joint.name}"
-                if joint.armature:
-                    add("joint.armature", subject, "native DOF armature")
-                if joint.friction:
-                    add("joint.friction", subject, "native absolute DOF friction")
-                if joint.damping or joint.name in sampled_damping:
-                    if joint.name in bind.drive_damped:
-                        add("joint.damping", subject, "sum with uncapped zero-velocity position drive damping",
-                            "exact", detail="equivalent SI force law, solved implicitly by PhysX")
-                    else:
-                        add("joint.damping", subject, "native passive viscous damping")
+                subject = f"{entity}/joint/{joint.name}"
+                for field in ("armature", "friction", "damping"):
+                    if getattr(joint, field) or joint.name in dynamics[field]:
+                        if field == "damping" and joint.name in bind.drive_damped:
+                            yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
+                        else:
+                            yield item(field, subject)
                 if (self.physx and joint.limits is not None and joint.limits.velocity is not None
                         and math.isfinite(joint.limits.velocity)):
-                    add("joint.velocity_limit", subject, "native physical velocity cap")
+                    yield item("speed", subject)
             for draw in self._override_plans.get(name, ()):
                 if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
-                    add(f"actuator.{draw.field}", f"{name}/{draw.target}", "apply per-row explicit portable servo",
-                        detail="per-substep SI effort on the portable servo law, not an implicit OEM drive")
-        for name in self._splats:
-            add("splat.rgb", name, "composite native Warp Gaussian hit pixels", role="render",
-                detail="degree-zero spherical harmonics, RGB only")
-        if decisions:
-            report["isaac_parity"] = decisions
+                    yield item(draw.field, f"{entity}/actuator/{draw.target}",
+                               "per-substep SI effort on the portable servo law, not an implicit OEM drive")
+
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import output_id
+
+        from ._parity import RENDER_RULES
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        for handle in self._scaled_handles:
+            if handle.role == "render":
+                for _, items in handle.decisions.values():
+                    rows.extend(item.to_metadata() for item in items)
+        for variant in variants:
+            affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
+                        for output, renderer in routes if output == "rgb" and renderer == variant]
+            if affected:
+                for name in self._splats:
+                    item = RENDER_RULES.decide("output.isaac.splat.dc", f"splat/{name}", subject=name,
+                                              consumer=f"{self.backend_name}.{variant}", role="render",
+                                              detail="degree-zero spherical harmonics, RGB only")
+                    rows.append({**item.to_metadata(), "outputs": affected})
+        return rows
+
+    def build_report(self):
+        report = super().build_report()
+        report["isaac_parity"] = [item for item in report["decisions"] if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
         return report
 
     def output_metadata(self, camera, output, renderer):

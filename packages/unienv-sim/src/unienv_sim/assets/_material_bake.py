@@ -2,11 +2,10 @@
 
 from hashlib import sha256
 import json
-from tempfile import NamedTemporaryFile
 
 import numpy as np
 
-from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from ._cache_store import derived_file
 from .convert import AssetError, Diagnostic, native_exception
 from .ir import _file_hash
 
@@ -88,22 +87,12 @@ def _store_image(image, material, channels, rule, resolve, refs):
     content = [(key, _file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]
     payload = ['1', pillow_version, sorted(channels), rule, scalar, content]
     digest = sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
-    root = cache_home()
-    path = root / 'materials' / (digest + '.png')
-    start_expiry(root)
-    with lock(entry_lock(path)):
-        if not path.is_file():
-            with NamedTemporaryFile(dir=path.parent, prefix='.texture-', delete=False) as stream:
-                temp = type(path)(stream.name)
-            try:
-                image().save(temp, format='PNG', compress_level=1)
-                if content != [(key, _file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]:
-                    raise OSError('A material texture changed during baking; retry with stable inputs.')
-                temp.replace(path)
-            finally:
-                temp.unlink(missing_ok=True)
-        mark_used(path)
-    return str(path)
+    def write(path):
+        image().save(path, format='PNG', compress_level=1)
+        if content != [(key, _file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]:
+            raise OSError('A material texture changed during baking; retry with stable inputs.')
+
+    return str(derived_file('materials', digest, '.png', write))
 
 
 def base_image(material, channels, resolve, *, ao=False, emissive=(), opacity=False, cutoff=False):

@@ -120,7 +120,7 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert len(first.syncs) == len(second.syncs) == 1
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
     assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2], "render_api": None,
-                                                         "render_device": None, "render_gpu": None}
+                                                         "render_device": None, "render_gpu": None, "fallbacks": []}
 
 
 def test_camera_observations_preserve_due_masks_and_batch_identical_rows():
@@ -236,11 +236,19 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
         return RenderPipeline(world, {"render": Recorder()}, capabilities=caps)
 
     pipe = build(camera)
-    assert pipe.output_metadata("cam", "rgb")["includes_splats"] is True
+    pipe.world._scene_values = pipe.world.sampler.sample("build").values
+    pipe._record_output_decisions()
+    rgb = pipe.output_metadata("cam", "rgb")
+    assert rgb["includes_splats"] is True
+    assert not any(row["feature"] == "splats.coverage" for row in rgb["fallbacks"])
     split = build(replace(camera, outputs={"rgb": "render.cloud", "depth": "render.separate"}))
     assert split.output_metadata("cam", "depth")["includes_splats"] is False
     for output in {"depth"} | SEG_OUTPUTS:
-        assert pipe.output_metadata("cam", output)["includes_splats"] is False
+        metadata = pipe.output_metadata("cam", output)
+        assert metadata["includes_splats"] is False
+        item, = [row for row in metadata["fallbacks"] if row["feature"] == "splats.coverage"]
+        assert item["category"] == "dropped" and item["subject_id"] == "splat/cloud"
+        assert f"camera/cam/{output}" in item["outputs"] and "camera/cam/rgb" not in item["outputs"]
     with pytest.raises(ValueError, match="splats needed"):
         build(replace(camera, outputs={"rgb": "render.rigid"}))
     with pytest.raises(ValueError, match="needs a separate rigid-only route"):
@@ -426,7 +434,7 @@ def test_output_metadata_keeps_renderer_lighting_and_reports_only_rendered_rows(
             pass
 
         def output_metadata(self, camera, output, renderer):
-            return {"lighting": {"consumer": "host.near"}, "fallback_items": [{"subject": "sun"}]}
+            return {"lighting": {"consumer": "host.near"}}
 
     camera = CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2),
                         outputs={"rgb": "local.near", "depth": "split.near", "rgb_debug": "overlay"})
@@ -443,7 +451,8 @@ def test_output_metadata_keeps_renderer_lighting_and_reports_only_rendered_rows(
     mask = [True, False, True]
     rgb = pipe.output_metadata("cam", "rgb", mask=mask)
     assert rgb["lighting"] == {"consumer": "host.near"}
-    assert rgb["fallback_items"] == [{"subject": "sun"}]
+    assert any(item["subject_id"] == "light/sun" for item in rgb["fallbacks"])
+    assert all(item in world.build_report()["fallbacks"] for item in rgb["fallbacks"])
     assert [entry["env_ids"] for entry in rgb["lighting_dispositions"]] == [[0], [2]]
     overlay = pipe.output_metadata("cam", "rgb_debug", mask=mask)
     assert overlay["render_env_ids"] == [2]
@@ -663,6 +672,20 @@ def test_exact_size_render_buffer_check_follows_ownership():
     assert not _owns_render_buffer(np.frombuffer(attachment, dtype=np.float32, count=6))
     shared_frame = bytearray(100)
     assert not _owns_render_buffer(np.frombuffer(memoryview(shared_frame)[4:52], dtype=np.float32).reshape(3, 4))
+
+
+@pytest.mark.parametrize('key', ['fallback_items', 'fallbacks'])
+def test_legacy_renderer_fallback_metadata_warns(key):
+    class Legacy(Recorder):
+        def output_metadata(self, *args):
+            return {key: ['old format']}
+
+    camera = CameraSpec('cam', (6, 4), Intrinsics(3, 3, 3, 2), outputs={'rgb': 'render'})
+    world = EmptyWorld(SceneSpec(.1, cameras=[camera]))
+    caps = RenderCapabilities(renderers=('default',), outputs=frozenset({'rgb'}))
+    pipe = RenderPipeline(world, {'render': Legacy()}, capabilities={'render': caps})
+    with pytest.warns(UserWarning, match=f"reserved '{key}'"):
+        assert pipe.output_metadata('cam', 'rgb')['fallbacks'] == []
 
 
 def test_sparse_camera_updates_keep_published_arrays_and_views():

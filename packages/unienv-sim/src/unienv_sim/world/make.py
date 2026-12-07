@@ -5,24 +5,27 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Optional, get_args
+from typing import Any, get_args
 
 import numpy as np
 from unienv_interface.utils.control_util import is_integer_multiple
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
+from ..assets._loss_policy import ASSET_RULES
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
+from ..assets.convert import AssetError
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
-from ..scene.alternatives import Alternatives, check_override_keys
+from ..scene.alternatives import Alternatives, SelectionError, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.sample import _mask_ids
 from ..scene.spec import CameraOutput, SceneSpec
 from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
+from ._build_report import BuildReport, DEFORMABLE_RULES, OUTPUT_RULES, OVERRIDE_RULES, SLOT_RULES, WORLD_RULES, output_id
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
@@ -44,7 +47,7 @@ def _key(name, what):
         raise ValueError(f"Invalid {what} key {name!r}: expected a nonempty name without '/' or '.'")
 
 
-def _sources(scene):
+def _sources(scene, *, physics=None):
     from ..assets.deformables import prepare_deformable_asset, validate_deformable
 
     entities = (*scene.robots, *scene.objects)
@@ -55,17 +58,24 @@ def _sources(scene):
     assets = {}
     paths = {}
     for name, entity in refs:
-        if isinstance(entity.asset, Asset):
-            asset = entity.asset
-        elif isinstance(entity.asset, (str, Path)):
-            # Repeated instances share the parsed source. Apply their own
-            # overrides below, and start fresh on every new scene freeze.
-            source = Path(entity.asset).expanduser().absolute()
-            if source not in paths:
-                paths[source] = Asset.load(entity.asset)
-            asset = paths[source]
-        else:
-            asset = Asset.load(entity.asset)
+        try:
+            if isinstance(entity.asset, Asset):
+                asset = entity.asset
+            elif isinstance(entity.asset, (str, Path)):
+                # Repeated instances share the parsed source. Apply their own
+                # overrides below, and start fresh on every new scene freeze.
+                source = Path(entity.asset).expanduser().absolute()
+                if source not in paths:
+                    paths[source] = Asset.load(entity.asset)
+                asset = paths[source]
+            else:
+                asset = Asset.load(entity.asset)
+        except AssetError as exc:
+            if physics is None:
+                raise
+            item = ASSET_RULES.decide("asset.source_unavailable", f"entity/{name}", subject=name,
+                                      detail=str(exc), consumer=f"{physics}:physics", role="physics")
+            raise SelectionError(str(item), items=(item,)) from exc
         patch = getattr(entity, "overrides", None)
         assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
@@ -124,18 +134,31 @@ def _device_kind(device):
     return getattr(device, "platform", str(device).split(":")[0])
 
 
+def _refuse(rules, rule, subject, message, *, consumer, role):
+    item = rules.decide(rule, subject, detail=message, consumer=consumer, role=role)
+    raise SelectionError(message, items=(item,))
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
-        raise ValueError(f"Backend {spec.name!r} supports only one environment")
+        _refuse(WORLD_RULES, "world.batch.unsupported", "world/environments",
+                f"Backend {spec.name!r} supports only one environment", consumer=f"{spec.name}:physics", role="physics")
     if device is not None:
         kind = _device_kind(device)
         if kind not in caps.devices:
-            raise ValueError(f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}")
+            _refuse(WORLD_RULES, "world.device.unsupported", "world/device",
+                    f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}",
+                    consumer=f"{spec.name}:physics", role="physics")
     for slot in scene.slots:
         if not slot.choices:
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
         _unique([c.name for c in slot.choices], f"{slot.name} choice")
+    def refuse_deformable(entity, message):
+        item = DEFORMABLE_RULES.decide("deformable.unsupported", f"deformable/{entity.name}", subject=entity.name,
+                                       consumer=f"{spec.name}:physics", role="physics", detail=message)
+        raise SelectionError(message, items=(item,))
+
     for entity in scene.deformables:
         from ..assets.deformables import validate_deformable_spec
 
@@ -143,13 +166,13 @@ def _physics_checks(scene, spec, num_envs, device):
         kind = entity.representation
         if kind == "particles":
             if entity.particle_kind not in caps.particles:
-                raise ValueError(f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
+                refuse_deformable(entity, f"Backend {spec.name!r}: {entity.particle_kind} particles needed by {entity.name!r}")
         elif kind not in caps.deformables:
-            raise ValueError(f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
+            refuse_deformable(entity, f"Backend {spec.name!r}: {kind} deformables needed by {entity.name!r}")
         for enabled, feature in ((entity.attachments, "attachments"), (entity.self_collision, "self_collision"),
                                  (entity.coupling == "one_way", "one_way")):
             if enabled and kind not in getattr(caps, f"deformable_{feature}"):
-                raise ValueError(f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
+                refuse_deformable(entity, f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
 
 
 
@@ -169,6 +192,7 @@ class _ComposedWorld:
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
         self._composed_sensor_nodes = {}
+        self._composed_report = BuildReport()
         self._composed_default_renderer = default_renderer
 
     @property
@@ -219,8 +243,17 @@ class _ComposedWorld:
 
     def freeze_scene(self):
         if self._composed_world is None:
-            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices,
-                                         self._composed_sensor_nodes)
+            ledger = self._composed_report
+            ledger.begin()
+            try:
+                world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
+                                             self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
+            except Exception as exc:
+                ledger.fail("freeze", exc)
+                exc.build_report = ledger.snapshot()
+                raise
+            ledger.status = "frozen"
+            world._parity = ledger
             self.viz._camera_debug = world.viz._camera_debug
             self.viz._enabled |= self.viz._camera_debug
             world.viz = self.viz
@@ -230,9 +263,29 @@ class _ComposedWorld:
             self._composed_build = None
             self._composed_scene_checks.clear()
 
+    def build_report(self):
+        if self._composed_world is None:
+            return self._composed_report.snapshot()
+        return self._composed_world.build_report()
+
+    def _build_stage(self, stage, kwargs):
+        try:
+            return getattr(self._composed_world, stage)(**kwargs)
+        except Exception as exc:
+            ledger = self._composed_report
+            ledger.fail(stage, exc)
+            exc.build_report = self.build_report()
+            raise
+
     def reload(self, **kwargs):
         self.freeze_scene()
-        return self._composed_world.reload(**kwargs)
+        return self._build_stage("reload", kwargs)
+
+    def reload_stage2(self, **kwargs):
+        return self._build_stage("reload_stage2", kwargs)
+
+    def after_reload(self, **kwargs):
+        return self._build_stage("after_reload", kwargs)
 
     def close(self):
         if self._composed_world is not None:
@@ -312,10 +365,11 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
-    def compose(snapshot, checks, sensor_choices, sensor_nodes):
+    def compose(snapshot, checks, sensor_choices, sensor_nodes, ledger):
         return _compose(snapshot, spec=spec, discovered=discovered, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
-                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes)
+                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices,
+                        sensor_nodes=sensor_nodes, ledger=ledger)
 
     # Resolve placement without launching anything, so component constructors can
     # select the portable facade before the scene freezes.
@@ -326,9 +380,10 @@ def make_world(
 
 
 def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
-             render_options, checks, sensor_choices, sensor_nodes, playback_modes=None):
+             render_options, checks, sensor_choices, sensor_nodes, ledger=None, playback_modes=None):
     from ..plugins.registry import _load, get_backend
 
+    ledger = BuildReport() if ledger is None else ledger
     physics = spec.name
     if not np.isfinite(scene.control_dt) or scene.control_dt <= 0:
         raise ValueError("Scene control_dt must be finite and positive")
@@ -346,7 +401,15 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
     if playback_modes is None:
         _physics_checks(scene, spec, num_envs, device)
-        modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+        try:
+            modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+        except ValueError as exc:
+            for slot in scene.slots:
+                modes_supported = spec.physics.capabilities.slot_modes
+                if (slot.mode is None and not modes_supported) or (slot.mode is not None and slot.mode not in modes_supported):
+                    ledger.add(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", subject=slot.name,
+                                                 detail=str(exc), consumer=f"{physics}:physics", role="physics"))
+            raise
     else:
         modes = playback_modes
 
@@ -354,26 +417,37 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     default = render if render is not None else (physics if spec.render else None)
     render_specs = {}
     if default is not None:
-        render_specs[default] = get_backend(default, _installed=discovered)
+        try:
+            render_specs[default] = get_backend(default, _installed=discovered)
+        except ValueError as exc:
+            _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{default}",
+                    str(exc), consumer=default, role="render")
     for camera in scene.cameras:
         if camera.period is not None and (not np.isfinite(camera.period) or camera.period < scene.control_dt):
             raise ValueError(f"Camera {camera.name!r} period must be at least one control step")
         if min(camera.resolution) <= 0:
             raise ValueError(f"Camera {camera.name!r} resolution must be positive")
-        for selector in camera.outputs.values():
+        for output, selector in camera.outputs.items():
             if selector is not None and selector != "overlay":
                 name = selector.partition(".")[0]
                 if name not in render_specs:
-                    render_specs[name] = get_backend(name, _installed=discovered)
+                    try:
+                        render_specs[name] = get_backend(name, _installed=discovered)
+                    except ValueError as exc:
+                        _refuse(OUTPUT_RULES, "output.instance.unsupported", output_id(camera.name, output),
+                                f"Camera {camera.name!r}: {exc}", consumer=selector, role="render")
     for name, r in render_specs.items():
         if not r.render:
-            raise ValueError(f"Backend {name!r} has no render role")
+            _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
+                    f"Backend {name!r} has no render role", consumer=name, role="render")
         if name == physics:
             if r.render.renderer != spec.physics.world:
-                raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
+                _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
+                        f"Backend {name!r} must declare one implementation class for fused roles", consumer=name, role="render")
             if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
-                raise ValueError(f"Backend {name!r} cannot return fused output arrays on {device!r}; "
-                                 f"offers {r.render.capabilities.output_devices}")
+                _refuse(OUTPUT_RULES, "output.device.unsupported", f"renderer/{name}",
+                        f"Backend {name!r} cannot return fused output arrays on {device!r}; "
+                        f"offers {r.render.capabilities.output_devices}", consumer=name, role="render")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
     # Until the world exists masks are host data. Device masks are materialized
     # only for this one setup-time capability check.
@@ -429,7 +503,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
         native_render.update({(name, variant): values for variant, values in requested.items()})
         render_sections.update({(name, variant): row for variant, row in dispositions.items()})
-    assets = _sources(scene)
+    assets = _sources(scene, physics=physics)
     if spec.physics.validate_scene is not None:
         _load(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
@@ -447,12 +521,21 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             validate_replacement(material, what)
             check_override_keys(material, installed_keys({name: status.spec for name, status in discovered.items()}), what=what)
         if playback_modes is None:
-            validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
+            try:
+                validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
+            except ValueError as exc:
+                ledger.add(OVERRIDE_RULES.decide("override.unsupported", f"entity/{entity}", subject=entity,
+                                                 detail=str(exc), consumer=f"{physics}:physics", role="physics"))
+                raise
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
-        if playback_modes is None and assets[entity].has_alternatives:
-            handle.prepare()
+        if playback_modes is None and (assets[entity].has_alternatives or not spec.physics.asset_targets):
+            try:
+                handle.prepare()
+            except SelectionError as exc:
+                items = tuple(replace(item, subject_id=f"entity/{entity}/{item.subject_id}") for item in exc.items)
+                raise SelectionError(f"Asset for {entity!r}: {exc}", items=items) from exc
     backdrop_plans, backdrop_assets = {}, {}
     if scene.backdrop is not None:
         outputs_by_route = {}
@@ -488,23 +571,29 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                                       caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
+    def refuse_asset(feature, entity, message):
+        item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
+                                  detail=message, consumer=f"{physics}:physics", role="physics")
+        raise SelectionError(message, items=(item,))
+
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
-        unsupported = spec.physics.capabilities.unsupported_internal_joints
-        missing = sorted({joint.type for joint in ir.movable_joints} & unsupported) if unsupported else []
-        if missing:
-            raise ValueError(f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
         caps = spec.physics.capabilities
-        for feature, have, wanted in (
-            ("actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
-            ("loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),
-            ("tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
+        missing = sorted({joint.type for joint in ir.movable_joints} & caps.unsupported_internal_joints)
+        if missing:
+            refuse_asset("joint_type", entity,
+                         f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
+        for feature, label, have, wanted in (
+            ("actuator", "actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
+            ("loop_closure", "loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),
+            ("tendon", "tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
         ):
             if have is not None and (missing_kinds := wanted - have):
-                raise ValueError(f"Backend {physics!r}: unsupported {feature} kinds {sorted(missing_kinds)} in {entity!r}")
-        for feature in ("loop_closures", "tendons"):
-            if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
-                raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
+                refuse_asset(feature, entity,
+                             f"Backend {physics!r}: unsupported {label} kinds {sorted(missing_kinds)} in {entity!r}")
+        for feature in ("loop_closure", "tendon"):
+            if getattr(ir, feature + "s") and not getattr(caps, feature + "s"):
+                refuse_asset(feature, entity, f"Backend {physics!r}: {feature}s needed by {entity!r}")
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if playback_modes is None else {}
     split = split_slot_assets(scene, handles[physics][0])
@@ -517,8 +606,11 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for element in scene.native_elements:
         _key(element.name, "native element")
         if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
-            raise ValueError(f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
-                             "is non-recordable and cannot be sent to a simulator host")
+            _refuse(WORLD_RULES, "world.host.non_recordable", f"native_element/{element.name}",
+                    f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
+                    "is non-recordable and cannot be sent to a simulator host",
+                    consumer=element.backend,
+                    role="render" if "." in element.backend or element.backend.endswith(":render") else "physics")
     native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
                                              resolve_handlers=p_host is None)
     split_native = {}
@@ -534,8 +626,9 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
         if len(groups) > 1 and host is not None and host.address is not None:
-            raise ValueError(f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
-                             "use a launching HostConfig instead of one attached host address")
+            _refuse(OUTPUT_RULES, "output.host.variants", f"renderer/{name}",
+                    f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
+                    "use a launching HostConfig instead of one attached host address", consumer=name, role="render")
 
     # Validate backend-wide settings before narrowing them to the variants an
     # instance actually serves. A launched host may have different hardware.
@@ -645,9 +738,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
 
 class _SimWorldEnv(WorldEnv):
-    def __init__(self, world, node, recorders=()):
+    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False):
         super().__init__(world, node)
         self._recorders = recorders
+        self._defer_targets, self._return_state = defer_targets, return_state
         self._inside_reset = False
         self._initializing_spaces = True
         self._first_observation = True
@@ -691,7 +785,14 @@ class _SimWorldEnv(WorldEnv):
         return result
 
     def reload(self, **kwargs):
-        result = super().reload(**kwargs)
+        try:
+            result = super().reload(**kwargs)
+        except Exception as exc:
+            concrete = self.world._composed_world if isinstance(self.world, _ComposedWorld) else self.world
+            if concrete is not None and concrete._parity.status != "failed":
+                concrete._parity.fail("node_setup", exc)
+                exc.build_report = concrete.build_report()
+            raise
         if not self._initializing_spaces:
             self._first_observation = False
             if not self._inside_reset:
@@ -708,7 +809,8 @@ class _SimWorldEnv(WorldEnv):
         if interval is None:
             result = super().step(action)
         else:
-            with interval(self._n_world_substeps, self._update_dt):
+            with interval(self._n_world_substeps, self._update_dt, defer_targets=self._defer_targets,
+                          return_state=self._return_state):
                 result = super().step(action)
         for recorder, recorded_action in zip(self._recorders, copies):
             recorder._step(recorded_action, result)
@@ -781,4 +883,13 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                                      promote_keys={"info": ["success"]})
     from ..nodes.recording import RecordingNode
 
-    return _SimWorldEnv(world, combined, tuple(combined.get_nodes_by_type(RecordingNode)))
+    from ..nodes.generic import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode
+
+    recorders = tuple(combined.get_nodes_by_type(RecordingNode))
+    # Only defer a known action writer, without custom lifecycle hooks that
+    # could observe or modify a queued target before the first solver tick.
+    simple = {ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode, RecordingNode}
+    defer = all(type(node) in simple for node in accepted)
+    snapshot = bool(recorders) or any(type(node) in {JointStateNode, LinkPoseNode, RootPoseNode}
+                                      or (type(node) is ActuatorTargetNode and node.mode == "delta") for node in accepted)
+    return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot)

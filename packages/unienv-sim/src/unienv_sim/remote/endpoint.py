@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
+from math import isfinite
 from dataclasses import asdict
 from queue import Queue
 from threading import get_ident
@@ -12,6 +13,7 @@ from unienv_interface.transformations.transformation import DataTransformation
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
 from ..plugins.registry import _load
+from ..scene.alternatives import SelectionError
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
@@ -27,8 +29,10 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Includes sync_render and the edit-aware render_synced split render operations.
-_WIRE = 16
+# Includes fused control, both split-render operations and typed parity refusals.
+_WIRE = 17
+_PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity",
+                         "apply_reset_sample", "update_scene", "update_render_lighting", "render_synced"})
 
 
 class MainThread:
@@ -75,7 +79,12 @@ class Endpoint(DataTransformation):
 
     def transform(self, source_space, data):
         op, args, kw = data
-        return self.executor.call(self.dispatch, op, args, kw)
+        if op not in _PARITY_OPS:
+            return self.executor.call(self.dispatch, op, args, kw)
+        try:
+            return True, self.executor.call(self.dispatch, op, args, kw)
+        except SelectionError as exc:
+            return False, (str(exc), [item.to_metadata() for item in exc.items])
 
     def close(self):
         if self.obj is not None:
@@ -95,6 +104,25 @@ class Endpoint(DataTransformation):
         if obj is not None:
             obj.close()
 
+    def _step_interval(self, ticks, pre, post, actions, return_state):
+        if pre is not None:
+            if self.nodes is not None:
+                self.nodes.actions(actions)
+                self.nodes.phase("pre_environment_step", dt=pre)
+            if self.sensors is not None:
+                self.sensors.phase("pre", pre)
+        elapsed = [self.obj.step() for _ in range(ticks)]
+        if post is None:
+            return elapsed, None, None
+        if self.nodes is not None:
+            self.nodes.phase("post_environment_step", dt=post)
+        if self.sensors is not None:
+            self.sensors.phase("post", post)
+            snapshot = self.sensors.snapshot()
+        else:
+            snapshot = (self.obj.state(), None) if return_state else None
+        return elapsed, snapshot, self.nodes.observations() if self.nodes is not None else None
+
     def dispatch(self, op, args, kw):
         if op == "open":
             return self._open(*args, **kw)
@@ -110,7 +138,10 @@ class Endpoint(DataTransformation):
             self.obj.compile()
             self.obj._native_objects = bind_native(self.obj, pending)
             self.obj._compiled = True
-            return self.obj._native_report
+            self.obj._record_build_decisions()
+            self.obj._parity.status = "built"
+            return self.obj._native_report, self.obj._deformable_report(), [
+                item.to_metadata() for item in self.obj._physics_adapter_decisions()]
         if self.sensors is not None and "physics" in self.roles:
             if op == "sensor_bind":
                 return self.sensors.bind(*args, **kw)
@@ -128,23 +159,17 @@ class Endpoint(DataTransformation):
                 return self.nodes.spaces() if stage == "after_reload" else None
             if op == "node_snapshot":
                 return self.nodes.observations()
+        if op == "control_interval" and "physics" in self.roles:
+            ticks, interval, actions, targets, return_state = args
+            if type(ticks) is not int or ticks < 1 or not isfinite(interval) or interval <= 0:
+                raise ValueError("Expected a positive hosted control interval and tick count")
+            for target, options in targets:
+                self.obj.set_actuator_targets(*target, **options)
+            return self._step_interval(ticks, interval, interval, actions, return_state)
         if op == "step" and "physics" in self.roles and (self.sensors is not None or self.nodes is not None):
             pre, post, actions = args
-            if pre is not None:
-                if self.nodes is not None:
-                    self.nodes.actions(actions)
-                    self.nodes.phase("pre_environment_step", dt=pre)
-                if self.sensors is not None:
-                    self.sensors.phase("pre", pre)
-            dt = self.obj.step()
-            if post is None:
-                return dt, None, None
-            if self.nodes is not None:
-                self.nodes.phase("post_environment_step", dt=post)
-            if self.sensors is not None:
-                self.sensors.phase("post", post)
-            return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
-                self.nodes.observations() if self.nodes is not None else None)
+            elapsed, snapshot, readings = self._step_interval(1, pre, post, actions, False)
+            return elapsed[0], snapshot, readings
         if op == "render_synced" and self.roles == {"render"}:
             requests, render_mask, state, state_mask, lighting, cameras = args
             lighting = open_sample(lighting) if lighting is not None else None
@@ -162,6 +187,9 @@ class Endpoint(DataTransformation):
             return self.dispatch("render", (self.lease, requests), kw)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
+        if op == "render_parity" and "render" in self.roles:
+            sample, variants = args
+            return self.obj._parity_render_decisions(open_sample(sample), variants)
         if op == "loaded_parity" and "physics" in self.roles:
             from ..assets._loaded_model import contact_evidence, link_poses, snapshot
 
@@ -249,6 +277,7 @@ class Endpoint(DataTransformation):
         sample = open_sample(sample)
         if "physics" in self.roles:
             fused = "render" in self.roles
+            obj._parity.begin()
             obj._native_objects = {}
             obj._compiled = False
             self.components = HostComponents(obj, spec)
