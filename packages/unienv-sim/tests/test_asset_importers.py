@@ -171,3 +171,19 @@ def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
     result = get_importer("mjcf").load(source)
     assert not result.ir.actuators
     assert any(item.feature == "tendon_actuator" and "pair" in item.detail for item in result.loss.entries)
+
+
+
+def test_mjcf_linear_tendon_equality_import_includes_reference_length(tmp_path):
+    pytest.importorskip("mujoco")
+    source = tmp_path / "tendon-equality.xml"
+    source.write_text('''<mujoco><worldbody>
+      <body><joint name="one" type="slide" ref=".1"/><geom size=".05" mass=".1"/></body>
+      <body><joint name="two" type="slide" ref=".2"/><geom size=".05" mass=".1"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="one" coef="1"/>
+      <joint joint="two" coef="-1"/></fixed></tendon>
+      <equality><tendon name="equal" tendon1="pair" polycoef=".2 0 0 0 0"/></equality></mujoco>''')
+    result = get_importer("mjcf").load(source)
+    coupling, = result.ir.couplings
+    assert (coupling.follower, coupling.leader) == ("one", "two")
+    assert (coupling.multiplier, coupling.offset) == pytest.approx((1., .1))

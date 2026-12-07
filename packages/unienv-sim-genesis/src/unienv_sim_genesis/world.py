@@ -162,7 +162,7 @@ class GenesisWorld(SimWorld, Renderer):
                 name = slot_entity(owner, spec.name) if owner else key
                 path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
                 for item in handle.loss("urdf+glb").entries:
-                    if item.action == "dropped" and item.feature in {"spatial_tendon", "tendon_actuator", "tendon_passive_force"}:
+                    if item.action == "dropped" and item.feature in {"spatial_tendon", "tendon_actuator", "tendon_passive_force", "tendon_equality"}:
                         raise ValueError(f"Genesis {name!r}: {item.item}: {item.detail}")
                 morph = gs.morphs.URDF(file=str(path), pos=tuple(pose[:3]), quat=tuple(pose[3:]), fixed=fixed,
                                        align=False, scale=scale, merge_fixed_links=False, default_armature=0.,

@@ -99,8 +99,8 @@ class _Reader:
         links, joints = self.links_and_joints()
         frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])))
                        for i, name in enumerate(self.names["site"]))
-        couplings, loops = self.equalities()
         tendons = self.tendons()
+        couplings, loops = self.equalities(tendons)
         actuators = self.actuators(tendons, couplings)
         filt = self.collision_filter()
         # An isolated free root describes the entity's placement, not an
@@ -436,8 +436,9 @@ class _Reader:
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear))
         return out
 
-    def equalities(self):
+    def equalities(self, tendons):
         m, mj = self.model, self.mj
+        tendons = {t.name: t for t in tendons}
         couplings, loops = [], []
         for i, name in enumerate(self.names["equality"]):
             self.current = self.loc("equality", i)
@@ -456,6 +457,33 @@ class _Reader:
                     offset -= multiplier * m.qpos0[m.jnt_qposadr[b]]
                 couplings.append(JointCoupling(self.names["joint"][a], self.names["joint"][b] if b >= 0 else None,
                                                multiplier, float(offset)))
+            elif typ == int(mj.mjtEq.mjEQ_TENDON):
+                names = [self.names["tendon"][j] for j in (a, b) if j >= 0]
+                label = f"tendon equality {name!r} ({', '.join(names)})"
+                terms = defaultdict(float)
+                if any(n not in tendons for n in names):
+                    self.unsupported("tendon_equality", f"{label}: spatial tendon equality is unsupported", self.current)
+                    continue
+                if b >= 0 and np.any(data[2:5]):
+                    self.unsupported("tendon_equality", f"{label}: nonlinear tendon polynomial is unsupported", self.current)
+                    continue
+                slope = float(data[1]) if b >= 0 else 0.
+                length = float(data[0] + m.tendon_length0[a] - (slope * m.tendon_length0[b] if b >= 0 else 0.))
+                for joint, coef in tendons[names[0]].joints:
+                    terms[joint] += coef
+                if b >= 0:
+                    for joint, coef in tendons[names[1]].joints:
+                        terms[joint] -= slope * coef
+                terms = {joint: coef for joint, coef in terms.items() if coef}
+                if not terms and length == 0:
+                    continue  # identically satisfied
+                if not 1 <= len(terms) <= 2:
+                    self.unsupported("tendon_equality", f"{label}: equation must reduce to one or two scalar joints", self.current)
+                    continue
+                follower = max(terms, key=lambda joint: abs(terms[joint]))
+                leader = next((joint for joint in terms if joint != follower), None)
+                couplings.append(JointCoupling(follower, leader, -terms[leader] / terms[follower] if leader else 0.,
+                                               length / terms[follower]))
             elif typ in (int(mj.mjtEq.mjEQ_CONNECT), int(mj.mjtEq.mjEQ_WELD)):
                 kind = "point" if typ == int(mj.mjtEq.mjEQ_CONNECT) else "weld"
                 if kind == "weld" and data[10] == 0:
