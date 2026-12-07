@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from unienv_sim.assets._loss_policy import register_native_asset_rules
+from unienv_sim.assets._loss_policy import register_verbatim_asset
 from unienv_sim.world._build_report import register_deformable_rule, register_slot_rule
 from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
@@ -30,7 +30,7 @@ register_exposure_mapping("mujoco.gl", "mujoco.filament")
 register_deformable_rule("mujoco", "rod", "deformable.rod.axial",
                          "native point flex bending with near-inextensible axial constraints")
 
-register_native_asset_rules("mujoco", "physics", "mjcf", ("inline_mesh", "joint_passive_force", "explicit_contact_pair"))
+register_verbatim_asset("mujoco", "physics", "mjcf")
 register_slot_rule("mujoco", "park", "slot.park.filtered", "Freeze inactive choices with row-local collision filtering.")
 
 BACKEND = BackendSpec(

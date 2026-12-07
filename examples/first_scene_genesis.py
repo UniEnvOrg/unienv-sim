@@ -7,11 +7,11 @@ Genesis kernels, which can take minutes; later runs use the cache.
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec, Uniform, make_env, make_world
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, RootPoseNode, TaskNode, TaskSignals
 
-from _paths import ASSETS, fr3_asset
+from _paths import ASSETS, MENAGERIE
 
 scene = SceneSpec(
     control_dt=0.02,
-    robots=[RobotSpec("fr3", fr3_asset(native_hull=False))],
+    robots=[RobotSpec("fr3", Asset.load(MENAGERIE / "franka_fr3" / "fr3.xml"))],
     objects=[
         ObjectSpec("floor", Asset.load(ASSETS / "floor.xml"), fixed=True),
         ObjectSpec("cube", Asset.load(ASSETS / "cube.urdf"),

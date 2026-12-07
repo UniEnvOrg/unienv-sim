@@ -15,8 +15,10 @@ from genesis.engine.entities.rigid_entity.description import RigidEntityDescript
 from genesis.utils import geom as gu
 from unienv_sim.assets import JointCoupling
 from unienv_sim.assets.ir import Plane
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.state.kinematics import planar_axes
 
+from ._asset_parity import PHYSICS_ADAPTER_RULES
 from ._assets import restore_glb_materials
 
 
@@ -110,8 +112,10 @@ def tendon_couplings(ir, entity):
 
 def _apply_contact(info, contact, subject, substep_dt):
     if contact.backends.get("genesis"):
-        raise ValueError(f"Genesis {subject}: unsupported Genesis-specific contact settings: "
-                         f"{sorted(contact.backends['genesis'])}")
+        message = f"Genesis {subject}: unsupported Genesis-specific contact settings: {sorted(contact.backends['genesis'])}"
+        item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.contact.unsupported", f"geom/{subject}",
+                                          detail=message, consumer="genesis:physics", role="physics")
+        raise SelectionError(message, items=(item,))
     if contact.friction is not None:
         if not np.isfinite(contact.friction) or contact.friction < 0.:
             raise ValueError(f"Genesis {subject}: friction must be finite and nonnegative")

@@ -107,7 +107,7 @@ def test_rank_by_subject_and_classify_loss():
     assert LossEntry('restitution', 'floor', 'approximated').category == 'mapped'
     assert LossEntry('texture_emissive_layer', 'led', 'approximated').category == 'baked'
     assert LossEntry('mesh_colors', 'room', 'dropped').category == 'dropped'
-    assert LossEntry('joint_coupling', 'arm', 'dropped').category == 'refused'
+    assert LossEntry('joint_coupling', 'arm', 'dropped').category == 'dropped'
     loss = LossReport((LossEntry('derived_collision', 'obj', 'approximated'), LossEntry('mesh_collision', 'obj', 'approximated')))
     assert [i.category for i in loss_fallbacks(loss, 'physics')] == ['approximated', 'refused']
     assert not list(loss_fallbacks(loss, 'render'))

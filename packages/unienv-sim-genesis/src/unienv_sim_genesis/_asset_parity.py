@@ -5,7 +5,8 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
 PHYSICS_ADAPTER_RULES = ParityRules("physics", (
-    ParityRule("physics.genesis.restitution", "geom.restitution", "mapped", "convert to Genesis contact solver parameters"),
+    ParityRule("physics.genesis.restitution", "geom.restitution", "approximated", "fit Genesis contact solver damping"),
+    ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),
     ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
     ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
 ))

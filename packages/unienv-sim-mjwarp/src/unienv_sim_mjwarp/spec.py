@@ -1,6 +1,6 @@
 """Lightweight declarations for plugin discovery."""
 
-from unienv_sim.assets._loss_policy import register_native_asset_rules
+from unienv_sim.assets._loss_policy import register_verbatim_asset
 from unienv_sim.world._build_report import register_deformable_rule, register_slot_rule
 from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
@@ -17,7 +17,7 @@ register_exposure_mapping("mjwarp.raytrace")
 register_deformable_rule("mjwarp", "rod", "deformable.rod.axial",
                          "native point flex bending with near-inextensible axial constraints")
 
-register_native_asset_rules("mjwarp", "physics", "mjcf", ("inline_mesh", "joint_passive_force"))
+register_verbatim_asset("mjwarp", "physics", "mjcf")
 register_slot_rule("mjwarp", "park", "slot.park", "Shared colliders leave residual collision risk despite spatial separation.")
 
 BACKEND = BackendSpec(

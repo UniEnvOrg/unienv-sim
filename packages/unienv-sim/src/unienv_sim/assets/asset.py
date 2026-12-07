@@ -21,7 +21,7 @@ from ..scene.parity import FallbackItem
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare_cached, compare_features
-from ._loss_policy import ASSET_RULES, native_asset_features, transport_rules
+from ._loss_policy import ASSET_RULES, transport_rules, verbatim_asset
 from ._source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
@@ -491,22 +491,24 @@ class AssetHandle:
 
     def _decisions(self, source, result, native, target, *, proxy=False):
         spec = self._asset._backends.get(self._backend)
-        native_features = native_asset_features(self._backend, self.role, target) if native else frozenset()
+        native_features = frozenset()
+        portable_import = not self._verbatim(native, target)
         if spec and spec.render and native and self.role == "render":
             native_features |= spec.render.native_asset_features
         accepted = ("asset.diagnostic.inertia_repaired",) if self._asset._repair == "inertia" else ()
-        args = dict(consumer=self._consumer, accepted=accepted)
+        args = dict(consumer=self._consumer, accepted=accepted, ranked=self.ranked)
         items = []
-        if source is not None:
+        if source is not None and portable_import:
             items.extend(loss_fallbacks(source.loss, self.role, native_features=native_features, **args))
         if result is not None and not native:
             restored = transport_rules(self._backend, self.role, target, self._asset.ir)
             items.extend(loss_fallbacks(result.loss, self.role, proxy=proxy, restored=restored, **args))
-        if source is not None:
+        if source is not None and portable_import:
             items.extend(diagnostic_fallbacks(source.diagnostics, self.role, **args))
         if result is not None:
             items.extend(diagnostic_fallbacks(result.diagnostics, self.role, **args))
-        items.extend(diagnostic_fallbacks(self._asset.diagnostics, self.role, **args))
+        diagnostics = self._asset.diagnostics if portable_import else self._asset._patched[1]
+        items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
     def _explicit_items(self, source, result, native, target, path, *, proxy=False):
@@ -559,7 +561,11 @@ class AssetHandle:
     def source_path(self) -> Optional[Path]:
         """Selected supplied file, if any; ``file(target)`` may instead return a conversion."""
         source = self._asset.sources.get(self._key)
-        return (self._choice.resolved_path if self._choice else None) if isinstance(source, Alternatives) else source
+        if isinstance(source, Alternatives):
+            return self._choice.resolved_path if self._choice else None
+        if self._choice and self._choice.native:
+            return self._choice.resolved_path
+        return source
 
     @property
     def joint_map(self) -> Mapping[str, str]:
@@ -574,6 +580,9 @@ class AssetHandle:
         roles = ((getattr(spec, self._role, None),) if self._role else
                  (getattr(spec, "physics", None), getattr(spec, "render", None)))
         return tuple(dict.fromkeys(_FORMATS.get(t, t) for r in roles if r for t in r.asset_targets))
+
+    def _verbatim(self, native, target):
+        return native and verbatim_asset(self._backend, self.role, target)
 
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
@@ -646,7 +655,7 @@ class AssetHandle:
                 if resolver is not None:
                     items += tuple(FallbackItem(**item) for row in resolver.report.values()
                                    for item in row["fallback_items"])
-                evaluated[value] = _merge_source(result, source), source, path, native
+                evaluated[value] = (result if self._verbatim(native, target) else _merge_source(result, source)), source, path, native
                 return items
             except SelectionError as exc:
                 return exc.items or (self._refusal("source_unavailable", str(exc), path),)
@@ -723,11 +732,17 @@ class AssetHandle:
                 raise SelectionError(str(item), items=(item,))
             raise AssetError("Cannot convert an unchecked supplied asset", (Diagnostic(
                 "error", "ASSET_SOURCE_UNCONVERTIBLE", item.detail, str(supplied)),))
-        use_native = supplied is not None and self._is_native(path, native, proxy) and self._asset._repair is None
+        verbatim = verbatim_asset(self._backend, self.role, native)
+        # A lone canonical file normally uses the overridden IR. Opt into a
+        # verbatim load only when doing so would not skip authored patches.
+        implicit_native = verbatim and self._asset.ir is self._asset._canonical_ir
+        use_native = ((supplied is not None or implicit_native) and path is not None
+                      and self._is_native(path, native, proxy) and self._asset._repair is None)
         if use_native and not (source and _missing_native_texture(source)):
-            self._record_explicit(native, path, ExportResult(path, (path,)), source, True)
+            result = ExportResult(path, (path,))
+            self._record_explicit(native, path, result, source, True)
             self._used_native = True
-            return _merge_source(ExportResult(path, (path,)), source)
+            return result if verbatim else _merge_source(result, source)
         exporter = get_exporter(target)
         key = (exporter.target, proxy)
         if key not in self._results:

@@ -6,10 +6,10 @@ from unienv_sim import Asset, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
 from unienv_sim.nodes import LinkPoseNode
 
-from _paths import fr3_asset
+from _paths import MENAGERIE
 
 ready = dict(zip([f"fr3_joint{i}" for i in range(1, 8)], [0, -0.785, 0, -2.356, 0, 1.571, 0.785]))
-scene = SceneSpec(0.02, robots=[RobotSpec("fr3", fr3_asset(),
+scene = SceneSpec(0.02, robots=[RobotSpec("fr3", Asset.load(MENAGERIE / "franka_fr3" / "fr3.xml"),
                                           initial_joint_positions=ready)])
 world = make_world(scene, physics="mujoco", num_envs=2, seed=0)
 

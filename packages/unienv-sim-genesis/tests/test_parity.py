@@ -228,7 +228,7 @@ def test_static_restitution_changes_drop_rebound(restitution, expected_peak):
         assert max(z[135:]) < .4  # no numerical gain of rebound height
         if restitution:
             assert {row['category'] for row in w.build_report()['fallbacks']
-                    if row['rule_id'] == 'physics.genesis.restitution'} == {'mapped'}
+                    if row['rule_id'] == 'physics.genesis.restitution'} == {'approximated'}
     finally:
         w.close()
 
@@ -461,3 +461,24 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps():
         assert any(r['feature'] == 'actuator.feedback' and r['category'] == 'approximated' for r in feedback)
     finally:
         w.close()
+
+
+
+def test_transport_restores_known_contact_and_refuses_unknown_native_settings():
+    from unienv_sim import SelectionError
+    from unienv_sim.assets.ir import ContactParams
+
+    handle = _floor(contact=ContactParams(friction=.4)).handle("genesis", "physics")
+    handle.file("urdf+glb")
+    assert any(item.rule_id == "asset.contact_parameters.restored" and item.category == "exact"
+               for item in handle.provenance.selection.fallbacks)
+    bad = _floor(contact=ContactParams(backends={"genesis": {"unknown": 1.}}))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("floor", bad, fixed=True)]), physics="genesis", device=_device())
+    try:
+        with pytest.raises(SelectionError) as exc:
+            world.reload()
+        assert [(item.rule_id, item.category) for item in exc.value.items] == [
+            ("physics.genesis.contact.unsupported", "refused")]
+        assert world.build_report()["status"] == "failed"
+    finally:
+        world.close()

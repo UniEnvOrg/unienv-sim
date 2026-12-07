@@ -6,13 +6,14 @@ from pathlib import Path
 from typing import Optional
 
 from ..scene.alternatives import Selection
+from ..scene.parity import ParityRefusal
 from .convert import Role
 from .ir import Provenance
 
-from ._loss_policy import APPEARANCE, ASSET_RULES, DIAGNOSTIC_RULES, PHYSICS_ONLY
+from ._loss_policy import APPEARANCE, ASSET_RULES, AUTHORING, DIAGNOSTIC_RULES, PHYSICS_ONLY
 
 
-def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=None, accepted=(), consumer=None):
+def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=None, accepted=(), consumer=None, ranked=True):
     """Project typed loss decisions to the consuming role, not to the file extension."""
     for loss in report.entries:
         feature = loss.feature
@@ -26,17 +27,17 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=No
             rule_id = f"{base}.restored"
         elif loss.category in {"exact", "mapped"} and f"{base}.{loss.category}" in ASSET_RULES.rules:
             rule_id = f"{base}.{loss.category}"
-        elif loss.category == "refused" and rule_id in ASSET_RULES.rules:
-            # A producer can raise the requirement above the legacy rule.
-            rule_id = f"{base}.dropped" if feature not in APPEARANCE else rule_id
         item = ASSET_RULES.decide(rule_id, loss.item or "asset", detail=loss.detail,
                                   consumer=consumer, role=role, accepted=accepted)
         if item.refusal is not None and item.refusal.code == "no_rule":
             item = replace(item, feature=base)
+        elif item.counted and (loss.category == "refused" or (
+                ranked and role is not None and feature not in APPEARANCE | AUTHORING)):
+            item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
         yield item
 
 
-def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=()):
+def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=(), ranked=True):
     for diagnostic in diagnostics:
         code = diagnostic.code
         if code not in DIAGNOSTIC_RULES:
@@ -45,8 +46,11 @@ def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=()):
                                          "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED"}:
             continue
         rule = "asset.diagnostic." + code.lower()
-        yield ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,
-                                 role=role, consumer=consumer, accepted=accepted)
+        item = ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,
+                                  role=role, consumer=consumer, accepted=accepted)
+        if ranked and code in {"JOINT_LIMIT_INVERTED", "MJCF_COLLISION_MESH_REPAIRED"}:
+            item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
+        yield item
 
 
 def comparison_source(expected, actual, joints, bodies, *, render_only=False):

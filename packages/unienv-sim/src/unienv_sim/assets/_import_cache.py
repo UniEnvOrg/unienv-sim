@@ -3,6 +3,7 @@ from dataclasses import asdict
 import os
 from pathlib import Path
 
+from ._loss_policy import LOSS_POLICY_VERSION
 from . import _stat_cache as cache
 from ._cache_store import entry_lock, lock
 from .convert import Diagnostic, ImportResult, LossEntry, LossReport
@@ -17,7 +18,7 @@ def load_mjcf(importer, path):
         return importer.load(path)
     if os.environ.get("UNIENV_SIM_DISABLE_IMPORT_CACHE") == "1":
         return importer.load(path)
-    key = f"1:{mujoco.__version__}:{importer.version}:{path}"
+    key = f"{LOSS_POLICY_VERSION}:{mujoco.__version__}:{importer.version}:{path}"
     file = cache.entry(cache.cache_dir("imports"), key)
     from contextlib import ExitStack
 

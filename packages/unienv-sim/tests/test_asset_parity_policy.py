@@ -1,13 +1,12 @@
-"""Loss eligibility does not depend on how an asset's source was specified."""
-from dataclasses import replace
-
+"""Native, explicitly specified and ranked sources have distinct eligibility."""
 import pytest
 
 from unienv_sim import Alternative, Alternatives, Asset, ObjectSpec, SceneSpec, SelectionError, make_world
+from unienv_sim.conformance.scenes import initialize
 
 
 @pytest.mark.parametrize("form", ["single", "map", "ranked", "pinned"])
-def test_mujoco_refuses_authored_joint_velocity_limit(form, tmp_path):
+def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, tmp_path):
     pytest.importorskip("unienv_sim_mujoco")
     source = tmp_path / "arm.urdf"
     source.write_text('''<robot name="arm"><link name="base"/><link name="tip">
@@ -24,16 +23,26 @@ def test_mujoco_refuses_authored_joint_velocity_limit(form, tmp_path):
                     overrides={"mujoco:physics": "urdf"} if form == "pinned" else None)}
     asset = Asset.load(value)
     handle = asset.handle("mujoco", "physics")
-    with pytest.raises(SelectionError) as error:
-        handle.file("mjcf")
-    assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
-               and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported" for item in error.value.items)
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)]), physics="mujoco")
-    with pytest.raises(SelectionError):
-        world.reload()
-    report = world.build_report()
-    assert report["status"] == "failed"
-    assert any(item["rule_id"] == "asset.joint_velocity_limit.dropped" for item in report["fallbacks"])
+    try:
+        if form in {"ranked", "pinned"}:
+            with pytest.raises(SelectionError) as error:
+                handle.file("mjcf")
+            assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
+                       and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported"
+                       and item.refusal.requested_category == "dropped" for item in error.value.items)
+            with pytest.raises(SelectionError):
+                initialize(world)
+            category = "refused"
+        else:
+            initialize(world)
+            category = "dropped"
+        report = world.build_report()
+        assert report["status"] == ("failed" if category == "refused" else "built")
+        assert any(item["rule_id"] == "asset.joint_velocity_limit.dropped" and item["category"] == category
+                   for item in report["fallbacks"])
+    finally:
+        world.close()
 
 
 def test_transport_declarations_do_not_waive_unknown_rules():
@@ -45,23 +54,56 @@ def test_transport_declarations_do_not_waive_unknown_rules():
     assert result.category == "refused" and result.refusal.code == "no_rule"
 
 
-def test_genesis_transport_refuses_meaning_changing_contact():
-    pytest.importorskip("unienv_sim_genesis")
-    from unienv_sim.assets import AssetIR, Box, CollisionGeom, ContactParams, Link
+@pytest.fixture
+def concave_mesh(tmp_path):
+    from trimesh import creation, util
 
-    collider = CollisionGeom("foot", Box((.1, .1, .1)), contact=ContactParams(friction=.4))
-    good = Asset(AssetIR("box", "base", (Link("base", collisions=(collider,)),)))
-    handle = good.handle("genesis", "physics")
-    handle.file("urdf+glb")
-    assert any(item.rule_id == "asset.contact_parameters.restored" and item.category == "exact"
-               for item in handle.provenance.selection.fallbacks)
-    collider = replace(collider, contact=replace(collider.contact, backends={"genesis": {"unknown": 1.}}))
-    bad = Asset(AssetIR("box", "base", (Link("base", collisions=(collider,)),)))
-    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", bad)]), physics="genesis")
+    mesh = tmp_path / "concave.stl"
+    parts = [creation.box(extents=(.1, .1, .1)).apply_translation((x, 0., 0.)) for x in [-.09, .09]]
+    util.concatenate(parts).export(mesh)
+    return mesh
+
+
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp", "mjx"])
+@pytest.mark.parametrize("form", ["single", "map", "ranked"])
+def test_native_mjcf_bypasses_portable_reader_losses(backend, form, concave_mesh):
+    pytest.importorskip(f"unienv_sim_{backend}")
+    model = concave_mesh.with_suffix(".xml")
+    model.write_text(f'''<mujoco model="loaded"><asset><mesh name="mesh" file="{concave_mesh.name}"/></asset>
+      <worldbody><body name="base"><body name="tip"><joint name="slide" type="slide"/>
+        <geom name="collider" type="mesh" mesh="mesh"/></body></body></worldbody>
+      <keyframe><key name="bookmark" qpos=".1"/></keyframe></mujoco>''')
+    key = f"{backend}:physics"
+    source = (model if form == "single" else {"*": model, key: model if form == "map" else
+              Alternatives(Alternative(1, model), fallback="strict")})
+    asset = Asset.load(source)
+    assert "keyframe" in asset.handle("reference", "physics").loss("ir-json").features()
+    handle = asset.handle(backend, "physics")
+    assert handle.file("mjcf") == handle.source_path == model
+    assert handle.provenance.native and not handle.provenance.selection.fallbacks and not handle.loss("mjcf")
+    if backend == "mujoco" and form == "single":
+        from unienv_sim.assets import AssetOverrides
+
+        patched = asset.with_overrides(AssetOverrides(scale=2.))
+        assert patched.handle(backend, "physics").file("mjcf") != model
+        world = make_world(SceneSpec(.02, objects=[ObjectSpec("loaded", asset, fixed=True)]), physics=backend)
+        try:
+            initialize(world)
+            assert world.physics_assets["loaded"].provenance.native
+        finally:
+            world.close()
+
+
+def test_explicit_concave_urdf_mesh_builds_and_reports_convex_hull(concave_mesh):
+    pytest.importorskip("unienv_sim_mujoco")
+    model = concave_mesh.with_suffix(".urdf")
+    model.write_text(f'''<robot name="box"><link name="base">
+      <collision name="hull"><geometry><mesh filename="{concave_mesh.name}"/></geometry></collision>
+      </link></robot>''')
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", Asset.load(model), fixed=True)]), physics="mujoco")
     try:
-        with pytest.raises(SelectionError) as exc:
-            world.reload()
-        assert any(item.rule_id == "asset.contact_parameters.dropped" and item.category == "refused"
-                   for item in exc.value.items)
+        initialize(world)
+        assert any((item["rule_id"], item["category"]) == ("asset.mesh_collision.approximated", "approximated")
+                   for item in world.build_report()["fallbacks"])
     finally:
         world.close()

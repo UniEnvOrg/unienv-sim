@@ -1,6 +1,9 @@
 """Asset parity rules. Descriptions and diagnostic severity do not grant eligibility."""
 from ..scene.parity import ParityRule, ParityRules
 
+# Persisted LossEntry categories changed; do not load old classifications.
+LOSS_POLICY_VERSION = 2
+
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
     "texture_emissive_layer", "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
@@ -28,12 +31,13 @@ STRUCTURE = frozenset({
     "usd_subdivision", "articulation_membership",
 })
 AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
+PORTABLE_APPROXIMATIONS = frozenset({"joint", "usd_animation"})
 EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing",
                    "render_joint_projection", "render_frame_projection", "planar_dof_decomposition"})
 MAPPED = frozenset({"restitution", "angular_drive_gain"})
 BAKED = frozenset({"texture_emissive_layer"})
-# Defined substitutes only. Actual omissions are not approximations. These
-# approximations may be selected only with consent, not by diagnostic severity.
+# Defined substitutes only. Actual omissions are not approximations. Whether
+# a reported substitute is eligible to compete is a separate ranking decision.
 PHYSICAL_APPROXIMATIONS = frozenset({
     "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "inertia",
     "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_type", "joint_velocity_limit", "mesh_collision",
@@ -51,26 +55,26 @@ def category(feature, action):
             return "mapped"
         if feature in BAKED:
             return "baked"
-        if feature in APPEARANCE | AUTHORING | PHYSICAL_APPROXIMATIONS:
+        if feature in APPEARANCE | AUTHORING | PHYSICAL_APPROXIMATIONS | PORTABLE_APPROXIMATIONS:
             return "approximated"
-    if action == "dropped" and feature in APPEARANCE:
+    if action == "dropped" and feature in APPEARANCE | PHYSICS_ONLY | STRUCTURE:
         return "dropped"
     return "refused"
 
 
-# Optional producers can refine a known code with an explicit rung, but cannot
-# turn an unknown feature into a fallback or bypass the opt-in policy.
+# Known omissions are reported on an explicitly chosen source. Non-equivalent
+# physics/kinematic substitutes remain ineligible when comparing options.
 _ASSET_RULES = []
 for _feature in sorted(APPEARANCE | PHYSICS_ONLY | STRUCTURE):
     feat = f"asset.{_feature}"
     for action in ("approximated", "dropped"):
         rung = category(_feature, action)
-        _ASSET_RULES.append(ParityRule(f"{feat}.{action}", feat, rung, action,
-                                       requires_opt_in=rung == "approximated" and _feature in PHYSICAL_APPROXIMATIONS))
+        _ASSET_RULES.append(ParityRule(f"{feat}.{action}", feat, rung, action))
     if _feature in MAPPED:
         _ASSET_RULES.append(ParityRule(f"{feat}.mapped", feat, "mapped", "mapped"))
     if _feature in EXACT:
         _ASSET_RULES.append(ParityRule(f"{feat}.exact", feat, "exact", "exact"))
+    _ASSET_RULES.append(ParityRule(f"{feat}.unsupported", feat, "refused", "reject unsupported feature"))
     _ASSET_RULES.append(ParityRule(f"{feat}.restored", feat, "exact", "restore from canonical IR"))
     _ASSET_RULES.append(ParityRule(f"{feat}.native_source", feat, "native", "retain feature in native source"))
 
@@ -99,7 +103,7 @@ DIAGNOSTIC_RULES = {
     "OVERRIDE_ACTUATOR_KIND_REQUIRED": ("refused", "reject incomplete actuator"),
 }
 _ASSET_RULES.extend(ParityRule(f"asset.diagnostic.{code.lower()}", f"asset.{code.lower()}", rung, action,
-                                requires_opt_in=code in {"INERTIA_REPAIRED", "JOINT_LIMIT_INVERTED", "MJCF_COLLISION_MESH_REPAIRED"})
+                                requires_opt_in=code == "INERTIA_REPAIRED")
                     for code, (rung, action) in DIAGNOSTIC_RULES.items())
 _ASSET_RULES.extend((
     ParityRule("asset.source_unavailable", "asset.source_unavailable", "refused", "reject", refusal_code="unavailable"),
@@ -126,16 +130,14 @@ def transport_rules(backend, role, target, ir):
     return resolver(ir) if resolver else None
 
 
-_NATIVE_SOURCE = {}
+# These adapters consume a canonical file directly instead of re-exporting it.
+# A portable reader's omissions are not losses of that native build.
+_VERBATIM = set()
 
 
-def register_native_asset_rules(backend, role, source_format, features):
-    """Declare import-only omissions the verbatim adapter preserves in the model."""
-    features = frozenset(features)
-    if unknown := features - (PHYSICS_ONLY | APPEARANCE | STRUCTURE):
-        raise ValueError(f"Unknown native asset features: {sorted(unknown)}")
-    _NATIVE_SOURCE[backend, role, source_format] = features
+def register_verbatim_asset(backend, role, source_format):
+    _VERBATIM.add((backend, role, source_format))
 
 
-def native_asset_features(backend, role, source_format):
-    return _NATIVE_SOURCE.get((backend, role, source_format), frozenset())
+def verbatim_asset(backend, role, source_format):
+    return (backend, role, source_format) in _VERBATIM
