@@ -189,3 +189,18 @@ compiling. No JAX allocation defaults are modified by the plugin.
 The explicit fused tick measured 2.42 ms against 3.34 ms for separate calls
 with the same narrow observations (RTX 3080, one arm world, blocked results).
 It does not implicitly bypass user nodes in `WorldEnv.step`.
+
+Fresh-process physics-only memory, RTX 3080, toy arm, preallocation disabled;
+peak host from `/usr/bin/time -v`, GPU sampled via NVML:
+
+| Envs | Host GB before → after | GPU MiB before → after |
+| ---: | ---: | ---: |
+| 64 | 2.72 → 2.71 | 522 → 524 |
+| 256 | 2.84 → 2.84 | 524 → 512 |
+| 1024 | 2.85 → 2.87 | 514 → 524 |
+
+Differences in sampled GPU process peak are within allocator noise; the fixed
+compiler/device pool dominates this probe. Post-step resident host increment
+between 64 and 1024 rows was about 142 → 159 kB per additional environment.
+The earlier allocator-level audit with preallocation disabled saw about 7.6 kB
+of live device bytes per additional row, which is not the driver-reserved peak.
