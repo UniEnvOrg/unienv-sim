@@ -253,6 +253,7 @@ class RenderPipeline(RuntimeRenderControl):
                 # set of lights can require new native resources), not the physics.
                 physics, visual = self._assets[name]
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
+                self._runtime_dirty.pop(name, None)  # the retained batch already includes pending edits
             else:
                 renderer.update_scene(sample, mask=mask)
 
