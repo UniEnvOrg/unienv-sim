@@ -188,8 +188,21 @@ def test_build_particle_bounds_match_materialized_state(dtype):
         np.testing.assert_array_equal(hi, points.max(0))
 
 
+def test_default_hash_grid_caps_and_rounds_bucket_count():
+    import math
+
+    pytest.importorskip("genesis")
+    from unienv_sim_genesis._soft import default_hash_grid
+
+    for model, cell, buckets in (("pbd", .0625, 6), ("sph", .1, 4)):
+        widths = default_hash_grid(model, 27, {"particle_size": .05})
+        assert tuple(math.ceil(width / cell) for width in widths) == (buckets,) * 3
+    cell = .0125
+    widths = default_hash_grid("pbd", 1, {})
+    assert tuple(math.ceil(width / cell) for width in widths) == (8,) * 3
+
+
 @pytest.mark.parametrize(('model', 'options', 'cells', 'cell_size'), [
-    ('sph', {}, [4] * 3, .1),
     ('pbd', {}, [6] * 3, .0625),
     ('pbd', {'pbd': {'hash_grid_res': (.27, .39, .57)}}, [5, 7, 10], .0625),
 ])

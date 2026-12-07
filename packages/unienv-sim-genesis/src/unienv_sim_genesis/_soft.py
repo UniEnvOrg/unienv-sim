@@ -4,6 +4,7 @@ Keep the version-private entity construction here. The native mesh loaders are
 not suitable: PBD remeshes triangles and FEM tetrahedralizes its visual mesh.
 """
 import math
+from typing import NamedTuple
 
 import genesis as gs
 import numpy as np
@@ -99,6 +100,54 @@ def _particle_bounds(vertices, poses):
     return lo, hi
 
 
+class Entry(NamedTuple):
+    spec: object
+    rest: object
+    points: np.ndarray | None
+    model: str
+    material: object
+    recon: str | None
+
+
+def default_hash_grid(model, n, config):
+    """Bound the hash bucket table, not the physical integration domain."""
+    native = gs.options.PBDOptions if model == "pbd" else gs.options.SPHOptions
+    diameter = config.get("particle_size", native.model_fields["particle_size"].default)
+    # Mirror native hash cell sizing when the user did not set the cell size.
+    cell = config.get("hash_grid_cell_size") or diameter * (1.25 if model == "pbd" else 2.)
+    legacy = math.ceil(.32 / cell)
+    # Target spare buckets for collisions at crowded stencils (24 per
+    # particle), with at least eight per axis when the legacy cap permits.
+    cells = min(legacy, max(8, math.ceil((24 * n)**(1 / 3))))
+    # Genesis ceils width / cell. Stay just below the integer so roundoff
+    # cannot add a bucket; keep the original width unchanged at the cap.
+    width = .32 if cells == legacy else cell * (cells - .125)
+    return (width,) * 3
+
+
+def _set_domain_bounds(model, bounds, config):
+    if model == "mpm":
+        # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
+        minima, maxima = zip(*bounds)
+        config.setdefault("grid_density", 24.)
+        # Leave four grid cells beyond the physical margins for the MPM stencil.
+        pad = 4. / config["grid_density"]
+        # Give falling and moving material room, with extra travel in +x.
+        lower = np.min(minima, axis=0) - (.5, .35, .3) - pad
+        lower[2] = min(lower[2], -.3)  # vertical room for falling material
+        config.setdefault("lower_bound", tuple(lower))
+        config.setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
+    else:
+        # Nyx reserves GPU mesh storage based on domain area. Do not size
+        # it from Genesis's +/-100 m SPH domain when rendering compact scenes.
+        minima, maxima = zip(*bounds)
+        pad = 4 * config.get("particle_size", gs.options.SPHOptions.model_fields["particle_size"].default)
+        lower = np.min(minima, axis=0) - (.35, .35, .3) - pad
+        lower[2] = min(lower[2], -.12)  # retain clearance below the nominal floor
+        config.setdefault("lower_bound", tuple(lower))
+        config.setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
+
+
 class SoftScene:
     def __init__(self, world, sample, physics):
         self.bindings = {}
@@ -115,7 +164,7 @@ class SoftScene:
             mesh = spec.representation != "particles"
             model, material, recon = _material(spec)
             first = _posed_points(rest.vertices, poses[:1])[0] if mesh else None
-            self.entries.append((spec, rest, first, model, material, recon))
+            self.entries.append(Entry(spec, rest, first, model, material, recon))
             if model in hash_particles:
                 hash_particles[model] += len(rest.vertices) if mesh else spec.max_particles
             if spec.material.radius is not None:
@@ -132,42 +181,20 @@ class SoftScene:
         configs["pbd"].setdefault("lower_bound", (-100., -100., -100.))
         for key, n in hash_particles.items():
             if n and "hash_grid_res" not in configs[key]:
-                # The grid stores hash buckets, not the spatial domain. Keep
-                # at least eight cells per axis when the old grid permits it;
-                # never grow the table beyond the old 0.32 m default.
-                diameter = configs[key].get("particle_size", .01 if key == "pbd" else .02)
-                cell = configs[key].get("hash_grid_cell_size") or diameter * (1.25 if key == "pbd" else 2.)
-                legacy = math.ceil(.32 / cell)
-                cells = min(legacy, max(8, math.ceil((24 * n)**(1 / 3))))
-                width = .32 if cells == legacy else cell * (cells - .125)
-                configs[key]["hash_grid_res"] = (width,) * 3
-        if particle_bounds["mpm"]:
-            # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
-            minima, maxima = zip(*particle_bounds["mpm"])
-            configs["mpm"].setdefault("grid_density", 24.)
-            pad = 4. / configs["mpm"]["grid_density"]
-            lower = np.min(minima, axis=0) - (.5, .35, .3) - pad
-            lower[2] = min(lower[2], -.3)  # vertical room for falling material
-            configs["mpm"].setdefault("lower_bound", tuple(lower))
-            configs["mpm"].setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
-        if particle_bounds["sph"]:
-            # Nyx reserves GPU mesh storage based on domain area. Do not size
-            # it from Genesis's +/-100 m SPH domain when rendering compact scenes.
-            minima, maxima = zip(*particle_bounds["sph"])
-            pad = 4 * configs["sph"].get("particle_size", .02)
-            lower = np.min(minima, axis=0) - (.35, .35, .3) - pad
-            lower[2] = min(lower[2], -.12)
-            configs["sph"].setdefault("lower_bound", tuple(lower))
-            configs["sph"].setdefault("upper_bound", tuple(np.max(maxima, axis=0) + (1.5, .35, .3) + pad))
+                configs[key]["hash_grid_res"] = default_hash_grid(key, n, configs[key])
+        for key, bounds in particle_bounds.items():
+            if bounds:
+                _set_domain_bounds(key, bounds, configs[key])
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
-        configs["fem"]["enable_vertex_constraints"] = any(s.attachments and m == "fem" for s, _, _, m, _, _ in self.entries)
+        configs["fem"]["enable_vertex_constraints"] = any(entry.spec.attachments and entry.model == "fem" for entry in self.entries)
         self.options = {f"{model}_options": option(getattr(gs.options, SOFT_GROUPS[model]), configs[model], model)
                         for model in ("pbd", "sph", "mpm", "fem")}
 
     def add(self, scene, cameras):
-        for spec, rest, points, model, material, recon in self.entries:
+        for entry in self.entries:
+            spec, model = entry.spec, entry.model
             mesh = spec.representation != "particles"
             variants = cameras.variants if cameras else set()
             if not mesh and model == "pbd" and "nyx" in variants:
@@ -176,12 +203,12 @@ class SoftScene:
             # Use the same path for nonspherical grains when a surface is requested.
             vis = "visual" if mesh else "recon" if variants else "particle"
             surface = gs.surfaces.Default(color=spec.color, smooth=not mesh, double_sided=spec.representation == "cloth",
-                                          vis_mode=vis, recon_backend=recon)
+                                          vis_mode=vis, recon_backend=entry.recon)
             if not mesh:
-                entity = scene.add_entity(gs.morphs.Nowhere(n_particles=spec.max_particles), material, surface, name=spec.name)
+                entity = scene.add_entity(gs.morphs.Nowhere(n_particles=spec.max_particles), entry.material, surface, name=spec.name)
             else:
-                entity = add_canonical_deformable(scene, spec, rest, points, model, material, surface)
-            self.bindings[spec.name] = SoftBinding(spec, rest, model, entity)
+                entity = add_canonical_deformable(scene, spec, entry.rest, entry.points, model, entry.material, surface)
+            self.bindings[spec.name] = SoftBinding(spec, entry.rest, model, entity)
             if cameras:
                 cameras.segmentation.bind_soft(entity, spec.name, fem=model == "fem")
         self.entries.clear()  # the build sample is not live state
