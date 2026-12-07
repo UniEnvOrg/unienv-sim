@@ -1,0 +1,22 @@
+{
+  "backend": "genesis",
+  "reference": "mujoco",
+  "cases": [
+    "cloth_sag",
+    "cloth_drape"
+  ],
+  "overrides": {
+    "stretch_compliance": 3.7769044204782973e-07,
+    "bending_compliance": 5.08952252564735e-06
+  },
+  "relative_rmse": {
+    "cloth_sag": 0.28490638337885155,
+    "cloth_drape": 0.263931370168303
+  },
+  "baseline_relative_rmse": {
+    "cloth_sag": 0.2849665292161148,
+    "cloth_drape": 0.2660427569526548
+  },
+  "evaluations": 6,
+  "source": "28996c55c263e2350e61257b99c51a65cb0a1b02a7078998d6403415ce863df6"
+}
