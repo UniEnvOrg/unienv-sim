@@ -82,15 +82,18 @@ class RuntimeRenderControl:
             return _convert_light(source, plan.capabilities, lambda _item: None) is not None
         return any(any(l.name == name for l in rig.lights) for rig in plan.batch(sample))
 
+    def _lighting_sample(self):
+        rows = np.arange(self.world.batch_size)
+        # Native adapters read this tree, never retain or mutate its leaves.
+        return SceneSample("build", rows, {"_lighting": self.world._scene_values["_lighting"]})
+
     def _light_options(self, name):
-        sample = self.world.sampled_scene()
-        out = []
-        for index, plans in self._plans_by_option.items():
-            if any(self._has_direct(name, plan, sample) for _, _, plan in plans):
-                out.append(index)
-        if not out:
+        sample = self._lighting_sample()
+        options = [index for index in self._plans_by_option
+                   if any(l.name == name for l in self._authored_options[index].lights)]
+        if not any(self._has_direct(name, plan, sample) for i in options for _, _, plan in self._plans_by_option[i]):
             raise ValueError(f"No renderer draws light {name!r}")
-        return out
+        return options
 
     def light(self, name):
         """Copy current source values. If options disagree, return a map keyed by option index."""
@@ -113,16 +116,17 @@ class RuntimeRenderControl:
     def set_dome(self, *, mask=None, **values):
         """Edit intensity in nits/texel, rotation about +Z in radians, and linear RGB tint."""
         self._require_runtime_sample()
-        sample = self.world.sampled_scene()
+        sample = self._lighting_sample()
         indices = []
         for index, plans in self._plans_by_option.items():
             if self._authored_options[index].dome is None:
                 continue
             for _, _, plan in plans:
                 rigs = plan.batch(sample)
-                visible = plan.selection.value.dome.visible and plan.selection.value.background is None
+                visible = self._draws_dome_background(plan)
+                authored_names = {l.name for l in plan.selection.value.lights}
                 if any(r.dome is not None or (visible and r.background is not None)
-                       or any(l.name.startswith("__dome_key") for l in r.lights) for r in rigs):
+                       or any(l.name not in authored_names for l in r.lights) for r in rigs):
                     indices.append(index)
                     break
         if not indices:
@@ -223,9 +227,28 @@ class RuntimeRenderControl:
                         self._runtime_dirty.setdefault(route[0], set()).add(name)
             else:
                 index = path[2]
-                for backend, _, _ in self._plans_by_option.get(index, ()):
-                    self._runtime_dirty.setdefault(backend, set()).add("_lighting")
+                for backend, _, plan in self._plans_by_option.get(index, ()):
+                    if (path[3] == "dome" and self._draws_dome(plan)) or (
+                        path[3] == "lights" and _convert_light(specs[path], plan.capabilities, lambda _item: None) is not None
+                    ):
+                        self._runtime_dirty.setdefault(backend, set()).add("_lighting")
         self._runtime_used = True
+
+    @staticmethod
+    def _draws_dome(plan):
+        rig, caps = plan.selection.value, plan.capabilities
+        dome = rig.dome
+        if dome is None:
+            return False
+        kind = "uniform" if dome.texture is None else "texture"
+        return (kind in caps.dome or (kind == "texture" and ("uniform" in caps.dome or "distant" in caps.lights))
+                or RuntimeRenderControl._draws_dome_background(plan))
+
+    @staticmethod
+    def _draws_dome_background(plan):
+        rig, caps = plan.selection.value, plan.capabilities
+        sky = _background(rig, caps) if rig.background is None else None
+        return sky is not None and ("color" in caps.background or (sky.texture is not None and "texture" in caps.background))
 
     def _check_shared_lighting(self, path, label, spec, ids, rows, snapshot):
         # Full replay of the same broadcast is allowed. For partial snapshots,
@@ -237,11 +260,18 @@ class RuntimeRenderControl:
             if path[3] == "lights" and _convert_light(spec, caps, lambda _item: None) is None:
                 continue
             part = path[3]
-            background = part == "dome" and plan.selection.value.background is None and (
-                _background(plan.selection.value, caps) is not None) and (path[-1] != "rotation" or spec.texture is not None)
-            if part not in caps.per_env or (background and "background" not in caps.per_env):
+            if part == "dome" and not self._draws_dome(plan):
+                continue
+            required = [part]
+            if part == "dome":
+                if self._draws_dome_background(plan) and (path[-1] != "rotation" or spec.texture is not None):
+                    required.append("background")
+                if spec.texture is not None and "texture" not in caps.dome and "distant" in caps.lights:
+                    required.append("lights")  # the extracted key is a direct light
+            missing = next((kind for kind in required if kind not in caps.per_env), None)
+            if missing is not None:
                 raise ValueError(f"{plan.selection.consumer}: {label} does not support per-environment edits "
-                                 f"(per_env.{part if part not in caps.per_env else 'background'})")
+                                 f"(per_env.{missing})")
 
     def _preserve_runtime(self, sample, previous):
         # Use the retained values even for an initial distribution that has not
@@ -264,10 +294,10 @@ class RuntimeRenderControl:
         dirty = self._runtime_dirty.get(backend)
         if not dirty:
             return
-        sample = self.world.sampled_scene()
         if "_lighting" in dirty:
-            renderer.update_render_lighting(sample)
-        cameras = {name: sample.values[name] for name in dirty if name != "_lighting"}
+            renderer.update_render_lighting(self._lighting_sample())
+        cameras = {name: {"pose": self.world._scene_values[name]["pose"].copy()}
+                   for name in dirty if name != "_lighting"}
         if cameras:
-            renderer.update_scene(SceneSample("reset", sample.env_ids, cameras))
+            renderer.update_scene(SceneSample("reset", np.arange(self.world.batch_size), cameras))
         self._runtime_dirty.pop(backend, None)

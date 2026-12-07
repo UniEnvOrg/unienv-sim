@@ -226,7 +226,7 @@ class SimWorld(World, ABC):
         if pipe is not None and (pipe.has_runtime_render_state if include_render is None else include_render):
             def convert(tree):
                 return {k: convert(v) if isinstance(v, Mapping) else
-                        self.backend.asarray(v, dtype=self.backend.default_floating_dtype, device=self.device)
+                        self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
                         for k, v in tree.items() if not isinstance(v, Mapping) or v}
 
             out["render"] = convert(pipe.render_state(mask))

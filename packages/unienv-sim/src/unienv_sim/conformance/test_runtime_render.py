@@ -1,0 +1,161 @@
+"""Runtime rendering changes must move native pixels, not just core metadata."""
+import math
+
+import numpy as np
+import pytest
+
+from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+from unienv_sim.plugins import get_backend
+from unienv_sim.world.light_texture import linear_to_srgb, srgb_to_linear
+from unienv_sim.world.lighting import saturation_luminance
+
+from .scenes import asset, grey_card, host, initialize
+
+
+def _cameras(backend):
+    caps = get_backend(backend).render.capabilities
+    return {v: caps.variants.get(v, caps) for v in caps.renderers}
+
+
+def _reload(world):
+    world.reload()
+    world.reload_stage2()
+    world.after_reload()
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])
+def test_runtime_camera_projection(sim_backend, render_role, split):
+    if sim_backend.startswith("reference"):
+        pytest.skip("requires a renderer that draws the test mesh")
+    variants = _cameras(sim_backend)
+    cameras = [CameraSpec(v, (80, 64), Intrinsics(88., 88., 40., 32.), pose=Pose((0., 0., .3)),
+                          mount=("anchor", "box"), outputs={"rgb": f"{sim_backend}.{v}"}, runtime_control=True)
+               for v in variants]
+    scene = SceneSpec(.02, objects=[ObjectSpec("anchor", asset("box.urdf"), fixed=True, pose=Pose((.08, 0., 0.))),
+                      ObjectSpec("marker", asset("box.urdf"), fixed=True, pose=Pose((0., 0., 2.)))], cameras=cameras,
+                      lighting=Lighting(dome=None, lights=[DistantLight("sun", pose=Pose(quat=(0., 1., 0., 0.)),
+                                                                         angle=0., illuminance=2000., cast_shadows=False)]))
+    world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+
+        def check(local_x):
+            images = pipe.render(list(variants))
+            for v, outputs in images.items():
+                for row, frame in enumerate(host(outputs["rgb"])):
+                    red = frame[..., 0].astype(float)
+                    marker = (red > 28) & (red > 1.45 * frame[..., 1]) & (red > 1.6 * frame[..., 2])
+                    y, x = np.nonzero(marker)
+                    assert len(x), (v, row, frame.max())
+                    # Marker projects at the front face; its projected bounds
+                    # differ by at most one additional pixel from the back face.
+                    front = 2. - .3 - .09
+                    expect_x = 40. - 88. * (.08 + local_x[row]) / front
+                    assert (x.min() + x.max()) / 2 + .5 == pytest.approx(expect_x, abs=1.6), (v, row)
+                    assert (y.min() + y.max()) / 2 + .5 == pytest.approx(32., abs=1.6), (v, row)
+
+        for name in variants:
+            pipe.set_camera_pose(name, Pose((.12, 0., .3)))
+        check((.12, .12))
+        for name in variants:
+            pipe.set_camera_pose(name, [[-.12, 0., .3, 1., 0., 0., 0.]], [False, True])
+        check((.12, -.12))
+        snapshot = pipe.render_state()
+        for name in variants:
+            pipe.set_camera_pose(name, [[0., 0., .3, 1., 0., 0., 0.], [.09, 0., .3, 1., 0., 0., 0.]])
+        check((0., .09))
+        pipe.write_render_state(snapshot)
+        world.reset()
+        check((.12, -.12))
+        _reload(world)
+        check((.12, -.12))
+    finally:
+        world.close()
+
+
+@pytest.fixture
+def render_role(sim_backend):
+    role = get_backend(sim_backend).render
+    if role is None:
+        pytest.skip("backend has no renderer")
+    return role
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])
+def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path):
+    variants = {v: c for v, c in _cameras(sim_backend).items() if "distant" in c.lighting.lights}
+    if not variants:
+        pytest.skip("no native distant lights")
+    cameras = [CameraSpec(v, (64, 64), Intrinsics(64., 64., 32., 32.), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
+                          outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
+    sun = DistantLight("sun", illuminance=450., angle=0., cast_shadows=False)
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "runtime-card.urdf")], cameras=cameras,
+                      lighting=Lighting(dome=None, lights=[sun]))
+    world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2, seed=48)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+
+        def brightness():
+            return {v: host(r["rgb"])[:, 29:35, 29:35].mean(axis=(1, 2, 3)) for v, r in pipe.render(list(variants)).items()}
+
+        before = brightness()
+        pipe.set_light("sun", illuminance=900.)
+        after = brightness()
+        snap = pipe.render_state()
+        for variant in variants:
+            ratio = srgb_to_linear(after[variant]/255.) / srgb_to_linear(before[variant]/255.)
+            np.testing.assert_allclose(ratio, 2., atol=.30, err_msg=variant)
+            expected = float(255*linear_to_srgb(.5*900/(math.pi*saturation_luminance(9.))))
+            np.testing.assert_allclose(after[variant], expected, atol=12., err_msg=variant)
+        shared = next((v for v, caps in variants.items() if "lights" not in caps.lighting.per_env), None)
+        if shared:
+            for kwargs in (dict(illuminance=[600., 800.]), dict(illuminance=700., mask=[True, False]),
+                           dict(illuminance=Uniform(600., 800.))):
+                with pytest.raises(ValueError, match=rf"{sim_backend}\.{shared}|{sim_backend}\.\w+.*per_env\.lights"):
+                    pipe.set_light("sun", **kwargs)
+            np.testing.assert_allclose(pipe.light("sun")["illuminance"], 900.)
+        else:
+            pipe.set_light("sun", illuminance=Uniform(250., 350.), mask=[False, True])
+            lux = pipe.light("sun")["illuminance"]
+            assert lux[0] == 900. and 250. <= lux[1] <= 350.
+            expected = 255*linear_to_srgb(.5*lux/(math.pi*saturation_luminance(9.)))
+            for value in brightness().values():
+                np.testing.assert_allclose(value, expected, atol=12.)
+            pipe.write_render_state(snap)
+        world.reset()
+        np.testing.assert_allclose(pipe.light("sun")["illuminance"], 900.)
+        _reload(world)
+        np.testing.assert_allclose(pipe.light("sun")["illuminance"], 450.)
+        pipe.write_render_state(snap)
+        for variant, value in brightness().items():
+            np.testing.assert_allclose(value, after[variant], atol=7.)
+    finally:
+        world.close()
+
+
+def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
+    variants = {v: c for v, c in _cameras(sim_backend).items() if "uniform" in c.lighting.dome}
+    if not variants:
+        pytest.skip("no uniform dome")
+    cameras = [CameraSpec(v, (48, 48), Intrinsics(50., 50., 24., 24.), pose=Pose((0., 0., 2.), (0, 1, 0, 0)),
+                          outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "dome-card.urdf")], cameras=cameras,
+                      lighting=Lighting(lights=(), dome=DomeLight(intensity=170., runtime_control=True)))
+    world = make_world(scene, physics=sim_backend)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        pipe.set_dome(color=(1., .05, .05), intensity=170.)
+        for v, images in pipe.render(list(variants)).items():
+            red = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
+            assert red[0] > red[2]+20, (v, red)
+        _reload(world)
+        assert np.allclose(pipe.render_state()["options"]["0"]["dome"]["color"], [(1., .05, .05)])
+        pipe.set_dome(color=(.05, .05, 1.))
+        for v, images in pipe.render(list(variants)).items():
+            blue = host(images["rgb"])[0, 21:27, 21:27].mean((0, 1))
+            assert blue[2] > blue[0]+20, (v, blue)
+    finally:
+        world.close()
