@@ -39,7 +39,7 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 - Both variants draw canonical deformable surfaces and assign `entity/surface/surface` visual IDs. `VisualMaterials` supports row-local base RGBA for ordinary meshes on either variant. A separate MuJoCo renderer can draw another backend’s canonical mesh state.
 - Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.
 - **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes without dome occlusion and has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
-- PBR: base color. Material appearance differs between the variants; the geometric camera contract is the same.
+- **Materials.** Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. The geometric camera contract is the same on both variants.
 
 ## Measurements
 
