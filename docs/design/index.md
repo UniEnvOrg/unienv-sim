@@ -604,7 +604,7 @@ Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex 
 - `PointCloudNode` exposes canonical points and the optional particle activity mask. `DeformableKeypointsNode` selects stable IDs; `export_deformable_mesh` writes an OBJ from one environment.
 - The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp and Genesis Madrona renderers do not declare deformable surfaces; Genesis raster and Nyx do.
 
-The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
+The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE per channel. Volume fits also report held-out loads or release heights; `CalibrationResult.apply()` rejects any channel over the default 10% gate unless the caller explicitly accepts the approximation. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
 
 <a id="obs"></a>
 
