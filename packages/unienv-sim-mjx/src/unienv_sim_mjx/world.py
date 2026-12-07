@@ -34,6 +34,18 @@ _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemas
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
 
 
+@jax.jit
+def _gather_rows(tree, ids):
+    """One dispatch for the packed observation or checkpoint tree."""
+    return jax.tree.map(lambda value: value[ids], tree)
+
+
+@jax.jit
+def _scatter_rows(tree, updates, ids):
+    return jax.tree.map(lambda old, new: old.at[ids].set(new, indices_are_sorted=True, unique_indices=True),
+                        tree, updates)
+
+
 def _device(device):
     if device is None:
         return jax.devices()[0]
@@ -290,14 +302,17 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         if include_native:
             ids = self._ids(mask)
             leaves, _ = self._checkpoint_leaves()
-            return self._checkpoint.pack(self.state(mask), {"leaves": {k: v[ids] for k, v in leaves.items()}}, len(ids))
+            if len(ids) != self.batch_size:
+                leaves = _gather_rows(leaves, jax.device_put(ids, self.device))
+            return self._checkpoint.pack(self.state(mask), {"leaves": leaves}, len(ids))
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
         if mask is not None:
             ids = self._ids(mask)
-            result = jax.tree.map(lambda a: a[ids], result)
+            if len(ids) != self.batch_size:
+                result = _gather_rows(result, jax.device_put(ids, self.device))
         return self._with_controller_state(result, mask)
 
     def _packed(self, values, row_ids, shape, dtype):
@@ -327,8 +342,9 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         if not len(ids):
             return
         updates = native["leaves"]
-        updated = list(updates.values()) if mask is None else [v.at[ids].set(updates[k]) for k, v in leaves.items()]
-        self.world_state = jax.tree.unflatten(layout, updated)
+        if len(ids) != self.batch_size:
+            updates = _scatter_rows(leaves, updates, jax.device_put(ids, self.device))
+        self.world_state = jax.tree.unflatten(layout, [updates[k] for k in leaves])
         self._cached = self._contact_cache = None
         commit()
 
