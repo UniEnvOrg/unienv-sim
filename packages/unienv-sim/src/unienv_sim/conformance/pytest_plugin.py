@@ -12,7 +12,9 @@ from pathlib import Path
 def pytest_addoption(parser):
     group = parser.getgroup("unienv-sim conformance")
     group.addoption("--backend", action="append", default=None, help="installed backend(s) to check; repeat or separate by commas")
-    group.addoption("--reference-backend", default=None, help="add a report-only drift comparison against this backend")
+    group.addoption("--drift-anchor", default=None,
+                     help="simulator backend the others are compared against in the report-only drift test "
+                          "(default: mujoco when requested); testing backends are never compared")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 
@@ -94,7 +96,7 @@ def pytest_sessionfinish(session, exitstatus):
         installed = {}
         discovery_error = f"{type(exc).__name__}: {exc}"
     backends = {}
-    for name in (*requested_backends(config), config.getoption("--reference-backend")):
+    for name in (*requested_backends(config), config.getoption("--drift-anchor")):
         if name in installed:
             status = installed[name]
             backends[name] = {"distribution": status.distribution, "version": _version(status.distribution),

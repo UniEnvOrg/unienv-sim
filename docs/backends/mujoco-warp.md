@@ -95,7 +95,7 @@ The workstation is shared; these are observations, not guarantees. `VALIDATION.m
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 pytest packages/unienv-sim-mjwarp/tests        # backend-specific tests
-CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp --reference-backend mujoco \
+CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend mjwarp --drift-anchor mujoco \
   --report mjwarp.json
 ```
 

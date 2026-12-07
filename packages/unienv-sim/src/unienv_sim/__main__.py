@@ -15,8 +15,10 @@ def main():
             release = version(status.distribution) if status.distribution != "unregistered" else ""
         except PackageNotFoundError:
             release = ""
+        purpose = getattr(status.spec, "purpose", "simulator")
         print(f"{name} ({status.distribution}{' ' + release if release else ''}): "
-              f"{'enabled' if status.enabled else status.reason}")
+              f"{'enabled' if status.enabled else status.reason}"
+              + (f" [{purpose} backend, not a simulator]" if purpose != "simulator" else ""))
         for kind, role in (("physics", status.spec.physics), ("render", status.spec.render)):
             if role is not None:
                 print(f"  {kind}: {role.capabilities}")

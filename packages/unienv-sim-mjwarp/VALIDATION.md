@@ -103,7 +103,7 @@ backend entry points installed in the environment:
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-mjwarp/src"
 micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
-  --backend mjwarp --reference-backend mujoco --report conformance-mjwarp.json
+  --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
 micromamba run -n unienv-sim python -m pytest packages/unienv-sim-mjwarp/tests
 
 VALIDATE=packages/unienv-sim-mjwarp/tools/validate.py
@@ -186,7 +186,7 @@ micromamba run -n unienv-sim python -m pytest \
 micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
   --backend mujoco --report conformance-mujoco.json
 micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
-  --backend mjwarp --reference-backend mujoco --report conformance-mjwarp.json
+  --backend mjwarp --drift-anchor mujoco --report conformance-mjwarp.json
 micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
   --backend genesis --report conformance-genesis.json
 ```

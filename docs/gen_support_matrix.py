@@ -219,14 +219,15 @@ if drift:
       "matching control ticks on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
     rows = []
     for pair in drift["drift"]:
-        if pair.get("reference") in testing or pair.get("candidate") in testing:
+        pair = {("anchor" if k == "reference" else k): v for k, v in pair.items()}  # reports before the rename
+        if pair.get("anchor") in testing or pair.get("candidate") in testing:
             continue
         steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
         if "error" in pair:
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", "",
+            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", "",
                          "not compared", pair["error"].replace("|", "\\|"), ""])
         for field, values in pair.get("metrics", {}).items():
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", steps,
+            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
     w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
 
