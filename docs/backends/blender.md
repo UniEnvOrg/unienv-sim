@@ -1,7 +1,7 @@
 # Blender
 
-
 For native settings, see the generated [Blender](native-options/blender.md) option reference.
+
 `unienv-sim-blender` is a render-only plugin. Choose `blender.cycles` for path-traced frames or `blender.eevee` for rasterized frames. Pair either with a physics world or re-render a [state recording](../guides/recording.md). `bpy` 5.3 uses Python 3.13; see the package README for install commands, then use [remote hosting](../guides/remote-hosting.md) from your task environment.
 
 ## Drawing hardware and output arrays

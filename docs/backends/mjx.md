@@ -1,7 +1,7 @@
 # MJX
 
-
 For native settings, see the generated [MJX](native-options/mjx.md) option reference.
+
 `unienv-sim-mjx` runs [MuJoCo MJX](https://mujoco.readthedocs.io/en/stable/mjx.html)
 with the **JAX implementation**, not MJX-Warp. It is a physics-only backend:
 pair it with a renderer when you need cameras. It shares the MuJoCo family's
