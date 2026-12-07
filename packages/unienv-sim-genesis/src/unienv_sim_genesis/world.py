@@ -6,56 +6,47 @@ from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import math
 
 import genesis as gs
 import numpy as np
 import torch
-
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
+from unienv_interface.space import DictSpace
 from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
-from unienv_sim.scene.sample import _mask_ids
-from unienv_sim.scene.spec import RobotSpec
+from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.spec import RobotSpec, SceneSpec
+from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
-
-from unienv_interface.space import DictSpace
-from unienv_sim.assets.asset import Assets
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.world.index import IndexMaps
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.sim_world import Role
+from unienv_sim.world.timing import physics_substep
 
 from . import _native_options
 from ._assets import physics_file
+from ._logging import initialize
 from ._native.description import add_rigid
 from ._native.plane import add_plane
-from ._segmentation import source_visuals
-from ._logging import initialize
-from ._upstream import is_initialized, reset_masked
+from ._park import _PARK_ENVELOPE, _PARK_HEIGHT, ParkPlan
 from ._render import Cameras
-from ._rng import preserve_rng, snapshot_rng
-from ._rigid import RigidBinding, TARGETS
-from ._state import StatePacking
-from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
-from ._report import WorldReports
 from ._render_only import RenderScene
+from ._report import WorldReports
+from ._rigid import RigidBinding
+from ._rng import preserve_rng, snapshot_rng
+from ._segmentation import source_visuals
 from ._soft import SoftScene
+from ._state import StatePacking
+from ._upstream import is_initialized, reset_masked
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
-
-
-def _default_timestep(control_dt):
-    # Ceiling enforces the 2 ms upper bound even when the nearest divisor
-    # (as used by the MuJoCo family) would take a larger physics step.
-    return control_dt / max(1, math.ceil(control_dt / .002))
 
 
 def _validate_structural_properties(scene):
@@ -145,7 +136,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._substeps = 1
         _native_options.validate_world_keys(self.options)
         if scene is not None:
-            self.world_timestep = float(self.options.get("timestep", _default_timestep(scene.control_dt)))
+            self.world_timestep = float(self.options.get("timestep", physics_substep(scene.control_dt, .002, rounding="ceil")))
             self._substeps = self.options.get("substeps", 1)
             if type(self._substeps) is not int or self._substeps < 1:
                 raise ValueError("Genesis substeps must be a positive integer")
@@ -401,7 +392,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def _state_changed(self, rows, *, updates=None):
         self._valid_contacts[rows] = False
         self._cache = None
-        if self._cameras and (updates is None or any(data.keys() - TARGETS.values() for data in updates.values())):
+        if self._cameras and (updates is None or any(data.keys() - f.ACTUATOR_TARGET_FIELDS.values() for data in updates.values())):
             self._cameras.geometry_changed()
 
     def reset_envs(self, mask: Mask = None) -> None:

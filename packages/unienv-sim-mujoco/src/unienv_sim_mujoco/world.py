@@ -12,7 +12,11 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim.state.layout import split_slot_assets
+from unienv_sim.state.layout import (
+    quaternion_slices,
+    resolve_actuator_ids,
+    split_slot_assets,
+)
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer, SimWorld
@@ -24,10 +28,7 @@ from ._tactile import prepare as prepare_tactile
 from ._tactile import tactile
 from .assembly import attach_entities, iter_sampled_properties
 from .bindings import (
-    TARGET_FIELD_BY_KIND,
     build_state_spaces,
-    quaternion_slices,
-    resolve_actuator_ids,
 )
 from .checkpoint import Checkpoint
 from .components import object_property
@@ -576,7 +577,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if f.JOINT_VEL in patch:
                 sim.set_data_field(rows, "qvel", (part.v_columns,), patch[f.JOINT_VEL])
             for i, (aid, scale) in enumerate(part.control):
-                key = TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]
+                key = f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].kind]
                 if key in patch:
                     sim.set_data_field(rows, "ctrl", (aid,), scale * patch[key][:, i])
         sim.set_data_field(rows, "qacc_warmstart", (), 0)
@@ -618,7 +619,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
             sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
         for i, (aid, scale) in enumerate(part.control):
-            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[TARGET_FIELD_BY_KIND[part.ir.actuators[i].kind]][row, i]
+            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].kind]][row, i]
 
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]
@@ -658,7 +659,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             for part in parts:
                 selected = self._choices[entity][ids] == part.choice if len(parts) > 1 else np.ones(len(ids), bool)
                 rows, packed = ids[selected], values[selected]
-                part.values[TARGET_FIELD_BY_KIND[kind]][np.ix_(rows, targets)] = packed
+                part.values[f.ACTUATOR_TARGET_FIELDS[kind]][np.ix_(rows, targets)] = packed
                 if part.present:
                     active = ~part.parked[rows]
                     native, scales = zip(*(part.control[j] for j in targets))

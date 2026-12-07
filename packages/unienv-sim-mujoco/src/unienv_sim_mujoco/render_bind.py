@@ -1,22 +1,17 @@
 """Compile the shared camera, mount, and geometry bindings."""
 
 import numpy as np
+from unienv_sim.assets.importers.mjcf import is_virtual_link
+from unienv_sim.scene.intrinsics import is_valid_pinhole_camera
 from unienv_sim.scene.spec import CameraSpec
 
-from .model import is_virtual_link, mj, native_id
+from .model import mj, native_id
 from .segmentation import bind_geom_ids
 
 
-def validate_camera(camera: CameraSpec, backend: str) -> None:
-    k = camera.intrinsics
-    if isinstance(k, str) or not np.all(np.isfinite((k.fx, k.fy, k.cx, k.cy, camera.near, camera.far))) or not (
-        0 < camera.near < camera.far and min(k.fx, k.fy, *camera.resolution) > 0
-    ):
-        raise ValueError(f"{backend}: camera {camera.name!r} needs valid explicit pinhole intrinsics and clipping planes")
-
-
 def add_camera(spec: mj.MjSpec, index: int, camera: CameraSpec, backend: str) -> None:
-    validate_camera(camera, backend)
+    if not is_valid_pinhole_camera(camera) or min(camera.resolution) <= 0:
+        raise ValueError(f"{backend}: camera {camera.name!r} needs valid explicit pinhole intrinsics and clipping planes")
     k = camera.intrinsics
     w, h = camera.resolution
     spec.worldbody.add_camera(name=f"__camera{index}", resolution=(w, h), ipd=0, sensor_size=(w, h),

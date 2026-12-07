@@ -20,12 +20,11 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
+from unienv_sim.state.layout import quaternion_slices
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
 from unienv_sim_mujoco.bindings import (
-    TARGET_FIELD_BY_KIND,
     build_state_spaces,
-    quaternion_slices,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.contacts import body_contact_geoms
@@ -265,7 +264,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self.func_world.state_space[entity][key]
         controls, targets = [], []
         for entity, kind, values, actuator_ids in commands:
-            if kind not in TARGET_FIELD_BY_KIND:
+            if kind not in f.ACTUATOR_TARGET_FIELDS:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
             values = self._packed(values, rows, (len(ids),), self._dtype)
@@ -386,7 +385,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: jax.Array | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
-        if kind not in TARGET_FIELD_BY_KIND:
+        if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
         rows = self._ids(mask)
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)

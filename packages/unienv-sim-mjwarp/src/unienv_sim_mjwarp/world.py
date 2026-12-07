@@ -15,16 +15,17 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim.state.layout import split_slot_assets
+from unienv_sim.state.layout import (
+    quaternion_slices,
+    resolve_actuator_ids,
+    split_slot_assets,
+)
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
-    TARGET_FIELD_BY_KIND,
     build_state_spaces,
-    quaternion_slices,
-    resolve_actuator_ids,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
@@ -172,10 +173,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                        else torch.ones(self.batch_size, device=self.device, dtype=torch.bool))
         base = self._space_for(part)
         part.values = {key: torch.zeros(base[key].shape, device=self.device, dtype=base[key].dtype)
-                       for key in base.keys() if key in TARGET_FIELD_BY_KIND.values() or
+                       for key in base.keys() if key in f.ACTUATOR_TARGET_FIELDS.values() or
                        (part.slot and key not in f.OPTIONAL_FIELDS)}
         part.drives = {}
-        for kind in TARGET_FIELD_BY_KIND:
+        for kind in f.ACTUATOR_TARGET_FIELDS:
             ids = [i for i, a in enumerate(part.ir.actuators) if a.kind == kind and part.present]
             part.drives[kind] = (self._tensor(ids, torch.long),
                 self._tensor([part.control[i][0] for i in ids], torch.long),
@@ -485,7 +486,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if key in values:
                 self._put(self._data_view(array), rows, idx, values[key])
         if p.control:
-            for kind, key in TARGET_FIELD_BY_KIND.items():
+            for kind, key in f.ACTUATOR_TARGET_FIELDS.items():
                 if key in values:
                     idx, aid, scale = p.drives[kind]
                     self._put(self._data_view("ctrl"), rows, aid, values[key][:, idx] * scale)
@@ -499,7 +500,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             active = p.active[rows, None]
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
-            for k in (f.ROOT_TWIST, f.JOINT_VEL, *TARGET_FIELD_BY_KIND.values()):
+            for k in (f.ROOT_TWIST, f.JOINT_VEL, *f.ACTUATOR_TARGET_FIELDS.values()):
                 if k in values:
                     values[k] = torch.where(active, values[k], 0.)
             q = ([values[f.ROOT_POSE]] if not p.fixed else []) + ([values[f.JOINT_POS]] if f.JOINT_POS in values else [])
@@ -696,7 +697,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:
-        if kind not in TARGET_FIELD_BY_KIND:
+        if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjwarp: unknown actuator kind {kind!r}")
         ir = self.asset_ir(entity)
         targets = resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
@@ -714,7 +715,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 hit = p.active[rows]
                 subset = self._all_rows[hit] if mask is None else rows[hit]
                 val = value[hit]
-            self._put(p.values[TARGET_FIELD_BY_KIND[kind]], subset, idx, val)
+            self._put(p.values[f.ACTUATOR_TARGET_FIELDS[kind]], subset, idx, val)
             if p.present:
                 aid = self._tensor([p.control[i][0] for i in targets], torch.long)
                 scale = self._tensor([p.control[i][1] for i in targets], torch.float32)

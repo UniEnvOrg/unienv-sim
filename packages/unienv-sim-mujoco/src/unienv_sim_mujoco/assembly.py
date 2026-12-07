@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from unienv_sim.assets._scale import scale_ir
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.state.kinematics import compose_pose
-from unienv_sim.state.layout import slot_asset_key, slot_entity
+from unienv_sim.state.layout import slot_asset_key, slot_entity, split_asset_key
 from unienv_sim.world.segmentation import BACKDROP
 
 from .model import Part, attach_physics, native_spec
@@ -106,12 +106,6 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         part = Part(BACKDROP, BACKDROP, handle.ir, "__backdrop:", "", fixed=True)
         backdrop = attach_visual(spec, path, part, handle, pose=backdrop_geometry["mesh_pose"])
     return parts, ordinary, slots, split_owner, visuals, backdrop
-
-
-def split_asset_key(key: str) -> tuple[str, str]:
-    """Split a native asset key, keeping slashes in the choice intact."""
-    slot, choice = key.split("/", 1)
-    return slot, choice
 
 
 def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: bool) -> Iterator[tuple[Part, Mapping]]:

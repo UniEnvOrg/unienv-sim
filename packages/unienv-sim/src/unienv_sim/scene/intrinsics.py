@@ -5,7 +5,7 @@ from math import isfinite
 from numbers import Integral
 from typing import Tuple
 
-from .spec import Intrinsics, SceneSpec
+from .spec import CameraSpec, Intrinsics, SceneSpec
 
 _PRESETS: dict[str, tuple[Intrinsics, tuple[int, int]]] = {}
 
@@ -46,3 +46,11 @@ def resolve_intrinsics_presets(scene: SceneSpec) -> SceneSpec:
             resolved = True
         cameras.append(camera)
     return replace(scene, cameras=cameras) if resolved else scene
+
+
+def is_valid_pinhole_camera(camera: CameraSpec) -> bool:
+    """Whether a resolved camera has finite pinhole parameters and valid clipping."""
+    k = camera.intrinsics
+    return (not isinstance(k, str) and all(map(isfinite,
+        (k.fx, k.fy, k.cx, k.cy, camera.near, camera.far)))
+        and 0 < camera.near < camera.far and min(k.fx, k.fy) > 0)

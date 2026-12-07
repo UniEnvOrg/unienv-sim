@@ -2,26 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from operator import index as integer_index
 
 import genesis as gs
+import numpy as np
 import torch
-
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex
-
-import numpy as np
-from collections.abc import Sequence
-from unienv_sim.state.fields import StateDict
 from unienv_sim.world.sim_world import ActuatorTargetKind
 
 from ._park import _PARK_ENVELOPE
-from ._rigid import TARGETS
 from ._soft import read_mpm_native, stage_mpm_native
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
@@ -274,7 +271,7 @@ class StatePacking:
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind,
                              values: torch.Tensor | np.ndarray | Sequence[Sequence[float]],
                              actuator_ids: Sequence[int] | None = None, mask: Mask = None) -> None:
-        key = TARGETS[kind]
+        key = f.ACTUATOR_TARGET_FIELDS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)
         ids = _actuator_ids(ir, entity, kind, actuator_ids)

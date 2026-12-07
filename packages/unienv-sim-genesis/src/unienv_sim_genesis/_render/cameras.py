@@ -7,13 +7,12 @@ import math
 import genesis as gs
 import numpy as np
 import torch
-
 from genesis.utils.geom import quat_to_R
-from unienv_sim.world.pipeline import _output_spec
-from unienv_sim.world.segmentation import SEG_OUTPUTS
-
+from unienv_sim.scene.intrinsics import is_valid_pinhole_camera
 from unienv_sim.scene.sample import SceneSample
+from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from .._segmentation import Segmentation
 from ..spec import BACKEND
@@ -80,8 +79,7 @@ class Cameras:
             if isinstance(intr, str):
                 raise ValueError(f"Genesis camera {name!r} requires explicit Intrinsics, not a preset")
             w, h = spec.resolution
-            if (not np.isfinite([intr.fx, intr.fy, intr.cx, intr.cy, spec.near, spec.far]).all()
-                    or min(intr.fx, intr.fy, spec.near) <= 0 or spec.far <= spec.near):
+            if not is_valid_pinhole_camera(spec):
                 raise ValueError(f"Invalid intrinsics or clipping planes for Genesis camera {name!r}")
             for variant in sorted({v for _, v in self.routes[name]}):
                 centered = np.allclose((intr.fx, intr.cx, intr.cy), (intr.fy, w / 2, h / 2), rtol=0., atol=1e-8)

@@ -6,14 +6,11 @@ from .family_spec import default_gl
 
 default_gl()
 import mujoco as mj
+from unienv_sim.assets.importers.mjcf import is_virtual_link
 import numpy as np
 from unienv_sim.state.kinematics import relative_pose
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
-
-
-def is_virtual_link(name: str) -> bool:
-    return name.startswith("__mj_intermediate_")
 
 
 def native_id(model, kind, name):

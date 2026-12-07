@@ -1,11 +1,11 @@
 """MJCF import using MuJoCo's native spec and compiled local coordinates."""
 
+import os
+import re
 from collections import defaultdict
 from dataclasses import replace
 from itertools import combinations, combinations_with_replacement
-import os
 from pathlib import Path
-import re
 from time import time_ns
 from xml.parsers.expat import ExpatError
 
@@ -13,10 +13,48 @@ import numpy as np
 
 from ...scene.spec import Pose
 from ..convert import AssetError, native_exception
-from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
-                  Cylinder, Ellipsoid, Frame, Inertial, Joint, JointCoupling, JointLimits, Link,
-                  LoopClosure, Mesh, PBRMaterial, Plane, Sphere, Tendon, VisualGeom)
-from ._common import Findings, Location, compose, inverse, name_for, read_xml, rotation, tensor_components, vec
+from ..ir import (
+    Actuator,
+    AssetIR,
+    Box,
+    Capsule,
+    CollisionFilter,
+    CollisionGeom,
+    ContactParams,
+    Cylinder,
+    Ellipsoid,
+    Frame,
+    Inertial,
+    Joint,
+    JointCoupling,
+    JointLimits,
+    Link,
+    LoopClosure,
+    Mesh,
+    PBRMaterial,
+    Plane,
+    Sphere,
+    Tendon,
+    VisualGeom,
+)
+from ._common import (
+    Findings,
+    Location,
+    compose,
+    inverse,
+    name_for,
+    read_xml,
+    rotation,
+    tensor_components,
+    vec,
+)
+
+_VIRTUAL_LINK_PREFIX = "__mj_intermediate_"
+
+
+def is_virtual_link(name: str) -> bool:
+    """Identify a link inserted to split an MJCF body with several joints."""
+    return name.startswith(_VIRTUAL_LINK_PREFIX)
 
 
 class MJCFImporter:
@@ -305,7 +343,7 @@ class _Reader:
                                "The intermediate links share the authored body's frame at the reference configuration.")
                 for index in range(start, start + count):
                     last = index == start + count - 1
-                    child = name if last else name_for(f"__mj_intermediate_{name}_{index-start+1}", self.body_names_used)
+                    child = name if last else name_for(f"{_VIRTUAL_LINK_PREFIX}{name}_{index-start+1}", self.body_names_used)
                     joints.append(self.joint(index, parent, child, pose))
                     if not last:
                         links.append(Link(child, source=self.f.source(self.loc("joint", index))))

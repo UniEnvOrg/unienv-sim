@@ -14,6 +14,8 @@ from unienv_sim.world.native_options import (
     set_native,
 )
 
+from unienv_sim.world.timing import physics_substep
+
 from .model import mj
 
 ENUMS = {'cone': ('mjtCone', 'mjCONE_', 'ConeType'), 'jacobian': ('mjtJacobian', 'mjJAC_', 'JacobianType'),
@@ -95,7 +97,7 @@ def new_spec() -> mj.MjSpec:
 
 def default_substep(scene: SceneSpec) -> float:
     """Choose the nearest subdivision to a 2 ms physics step."""
-    return scene.control_dt / max(1, round(scene.control_dt / .002))
+    return physics_substep(scene.control_dt, .002, rounding="nearest")
 
 
 def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,

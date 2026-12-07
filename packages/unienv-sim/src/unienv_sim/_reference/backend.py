@@ -380,7 +380,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)
         ir = self.asset_ir(entity)
-        key = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}[kind]
+        key = f.ACTUATOR_TARGET_FIELDS[kind]
         actuator_ids = ([i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else
                         list(actuator_ids))
         slices = joint_slices(ir)

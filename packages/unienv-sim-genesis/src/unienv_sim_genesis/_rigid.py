@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from math import inf
 
 import genesis as gs
 import torch
-
-from collections.abc import Sequence
-
 from unienv_sim.state import fields as f
 from unienv_sim.world import EntityIndex
-
-TARGETS = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
 
 def rotate(q, v):
@@ -31,7 +27,7 @@ class RigidBinding:
     def __init__(self, native, ir, world, *, joint_names=None, asset_key=None):
         self.native, self.ir, self.world = native, ir, world
         starts = self._index_coordinates(native, ir, world, joint_names)
-        self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
+        self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in f.ACTUATOR_TARGET_FIELDS.values()} if ir.actuators else {}
         self.joint_dofs = {name: tuple(dofs) for name, (_, dofs) in starts.items()}
         self.drive_overrides = {}
         sampled_kp = {b.target for b in world._override_plans.get(asset_key, ())
@@ -102,7 +98,7 @@ class RigidBinding:
         return starts
 
     def _bind_drives(self, native, ir, starts, sampled_kp):
-        self.native_drives = {kind: [] for kind in TARGETS}
+        self.native_drives = {kind: [] for kind in f.ACTUATOR_TARGET_FIELDS}
         self.force_drives = {}
         counts = Counter(a.joint for a in ir.actuators)
         for i, a in enumerate(ir.actuators):
@@ -218,10 +214,10 @@ class RigidBinding:
                 continue
             select = slice(None) if rows is None else rows
             if not self.drive_overrides:
-                values = self.targets[TARGETS[command]][select][:, acts].clamp(lo, hi)
+                values = self.targets[f.ACTUATOR_TARGET_FIELDS[command]][select][:, acts].clamp(lo, hi)
             else:
                 drivers = self.native_drives[command]
-                values = torch.stack([self.command(self.ir.actuators[i], self.targets[TARGETS[command]][select, i],
+                values = torch.stack([self.command(self.ir.actuators[i], self.targets[f.ACTUATOR_TARGET_FIELDS[command]][select, i],
                                                    self.drive_value(i, "velocity_limit", vel, select),
                                                    self.drive_value(i, "ctrl_range", None, select))
                                       for i, _, vel in drivers], dim=1)
@@ -245,7 +241,7 @@ class RigidBinding:
             for i, bound, vel_limit in drivers:
                 a = self.ir.actuators[i]
                 rows = slice(None)
-                u = self.command(a, self.targets[TARGETS[a.kind]][:, i],
+                u = self.command(a, self.targets[f.ACTUATOR_TARGET_FIELDS[a.kind]][:, i],
                                  self.drive_value(i, "velocity_limit", vel_limit, rows),
                                  self.drive_value(i, "ctrl_range", None, rows))
                 kp = self.drive_value(i, "kp", a.kp, rows)

@@ -1,5 +1,9 @@
 """Canonical generalized-coordinate, actuator and slot layouts."""
 
+from collections.abc import Iterator, Sequence
+
+import numpy as np
+
 
 def joint_widths(joint_type):
     """Number of generalized position and velocity coordinates for a joint type."""
@@ -63,3 +67,25 @@ def split_slot_assets(scene, assets):
     return frozenset(slot.name for slot in scene.slots if len({
         asset_layout(assets[slot_asset_key(slot.name, choice.name)].ir) for choice in slot.choices
     }) > 1)
+
+
+def quaternion_slices(ir) -> Iterator[slice]:
+    """Return the four quaternion coordinates of each ball or free joint."""
+    return (slice(q + n - 4, q + n) for q, n, _, _ in joint_slices(ir).values() if n in (4, 7))
+
+
+def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, backend_name: str) -> list[int]:
+    """Resolve optional actuator IDs, rejecting wrong kinds and duplicates."""
+    if ids is None:
+        return [i for i, a in enumerate(ir.actuators) if a.kind == kind]
+    targets = list(ids)
+    if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
+           for i in targets) or len(set(targets)) != len(targets):
+        raise ValueError(f"{backend_name}: invalid {kind} actuator IDs for {entity!r}")
+    return targets
+
+
+def split_asset_key(key: str) -> tuple[str, str]:
+    """Split a native asset key, keeping slashes in the choice intact."""
+    slot, choice = key.split("/", 1)
+    return slot, choice
