@@ -43,6 +43,7 @@ def instrument(obj, name, row, phase):
 
     @wraps(original)
     def timed(*args, **kwargs):
+        row[phase + "_calls"] = row.get(phase + "_calls", 0) + 1
         with measure(row, phase):
             return original(*args, **kwargs)
 
@@ -151,7 +152,7 @@ def native(path, backend, device, row):
         gs.destroy()
 
 
-def world(path, backend, device, row, robot, hosted=False):
+def world(path, backend, device, row, robot, hosted=False, defer_step_graph=False):
     with measure(row, "python_import"):
         from unienv_sim import Asset, ObjectSpec, RobotSpec, SceneSpec, make_world
         from unienv_sim.assets import _cache
@@ -159,6 +160,11 @@ def world(path, backend, device, row, robot, hosted=False):
         import_module(f"unienv_sim_{backend}.world")
     instrument(_cache, "export_cached", row, "export_cache_access")
     instrument(_cache, "fingerprint", row, "export_fingerprint")
+    if backend in ("mujoco", "mjwarp"):
+        import mujoco
+
+        instrument(mujoco.MjSpec, "compile", row, "explicit_spec_compile")
+        instrument(mujoco.MjSpec, "to_xml", row, "spec_to_xml_including_validation")
     with measure(row, "asset_load"):
         if hosted:
             asset = Asset.load(path if Path(path).name == "manifest.json" else {"*": path, backend: path})
@@ -169,15 +175,16 @@ def world(path, backend, device, row, robot, hosted=False):
     with measure(row, "make_world"):
         scene = SceneSpec(.02, robots=[RobotSpec("asset", asset)] if robot else [],
                           objects=[] if robot else [ObjectSpec("asset", asset, fixed=True)])
-        sim = make_world(scene, physics=backend, device=device, num_envs=1)
+        lazy_step = defer_step_graph and backend == "mjwarp"
+        row["defer_step_graph"] = lazy_step
+        sim = make_world(scene, physics=backend, device=device, num_envs=1,
+                         options={"defer_step_graph": True} if lazy_step else None)
     try:
+        if hasattr(type(sim), "freeze_scene"):
+            with measure(row, "freeze_scene"):
+                sim.freeze_scene()
         instrument(sim, "compile", row, "native_compile_upload")
         instrument(sim, "_write_initial_state", row, "first_reset")
-        if backend in ("mujoco", "mjwarp"):
-            import mujoco
-
-            instrument(mujoco.MjSpec, "compile", row, "explicit_spec_compile")
-            instrument(mujoco.MjSpec, "to_xml", row, "spec_to_xml_including_validation")
         if backend == "mjwarp":
             import mujoco_warp
 
@@ -194,6 +201,10 @@ def world(path, backend, device, row, robot, hosted=False):
             if device.startswith("cuda"):
                 import torch
 
+                torch.cuda.synchronize()
+        if lazy_step:
+            with measure(row, "first_step_including_deferred_capture"):
+                sim.step()
                 torch.cuda.synchronize()
     finally:
         sim.close()
@@ -241,7 +252,7 @@ def run(args):
         elif mode.startswith("native"):
             native(path, backend, device, row)
         else:
-            world(path, backend, device, row, not args.object, mode.startswith("hosted"))
+            world(path, backend, device, row, not args.object, mode.startswith("hosted"), args.defer_step_graph)
     except Exception:
         row["error"] = format_exc()
     finally:
@@ -261,6 +272,8 @@ def main():
     parser.add_argument("--profile-dir", type=Path)
     parser.add_argument("--genesis-kernel-pairs", type=Path, metavar="LOG_DIR",
                         help="Genesis only: benchmark fresh-process pairs with isolated compiler caches, saving logs")
+    parser.add_argument("--defer-step-graph", action="store_true",
+                        help="MJWarp: defer step graph capture to first step, time it separately")
     parser.add_argument("--hosted", action="store_true", help="also benchmark supplied native assets (real manifest.json supported)")
     parser.add_argument("--targets", default="mjcf,urdf+glb,usd,gltf", help="comma-separated; empty skips separate export runs")
     parser.add_argument("--timeout", type=float, default=600.)
@@ -287,6 +300,8 @@ def main():
     extra = (["--device", args.device] if args.device else []) + (["--object"] if args.object else [])
     if args.profile_dir:
         extra += ["--profile-dir", str(args.profile_dir.absolute())]
+    if args.defer_step_graph:
+        extra.append("--defer-step-graph")
     if args.genesis_kernel_pairs:
         if args.backend not in (None, ["genesis"]):
             parser.error("--genesis-kernel-pairs is only supported with Genesis")

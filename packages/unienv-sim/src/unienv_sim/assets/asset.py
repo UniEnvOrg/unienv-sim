@@ -19,7 +19,7 @@ import warnings
 from ..scene.alternatives import Alternative, Alternatives, FallbackItem, OptionRef, Selection, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import _cache
-from ._consistency import compare, compare_features
+from ._consistency import compare_cached, compare_features
 from ._source_selection import (AssetSelection, comparison_source, consumer_keys, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
@@ -232,12 +232,14 @@ class Asset:
                 continue
             path = sources[key] = path.resolve()
             try:
-                result = imported if path == canonical_path else _read(path, cached=True)
+                result = asset._alternative_imports.get(path)
+                if result is None:
+                    result = asset._alternative_imports[path] = _read(path, cached=True)
                 asset._imports[key] = result
                 joint_names, body_names = maps[0].get(key), maps[1].get(key)
                 # Both slots already share the same authoritative parse. Still
                 # run the full check whenever aliases might change that identity.
-                problems = (compare(ir, result.ir, joint_names, body_names, physics=not key.endswith(":render"))
+                problems = (compare_cached(ir, result.ir, joint_names, body_names, physics=not key.endswith(":render"))
                             if path != canonical_path or joint_names or body_names else ())
             except (AssetError, OSError) as exc:
                 if isinstance(exc, AssetError) and exc.diagnostics:
@@ -362,7 +364,8 @@ class Asset:
             canonical = self._imports[self._canonical].ir
             joints, bodies = self._joint_map.get(key, {}), self._body_map.get(key, {})
             actual, joints = comparison_source(canonical, source.ir, joints, bodies)
-            problems = compare(canonical, actual, joints, bodies, physics=role != "render")
+            problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
+                        if actual is not canonical or joints or bodies else ())
             if not problems and role != "render" and actual is not canonical:
                 problems = tuple(detail for _, _, detail in compare_features(
                     canonical, actual, joints, bodies, physics=True, render=False))

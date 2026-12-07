@@ -183,12 +183,13 @@ def attach_physics(parent, path, part, pose, handle):
                 if any(child.joint(label) is not None for label in labels):
                     raise ValueError(f"mujoco: reserved floating-joint name collision on {part.key}/{name}")
                 child.delete(j)
+                # Unlike <freejoint/>, these replacement joints would inherit
+                # the asset's defaults (e.g. limited=true with no range).
+                params = dict(limited=False, damping=canonical.damping,
+                              armature=canonical.armature, frictionloss=canonical.friction)
                 for label, axis in zip(labels, np.eye(3)):
-                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis,
-                                   damping=canonical.damping, armature=canonical.armature,
-                                   frictionloss=canonical.friction)
-                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, damping=canonical.damping,
-                               armature=canonical.armature, frictionloss=canonical.friction)
+                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, **params)
+                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, **params)
                 part.floating[canonical.name] = labels
             else:
                 raise ValueError(f"mujoco: unmapped free joint {j.name!r} in {part.key!r}")

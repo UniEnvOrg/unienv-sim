@@ -48,6 +48,30 @@ def test_graphs_and_native_views_on_nondefault_torch_stream():
 
 
 @needs_gpu
+def test_deferred_step_graph_captures_once_per_build_without_advancing_time():
+    import warp as wp
+
+    stream = torch.cuda.Stream()
+    with torch.cuda.stream(stream):
+        world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=2,
+                                      options={"substeps": 2, "defer_step_graph": True}))
+        try:
+            for _ in range(2):
+                assert set(world._graphs) == {"pose", "reset"}
+                world.reset(mask=torch.tensor([True, False], device=world.device))
+                torch.testing.assert_close(world.tensor("time"), torch.zeros(2, device=world.device))
+                world.step()
+                step = world._graphs["step"]
+                assert isinstance(step, wp.Graph)
+                torch.testing.assert_close(world.tensor("time"), torch.full((2,), world.world_timestep, device=world.device))
+                world.step()
+                assert world._graphs["step"] is step
+                initialize(world)
+        finally:
+            world.close()
+
+
+@needs_gpu
 def test_per_world_mass_updates_inertia_and_changes_dynamics():
     scene = contact_scene()
     scene.objects = [scene.objects[0], replace(scene.objects[1], mass=Uniform(1., 3.))]
