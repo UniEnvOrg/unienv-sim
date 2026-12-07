@@ -84,4 +84,3 @@ class FamilyBodyProperties(BodyPropertiesContract):
         if config:
             raise ValueError(f"{self.backend_label}: unknown BodyProperties options {sorted(config)}")
         self.world, self.name = world, name
-

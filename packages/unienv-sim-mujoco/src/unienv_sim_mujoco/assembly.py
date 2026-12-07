@@ -149,4 +149,3 @@ def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_or
             for prop in ("mass", "friction", "restitution"):
                 if prop in values and values[prop][0] is not None:
                     yield part, prop, values[prop]
-

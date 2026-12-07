@@ -42,4 +42,3 @@ class FamilyWorldMixin:
         # The masked sampler retains reload-mode choices and compiled scales.
         self.reset_envs(mask)
         self.apply_reset_sample(sample, mask)
-

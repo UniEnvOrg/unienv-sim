@@ -61,4 +61,3 @@ def build_state_spaces(world, make_space: Callable, *, int_dtype, device=None, m
             space[f.JOINT_POS] = BoxSpace(world.backend, low=low, high=high, shape=old.shape, dtype=old.dtype,
                                          device=device, metadata=old.metadata)
     return spaces, index, active
-

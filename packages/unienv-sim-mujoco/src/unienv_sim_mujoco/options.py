@@ -145,4 +145,3 @@ def apply_physics_options(opt: mj.MjOption, scene: SceneSpec, step: float, parse
     for key, value in parsed.items():
         setattr(opt, key, value)
     apply(mj, opt, values, backend, native=native, implied=implied)
-
