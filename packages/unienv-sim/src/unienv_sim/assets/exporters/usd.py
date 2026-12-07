@@ -7,9 +7,9 @@ import numpy as np
 
 from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose, link_pose_map
-from .._kinematics import compose, inverse, qmul, quaternion, tensor
+from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
-from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, Plane, Sphere
 from ._common import Output, group_excluded, groups_for, token
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
@@ -34,7 +34,7 @@ class USDExporter:
 def new_stage(out, filename):
     from pxr import Usd, UsdGeom
 
-    path = out.path(filename)
+    out.path(filename)
     # CreateNew refuses an existing registered layer (even on overwrite). An
     # anonymous stage avoids that and keeps authored asset paths relative.
     stage = Usd.Stage.CreateInMemory(filename)

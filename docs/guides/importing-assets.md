@@ -119,17 +119,18 @@ appearance-only fallbacks. Use installed consumer keys; unknown keys are errors.
 Candidate kinematics are checked against the canonical IR. Physics candidates
 also check dynamics, actuators and collision eligibility. The checked import
 and requested target export classify losses by the same rules on every path.
-Ranking refuses non-equivalent physics or kinematic substitutions. A directly
-specified file or exact-key map can still load with known approximations or
-omissions, which appear in the report; hard adapter limitations remain errors.
+Ranking refuses non-equivalent physics. A directly specified file or exact-key
+map may use a supported physical approximation, including an omitted tuning
+parameter recorded as `approximated`. Losses of kinematic or constraint
+structure and hard adapter limitations are errors on either path.
 A verbatim MJCF physics load does not use the portable importer's losses as
 conversion decisions. The names below are `LossEntry.feature` values, not diagnostic codes:
 
 | Loss | Policy |
 | --- | --- |
 | `material`, `mdl_material`, `alpha_mode`, `emissive_exposure`, `mesh_colors`, `texture`, `texture_coordinates`, `texture_orm_packing`, `texture_resolution`, `texture_transform`, `usd_display_color`, `usd_material_subsets`, `usd_mesh_attributes`, `usd_shader`, `usd_texture`, `visual_proxy` | Appearance only; ignored for physics. Drops and bakes count for rendering; exact channel packing does not. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support. |
-| Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact | Excluded from ranking when they would lose authored physics; known omissions and approximations are reported on direct sources. Exact restores and equivalent mappings never count. They do not enter render ranking. |
-| Tree, joints and their limits or placement, frames, constraints/couplings/tendons, unsupported geometry or unknown loss features | Known non-equivalent substitutions cannot win in ranking; unknown features and unsupported backend operations are refused. |
+| Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact | Excluded from ranking when they would lose authored physics; allowed physical omissions and approximations report `approximated` on direct sources. Exact restores and equivalent mappings never count. They do not enter render ranking. |
+| Missing bodies or joints, changed joint types, lost constraints/couplings/tendons or actuators, unknown loss features | Refused on any path unless the adapter actually preserves or restores the feature. |
 | Canonical mismatch, missing/unreadable file, or failed conversion | Option ineligible, even if pinned or `Asset.load(strict=False)`. |
 
 `world.build_report()` is the applied decision ledger, including refusals on failure.

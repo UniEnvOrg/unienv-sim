@@ -30,13 +30,13 @@ def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, tmp_path)
                 handle.file("mjcf")
             assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
                        and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported"
-                       and item.refusal.requested_category == "dropped" for item in error.value.items)
+                       and item.refusal.requested_category == "approximated" for item in error.value.items)
             with pytest.raises(SelectionError):
                 initialize(world)
             category = "refused"
         else:
             initialize(world)
-            category = "dropped"
+            category = "approximated"
         report = world.build_report()
         assert report["status"] == ("failed" if category == "refused" else "built")
         applied = {item["rule_id"]: item["category"] for item in report["fallbacks"]}
@@ -108,3 +108,34 @@ def test_explicit_concave_urdf_mesh_builds_and_reports_convex_hull(concave_mesh)
                    for item in world.build_report()["fallbacks"])
     finally:
         world.close()
+
+
+@pytest.mark.parametrize(('feature', 'action'), [
+    ('body', 'dropped'), ('frame', 'dropped'), ('joint', 'dropped'), ('joint', 'approximated'),
+    ('joint_type', 'approximated'), ('joint_coupling', 'dropped'), ('equality', 'dropped'),
+    ('tendon', 'dropped'), ('loop_closure', 'dropped'), ('actuator', 'dropped'),
+    ('tendon_actuator', 'dropped'), ('collision_filter', 'dropped'), ('joint_limits', 'dropped'),
+])
+def test_direct_source_still_refuses_structural_losses(feature, action):
+    from unienv_sim.assets._source_selection import loss_fallbacks
+    from unienv_sim.assets.convert import LossEntry, LossReport
+
+    loss = LossEntry(feature, 'element', action)
+    item, = loss_fallbacks(LossReport((loss,)), 'physics', ranked=False)
+    assert loss.category == item.category == 'refused'
+    assert item.refusal.code == 'unsupported' and item.refusal.requested_category is None
+
+
+def test_direct_conversion_refuses_loss_of_nonlinear_equality(tmp_path):
+    pytest.importorskip("mujoco")
+    model = tmp_path / 'linked.xml'
+    model.write_text("""<mujoco><worldbody><body name="base">
+      <body name="first"><joint name="j1"/><geom type="sphere" size=".1"/></body>
+      <body name="second"><joint name="j2"/><geom type="sphere" size=".1"/></body>
+      </body></worldbody><equality><joint joint1="j1" joint2="j2" polycoef="0 1 0.1 0 0"/></equality></mujoco>""")
+    asset = Asset.load(model)
+    assert asset.handle('mujoco', 'physics').file('mjcf') == model
+    with pytest.raises(SelectionError, match='nonlinear joint equality') as exc:
+        asset.handle('reference', 'physics').file('ir-json')
+    item, = exc.value.items
+    assert (item.rule_id, item.category) == ('asset.joint_equality.dropped', 'refused')

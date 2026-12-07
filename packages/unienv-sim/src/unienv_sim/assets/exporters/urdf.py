@@ -1,11 +1,9 @@
 """URDF tree with glTF visual and triangle-mesh collision assets."""
 from __future__ import annotations
 
-from dataclasses import replace
 import math
 from xml.etree import ElementTree as ET
 
-import numpy as np
 
 from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose

@@ -2,7 +2,7 @@
 from ..scene.parity import ParityRule, ParityRules
 
 # Persisted LossEntry categories changed; do not load old classifications.
-LOSS_POLICY_VERSION = 2
+LOSS_POLICY_VERSION = 3
 
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
@@ -31,18 +31,28 @@ STRUCTURE = frozenset({
     "usd_subdivision", "articulation_membership",
 })
 AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
-PORTABLE_APPROXIMATIONS = frozenset({"joint", "usd_animation"})
+PORTABLE_APPROXIMATIONS = frozenset({"usd_animation"})
 EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing",
                    "render_joint_projection", "render_frame_projection", "planar_dof_decomposition"})
 MAPPED = frozenset({"restitution", "angular_drive_gain"})
 BAKED = frozenset({"texture_emissive_layer"})
-# Defined substitutes only. Actual omissions are not approximations. Whether
-# a reported substitute is eligible to compete is a separate ranking decision.
+# Substitutes that preserve the kinematic tree, constraint set and drives.
+# Source omissions allowed for direct use must be enumerated independently.
 PHYSICAL_APPROXIMATIONS = frozenset({
     "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "inertia",
-    "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_type", "joint_velocity_limit", "mesh_collision",
-    "object_mass", "tendon_actuator", "usd_collision_approximation", "usd_joint", "usd_joint_limits",
+    "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_velocity_limit", "mesh_collision",
+    "object_mass", "tendon_actuator", "usd_collision_approximation", "usd_joint_limits",
     "usd_primitive_transform", "usd_subdivision", "unbounded_drive_transport",
+})
+
+# Loss of a tuning parameter can run with changed physics, unlike loss of an
+# actual joint, equality, tendon, actuator, body, or collision exclusion.
+# Keep this list explicit: a new non-appearance omission is refused by default.
+APPROXIMATED_OMISSIONS = frozenset({
+    "actuator_control_scale", "actuator_force_range", "actuator_gains", "actuator_limits", "actuator_velocity_limit",
+    "contact_parameter", "contact_parameters", "derived_inertia", "inertia", "joint_armature", "joint_damping",
+    "joint_default", "joint_dynamics", "joint_effort_limit", "joint_friction", "joint_passive_force",
+    "joint_velocity_limit", "keyframe", "mesh_collision", "restitution",
 })
 
 
@@ -57,13 +67,16 @@ def category(feature, action):
             return "baked"
         if feature in APPEARANCE | AUTHORING | PHYSICAL_APPROXIMATIONS | PORTABLE_APPROXIMATIONS:
             return "approximated"
-    if action == "dropped" and feature in APPEARANCE | PHYSICS_ONLY | STRUCTURE:
-        return "dropped"
+    if action == "dropped":
+        if feature in APPEARANCE:
+            return "dropped"
+        if feature in APPROXIMATED_OMISSIONS:
+            return "approximated"
     return "refused"
 
 
-# Known omissions are reported on an explicitly chosen source. Non-equivalent
-# physics/kinematic substitutes remain ineligible when comparing options.
+# Rules track the exporter's action independently of the parity category.
+# For example, omitting a speed cap approximates the dynamics of the asset.
 _ASSET_RULES = []
 for _feature in sorted(APPEARANCE | PHYSICS_ONLY | STRUCTURE):
     feat = f"asset.{_feature}"
@@ -89,7 +102,7 @@ DIAGNOSTIC_RULES = {
     "URDF_MASSLESS_INERTIAL": ("exact", "canonicalize explicit massless inertial"),
     "MJCF_FREE_BASE": ("exact", "store free base as entity root"),
     "MJCF_MULTI_JOINT_BODY": ("exact", "preserve canonical joint coordinates"),
-    "URDF_EXTENSION_IGNORED": ("dropped", "ignore unsupported URDF extension"),
+    "URDF_EXTENSION_IGNORED": ("approximated", "ignore unsupported URDF extension"),
     "INERTIA_REPAIRED": ("approximated", "recompute inertial from collision volumes"),
     "MJCF_COLLISION_MESH_REPAIRED": ("approximated", "repair collision mesh for the solver"),
     "GLTF_RIGID_MESH": ("approximated", "derive default canonical collision and inertia"),
