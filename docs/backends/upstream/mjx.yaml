@@ -69,3 +69,11 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: JAX supports authored mesh and height-field contact margins.
   probe: null
+
+- feature: asset_parity.convex_cooker_nonfinite_normals
+  rung: refused
+  fallback: Use native MuJoCo or supply a replacement collision mesh whose MJX hull is finite. No automatic decimation is applied.
+  reason: WX250S's gripper bar has a finite upstream input hull but MJX 4.0.1 reduces two cooked facets to two distinct corners, producing two non-finite face normals. The adapter refuses the resulting model before the invalid normals can propagate into step results.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: The JAX mesh cooker keeps a valid nondegenerate polygon after merging and resampling coplanar facets.
+  probe: null

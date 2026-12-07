@@ -9,8 +9,8 @@ from ._jax import jax, jnp  # isort: skip
 from collections.abc import Sequence
 
 import mujoco as mj
-import numpy as np
 from mujoco import mjx
+import numpy as np
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
@@ -42,7 +42,7 @@ from unienv_sim_mujoco.overrides import (
 )
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
-from ._upstream import data_field
+from ._upstream import data_field, put_checked_model
 from .cache import configure_compilation_cache
 from .components import property_columns
 from .functional import MjxFuncWorld, put_properties, select_rows
@@ -180,7 +180,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             p.bind(host)
         fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref"}
         try:
-            model = mjx.put_model(host, device=self.device, impl="jax")
+            model = put_checked_model(host, self.device)
         except (NotImplementedError, ValueError) as exc:
             raise ValueError(f"mjx: cannot lower composed scene to the JAX implementation: {exc}") from exc
         self._dtype = model.qpos0.dtype
