@@ -4,6 +4,8 @@ import logging
 
 import genesis as gs
 
+from ._kernel_cache import remove_stale_kernel_cache_lock
+
 
 def _route(logger):
     # Remove only Genesis's own console handler. Leave application handlers alone.
@@ -15,6 +17,7 @@ def initialize(**options):
     if gs._initialized:
         _route(gs.logger)
         return
+    remove_stale_kernel_cache_lock()
     original = gs.Logger
 
     class PythonLogger(original):
