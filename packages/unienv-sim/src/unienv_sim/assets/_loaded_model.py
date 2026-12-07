@@ -177,8 +177,9 @@ def _isaac(world, entity):
         inertia = array(data.body_inertia).reshape(world.batch_size, -1, 3, 3)[0]
         width = 7 if world.physx else 3
         com = array(data.body_com_pose_b if world.physx else data.body_com_pos_b).reshape(world.batch_size, -1, width)[0]
-        # PhysX stores inertia in the mass frame; Newton's tensor is in the link frame.
-        bodies = {n: body(masses[i], com[i, :3], inertia[i], com[i, 3:] if world.physx else None)
+        # The PhysX tensor API already reconstructs inertia in the body frame
+        # (a non-axis-aligned COM orientation is separate). Do not rotate twice.
+        bodies = {n: body(masses[i], com[i, :3], inertia[i])
                   for n, i in zip(index.body_names, index.native_body_ids)}
     else:
         unavailable['inertia'] = 'fixed body is welded to scene; per-link inertia unavailable'

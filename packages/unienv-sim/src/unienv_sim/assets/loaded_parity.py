@@ -354,16 +354,15 @@ def _step_response(a, world, entity, initial):
             name, scale = c.leader, scale * c.multiplier
         if name in independent:
             projection[row, independent[name]] = scale
-    # Use the authored pose except for coordinates resting on/outside a
-    # hard stop: those cannot measure an unconstrained drive. Move just
-    # those coordinates into a deterministic interior pose.
+    # Authored zero/power-off poses can be folded into self-contact (Panda)
+    # or even outside the hard stops. Probe the same deterministic interior
+    # pose on every backend, not its individual reset position.
     q = np.asarray(initial[f.JOINT_POS], dtype=np.float64).copy()
     for j in joints:
         if j.limits and j.name not in affine:
             lo, hi = j.limits.lower, j.limits.upper
             i = col[j.name]
-            margin = min((hi-lo)*.25, .015)
-            q[0, i] = np.clip(q[0, i], lo+margin, hi-margin)
+            q[0, i] = (lo + hi) * .5
     for _ in affine:
         for follower, c in affine.items():
             q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)

@@ -76,10 +76,9 @@ def _couplings(ir, prims, *, newton):
         follower, leader = prims[c.follower], prims[c.leader]
         axis = _joint_axis(follower)
         _joint_axis(leader)
-        if newton and not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # Newton's USD reader recognizes this legacy constraint from
-            # apiSchemas metadata even if standalone USD was initialized before
-            # Newton's schema plugin could register its own applied schema.
+        if not newton or not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
+            # PhysX reads only PhysX mimic metadata. Newton also recognizes
+            # it when its schema plugin could not register NewtonMimicAPI.
             prefix = f"physxMimicJoint:{axis}"
             follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
             follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
@@ -166,6 +165,19 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
+    selection = getattr(handle, "selection", None) or {}
+    authored = getattr(getattr(handle, "provenance", None), "native", False) or selection.get("native", False)
+    source_path = getattr(handle, "source_path", None)
+    authored |= source_path is not None and str(source_path) == source
+    if newton and not authored:
+        for p in prims:
+            api = UsdPhysics.MeshCollisionAPI(p)
+            if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
+                continue
+            # The portable source did not request simplification. Preserve the
+            # complete convex hull rather than accepting Newton's default cap.
+            p.AddAppliedSchema("NewtonMeshCollisionAPI")
+            p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(0)
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
