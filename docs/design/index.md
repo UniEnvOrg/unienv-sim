@@ -555,6 +555,34 @@ CameraSpec("front", intrinsics=..., pose=...,
 - **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg_*`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
 - **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
 
+### Runtime camera and light control
+
+Entities move through `write_state` and actuator targets; cameras and lights move through the render pipeline, so every renderer drawing them (fused, split or remote) applies the change at its next render:
+
+```python
+pipe = world.render_pipeline
+pipe.set_camera_pose("front", pose)                         # (7,): the same pose in every env
+pipe.set_camera_pose("front", poses, mask=env_mask)         # (n, 7): one pose per selected env
+pipe.camera_pose("front")                                   # (N, 7): current poses
+
+pipe.set_light("sun", pose=pose, illuminance=6e4)           # fields of the light's own type and units
+pipe.set_light("lamp", power=Uniform(400, 900), mask=env_mask)
+pipe.set_dome(intensity=1.5, rotation=0.3)                  # dome values (not its texture)
+pipe.light("sun")                                           # current values
+
+snapshot = pipe.render_state()                              # camera poses and light / dome values, (N, ...)
+pipe.write_render_state(snapshot, mask=None)                # restore, e.g. for replay
+```
+
+| Rule | Behavior |
+| --- | --- |
+| Frames and units | Poses are position + wxyz, in the world frame, or relative to the mount for a camera with `mount=(entity, link)` (it keeps following the link). Light fields keep the units of their type: `illuminance` in lux for `DistantLight`, `power` in lumens for the others, dome `intensity` in nits per texel. Values may be fixed or distributions; distributions are drawn from the core's seeded streams. |
+| Only values, never structure | Pose, color, temperature, intensity / power, cone angle and softness, radius / size, and dome intensity, rotation and tint. Changing a light's type, adding or removing lights, or swapping a dome or background texture is structural (Section 3). |
+| Which renderers | A light is addressed by name. It applies to every renderer whose selected `Lighting` option contains that light, including a light the renderer approximates (a `RectLight` drawn as a spot keeps its name and source). Lights extracted by the core (the dome's key light) follow `set_dome`. A name that no renderer draws is an error. |
+| Per environment | A camera pose may always differ per environment. A light or dome value may differ per environment only on renderers declaring it (`LightingCapabilities.per_env`); otherwise a call with per-environment values or a partial mask is an error naming the renderer, never one value silently used for all. |
+| Until when | A set value holds until the field's next resample point: camera poses at reset, lighting at reload. `runtime_control=True` on a `CameraSpec` or a light hands the value to the program for good: the spec's value is the initial one, and resets and reloads no longer overwrite it. |
+| Recording | `render_state()` is recorded with the physics state when cameras or lights are runtime-controlled (camera outputs already carry `extrinsics` per frame), so replay renders what was seen. |
+
 ### Segmentation
 
 Segmentation has four levels, each its own camera output, so one camera can produce several at once:
