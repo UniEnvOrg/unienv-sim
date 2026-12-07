@@ -66,10 +66,11 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
         return add_sensor(scene, options)
 
     try:
-        env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
-        # Inspect what was passed through the public native sensor API.
+        # make_env builds the render scene before the first reset. Inspect what
+        # it passes through the public native sensor API without reading sensors.
         with monkeypatch.context() as m:
             m.setattr(gs.Scene, "add_sensor", record_options)
+            env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
             env.reset()
         assert [options.spp for options in sensor_options] == [1, 1]
         assert [len(options.light_fields) for options in sensor_options] == [1, 0]
