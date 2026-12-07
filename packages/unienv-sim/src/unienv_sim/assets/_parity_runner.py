@@ -18,6 +18,12 @@ def _error(path, backend, detail, *, stage="native_build", cause=None):
          'cause': cause or classify_build(backend, detail, imported=stage != 'import'), 'detail': detail}]}
 
 
+def _not_run(path, backend, detail):
+    return {'source': str(path), 'backend': backend, 'status': 'incomplete', 'items': [
+        {'check': 'worker', 'subject': str(path), 'category': 'refused', 'status': 'unavailable',
+         'cause': 'worker_interrupted', 'detail': detail}]}
+
+
 def _names(groups):
     return tuple(dict.fromkeys(name for group in groups or () for name in group.split(',') if name))
 
@@ -75,6 +81,7 @@ def run(args):
             store[key] = value
     args.out.parent.mkdir(parents=True, exist_ok=True)
     reports = []
+    interrupted = False
     with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
         tmp = Path(d)
         for backend in backends:
@@ -108,11 +115,22 @@ def run(args):
                     except ValueError:
                         continue
                     completed[report['source']] = report
-            reports.extend(completed[p] if p in completed else _error(p,backend,error_log or 'worker did not return a report') for p in paths)
+            missing = [p for p in paths if p not in completed]
+            interrupted |= bool(missing)
+            # The first missing input may have triggered a native crash; its
+            # successors were never reached. Neither is an observed mismatch.
+            first_missing = missing[0] if missing else None
+            for path in paths:
+                if path in completed:
+                    reports.append(completed[path])
+                else:
+                    detail = ((error_log or 'worker did not return a report') if path == first_missing else
+                              f'Not checked after worker interruption at {first_missing}')
+                    reports.append(_not_run(path, backend, detail))
             _publish(args.out, reports)
     failed, incomplete = _publish(args.out, reports)
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
-    return int(bool(failed or (args.require_coverage and incomplete)))
+    return int(bool(failed or interrupted or (args.require_coverage and incomplete)))
 
 
 def _worker(config, journal):

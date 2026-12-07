@@ -114,8 +114,9 @@ is distinct from a demonstrated upstream limitation. Discovery can also find
 non-standalone MJCF fragments; those are retained as failed inputs with a
 `non_standalone_candidate` cause. A missing dependency is an `asset_defect`;
 checks without an established explanation remain `unexplained`. The exit
-status is nonzero on a mismatch or a failed load. Use `--require-coverage` to also require that
-all requested observations were available. A skipped operation, such as a
+status is nonzero on a mismatch, failed load, or worker interruption. After an
+interruption, unrun inputs are marked incomplete, not failed. Use
+`--require-coverage` to also require that all requested observations were available. A skipped operation, such as a
 motor response for a rigid box without actuators, is not a missing observation.
 
 - FK compares written joint state and native link transforms at the authored
