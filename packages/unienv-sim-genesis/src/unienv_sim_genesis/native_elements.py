@@ -16,11 +16,11 @@ def sensor(context, element):
     if kind == "joint_torque":
         if set(data) != {"type", "entity", "joints"}:
             raise ValueError("expected entity and canonical joint names")
-        from unienv_sim.nodes.generic import _match
+        from unienv_sim.nodes.generic import resolve_names
 
         native, ir, names = context.world._loaded[data["entity"]]
         canonical = tuple(j.name for j in ir.movable_joints)
-        selected = [canonical[i] for i in _match(canonical, data["joints"])]
+        selected = [canonical[i] for i in resolve_names(canonical, data["joints"])]
         ids = tuple(int(native.get_joint(names.get(name, (name,))[0]).dofs_idx_local[0]) for name in selected)
         return context.builder.add_sensor(gs.sensors.JointTorque(entity_idx=native.idx, dofs_idx_local=ids))
     if kind == "contact_component":
@@ -39,8 +39,7 @@ def sensor(context, element):
         context.world._parity.add(PHYSICS_ADAPTER_RULES.decide("physics.genesis.contact_force", f"component/{element.name}",
                                  consumer="genesis:physics", role="physics"))
         return sensors
-    extras = {"imu": set(), "range": {"directions", "max_range"}, "contact": set(), "contact_force": set(),
-              "tactile": {"size", "shape", "depth"}}.get(kind)
+    extras = {"imu": set(), "range": {"directions", "max_range"}, "contact": set(), "contact_force": set()}.get(kind)
     if extras is None:
         raise ValueError(f"unsupported Genesis sensor type {kind!r}")
     required = {"type", "mount"} | extras
@@ -63,21 +62,6 @@ def sensor(context, element):
         return context.builder.add_sensor(gs.sensors.Contact(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
     if kind == "contact_force":
         return context.builder.add_sensor(gs.sensors.ContactForce(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
-    if kind == "tactile":
-        ny, nx = data["shape"]
-        sx, sy = data["size"]
-        x = (np.arange(nx) + .5) * sx / nx - sx / 2
-        y = (np.arange(ny) + .5) * sy / ny - sy / 2
-        xx, yy = np.meshgrid(x, y)
-        positions = np.stack((xx, yy, np.zeros_like(xx)), axis=-1)
-        from scipy.spatial.transform import Rotation
-
-        # The 1.4.6 probe kernel uses link-local coordinates, not sensor offsets.
-        local = Rotation.from_quat(pose.quat, scalar_first=True).apply(positions.reshape(-1, 3))
-        local = (local + pose.position).reshape(ny, nx, 3)
-        return context.builder.add_sensor(gs.sensors.KinematicTaxel(entity_idx=native.idx,
-            link_idx_local=opts["link_idx_local"], probe_local_pos=local,
-            probe_radius=data["depth"] / 2, shear_scalar=0., twist_scalar=0.))
     if next(l for l in ir.links if l.name == link).collisions:
         raise ValueError("Genesis Raycaster cannot exclude the mounting link; use an empty mount link or impl='generic'")
     for other, _, _ in context.world._loaded.values():

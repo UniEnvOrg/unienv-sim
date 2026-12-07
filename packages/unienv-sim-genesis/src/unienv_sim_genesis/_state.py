@@ -22,7 +22,7 @@ from unienv_sim.world.sim_world import ActuatorTargetKind
 
 from ._park import _PARK_ENVELOPE
 from ._soft import read_mpm_native, stage_mpm_native
-from ._upstream import batch_checkpoint, restore_batch_checkpoint
+from ._upstream import batch_checkpoint, checkpoint_layout, checkpoint_packet, restore_batch_checkpoint
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
 
@@ -112,12 +112,22 @@ class StatePacking:
         state = self.overlay_controller_state(packed, mask)
         if include_native:
             payload = {}
-            if len(rows) == self.batch_size and not self.scene.slots and not self._soft:
+            if not self._scene.sim.mpm_solver.is_active:
+                self._require_batch_checkpoint(mask)
+                if self._checkpoint_layout is None:
+                    snapshot = batch_checkpoint(self._scene, quiet=False)
+                    self._checkpoint_layout = checkpoint_layout(snapshot)
+                else:
+                    snapshot = batch_checkpoint(self._scene, quiet=True)
                 payload["batch"] = {
-                    "scene": batch_checkpoint(self._scene, self._checkpoint_ticket),
+                    "scene": checkpoint_packet(snapshot, self._checkpoint_ticket),
+                    "targets": {name: {key: value.clone() for key, value in bind.targets.items()}
+                                for name, bind in self._rigids.items() if bind.targets},
                     "drives": {name: {f"{index}:{field}": value.clone()
                                       for (index, field), value in bind.drive_overrides.items()}
                                for name, bind in self._rigids.items() if bind.drive_overrides},
+                    "controllers": {name: {key: value.clone() for key, value in data.get(f.CONTROLLER, {}).items()}
+                                    for name, data in state.items() if f.CONTROLLER in data},
                 }
             if self._scene.sim.mpm_solver.is_active:
                 payload["mpm"] = read_mpm_native(self._scene, rows)
@@ -175,21 +185,33 @@ class StatePacking:
         """Write a Genesis .gstraj snapshot (native scene only, not adapter state)."""
         self._scene.save_checkpoint(path)
 
-    def _write_batch_checkpoint(self, fields, mask, packet):
+    def _require_batch_checkpoint(self, mask):
+        from unienv_sim.errors import unsupported
+        from unienv_sim.world.build_report import WORLD_RULES
+
+        if mask is not None and len(self._rows(mask)) != self.batch_size:
+            detail = "requires all rows: Genesis 1.4.6 Scene.__setstate__ has no environment selector"
+        elif self.scene.slots or self._soft:
+            detail = "requires a rigid scene without slots: Genesis 1.4.6 cannot export soft entities or restore adapter slot metadata"
+        else:
+            return
+        raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
+                          f"genesis: native batch checkpoint {detail}", consumer="genesis:physics", role="physics")
+
+    def _write_batch_checkpoint(self, mask, packet):
+        self._require_batch_checkpoint(mask)
         rows = self._rows(mask)
-        if len(rows) != self.batch_size or self.scene.slots or self._soft:
-            raise ValueError("genesis: native batch checkpoint requires all rows and a rigid scene without slots")
-        fields, commit_controller = self._stage_controller_write(fields, mask)
-        # Native state is authoritative. Reapplying L1 pose/vel would discard
-        # warm starts. Restore the adapter-owned actuation buffers separately.
-        targets = {name: {k: fields.get(name, {})[k] for k in bind.targets if k in fields.get(name, {})}
-                   for name, bind in self._rigids.items() if bind.targets}
-        targets = self._checked(targets, rows)
-        if any(values.keys() != self._rigids[name].targets.keys() for name, values in targets.items()):
-            raise ValueError("genesis: native batch checkpoint is missing L1 actuator targets")
+        if set(packet) != {"scene", "targets", "drives", "controllers"}:
+            raise ValueError("genesis: invalid checkpoint sections")
+        _, commit_controller = self.stage_controller_write({name: {f.CONTROLLER: data}
+                                                              for name, data in packet["controllers"].items()}, mask)
+        targets = self._checked(packet["targets"], rows)
+        expected = {name: bind.targets.keys() for name, bind in self._rigids.items() if bind.targets}
+        if {name: values.keys() for name, values in targets.items()} != expected:
+            raise ValueError("genesis: checkpoint actuator targets do not match compiled model")
         overrides = {name: {f"{i}:{field}": value for (i, field), value in bind.drive_overrides.items()}
                      for name, bind in self._rigids.items() if bind.drive_overrides}
-        if set(packet) != {"scene", "drives"} or packet["drives"].keys() != overrides.keys():
+        if packet["drives"].keys() != overrides.keys():
             raise ValueError("genesis: invalid checkpoint drive configuration")
         staged = []
         for name, buffers in overrides.items():
@@ -201,7 +223,9 @@ class StatePacking:
                 if value.shape != dest.shape or value.dtype != dest.dtype:
                     raise ValueError("genesis: incompatible checkpoint drive array shape or dtype")
                 staged.append((dest, value))
-        restore_batch_checkpoint(self._scene, packet["scene"], self._checkpoint_ticket)
+        if self._checkpoint_layout is None:
+            raise ValueError("genesis: checkpoint belongs to a different compiled model")
+        restore_batch_checkpoint(self._scene, packet["scene"], self._checkpoint_ticket, self._checkpoint_layout)
         for dest, value in staged:
             dest.copy_(value)
         for name, values in targets.items():
@@ -215,8 +239,7 @@ class StatePacking:
         if f.NATIVE in fields:
             native = fields[f.NATIVE]
             if set(native) == {"genesis"} and "batch" in native["genesis"]:
-                self._write_batch_checkpoint({key: value for key, value in fields.items() if key != f.NATIVE},
-                                             mask, native["genesis"]["batch"])
+                self._write_batch_checkpoint(mask, native["genesis"]["batch"])
                 return
             if set(native) != {"genesis"} or set(native["genesis"]) != {"mpm"}:
                 raise ValueError("genesis: expected an MPM _native payload")

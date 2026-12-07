@@ -13,7 +13,7 @@ from .export_cache import simulator_versions
 from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 
 
-REFERENCES = {"cloth_sag": "mujoco", "cloth_drape": "mujoco", "rod_cantilever": "mujoco",
+REFERENCES = {"cloth_sag": "mujoco", "cloth_drape": "mujoco", "rod_cantilever": "mujoco", "rod_cantilever_static": "mujoco",
               "volume_compression": "genesis", "volume_bounce": "genesis",
               "dam_break": "genesis", "angle_of_repose": "genesis"}
 

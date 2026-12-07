@@ -316,3 +316,20 @@ def test_sph_attachment_is_refused(world_factory):
     with pytest.raises(UnsupportedError, match="SPH has no particle attachment") as error:
         initialize(world_factory(SceneSpec(.002, objects=[mount], deformables=[particles])))
     assert error.value.items[0].category == "refused"
+
+
+def test_rod_large_bend_rotates_sections(world_factory):
+    from unienv_sim.conformance.deformable_cases import calibration_scene, material_for
+    from unienv_sim_genesis._rod import _signed_volume
+
+    scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
+    world = initialize(world_factory(scene))
+    beam = world._soft["sample"].beam
+    before = host(world.state()["sample"][f.VERTEX_POS]).copy()
+    angles = np.linspace(0, np.deg2rad(160), before.shape[1])
+    radius = .24 / angles[-1]
+    bent = before[:, :1] + radius * np.stack((np.sin(angles), np.zeros_like(angles), 1. - np.cos(angles)), -1)
+    world.write_state({"sample": {f.VERTEX_POS: bent}})
+    np.testing.assert_allclose(host(world.state()["sample"][f.VERTEX_POS]), bent, atol=3e-7, rtol=0)
+    pos = beam.native.get_state().pos
+    assert (host(_signed_volume(pos[:, beam.tets]) * beam.rest_sign) > 0).all()

@@ -1,5 +1,7 @@
 """Simulator-free Genesis adapter rules."""
 
+from collections.abc import Mapping
+
 from unienv_sim.assets.ir import Box, Cylinder, Mesh, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.parity import ParityRule, ParityRules
@@ -12,7 +14,7 @@ PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
     ParityRule("physics.genesis.contact_force", "sensor.ContactForce", "mapped", "rotate link-local force into world frame"),
     ParityRule("physics.genesis.native_joint_torque", "sensor.JointTorque", "approximated", "read output-shaft effort instead of commanded effort"),
-    ParityRule("physics.genesis.native_tactile", "sensor.Tactile", "approximated", "project spring-damper probe load per cell area"),
+    ParityRule("physics.genesis.native_contact_layout", "sensor.ContactForce", "refused", "require build-time rigid links"),
     ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
 ))
 
@@ -48,6 +50,8 @@ def mesh_collision_mode(ir):
 
 
 def mesh_collision_options(ir, tuning):
+    if not isinstance(tuning, Mapping):
+        raise ValueError("Genesis mesh_collision tuning must be a mapping")
     mode = mesh_collision_mode(ir)
     if mode == "mesh":
         return {"convexify": False}

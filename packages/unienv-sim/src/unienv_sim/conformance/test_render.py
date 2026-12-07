@@ -96,9 +96,8 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
 
 def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role, record_property):
     caps = render_role.capabilities
-    if not caps.debug_draw_separate_pass:
+    if not any(caps.for_variant(v).debug_draw_separate_pass for v in caps.renderers):
         pytest.skip("separate debug pass not declared")
-    assert {"rgb", "rgb_debug"} <= caps.outputs
     verified = []
     for variant in caps.renderers:
         if not caps.variants.get(variant, caps).debug_draw_separate_pass:

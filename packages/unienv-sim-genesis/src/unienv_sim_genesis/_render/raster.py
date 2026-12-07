@@ -110,37 +110,40 @@ class Raster(Pinhole):
         ids = rows.cpu().numpy()
         cam.set_pose(transform=cameras.transform(name, rows).cpu().numpy(), envs_idx=ids)
         primitives = getattr(cameras, "debug_primitives", ())
-        draw_rows = getattr(cameras, "debug_rows", ())
-        # Marker meshes are scene-global. Render each distinct row with only
-        # its primitives present; never clear a caller's native debug objects.
-        clean = None
-        frames = []
-        for row in ids:
-            nodes = []
-            try:
-                if row in draw_rows:
-                    for primitive in primitives:
-                        data = primitive.for_env(row)
-                        if data is None:
+        draw_rows = getattr(cameras, "debug_rows", frozenset())
+        # Public draw_debug_mesh accepts one transform per rendered row.
+        # Use that to place each distinct mesh in its selected rows and put it
+        # beyond the far plane of the others. Do not render N batched passes.
+        transforms = cameras.transform(name, cameras.world._rows(None)).cpu().numpy()
+        outside = np.broadcast_to(np.eye(4), (len(transforms), 4, 4)).copy()
+        selected = draw_rows.intersection(ids)
+        nodes = []
+        try:
+            for primitive in primitives:
+                active = selected.intersection(primitive.env_rows)
+                groups = [(active, next(iter(active)))] if active and not primitive.batched else [({r}, r) for r in active]
+                for targets, row in groups:
+                    data = primitive.for_env(row)
+                    data = {k: v[None] if isinstance(v, np.ndarray) else v for k, v in data.items()}
+                    for triangles, color in surfaces(primitive.kind, data, primitive.color):
+                        verts = triangles.reshape(-1, 3)
+                        if not len(verts):
                             continue
-                        data = {k: v[None] if isinstance(v, np.ndarray) else v for k, v in data.items()}
-                        for triangles, color in surfaces(primitive.kind, data, primitive.color):
-                            verts = triangles.reshape(-1, 3)
-                            if not len(verts):
-                                continue
-                            faces = np.arange(len(verts)).reshape(-1, 3)
-                            mesh = trimesh.Trimesh(verts, faces, process=False,
-                                                   face_colors=np.round(np.asarray(color) * 255).astype(np.uint8))
-                            nodes.append(scene.draw_debug_mesh(mesh))
-                if nodes:
-                    native = cam.render(rgb=True, force_render=True)[0]
-                else:
-                    if clean is None:
-                        clean = self.native[name].render(rgb=True, force_render=True)[0]
-                    native = clean
-                frames.append((native if native.ndim == 3 else native[row]).copy())
-            finally:
-                for node in nodes:
-                    scene.clear_debug_object(node)
-        return cameras.pack(name, "rgb_debug", self.name, np.stack(frames), rows,
-                            host_rows=np.arange(len(rows)))
+                        faces = np.arange(len(verts)).reshape(-1, 3)
+                        mesh = trimesh.Trimesh(verts, faces, process=False,
+                                               face_colors=np.round(np.asarray(color) * 255).astype(np.uint8))
+                        # Center the geometry at its own origin, so even large
+                        # world coordinates cannot shift a hidden copy into view.
+                        center = verts.mean(0)
+                        mesh.apply_translation(-center)
+                        radius = np.linalg.norm(verts - center, axis=-1).max()
+                        poses = outside.copy()
+                        poses[:, :3, 3] = transforms[:, :3, 3] + transforms[:, :3, 2] * (cam.far + radius + 1.)
+                        poses[list(targets), :3, 3] = center
+                        nodes.append(scene.draw_debug_mesh(mesh, T=poses))
+            native = cam.render(rgb=True, force_render=True)[0]
+        finally:
+            for node in nodes:
+                scene.clear_debug_object(node)
+        return cameras.pack(name, "rgb_debug", self.name, native, rows,
+                            host_rows=ids if native.ndim == 4 else None)

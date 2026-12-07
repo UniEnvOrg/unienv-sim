@@ -337,11 +337,11 @@
   probe: test_actuation.py::test_l1_replay_multiple_drives_per_joint
 - feature: adapter.rod_beam_rest_positions
   rung: mapped
-  fallback: Read the built FEMEntity.init_positions to resolve each section's rendered corners into its FEM simulation IDs.
+  fallback: Read the built FEMEntity.init_positions and elems to resolve section corners and validate positive tetrahedron orientation on writes.
   reason: The public Mesh morph tetrahedralizes the sweep and can insert vertices; section IDs cannot be assumed. The adapter checks accessor shape, finite values and corner correspondence, then fails closed.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: Genesis offers a documented pre-build tetrahedral rest vertex accessor.
-  probe: test_deformables.py::test_rod_beam_build_report
+  probe: test_deformables.py::test_rod_large_bend_rotates_sections
 - feature: deformable.attachment.pbd
   rung: mapped
   fallback: PBDBaseEntity.fix_particles_to_link binds the authored slots and row indices.
@@ -375,31 +375,55 @@
 - feature: sensor.ContactForce
   rung: mapped
   fallback: Rotate native link-local ContactForce to the world frame for the ordinary rigid Contact component.
-  reason: The native sensor reports local force and does not replace the padded point path or slot handling.
+  reason: The native sensor reports local force and adds simulation and observation overhead. Opt in with Contact(native_force=True); default and point queries use the legacy solver path.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: ContactForce accepts a world-frame output option or adds contact point locations.
   probe: test_parity.py::test_native_contact_reports_touch_and_mapped_force
+- feature: sensor.ContactForce.layout
+  rung: refused
+  fallback: Use the default solver Contact path for slots, deformables, or post-build observers.
+  reason: >-
+    Installed Genesis 1.4.6 contact_force.py binds a fixed rigid link during scene build; it cannot track an adapter slot as its
+    selection changes. The [1.4.5 contact API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/contact.html)
+    documents a single fixed link; [Genesis GitHub releases/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases)
+    up to 1.5.0 do not add adapter slot or rigid-soft force coverage for this sensor.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Native ContactForce can bind dynamic slot selections and cover rigid-soft impulse loads.
+  probe: test_parity.py::test_native_contact_reports_touch_and_mapped_force
+- feature: deformable.attachment.vertex
+  rung: mapped
+  fallback: Bind cloth/volume vertices or all four corners of an attached rod section to the named rigid link.
+  reason: PBD and FEM enforce the authored link-local offsets with prescribed kinematics; a compliant weld is not inferred.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Vertex constraint semantics or the FEM rod section mapping change.
+  probe: test_deformables.py::test_rod_beam_build_report
 - feature: sensor.JointTorque
   rung: approximated
   fallback: Explicitly select the native implementation to measure output-shaft effort; the default measures command effort.
-  reason: JointTorque includes armature, damping and friction contributions to the actuator load. Analytic static effort residual was 3.13e-6 Nm; loads during motion need not agree.
+  reason: JointTorque includes armature, damping and friction contributions to the actuator load. With armature 0.5, damping 2 and friction 0.5 the sinusoidal command probe measured 6.01 Nm peak and 5.45 Nm RMS error, 254% of peak commanded effort.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: Native sensor exposes separately selectable shaft and commanded effort.
-  probe: test_sensors.py::test_sensor_analytics
+  probe: test_parity.py::test_native_joint_torque_dynamic_residual
 - feature: sensor.Tactile
-  rung: approximated
-  fallback: Explicitly select KinematicTaxel to sample probes at cell centres, project force onto minus the sensor normal and divide by cell area.
-  reason: The probe's penalty model is not the integrated solver contact force; the analytic fixture error was 28.7 Pa.
+  rung: refused
+  fallback: Use the derived solver-contact pressure grid; KinematicTaxel is a geometry probe, not a pressure provider.
+  reason: >-
+    Installed 1.4.6 options/sensors/tactile.py uses penetration depth and relative velocity, not solver load. Measured pressure
+    from the rejected mapping was 93.92 Pa for each of 0.2, 2 and 20 kg on the same pad. The
+    [1.4.5 tactile API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/tactile.html) and
+    [1.5.0 tactile API](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/tactile.html) document the
+    spring-damper model. [Genesis GitHub releases and changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases)
+    for 1.4.6, 1.4.7 and 1.5.0 do not list a solver-load taxel output.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: A native tactile grid bins the solver's normal contact load over the cells.
-  probe: test_sensors.py::test_sensor_analytics
+  recheck_when: A native tactile grid bins solver normal contact load over the cells.
+  probe: test_parity.py::test_kinematic_taxel_is_not_a_native_pressure_provider
 - feature: adapter.batch_checkpoint
   rung: native
-  fallback: Use the scene checkpoint array record for whole-batch restore into the same compiled rigid scene, or save a standalone native .gstraj file.
+  fallback: Use the scene checkpoint array record for whole-batch restore into the same live compilation only, or save a standalone native .gstraj file.
   reason: The 1.4.6 SceneCheckpoint protocol restores solver integration state; the portable adapter does not deserialize pickles.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: SceneCheckpoint layout changes or the scene checkpoint is supported with adapter slot state.
-  probe: test_parity.py::test_batch_checkpoint_is_bit_exact_but_not_masked
+  probe: test_checkpoint.py::test_native_batch_checkpoint
 - feature: adapter.soft_batch_checkpoint
   rung: refused
   fallback: Use portable state and the existing MPM stress packet; full rigid snapshots do not replace these paths.
@@ -408,20 +432,20 @@
     the MPM test exercises that configuration. The Checkpoints guide and the Genesis 1.4.0 scene-export changelog
     (#3281, #3288, #3294) require an exportable scene and do not supply non-rigid entity descriptions on this path.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: A release supports checkpoints for canonical non-rigid entity descriptions and activity slots.
+  recheck_when: Recheck on upgrade to 1.4.7 (#3766 checkpoint capabilities) and 1.5.0 (is_checkpointable on PBD, MPM and kinematic entities), plus upstream #3598.
   probe: test_deformables.py::test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched
 - feature: adapter.masked_checkpoint
   rung: refused
   fallback: Use portable masked state or the existing masked MPM stress packet; do not apply a whole-batch checkpoint to a mask.
   reason: >-
     Installed 1.4.6 Scene.__setstate__ takes a whole checkpoint and has no environment selector. The Checkpoints guide
-    documents whole-scene restore; Genesis 1.4.0 release changelog (#3228) removed a partial checkpoint.
+    documents whole-scene restore; the 1.4.6–1.5.0 GitHub release notes / changelog do not supply a row selector.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: A release accepts a row selector on the native solver-memory checkpoint, not merely on reset or SimState.
   probe: test_parity.py::test_batch_checkpoint_is_bit_exact_but_not_masked
 - feature: render.raster.debug_pass
   rung: native
-  fallback: Use a separate Scene.add_camera(debug=True) output, with only the selected row's marker meshes staged during the draw.
+  fallback: Use a separate Scene.add_camera(debug=True) output, with public per-row marker transforms, rendered once for the batch.
   reason: Raster depth-tests native marker meshes. Madrona and Nyx do not expose the same marker pass.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: genesis-world 1.5.0 reworks debug settings; verify marker isolation and calibrated projection again.
@@ -433,9 +457,9 @@
     The installed SAPCouplerOptions.enable_fem_self_tet_contact path needs implicit FEM and process-global
     gs.init(precision='64'); the SAP guide limits coupling to rigid and FEM (no PBD, MPM, SPH or gradients).
     It changes coupling for the entire scene, including volumes not requesting self-contact. No UniEnv process precision
-    or scene-wide SAP contract is opted in by DeformableSpec.self_collision. The Genesis 1.4.7 changelog fixes fp32 (#3762).
+    or scene-wide SAP contract is opted in by DeformableSpec.self_collision. The Genesis 1.4.7 changelog fixes fp32 (#3762); installed 1.4.7 source inspected by review renames the flag to enable_fem_self_collision.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: genesis-world 1.4.7 (#3762); re-evaluate a separate rigid+FEM-only opt-in, including scene-wide effects.
+  recheck_when: When upgrading past the 1.4.6 pin, recheck 1.4.7 fp32 SAP and renamed option; still verify scene-wide effects and implicit FEM.
   probe: test_deformables.py::test_volume_self_contact_stays_refused_on_process_default_precision
 - feature: asset.mesh_collision
   rung: mapped

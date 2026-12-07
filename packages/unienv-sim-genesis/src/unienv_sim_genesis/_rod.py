@@ -7,7 +7,12 @@ import torch
 import trimesh
 from scipy.spatial import cKDTree
 
-from ._upstream import fem_rest_positions
+from ._upstream import fem_beam_mesh
+
+
+def _signed_volume(tets):
+    a, b, c = (tets[..., i, :] - tets[..., 0, :] for i in (1, 2, 3))
+    return (torch.cross(a, b, dim=-1) * c).sum(-1)
 
 
 def _sections(rest, radius):
@@ -62,7 +67,10 @@ class Beam:
         trimesh.Trimesh(corners, faces, process=False).export(path, digits=14)
         self.native = scene.add_entity(gs.morphs.Mesh(file=str(path), convexify=False, decimate=False,
                                                         quality=False, collision=False), material, surface, name=spec.name)
-        vertices = fem_rest_positions(self.native)
+        vertices, tets = fem_beam_mesh(self.native)
+        self.tets = torch.as_tensor(tets, device=gs.device, dtype=torch.long)
+        self.order = torch.as_tensor(order, device=gs.device)
+        self.rest_sign = _signed_volume(torch.as_tensor(vertices, dtype=gs.tc_float, device=gs.device)[self.tets]).sign()
         dist, ids = cKDTree(vertices).query(corners)
         if np.max(dist) > 1e-6 or len(set(ids)) != len(corners):
             raise RuntimeError("Genesis FEM tetrahedralization did not preserve the rod sweep sections")
@@ -98,14 +106,53 @@ class Beam:
         # Equal barycentric weights on the four coplanar section corners.
         return values[:, self.ids].mean(dim=-2)
 
-    def lift(self, old, new):
+    def lift_velocity(self, old, new):
         displacement = new - self.centreline(old)
         return old + torch.lerp(displacement[:, self.left], displacement[:, self.right], self.alpha)
+
+    def lift(self, old, new):
+        center = self.centreline(old)
+        tangent_old = self._tangents(center)
+        tangent_new = self._tangents(new)
+        axis = torch.cross(tangent_old, tangent_new, dim=-1)
+        cosine = (tangent_old * tangent_new).sum(-1, keepdim=True)
+        if torch.any(cosine < -1 + 1e-5):
+            self._refuse("cannot infer roll for a section reversed by 180 degrees")
+
+        def at_station(ids):
+            v = old - center[:, ids]
+            a = axis[:, ids]
+            cross = torch.cross(a, v, dim=-1)
+            return new[:, ids] + v + cross + torch.cross(a, cross, dim=-1) / (1. + cosine[:, ids])
+
+        lifted = torch.lerp(at_station(self.left), at_station(self.right), self.alpha)
+        if torch.any(_signed_volume(lifted[:, self.tets]) * self.rest_sign <= 0):
+            self._refuse("requested centreline would invert a beam tetrahedron")
+        return lifted
+
+    def _tangents(self, center):
+        edge = torch.diff(center[:, self.order], dim=1)
+        length = edge.norm(dim=-1, keepdim=True)
+        if torch.any(length <= 1e-7):
+            self._refuse("requested centreline has coincident stations")
+        edge = edge / length
+        t = torch.cat((edge[:, :1], edge[:, :-1] + edge[:, 1:], edge[:, -1:]), dim=1)
+        norm = t.norm(dim=-1, keepdim=True)
+        if torch.any(norm <= 1e-5):
+            self._refuse("requested centreline doubles back at a station")
+        return (t / norm)[:, self.order.argsort()]
+
+    def _refuse(self, detail):
+        from unienv_sim.errors import unsupported
+        from unienv_sim.world.build_report import DEFORMABLE_RULES
+
+        raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{self.native.name}",
+                          f"Genesis rod {self.native.name!r}: {detail}", consumer="genesis:physics", role="physics")
 
     def record(self):
         return {"method": "section_barycentric", "native_vertex_ids": self.ids.cpu().tolist(),
                 "weights": [.25] * 4, "native_vertices": self.native.n_vertices,
-                "write": "interpolate centreline displacement; retain section offsets",
+                "write": "interpolate section transforms with shortest-arc tangent alignment",
                 "attachment": "clamp all four vertices of each attached cross-section"}
 
     def place(self, rows, poses):

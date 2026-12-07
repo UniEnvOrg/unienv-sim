@@ -22,7 +22,10 @@ def _material(spec):
     overrides = dict(m.overrides.get("genesis", {}))
     kind = spec.representation
     model = overrides.pop("solver", None)
-    overrides.pop("attachment_stiffness", None)  # consumed by the MPM attachment adapter
+    if "attachment_stiffness" in overrides:
+        stiffness = overrides.pop("attachment_stiffness")  # consumed by the MPM attachment adapter
+        if type(stiffness) not in (float, int) or not math.isfinite(stiffness) or stiffness <= 0:
+            raise ValueError(f"Genesis {spec.name!r}: attachment_stiffness must be a finite positive number")
     recon = overrides.pop("recon_backend", "levelset")
     kwargs = {"rho": m.density}
     if kind == "cloth" and model in (None, "pbd"):
@@ -254,6 +257,8 @@ class SoftBinding:
         return {f.PARTICLE_POS: pos, f.PARTICLE_VEL: vel, f.PARTICLE_ACTIVE: n.get_particles_active(rows).bool()}
 
     def validate_write(self, rows, fields):
+        if self.beam and len(rows) and f.VERTEX_POS in fields:
+            self.beam.lift(self.native.get_state().pos[rows], fields[f.VERTEX_POS])
         if self.model != "mpm" or not len(rows) or not fields.keys() & {f.PARTICLE_POS, f.PARTICLE_ACTIVE}:
             return
         n = self.native
@@ -277,8 +282,9 @@ class SoftBinding:
         if self.model == "fem":
             if self.beam:
                 state = n.get_state()
-                fields = {key: self.beam.lift(old[rows], fields[key])
-                          for key, old in ((f.VERTEX_POS, state.pos), (f.VERTEX_VEL, state.vel)) if key in fields}
+                fields = {key: mapper(old[rows], fields[key]) for key, old, mapper in
+                          ((f.VERTEX_POS, state.pos, self.beam.lift),
+                           (f.VERTEX_VEL, state.vel, self.beam.lift_velocity)) if key in fields}
             if f.VERTEX_POS in fields:
                 n.set_verts_pos(fields[f.VERTEX_POS], envs_idx=rows)
             if f.VERTEX_VEL in fields:

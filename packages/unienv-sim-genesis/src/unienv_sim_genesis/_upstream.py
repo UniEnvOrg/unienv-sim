@@ -651,10 +651,41 @@ def import_madrona_adapter():
 
 # UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
 # a user-supplied Python object. Only solver arrays travel in the portable tree.
-def batch_checkpoint(scene, ticket):
+class _CheckpointLogFilter(logging.Filter):
+    def filter(self, record):
+        return not record.getMessage().endswith("is exported without it, so a scene loaded from the file holds none.")
+
+
+def batch_checkpoint(scene, *, quiet):
+    import genesis as gs
+
+    only_this_export = _CheckpointLogFilter()
+    if quiet:
+        gs.logger.addFilter(only_this_export)
+    try:
+        return scene.__getstate__()
+    finally:
+        if quiet:
+            gs.logger.removeFilter(only_this_export)
+
+
+def checkpoint_layout(saved):
+    from dataclasses import replace
+
     import torch
 
-    saved = scene.__getstate__()
+    def shape(a):
+        tensor = torch.as_tensor(a)
+        return tensor.shape, tensor.dtype, tensor.device
+
+    solvers = {name: replace(solver, arrays={key: shape(a) for key, a in solver.arrays.items()})
+               for name, solver in saved.sim.solvers.items()}
+    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=shape(saved.sim.steps)))
+
+
+def checkpoint_packet(saved, ticket):
+    import torch
+
     return {
         "model": ticket.clone(),
         "steps": torch.as_tensor(saved.sim.steps),
@@ -663,21 +694,21 @@ def batch_checkpoint(scene, ticket):
     }
 
 
-def restore_batch_checkpoint(scene, packet, ticket):
+def restore_batch_checkpoint(scene, packet, ticket, template):
     from dataclasses import replace
 
     import torch
 
     def match(value, template):
-        value = torch.as_tensor(value, device=template.device)
-        if value.shape != template.shape or value.dtype != template.dtype:
+        shape, dtype, device = template
+        value = torch.as_tensor(value, device=device)
+        if value.shape != shape or value.dtype != dtype:
             raise ValueError("genesis: incompatible checkpoint array shape or dtype")
         return value
 
     if (set(packet) != {"model", "steps", "solvers"}
-            or not torch.equal(match(packet["model"], ticket), ticket)):
+            or not torch.equal(match(packet["model"], (ticket.shape, ticket.dtype, ticket.device)), ticket)):
         raise ValueError("genesis: checkpoint belongs to a different compiled model")
-    template = scene.__getstate__()
     if packet["solvers"].keys() != template.sim.solvers.keys():
         raise ValueError("genesis: checkpoint solver set does not match compiled model")
     solvers = {}
@@ -685,14 +716,14 @@ def restore_batch_checkpoint(scene, packet, ticket):
         arrays = packet["solvers"][name]
         if arrays.keys() != solver.arrays.keys():
             raise ValueError(f"genesis: invalid checkpoint array names for {name}")
-        solvers[name] = replace(solver, arrays={key: match(arrays[key], torch.as_tensor(a))
+        solvers[name] = replace(solver, arrays={key: match(arrays[key], a)
                                                for key, a in solver.arrays.items()})
     scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers,
-                steps=match(packet["steps"], torch.as_tensor(template.sim.steps)))))
+                steps=match(packet["steps"], template.sim.steps))))
 
 
 # UPSTREAM(adapter.rod_beam_rest_positions)
-def fem_rest_positions(entity):
+def fem_beam_mesh(entity):
     import numpy as np
     import torch
 
@@ -700,6 +731,8 @@ def fem_rest_positions(entity):
     if not isinstance(value, torch.Tensor) or value.shape != (entity.n_vertices, 3):
         raise RuntimeError("Genesis FEM rest-vertex accessor changed; cannot map rod centreline")
     points = value.detach().cpu().numpy()
-    if not np.isfinite(points).all():
-        raise RuntimeError("Genesis FEM returned nonfinite rod rest vertices")
-    return points
+    elements = np.asarray(getattr(entity, "elems", None))
+    if (not np.isfinite(points).all() or elements.shape != (entity.n_elements, 4)
+            or elements.dtype.kind not in "ui" or elements.min() < 0 or elements.max() >= len(points)):
+        raise RuntimeError("Genesis FEM rest mesh changed; cannot map or validate the rod sweep")
+    return points, elements

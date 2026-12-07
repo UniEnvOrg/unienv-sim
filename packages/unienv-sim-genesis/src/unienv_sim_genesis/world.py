@@ -361,7 +361,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def _compile(self):
         from uuid import uuid4
 
-        self._checkpoint_ticket = torch.tensor(list(uuid4().bytes), dtype=torch.uint8)
+        self._checkpoint_ticket = torch.tensor(list(uuid4().bytes), dtype=torch.uint8, device=self.device)
+        self._checkpoint_layout = None
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)

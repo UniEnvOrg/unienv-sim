@@ -13,7 +13,7 @@ from unienv_sim.assets.calibration import (REFERENCES, cache_calibration, calibr
 from .scenes import host, initialize
 
 
-CATEGORIES = {"cloth_sag": "cloth", "cloth_drape": "cloth", "rod_cantilever": "rod", "volume_compression": "volume",
+CATEGORIES = {"cloth_sag": "cloth", "cloth_drape": "cloth", "rod_cantilever": "rod", "rod_cantilever_static": "rod", "volume_compression": "volume",
               "volume_bounce": "volume", "dam_break": "liquid", "angle_of_repose": "granular"}
 
 
@@ -59,6 +59,8 @@ def calibration_scene(case, material, *, platen_mass=.75, drop_height=.35):
             objects = [_body("sphere", Sphere(.085), (0., 0., .50))]
             d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .61)), friction=.45)
     elif kind == "rod":
+        if case == "rod_cantilever_static":
+            times = np.linspace(4.5, 5., 11)
         objects = [_body("mount", Box((.02, .02, .02)), (-.12, 0., .65))]
         d = DeformableSpec("sample", kind, Rod(.24, 7), material, Pose((0., 0., .65)),
                            attachments=[Attachment([0, 1], "mount", "body")])
@@ -100,7 +102,7 @@ def _measure(case, points, rest):
         return [rest[:, 2].mean()-z.mean(), rest[:, 2].max()-z.min()]
     if case == "cloth_drape":
         return [np.ptp(z), np.quantile(z, .25)]
-    if case == "rod_cantilever":
+    if CATEGORIES[case] == "rod":
         return [rest[-1, 2]-z[-1]]
     if case == "volume_compression":
         # Follow the authored end-face IDs rather than whichever two vertices
@@ -196,6 +198,6 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
 def material_for(case):
     # The 256-sample dam column has ~5–6 cm spacing. A diameter of 1.8 cm
     # leaves it below SPH's supported neighbour density; use 6 cm instead.
-    return DeformableMaterial(density=900., youngs_modulus=2e4, poisson_ratio=.25,
+    return DeformableMaterial(density=900., youngs_modulus=1e7 if case == "rod_cantilever_static" else 2e4, poisson_ratio=.25,
                               radius=.03 if case == "dam_break" else .009,
-                              thickness=.004 if case.startswith("cloth") else None, damping=.003)
+                              thickness=.004 if case.startswith("cloth") else None, damping=.05 if case == "rod_cantilever_static" else .003)

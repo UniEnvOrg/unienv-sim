@@ -8,23 +8,46 @@ observable is scored by RMSE divided by the RMS of its reference trace.
 
 ## Rod cantilever against MuJoCo
 
-The portable fixture is a 0.24 m centreline with seven keypoints, a 9 mm
-radius and the first two keys clamped. Genesis tetrahedralizes a square sweep
-and reports section-centre barycentric weights; MuJoCo uses one-dimensional
-flex. The measured channel is vertical tip displacement at 24 times over
-0.05–1.20 s. With Genesis 1.4.6 and MuJoCo 4.0.1 on CPU, the nominal
-`E=20000` Pa gives **70.16%** relative RMSE. Fitting just `E` gives
-**16831.32 Pa** and **68.02%** relative RMSE (33 trace evaluations). This
-is a poor dynamic match, not an equivalent material model. The cantilever
-conformance fixture separately checks a visible drop and limited axial stretch.
-At 100 kPa, a separate 0.20 s bend check measured a tip drop of 138.5 mm
-and a centreline length ratio of 1.0030. No coefficient is applied automatically
-and no other loads were fitted.
+The portable fixture has a 0.24 m centreline, seven keypoints, a 9 mm
+radius and the first two keys clamped (0.20 m free). Genesis tetrahedralizes
+an area-preserving square sweep; MuJoCo uses one-dimensional flex. Genesis
+reports barycentric section centres. A 160° centreline write rotates the
+sections and passes a signed-volume check on every tetrahedron.
+
+**Static.** CPU, `nu=0.25`, damping 0.05, gravity only; drops in mm.
+The small-deflection comparison uses the sweep's square-section second
+moment, `I = (sqrt(pi) r)^4 / 12`. The stiffer case is the better analytic
+comparison because its deflection is small relative to the free length.
+
+| Nominal E | Euler–Bernoulli | MuJoCo | Genesis, unfitted | Genesis `E = 0.12 × nominal` | Genesis `E = 0.075 × nominal` |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 MPa | 83.27 | 100.99 | 9.96 | 74.77 | 105.66 |
+| 10 MPa | 8.33 | 13.14 | 1.01 | 8.39 | 13.38 |
+
+Unfitted Genesis is about **8.3–8.4× too stiff** relative to the analytic
+beam. A factor of **0.075** reduces the static error against MuJoCo to
+**4.62%** and **1.86%** at the two loads, but it is not an SI material
+conversion. The factor tuned to the analytic high-E point is instead
+about **0.12**. Use an explicit `material.overrides["genesis"]["E"]` when
+calibrating this quasi-static fixture; do not apply either factor globally.
+The 10 MPa static CLI fit gives **763815 Pa** (factor 0.07638), reducing
+relative RMSE from **92.35%** to **0.00294%** on its own plateau. It reached
+the evaluation cap; this number is an in-sample residual, not validation.
+
+**Dynamic.** At 24 times over 0.05–1.20 s, nominal `E=20000` Pa gives
+**70.16%** tip-displacement RMSE relative to the RMS of the MuJoCo trace.
+Fitting `E` gives **16831.19 Pa** and **68.02%** RMSE (33 evaluations).
+This fit and the static correction do not transfer across regimes; neither
+is applied automatically. A separate 0.20 s conformance check verifies visible
+bending and limited axial stretch.
 
 ```sh
 python scripts/calibrate_deformables.py genesis rod_cantilever --reference mujoco \
   --device cpu --reference-device cpu --parameter E=20000,1000,200000 \
-  --evaluations 16 --report /tmp/genesis-rod-fit.json
+  --evaluations 16 --report /tmp/genesis-rod-dynamic.json
+python scripts/calibrate_deformables.py genesis rod_cantilever_static --reference mujoco \
+  --device cpu --reference-device cpu --parameter E=10000000,500000,10000000 \
+  --evaluations 7 --report /tmp/genesis-rod-static.json
 ```
 
 ## Volume calibration v2

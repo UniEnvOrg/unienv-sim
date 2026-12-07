@@ -11,7 +11,7 @@ native frame buffers for masked reset does not change unselected rows.
 | Volume | Per-tetrahedron FEM Elastic | **Exact** tetrahedral topology; density, Young's modulus and Poisson ratio map directly. FEM damping is solver-wide. Volume self-collision is refused on this path; see SAP below. |
 | Liquid | SPH (default); PBD or MPM via `material.overrides["genesis"]["solver"]` | **Exact** fixed slots. SI viscosity and surface tension map to SPH `mu` and `gamma`; PBD relaxation and MPM's `viscous` flag are not equivalent, so those solvers reject SI viscosity/surface tension. |
 | Granular / snow / elastoplastic | MPM Sand / Snow / ElastoPlastic | **Exact** fixed slots, native material models. Sand friction angle converts radians to degrees. Nonzero cohesion is refused. MPM volumes without a canonical tetrahedral mesh are particle systems, not portable vertex-state volumes. |
-| Rod | Slender, square-section `FEM.Elastic` beam (`linear_corotated`, implicit by default) | **Approximated**. The sweep preserves cross-sectional area, not the circular bending/torsion response. Canonical keypoints are the barycentric centres of sections; the build report lists native corner IDs and weights. A keypoint attachment clamps the four corners, not just the centre. |
+| Rod | Slender, square-section `FEM.Elastic` beam (`linear_corotated`, implicit by default) | **Approximated**. The sweep preserves cross-sectional area, not the circular bending/torsion response. Canonical keypoints are the barycentric centres of sections; the build report lists native corner IDs and weights. A keypoint attachment clamps the four corners, not just the centre. Position writes align section tangents and refuse inverted tetrahedra; velocity writes interpolate section translation. For quasi-static fits only, use the measured modulus overrides in the design report, not a global material conversion. |
 
 ## Coupling, placement and replay
 
@@ -67,7 +67,7 @@ native frame buffers for masked reset does not change unselected rows.
   across position writes. It does not transfer to another model or simulator
   and does not capture other solvers, contact caches or all state needed for
   bitwise continuation. Whole-batch `state(include_native=True)` also includes
-  a native checkpoint for the same compiled rigid scene without slots. Default
+  a native checkpoint for the same live compiled rigid scene without slots. The packet includes controller, actuator target and drive override data. Partial checkpoint restore is refused; ordinary masked and MPM writes are unchanged. Default
   recording does not include either packet.
 
 ## Rendering

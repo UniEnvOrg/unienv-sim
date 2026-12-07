@@ -19,8 +19,7 @@ from .scenes import asset, host
 _DERIVED_RULES = {("genesis", "ForceTorque"): ("physics.genesis.wrench",)}
 
 
-_NATIVE_APPROX = {("genesis", "JointTorque"): "physics.genesis.native_joint_torque",
-                  ("genesis", "Tactile"): "physics.genesis.native_tactile"}
+_NATIVE_APPROX = {("genesis", "JointTorque"): "physics.genesis.native_joint_torque"}
 
 
 @pytest.fixture
@@ -104,10 +103,7 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         else:
             for _ in range(100):
                 obs = env.step(None)[0]
-            check(obs, "pressure", [[0., 0.], [0., MASS * G / .16]], 50. if native_approx else 2.5)
-            if native_approx:
-                assert (host(obs["pressure"])[:, 1, 1] > 0).all()
-                np.testing.assert_array_equal(host(obs["pressure"])[:, 0], 0.)
+            check(obs, "pressure", [[0., 0.], [0., MASS * G / .16]], 2.5)
     finally:
         env.close()
 
