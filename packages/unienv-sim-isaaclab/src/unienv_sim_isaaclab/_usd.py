@@ -84,8 +84,9 @@ def set_pose(prim, values):
 class VisualPoseWriter:
     """Own a bounded cache of authored rigid visual root ops on one USD stage."""
 
-    # Keep at most ~4 MiB of Python/Usd handles in a large split renderer.
-    max_cached = 8192
+    # Cover 4096 environments with 64 visual roots each. Entries are lazy;
+    # the measured ~0.45 kB/prim is about 120 MB at this ceiling.
+    max_cached = 1 << 18
 
     def __init__(self, stage):
         from pxr import Tf

@@ -371,9 +371,10 @@ referenced geometry. A 16-row split RTX edit-to-image probe (64×64, RGB,
 depth and visual IDs) measured 28.22 → 17.92 ms on rerun (previously
 28.36 → 19.37 ms). Its sampled center depth was identical before/after;
 the masked mounted-camera test separately verifies
-that edits reach the expected pixels. The split writer caches at most 8,192
-USD op pairs. USD object-change notices invalidate external op-order edits
-and re-composed prims; tests compare authored roots and child world transforms.
+that edits reach the expected pixels. The split writer caches up to 262,144 USD
+op pairs (enough for 4,096 rows × 64 links, approximately 120 MB at the ceiling).
+Entries are created on demand. USD object-change notices invalidate external
+op-order edits and re-composed prims; tests compare root and child world transforms.
 The upstream-only USD view candidate is independent of this repository.
 
 With a planning-only `JointLimits.planning_velocity` of 2 m/s, Newton built
@@ -413,6 +414,8 @@ measure render products, USD, PhysX pinned streams, or Warp solver buffers.
 For split RTX, the process ran local Kit rendering with reference physics,
 five visual transforms per row, one full-batch pose upload, then one masked
 16×16 RGB/depth/ID draw. This measures stage/cache scale, not a full camera atlas.
+These runs used the earlier 8,192-entry cap; the final lazy cap keeps all 10,240
+entries in the 2,048-row case.
 
 | Envs | Peak RSS before / after (KiB) | Peak GPU before / after (MiB) | Cached pairs after |
 |---:|---:|---:|---:|

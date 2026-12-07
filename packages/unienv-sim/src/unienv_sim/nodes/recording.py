@@ -76,7 +76,8 @@ class RecordingNode(WorldNode):
     ``observations`` selects non-image observations (all, none, or top-level
     keys); ``video`` selects RGB camera names. RGB is never requested otherwise.
     Use ``include_render=True`` when runtime edits will be made after reset even
-    though none of the authored specs has ``runtime_control=True``.
+    though none of the authored specs has ``runtime_control=True``. Frames are
+    staged in bounded blocks and the episode becomes readable only at completion.
     """
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
@@ -90,6 +91,7 @@ class RecordingNode(WorldNode):
         self.episodes = []
         self._active, self._finished = {}, set()
         self._metadata = None
+        self._spool = None
 
     def _observation_schema(self, env):
         def keep(space):
@@ -111,6 +113,11 @@ class RecordingNode(WorldNode):
     def _begin(self, env, ids, *, reset_seed=None):
         if not ids:
             return
+        from ..recording._batch import EpisodeBlocks, RecordingSpool
+
+        if self._spool is None:
+            self._spool = RecordingSpool(self.directory)
+
         w = self.world
         if self._metadata is None:
             self._metadata = _build_metadata(w)
@@ -143,6 +150,8 @@ class RecordingNode(WorldNode):
                                                         low=0, high=255, metadata={"kind": "image", "layout": "HWC"})
                                             for name in self.video})
         step_space = DictSpace(NP, step)
+        # Bound resident staging across a batch, not just within one episode.
+        byte_limit = max(1, min(8 << 20, (64 << 20) // len(self.world._ids(self.mask))))
         for i in ids:
             path = self.directory / f"env-{i}-{uuid4().hex}"
             seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
@@ -151,10 +160,12 @@ class RecordingNode(WorldNode):
             sampled = row(phase, i)
             meta = {**self._metadata, "env_index": i, "source_batch_size": w.batch_size, "seed": seeds,
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
+            manifest = json_text(meta)
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
-                                           "manifest": TextSpace(NP, len(json_text(meta)) + 1024), "initial": state_space})
-            self._active[i] = dict(buffer=None, path=path, metadata=meta, initial=row(packet, i),
-                                   step_space=step_space, episode_space=episode_space, success=False, reward=0., render=include)
+                                           "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})
+            self._active[i] = dict(blocks=EpisodeBlocks(self._spool, path, step_space, episode_space, byte_limit=byte_limit), path=path,
+                                   manifest=manifest, initial=row(packet, i, copy=True),
+                                   step_space=step_space, success=False, reward=0., render=include)
 
     def _before_step(self, env, action):
         ids = [int(i) for i in self.world._ids(self.mask) if i not in self._active and i not in self._finished]
@@ -175,14 +186,16 @@ class RecordingNode(WorldNode):
             return
         w = self.world
         obs, reward, terminated, truncated, info = result
+        step_space = next(iter(self._active.values()))["step_space"]
+        action_selected = "action" in step_space.keys()
+        observation_selected = "observation" in step_space.keys()
 
         def selected(space, value):
             if isinstance(space, DictSpace):
                 return {key: selected(space[key], value[key]) for key in space.keys()}
             return value
 
-        observation = next(iter(self._active.values()))["step_space"]
-        obs = selected(observation["observation"], obs) if "observation" in observation.keys() else None
+        obs = selected(step_space["observation"], obs) if observation_selected else None
         ids = np.array(sorted(self._active), dtype=np.intp)
         valid = np.zeros(w.batch_size, dtype=bool)
         valid[ids] = True
@@ -202,11 +215,7 @@ class RecordingNode(WorldNode):
         obs, reward, terminated, truncated, info, packets, rgb = numpy_tree(
             (obs, reward, terminated, truncated, info, packets, rgb), w.backend)
         video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
-
         for i, active in list(self._active.items()):
-            if active["buffer"] is None:
-                active["buffer"] = self._open_buffer(active)
-            buffer = active["buffer"]
             event = row_info(info, i, w.batch_size)
             success = bool(event.get("success", False))
             end, timeout = bool(row(terminated, i)), bool(row(truncated, i))
@@ -214,47 +223,36 @@ class RecordingNode(WorldNode):
             text = json_text(event)
             if len(text) > 16384:
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
-            frame = {"state": row(packets[active["render"]], positions[i]), "info": text, "success": success,
+            frame = {"state": row(packets[active["render"]], positions[i], copy=True), "info": text, "success": success,
                      "reward": r, "terminated": end, "truncated": timeout}
-            fields = buffer.single_space.keys()
-            if "action" in fields:
-                frame["action"] = row(action, i)
-            if "observation" in fields:
-                frame["observation"] = row(obs, i)
+            if action_selected:
+                frame["action"] = row(action, i, copy=True)
+            if observation_selected:
+                frame["observation"] = row(obs, i, copy=True)
             if self.video:
-                frame["video"] = row(rgb, video_rows[i])
-            buffer.append(frame)
+                frame["video"] = row(rgb, video_rows[i], copy=True)
+            active["blocks"].append(frame)
             active["success"] |= success
             active["reward"] += r
             if end or timeout:
                 self._finish(i, "terminated" if end else "truncated")
 
-    @staticmethod
-    def _open_buffer(active):
-        from unienv_data.replay_buffer import ReplayBuffer
-        from unienv_data.storages.hdf5 import HDF5Storage
-
-        return ReplayBuffer.create(HDF5Storage, active["step_space"], cache_path=active["path"], capacity=None,
-                                   compression="lzf", episode_space=active["episode_space"],
-                                   episode_storage_cls=HDF5Storage, episode_capacity=1)
-
     def _finish(self, i, reason):
         active = self._active.pop(i, None)
         if active is None:
             return
-        buffer = active["buffer"]
+        blocks = active["blocks"]
         self._finished.add(i)
-        if buffer is None:
-            return
-        count = len(buffer)
+        count = blocks.length
         try:
             if count:
                 outcome = {"reason": reason, "success": active["success"], "return": active["reward"], "steps": count}
-                buffer.mark_segment_end(episode_data={"episode_index": i, "manifest": json_text({**active["metadata"], "outcome": outcome}),
-                                                      "initial": active["initial"]})
-                buffer.dumps(active["path"])
+                blocks.publish(active["path"], {
+                    "episode_index": i, "manifest": active["manifest"][:-1] + ',"outcome":' + json_text(outcome) + "}",
+                    "initial": active["initial"],
+                })
         finally:
-            buffer.close()
+            blocks.close()
         if count:
             self.episodes.append(active["path"])
             if self.video:
@@ -265,5 +263,18 @@ class RecordingNode(WorldNode):
                                                                                   for name in self.video})
 
     def _close_episodes(self):
-        for i in list(self._active):
-            self._finish(i, "closed")
+        failure = None
+        try:
+            for i in list(self._active):
+                try:
+                    self._finish(i, "closed")
+                except Exception as exc:
+                    # A failed publication must not strand the other rows' spools.
+                    if failure is None:
+                        failure = exc
+        finally:
+            if self._spool is not None:
+                self._spool.close()
+                self._spool = None
+        if failure is not None:
+            raise failure

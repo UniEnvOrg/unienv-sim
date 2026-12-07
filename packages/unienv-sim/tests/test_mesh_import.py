@@ -129,3 +129,19 @@ def test_bad_options_and_bad_file(tmp_path):
         get_importer('stl').load(p)
     with pytest.raises(AssetError, match='Blender'):
         get_importer('fbx').load(tmp_path / 'closed.fbx')
+
+
+def test_decoded_mesh_memo_evicts_by_bytes_in_lru_order():
+    trimesh = pytest.importorskip("trimesh")
+    from unienv_sim.assets.exporters._mesh import MeshMemo, _mesh_bytes
+
+    small = trimesh.creation.box()
+    large = trimesh.creation.icosphere(subdivisions=2)
+    memo = MeshMemo(max_bytes=2 * _mesh_bytes(small))
+    for key in ("first", "second"):
+        assert memo.put(key, [small])
+    assert memo.get("first") == [small]
+    assert memo.put("third", [small])
+    assert memo.get("second") is None
+    assert not memo.put("large", [large]) and memo.get("large") is None
+    assert memo.get("first") == memo.get("third") == [small]

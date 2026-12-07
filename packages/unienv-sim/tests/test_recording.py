@@ -265,3 +265,105 @@ def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monke
     assert set(sparse) == {1, 2}
     for i in sparse:
         compare(sparse[i], dense[i])
+
+
+def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
+    pytest.importorskip("h5py")
+    env, recorder = task_env(scene(), num_envs=3, record=tmp_path)
+    recorder.mask = [True, False, True]
+    values = np.zeros((3, 2))
+    try:
+        env.reset()
+        # Force byte-based spills independently of the frame-count limit.
+        staged = recorder._active[2]["blocks"]
+        staged._byte_limit = 3_000
+        for i in range(70):
+            values[2, 1] = .1 * i / 70
+            env.step(values)
+        assert 0 < staged._written < 70
+        assert staged._written > 50
+        spool = staged._directory
+        assert spool.parent.parent == tmp_path
+        assert (spool / "storage.hdf5").is_file()
+        assert not (spool / "metadata.json").exists()
+        values.fill(-.3)
+        env.reset(mask=[False, False, True])
+        assert not spool.exists()
+        with Episode(recorder.episodes[0]) as episode:
+            assert episode.metadata["env_index"] == 2
+            assert episode.metadata["outcome"]["reason"] == "reset"
+            assert len(episode) == 70
+            np.testing.assert_allclose([episode.frame(i)["action"][1] for i in range(70)],
+                                       .1 * np.arange(70) / 70, atol=1e-8)
+    finally:
+        env.close()
+
+
+def test_recording_schema_uses_no_physics_snapshot(monkeypatch):
+    env, _ = task_env(scene(), num_envs=3)
+    try:
+        env.reset()
+        w = env.world
+        packet = w.record_state(level="L0", include_render=True)
+
+        def must_not_read(*args, **kwargs):
+            raise AssertionError("record_state_space should not read native state")
+
+        monkeypatch.setattr(w, "state", must_not_read)
+        space = w.record_state_space(level="L0", include_render=True)
+        assert set(space["physics"]["arm"].keys()) == packet["physics"]["arm"].keys()
+        for key, value in packet["physics"]["arm"].items():
+            assert space["physics"]["arm"][key].shape == value.shape
+        assert set(space["render"].keys()) == packet["render"].keys()
+    finally:
+        env.close()
+
+
+def test_recording_spool_reaps_orphans_but_not_live_recorders(tmp_path):
+    from uuid import uuid4
+
+    from unienv_sim.recording._batch import RecordingSpool
+
+    orphan = tmp_path / (".unienv-recording-" + uuid4().hex)
+    orphan.mkdir()
+    (orphan / "owner.lock").touch()
+    (orphan / "unfinished.hdf5").touch()
+    unrelated = tmp_path / ".unienv-recording-ordinary-directory"
+    unrelated.mkdir()
+    first = RecordingSpool(tmp_path)
+    try:
+        assert not orphan.exists()
+        second = RecordingSpool(tmp_path)
+        try:
+            assert first.path.is_dir()
+            assert unrelated.is_dir()
+        finally:
+            second.close()
+    finally:
+        first.close()
+    assert not first.path.exists() and not second.path.exists()
+
+
+def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
+    pytest.importorskip("h5py")
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_interface.backends import NumpyComputeBackend
+
+    env, recorder = task_env(scene(), record=tmp_path)
+    try:
+        env.reset()
+        for _ in range(65):
+            env.step(np.zeros((1, 2)))
+    finally:
+        env.close()
+    assert not (tmp_path / ".unienv-recording.lock").exists()
+    # Pin the public disk contract, independently of our Episode adapter.
+    buffer = ReplayBuffer.load_from(recorder.episodes[0], backend=NumpyComputeBackend, read_only=True)
+    try:
+        assert len(buffer) == 65 and buffer.get_episode_segments() == [(0, 65, 0)]
+        np.testing.assert_array_equal(buffer.get_episode_ids(slice(None)), np.zeros(65, dtype=np.int64))
+        record = buffer.get_episode_data(0)
+        assert record["episode_index"] == 0
+        assert record["initial"]["physics"]["arm"]["joint_pos"].shape == (2,)
+    finally:
+        buffer.close()

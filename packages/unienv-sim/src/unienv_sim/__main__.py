@@ -11,6 +11,10 @@ import sys
 
 
 def host(args):
+    if args.kill_on_parent_stdin:
+        from ._owned_process import arm_host
+
+        arm_host()
     from packaging.specifiers import SpecifierSet
     from unienv_interface.remote import RemoteServer
 
@@ -93,6 +97,7 @@ def main():
     p.add_argument('backend')
     p.add_argument('--address', default='tcp://127.0.0.1:0')
     p.add_argument('--ready-file', help=argparse.SUPPRESS)
+    p.add_argument('--kill-on-parent-stdin', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--parent-stdin', action='store_true', help=argparse.SUPPRESS)
     from .assets.commands import install_parser
 
