@@ -856,3 +856,19 @@ def test_render_synced_preserves_typed_refusal_from_runtime_update(operation, ca
         proxy._call('render_synced', {'cam': {'rgb': 'points'}}, None, {}, None, lighting, cameras)
     assert type(exc.value) is error
     assert exc.value.items == (item,)
+
+
+def test_host_placement_is_fixed_before_scene_freeze(monkeypatch, tmp_path):
+    cfg = tmp_path / 'unienv_sim.toml'
+    cfg.write_text('[hosting.reference]\n')
+    monkeypatch.chdir(tmp_path)
+    world = make_world(SceneSpec(.02), physics='reference')
+    other = tmp_path / 'other'
+    other.mkdir()
+    monkeypatch.chdir(other)
+    try:
+        assert world.hosted_physics
+        initialize(world)
+        assert world.hosted_physics and world._session.process.poll() is None
+    finally:
+        world.close()

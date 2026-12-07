@@ -3,9 +3,15 @@ import os
 from pathlib import Path
 
 import numpy as np
-
-from unienv_sim import CameraSpec, HostConfig, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
-
+from unienv_sim import (
+    CameraSpec,
+    HostConfig,
+    Intrinsics,
+    ObjectSpec,
+    Pose,
+    SceneSpec,
+    make_world,
+)
 
 scene = SceneSpec(
     .02,
@@ -16,7 +22,7 @@ scene = SceneSpec(
 )
 mask = np.array([True, False, False])
 world = make_world(scene, physics="mujoco", render="blender", num_envs=3, render_mask=mask,
-                   render_host=HostConfig(env=os.environ.get("BLENDER_ENV", "unienv-sim-blender")))
+                   render_host=HostConfig(interpreter=os.environ["BLENDER_PYTHON"]))
 try:
     world.reload()
     world.reload_stage2()

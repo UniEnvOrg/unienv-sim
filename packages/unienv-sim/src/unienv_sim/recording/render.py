@@ -71,7 +71,7 @@ class EpisodeRenderer:
 
         from ..assets._resources import fingerprint
         from ..plugins import BackendSpec, PhysicsRole, backends
-        from ..world.make import _compose
+        from ..world.make import _compose, _resolve_host_placement
 
         self.episode = episode
         scene = episode.scene()
@@ -87,8 +87,8 @@ class EpisodeRenderer:
         backend = renderer.partition(".")[0]
         spec = BackendSpec("episode-playback", {}, physics=PhysicsRole(
             "unienv_sim.recording.render:_PlaybackWorld", _PlaybackWorld.capabilities, ()))
-        world = _compose(scene, spec=spec, discovered=backends(), render=backend, num_envs=1, device=device,
-                         seed=episode.metadata["seed"]["world"], physics_host=None, render_host=render_host,
+        world = _compose(scene, spec=spec, discovered=backends(), num_envs=1, device=device,
+                         seed=episode.metadata["seed"]["world"], placement=_resolve_host_placement(spec, backend, None, render_host),
                          render_mask=None, options={}, render_options=render_options, checks=(), sensor_choices={},
                          sensor_nodes={}, playback_modes=episode.metadata["slot_modes"])
         self.world, self.cameras = world, tuple(outputs)

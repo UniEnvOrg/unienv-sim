@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, get_args
 
@@ -17,6 +17,7 @@ from ..assets.asset import Asset, Assets
 from ..assets.convert import AssetError
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..errors import UnsupportedError, unsupported
+from ..plugins._config import load_config
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
 from ..scene.alternatives import Alternatives, SelectionError, check_override_keys
@@ -339,6 +340,30 @@ def _check_world_class(world_class, spec, modes):
         raise ValueError(f"Backend {spec.name!r} declares but does not implement park-mode slots")
 
 
+@dataclass(frozen=True)
+class _HostPlacement:
+    physics: HostConfig | None
+    physics_render: HostConfig | None
+    default_render: str | None
+    requested_render: HostConfig | str | Mapping | None
+    configured: Mapping
+
+    def renderer(self, name, physics):
+        if name == physics:
+            return self.physics_render
+        return by_backend(name, self.requested_render if name == self.default_render else None,
+                          configured=self.configured)
+
+
+def _resolve_host_placement(spec, render, physics_host, render_host):
+    configured = load_config().get("hosting", {})
+    default = render if render is not None else (spec.name if spec.render else None)
+    physics = by_backend(spec.name, physics_host, configured=configured)
+    fused = (by_backend(spec.name, render_host if default == spec.name else None, configured=configured)
+             if spec.render else None)
+    return _HostPlacement(physics, fused, default, render_host, configured)
+
+
 def make_world(
     scene: SceneSpec,
     *,
@@ -372,21 +397,22 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
 
+    # Snapshot placement before nodes pick their providers. New camera routes at
+    # freeze resolve against the same configuration, even after cwd/file changes.
+    placement = _resolve_host_placement(spec, render, physics_host, render_host)
+
     def compose(snapshot, checks, sensor_choices, sensor_nodes, ledger):
-        return _compose(snapshot, spec=spec, discovered=discovered, render=render, num_envs=num_envs, device=device, seed=seed,
-                        physics_host=physics_host, render_host=render_host, render_mask=render_mask,
+        return _compose(snapshot, spec=spec, discovered=discovered, num_envs=num_envs, device=device, seed=seed,
+                        placement=placement, render_mask=render_mask,
                         options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices,
                         sensor_nodes=sensor_nodes, ledger=ledger)
 
-    # Resolve placement without launching anything, so component constructors can
-    # select the portable facade before the scene freezes.
-    p_host = by_backend(physics, physics_host)
-    fused_host = by_backend(physics, render_host if render in (None, physics) else None) if spec.render else None
-    return _ComposedWorld(scene, spec, num_envs, device, compose, p_host is not None or fused_host is not None,
-                          render or (physics if spec.render else None))
+    return _ComposedWorld(scene, spec, num_envs, device, compose,
+                          placement.physics is not None or placement.physics_render is not None,
+                          placement.default_render)
 
 
-def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
+def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, render_mask, options,
              render_options, checks, sensor_choices, sensor_nodes, ledger=None, playback_modes=None):
     from ..plugins.registry import _load, get_backend
 
@@ -413,7 +439,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         modes = playback_modes
 
     scene = resolve_intrinsics_presets(scene)
-    default = render if render is not None else (physics if spec.render else None)
+    default = placement.default_render
     render_specs = {}
     if default is not None:
         try:
@@ -476,10 +502,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         keys = consumer_keys(name, "render", families, variant)
         plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.for_variant(variant).lighting,
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
-    p_host = by_backend(physics, physics_host)
-    if render_host is not None and default is None:
+    p_host = placement.physics
+    if placement.requested_render is not None and default is None:
         raise ValueError("render_host needs a default render backend")
-    r_hosts = {name: by_backend(name, render_host if name == default else None) for name in render_specs}
+    r_hosts = {name: placement.renderer(name, physics) for name in render_specs}
     if r_hosts.get(physics) is not None:
         if p_host is not None and r_hosts[physics] != p_host:
             _refuse(WORLD_RULES, "world.host.conflict", "world/host",
@@ -513,8 +539,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         # A native USD runtime may need to initialize before an eager asset
         # conversion loads an incompatible USD library in the same process.
         for name, selection in {**render_specs, physics: spec}.items():
-            placement = p_host if name == physics else r_hosts[name]
-            if placement is None and selection.prepare_assets is not None:
+            host = p_host if name == physics else r_hosts[name]
+            if host is None and selection.prepare_assets is not None:
                 _load(selection.prepare_assets)(device=device)
     for entity, asset in assets.items():
         for selector, material in replacements(asset.overrides):
