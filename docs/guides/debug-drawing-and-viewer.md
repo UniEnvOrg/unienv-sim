@@ -28,7 +28,8 @@ Points to remember:
 
 - Drawings never reach `rgb`.
 - Persistent drawings (`persistent=True`) stay until `clear(name)`; transient ones last one control frame, so issue them from a node's step hook if they should appear in that step's camera observation.
-- The overlay needs `rgb`, `depth` and camera intrinsics (explicit `Intrinsics` or a registered preset). It runs in NumPy on CPU, or in Warp on CUDA with the `overlay` extra.
+- The overlay needs `rgb`, `depth` and camera intrinsics (explicit `Intrinsics` or a registered preset). It runs on CPU with NumPy. The `overlay` extra also enables tiled Warp for
+  large CPU draws and CUDA compositing. The first Warp draw may compile a kernel.
 
 ## The viewer
 

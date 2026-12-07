@@ -176,11 +176,21 @@ def _cuda_device(array):
     return f"cuda:{index}" if kind == 2 else None
 
 
+@lru_cache(maxsize=1)
+def _cpu_rasterizer():
+    try:
+        from ._warp import rasterize
+    except (ImportError, OSError):  # Optional installation, NumPy is always available.
+        return None
+    return rasterize
+
+
 def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
     """Return a new RGB image batch. Depth is metres along +z (+inf for background).
 
     Poses and images are packed in ``env_ids`` order. Use Warp on the input CUDA
-    device (or an explicitly selected CUDA device), and NumPy for CPU images.
+    device (or an explicitly selected CUDA device). On CPU, use tiled Warp for
+    large draws when installed, and NumPy otherwise.
     The nearest debug surface alone blends over the original RGB using its alpha
     per 2x2 coverage sample. Samples share the original scene pixel's depth.
     """
@@ -201,5 +211,17 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
             return xp.from_dlpack(result)
         result = result.numpy()
     else:
-        result = _cpu(_numpy(rgb), _numpy(depth), projected)
+        host_rgb, host_depth = _numpy(rgb), _numpy(depth)
+        # Small draws are faster without binning/launch, and should not trigger
+        # Warp's first-use compilation. Large screen-filling draws that would
+        # need an oversized tile index also fall back to the streaming loop.
+        bounds = projected[2]
+        rasterize = None
+        if len(bounds) >= 128 and host_depth.dtype == np.float32:
+            tiles = bounds // 16
+            incidences = np.prod(tiles[:, 2:] - tiles[:, :2] + 1, axis=1, dtype=np.int64).sum()
+            if incidences <= 1_000_000:
+                rasterize = _cpu_rasterizer()
+        result = (rasterize(host_rgb, host_depth, projected, "cpu").numpy() if rasterize is not None else
+                  _cpu(host_rgb, host_depth, projected))
     return xp.asarray(result, device=getattr(rgb, "device", None))

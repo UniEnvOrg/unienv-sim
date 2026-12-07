@@ -44,11 +44,12 @@ class Viewer:
     the GUI reset/pause/single-step controls, advances the provided env, and
     publishes that state. The GUI callbacks never touch the simulator thread.
     A standalone viewer (no env) is read-only, including when fed state remotely.
-    For large grids, ``instanced=True`` uses one Viser instanced GLB per visual
-    link rather than independent handles. Single-env selection uses handles.
+    Grids of at least eight displayed environments use one Viser instanced GLB
+    per visual link when supported by the server. Set ``instanced=False`` for
+    individual handles, or ``True`` to require instancing. Single layout uses handles.
     """
 
-    def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=False,
+    def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=None,
                  host="127.0.0.1", port=8080, server=None, cameras=None, camera_hz=15.0,
                  plots=None, plot_reward=True, history=240):
         if layout not in {"grid", "single"}:
@@ -64,7 +65,6 @@ class Viewer:
         self.env_ids = tuple(map(int, ids))
         self._row = dict(zip(self.env_ids, range(len(ids))))
         self._layout, self._closed, self._owns_server = layout, False, server is None
-        self._instanced = instanced
         self._control = SimpleQueue()
         self._folders = []
         self._root = "/unienv"
@@ -89,6 +89,12 @@ class Viewer:
         except ImportError as exc:
             raise RuntimeError("The browser viewer requires unienv-sim[viz]") from exc
         self.server = server if server is not None else viser.ViserServer(host=host, port=port, label="UniEnv Sim")
+        supports_instancing = callable(getattr(self.server.scene, "add_batched_glb", None))
+        if instanced and not supports_instancing:
+            if self._owns_server:
+                self.server.stop()
+            raise ValueError("This Viser server does not support instanced GLBs")
+        self._instanced = (layout == "grid" and len(ids) >= 8 and supports_instancing) if instanced is None else instanced
         self._unsubscribe = world.viz.subscribe()
         try:
             self._setup_scene(spacing)
