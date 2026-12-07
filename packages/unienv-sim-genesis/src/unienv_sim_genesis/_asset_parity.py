@@ -1,5 +1,6 @@
 """Simulator-free Genesis adapter rules."""
 
+from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
@@ -21,5 +22,12 @@ def physics_transport(ir):
     # The Genesis adapter binds collision settings to their exact source, or
     # refuses ambiguous names in the native parser. Restitution's native
     # mapping is reported separately from the URDF transport decision.
-    contacts = {g.name for link in ir.links for g in link.collisions}
-    return lambda loss: loss.feature in restored or loss.feature == "contact_parameters" and loss.item in contacts
+    contacts = {geom.name for link in ir.links for geom in link.collisions
+                if not geom.contact.backends.get("genesis")}
+    planes = {geom.name for link in ir.links for geom in link.collisions if isinstance(geom.geometry, Plane)}
+
+    def declared_restore(loss):
+        return (loss.feature in restored or loss.feature == "contact_parameters" and loss.item in contacts
+                or loss.feature == "collision_geometry" and loss.item in planes)
+
+    return declared_restore

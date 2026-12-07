@@ -59,7 +59,9 @@ def test_genesis_transport_refuses_meaning_changing_contact():
     bad = Asset(AssetIR("box", "base", (Link("base", collisions=(collider,)),)))
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", bad)]), physics="genesis")
     try:
-        with pytest.raises(ValueError, match="unsupported Genesis-specific contact settings"):
+        with pytest.raises(SelectionError) as exc:
             world.reload()
+        assert any(item.rule_id == "asset.contact_parameters.dropped" and item.category == "refused"
+                   for item in exc.value.items)
     finally:
         world.close()
