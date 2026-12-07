@@ -2,9 +2,9 @@
 
 import numpy as np
 
-from unienv_sim.scene.spec import PointLight
+from unienv_sim.scene.spec import PointLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
-from unienv_sim.world.lighting import direction
+from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
@@ -37,7 +37,6 @@ class ClassicGL:
         self._debug = {}
         self._cameras = {c.name: c for c in scene.cameras}
         self._rigs, self._light_names = {}, {}
-        self._environments, self._env_rows = (), ()
         self._skybox_size = 256
         self._render_sample = dict(sample.values)
         if "render" not in self.roles:
@@ -63,7 +62,7 @@ class ClassicGL:
         for variant, plan in getattr(self, "_lighting_plans", {}).items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}
-            for rig in rigs:
+            for rig in plan.batch(sample, uncapped=True) if plan.capabilities.max_lights is not None else rigs:
                 for light in rig.lights:
                     if light.name not in bank:
                         name = bank[light.name] = f"__{variant}_light{len(bank)}"
@@ -79,10 +78,6 @@ class ClassicGL:
                 size = self._skybox_size
                 self._spec.add_texture(name="__unienv_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                        width=size, height=6*size, nchannel=3, data=np.zeros(18*size*size, dtype=np.uint8))
-            else:
-                from .ibl import add_environments
-
-                self._environments, self._env_rows = add_environments(self._spec, rigs)
 
     def _bind_render(self):
         m = self._model
@@ -95,7 +90,6 @@ class ClassicGL:
             # The classic renderer uses the first skybox in the model.
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
                 mj.mjtTexture.mjTEXTURE_CUBE)
-        self._env_ids = {name: native_id(m, "light", name) for name in self._environments}
         self._geom_labels = np.zeros(m.ngeom, np.int32)
         self._labels = {0: "background"}
         labels = {}
@@ -147,6 +141,10 @@ class ClassicGL:
         for name in self._cameras:
             if name in sample.values:
                 self._render_sample[name]["pose"][sample.env_ids] = sample.values[name]["pose"]
+
+    def update_render_lighting(self, sample):
+        for variant in self._rigs:
+            self._rigs[variant] = self.lighting(variant).batch(sample)
 
     def sync(self, state, mask=None):
         if not self._render_only:
@@ -293,9 +291,7 @@ class ClassicGL:
                         if "normals" in filament:
                             native |= {"depth", "seg"}
                         rig = self._activate_lights(d, "filament", row)
-                        env_name, nits = self._env_rows[row]
-                        self._filament.prepare(m, d, self._light_ids["filament"], rig,
-                                               self._env_ids.get(env_name), nits)
+                        self._filament.prepare(m, d, self._light_ids["filament"], rig)
                         results = self._filament.render(d, c, pose, cid, native, self._geom_labels, self._append_debug, row)
                         for key in filament:
                             frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
@@ -306,14 +302,17 @@ class ClassicGL:
                     renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
                     # Classic mjv_updateScene in 4.0.1 doesn't propagate the
                     # deprecated attenuation/exponent fields from MjModel.
-                    point_ids = {self._light_ids["gl"][light.name] for light in rig.lights
-                                 if type(light) is PointLight}
+                    lights = {self._light_ids["gl"][light.name]: light for light in rig.lights}
                     for native in renderer.scene.lights[:renderer.scene.nlight]:
                         if native.id >= 0:
                             native.attenuation[:] = m.light_attenuation[native.id]
                             native.exponent = m.light_exponent[native.id]
-                            if native.id in point_ids:
+                            light = lights.get(native.id)
+                            if type(light) is PointLight:
                                 native.cutoff = 180.
+                            elif isinstance(light, SpotLight):
+                                native.cutoff = light.cone_angle
+                                native.exponent = spot_exponent(light.cone_angle, light.cone_softness)
                     if classic & {"rgb", "rgb_debug"}:
                         self._set_gl_skybox(renderer, rig)
                     if "rgb" in classic:

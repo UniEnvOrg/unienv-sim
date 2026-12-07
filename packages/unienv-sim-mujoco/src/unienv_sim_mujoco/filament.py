@@ -1,13 +1,15 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
+from collections import OrderedDict
 import struct
 
 import numpy as np
 
-from unienv_sim.scene.spec import DistantLight
+from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 
+from .ibl import image_model
 from .lighting import skybox_radiance
 from .gpu import filament_context
 from .model import mj
@@ -54,7 +56,9 @@ class Filament:
         self.targets = {}
         self.groups = model.geom_group.copy()
         self._hidden = set()
-        self._sky = {}
+        self._sky = OrderedDict()
+        self._ibl = OrderedDict()
+        self._active_ibl = None
         self.context.set_clear_color(np.zeros(3, dtype=np.float32))
 
     def _target(self, w, h, output):
@@ -70,19 +74,40 @@ class Filament:
             self.targets[key] = target, read, buffer
         return self.targets[key]
 
-    def prepare(self, model, data, light_ids, rig, env_id, nits):
+    def _image_light(self, dome, ev):
+        key = (dome.texture, dome.layout, dome.rotation, dome.color) if dome else None
+        entry = self._ibl.pop(key, None)
+        if entry is None:
+            model, scale = image_model(key)
+            resources = self.api.ModelResources(self.context, model)
+            lights = self.api.ModelLights(self.scene, resources)
+            light = lights.get_light(0)
+            self.scene.remove_light(light)
+            entry = (model, resources, lights, light, scale)
+        self._ibl[key] = entry
+        _, _, _, light, scale = entry
+        if self._active_ibl is not light:
+            if self._active_ibl is not None:
+                self.scene.remove_light(self._active_ibl)
+            self.scene.add_light(light)
+            self._active_ibl = light
+        if len(self._ibl) > 16:
+            self._ibl.popitem(last=False)
+        # Keep sky intensity defined when there is no emitting dome.
+        nits = dome.intensity * scale if dome else 0.
+        ibl = radiance_gain(nits, ev) * _FILAMENT_IBL if nits else _DEFAULT_SKY_INTENSITY
+        light.set_intensity(ibl)
+        return ibl
+
+    def prepare(self, model, data, light_ids, rig):
         self.lights.update(data)
         self.shadows = any(light.cast_shadows for light in rig.lights)
         for lid in range(model.nlight):
             native = self.lights.get_light(lid)
             if native is not None:
                 native.set_active(False)
-        # A nonzero multiplier on a black cube keeps native sky intensity defined
-        # when the authored rig has no IBL (and contributes zero light to geometry).
-        ibl = radiance_gain(nits, rig.exposure_ev100) * _FILAMENT_IBL if nits else _DEFAULT_SKY_INTENSITY
-        env = self.lights.get_light(env_id)
-        env.set_intensity(ibl)
-        env.set_active(True)
+        dome = rig.dome if rig.dome is not None and rig.dome.intensity else None
+        ibl = self._image_light(dome, rig.exposure_ev100)
         self.has_background = rig.background is not None
         if self.has_background:
             pixels = skybox_radiance(rig.background, rig.exposure_ev100, size=256, classic_axes=True)
@@ -90,7 +115,8 @@ class Filament:
             # pre-divide the independent sky radiance by that factor.
             gain = _DEFAULT_SKY_INTENSITY / ibl
             token = (id(pixels), gain)
-            if token not in self._sky:
+            entry = self._sky.pop(token, None)
+            if entry is None:
                 api = self.api
                 texture = self.context.create_texture(api.TextureConfig(width=pixels.shape[2], height=pixels.shape[1],
                     format=api.PixelFormat.PIXEL_FORMAT_KTX, color_space=api.ColorSpace.COLORSPACE_LINEAR,
@@ -98,8 +124,11 @@ class Filament:
                 data_upload = api.TextureData()
                 data_upload.set_image(_sky_ktx(pixels, gain))
                 texture.upload(data_upload)
-                self._sky[token] = pixels, texture
-            self.scene.set_skybox(self._sky[token][1])
+                entry = pixels, texture
+            self._sky[token] = entry
+            self.scene.set_skybox(entry[1])
+            if len(self._sky) > 16:
+                self._sky.popitem(last=False)
         self.renderables.update(data)
         hidden = set(np.flatnonzero((model.geom_group == 5) & (self.groups < 3)).tolist())
         for gid in self._hidden ^ hidden:
@@ -114,6 +143,9 @@ class Filament:
             native.set_color(light.color)
             strength = light.illuminance if isinstance(light, DistantLight) else candela(light)
             native.set_intensity(radiance_gain(strength, rig.exposure_ev100) * _FILAMENT_DIRECT)
+            if isinstance(light, SpotLight):
+                native.set_cutoff(light.cone_angle)
+                native.set_softness(light.cone_softness)
             native.set_active(True)
 
     def render(self, data, spec, pose, camera_id, keys, labels, append_debug, row):

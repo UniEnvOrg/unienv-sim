@@ -544,6 +544,10 @@ class GenesisWorld(SimWorld, Renderer):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
+    def update_render_lighting(self, sample):
+        if self._cameras:
+            self._cameras.update_lighting(self._scene, sample)
+
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask))
 
