@@ -11,6 +11,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
+from .helpers import lighting_camera
 from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
@@ -27,11 +28,6 @@ def variants(sim_backend):
 def _make_world(scene, backend, **kwargs):
     physics = backend if get_backend(backend).physics else "reference"
     return make_world(scene, physics=physics, render=backend, **kwargs)
-
-
-def _camera(consumer, name="camera"):
-    return CameraSpec(name, (64, 64), Intrinsics(64, 64, 32, 32), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
-                      outputs={"rgb": consumer})
 
 
 def test_card_photometry(sim_backend, variants, tmp_path, record_property):
@@ -53,7 +49,7 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
             if kind not in caps.lights:
                 continue
             lighting = Lighting(lights=[light], dome=None, exposure_ev100=ev)
-            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[_camera(consumer)], lighting=lighting)
+            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[lighting_camera(consumer)], lighting=lighting)
             world = _make_world(scene, sim_backend)
             try:
                 initialize(world)
@@ -88,7 +84,7 @@ def test_spot_axis_and_cone(sim_backend, variants, tmp_path):
         for quat in ((1., 0., 0., 0.), (0., 1., 0., 0.)):
             light = SpotLight("spot", pose=Pose((0, 0, 1.01), quat), cone_angle=angle,
                               power=lux*spot_solid_angle(angle, 0.), cast_shadows=False)
-            scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+            scene = SceneSpec(.02, objects=[card], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                               lighting=Lighting(lights=[light], dome=None))
             world = _make_world(scene, sim_backend)
             try:
@@ -124,7 +120,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
     lighting = _ranked(path)
     opts = lighting.options
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], lighting=lighting,
-                      cameras=[_camera(f"{sim_backend}.{v}", v) for v in variants])
+                      cameras=[lighting_camera(f"{sim_backend}.{v}", v) for v in variants])
     record = {}
     record_property("lighting", record)
     for pinned in (False, True):
@@ -170,7 +166,7 @@ def test_per_env_blocking_item(sim_backend, variants):
                 "dome": dict(dome=DomeLight(intensity=Uniform(1., 4.), visible=False)),
                 "background": dict(background=Background(color=(1., 1., 1.), intensity=Uniform(8., 16.)))}
         alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
-        c = _camera(f"{sim_backend}.{variant}")
+        c = lighting_camera(f"{sim_backend}.{variant}")
         with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
             _make_world(SceneSpec(.02, cameras=[c], lighting=alt), sim_backend, num_envs=2).freeze_scene()
         return
@@ -186,7 +182,7 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
             continue
         tested = True
         light = DistantLight("sun", illuminance=Uniform(500., 1300.), angle=0., cast_shadows=False)
-        scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+        scene = SceneSpec(.02, objects=[card], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                           lighting=Lighting(dome=None, lights=[light], exposure_ev100=ev))
         world = _make_world(scene, sim_backend, num_envs=4, seed=28)
         try:
@@ -216,7 +212,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
         for enabled in (False, True):
             sun = DistantLight("sun", pose=Pose((.8, 0., .8), (np.cos(np.pi/8), 0., np.sin(np.pi/8), 0.)),
                                illuminance=2000., angle=0., cast_shadows=enabled)
-            scene = SceneSpec(.02, objects=[card, block], cameras=[_camera(f"{sim_backend}.{variant}")],
+            scene = SceneSpec(.02, objects=[card, block], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                               lighting=Lighting(dome=None, lights=[sun]))
             world = initialize(_make_world(scene, sim_backend))
             try:
@@ -249,7 +245,7 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
         if "texture" in caps.dome:
             continue
         dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
-        scene = SceneSpec(.02, cameras=[_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
+        scene = SceneSpec(.02, cameras=[lighting_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
         world = initialize(_make_world(scene, sim_backend, num_envs=2))
         try:
             pipe = world.render_pipeline

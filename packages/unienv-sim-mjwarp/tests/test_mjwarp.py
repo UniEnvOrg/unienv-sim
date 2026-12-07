@@ -293,9 +293,9 @@ def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, o
 
 @needs_gpu
 def test_static_render_reuses_transforms_and_power_of_two_mask_contexts(monkeypatch):
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    world = initialize(make_world(_projection_scene("mjwarp.raytrace", ["rgb", "depth", "seg_visual"]),
+    world = initialize(make_world(projection_scene("mjwarp.raytrace", ["rgb", "depth", "seg_visual"]),
                                   physics="mjwarp", num_envs=8))
     try:
         renderer = world._composed_world

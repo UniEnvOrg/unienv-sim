@@ -13,7 +13,7 @@ import statistics
 import time
 
 from unienv_sim import HostConfig, make_env, make_world
-from unienv_sim.conformance.test_sensors import CASES, sensor_case
+from unienv_sim.conformance.helpers import CASES, sensor_case
 from unienv_sim.plugins import backends
 
 

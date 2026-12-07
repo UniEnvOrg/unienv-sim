@@ -13,7 +13,7 @@ from unienv_sim.assets.ir import Joint
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.graphics import GraphicsUnavailable
 
-from .pytest_plugin import requested_backends
+from .helpers import projection_scene
 from .parity_evidence import claim
 from .scenes import asset, grey_card, host, initialize
 
@@ -24,46 +24,6 @@ def render_role(sim_backend):
     if role is None:
         pytest.skip("backend has no renderer")
     return role
-
-
-def _projection_scene(variant, outputs):
-    # Camera turned +90 degrees about Z: world Y becomes camera horizontal,
-    # world -X vertical. Both test points are off-axis so radial depth is wrong.
-    quat = (np.sqrt(.5), 0., 0., np.sqrt(.5))
-    objects = [ObjectSpec("marker", asset("box.urdf"), fixed=True, pose=Pose((.18, .27, 1.8), quat)),
-               ObjectSpec("other", asset("box.urdf"), fixed=True, pose=Pose((-.3, -.28, 2.1), quat))]
-    return SceneSpec(.02, objects=objects, cameras=[CameraSpec("camera", (112, 80), Intrinsics(132, 81, 42, 34),
-        pose=Pose((.03, -.02, .25), quat), outputs=dict.fromkeys(outputs, variant), near=.04, far=7.)])
-
-
-def _graphics_cases(metafunc):
-    cases = []
-    force = set(metafunc.config.getoption("--graphics-path") or ())
-    for backend in requested_backends(metafunc.config):
-        role = get_backend(backend).render
-        if role is None:
-            if not force:
-                cases.append(pytest.param(backend, None, id=backend))
-            continue
-        caps = role.capabilities
-        for variant in caps.renderers:
-            paths = caps.variants.get(variant, caps).graphics
-            for g in paths:
-                for device in g.devices:
-                    path = f"{backend}.{variant}/{g.api}/{device}"
-                    if (path in force if force else device in g.verified):
-                        cases.append(pytest.param(backend, (variant, g.api, device, path in force), id=path))
-            if not force:
-                if not paths:
-                    cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
-                elif not any(g.verified for g in paths):
-                    cases.append(pytest.param(backend, None, id=f"{backend}.{variant}/unverified",
-                                              marks=pytest.mark.skip(reason="no verified graphics path; use --graphics-path")))
-    if force:
-        unknown = force - {p.id for p in cases}
-        if unknown:
-            raise pytest.UsageError(f"Unknown --graphics-path: {sorted(unknown)} (check --backend and declarations)")
-    metafunc.parametrize(("sim_backend", "graphics_path"), cases)
 
 
 def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_path, record_property):
@@ -83,7 +43,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
         outputs = variant_caps.outputs & {"rgb", "depth", "seg_link"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
-        scene = _projection_scene(f"{render}.{variant}", outputs)
+        scene = projection_scene(f"{render}.{variant}", outputs)
         physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
         try:
             world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1,
@@ -157,7 +117,7 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
         pytest.skip("separate debug pass not declared")
     assert {"rgb", "rgb_debug"} <= caps.outputs
     for variant in caps.renderers:
-        scene = _projection_scene(f"{sim_backend}.{variant}", ("rgb", "rgb_debug"))
+        scene = projection_scene(f"{sim_backend}.{variant}", ("rgb", "rgb_debug"))
         name = sim_backend if get_backend(sim_backend).physics else "reference"
         world = initialize(make_world(scene, physics=name, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
@@ -333,7 +293,7 @@ _SEG_LABELS = {
 
 def _segmentation_scene(variant, levels, *, singles=False):
     outputs = [f"seg_{level}" for level in levels]
-    scene = _projection_scene(variant, outputs)
+    scene = projection_scene(variant, outputs)
     marker = scene.objects[0]
     ir = marker.asset.ir
     base = ir.links[0]
@@ -464,7 +424,7 @@ def test_segmentation_agrees_across_renderers(pytestconfig):
 @pytest.mark.parametrize("bad", ["bad.name", "bad/name"])
 @pytest.mark.parametrize("field", ["entity", "slot", "choice", "camera", "output"])
 def test_segmentation_scene_key_validation(bad, field):
-    scene = _projection_scene("reference.points", ("seg_link",))
+    scene = projection_scene("reference.points", ("seg_link",))
     if field == "entity":
         scene.objects[0].name = bad
     elif field in {"slot", "choice"}:

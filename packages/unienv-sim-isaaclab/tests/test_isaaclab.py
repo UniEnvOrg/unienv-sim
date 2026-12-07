@@ -268,7 +268,7 @@ def test_recordable_native_wrench_and_ray_caster():
     from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, make_world
     from unienv_sim.assets.ir import CollisionGeom, Inertial, Link, TriangleMesh
     from unienv_sim.conformance.scenes import host, initialize
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
 
     import trimesh
 
@@ -882,7 +882,7 @@ def test_native_imu_orientation_after_masked_write_without_solver_tick():
         pytest.skip("requires Isaac Lab GPU runtime")
     from unienv_sim import Pose, make_env, make_world
     from unienv_sim.conformance.scenes import host
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim.nodes import IMUNode
     from unienv_sim.state import fields as f
     from unienv_sim.state.kinematics import compose_pose

@@ -1,0 +1,118 @@
+"""Reusable conformance scenes and tasks for backend tests and verification tools.
+
+These builders do not collect tests or start a simulator. Use ``projection_scene``
+for metric depth and labels, ``sensor_case`` with a kind from ``CASES`` for analytic
+sensors, ``lighting_camera`` for the photometry target, and ``mechanism`` or
+``ReachTask`` for actuator and recording checks.
+"""
+
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+
+from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
+from unienv_sim.assets.ir import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link
+from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode, TactileNode, TaskNode, TaskSignals
+
+from .scenes import asset
+
+__all__ = ("ARM", "CASES", "G", "MASS", "ReachTask", "lighting_camera", "mechanism", "projection_scene", "sensor_case")
+
+
+def projection_scene(variant, outputs):
+    """Build the off-axis metric-depth and label test scene."""
+    # Camera turned +90 degrees about Z: world Y becomes camera horizontal,
+    # world -X vertical. Both test points are off-axis so radial depth is wrong.
+    quat = (np.sqrt(.5), 0., 0., np.sqrt(.5))
+    objects = [ObjectSpec("marker", asset("box.urdf"), fixed=True, pose=Pose((.18, .27, 1.8), quat)),
+               ObjectSpec("other", asset("box.urdf"), fixed=True, pose=Pose((-.3, -.28, 2.1), quat))]
+    return SceneSpec(.02, objects=objects, cameras=[CameraSpec("camera", (112, 80), Intrinsics(132, 81, 42, 34),
+        pose=Pose((.03, -.02, .25), quat), outputs=dict.fromkeys(outputs, variant), near=.04, far=7.)])
+
+
+def lighting_camera(consumer, name="camera"):
+    """Return the top-down camera for the photometry target."""
+    return CameraSpec(name, (64, 64), Intrinsics(64, 64, 32, 32), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
+                      outputs={"rgb": consumer})
+
+
+def mechanism(**actuator):
+    """Return a one-DOF prismatic mechanism with the requested actuator."""
+    box = Box((.1, .12, .13))
+    return Asset(AssetIR("slide", "base", (Link("base"), Link("carriage",
+        Inertial(1, inertia=(.006, .005, .004, 0, 0, 0)), collisions=(CollisionGeom("box", box),))),
+        (Joint("slide", "prismatic", "base", "carriage", axis=(1, 0, 0), limits=JointLimits(-4., 4.)),),
+        actuators=(Actuator("drive", "slide", **(actuator or {"kind": "effort"})),)))
+
+
+class ReachTask(TaskNode):
+    """Score the second arm joint position for recording and replay checks."""
+
+    def evaluate(self, state):
+        position = state["arm"]["joint_pos"][:, 1]
+        success = position > .29
+        return TaskSignals(position, success & False, success)
+
+
+MASS, G, ARM = 2., 9.81, .25
+CASES = {"IMU": IMUNode, "ForceTorque": ForceTorqueNode, "JointTorque": JointTorqueNode,
+         "Range": RangeNode, "Tactile": TactileNode}
+
+
+def _inertia(mass=MASS, com=(0., 0., 0.)):
+    return Inertial(mass, com, (.03, .03, .03, 0., 0., 0.))
+
+
+def _block(name, size=None):
+    shapes = () if size is None else (CollisionGeom("collision", Box(size)),)
+    return Asset(AssetIR(name, name, (Link(name, _inertia(), collisions=shapes),)))
+
+
+def _tree(kind):
+    joint = Joint("pivot", kind, "base", "load", axis=(0., 1., 0.) if kind == "revolute" else (0., 0., 1.))
+    com = (ARM, 0., 0.) if kind != "continuous" else (0., 0., 0.)
+    links = (Link("base", _inertia()), Link("load", _inertia(com=com)))
+    actuators = (Actuator("drive", "pivot", "position", kp=4000., kd=20.),) if kind == "revolute" else ()
+    return Asset(AssetIR("rig", "base", links, (joint,), actuators=actuators))
+
+
+def sensor_case(kind, backend=None):
+    """Return the analytic scene and node parameters for a declared sensor kind."""
+    scene, params = _sensor_case(kind)
+    if backend in {"isaaclab", "isaaclab-newton"} and kind == "ForceTorque":
+        # Isaac binds an incoming joint wrench only at uncollapsed cuts. A
+        # free horizontal axis keeps this fixture articulated without changing
+        # its analytic gravity force or torque.
+        robot = scene.robots[0]
+        ir = robot.asset.ir
+        joint = replace(ir.joints[0], type="prismatic", axis=(1., 0., 0.))
+        scene = replace(scene, robots=(replace(robot, asset=Asset(replace(ir, joints=(joint,)))),))
+        params["pose"] = Pose((.1, .2, 0.), (2**-.5, 0., 0., 2**-.5))
+    if kind == "Range" and backend not in {"isaaclab", "isaaclab-newton"}:
+        # MuJoCo-family native rangefinding requires verbatim MJCF collision
+        # geoms rather than regenerated, invisible collision proxies.
+        path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
+        eye, wall = scene.objects
+        scene = replace(scene, objects=(eye, replace(wall, asset=Asset.load({"*": path, "mujoco": path}))))
+    if backend == "mjx" and kind in {"ForceTorque", "Range"}:
+        # The JAX MJX solver requires a nonempty generalized state. A free,
+        # collision-free body makes these otherwise static fixtures step-able.
+        scene = replace(scene, objects=(*scene.objects, ObjectSpec("free", _block("free"))))
+    return scene, params
+
+
+def _sensor_case(kind):
+    if kind == "Range":
+        wall = asset("sensor-wall.xml")
+        return SceneSpec(.01, objects=(ObjectSpec("eye", _block("eye"), fixed=True),
+                                      ObjectSpec("wall", wall, Pose((2.1, 0., 0.)), fixed=True))), {
+                                          "mount": ("eye", "eye"), "directions": [(1, 0, 0), (-1, 0, 0)]}
+    if kind == "Tactile":
+        return SceneSpec(.01, objects=(ObjectSpec("pad", _block("pad", (.8, .8, .1)), fixed=True),
+                                      ObjectSpec("box", _block("box", (.14, .14, .14)), Pose((.18, .18, .122))))), {
+                                          "mount": ("pad", "pad"), "pose": Pose((0., 0., .05)),
+                                          "size": (.8, .8), "shape": (2, 2), "depth": .03}
+    joint = {"IMU": "continuous", "ForceTorque": "fixed", "JointTorque": "revolute"}[kind]
+    params = {"entity": "rig", "joints": ["pivot"]} if kind == "JointTorque" else {"mount": ("rig", "load")}
+    return SceneSpec(.01, robots=(RobotSpec("rig", _tree(joint)),)), params

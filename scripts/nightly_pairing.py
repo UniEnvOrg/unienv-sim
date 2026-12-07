@@ -46,7 +46,7 @@ def main():
     import numpy as np
     from unienv_sim import HostConfig, ObjectSpec, Pose, make_world
     from unienv_sim.conformance.scenes import asset, host, initialize
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
     from unienv_sim.plugins import get_backend
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -64,7 +64,7 @@ def main():
         if variant not in role.capabilities.renderers or "depth" not in caps.outputs:
             raise ValueError(f"{args.renderer} does not expose metric depth")
         kind = "seg_link" if "seg_link" in caps.outputs else None
-        scene = _projection_scene(args.renderer, ("depth", kind) if kind else ("depth",))
+        scene = projection_scene(args.renderer, ("depth", kind) if kind else ("depth",))
         marker = scene.objects[0]
         # One rigid collision link; gravity alone produces the motion. Keep
         # its orientation fixed and leave the projection fixture unobstructed.

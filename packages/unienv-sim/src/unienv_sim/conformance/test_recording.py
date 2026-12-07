@@ -5,17 +5,11 @@ import numpy as np
 import pytest
 from unienv_interface.world import WorldNode
 
+from .helpers import ReachTask
 from .. import NativeNode, RobotSpec, SceneSpec, make_env, make_world
-from ..nodes import ActuatorTargetNode, RecordingNode, TaskNode, TaskSignals
+from ..nodes import ActuatorTargetNode, RecordingNode
 from ..recording import Episode, StateReplay, replay_gate
 from .scenes import asset
-
-
-class _Reach(TaskNode):
-    def evaluate(self, state):
-        position = state["arm"]["joint_pos"][:, 1]
-        success = position > .29
-        return TaskSignals(position, success & False, success)
 
 
 def test_record_and_replay_task(sim_backend, create_world, physics, tmp_path, record_property):
@@ -23,7 +17,7 @@ def test_record_and_replay_task(sim_backend, create_world, physics, tmp_path, re
     scene = SceneSpec(.02, robots=[RobotSpec("arm", asset("arm.xml"))])
 
     def compose(world, extra=()):
-        return make_env(world, [ActuatorTargetNode(world, "targets", "arm"), _Reach(world, "reach"), *extra])
+        return make_env(world, [ActuatorTargetNode(world, "targets", "arm"), ReachTask(world, "reach"), *extra])
 
     world = create_world(scene, seed=42)
     recorder = RecordingNode(world, directory=tmp_path, task="recording/reach")

@@ -4,19 +4,12 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, ObjectSlot, ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, Uniform
-from unienv_sim.assets import (Actuator, ActuatorOverride, AssetIR, AssetOverrides, Box, CollisionGeom,
-                               GeomOverride, Inertial, Joint, JointLimits, JointOverride, Link, LinkOverride)
+from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides,
+                               GeomOverride, JointOverride, LinkOverride)
 from unienv_sim.plugins import resolve_component
 
+from .helpers import mechanism
 from .scenes import host, initialize
-
-
-def mechanism(**actuator):
-    box = Box((.1, .12, .13))
-    return Asset(AssetIR("slide", "base", (Link("base"), Link("carriage",
-        Inertial(1, inertia=(.006, .005, .004, 0, 0, 0)), collisions=(CollisionGeom("box", box),))),
-        (Joint("slide", "prismatic", "base", "carriage", axis=(1, 0, 0), limits=JointLimits(-4., 4.)),),
-        actuators=(Actuator("drive", "slide", **(actuator or {"kind": "effort"})),)))
 
 
 def test_sampled_mass_changes_acceleration_and_only_selected_rows(create_world, sim_backend, physics):

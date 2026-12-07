@@ -31,6 +31,40 @@ def requested_backends(config):
                                for b in group.split(",") if b.strip()))
 
 
+
+def graphics_cases(metafunc):
+    import pytest
+
+    from unienv_sim.plugins import get_backend
+
+    cases = []
+    force = set(metafunc.config.getoption("--graphics-path") or ())
+    for backend in requested_backends(metafunc.config):
+        role = get_backend(backend).render
+        if role is None:
+            if not force:
+                cases.append(pytest.param(backend, None, id=backend))
+            continue
+        caps = role.capabilities
+        for variant in caps.renderers:
+            paths = caps.variants.get(variant, caps).graphics
+            for g in paths:
+                for device in g.devices:
+                    path = f"{backend}.{variant}/{g.api}/{device}"
+                    if (path in force if force else device in g.verified):
+                        cases.append(pytest.param(backend, (variant, g.api, device, path in force), id=path))
+            if not force:
+                if not paths:
+                    cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
+                elif not any(g.verified for g in paths):
+                    cases.append(pytest.param(backend, None, id=f"{backend}.{variant}/unverified",
+                                              marks=pytest.mark.skip(reason="no verified graphics path; use --graphics-path")))
+    if force:
+        unknown = force - {p.id for p in cases}
+        if unknown:
+            raise pytest.UsageError(f"Unknown --graphics-path: {sorted(unknown)} (check --backend and declarations)")
+    metafunc.parametrize(("sim_backend", "graphics_path"), cases)
+
 def _version(dist):
     try:
         return version(dist)

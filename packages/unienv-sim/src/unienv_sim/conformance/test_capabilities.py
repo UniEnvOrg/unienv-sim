@@ -9,7 +9,7 @@ from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
 from unienv_sim.plugins import get_backend
 
 from .scenes import arm_scene, asset, assert_close, host, initialize
-from .test_sensors import CASES
+from .helpers import CASES
 
 
 def test_tendon_and_coupling(create_world, physics):

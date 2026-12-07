@@ -9,7 +9,7 @@ from unienv_sim import (Asset, CameraSpec, DiskLight, DistantLight, Intrinsics, 
                         RectLight, SceneSpec, SpotLight, make_world)
 from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
 from unienv_sim.conformance.scenes import asset, grey_card, initialize
-from unienv_sim.conformance.test_lighting import _camera
+from unienv_sim.conformance.helpers import lighting_camera
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import saturation_luminance
 
@@ -26,7 +26,7 @@ def run(scene):
 
 
 def cameras(outputs=('rgb',)):
-    return [replace(_camera(f'blender.{variant}', variant), outputs=dict.fromkeys(outputs, f'blender.{variant}'))
+    return [replace(lighting_camera(f'blender.{variant}', variant), outputs=dict.fromkeys(outputs, f'blender.{variant}'))
             for variant in ('cycles', 'eevee')]
 
 
@@ -55,7 +55,7 @@ def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
     # Upper block casts onto the receiver; offset the light so the shadow isn't hidden
     # by the block itself in the top-down camera.
     occluder = ObjectSpec('block', asset('box.urdf'), fixed=True, pose=Pose((-.02, 0., .22)))
-    cam = _camera('blender.eevee', 'eevee')
+    cam = lighting_camera('blender.eevee', 'eevee')
     cam = replace(cam, resolution=(96, 64), intrinsics=Intrinsics(175., 175., 48., 32.))
     widths = {}
     for size in (.02, .38):

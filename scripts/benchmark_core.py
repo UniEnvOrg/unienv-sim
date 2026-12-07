@@ -112,9 +112,9 @@ if kind == "metadata":
         measure(f"cached state / {n}", w.state, 1000)
         w.close()
 elif kind.startswith("camera"):
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    scene = _projection_scene("reference-camera.flat", ("rgb",))
+    scene = projection_scene("reference-camera.flat", ("rgb",))
     scene.cameras = [replace(scene.cameras[0], name="a", resolution=(640, 480))]
     w = initialize(
         make_world(scene, physics="reference", render="reference-camera", num_envs=64)
@@ -141,7 +141,7 @@ elif kind.startswith("camera"):
     measure(kind, sparse, 6)
     w.close()
 elif kind.startswith("record"):
-    from unienv_sim.conformance.test_recording import _Reach
+    from unienv_sim.conformance.helpers import ReachTask
     from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
     from unienv_sim.recording import Episode
 
@@ -150,7 +150,7 @@ elif kind.startswith("record"):
     for rec in (False, True):
         with tempfile.TemporaryDirectory() as out:
             w = make_world(arm_scene(), physics=physics, num_envs=n)
-            nodes = [ActuatorTargetNode(w, "targets", "arm"), _Reach(w, "reach")]
+            nodes = [ActuatorTargetNode(w, "targets", "arm"), ReachTask(w, "reach")]
             if rec:
                 node = RecordingNode(w, directory=out, task="perf")
                 nodes.append(node)
@@ -269,9 +269,9 @@ elif kind == "usd":
     measure(kind, write, 2, 3)
 elif kind == "remote-render":
     from unienv_sim import HostConfig
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    scene = _projection_scene("reference-camera.flat", ("rgb", "depth"))
+    scene = projection_scene("reference-camera.flat", ("rgb", "depth"))
     w = initialize(
         make_world(
             scene,
