@@ -4,6 +4,7 @@ from __future__ import annotations
 from concurrent.futures import Future
 from dataclasses import asdict
 from queue import Queue
+from threading import get_ident
 from uuid import uuid4
 
 from unienv_interface.transformations.transformation import DataTransformation
@@ -24,7 +25,7 @@ from .documents import open_assets, open_sample
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
 _RENDER = frozenset({"render", "sync", "update_scene", "draw_debug", "output_metadata"})
-_WIRE = 1
+_WIRE = 2
 
 
 class MainThread:
@@ -32,8 +33,11 @@ class MainThread:
 
     def __init__(self):
         self.tasks = Queue()
+        self.owner = get_ident()
 
     def call(self, fn, *args):
+        if get_ident() == self.owner:
+            return fn(*args)
         result = Future()
         self.tasks.put((result, fn, args))
         return result.result()
@@ -69,7 +73,14 @@ class Endpoint(DataTransformation):
         return self.executor.call(self.dispatch, op, args, kw)
 
     def close(self):
-        self.executor.call(self._close)
+        if self.obj is not None:
+            self.executor.call(self._close)
+
+    def __del__(self):
+        # UniEnv's factory owns explicit close. GC may finalize after the main
+        # executor was stopped, or on the executor itself while it builds the
+        # next lease. Don't schedule native work from a finalizer.
+        pass
 
     def _close(self):
         obj, self.obj = self.obj, None
@@ -137,7 +148,8 @@ class Endpoint(DataTransformation):
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
         self.lease = uuid4().hex
-        return self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None)
+        return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
+                getattr(obj, "_remote_sync_fields", None))
 
     def _build(self, sample, archive, render_routes, variants):
         obj, spec = self.obj, self.spec

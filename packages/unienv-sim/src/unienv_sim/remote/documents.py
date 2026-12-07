@@ -7,7 +7,7 @@ from pathlib import Path, PurePath
 import numpy as np
 
 from ..assets._cache import export_cached
-from ..assets.asset import Assets
+from ..assets.asset import Assets, _FORMATS, _format
 from ..assets.convert import LossEntry, LossReport, get_exporter
 from ..assets.exporters.ir_json import read
 from ..assets.overrides import AssetOverrides
@@ -34,8 +34,13 @@ def archive_assets(spec, physics, visual, roles):
             key = id(handle.ir)
             if key not in bundles:
                 bundles[key] = str(export_cached(handle.ir, get_exporter("ir-json"), None, False).path.absolute())
-            docs[name] = dict(ir=bundles[key], role=role, files={t: str(handle.file(t).absolute()) for t in targets},
-                              losses={t: [asdict(e) for e in handle.loss(t).entries] for t in targets},
+            # Role targets are preferences. Preserve a matching authored native
+            # source; otherwise export the preferred target, not unused fallbacks.
+            native = _format(handle.source_path) if handle.source_path is not None else None
+            selected = next((t for t in targets if _FORMATS.get(t, t) == native), targets[0] if targets else None)
+            files = {} if selected is None else {selected: str(handle.file(selected).absolute())}
+            losses = {} if selected is None else {selected: [asdict(e) for e in handle.loss(selected).entries]}
+            docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses,
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
     return archive
@@ -82,11 +87,15 @@ def open_assets(archive):
 
 
 def pack_sample(sample):
-    def pack(value):
+    def pack(value, key=None):
         if isinstance(value, Mapping):
-            return {k: pack(v) for k, v in value.items()}
+            return {k: pack(v, k) for k, v in value.items()}
         if isinstance(value, np.ndarray) and value.dtype.kind in "OUS":
-            return (value.shape, [str(x) if isinstance(x, PurePath) else x for x in value.ravel().tolist()])
+            def scalar(x):
+                if x is not None and key == "texture" and isinstance(x, (str, PurePath)):
+                    return str(Path(x).expanduser().absolute())
+                return str(x) if isinstance(x, PurePath) else x
+            return (value.shape, [scalar(x) for x in value.ravel().tolist()])
         return value
     return sample.phase, sample.env_ids, pack(sample.values)
 

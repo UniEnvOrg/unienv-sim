@@ -50,3 +50,40 @@ def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
         make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig())
     assert "Traceback" in str(err.value)
+
+
+def test_attach_single_lease_then_reopen(tmp_path):
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+
+    ready = tmp_path / "ready"
+    proc = subprocess.Popen([sys.executable, "-m", "unienv_sim", "host", "reference",
+                             "--ready-file", str(ready), "--parent-stdin"], stdin=subprocess.PIPE)
+    deadline = monotonic() + 15
+    try:
+        while not ready.is_file():
+            assert proc.poll() is None and monotonic() < deadline, "attached server failed to start"
+            sleep(.02)
+        address = HostConfig(address=ready.read_text().strip(), call_timeout=10)
+        first = make_world(arm_scene(), physics="reference", physics_host=address)
+        try:
+            with pytest.raises(RemoteError, match="already owns a simulator"):
+                make_world(arm_scene(), physics="reference", physics_host=address)
+        finally:
+            first.close()
+        second = make_world(arm_scene(), physics="reference", physics_host=address)
+        try:
+            initialize(second)
+            assert second.state()["arm"]["root_pose"].shape == (1, 7)
+        finally:
+            second.close()
+    finally:
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+    assert proc.returncode == 0

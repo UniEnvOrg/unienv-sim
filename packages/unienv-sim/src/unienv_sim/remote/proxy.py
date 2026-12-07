@@ -3,8 +3,11 @@ from __future__ import annotations
 
 from dataclasses import fields
 
+import numpy as np
 
-from ..viz.api import DebugPrimitive
+
+from ..scene.sample import _mask_ids
+from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
@@ -18,9 +21,10 @@ class _Remote:
         from .. import __version__
 
         self._spec = spec
+        self._cameras = {camera.name: camera for camera in scene.cameras}
         self._session = Session(spec, config)
         try:
-            self._lease, dt, subdt = self._session.call(
+            self._lease, dt, subdt, self._sync_fields = self._session.call(
                 "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
                 None if self.device is None else str(self.device), seed, options or {})
             return dt, subdt
@@ -53,7 +57,34 @@ class _Remote:
                    sorted(getattr(self, "_lighting_plans", {})))
 
     def render(self, requests, mask=None):
-        return self._call("render", requests, mask=mask)
+        # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
+        # response would exceed it; ordinary requests preserve the direct wire buffers.
+        sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
+        row_bytes = sum(int(np.prod(self._cameras[cam].resolution)) * sum(sizes.get(k, 4) for k in outputs)
+                        for cam, outputs in requests.items())
+        limit = 240 * 1024**2
+        if not row_bytes or row_bytes * self.batch_size <= limit:
+            return self._call("render", requests, mask=mask)
+        ids = _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+        if row_bytes * len(ids) <= limit:
+            return self._call("render", requests, mask=mask)
+        take = limit // row_bytes
+        if take == 0:
+            raise ValueError("A single camera row exceeds the remote frame limit; request fewer outputs per call")
+        batch_mask = np.zeros(self.batch_size, dtype=bool)
+        result = None
+        for lo in range(0, len(ids), take):
+            hi = min(lo + take, len(ids))
+            batch_mask[ids[lo:hi]] = True
+            frame = self._call("render", requests, mask=batch_mask)
+            if result is None:
+                result = {cam: {key: np.empty((len(ids), *a.shape[1:]), dtype=a.dtype)
+                                for key, a in images.items()} for cam, images in frame.items()}
+            for cam, images in frame.items():
+                for key, arr in images.items():
+                    result[cam][key][lo:hi] = arr
+            batch_mask[ids[lo:hi]] = False
+        return result
 
     def draw_debug(self, primitives, mask=None):
         self._call("draw_debug", [{f.name: (dict(p.env_rows) if f.name == "env_rows" else
@@ -72,6 +103,10 @@ class RemoteRenderer(_Remote, Renderer):
         self._start(spec, config, scene, self.roles)
 
     def sync(self, state, mask=None):
+        if self._sync_fields is not None:
+            # A host can narrow its own transfer without changing Renderer.sync.
+            state = {name: {k: v for k, v in data.items() if k in self._sync_fields}
+                     for name, data in state.items()}
         self._call("sync", state, mask=mask)
 
     def update_scene(self, sample, mask=None):
