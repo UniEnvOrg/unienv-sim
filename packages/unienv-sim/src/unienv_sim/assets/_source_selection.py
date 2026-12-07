@@ -13,6 +13,15 @@ from .ir import Provenance
 from ._loss_policy import APPEARANCE, ASSET_RULES, AUTHORING, DIAGNOSTIC_RULES, PHYSICS_ONLY
 
 
+# Render transports need geometry and stable link identity, not a solver tree.
+# Link poses and mount poses remain canonical on both sides of a hosted build.
+_RENDER_JOINT_PROJECTIONS = frozenset({
+    "joint", "joint_coupling", "joint_default", "joint_layout", "joint_limits", "joint_pivot", "joint_type",
+    "usd_disabled_joint", "usd_joint", "usd_joint_limits", "usd_joint_loop", "usd_spherical_limits",
+    "planar_dof_decomposition", "planar_dynamics_decomposition", "articulation_membership",
+})
+
+
 def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=None, accepted=(), consumer=None, ranked=True):
     """Project typed loss decisions to the consuming role, not to the file extension."""
     for loss in report.entries:
@@ -21,7 +30,10 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=No
             continue
         base = f"asset.{feature}"
         rule_id = f"{base}.{loss.action}"
-        if feature in native_features:
+        if role == "render" and feature in _RENDER_JOINT_PROJECTIONS | {"frame"}:
+            projection = "frame" if feature == "frame" else "joint"
+            rule_id = f"asset.render_{projection}_projection.exact"
+        elif feature in native_features:
             rule_id = f"{base}.native_source"
         elif restored is not None and restored(loss):
             rule_id = f"{base}.restored"
@@ -43,7 +55,7 @@ def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=(), ranked=Tru
         if code not in DIAGNOSTIC_RULES:
             continue
         if role == "render" and code in {"INERTIA_REPAIRED", "GLTF_RIGID_MESH", "USD_INERTIA_COMPUTED",
-                                         "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED"}:
+                                         "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED", "JOINT_LIMIT_INVERTED"}:
             continue
         rule = "asset.diagnostic." + code.lower()
         item = ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,

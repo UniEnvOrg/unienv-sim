@@ -14,7 +14,7 @@ APPEARANCE = frozenset({
 PHYSICS_ONLY = frozenset({
     "actuator", "actuator_control_scale", "actuator_dynamics", "actuator_force_range", "actuator_gains",
     "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "angular_drive_gain", "collision", "collision_filter",
-    "collision_geometry", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
+    "collision_geometry", "collision_welded_island", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
     "equality", "explicit_contact_pair", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
     "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force",
     "joint_velocity_limit", "keyframe", "loop_closure", "mesh_collision", "mocap", "object_mass", "physics_option",
@@ -39,7 +39,7 @@ BAKED = frozenset({"texture_emissive_layer"})
 # Substitutes that preserve the kinematic tree, constraint set and drives.
 # Source omissions allowed for direct use must be enumerated independently.
 PHYSICAL_APPROXIMATIONS = frozenset({
-    "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "inertia",
+    "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "collision_welded_island", "inertia",
     "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_velocity_limit", "mesh_collision",
     "object_mass", "tendon_actuator", "usd_collision_approximation", "usd_joint_limits",
     "usd_primitive_transform", "usd_subdivision", "unbounded_drive_transport",
@@ -86,7 +86,8 @@ for _feature in sorted(APPEARANCE | PHYSICS_ONLY | STRUCTURE):
     if _feature in MAPPED:
         _ASSET_RULES.append(ParityRule(f"{feat}.mapped", feat, "mapped", "mapped"))
     if _feature in EXACT:
-        _ASSET_RULES.append(ParityRule(f"{feat}.exact", feat, "exact", "exact"))
+        action = "supply canonical pose from scene state" if _feature.startswith("render_") else "exact"
+        _ASSET_RULES.append(ParityRule(f"{feat}.exact", feat, "exact", action))
     _ASSET_RULES.append(ParityRule(f"{feat}.unsupported", feat, "refused", "reject unsupported feature"))
     _ASSET_RULES.append(ParityRule(f"{feat}.restored", feat, "exact", "restore from canonical IR"))
     _ASSET_RULES.append(ParityRule(f"{feat}.native_source", feat, "native", "retain feature in native source"))

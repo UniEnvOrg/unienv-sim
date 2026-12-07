@@ -23,7 +23,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
         reader = _Reader(path)
@@ -115,7 +115,7 @@ class _Reader(Findings):
                         couplings.append(JointCoupling(name, self.required(mimic, "joint"),
                                                        self.scalar(mimic, "multiplier", 1), self.scalar(mimic, "offset", 0),
                                                        self.source(self.locations[mimic])))
-                elif e.tag in ("gazebo", "transmission"):
+                elif e.tag in ("gazebo", "ros2_control", "transmission"):
                     self.add("info", "URDF_EXTENSION_IGNORED", f"<{e.tag}> is not part of core URDF",
                              self.locations[e], "Configure those simulator or control settings separately.")
                 elif e.tag != "material":

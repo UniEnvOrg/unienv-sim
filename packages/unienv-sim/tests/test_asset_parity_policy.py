@@ -6,14 +6,15 @@ from unienv_sim.conformance.scenes import initialize
 
 
 @pytest.mark.parametrize("form", ["single", "map", "ranked", "pinned"])
-def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, tmp_path):
+@pytest.mark.parametrize("extension", ["transmission", "ros2_control"])
+def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, extension, tmp_path):
     pytest.importorskip("unienv_sim_mujoco")
     source = tmp_path / "arm.urdf"
-    source.write_text('''<robot name="arm"><link name="base"/><link name="tip">
+    source.write_text(f'''<robot name="arm"><link name="base"/><link name="tip">
       <inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/></inertial>
       <collision><geometry><box size="0.1 0.1 0.1"/></geometry></collision></link>
       <joint name="hinge" type="revolute"><parent link="base"/><child link="tip"/>
-        <limit lower="-1" upper="1" effort="10" velocity="2"/></joint><transmission name="drive"/></robot>''')
+        <limit lower="-1" upper="1" effort="10" velocity="2"/></joint><{extension} name="drive"/></robot>''')
     if form == "single":
         value = source
     elif form == "map":
@@ -139,3 +140,91 @@ def test_direct_conversion_refuses_loss_of_nonlinear_equality(tmp_path):
         asset.handle('reference', 'physics').file('ir-json')
     item, = exc.value.items
     assert (item.rule_id, item.category) == ('asset.joint_equality.dropped', 'refused')
+
+
+@pytest.mark.parametrize('framed', [False, True])
+def test_blender_host_archive_projects_joints_and_frames_without_bpy(framed, tmp_path):
+    from unienv_sim import Pose
+    from unienv_sim.assets import AssetOverrides, Assets, Frame
+    from unienv_sim.remote.documents import archive_assets, open_assets
+
+    backend = pytest.importorskip('unienv_sim_blender.spec').BACKEND
+    path = tmp_path / 'arm.urdf'
+    path.write_text("""<robot name="arm"><link name="base"/><link name="tip">
+      <visual><geometry><box size=".1 .1 .1"/></geometry></visual></link>
+      <joint name="hinge" type="revolute"><parent link="base"/><child link="tip"/>
+      <limit lower="-1" upper="1" effort="10" velocity="2"/></joint></robot>""")
+    asset = Asset.load(path, overrides=AssetOverrides(add_frames=(Frame('tcp', 'tip', Pose((0, 0, .2))),))
+                       if framed else None)
+    handle = asset.handle('blender', 'render')
+    archive = archive_assets(backend, Assets({}, 'physics'), Assets({'arm': handle}, 'render'), {'render'})
+    _, visual = open_assets(archive)
+    received = visual['arm']
+    assert received.file('gltf').is_file() and received.ir.movable_joints[0].name == 'hinge'
+    assert [f.name for f in received.ir.frames] == (['tcp'] if framed else [])
+    expected = {'asset.render_joint_projection.exact'}
+    if framed:
+        expected.add('asset.render_frame_projection.exact')
+    items = handle.provenance.selection.fallbacks
+    assert {item.rule_id for item in items} == expected
+    assert all(item.category == 'exact' and not item.counted for item in items)
+
+
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp', 'mjx'])
+def test_welded_island_collision_is_a_direct_approximation(backend):
+    pytest.importorskip(f'unienv_sim_{backend}')
+    from unienv_sim.assets import AssetIR, Box, CollisionFilter, CollisionGeom, Joint, Link
+
+    arm = Asset(AssetIR('welded', 'base', (
+        Link('base', collisions=(CollisionGeom('solid', Box((.1,) * 3)),)),
+        Link('tool', collisions=(CollisionGeom('tip', Box((.1,) * 3)),)),
+    ), (Joint('weld', 'fixed', 'base', 'tool'),), collision_filter=CollisionFilter(parent_child_collisions=True)))
+    handle = arm.handle(backend, 'physics')
+    handle.file('mjcf')
+    item, = [item for item in handle.provenance.selection.fallbacks if item.feature.startswith('asset.collision')]
+    assert (item.rule_id, item.subject_id, item.category) == (
+        'asset.collision_welded_island.approximated', 'base/tool', 'approximated')
+    if backend == 'mujoco':
+        world = make_world(SceneSpec(.02, objects=[ObjectSpec('tool', arm, fixed=True)]), physics=backend)
+        try:
+            initialize(world)
+            assert any(record['rule_id'] == item.rule_id for record in world.build_report()['fallbacks'])
+        finally:
+            world.close()
+
+
+def test_mjcf_mixed_mask_signature_loss_is_still_refused():
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets import AssetIR, Box, CollisionFilter, CollisionGeom, Joint, Link
+
+    groups = {f'g{i}': () for i in range(32)}
+    collisions = tuple(CollisionGeom(f'c{i}', Box((.1,) * 3), groups=(f'g{i}',)) for i in range(32))
+    arm = Asset(AssetIR('masks', 'base', (Link('base', collisions=collisions[:-1]), Link('tool', collisions=collisions[-1:])),
+                        (Joint('weld', 'fixed', 'base', 'tool'),),
+                        collision_filter=CollisionFilter(groups, (('g0', 'g31'),), parent_child_collisions=True)))
+    with pytest.raises(SelectionError, match='too many mask signatures') as exc:
+        arm.handle('mujoco', 'physics').file('mjcf')
+    assert any(item.rule_id == 'asset.collision_filter.dropped' and item.category == 'refused' for item in exc.value.items)
+
+
+@pytest.mark.parametrize('role', ['follower', 'leader'])
+def test_genesis_non_scalar_coupling_refuses_at_freeze(role):
+    from unienv_sim.assets import AssetIR, Joint, JointCoupling, Link
+    from unienv_sim.assets.convert import LossEntry
+    adapter = pytest.importorskip('unienv_sim_genesis._asset_parity')
+    joints = (Joint('ball', 'spherical', 'base', 'first'), Joint('slider', 'prismatic', 'first', 'tip'))
+    follower, leader = ('ball', 'slider') if role == 'follower' else ('slider', 'ball')
+    ir = AssetIR('invalid', 'base', tuple(Link(name) for name in ('base', 'first', 'tip')), joints,
+                 couplings=(JointCoupling(follower, leader),))
+    assert not adapter.physics_transport(ir)(LossEntry('joint_coupling', follower, 'dropped'))
+    scene = SceneSpec(.02, objects=[ObjectSpec('arm', Asset(ir), fixed=True)])
+    world = make_world(scene, physics='genesis')
+    try:
+        with pytest.raises(SelectionError, match='requires scalar joints') as exc:
+            world.freeze_scene()
+        item, = exc.value.items
+        assert (item.rule_id, item.subject_id, item.category) == (
+            'physics.genesis.coupling.unsupported', 'entity/arm/' + follower, 'refused')
+        assert world.build_report()['failure']['stage'] == 'freeze'
+    finally:
+        world.close()

@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "12"
+    version = "13"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -274,8 +274,9 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 if tuple(sorted((a, b))) in excluded_set:
                     continue
                 if any((ta & ab) or (tb & aa) for ta, aa in collision_geoms[a] for tb, ab in collision_geoms[b]):
-                    out.loss("collision_filter", "/".join(sorted((a, b))),
-                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled")
+                    out.loss("collision_welded_island", "/".join(sorted((a, b))),
+                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled",
+                             "approximated")
         for a, b in excluded:
             if bodies[a] != bodies[b]:
                 spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)

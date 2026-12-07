@@ -151,7 +151,7 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
     return diagnostics
 
 
-_LOSS_ALIASES = {"joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
+_LOSS_ALIASES = {"collision_filter": ("collision_welded_island",), "joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
                  "actuator_transmission": ("actuator",), "actuator_limits": ("actuator", "actuator_velocity_limit"),
                  "joint_type": ("joint",), "joint": ("joint_type", "joint_pivot_helper"), "body": ("root_link",),
                  "material": ("texture", "visual")}

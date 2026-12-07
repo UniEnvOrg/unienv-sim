@@ -97,15 +97,17 @@ def test_meaning_changes_rejected_even_when_pinned_and_not_strict(tmp_path):
     pinned = Asset.load(ranked(nojoint, arm, overrides={"*:render": "nojoint"}), canonical_option="arm", strict=False)
     with pytest.raises(SelectionError, match=r"pinned.*canonical_mismatch"):
         pinned.handle("reference", "render").prepare()
-    with pytest.raises(SelectionError, match=r"no option.*asset.joint"):
-        Asset.load(ranked(arm)).handle("reference", "render").file("gltf")
+    projected = Asset.load(ranked(arm, fallback="strict")).handle("reference", "render")
+    projected.file("gltf")
+    item, = projected.provenance.selection.fallbacks
+    assert (item.rule_id, item.category) == ("asset.render_joint_projection.exact", "exact")
 
 
 def test_loss_table_conservative_and_by_role():
     report = LossReport(tuple(LossEntry(feature, "item", "dropped") for feature in
                               ("mdl_material", "inertia", "joint", "plugin_unknown")))
     assert [(i.feature, i.category == "refused") for i in loss_fallbacks(report, 'render')] == [
-        ('asset.mdl_material', False), ('asset.joint', True), ('asset.plugin_unknown', True)]
+        ('asset.mdl_material', False), ('asset.render_joint_projection', False), ('asset.plugin_unknown', True)]
     assert [i.feature for i in loss_fallbacks(report, 'physics')] == ['asset.inertia', 'asset.joint', 'asset.plugin_unknown']
 
 
