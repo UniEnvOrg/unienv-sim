@@ -539,7 +539,7 @@ The simulators model deformable materials in very different ways: MuJoCo flex, G
 | Part | Shared definition |
 | --- | --- |
 | Representation | `rod` (1D: cables, ropes), `cloth` (triangle mesh), `volume` (tetrahedral mesh: soft objects, sponges), `particles` (liquid, granular, snow, elastoplastic). |
-| Geometry | The rest mesh is generated **once** in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity and do not remesh. |
+| Geometry | The rest mesh is generated **once** in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity. Genesis uses canonical PBD cloth and tetrahedral FEM without remeshing; it refuses rods. |
 | Material | Physical parameters in SI units: density and damping; Young's modulus and Poisson ratio for rods and volumes; stretch, shear and bend stiffness and thickness for cloth; viscosity and surface tension for liquids; friction angle and cohesion for granular media. Plus per-backend override sections, as for rigid physics. |
 | Coupling | Attachments (`vertex_ids → link`, e.g. a cloth corner pinned to a gripper), self-collision on or off, friction against rigid bodies, two-way or one-way coupling. |
 | State | Meshes: `vertex_pos`, `vertex_vel` (N, V, 3). Particles: `pos`, `vel` (N, P, 3) and `active` (N, P), a mask so the particle count can vary across envs within a fixed capacity. Solver internals (MPM grids, deformation gradients, plastic strain) go to `_native`. |
@@ -584,9 +584,9 @@ Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex 
 
 - The `Deformables` and `Particles` components read and write the state above. See the generated support matrix for declared implementations; MuJoCo and MJWarp support rods, cloth and volume through flex, not particles.
 - `PointCloudNode` exposes canonical points and the optional particle activity mask. `DeformableKeypointsNode` selects stable IDs; `export_deformable_mesh` writes an OBJ from one environment.
-- The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp renderer does not declare deformable surfaces.
+- The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp and Genesis Madrona renderers do not declare deformable surfaces; Genesis raster and Nyx do.
 
-The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is designated for volume and particle cases once the corresponding solvers are available. No fit changes authored SI parameters or claims overall solver equivalence.
+The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
 
 <a id="obs"></a>
 
@@ -790,8 +790,8 @@ Every physics backend implements the World interface, so every physics backend g
 | Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
 | Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | not shipped | n/a |
 | Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
-| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
-| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | 🟡 Newton MPM, experimental | ❌ n/a |
+| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD cloth, tetrahedral FEM; no rods | ✅ PhysX / VBD | ❌ n/a |
+| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic | 🟡 Newton MPM, experimental | ❌ n/a |
 | Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
@@ -974,7 +974,7 @@ world = make_world(scene, physics="mjwarp", render="blender",
 
 ### Phase 5
 
-**Deformables and particles**: `DeformableSpec`, the cached rest meshes and particle samplings, the `Deformables` / `Particles` contracts, native MuJoCo/MJWarp flex simulation and the calibration suite, with Genesis integration tracked separately.
+**Deformables and particles**: `DeformableSpec`, the cached rest meshes and particle samplings, the `Deformables` / `Particles` contracts, native MuJoCo/MJWarp flex simulation and the calibration suite, and Genesis PBD cloth, FEM volumes, and SPH/PBD/MPM particles.
 
 <a id="plugins"></a>
 
