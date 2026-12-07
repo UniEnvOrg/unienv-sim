@@ -13,19 +13,41 @@ class IMU(IMUNode):
 
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
-        self._imu = self.world.native_element(self._element)
+        w = self.world
+        self._imu = w.native_element(self._element)
+        self._binding = w._rigids[self.mount[0]]
+        self._native_body = self._binding.index.native_body_ids[self._mount_index]
+        # The native body for a collapsed fixed descendant is the weld root.
+        # Canonical FK still supplies the authored relative mounting transform.
+        self._collapsed = self._binding.welded_static and self.mount[1] != self._binding.ir.root
 
     def get_observation(self):
         from unienv_sim.nodes.sensors import inverse_rotate
+        from unienv_sim.state.kinematics import _quat_product
+        from ._binding import wxyz
 
         data = self._imu.data
-        pose, _, omega = self.world._sensor_motion(*self.mount)
-        q = self._sensor_pose(pose)[:, 3:]
+        bind = self._binding
+        if self._collapsed:
+            q = self._sensor_pose(self._link_pose())[:, 3:]
+        else:
+            if bind.fixed and not bind.joints:
+                # The fixed root's canonical pose is authoritative even for a
+                # manual write between solver ticks.
+                rotation = bind.pose[:, 3:]
+            else:
+                rotation = wxyz(bind.native.data.body_link_pose_w.torch[:, self._native_body, 3:])
+            q = torch.cat(_quat_product(rotation, self._local_pose[3:], self.backend), dim=-1)
         valid = self.world._valid_contacts[:, None]
         # Before a solver step Isaac's accelerometer is not a current sample.
         # The angular velocity at a rigid offset is well-defined even at reset.
+        if bind.fixed and not bind.joints:
+            reset_gyro = 0.
+        else:
+            omega = bind.native.data.body_link_vel_w.torch[:, self._native_body, 3:]
+            reset_gyro = inverse_rotate(q, omega, self.backend)
         return self._values(torch.where(valid, data.lin_acc_b.torch, torch.nan),
-                            torch.where(valid, data.ang_vel_b.torch, inverse_rotate(q, omega, self.backend)), q)
+                            torch.where(valid, data.ang_vel_b.torch, reset_gyro), q)
 
 
 class NewtonRange(RangeNode):
