@@ -1,5 +1,7 @@
 """Batched CPU MuJoCo world, sharing an MjModel and owning one MjData per row."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from unienv_interface.space import DictSpace
@@ -17,7 +19,7 @@ from ._checkpoint import Checkpoint
 from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
 from ._flex import attach_flexes, configure_flex_integrator
 from .batched import simulation_rows, worker_count
-from .model import mj
+from .model import Part, mj
 from .render import ClassicGL, rotation
 from ._scene import attach_entities
 from ._scale import validate_scene_scales
@@ -37,6 +39,16 @@ def _axes(rows, columns):
     if isinstance(rows, slice) or isinstance(columns, slice):
         return rows, columns
     return np.ix_(rows, columns)
+
+
+@dataclass
+class _CpuPart(Part):
+    q_columns: slice | np.ndarray | None = None
+    v_columns: slice | np.ndarray | None = None
+    has_virtual_bodies: bool = False
+    body_dest: slice | np.ndarray | None = None
+    body_source: slice | np.ndarray | None = None
+    parked: np.ndarray | None = None
 
 
 class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
@@ -80,7 +92,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                                          self.options.get("option", {}), BACKEND.name)
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco",
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco", part_factory=_CpuPart,
             backdrop_geometry=getattr(self, "_backdrop_geometry", None))
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if self._flexes and not self._render_only:

@@ -19,6 +19,11 @@ class Flex:
     name: str
     origin: np.ndarray
     anchors: tuple
+    id: int = -1
+    vertices: slice | None = None
+    q: np.ndarray | None = None
+    v: np.ndarray | None = None
+    equalities: tuple = ()
 
     def bind(self, model):
         self.id = native_id(model, "flex", self.name)
@@ -97,7 +102,7 @@ def _vertex_masses(rest, kind, radius, thickness, density):
     return np.bincount(e.ravel(), weights=np.repeat((density * size) / e.shape[1], e.shape[1]), minlength=len(rest.vertices))
 
 
-def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
+def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, flex_factory=Flex):
     result = {}
     for i, d in enumerate(scene.deformables):
         if d.representation not in FLEX_KINDS:
@@ -137,7 +142,7 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
                                      name1=vertbody[j], name2=target, data=np.zeros(12), solref=(.008, 1.),
                                      solimp=(.99, .999, .0001, .5, 2.))
                     anchors.append((j, attachment.entity, attachment.link, key))
-        result[d.name] = Flex(d, rest, name, origin, tuple(anchors))
+        result[d.name] = flex_factory(d, rest, name, origin, tuple(anchors))
     return result
 
 

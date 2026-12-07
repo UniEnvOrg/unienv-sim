@@ -66,13 +66,12 @@ class Part:
     qroot: int = -1
     vroot: int = -1
     mocap: int = -1
-    index: EntityIndex = None
+    index: EntityIndex | None = None
     q: np.ndarray = field(default_factory=lambda: np.empty(0, np.intp))
     v: np.ndarray = field(default_factory=lambda: np.empty(0, np.intp))
-    gids: np.ndarray = None
+    gids: np.ndarray | None = None
     root_name: str = ""
     control: tuple = ()
-    parked: np.ndarray = None
     floating: dict = field(default_factory=dict)
     body_map: dict = field(default_factory=dict)
     joint_map: dict = field(default_factory=dict)

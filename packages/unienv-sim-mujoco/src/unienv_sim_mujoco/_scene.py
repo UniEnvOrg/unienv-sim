@@ -54,7 +54,7 @@ def attach_visual(parent, path, part, handle, *, pose=None):
 
 
 def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *,
-                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None):
+                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None, part_factory=Part):
     """Compose role-specific assets, leaving MjSpec editable through stage 2."""
     validate_scene_scales(scene, backend)
     parts, ordinary, slots, split_owner, visuals = {}, {}, {}, {}, []
@@ -63,7 +63,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         prefix = f"__entity{len(parts)}:"
         handle = physics_assets[key]
         scale = sampled_scale(key, values, backend)
-        part = Part(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, prefix + "root", slot, choice, fixed,
+        part = part_factory(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, prefix + "root", slot, choice, fixed,
                     present=present, scale=scale)
         parts[key] = part
         if not present:

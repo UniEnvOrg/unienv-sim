@@ -23,6 +23,7 @@ from unienv_sim.world import Renderer, SimWorld
 
 from . import kernels
 from .device import Cuda
+from ._parts import WarpFlex, WarpPart
 from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
 
@@ -83,9 +84,10 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
                                          self.options.get("option", {}), BACKEND.name)
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp",
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,
             backdrop_geometry=getattr(self, "_backdrop_geometry", None))
-        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only,
+                                     flex_factory=WarpFlex)
         if self._flexes and not self._render_only:
             _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
         self._record_built_assets()
@@ -187,7 +189,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             self._contact = wp.to_torch(self._wp_contact)
             self._wp_reset = wp.zeros(self.batch_size, dtype=bool)
             self._reset_mask = wp.to_torch(self._wp_reset)
-            self._parked = tuple(p for p in self._parts.values() if hasattr(p, "park_args") and p.park_dim)
+            self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
             self._prepare_sensor_frames()
             self._capture_graphs()
@@ -456,7 +458,8 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         if not p.present:
             return
         values = {k: v[rows] for k, v in p.values.items()}
-        if hasattr(p, "park_args"):
+        # A fixed mocap part still needs parking even without solver DOFs.
+        if p.parking is not None:
             active = p.active[rows, None]
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
