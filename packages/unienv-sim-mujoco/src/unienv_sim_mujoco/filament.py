@@ -1,10 +1,39 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
+import struct
+
 import numpy as np
 
+from unienv_sim.scene.spec import DistantLight
+from unienv_sim.world.light_texture import linear_to_srgb
+from unienv_sim.world.lighting import candela, radiance_gain
+
+from .lighting import skybox_radiance
 from .gpu import filament_context
 from .model import mj
 
+
+# With post-processing disabled, the wheel uses a fixed camera exposure
+# and returns linear RGB8. Undo that fixed gain, then present sRGB like the
+# other variants. The native light setter takes lux for distant lights and
+# on-axis candela for local lights (confirmed with an inverse-square probe).
+_FIXED_CAMERA_GAIN = 8.
+_FILAMENT_DIRECT = 10625.
+_FILAMENT_IBL = 10625.
+_DEFAULT_SKY_INTENSITY = 5000.
+_SRGB8 = np.rint(linear_to_srgb(np.minimum(1., np.arange(256)*_FIXED_CAMERA_GAIN/255.))*255.).astype(np.uint8)
+
+
+
+def _sky_ktx(rgb, gain):
+    """A linear RGBA16F cubemap, keeping HDR sky texels until camera exposure."""
+    _, size, _, _ = rgb.shape
+    rgba = np.ones((*rgb.shape[:-1], 4), dtype="<f2")
+    rgba[..., :3] = np.minimum(rgb * gain, np.finfo(np.float16).max)
+    # KTX1 little-endian; GL_HALF_FLOAT, GL_RGBA, GL_RGBA16F; one level, six faces.
+    header = bytes.fromhex("ab4b5458203131bb0d0a1a0a") + struct.pack(
+        "<13I", 0x04030201, 0x140B, 2, 0x1908, 0x881A, 0x1908, size, size, 0, 0, 6, 1, 0)
+    return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 class Filament:
     def __init__(self, model, option, gpu):
@@ -25,7 +54,8 @@ class Filament:
         self.targets = {}
         self.groups = model.geom_group.copy()
         self._hidden = set()
-        self.environment_active = False
+        self._sky = {}
+        self.context.set_clear_color(np.zeros(3, dtype=np.float32))
 
     def _target(self, w, h, output):
         api = self.api
@@ -40,18 +70,36 @@ class Filament:
             self.targets[key] = target, read, buffer
         return self.targets[key]
 
-    def prepare(self, model, data, light_ids, diffuse, env_ids, env_id, intensity):
+    def prepare(self, model, data, light_ids, rig, env_id, nits):
         self.lights.update(data)
-        # Disable non-selected image lights before setting the active one;
-        # a scene's indirect light is a single Filament slot.
-        self.environment_active = env_id is not None
-        for lid in env_ids:
-            if lid != env_id:
-                self.lights.get_light(lid).set_active(False)
-        if self.environment_active:
-            env = self.lights.get_light(env_id)
-            env.set_active(True)
-            env.set_intensity(max(1e-6, 10000. * intensity))
+        self.shadows = any(light.cast_shadows for light in rig.lights)
+        for lid in range(model.nlight):
+            native = self.lights.get_light(lid)
+            if native is not None:
+                native.set_active(False)
+        # A nonzero multiplier on a black cube keeps native sky intensity defined
+        # when the authored rig has no IBL (and contributes zero light to geometry).
+        ibl = radiance_gain(nits, rig.exposure_ev100) * _FILAMENT_IBL if nits else _DEFAULT_SKY_INTENSITY
+        env = self.lights.get_light(env_id)
+        env.set_intensity(ibl)
+        env.set_active(True)
+        self.has_background = rig.background is not None
+        if self.has_background:
+            pixels = skybox_radiance(rig.background, rig.exposure_ev100, size=256, classic_axes=False)
+            # Filament uses the same intensity for IBL and the native skybox;
+            # pre-divide the independent sky radiance by that factor.
+            gain = _DEFAULT_SKY_INTENSITY / ibl
+            token = (id(pixels), gain)
+            if token not in self._sky:
+                api = self.api
+                texture = self.context.create_texture(api.TextureConfig(width=pixels.shape[2], height=pixels.shape[1],
+                    format=api.PixelFormat.PIXEL_FORMAT_KTX, color_space=api.ColorSpace.COLORSPACE_LINEAR,
+                    sampler_type=api.SamplerType.TEXTURE_SKYBOX))
+                data_upload = api.TextureData()
+                data_upload.set_image(_sky_ktx(pixels, gain))
+                texture.upload(data_upload)
+                self._sky[token] = pixels, texture
+            self.scene.set_skybox(self._sky[token][1])
         self.renderables.update(data)
         hidden = set(np.flatnonzero((model.geom_group == 5) & (self.groups < 3)).tolist())
         for gid in self._hidden ^ hidden:
@@ -61,13 +109,12 @@ class Filament:
             else:
                 self.scene.add_renderable(renderable)
         self._hidden = hidden
-        for lid, rgb in zip(light_ids, diffuse):
-            # The classic renderer uses normalized RGB; scale the Filament
-            # light's authored photometric intensity separately from its color.
-            light = self.lights.get_light(lid)
-            intensity = float(np.max(rgb))
-            light.set_color(rgb / intensity if intensity else rgb)
-            light.set_intensity(float(model.light_intensity[lid]) * intensity)
+        for light in rig.lights:
+            native = self.lights.get_light(light_ids[light.name])
+            native.set_color(light.color)
+            strength = light.illuminance if isinstance(light, DistantLight) else candela(light)
+            native.set_intensity(radiance_gain(strength, rig.exposure_ev100) * _FILAMENT_DIRECT)
+            native.set_active(True)
 
     def render(self, data, spec, pose, camera_id, keys, labels, append_debug, row):
         api = self.api
@@ -85,8 +132,8 @@ class Filament:
 
         def request(key, target, rect):
             return api.RenderRequest(scene=self.scene, camera=camera, viewport=rect, target=target,
-                draw_mode=modes.get(key, api.DrawMode.DRAW_MODE_DEFAULT), post_processing=False, skybox=False,
-                headlight=not self.environment_active, headlight_intensity=1., shadows=self.shadows, reflections=False)
+                draw_mode=modes.get(key, api.DrawMode.DRAW_MODE_DEFAULT), post_processing=False,
+                skybox=self.has_background and key in {"rgb", "rgb_debug"}, headlight=False, shadows=self.shadows, reflections=False)
 
         def decode(key, buffer):
             if key == "depth":
@@ -101,7 +148,7 @@ class Filament:
                 geometry = (ids > 0) & (ids <= len(labels))
                 seg[geometry] = labels[ids[geometry] - 1]
                 return seg
-            return buffer
+            return _SRGB8[buffer]
 
         def draw(outputs):
             # The wheel allows one read per frame. Tile the two RGB8 views
@@ -111,7 +158,7 @@ class Filament:
                 self.context.wait_for_frame(self.context.render([
                     request("rgb", atlas, viewport), request("seg", atlas, api.Rect(0, h, w, h)),
                 ], [read]))
-                results["seg"], results["rgb"] = decode("seg", pixels[:h]), pixels[h:]
+                results["seg"], results["rgb"] = decode("seg", pixels[:h]), decode("rgb", pixels[h:])
                 outputs = outputs - {"rgb", "seg"}
             for key in sorted(outputs):
                 target, read, buffer = self._target(w, h, key)

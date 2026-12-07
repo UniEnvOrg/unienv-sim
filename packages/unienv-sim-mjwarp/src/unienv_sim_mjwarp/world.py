@@ -20,7 +20,7 @@ from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from . import kernels
 from .device import Cuda
-from .render import RayRenderer
+from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -222,8 +222,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         fields = set() if self._render_only else set(BATCHED_PROPERTIES)
         if "render" in self.roles and self._slots:
             fields.update(("geom_rgba", "mat_rgba"))
-        if "render" in self.roles and self.scene.lighting.lights:
-            fields.add("light_diffuse")
+        if "render" in self.roles:
+            fields.update(_BATCH_LIGHTS)
         with self._cuda():
             self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
             self._data = mjw.put_data(m, d, nworld=self.batch_size,

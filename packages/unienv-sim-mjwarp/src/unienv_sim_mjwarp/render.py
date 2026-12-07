@@ -7,15 +7,18 @@ import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
+from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from unienv_sim.world.lighting import direction
 from unienv_sim_mujoco.model import mj, native_id
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, compose_pose
 
 from .kernels import offset_ray_origins, pack_camera
-from .visual_assets import skybox, splat_groups
+from .visual_assets import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir")
-_RENDER_MODEL = ("geom_rgba", "light_diffuse")
+_BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active")
+_RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 
 def _matrix(q):
@@ -72,28 +75,38 @@ class RayRenderer:
             self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
                                             sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
                                             principal_pixel=(w/2-k.cx-.5, h/2-k.cy-.5))
-        for i, light in enumerate(self.scene.lighting.lights):
-            if light.kind == "area":
-                raise ValueError("mjwarp: area lights are unsupported")
-            self._spec.worldbody.add_light(name=f"__light{i}", castshadow=light.cast_shadows,
-                diffuse=light.color, type=mj.mjtLightType.__members__["mjLIGHT_"+light.kind.upper()])
-        lighting = sample.values["_lighting"]
-        self._sky_settings = {key: np.array(lighting.get(key, [default]*self.batch_size), copy=True)
-                              for key, default in (("env_map", None), ("env_map_intensity", 1.), ("env_map_rotation", 0.))}
-        if self._sky_settings["env_map"][0] is not None:
-            if any(np.any(v != v[0]) for v in self._sky_settings.values()):
-                raise ValueError("mjwarp: SceneSpec skybox must be shared across the batch")
-            texture = skybox(*(self._sky_settings[k][0] for k in self._sky_settings))
-            # Place the SceneSpec texture first (native rendering chooses the first skybox).
+        self._spec.visual.headlight.active = 0
+        for light in self._spec.lights:
+            light.active = False
+        plan = getattr(self, "_lighting_plans", {}).get("raytrace")
+        self._rigs = plan.batch(sample) if plan is not None else ()
+        self._light_names = {}
+        self._shadows = False
+        for rig in self._rigs:
+            for light in rig.lights:
+                self._shadows |= light.cast_shadows
+                if light.name not in self._light_names:
+                    name = self._light_names[light.name] = f"__light{len(self._light_names)}"
+                    self._spec.worldbody.add_light(name=name, **light_args(light))
+        self._spec.worldbody.add_light(name="__unienv_ambient", type=mj.mjtLightType.mjLIGHT_DIRECTIONAL,
+                                      diffuse=(0., 0., 0.), specular=(0., 0., 0.), castshadow=False)
+        if self._rigs and self._rigs[0].background is not None:
+            rig = self._rigs[0]
+            size = 256
+            texture = skybox_pixels(rig.background, rig.exposure_ev100, size=size, classic_axes=True)
             self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                width=texture.shape[1], height=texture.shape[0], nchannel=3, data=texture.ravel())
+                                   width=size, height=6*size, nchannel=3, data=texture.ravel())
         self._splats, self._splat_ids, self._splat_poses = splat_groups(self.scene, sample)
         self._render_sample = sample
 
     def _prepare_render_model(self):
         m = self._host
         self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
-        self._light_ids = [native_id(m, "light", f"__light{i}") for i in range(len(self.scene.lighting.lights))]
+        self._light_ids = {key: native_id(m, "light", value) for key, value in self._light_names.items()}
+        self._ambient_light_id = native_id(m, "light", "__unienv_ambient")
+        sky = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TEXTURE, "__scene_skybox")
+        m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != sky)] = (
+            mj.mjtTexture.mjTEXTURE_CUBE)
         # Normalize groups for the ray tracer: Menagerie uses 0-2 for display, 3+
         # for collision. Do not render proxy geoms in role-specific physics files.
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
@@ -188,9 +201,27 @@ class RayRenderer:
         self._synced_rows = np.zeros(self.batch_size, bool)
         sample = self._render_sample
         self._camera_pose_samples = {name: self._tensor(sample.values[name]["pose"], torch.float32) for name in self._cameras}
-        lights = sample.values["_lighting"]["lights"]
-        self._light_values = [(self._tensor(v["pose"], torch.float32), self._tensor(v["intensity"], torch.float32))
-                              for v in lights.values()]
+        n, count = self.batch_size, m.nlight
+        vals = {key: np.zeros((n, count, 3), np.float32)
+                for key in ("light_xpos", "light_xdir", "light_diffuse", "light_ambient")}
+        vals["light_active"] = np.zeros((n, count), bool)
+        if self._rigs:
+            # Share scalar work for static rigs and issue one upload per field,
+            # rather than one small Torch copy per light per environment.
+            rows = (slice(None),) if all(r is self._rigs[0] for r in self._rigs) else range(n)
+            for row in rows:
+                rig = self._rigs[0 if isinstance(row, slice) else row]
+                for light in rig.lights:
+                    lid = self._light_ids[light.name]
+                    vals["light_active"][row, lid] = True
+                    vals["light_xpos"][row, lid] = light.pose.position
+                    vals["light_xdir"][row, lid] = direction(light.pose)
+                    vals["light_diffuse"][row, lid] = unitless_rgb(light, rig.exposure_ev100)
+                if rig.dome is not None:
+                    lid = self._ambient_light_id
+                    vals["light_active"][row, lid] = True
+                    vals["light_ambient"][row, lid] = ambient_rgb(rig.dome, rig.exposure_ev100)
+        self._light_values = {key: self._tensor(value) for key, value in vals.items()}
         self._axes = self._tensor([1., -1., -1.], torch.float32)
         self._camera_matrices = {name: _matrix(pose[:, 3:]) * self._axes
                                  for name, pose in self._camera_pose_samples.items() if name not in self._mounts}
@@ -208,10 +239,6 @@ class RayRenderer:
 
     def update_scene(self, sample, mask=None):
         ids = sample.env_ids
-        settings = sample.values.get("_lighting", {})
-        for key, old in self._sky_settings.items():
-            if key in settings and np.any(settings[key] != old[ids]):
-                raise ValueError("mjwarp: skybox changes require a full reload")
         for name, old in self._splat_poses.items():
             if name in sample.values and np.any(sample.values[name]["pose"] != old[ids]):
                 raise ValueError("mjwarp: splat pose changes require a full reload")
@@ -222,13 +249,6 @@ class RayRenderer:
                 tensor[rows] = value
                 if name in self._camera_matrices:
                     self._camera_matrices[name][rows] = _matrix(value[:, 3:]) * self._axes
-        for i, (pose, intensity) in enumerate(self._light_values):
-            v = settings.get("lights", {}).get(str(i), {})
-            if "pose" in v:
-                pose[rows] = self._tensor(v["pose"], torch.float32)
-            if "intensity" in v:
-                intensity[rows] = self._tensor(v["intensity"], torch.float32)
-
     def sync(self, state, mask=None):
         if not self._render_only:
             return
@@ -281,10 +301,8 @@ class RayRenderer:
             cid = self._camera_ids[name]
             out["cam_xpos"][rows, cid] = pose[:, :3]
             out["cam_xmat"][rows, cid] = matrix
-        for lid, light, (pose, intensity) in zip(self._light_ids, self.scene.lighting.lights, self._light_values):
-            out["light_xpos"][rows, lid] = pose[rows, :3]
-            out["light_xdir"][rows, lid] = -_matrix(pose[rows, 3:])[..., 2]
-            out["light_diffuse"][rows, lid] = intensity[rows, None] * self._tensor(light.color, torch.float32)
+        for field, values in self._light_values.items():
+            out[field][rows] = values[rows]
 
     def _batch(self, count, signature, full):
         key = count, signature, full
@@ -314,7 +332,7 @@ class RayRenderer:
                 cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
                 render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
                 render_seg=["seg" in keys for _, keys in signature], render_skybox=self._has_skybox,
-                use_shadows=any(l.cast_shadows for l in self.scene.lighting.lights), **params)
+                use_shadows=self._shadows, **params)
             # MJWarp reads per-pixel origin offsets only when this static flag
             # is enabled. Rays remain perspective; shift their origins onto the
             # optical near plane so a clipped foreground cannot occlude the scene.

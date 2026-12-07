@@ -3,36 +3,9 @@
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 from plyfile import PlyData
 from unienv_sim.state.kinematics import _rotate, compose_pose
 from unienv_interface.backends import NumpyComputeBackend
-
-
-def skybox(path, intensity, rotation):
-    """Sample an equirectangular RGB image into the six MuJoCo cubemap faces."""
-    with Image.open(path) as source:
-        image = np.asarray(source.convert("RGB"), dtype=np.float32)
-    h, w = image.shape[:2]
-    if w != 2*h or h < 2:
-        raise ValueError("mjwarp: environment map must be a 2:1 equirectangular RGB image")
-    size = min(1024, max(1, w // 4))
-    uv = (np.arange(size)+.5)*2/size - 1
-    s, t = np.meshgrid(uv, uv)
-    one = np.ones_like(s)
-    faces = []
-    for x, z, minus_y in ((one, -t, -s), (-one, -t, s), (s, one, t), (s, -one, -t),
-                          (s, -t, one), (-s, -t, -one)):
-        yaw = np.arctan2(-minus_y, x) - rotation
-        pitch = np.arctan2(z, np.hypot(x, minus_y))
-        u, v = (yaw/(2*np.pi)+.5)*w-.5, (.5-pitch/np.pi)*h-.5
-        i, j = np.floor(u).astype(int), np.floor(v).astype(int)
-        a, b = (u-i)[..., None], (v-j)[..., None]
-        j0, j1 = j.clip(0, h-1), (j+1).clip(0, h-1)
-        row0 = image[j0, i % w]*(1-a) + image[j0, (i+1) % w]*a
-        row1 = image[j1, i % w]*(1-a) + image[j1, (i+1) % w]*a
-        faces.append(np.rint(np.clip((row0*(1-b)+row1*b)*intensity, 0, 255)).astype(np.uint8))
-    return np.concatenate(faces)
 
 
 def load_3dgs(path):
