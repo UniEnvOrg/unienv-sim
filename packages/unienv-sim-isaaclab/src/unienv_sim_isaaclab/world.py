@@ -186,41 +186,38 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _spawn_physics(self, index, name, spec, values, handle, visual):
         from isaaclab.actuators import ImplicitActuatorCfg
-        from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
-        from pxr import UsdGeom, UsdPhysics
-        from unienv_sim.assets.ir import Plane
+        from isaaclab.assets import ArticulationCfg, RigidObjectCfg
+        from pxr import UsdGeom
+        from unienv_sim.state.kinematics import link_pose_map
         from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
         for joint in ir.movable_joints:
-            if joint.type == "floating" or (joint.type == "planar" and self.physx):
-                raise NotImplementedError(f"Isaac Lab does not bind internal {joint.type} joint {joint.name!r}")
+            if joint.type in self.capabilities.unsupported_internal_joints:
+                raise NotImplementedError(f"{self.backend_name} does not bind internal {joint.type} joint {joint.name!r}")
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
         _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx)
         articulated = bool(joints)
-        # Static planes and welded statics stay USD colliders. Single rigid boxes
-        # get a movable fixed frame for resets; the renderer follows the native body.
-        static = fixed and not articulated and (len(links) != 1 or any(
-            isinstance(geom.geometry, Plane) for link in ir.links for geom in link.collisions))
-        if not static and not articulated and fixed:
-            body = links[ir.root]
-            api = UsdPhysics.RigidBodyAPI.Apply(body)
-            api.CreateKinematicEnabledAttr(True)
         if visual is not None and self._cameras.configs:
             owner = name.split("/", 1)[0]
             destinations = links
-            if self.kit and fixed and not static and not articulated:
-                # PhysX's kinematic actor updates the physics transform without
-                # publishing it to Kit's render partition until a physics tick.
-                # A fixed visual only moves on an explicit write, so author its
-                # Xform then, independently of the next PhysX step.
-                suffix = f"/FixedVisual{index}"
-                prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
-                set_pose(prim, poses[0])
+            if fixed and not articulated:
+                prim = links[ir.root]
+                if self.kit:
+                    # Kit's renderer does not see a kinematic teleport until
+                    # a physics step, so update its render proxy explicitly.
+                    suffix = f"/FixedVisual{index}"
+                    prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
+                    set_pose(prim, poses[0])
+                    self._fixed_visual_paths[owner] = suffix
                 destinations = {ir.root: prim}
-                self._fixed_visual_paths[owner] = suffix
+                for j, (link, local) in enumerate(link_pose_map(ir).items()):
+                    if link != ir.root:
+                        child = UsdGeom.Xform.Define(self._sim.stage, prim.GetPath().AppendChild(f"WeldedVisual{j}"))
+                        set_pose(child.GetPrim(), (*local.position, *local.quat))
+                        destinations[link] = child.GetPrim()
             attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
         defaults = {}
         for j in ir.movable_joints:
@@ -235,11 +232,13 @@ class IsaacWorld(SimWorld, Renderer):
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
                    "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None),
                }) if articulated else
-               (AssetBaseCfg if static else RigidObjectCfg)(prim_path=regex, spawn=None))
-        self._entries[name] = (cfg, ir, fixed, poses, joints, {key: p.GetName() for key, p in links.items()}, static)
+               RigidObjectCfg(prim_path=regex, spawn=None))
+        bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
+        self._entries[name] = (cfg, ir, fixed, poses, joints, bodies)
         owner = name.split("/", 1)[0]
-        if not static and any(node.entity == owner for node in self._contact_nodes):
-            self._contact_paths[owner] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in links.items()}
+        if any(node.entity == owner for node in self._contact_nodes):
+            sensor_links = links if articulated else {ir.root: links[ir.root]}
+            self._contact_paths[owner] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
             if self.physx:
                 from isaaclab.sim.schemas import activate_contact_sensors
 
@@ -279,7 +278,7 @@ class IsaacWorld(SimWorld, Renderer):
         positions[:, 1] = np.arange(self.batch_size) // width * self._spacing
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
-        self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items() if not e[-1]}
+        self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items()}
         self._visuals = {} if self.kit else {key: instantiate(cfg) for key, cfg in self._visuals.items()}
         if self._cameras:
             self._cameras.instantiate()
@@ -307,7 +306,7 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         self._sim.reset()
         spaces, self._index = {}, {}
-        for name, (_, ir, fixed, poses, joints, bodies, _) in self._entries.items():
+        for name, (_, ir, fixed, poses, joints, bodies) in self._entries.items():
             canonical = next((slot for slot, choice in self._slots.items()
                               if name == slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)), name)
             binding = Binding(self, ir, self._native_assets.get(name), fixed, poses, joints, bodies)
@@ -362,8 +361,6 @@ class IsaacWorld(SimWorld, Renderer):
                     if (length == 0).any():
                         raise ValueError(f"Zero quaternion for {name}.{key}")
                     array[:, coords] /= length
-                if key == f.ROOT_POSE and bind.native is None and not torch.allclose(array, bind.pose[rows]):
-                    raise NotImplementedError(f"Static collider {name!r} cannot move without a full reload")
                 patch[key] = array
         if len(rows):
             self._cache = None
@@ -492,7 +489,7 @@ class IsaacWorld(SimWorld, Renderer):
             for override, values in self.sampled_overrides(sample, asset_key):
                 if override.field == "default_position":
                     continue  # SimWorld writes sampled generalized coordinates.
-                if override.scope != "link" or override.field != "mass" or bind.native is None:
+                if override.scope != "link" or override.field != "mass" or bind.welded_static:
                     raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
                 body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
                 values = self._array(checked_draw(override, values, name))[:, None] * self._scales.get(asset_key, 1.)**3

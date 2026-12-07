@@ -70,7 +70,8 @@ class Binding:
             self.joints[name] = ids
         self.dofs = world._ids_tensor([i for ids in self.joints.values() for i in ids])
         body_names = tuple(b.name for b in ir.links)
-        order = tuple(native.body_names) if names else tuple(bodies.values())
+        self.welded_static = not names and fixed and len(bodies) > 1
+        order = tuple(native.body_names) if names else (bodies[ir.root],)
         ids = tuple(order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}

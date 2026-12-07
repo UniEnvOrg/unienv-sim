@@ -186,3 +186,36 @@ def test_newton_planar_native_kinematics():
         np.testing.assert_allclose(np.abs((native_q * portable[..., 3:]).sum(-1)), 1., atol=1.e-5)
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("kind, offset, height", [("plane", 0., .09), ("weld", .4, .18)])
+def test_masked_fixed_plane_and_welded_support(kind, offset, height):
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.assets import AssetIR, Joint
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    if kind == "plane":
+        support = asset("floor.xml")
+    else:
+        link, = box.ir.links
+        support = Asset(AssetIR("welded", link.name, (link, replace(link, name="other")), (
+            Joint("weld", "fixed", link.name, "other", Pose((offset, 0., 0.))),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec("support", support, fixed=True),
+                                   ObjectSpec("drop", box, pose=Pose((offset, 0., 1.)))])
+    world = make_world(scene, physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"support": {"root_pose": [[0., 0., .4, 1., 0., 0., 0.]]}}, mask=[False, True])
+        if kind == "weld":
+            np.testing.assert_allclose(host(world.body_poses("support"))[:, 1, :3], [[offset, 0., 0.], [offset, 0., .4]])
+        for _ in range(75):
+            world.step()
+        np.testing.assert_allclose(host(world.state()["drop"]["root_pose"])[:, 2], [height, height + .4], atol=.02)
+    finally:
+        world.close()

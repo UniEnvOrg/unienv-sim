@@ -52,6 +52,8 @@ class BodyProperties(BodyPropertiesContract):
         bind = self.world._rigids[entity]
         if prop not in {"mass", "friction", "restitution"} or bind.native is None:
             raise NotImplementedError(f"{self.world.backend_name}: {prop!r} edits need a native rigid body")
+        if bind.welded_static:
+            raise NotImplementedError(f"{self.world.backend_name}: per-link {prop} is unavailable for welded statics")
         return bind.native, bind.index.native_body_ids
 
     def _materials(self, native, body_ids, prop):

@@ -100,6 +100,52 @@ def _newton_planar(prim, joint):
         limit.CreateHighAttr(float("inf") if free else -1.)
 
 
+def _weld_colliders(stage, root, links, prims):
+    """Move non-root colliders onto the kinematic body of a fixed weld."""
+    cache = UsdGeom.XformCache()
+    inverse = cache.GetLocalToWorldTransform(root).GetInverse()
+    link_paths = {link.GetPath() for link in links.values()}
+    colliders = [p for p in prims if p.HasAPI(UsdPhysics.CollisionAPI)]
+    for i, source in enumerate(colliders):
+        parent = source.GetParent()
+        while parent and parent.GetPath() not in link_paths:
+            parent = parent.GetParent()
+        if not parent or parent == root:
+            continue
+        local = cache.GetLocalToWorldTransform(source) * inverse
+        target = stage.DefinePrim(root.GetPath().AppendChild(f"WeldedCollision{i}"), source.GetTypeName())
+        target.GetReferences().AddInternalReference(source.GetPath())
+        xf = UsdGeom.Xformable(target)
+        op = xf.AddTransformOp(opSuffix="welded")
+        op.Set(local)
+        xf.SetXformOpOrder([op])
+        UsdPhysics.CollisionAPI.Apply(target)
+        source.RemoveAPI(UsdPhysics.CollisionAPI)
+        UsdGeom.Imageable(source).MakeInvisible()
+        UsdGeom.Imageable(target).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
+    for prim in prims:
+        if prim.IsA(UsdPhysics.Joint):
+            prim.SetActive(False)
+
+
+def _kinematic_planes(root):
+    # Newton's analytic planes are static and cannot be part of the rigid
+    # view used for masked teleports. Preserve the top face and authored extent.
+    for prim in Usd.PrimRange(root):
+        if not prim.IsA(UsdGeom.Plane) or not prim.HasAPI(UsdPhysics.CollisionAPI):
+            continue
+        plane = UsdGeom.Plane(prim)
+        w, h = plane.GetWidthAttr().Get(), plane.GetLengthAttr().Get()
+        axis = plane.GetAxisAttr().Get()
+        dimensions = dict(X=(.1, w, h), Y=(w, .1, h), Z=(w, h, .1))[axis]
+        offset = dict(X=(-.05, 0., 0.), Y=(0., -.05, 0.), Z=(0., 0., -.05))[axis]
+        xf = UsdGeom.Xformable(prim)
+        xf.AddTranslateOp(opSuffix="belowPlane").Set(Gf.Vec3d(*offset))
+        xf.AddScaleOp(opSuffix="planeExtent").Set(Gf.Vec3f(*dimensions))
+        prim.SetTypeName("Cube")
+        UsdGeom.Cube(prim).CreateSizeAttr(1.)
+
+
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     source, asset = open_asset(handle)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
@@ -161,14 +207,13 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
         joints = {}
         if len(links) != 1 and not fixed:
             raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
-        if not fixed:
-            UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(False)
-        else:
-            for p in links.values():
-                if p.HasAPI(UsdPhysics.RigidBodyAPI):
-                    p.RemoveAPI(UsdPhysics.RigidBodyAPI)
-    # The portable exporter represents planes as meshes so non-physics USD
-    # readers can open them. Newton/MJWarp needs a genuine analytic plane.
+        for p in roots:
+            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+        for p in links.values():
+            if p != canonical_root and p.HasAPI(UsdPhysics.RigidBodyAPI):
+                p.RemoveAPI(UsdPhysics.RigidBodyAPI)
+        UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(fixed)
+    # The portable exporter represents planes as meshes for non-physics readers.
     for link in handle.ir.links:
         for i, g in enumerate(link.collisions):
             if not isinstance(g.geometry, Plane):
@@ -182,6 +227,10 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
                 plane.CreateWidthAttr(float(w))
                 plane.CreateLengthAttr(float(h))
                 collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
+    if fixed and not articulated:
+        _weld_colliders(stage, canonical_root, links, prims)
+        if newton:
+            _kinematic_planes(canonical_root)
     # Trust the render role for visuals, never duplicate physics-source visuals.
     for p in prims:
         if p.IsA(UsdGeom.Gprim) and not p.HasAPI(UsdPhysics.CollisionAPI):
