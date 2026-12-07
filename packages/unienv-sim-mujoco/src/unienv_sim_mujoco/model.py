@@ -250,8 +250,7 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
         # An asset derivative is cached independently of the enclosing world.
         # Retime only exported portable values, never native authored solref.
         for link in part.ir.links:
-            coefficients = {geom.name: geom.contact.restitution for geom in link.collisions
-                            if geom.contact.restitution is not None
+            coefficients = {geom.name: geom.contact for geom in link.collisions if geom.contact.restitution is not None
                             and "solref" not in geom.contact.backends.get("mujoco", {})}
             if not coefficients:
                 continue
@@ -263,11 +262,11 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
                         if backend == "mjx":
                             # JAX 4.0.1 does not reproduce direct-solref impact
                             # reversal. Keep its previous positive format.
-                            ratio = restitution_to_ratio(coefficients[name], np)
+                            ratio = restitution_to_ratio(coefficients[name].restitution, np)
                             geom.solref = (.02, max(float(ratio), .001))
-                            geom.solimp = (.9, .95, .001, .5, 2.)
+                            geom.solimp = coefficients[name].backends.get("mujoco", {}).get("solimp", (.9, .95, .001, .5, 2.))
                         else:
-                            geom.solref[1] = direct_restitution_damping(coefficients[name], parent.option.timestep)
+                            geom.solref[1] = direct_restitution_damping(coefficients[name].restitution, parent.option.timestep)
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""

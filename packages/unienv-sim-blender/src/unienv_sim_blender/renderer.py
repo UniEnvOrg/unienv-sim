@@ -508,7 +508,8 @@ class BlenderRenderer(Renderer):
             make_world_nodes(s.world, rig, self._environment)
             authored = plan.selection.value.dome
             threshold = None
-            if variant == 'eevee' and rig.dome is not None and rig.dome.texture is not None and authored.cast_shadows is True:
+            if (variant == 'eevee' and rig.dome is not None and rig.dome.texture is not None
+                    and authored is not None and authored.cast_shadows is True):
                 key = rig.dome.texture, rig.dome.layout
                 if key not in self._sun_peaks:
                     self._sun_peaks[key] = environment_sun_threshold(*key)

@@ -199,8 +199,9 @@ def test_single_row_park_properties_survive_reset_and_masked_reload():
                 gids = part.gids[world._base_collision["geom_contype"][part.gids] != 0]
                 assert len(gids)
                 np.testing.assert_allclose(effective.geom_friction[gids, 0], values["friction"][0])
-                ratio = effective.geom_solref[gids, 1]
-                np.testing.assert_allclose(np.exp(-np.pi * ratio / np.sqrt(1 - ratio**2)), values["restitution"][0])
+                mapped = effective.geom_solref[gids, 1]
+                np.testing.assert_allclose(-mapped * effective.opt.timestep - 1., values["restitution"][0])
+                np.testing.assert_allclose(effective.geom_solimp[gids, 0], .995)
             assert not effective.geom_contype[world._slots["s"][1].gids].any()
     finally:
         world.close()
@@ -324,7 +325,8 @@ def test_live_mass_edit_refreshes_constants_and_contact_trajectory(num_envs):
 
 @pytest.mark.parametrize('vertices', [6, 11])
 @pytest.mark.parametrize('axial', [10., 40.])
-def test_rod_axial_stiffness_under_distributed_load(vertices, axial):
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
+def test_rod_axial_stiffness_under_distributed_load(vertices, axial, backend):
     from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, Rod
     from unienv_sim.assets import Asset, AssetIR, Link
 
@@ -333,11 +335,15 @@ def test_rod_axial_stiffness_under_distributed_load(vertices, axial):
     rod = DeformableSpec('rod', 'rod', Rod(length, vertices),
         DeformableMaterial(radius=radius, density=density, stretch_stiffness=axial),
         Pose(quat=(2**-.5, 0, 2**-.5, 0)), attachments=[Attachment([0], 'mount', 'base')])
-    world = initialize(make_world(SceneSpec(.001, objects=[mount], deformables=[rod]), physics='mujoco'))
+    if backend == 'mjwarp' and not __import__('os').environ.get('UNIENV_TEST_MJWARP_GPU'):
+        pytest.skip('set UNIENV_TEST_MJWARP_GPU to run the CUDA calibration')
+    world = initialize(make_world(SceneSpec(.001, objects=[mount], deformables=[rod]), physics=backend))
     try:
         for _ in range(6500):
             world.step()
-        points = world.state()['rod'][f.VERTEX_POS][0]
+        from unienv_sim.conformance.scenes import host
+
+        points = host(world.state()['rod'][f.VERTEX_POS][0])
         lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
         delta = sum(lengths) - length
         # A vertical uniform rod fixed at one end has force decreasing linearly

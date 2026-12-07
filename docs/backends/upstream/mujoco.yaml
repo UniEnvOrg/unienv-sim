@@ -59,7 +59,7 @@
     [4.0 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) separate bending from axial response.
     The installed `MjSpec.add_equality` with `mjEQ_FLEX` controls all rod edges. It cannot assign a distinct
     solref per edge. Explicit edge stiffness is rejected by the discrete integrator, which the current flex path requires.
-  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  checked_with: {mujoco: '4.0.1'}
   recheck_when: A discrete native rod law supports independent per-edge axial stiffness.
   probe: test_native_contract.py::test_rod_axial_stiffness_under_distributed_load
 - feature: asset_parity.dry_friction_transient
@@ -70,7 +70,7 @@
     friction-only correction (not an exact general multi-contact guarantee); see the [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
     `mjOption.noslip_iterations` suppresses creep in the isolated sticking joint probe. Installed MJWarp 4.0.1
     `io.py` rejects this option under discrete integration; the rigid audit uses implicit-fast. No simulator default is changed.
-  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  checked_with: {mujoco: '4.0.1'}
   recheck_when: The solver guarantees unsmoothed multi-contact stick–slip, or the portable oracle describes solver regularization.
   probe: test_loaded_parity_runner.py::test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction
 - feature: performance.mjs_texture_constructor
