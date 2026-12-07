@@ -29,11 +29,19 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/mujoco_gl/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/asset/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/cache_store/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -61,11 +69,23 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/export_cache/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/handles/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/ir/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/loaded_parity/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/loss_policy/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -93,6 +113,14 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/scaling/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/source_selection/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/validate/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -110,6 +138,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/exporters/mjcf/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/exporters/primitives/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -134,6 +166,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/importers/mjcf/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/importers/primitives/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -297,11 +333,23 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/controllers/ik_model/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/nodes/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/nodes/bindings/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/nodes/deformables/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/nodes/fusion/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -337,11 +385,19 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/plugins/parity/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/plugins/registry/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/plugins/spec/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/plugins/torch_cuda/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -397,6 +453,10 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/remote/services/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/scene/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -445,6 +505,10 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/state/arrays/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/state/compat/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -458,6 +522,14 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/state/layout/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/state/restitution/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/state/slots/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -493,11 +565,23 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/build_report/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/camera_outputs/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/capabilities/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/env/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/gl/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -525,11 +609,19 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/native_elements/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/native_options/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/pipeline/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/plans/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -542,6 +634,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/sim_world/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/world/timing/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -778,6 +874,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/design/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/design/adapter-api/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
