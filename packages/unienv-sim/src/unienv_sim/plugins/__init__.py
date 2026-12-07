@@ -1,4 +1,4 @@
-from ..world.capabilities import (
+from .capabilities import (
                    Graphics,
                    LightingCapabilities,
                    PhysicsCapabilities,

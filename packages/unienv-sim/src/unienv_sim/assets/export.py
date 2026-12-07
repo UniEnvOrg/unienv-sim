@@ -13,9 +13,9 @@ import numpy as np
 
 from ..scene._codec import encode as encode_scene
 from ..scene.alternatives import Alternatives, as_alternatives
+from ..scene.lighting_math import (candela, direction, diffuse_gain, light_kind, sampled_lighting, spot_exponent,
+                                   temperature_rgb)
 from ..scene.spec import DiskLight, DistantLight, Intrinsics, ObjectSpec, PointLight, Pose, RectLight, RobotSpec, SceneSpec, SpotLight
-from ..world.lighting import (candela, direction, diffuse_gain, light_kind, sampled_lighting, spot_exponent,
-                              temperature_rgb)
 from ..state.kinematics import joint_motion_pose, link_pose_map
 from ._kinematics import compose, rotation
 from ._resources import replace_ir

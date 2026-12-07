@@ -9,9 +9,9 @@ import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.parity import FallbackItem
+from ..state._arrays import to_numpy as _numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
-from ..viz.api import _numpy
 from ._build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache
 from ._image_cache import _owns_render_buffer as _owns_render_buffer

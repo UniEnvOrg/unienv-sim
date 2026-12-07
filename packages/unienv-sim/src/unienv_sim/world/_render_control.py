@@ -12,7 +12,7 @@ from ..scene.sample import (
     _plain,
     normalize_pose_rows,
 )
-from ..viz.api import _numpy
+from ..state._arrays import to_numpy as _numpy
 from .lighting import _background, _convert_light
 
 _SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
