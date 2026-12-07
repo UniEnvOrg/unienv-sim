@@ -656,3 +656,25 @@ def test_mjcf_declares_equal_limit_and_zero_effort_approximation(tmp_path):
     assert model.jnt_range[0, 0] < .3 < model.jnt_range[0, 1]
     assert model.jnt_actfrcrange[0, 1] == pytest.approx(1e-10)
     assert {"joint_effort_limit", "joint_limits", "actuator_limits"} <= set(result.loss.features())
+
+
+@pytest.mark.parametrize("directive, eligible", [(b"", True), (b"v 1 1 1 .2 .2 .2", False),
+                         (b"f 1/1/1 2/2/1 3/3/1 4/4/1", False), (b"f 1 2 3 # note", True),
+                         (b"usemtl a\r\n   usemtl b", False), (b" usemtl a\r\nusemtl a", True)])
+def test_native_obj_guard_keeps_conversion_fallbacks(tmp_path, directive, eligible):
+    from unienv_sim.assets.exporters.mjcf import _native_obj
+
+    mesh = tmp_path / "model.obj"
+    mesh.write_bytes(directive + b"\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 0 1\nf 1 2 3")
+    assert _native_obj(mesh) is eligible
+
+
+def test_obj_dependency_directives_preserve_text_mode_parsing(tmp_path):
+    from unienv_sim.assets._resources import resource_files
+
+    source = tmp_path / "mesh.obj"
+    source.write_bytes(b"# not a directive: mtllib ignore.mtl\r "
+                       b"MTLLIB has spaces.mtl\r\nmtllib other.mtl\n"
+                       b"v 0 0 0\n")
+    (tmp_path / "has spaces.mtl").write_text('map_Kd "texture file.png"\n')
+    assert {p.name for p in resource_files(source)} == {"mesh.obj", "has spaces.mtl", "other.mtl", "texture file.png"}

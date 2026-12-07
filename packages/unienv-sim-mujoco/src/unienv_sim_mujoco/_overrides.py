@@ -28,12 +28,15 @@ def prepare_native_drives(world):
             if not part.present or binding.scope != "actuator":
                 continue
             for actuator in part.ir.actuators:
-                if actuator.joint != binding.target or (actuator.kind, binding.field) not in {
-                    ("position", "kp"), ("velocity", "kd")
-                }:
+                if actuator.joint != binding.target:
                     continue
                 drive = world._spec.actuator(part.prefix + actuator.name)
-                if drive is not None and drive.gainprm[0] == 0:
+                if drive is not None and drive.trntype == mj.mjtTrn.mjTRN_TENDON:
+                    raise ValueError(f"mujoco: native tendon drive {part.key}/{actuator.name} does not support "
+                                     "sampled actuator overrides; use a converted scalar drive")
+                if (drive is not None and drive.gainprm[0] == 0 and (actuator.kind, binding.field) in {
+                    ("position", "kp"), ("velocity", "kd")
+                }):
                     drive.gainprm[0] = actuator.control_scale
                     drive.biasprm[1 if actuator.kind == "position" else 2] = -1.
 

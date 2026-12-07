@@ -68,13 +68,23 @@ def dependencies(path):
                 parts = urlsplit(uri)
                 if not parts.scheme and not parts.netloc:
                     yield unquote(parts.path)
-    elif suffix in (".obj", ".mtl"):
-        with path.open(encoding="utf-8", errors="replace") as f:
-            for line in f:
+    elif suffix == ".obj":
+        data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        lower = data.lower()
+        end = 0
+        while (pos := lower.find(b"mtllib", end)) != -1:
+            # Decode only lines that could contain an MTL directive. Preserve
+            # text-mode newline and Unicode whitespace handling for those lines.
+            end = data.find(b"\n", pos) + 1 or len(data)
+            line = data[data.rfind(b"\n", 0, pos) + 1:end].decode("utf-8", errors="replace")
+            kw, _, value = line.strip().partition(" ")
+            if kw.lower() == "mtllib" and value:
+                yield from ([value] if (path.parent / value).is_file() else shlex.split(value))
+    elif suffix == ".mtl":
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            for line in stream:
                 kw, _, value = line.strip().partition(" ")
-                if suffix == ".obj" and kw.lower() == "mtllib" and value:
-                    yield from ([value] if (path.parent / value).is_file() else shlex.split(value))
-                elif suffix == ".mtl" and (kw.lower().startswith("map_") or kw.lower() in ("bump", "disp", "decal", "norm", "refl")):
+                if kw.lower().startswith("map_") or kw.lower() in ("bump", "disp", "decal", "norm", "refl"):
                     args = shlex.split(value, comments=True)
                     if args:
                         yield args[-1]
