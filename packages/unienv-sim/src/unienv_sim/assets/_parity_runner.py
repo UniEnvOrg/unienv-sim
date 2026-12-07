@@ -94,7 +94,7 @@ def run(args):
                       'samples': args.samples, 'seed': args.seed}
             for path in paths:
                 report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
-                interrupted |= report['status'] == 'incomplete'
+                interrupted |= any(item.get('cause') == 'worker_interrupted' for item in report['items'])
                 reports.append(report)
                 # A completed pair survives a later timeout, crash or overall
                 # nightly deadline. No simulator heap is shared between pairs.
