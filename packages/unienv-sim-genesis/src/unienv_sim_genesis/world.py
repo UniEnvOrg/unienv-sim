@@ -168,6 +168,8 @@ class GenesisWorld(SimWorld, Renderer):
     def _drop_scene(self):
         if self._scene is not None:
             self._scene.destroy()
+        if self._cameras is not None:
+            self._cameras.release()
         self._scene = None
         self._rigids.clear()
         self._target_columns.clear()
@@ -450,9 +452,9 @@ class GenesisWorld(SimWorld, Renderer):
             planes_valid = ((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
                             & (position.abs() < _PARK_ENVELOPE).all())
             if not bool(bounded & planes_valid):
-                if not bool(planes_valid):
-                    raise ValueError("Genesis park slots require horizontal upward-facing infinite planes near the scene; use reload")
-                raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
+                if not bool(bounded):
+                    raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
+                raise ValueError("Genesis park slots require horizontal upward-facing infinite planes near the scene; use reload")
         elif not bool(bounded):
             raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
 
@@ -747,6 +749,15 @@ class GenesisWorld(SimWorld, Renderer):
 
     def build_report(self):
         report = super().build_report()
+        if self._soft:
+            grids = {}
+            for model in sorted({bind.model for bind in self._soft.values()} & {"pbd", "sph"}):
+                solver = getattr(self._scene.sim, f"{model}_solver")
+                cells = tuple(int(n) for n in solver.hash_grid_res)
+                grids[model] = dict(hash_grid_cells=list(cells), hash_grid_cell_size_m=float(solver.hash_grid_cell_size),
+                                    hash_grid_slots=math.prod(cells))
+            if grids:
+                report["genesis_hash_grids"] = grids
         for name, bind in self._soft.items():
             row = report["deformables"][name]
             row.update(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,

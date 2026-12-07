@@ -171,7 +171,8 @@ def test_authored_sph_dam_break_spreads():
     assert front[-1] > .35  # metres, not just a few particles falling vertically
 
 
-def test_build_particle_bounds_match_materialized_state():
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_build_particle_bounds_match_materialized_state(dtype):
     pytest.importorskip("genesis")
     from dataclasses import replace
     from types import SimpleNamespace
@@ -180,8 +181,8 @@ def test_build_particle_bounds_match_materialized_state():
     from unienv_sim_genesis._soft import _particle_bounds
 
     rng = np.random.default_rng(246)
-    vertices = rng.normal(size=(120, 3))
-    poses = rng.normal(size=(350, 7))  # crosses the rotation scratch boundary
+    vertices = rng.normal(size=(120, 3)).astype(dtype)
+    poses = rng.normal(size=(350, 7)).astype(dtype)  # crosses the rotation scratch boundary
     poses[:, 3:] /= np.linalg.norm(poses[:, 3:], axis=-1, keepdims=True)
     spec = _particle("mpm")
     # Include the padding and inactive points that the builder must ignore.
@@ -195,3 +196,21 @@ def test_build_particle_bounds_match_materialized_state():
         lo, hi = _particle_bounds(vertices[:n], poses)
         np.testing.assert_array_equal(lo, points.min(0))
         np.testing.assert_array_equal(hi, points.max(0))
+
+
+@pytest.mark.parametrize(('model', 'options', 'cells', 'cell_size'), [
+    ('sph', {}, [4] * 3, .1),
+    ('pbd', {}, [6] * 3, .0625),
+    ('pbd', {'pbd': {'hash_grid_res': (.27, .39, .57)}}, [5, 7, 10], .0625),
+])
+def test_hash_grid_is_bounded_and_reported(model, options, cells, cell_size):
+    world = make_world(SceneSpec(.002, deformables=[_particle(model)]), physics='genesis', device=_device(),
+                       num_envs=2, options=options)
+    try:
+        initialize(world)
+        info = world.build_report()['genesis_hash_grids'][model]
+        assert info['hash_grid_cells'] == cells
+        assert info['hash_grid_slots'] == np.prod(cells)
+        assert info['hash_grid_cell_size_m'] == pytest.approx(cell_size)
+    finally:
+        world.close()

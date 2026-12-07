@@ -92,10 +92,24 @@
 - feature: lighting.madrona_runtime_rebuild
   rung: exact
   fallback: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.
-  reason: The native renderer only accepts lights at initialization. Each changed rig requires a synchronous rebuild; repeated rebuilds also increase observed process GPU memory.
+  reason: The native renderer only accepts lights at initialization. Each changed rig requires a synchronous rebuild.
   checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
-  recheck_when: Madrona supports in-place light updates or bounded reuse of renderer allocations.
+  recheck_when: Madrona supports in-place light updates.
   probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: lighting.madrona_rebuild_vram_retention
+  rung: exact
+  fallback: Rebuild on demand; warn once after eight rebuilds per renderer. Monitor process VRAM and restart the renderer host when necessary.
+  reason: Five successive rebuilds retained about 96 MiB per rebuild on an RTX 3080 (process VRAM 5359 to 5835 MiB, Torch allocator flat). The native API does not expose a safe light-only update or allocation reuse.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: Madrona supports in-place light updates or releases its native allocations on rebuild.
+  probe: test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once
+- feature: lighting.madrona_egl_coexistence
+  rung: refused
+  fallback: Keep batch lighting static or use a separate simulator host process for each renderer. Raster-only frames remain available after a refused rebuild.
+  reason: Madrona destroy/rebuild invalidates live Genesis EGL raster contexts in the same process, even for a different world. Rebinding the old context fails with EGL_BAD_CONTEXT.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: Madrona can update lights without destroying renderer state, or rebuilding Madrona leaves existing EGL contexts usable.
+  probe: test_parity.py::test_raster_survives_refused_madrona_rebuild
 - feature: sensor.contact_field_selection
   rung: exact
   fallback: Fetch the padded native contact batch once for joint cuts and point observers, and retain only selected results.

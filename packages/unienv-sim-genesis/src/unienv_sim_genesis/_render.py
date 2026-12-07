@@ -1,9 +1,11 @@
 """Camera and light bindings shared by the fused and stand-alone Genesis render roles."""
+import logging
 import math
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import MethodType
+from weakref import WeakSet
 
 import genesis as gs
 import numpy as np
@@ -11,6 +13,7 @@ import torch
 
 from genesis.utils.geom import quat_to_R
 from unienv_sim.scene.spec import DistantLight, SpotLight
+from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.light_texture import generated_texture, linear_texture, linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.state import fields as f
@@ -18,8 +21,15 @@ from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._segmentation import Segmentation
-
 from .spec import BACKEND
+
+
+_LOG = logging.getLogger(__name__)
+# Madrona and offscreen raster share the EGL display in this process. A
+# different SimWorld alone does not isolate them; a separate host process does.
+_LIVE_EGL_RASTERS = WeakSet()
+_MADRONA_REBUILD_WARN_AFTER = 8
+_MADRONA_RETENTION_MIB = 96  # observed with gs-madrona 0.0.10 on an RTX 3080
 
 
 def _light_dict(light):
@@ -201,6 +211,7 @@ class Cameras:
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self._pending_rigs = {}
+        self._batch_rebuilds = 0
         self.splat_placements = (_splat_placements(scene, sample, getattr(world, "_backdrop_geometry", {}).get("splat"))
                                  if "nyx" in self.variants else ())
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
@@ -421,6 +432,11 @@ class Cameras:
             renderer._unienv_recon_warned = set()
             renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
         self.segmentation.finalize(scene.visualizer)
+        if self.metadata.get("raster", {}).get("render_api") == "opengl-egl":
+            _LIVE_EGL_RASTERS.add(self)
+
+    def release(self):
+        _LIVE_EGL_RASTERS.discard(self)
 
     def geometry_changed(self):
         self._geometry_dirty = True
@@ -468,6 +484,10 @@ class Cameras:
         graph.bump_revision()
 
     def _update_batch(self, scene, rig):
+        if _LIVE_EGL_RASTERS:
+            raise GraphicsUnavailable("Genesis Madrona (batch) runtime lighting cannot rebuild while a Genesis EGL raster "
+                                      "renderer is open in the same process (EGL_BAD_CONTEXT). Use static batch lighting "
+                                      "or put Madrona and raster in separate simulator host processes.")
         # Madrona 0.0.10 takes lights only at initialization. Rebuild the
         # renderer's native buffers while keeping Genesis physics and cameras.
         renderer = scene.visualizer.batch_renderer
@@ -479,6 +499,11 @@ class Cameras:
         with madrona_kernel_cache(self.world.device):
             renderer.build()
         renderer.reset()
+        self._batch_rebuilds += 1
+        if self._batch_rebuilds == _MADRONA_REBUILD_WARN_AFTER:
+            _LOG.warning("Genesis Madrona: %d runtime lighting rebuilds. gs-madrona 0.0.10 retained about %d MiB "
+                         "of GPU memory per rebuild in our RTX 3080 probe; monitor process VRAM and restart the "
+                         "renderer host before memory runs low.", self._batch_rebuilds, _MADRONA_RETENTION_MIB)
 
     def _update_nyx(self, rig):
         # gs-nyx 0.1.9 has no setter for a live light or environment asset.

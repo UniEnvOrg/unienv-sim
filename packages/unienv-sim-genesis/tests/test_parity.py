@@ -503,10 +503,11 @@ def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
         world.close()
 
 
-def test_lighting_edits_defer_idle_batch_rebuild():
+def test_raster_survives_refused_madrona_rebuild():
     _device('batch')
     from unienv_sim import DistantLight, Lighting
     from unienv_sim.conformance.scenes import asset
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
     scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
                       lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose(quat=(0., 1., 0., 0.)))]),
@@ -516,14 +517,43 @@ def test_lighting_edits_defer_idle_batch_rebuild():
     try:
         initialize(world)
         pipe = world.render_pipeline
+        if pipe.output_metadata('raster', 'rgb')['render_api'] != 'opengl-egl':
+            pytest.skip('probe the shared EGL display')
         original = host(pipe.render(['batch'])['batch']['rgb']).copy()
         initial_rig = world._cameras.rigs['batch']
         for illuminance in (400., 200., 50.):
             pipe.set_light('key', illuminance=illuminance)
             pipe.render(['raster'])
             assert world._cameras.rigs['batch'] == initial_rig
-        updated = host(pipe.render(['batch'])['batch']['rgb'])
-        assert world._cameras.rigs['batch'] != initial_rig
-        assert np.mean(updated != original) > .001
+        def raster():
+            return host(pipe.render(['raster'])['raster']['rgb']).copy()
+
+        before = raster()
+        with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
+            pipe.render(['batch'])
+        np.testing.assert_array_equal(raster(), before)
+        assert world._cameras._batch_rebuilds == 0
+        pipe.set_light('key', illuminance=1200.)
+        np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
     finally:
         world.close()
+
+
+def test_park_envelope_error_precedes_plane_error():
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip('torch')
+    pytest.importorskip('genesis')
+    from unienv_sim_genesis.world import GenesisWorld
+
+    pos = torch.tensor([[[1.e8, 0., 0.]]])
+    solver = SimpleNamespace(get_links_pos=lambda _: pos,
+                             get_geoms_quat=lambda _: torch.tensor([[[0., 1., 0., 0.]]]),
+                             get_geoms_pos=lambda _: torch.zeros((1, 1, 3)))
+    world = SimpleNamespace(_scene=SimpleNamespace(rigid_solver=solver), _park_target=torch.zeros_like(pos),
+                            _park_bounds=([0], torch.ones(1), None, [0]), _prepare_park_plan=lambda: None)
+    with pytest.raises(ValueError, match='park safety envelope exceeded'):
+        GenesisWorld._check_park_bounds(world)
+    pos.zero_()
+    with pytest.raises(ValueError, match='upward-facing infinite planes'):
+        GenesisWorld._check_park_bounds(world)

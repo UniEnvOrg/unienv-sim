@@ -133,7 +133,8 @@ def _particle_bounds(vertices, poses):
     """Exact build-time extrema without a full (env, capacity, 3) host mirror."""
     if not len(vertices):
         return poses[:, :3].min(0), poses[:, :3].max(0)
-    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    dtype = np.result_type(vertices.dtype, poses.dtype)
+    lo, hi = np.full(3, np.inf, dtype=dtype), np.full(3, -np.inf, dtype=dtype)
     shared_orientation = np.all(poses[:, 3:] == poses[:1, 3:])
     # Bound the scratch for the quaternion rotation even with large batches.
     # Also chunk vertices so a large single emitter does not exceed that budget.
@@ -188,16 +189,15 @@ class SoftScene:
         configs["pbd"].setdefault("lower_bound", (-100., -100., -100.))
         for key, n in hash_particles.items():
             if n and "hash_grid_res" not in configs[key]:
-                # Genesis's grid wraps into hash buckets; it is not the
-                # simulation domain. Size by capacity, not world-space span.
-                # Each axis has >= 8 cells (27 distinct neighboring buckets).
-                # Collisions between distant hash cells are distance filtered.
+                # The grid stores hash buckets, not the spatial domain. Keep
+                # at least eight cells per axis when the old grid permits it;
+                # never grow the table beyond the old 0.32 m default.
                 diameter = configs[key].get("particle_size", .01 if key == "pbd" else .02)
                 cell = configs[key].get("hash_grid_cell_size") or diameter * (1.25 if key == "pbd" else 2.)
-                # Do not grow beyond the old 0.32 m allocation for large
-                # capacities unless fewer than eight cells fit each axis.
-                cells = max(8, min(math.ceil(.32 / cell), math.ceil((24 * n)**(1 / 3))))
-                configs[key]["hash_grid_res"] = (cell * (cells - .125),) * 3
+                legacy = math.ceil(.32 / cell)
+                cells = min(legacy, max(8, math.ceil((24 * n)**(1 / 3))))
+                width = .32 if cells == legacy else cell * (cells - .125)
+                configs[key]["hash_grid_res"] = (width,) * 3
         if particle_bounds["mpm"]:
             # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
             minima, maxima = zip(*particle_bounds["mpm"])
