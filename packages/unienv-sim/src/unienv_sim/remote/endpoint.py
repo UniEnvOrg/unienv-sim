@@ -17,16 +17,17 @@ from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world._native_elements import apply_native, bind_native, plan_native
 from ..world.capabilities import resolve_slot_modes
-from ..world.lighting import resolve
-from .documents import open_assets, open_sample, open_segmentation
+from .components import HostComponents
+from .documents import open_assets, open_lighting, open_sample, open_segmentation
 from .sensors import HostSensors
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
+_COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Physics opens with sensor provider declarations and steps may carry batched observations.
-_WIRE = 7
+# Builds carry the task process’s authoritative lighting plan.
+_WIRE = 9
 
 
 class MainThread:
@@ -58,7 +59,7 @@ class Endpoint(DataTransformation):
         self.spec, self.executor = spec, executor
         self.obj = self.lease = None
         self.roles = frozenset()
-        self.sensors = None
+        self.sensors = self.components = None
         self.sensor_choices = {}
 
     def get_target_space_from_source(self, source_space):
@@ -88,7 +89,7 @@ class Endpoint(DataTransformation):
     def _close(self):
         obj, self.obj = self.obj, None
         self.lease = None
-        self.sensors = None
+        self.sensors = self.components = None
         self.sensor_choices = {}
         if obj is not None:
             obj.close()
@@ -126,6 +127,8 @@ class Endpoint(DataTransformation):
                     return dt, None
                 self.sensors.phase("post", post)
                 return dt, self.sensors.snapshot()
+        if self.components is not None and op in _COMPONENTS:
+            return getattr(self.components, op)(*args, **kw)
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
                     self.obj._built_asset_scales)
@@ -193,7 +196,7 @@ class Endpoint(DataTransformation):
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
                 getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
 
-    def _build(self, sample, archive, render_routes, variants, segmentation):
+    def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=()):
         obj, spec = self.obj, self.spec
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
@@ -201,25 +204,25 @@ class Endpoint(DataTransformation):
             fused = "render" in self.roles
             obj._native_objects = {}
             obj._compiled = False
+            self.components = HostComponents(obj, spec)
             self.sensors = HostSensors(obj, self.sensor_choices, physics) if self.sensor_choices else None
             obj._native_plan, obj._native_report = plan_native(
                 self.scene, spec, {spec.name: spec} if fused else {},
-                [(spec.name, variant) for variant in variants] if fused else (),
+                [(spec.name, variant) for variant in lighting] if fused else (),
             )
             obj.physics_assets, obj.visual_assets = physics, visual
             obj._configure_slot_layouts(split_slot_assets(self.scene, physics))
             obj._override_plans = {key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}
             obj._scene_values = sample.values
         if "render" in self.roles:
-            caps = spec.render.capabilities
             obj.segmentation = open_segmentation(segmentation)
             obj._render_routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
-            families = tuple(f for f in spec.families if f != spec.name)
-            obj._lighting_plans = {
-                variant: resolve(self.scene.lighting, caps.variants.get(variant, caps).lighting,
-                                 consumer=f"{spec.name}.{variant}", num_envs=obj.batch_size,
-                                 override_keys=(f"{spec.name}.{variant}", f"{spec.name}:render", spec.name,
-                                                *(f"{f}:render" for f in families), *families, "*"))
-                for variant in variants
-            }
+            obj._lighting_plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size)
+            if "physics" not in self.roles:
+                obj.backend_name = spec.name
+                obj._native_plan, obj._native_report = plan_native(self.scene, None, {spec.name: spec},
+                    [(spec.name, variant) for variant in lighting], names=set(native_names))
+                if set(native_names) != {item[0].name for item in obj._native_plan}:
+                    raise ValueError("Hosted renderer native contributions differ from the frozen plan")
         obj.build(self.scene, sample, physics, visual, self.roles)
+        return getattr(obj, "_native_report", {}) if self.roles == {"render"} else None

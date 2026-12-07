@@ -18,9 +18,8 @@ def test_native_usd_link_identity_over_rpc():
     pytest.importorskip('mujoco')
     box = asset('box.urdf')
     usd = box.handle('blender', 'render').file('usd')
-    # The visual-only USD intentionally omits the canonical physics topology.
-    with pytest.warns(UserWarning, match='ASSET_INCONSISTENT'):
-        source = Asset.load({'*': Path(box.sources['*']), 'blender:render': usd}, strict=False)
+    # A render-role USD may omit the scene's synthetic world attachment.
+    source = Asset.load({'*': Path(box.sources['*']), 'blender:render': usd})
     scene = _projection_scene('blender.eevee', ('rgb', 'depth', 'seg_link'))
     scene = replace(scene, objects=[replace(obj, asset=source) for obj in scene.objects])
     world = make_world(scene, physics='mujoco', render='blender',
@@ -92,5 +91,71 @@ def test_deformable_vertices_and_visual_ids_over_rpc(variant):
         assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == 'sheet/surface/surface'
         assert seg[1, 30, 32] == 0
         assert frames['depth'][1, 30, 55] == pytest.approx(1., abs=.025)
+    finally:
+        world.close()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
+@pytest.mark.parametrize('target', ['glb', 'usda'])
+def test_independently_authored_rigid_file_maps_to_canonical_link_over_rpc(tmp_path, target):
+    from unienv_sim import CameraSpec, Intrinsics, NativeElement, ObjectSpec, Pose, SceneSpec
+
+    canonical = asset('box.urdf')
+    path = tmp_path / ('authored.' + target)
+    if target == 'glb':
+        trimesh = pytest.importorskip('trimesh')
+        native = trimesh.Scene()
+        native.add_geometry(trimesh.creation.box(extents=(.08, .18, .14)), node_name='artist-mesh')
+        path.write_bytes(trimesh.exchange.gltf.export_glb(native, tree_postprocessor=lambda doc: doc['scenes'][0].update(name='box')))
+    else:
+        pytest.importorskip('pxr.Usd')
+        path.write_text('''#usda 1.0
+(
+    defaultPrim = "box"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+def Xform "box" (prepend apiSchemas = ["PhysicsRigidBodyAPI"]) {
+    def Mesh "artist_mesh" {
+        point3f[] points = [(-0.18, -0.18, 0), (-0.18, 0.18, 0), (0.18, 0.18, 0), (0.18, -0.18, 0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+    }
+}
+''')
+    source = Asset.load({'*': canonical.sources['*'], 'blender:render': path})
+    assert source.consistency['blender:render'].ok
+    cam = CameraSpec('c', (40, 40), Intrinsics(35., 35., 20., 20.),
+                     outputs={'seg_link': 'blender.eevee'})
+    scene = SceneSpec(.02, objects=[ObjectSpec('prop', source, fixed=True, pose=Pose((0., 0., 1.)))],
+                      cameras=[cam], native_elements=[NativeElement('exposure', 'blender.eevee', 'compositor',
+                                                                  {'output': 'rgb', 'exposure_ev': 1.})])
+    world = make_world(scene, physics='reference', render='blender', render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+    try:
+        initialize(world)
+        assert world.build_report()['native_elements']['exposure']['status'] == 'built'
+        with pytest.raises(NotImplementedError, match='renderer host'):
+            world.native_element('exposure')
+        out = world.render_pipeline.render(['c'])['c']['seg_link'][0]
+        assert world.render_pipeline.segmentation_labels('c', 'link')[out[20, 20]] == 'prop/box'
+    finally:
+        world.close()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_DOCKER_IMAGE'), reason='set to a local bpy + UniEnv Sim Docker image')
+def test_docker_blender_gpu_smoke():
+    scene = _projection_scene('blender.eevee', ('rgb', 'depth'))
+    host = HostConfig(docker=os.environ['BLENDER_DOCKER_IMAGE'],
+                      gpus=os.environ.get('BLENDER_DOCKER_GPUS', 'all'),
+                      docker_args=('--pull=never',))
+    world = make_world(scene, physics='reference', render='blender', render_host=host)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        assert pipe.render(['camera'])['camera']['rgb'].shape == (1, 80, 112, 3)
+        meta = pipe.output_metadata('camera', 'rgb')
+        assert meta['render_device'] == 'gpu:vulkan'
+        assert 'nvidia' in meta['render_vendor'].lower()
     finally:
         world.close()

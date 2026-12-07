@@ -9,8 +9,9 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 _CYCLES = RenderCapabilities(
     renderers=("cycles", "eevee"), output_devices=("cpu",),
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
-                       ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, material_channels=MATERIAL_CHANNELS,
+                       ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, material_channels=MATERIAL_CHANNELS - {"occlusion_texture"},
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
+    splats=True, splat_outputs=frozenset({"rgb"}),
     deformable_surfaces=True, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
@@ -23,6 +24,7 @@ BACKEND = BackendSpec(
     "blender", {"Renderer": ">=1,<2"},
     render=RenderRole("unienv_sim_blender.renderer:BlenderRenderer",
                       replace(_CYCLES, variants={"cycles": replace(_CYCLES, renderers=("cycles",)), "eevee": _EEVEE}),
-                      ("gltf", "usd"), graphics_setup="unienv_sim_blender._graphics:setup"),
+                      ("gltf", "usd"), graphics_setup="unienv_sim_blender._graphics:setup",
+                      native_elements={"compositor": "unienv_sim_blender.native_elements:compositor"}),
     hosting=Hosting(python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
 )

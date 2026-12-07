@@ -25,8 +25,8 @@ Wrapping many simulators behind one interface is easy to start and hard to keep 
 | [Genesis](backends/genesis.md) | `unienv-sim-genesis` | physics + render | Available. Rigid physics on CUDA or CPU; raster, batch and Nyx renderers. |
 | [MuJoCo Warp](backends/mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render | Available. Batched CUDA physics and a ray tracer with Gaussian splats. |
 | [MJX](backends/mjx.md) | `unienv-sim-mjx` | physics | Available. Batched JAX physics, with a pure rollout API and a stateful adapter. |
-| [Isaac Lab](backends/isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | In progress, not on `main` yet. |
-| [Blender](backends/blender.md) | `unienv-sim-blender` | render | In progress, not on `main` yet. |
+| [Isaac Lab](backends/isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | Cycles and EEVEE; split or hosted render-only. |
+| [Blender](backends/blender.md) | `unienv-sim-blender` | render | Cycles and EEVEE; split or hosted render-only. |
 
 The core package also ships a [reference backend](backends/reference.md): a kinematic test double with no dynamics, used to test code and plugins without a simulator. It is not a simulator, so it is not listed above.
 

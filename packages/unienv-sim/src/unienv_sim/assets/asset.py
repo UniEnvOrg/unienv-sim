@@ -239,7 +239,11 @@ class Asset:
                 joint_names, body_names = maps[0].get(key), maps[1].get(key)
                 # Both slots already share the same authoritative parse. Still
                 # run the full check whenever aliases might change that identity.
-                problems = (compare_cached(ir, result.ir, joint_names, body_names, physics=not key.endswith(":render"))
+                render_only = key.endswith(":render") or "." in key
+                actual = result.ir
+                if render_only and path != canonical_path:
+                    actual, joint_names = comparison_source(ir, actual, joint_names or {}, body_names or {}, render_only=True)
+                problems = (compare_cached(ir, actual, joint_names, body_names, physics=not render_only)
                             if path != canonical_path or joint_names or body_names else ())
             except (AssetError, OSError) as exc:
                 if isinstance(exc, AssetError) and exc.diagnostics:
@@ -363,7 +367,7 @@ class Asset:
         if checked not in self._alternative_checks:
             canonical = self._imports[self._canonical].ir
             joints, bodies = self._joint_map.get(key, {}), self._body_map.get(key, {})
-            actual, joints = comparison_source(canonical, source.ir, joints, bodies)
+            actual, joints = comparison_source(canonical, source.ir, joints, bodies, render_only=role == "render")
             problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
                         if actual is not canonical or joints or bodies else ())
             if not problems and role != "render" and actual is not canonical:
@@ -504,7 +508,8 @@ class AssetHandle:
         actual = source.ir
         joints, bodies = self._asset._joint_map.get(self._key, {}), self._asset._body_map.get(self._key, {})
         if self.ranked:
-            actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies)
+            actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies,
+                                               render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
         repairs = ()
         if self.ranked and self._asset._repair == "inertia":
