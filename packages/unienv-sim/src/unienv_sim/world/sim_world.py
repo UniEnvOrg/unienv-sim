@@ -80,6 +80,7 @@ class SimWorld(World, ABC):
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
+        self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
@@ -254,13 +255,17 @@ class SimWorld(World, ABC):
         return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
 
     def build_report(self):
-        """JSON-compatible native option, element, sensor, and deformable build evidence."""
+        """JSON-compatible build evidence, including options and upstream version advisories."""
         from copy import deepcopy
 
+        from ..plugins.upstream import version_warnings
         from .native_options import build_evidence
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
                   "native_options": build_evidence(self)}
+        if self._upstream_versions:
+            report["upstream_versions"] = self._upstream_versions
+            report["warnings"] = version_warnings(self._upstream_versions)
         if native_nodes := getattr(self, "_native_node_report", None):
             report["native_nodes"] = native_nodes
         if self.scene.deformables:

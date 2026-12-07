@@ -1,0 +1,42 @@
+- feature: lighting.area
+  rung: approximated
+  fallback: Replace a rectangle or disk emitter with a spot approximation for GL and Filament.
+  reason: The MuJoCo light model has no rectangle or disk emitter.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: MJCF and the target renderer accept extended rectangle or disk emitters with area and flux.
+  probe: null
+- feature: lighting.gl.textured_dome
+  rung: baked
+  fallback: Reduce HDR illumination to ambient plus key lights in GL, or select Filament for IBL.
+  reason: The legacy GL renderer lacks textured-dome image-based lighting; a skybox is not an illuminant.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Classic GL supports environment-map illumination on geometry.
+  probe: test_render.py::test_env_map_illuminates_geometry
+- feature: lighting.filament.environment_occlusion
+  rung: dropped
+  fallback: Filament gives unoccluded IBL; it cannot satisfy a demand for textured-dome shadows.
+  reason: The upstream Filament integration uses an indirect environment light without environment-ray visibility.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Filament lights geometry with HDRI while accounting for scene occluders.
+  probe: null
+- feature: contact.rigid_restitution
+  rung: approximated
+  fallback: Parameterize positive-format solref via damping ratio; do not promise the requested rebound ratio.
+  reason: MuJoCo exposes compliant contact parameters, not an independent coefficient of restitution.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The contact model supports a separately authored and enforced coefficient of restitution.
+  probe: null
+- feature: physics.particles
+  rung: refused
+  fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.
+  reason: The CPU solver has flexes but no SPH, MPM or PBD particle material model for these scenes.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: MuJoCo adds a particle solver with stable independently addressable particle state.
+  probe: null
+- feature: deformable.rod.axial_elasticity
+  rung: approximated
+  fallback: Flex segments bend but are constrained to nearly preserve length.
+  reason: The flex rod uses the edge constraints for axial resistance; it does not expose the independent axial and bending laws of the portable rod model.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: A native rod law exposes independent axial and bending elasticity (rather than prescribing segment lengths).
+  probe: null

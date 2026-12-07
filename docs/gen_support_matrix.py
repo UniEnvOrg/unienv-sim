@@ -4,7 +4,7 @@ Columns come from the BackendSpecs this repository's packages register (the
 ``unienv_sim.backends`` entry points in packages/*/pyproject.toml), loaded through the
 same light spec modules ``python -m unienv_sim backends`` reads; no simulator is imported.
 Conformance columns come from the reports committed in docs/backends/reports/, written by
-scripts/nightly.py. Nothing in the matrix is written by hand.
+scripts/nightly.py. Upstream limitation tables come from docs/backends/upstream/*.yaml.
 """
 
 from __future__ import annotations
@@ -20,11 +20,15 @@ except ImportError:  # Python 3.10
     import tomli as tomllib
 
 import mkdocs_gen_files
+import yaml
+from packaging.version import Version
 
 REPORTS = Path("docs/backends/reports")
+UPSTREAM = Path("docs/backends/upstream")
 OUT = Path("backends/support-matrix.md")
 PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md", "blender": "blender.md"}
+         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md", "blender": "blender.md",
+         "isaaclab": "isaac-lab.md", "isaaclab-newton": "isaac-lab.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -164,6 +168,85 @@ def table(header, rows):
     return "\n".join(lines) + "\n"
 
 
+_FIELDS = {"feature", "rung", "fallback", "reason", "checked_with", "recheck_when", "probe"}
+_FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
+_CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
+
+
+def limitation_rows(path, spec):
+    """Check registry structure, tracked packages and concrete probe references at docs build time."""
+    import ast
+
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(entries, list):
+        raise ValueError(f"{path}: expected a list of upstream limitations")
+    seen = set()
+    rows = []
+    for n, row in enumerate(entries, 1):
+        where = f"{path}, entry {n}"
+        if not isinstance(row, dict) or row.keys() != _FIELDS:
+            raise ValueError(f"{where}: expected fields {sorted(_FIELDS)}")
+        for key in _FIELDS - {"checked_with", "probe"}:
+            if not isinstance(row[key], str) or not row[key].strip():
+                raise ValueError(f"{where}: {key} must be a nonempty string")
+        feature = row["feature"]
+        if feature in seen or row["rung"] not in _FALLBACKS:
+            raise ValueError(f"{where}: duplicate feature {feature!r} or invalid rung {row['rung']!r}")
+        seen.add(feature)
+        versions = row["checked_with"]
+        if (not isinstance(versions, dict) or not versions or versions.keys() - spec.verified_with.keys()
+                or not all(isinstance(v, str) for v in versions.values())):
+            raise ValueError(f"{where}: checked_with must contain quoted versions of tracked packages")
+        for value in versions.values():
+            Version(value)
+        probe = row["probe"]
+        if probe is not None:
+            if not isinstance(probe, str):
+                raise ValueError(f"{where}: probe must be a test node id or null")
+            file, _, test = probe.partition("::")
+            fixture = _CONFORMANCE / file
+            if Path(file).name != file or not file.startswith("test_") or not fixture.is_file() or not any(
+                    isinstance(node, ast.FunctionDef) and node.name == test
+                    for node in ast.parse(fixture.read_text(encoding="utf-8")).body):
+                raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+        cells = (f"`{feature}`", f"**{row['rung']}**: {row['fallback']}", row["reason"],
+                 ", ".join(f"`{name} {v}`" for name, v in versions.items()), row["recheck_when"],
+                 f"`{probe}`" if probe else "—")
+        rows.append(tuple(text.replace("|", "\\|").replace("\n", " ") for text in cells))
+    return rows
+
+
+def write_upstream_tables(specs):
+    expected = {name for name, (_, spec) in specs.items()}
+    existing = {path.stem for path in UPSTREAM.glob("*.yaml")}
+    if expected != existing or expected != PAGES.keys():
+        raise ValueError(f"Backend registry/page mismatch: YAML {sorted(expected ^ existing)}, "
+                         f"pages {sorted(expected ^ PAGES.keys())}")
+    by_page = {}
+    for name, (_, spec) in specs.items():
+        rows = limitation_rows(UPSTREAM / f"{name}.yaml", spec)
+        by_page.setdefault(PAGES[name], []).append((name, rows))
+    for page, sections in by_page.items():
+        with mkdocs_gen_files.open(f"backends/{page}", "r") as original:
+            content = original.read()
+        lines = ["## Upstream limitations", "",
+                 "Known constraints in the audited upstream releases, not a list of missing adapter features. "
+                 "See [Rescanning after an upstream release]"
+                 "(../contributing/index.md#rescanning-after-an-upstream-release).", ""]
+        for name, rows in sections:
+            if len(sections) > 1:
+                lines.extend((f"### `{name}`", ""))
+            lines.extend((f"[Registry source](upstream/{name}.yaml).", ""))
+            if rows:
+                lines.append(table(("Feature", "Rung and fallback", "Upstream reason", "Checked with",
+                                    "Recheck when", "Conformance probe"), rows))
+            else:
+                lines.extend(("No upstream simulator; this is a built-in test backend.", ""))
+        with mkdocs_gen_files.open(f"backends/{page}", "w") as generated:
+            generated.write(content.rstrip() + "\n\n" + "\n".join(lines) + "\n")
+        mkdocs_gen_files.set_edit_path(f"backends/{page}", f"docs/backends/{page}")
+
+
 def status(name, spec, report):
     if spec.purpose == "testing":
         return "conformant" if report and report.get("exit_code") == 0 and report["counts"].get("passed") else "not verified"
@@ -187,6 +270,7 @@ def outcome_rows(report, name):
 
 
 specs = registered_specs()
+write_upstream_tables(specs)
 reports, drift, pairings = load_reports()
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
@@ -211,6 +295,7 @@ w("## Overview\n\n")
 rows = []
 for label, get in (
     ("Package", lambda n, s: f"`{specs[n][0]}`"),
+    ("Verified with", lambda n, s: "<br>".join(f"`{p} {v}`" for p, v in sorted(s.verified_with.items())) or "—"),
     ("Roles", lambda n, s: " + ".join(r for r in ("physics", "render") if getattr(s, r))),
     ("Support tier", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
     ("Nightly (UTC)", lambda n, s: reports.get(n, {}).get("nightly", {}).get("timestamp", "—")),
