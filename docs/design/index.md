@@ -738,7 +738,8 @@ Default selection is the first available verified path. A pinned path is never s
 unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
 `RenderRole.graphics_setup` checks and prepares local loaders before simulator imports; the composer exposes the
 selected `(api, device)` pairs as `Renderer.graphics_paths` and passes options separately from physics options.
-Remote roles resolve availability inside the host, not in the client interpreter.
+Each renderer instance holds paths only for its routed variants, including when ranked asset sources require several
+instances of the same backend. Remote roles resolve availability inside each host, not in the client interpreter.
 
 Output metadata carries `render_api`, `render_device` (device family), `render_gpu` (local renderer index when known,
 otherwise `None`), and optionally `render_hardware` (driver-reported name) and `render_vendor`. Overlay metadata

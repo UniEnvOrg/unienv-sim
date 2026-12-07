@@ -1,4 +1,5 @@
 """Genesis headless drawing path setup, before Genesis imports PyOpenGL."""
+from importlib.util import find_spec
 import os
 
 from unienv_sim.world._gl_loader import gl_unavailable, set_gl_loader
@@ -31,6 +32,9 @@ finally:
 def setup(backend, variants, options):
     def available(variant, api, device):
         if device == "nvidia:cuda":
+            module, extra = {"batch": ("gs_madrona", "batch"), "nyx": ("gs_nyx_plugin", "nyx")}[variant]
+            if find_spec(module) is None:
+                return f"{module} is not installed (requires unienv-sim-genesis[{extra}])"
             return cuda_unavailable()
         # Genesis's EGL device index is independent of CUDA_VISIBLE_DEVICES.
         return gl_unavailable(api, _PROBE, egl_device=os.environ.get("EGL_DEVICE_ID"))
