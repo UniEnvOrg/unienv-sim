@@ -8,7 +8,7 @@ from typing import Tuple
 from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace
 
-from .fields import L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
+from .fields import CONTROLLER, L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
 from .kinematics import body_poses_from_joints as body_poses_from_joints
 
 
@@ -47,6 +47,14 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
                 mismatches.append(Mismatch(".".join(path), "metadata", f"{name}: {a!r} != {b!r}"))
         if isinstance(src, DictSpace) and isinstance(dst, DictSpace):
             for key in src.keys():
+                if len(path) == 1 and key == CONTROLLER and key in dst.keys():
+                    # A backend can omit warm starts; when both sides have the same named
+                    # controller, do not let its coordinates be silently reinterpreted.
+                    a, b = src[key], dst[key]
+                    if isinstance(a, DictSpace) and isinstance(b, DictSpace):
+                        for node in a.keys() & b.keys():
+                            compare(a[node], b[node], (*path, key, node))
+                    continue
                 if (not path and key == NATIVE) or (len(path) == 1 and key in OPTIONAL_FIELDS):
                     continue
                 if src[key].metadata.get("optional") is True:

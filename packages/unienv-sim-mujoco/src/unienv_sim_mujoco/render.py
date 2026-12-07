@@ -1,7 +1,6 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
 from dataclasses import dataclass
-from itertools import chain
 
 import numpy as np
 
@@ -198,7 +197,6 @@ class ClassicGL:
         groups = m.geom_group.copy()
         clip = (m.vis.map.znear, m.vis.map.zfar)
         diffuse = m.light_diffuse.copy()
-        debug_rows = set()
         try:
             for name, outputs in requests.items():
                 c = self._cameras[name]
@@ -239,8 +237,6 @@ class ClassicGL:
                         light_pose = val["pose"][row]
                         d.light_xpos[lid], d.light_xdir[lid] = light_pose[:3], -rotation(light_pose[3:])[:, 2]
                         m.light_diffuse[lid] = np.asarray(light.color) * val["intensity"][row]
-                    if "rgb_debug" in outputs:
-                        debug_rows.add(row)
                     if filament:
                         self._filament.prepare(m, d, self._light_ids, m.light_diffuse[self._light_ids])
                         # Debug last, so even a failed debug draw cannot taint clean outputs.
@@ -281,14 +277,12 @@ class ClassicGL:
             for renderer in self._gl.values():
                 renderer.disable_depth_rendering()
                 renderer.disable_segmentation_rendering()
-        if not self._render_only:
-            self.viz.consume(debug_rows)
         return result
 
     def draw_debug(self, primitives, mask=None):
-        """Replace selected rows' debug pass with primitive mappings (kind and geometry arguments)."""
-        for row in self._ids(mask):
-            self._debug[row] = tuple(primitives)
+        """Replace the pending native pass, respecting each drawing's global env mask."""
+        self._debug = {row: tuple((p.kind, p.color, data) for p in primitives if (data := p.for_env(row)) is not None)
+                       for row in self._ids(mask)}
 
     def _append_debug(self, scene, row):
         def geom(kind, size, pos, color):
@@ -304,10 +298,15 @@ class ClassicGL:
             scene.ngeom += 1
             return g
 
-        overlays = () if self._render_only else self.viz.for_row(row)
-        for p in chain(self._debug.get(row, ()), overlays):
-            color = p.get("color", (1, 0, 0, 1))
-            kind = p["kind"]
+        for kind, color, p in self._debug.get(row, ()):
+            if color[3] == 0:
+                continue
+            if kind == "mesh":
+                # mjvScene cannot add a new model mesh. Draw its unique edges.
+                faces = p["faces"]
+                edges = np.concatenate((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+                p = {"segments": p["vertices"][np.unique(np.sort(edges, axis=1), axis=0)]}
+                kind = "lines"
             if kind in ("sphere", "points"):
                 points = [p["center"]] if kind == "sphere" else p["positions"]
                 for x in points:

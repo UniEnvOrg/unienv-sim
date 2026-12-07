@@ -8,7 +8,10 @@ import numpy as np
 
 from unienv_interface.backends import get_backend_from_tensor
 
-from ..state.fields import BODY_POSE, ROOT_POSE
+from ..state.fields import BODY_POSE, ROOT_POSE, SLOT_CHOICE
+from ..state.kinematics import compose_pose
+from ..state.layout import slot_asset_key
+from ..viz.api import _numpy
 from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
@@ -19,8 +22,12 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
         for output, selector in camera.outputs.items():
-            if selector == "overlay" and output == "rgb_debug":
-                raise NotImplementedError(f"Camera {camera.name!r}: the rgb_debug overlay is not implemented yet")
+            if output == "rgb_debug" and (selector == "overlay" or (
+                selector is None and (default not in capabilities or not capabilities[default].debug_draw_separate_pass
+                                      or output not in capabilities[default].outputs)
+            )):
+                selected[output] = None
+                continue
             selector = selector or default
             if selector is None:
                 raise ValueError(f"Camera {camera.name!r} output {output!r} has no default renderer")
@@ -47,6 +54,15 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if scene.deformables and not caps.deformable_surfaces:
                 raise ValueError(f"Renderer {backend}.{variant}: deformable surfaces needed by {scene.deformables[0].name!r}")
             selected[output] = backend, variant
+        if "rgb_debug" in selected and selected["rgb_debug"] is None:
+            if not {"rgb", "depth"} <= selected.keys():
+                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
+            if isinstance(camera.intrinsics, str):
+                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires explicit Intrinsics")
+            k = camera.intrinsics
+            if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
+                    or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
+                raise ValueError(f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
     return routes
 
 
@@ -87,7 +103,15 @@ class RenderPipeline:
                                fused=fused, split_count=len(self.world._ids(self.render_mask)))
 
     def output_metadata(self, camera: str, output: str):
-        backend, variant = self._routes[camera][output]
+        route = self._routes[camera][output]
+        if route is None:
+            data = {"renderer": "overlay"}
+            if self.render_mask is not None and any(
+                self.renderers[self._routes[camera][key][0]] is not self.world for key in ("rgb", "depth")
+            ):
+                data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
+            return data
+        backend, variant = route
         data = {"renderer": f"{backend}.{variant}"}
         if self.render_mask is not None and self.renderers[backend] is not self.world:
             data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
@@ -113,6 +137,40 @@ class RenderPipeline:
             if renderer is not self.world:
                 renderer.close()
 
+    def _camera_poses(self, camera, ids):
+        world = self.world
+        pose = world._scene_values[camera.name]["pose"][ids]
+        if camera.mount is None:
+            return pose
+        entity, name = camera.mount
+        mask = np.zeros(world.batch_size, dtype=bool)
+        mask[ids] = True
+        state = world.state(mask=world.backend.asarray(mask, device=world.device))
+        bodies = _numpy(world.body_poses(entity, state))
+
+        def mounted_pose(ir, bodies, local):
+            links = [link.name for link in ir.links]
+            frame = next((item for item in ir.frames if item.name == name), None)
+            if name not in links and frame is None:
+                raise ValueError(f"Camera {camera.name!r}: no mount link or frame {name!r} in {entity!r}")
+            parent = bodies[:, links.index(frame.link if frame is not None else name)]
+            if frame is not None:
+                parent = compose_pose(parent, _numpy(frame.origin))
+            return compose_pose(parent, local)
+
+        # A shared-layout slot can still have different camera mount offsets
+        # in different assets, even when the canonical body layout is identical.
+        if entity in world.slot_modes and entity not in world.split_slots:
+            choices = _numpy(state[entity][SLOT_CHOICE])
+            result = np.empty_like(pose)
+            for i, choice in enumerate(world._slots_by_name[entity].choices):
+                active = choices == i
+                if active.any():
+                    ir = world.asset_ir(slot_asset_key(entity, choice.name))
+                    result[active] = mounted_pose(ir, bodies[active], pose[active])
+            return result
+        return mounted_pose(world.asset_ir(entity), bodies, pose)
+
     def _render(self, outputs, mask):
         world = self.world
         ids = world._ids(mask)
@@ -125,10 +183,18 @@ class RenderPipeline:
         groups = {}
         result = {camera: {} for camera in outputs}
         selected = {}
+        overlays = []
+        debug = any("rgb_debug" in keys for keys in outputs.values())
+        primitives = world.viz.primitives() if debug else ()
         for camera, keys in outputs.items():
+            routes = self._routes[camera]
+            if "rgb_debug" in keys and routes["rgb_debug"] is None:
+                overlays.append(camera)
+                keys = dict.fromkeys((*keys, "rgb", "depth"))
             for output in keys:
-                backend, variant = self._routes[camera][output]
-                groups.setdefault(backend, {}).setdefault(camera, {})[output] = variant
+                if routes[output] is not None:
+                    backend, variant = routes[output]
+                    groups.setdefault(backend, {}).setdefault(camera, {})[output] = variant
         snapshot = None
         for backend, requests in groups.items():
             renderer = self.renderers[backend]
@@ -150,8 +216,9 @@ class RenderPipeline:
                         fields[BODY_POSE] = world.body_poses(entity, state)
             if separate:
                 renderer.sync(snapshot, mask=call_mask)
-            # Future hook: dispatch separate-pass debug primitives or composite an
-            # overlay against the returned scene depth, without modifying clean rgb.
+            if any("rgb_debug" in keys for keys in requests.values()):
+                # An empty snapshot also clears the native debug pass.
+                renderer.draw_debug(primitives, mask=call_mask)
             frames = renderer.render(requests, mask=call_mask)
             for camera, keys in requests.items():
                 for output in keys:
@@ -162,6 +229,21 @@ class RenderPipeline:
                                          f"{camera}.{output}; expected {(len(rows), *shape)}")
                     result[camera][output] = frame
                     selected[camera, output] = rows
+        if overlays:
+            from ..viz.overlay import composite
+
+            for name in overlays:
+                frames = result[name]
+                rgb_ids, depth_ids = selected[name, "rgb"], selected[name, "depth"]
+                rows, rgb_rows, depth_rows = np.intersect1d(rgb_ids, depth_ids, assume_unique=True, return_indices=True)
+                rgb = frames["rgb"] if len(rows) == len(rgb_ids) else frames["rgb"][rgb_rows]
+                depth = frames["depth"] if len(rows) == len(depth_ids) else frames["depth"][depth_rows]
+                poses = self._camera_poses(self._cameras[name], rows) if primitives and len(rows) else ()
+                frames["rgb_debug"] = composite(self._cameras[name], poses, rgb, depth, primitives, rows)
+                selected[name, "rgb_debug"] = rows
+                for key in {"rgb", "depth"}.difference(outputs[name]):
+                    del frames[key]
+                    del selected[name, key]
         return result, selected
 
     def render(self, cameras: Sequence[str], mask: Any = None) -> RenderOutputs:
