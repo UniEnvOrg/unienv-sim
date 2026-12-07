@@ -64,7 +64,7 @@ def _joint_axis(prim):
     raise NotImplementedError(f"Isaac mimic requires scalar joints: {prim.GetPath()}")
 
 
-def _couplings(ir, prims):
+def _couplings(ir, prims, *, newton):
     # Affine scalar mimic constraints are native. A passive fixed tendon must
     # not be silently dropped if its IR declares spring, damping or limits.
     for tendon in ir.tendons:
@@ -76,13 +76,23 @@ def _couplings(ir, prims):
         follower, leader = prims[c.follower], prims[c.leader]
         axis = _joint_axis(follower)
         _joint_axis(leader)
-        follower.AddAppliedSchema("NewtonMimicAPI")
-        if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
-            raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
-        follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
-        offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
-        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
-        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+        if newton and not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
+            # Newton's USD reader recognizes this legacy constraint from
+            # apiSchemas metadata even if standalone USD was initialized before
+            # Newton's schema plugin could register its own applied schema.
+            prefix = f"physxMimicJoint:{axis}"
+            follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
+            follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
+            follower.CreateAttribute(f"{prefix}:offset", Sdf.ValueTypeNames.Float).Set(-c.offset)
+            follower.CreateAttribute(f"{prefix}:gearing", Sdf.ValueTypeNames.Float).Set(-c.multiplier)
+        else:
+            follower.AddAppliedSchema("NewtonMimicAPI")
+            if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
+                raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
+            follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+            offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
+            follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
+            follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
 def _newton_planar(prim, joint):
@@ -202,7 +212,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
         if set(joints) != {j.name for j in handle.ir.movable_joints}:
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-        _couplings(handle.ir, joint_prims)
+        _couplings(handle.ir, joint_prims, newton=newton)
     else:
         joints = {}
         if len(links) != 1 and not fixed:

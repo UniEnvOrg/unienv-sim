@@ -11,6 +11,22 @@ def _shutdown():
     _stack.close()
 
 
+def prepare_kit_assets(*, device=None):
+    """Start Kit before local USD imports can load the standalone USD ABI."""
+    import torch
+
+    selected = torch.device(device or "cuda:0")
+    if selected.type != "cuda":
+        raise ValueError("Isaac Lab plugin requires CUDA")
+    launch(kit=True, physx=True, device=str(selected if selected.index is not None else torch.device("cuda:0")))
+
+
+def prepare_newton_assets(*, device=None):
+    # The first USD stage can initialize the schema registry. Register the
+    # Newton schemas before eager ranked conversion opens that stage.
+    import newton_usd_schemas  # noqa: F401
+
+
 def launch(*, kit, physx, device):
     global _mode
     if sys.version_info[:2] != (3, 12):
@@ -32,6 +48,9 @@ def launch(*, kit, physx, device):
 
         physics = NewtonCfg(solver_cfg=MJWarpSolverCfg(integrator="implicitfast"))
     if _mode is None:
+        if kit and not has_kit() and "pxr.Tf" in sys.modules:
+            raise RuntimeError("Standalone USD is already loaded. Start Kit with prepare_kit_assets() before loading USD, "
+                               "or run the Isaac Lab backend in a separate host.")
         if not has_kit():
             atexit.register(_shutdown)
             _stack.enter_context(launch_simulation(SimulationCfg(physics=physics, device=device), dict(

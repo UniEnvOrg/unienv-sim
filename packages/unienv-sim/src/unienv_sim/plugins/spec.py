@@ -73,3 +73,6 @@ class BackendSpec:
     #: reference backend. Testing backends are left out of the support matrix and of drift
     #: comparisons, which are only meaningful between simulators.
     purpose: Literal["simulator", "testing"] = "simulator"
+    #: Optional process-local preparation before eager ranked asset conversion.
+    #: Imported only for selected local roles that resolve assets eagerly.
+    prepare_assets: Optional[str] = None

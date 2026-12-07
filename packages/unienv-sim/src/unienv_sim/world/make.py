@@ -217,6 +217,13 @@ def make_world(
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
+    if any(asset.needs_variant_resolution for asset in assets.values()):
+        # A native USD runtime may need to initialize before an eager asset
+        # conversion loads an incompatible USD library in the same process.
+        for name, selection in {**render_specs, physics: spec}.items():
+            placement = p_host if name == physics else r_hosts[name]
+            if placement is None and selection.prepare_assets is not None:
+                _load(selection.prepare_assets)(device=device)
     for entity, asset in assets.items():
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))

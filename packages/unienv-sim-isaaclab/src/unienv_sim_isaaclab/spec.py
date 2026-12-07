@@ -34,6 +34,7 @@ def _backend(name, world, extra, renderer, pbr, lighting):
                           seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",)),
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
+        prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
     )
 
 

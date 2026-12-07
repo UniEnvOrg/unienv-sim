@@ -100,7 +100,12 @@ maps for a different naming convention. `Asset.load` checks source agreement
 before dispatching to the plugin. The core USD importer can add a synthetic
 world root, which means some raw stages will not pass strict comparison with
 an equivalent URDF or MJCF. Review those diagnostics rather than treating
-arbitrary USD stages as portable robot or object assets.
+arbitrary USD stages as portable robot or object assets. For local Kit, start
+`unienv_sim_isaaclab._runtime.prepare_kit_assets()` **before** any caller-owned
+`Asset.load` on a USD file, so Kit's USD libraries load first. The composer
+does this automatically before resolving ranked sources for a local Kit role.
+Use a hosted Kit renderer or world if the task process already imported a
+standalone USD distribution. Do not set this up in the CPU task interpreter.
 The adapter keeps separate mapping tables for canonical and native
 joint/body names. Scalar joints and floating roots use SI coordinates;
 angular USD drive gains are written per degree and native target writes use
