@@ -524,3 +524,15 @@ def test_urdf_preserves_rotation_close_to_euler_gimbal_pole(tmp_path):
     ))
     result = get_exporter("urdf+glb").export(ir, tmp_path)
     assert not compare_structure(ir, get_importer("urdf").load(result.path).ir)
+
+
+def test_mjcf_declares_equal_limit_and_zero_effort_approximation(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    ir = AssetIR("clamped", "base", (Link("base"), Link("slider", Inertial(1., inertia=(1., 1., 1., 0., 0., 0.)))), (
+        Joint("slide", "prismatic", "base", "slider", limits=JointLimits(.3, .3, 0.)),
+    ), actuators=(Actuator("drive", "slide", "effort", effort_limit=0., ctrl_range=(0., 0.)),))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert model.jnt_range[0, 0] < .3 < model.jnt_range[0, 1]
+    assert model.jnt_actfrcrange[0, 1] == pytest.approx(1e-10)
+    assert {"joint_effort_limit", "joint_limits", "actuator_limits"} <= set(result.loss.features())

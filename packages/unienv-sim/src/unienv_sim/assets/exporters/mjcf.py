@@ -18,7 +18,7 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "6"
+    version = "7"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -133,11 +133,21 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 if j.limits:
                     lo, hi = j.limits.lower, j.limits.upper
                     if math.isfinite(lo) and math.isfinite(hi) and j.type in ("revolute", "prismatic", "spherical"):
+                        if lo == hi:
+                            # Keep the DOF and a narrow stop interval; MJCF requires
+                            # strictly ordered limits and writes six significant digits.
+                            delta = max(abs(lo) * 1e-5, 1e-8)
+                            lo, hi = (0., delta) if j.type == "spherical" else (lo - delta, hi + delta)
+                            out.loss("joint_limits", j.name, f"equal bounds represented as narrow range ({lo:g}, {hi:g})", "approximated")
                         kwargs.update(limited=True, range=(lo, hi))
                     elif math.isfinite(lo) or math.isfinite(hi):
                         out.loss("joint_limits", j.name, "MuJoCo requires finite two-sided limits")
                     if j.limits.effort is not None and scalar:
-                        kwargs.update(actfrclimited=True, actfrcrange=(-j.limits.effort, j.limits.effort))
+                        effort = j.limits.effort
+                        if effort == 0.:
+                            effort = 1e-10
+                            out.loss("joint_effort_limit", j.name, "zero effort clamp represented as ±1e-10", "approximated")
+                        kwargs.update(actfrclimited=True, actfrcrange=(-effort, effort))
                     if j.limits.velocity is not None:
                         out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
                 body.add_joint(name=prefix+j.name, type=joint_types[j.type], damping=j.damping,
@@ -204,9 +214,17 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 continue
             kwargs = {}
             if actuator.ctrl_range is not None:
-                kwargs.update(ctrllimited=True, ctrlrange=actuator.ctrl_range)
+                lo, hi = actuator.ctrl_range
+                if lo == hi:
+                    delta = max(abs(lo) * 1e-5, 1e-8)
+                    lo, hi = lo - delta, hi + delta
+                    out.loss("actuator_limits", actuator.name, f"constant control clamp approximated by ({lo:g}, {hi:g})", "approximated")
+                kwargs.update(ctrllimited=True, ctrlrange=(lo, hi))
             if actuator.effort_limit is not None:
                 force = actuator.effort_limit / abs(gear)
+                if force == 0.:
+                    force = 1e-10 / abs(gear)
+                    out.loss("actuator_limits", actuator.name, "zero effort clamp represented as ±1e-10", "approximated")
                 kwargs.update(forcelimited=True, forcerange=(-force, force))
             a = spec.add_actuator(name=prefix + actuator.name, target=prefix + j.name,
                                   trntype=mj.mjtTrn.mjTRN_JOINT, gear=(gear, 0., 0., 0., 0., 0.), **kwargs)
