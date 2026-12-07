@@ -3,7 +3,7 @@
 import json
 import platform
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -96,13 +96,21 @@ class _Results:
                 row["message"] = report.longreprtext
                 if report.skipped and isinstance(report.longrepr, tuple):
                     row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
-        props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
-                                               "graphics_path", "lighting", "brightness", "runtime_brightness",
-                                               "area_flux_srgb8", "spot_profiles_srgb8", "eevee_shadow_profiles_srgb8",
-                                               "pbr_pixel_deltas", "material_channels",
-                                               "sensor_build", "sensor_errors", "restitution", "joint_goal_error_m",
-                                               "mpc_goal_error_m", "task_portability", "replay_gate", "parity") if key in props})
+        props = defaultdict(list)
+        for key, value in report.user_properties:
+            props[key].append(value)
+        for key, values in props.items():
+            value = values[-1]
+            if len(values) > 1:
+                row.setdefault("repeated_properties", {})[key] = values
+            namespace, _, qualified = key.partition(".")
+            backend, _, field = qualified.partition(".")
+            if namespace == "backend" and backend and field:
+                row.setdefault("backend_extensions", {}).setdefault(backend, {})[field] = value
+            elif key in {"id", "outcome", "seconds", "message", "skip_reason", "properties", "backend_extensions", "repeated_properties"}:
+                row.setdefault("properties", {})[key] = value
+            else:
+                row[key] = value
 
 
 def _register(config):

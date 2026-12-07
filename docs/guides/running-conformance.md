@@ -130,3 +130,7 @@ explicitly unbaselined metrics; experimental means no qualifying full nightly,
 failed conformance/checks, or regressed drift. Renderer-only Blender and the
 MuJoCo anchor do not require a drift comparison against themselves. Reference
 backends are test doubles and do not receive a simulator tier.
+
+When adding tests, use `record_property("backend.<backend>.<key>", value)` for
+backend-specific observations. The report groups those under `backend_extensions`
+without requiring a change to the conformance plugin.

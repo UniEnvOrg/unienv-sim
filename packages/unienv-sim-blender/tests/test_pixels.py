@@ -42,7 +42,7 @@ def test_rect_disk_flux_and_size(tmp_path, record_property):
                 center = float(data['rgb'][0, 30:34, 30:34].mean())
                 measurements.setdefault(variant, {})[f'{type(light).__name__}:{size}'] = center
                 assert center == pytest.approx(expected, abs=14), (variant, light, center)
-    record_property('area_flux_srgb8', {'expected': expected, 'actual': measurements})
+    record_property('backend.blender.area_flux_srgb8', {'expected': expected, 'actual': measurements})
 
 
 def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
@@ -64,8 +64,8 @@ def test_spot_profile_and_eevee_penumbra(tmp_path, record_property):
         profile = frames['eevee']['rgb'][0, 29:35, 28:41].mean(axis=(0, 2))
         # Measure shades between the dark shadow and lit patch, not antialiasing at the card boundary.
         widths[str(size)] = profile.tolist()
-    record_property('spot_profiles_srgb8', profiles)
-    record_property('eevee_shadow_profiles_srgb8', widths)
+    record_property('backend.blender.spot_profiles_srgb8', profiles)
+    record_property('backend.blender.eevee_shadow_profiles_srgb8', widths)
     assert not np.allclose(widths['0.02'], widths['0.38'], atol=4)
 
 
@@ -146,7 +146,7 @@ def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
             # still require a delta appreciably larger than the unmodified pair.
             threshold = 2.5 if field in {'metallic', 'roughness'} else 8.
             assert by_field[field] > threshold, (variant, field, by_field)
-    record_property('pbr_pixel_deltas', differences)
+    record_property('backend.blender.pbr_pixel_deltas', differences)
 
 
 @pytest.mark.parametrize("as_backdrop", [False, True])
