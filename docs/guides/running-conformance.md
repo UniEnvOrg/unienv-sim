@@ -107,9 +107,8 @@ corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
 manifests. Loaded parity requires coverage: a mismatch, failed load, or
-unavailable requested observation fails that backend's check. Named Micromamba
-environments run through `--host-env`; an explicit `--python` path runs the
-parity worker in that interpreter. Use `--asset-package` and `--corpus-source`
+unavailable requested observation fails that backend's check. Nightly runs each
+loaded-parity job in the configured backend interpreter. Use `--asset-package` and `--corpus-source`
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused

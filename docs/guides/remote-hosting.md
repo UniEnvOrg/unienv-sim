@@ -22,7 +22,7 @@ For multiple renderer backends or to reuse configuration, put a table per backen
 
 ```toml
 [hosting.blender]
-env = "unienv-sim-blender"
+interpreter = "/path/to/blender/python"
 startup_timeout = 90.0
 ```
 

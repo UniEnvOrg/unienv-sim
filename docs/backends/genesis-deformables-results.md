@@ -84,10 +84,10 @@ fitting. Its baseline is the optimizer's *initial* parameter vector; the
 laboratory tables above use the *authored* material with no overrides. The
 JSON reports include the optimizer bounds and start used in these runs.
 `CalibrationResult.apply()` checks each fitted and held-out channel against
-10% by default. For example, reproduce the MuJoCo bounce fit with:
+10% by default. Reproduce the bounce fit in the environment where you installed MuJoCo:
 
 ```bash
-micromamba run -n unienv-sim python scripts/calibrate_deformables.py \
+python scripts/calibrate_deformables.py \
   mujoco volume_bounce --device cpu --reference-device cpu \
   --parameter young=20470,15000,26000 --parameter radius=.0072,.001,.016 \
   --parameter damping=.00017,0,.004 --parameter contact_time_constant=.014,.001,.04 \
@@ -131,10 +131,11 @@ fixture. Each cell is **step / step plus fresh canonical state**, in ms.
 | [MPM sand (64 slots, 11³ grid)](data/genesis-deformables/perf-granular.json) | 0.383 / 1.558 | 0.389 / 1.657 | 0.391 / 1.687 |
 
 These tiny free-motion scenes measure batching overhead, not throughput for
-contact-rich cloth, fluids, or a large MPM domain.
+contact-rich cloth, fluids, or a large MPM domain. Run this in the environment
+where you installed Genesis.
 
 ```bash
-micromamba run -n unienv-sim python scripts/benchmark_deformables.py \
+python scripts/benchmark_deformables.py \
   --backend genesis --fixture cloth --batch 1 64 1024 --steps 150 --repetitions 3 \
   --report /tmp/genesis-soft-perf.json
 ```
