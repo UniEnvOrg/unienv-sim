@@ -1,0 +1,70 @@
+- feature: assets.mjcf.pbr
+  rung: mapped
+  fallback: Convert the canonical material to URDF + GLB; use raster for the textured PBR channels.
+  reason: The native Genesis MJCF importer preserves base colour, not the PBR material layers.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: MJCF import preserves metallic, roughness, normal, emissive and occlusion channels through to a renderer.
+  probe: null
+- feature: deformable.rod
+  rung: refused
+  fallback: Reject rod simulation; choose a backend with a rod representation.
+  reason: Genesis exposes cloth/volume materials, but no rod or cable material with a bending model.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: A native rod or cable solver supports bending with authored topology.
+  probe: test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching
+- feature: contact.rigid_restitution
+  rung: refused
+  fallback: Reject nonzero ObjectSpec / BodyProperties restitution; do not substitute coup_restitution for rigid contact.
+  reason: The rigid solver has no authored restitution coefficient. Solver parameters can approximate bounce; coup_restitution is for non-rigid coupling.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: An actual rigid contact restitution coefficient is accepted and consumed, including masked updates if advertised.
+  probe: null
+- feature: sensor.joint_reaction_wrench
+  rung: refused
+  fallback: No native ForceTorque route; the net contact-force sensor is not a transmitted wrench.
+  reason: The rigid API does not expose a full parent-on-child reaction wrench at the joint cut.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: The rigid solver exposes incoming joint reaction force and torque with a documented frame and moment origin.
+  probe: test_sensors.py::test_sensor_analytics
+- feature: render.nyx.depth_and_segmentation
+  rung: mapped
+  fallback: Route depth and IDs explicitly to raster; neither auxiliary pass includes splats.
+  reason: The Nyx camera sensor interface returns RGB only.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: NyxCameraData exposes depth or IDs, ideally including Gaussian fields.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.nyx.per_env_splat_pose
+  rung: refused
+  fallback: Use one build-time pose shared across environments and Nyx cameras.
+  reason: Gaussian light fields are scene assets, not per-environment instances in the Nyx sensor bridge.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: Nyx accepts per-environment light-field transforms or instance visibility.
+  probe: null
+- feature: lighting.per_env
+  rung: refused
+  fallback: Broadcast the same rig; reject per-environment light/dome variation.
+  reason: Raster, Madrona and Nyx expose scene-wide light sources, not environment-scoped light state.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10', gs-nyx-plugin: '0.1.10'}
+  recheck_when: Any camera path exposes row-scoped lights or domes and isolates their illumination.
+  probe: test_lighting.py::test_per_env_sampled_light_reaches_native_rows
+- feature: slots.masked_native_switch
+  rung: approximated
+  fallback: Park prebuilt choices apart or rebuild batch-wide; native masked remap is refused.
+  reason: Heterogeneous Genesis morph assignment is fixed at build and has no masked reassignment for physics and visibility.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Built heterogeneous entities support masked reassignment affecting collision, kinematics and visuals.
+  probe: null
+- feature: physics.spatial_and_passive_tendons
+  rung: refused
+  fallback: Only the supported fixed-tendon subset is reduced to joint equalities; do not reduce arbitrary passive/spatial tendons to those equalities.
+  reason: The rigid solver has joint equalities but no native spatial routing, passive tendon dynamics or tendon length inequalities for this path.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: A native tendon API can apply passive forces/limits or handle routed spatial tendons.
+  probe: null
+- feature: render.raster.independent_camera_batch
+  rung: mapped
+  fallback: Render rows separately for full-PBR raster; opt into Madrona batch for throughput with fewer material channels.
+  reason: The native raster grid path uses a shared camera viewpoint; it is not a batch of independent camera projections.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
+  probe: test_render.py::test_projection_metric_depth_and_labels

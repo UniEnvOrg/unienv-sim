@@ -1,0 +1,35 @@
+- feature: joint.internal_planar
+  rung: refused
+  fallback: Use Newton, or author an explicit serial chain instead of a single planar articulation joint.
+  reason: PhysX reduced-coordinate articulations cannot express two translations and one rotation in one internal joint.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX articulations expose an internal planar joint or equivalent supported D6 freedom pattern.
+  probe: test_world.py::test_planar_initial_coordinates
+- feature: joint.internal_floating
+  rung: refused
+  fallback: Floating articulation roots are supported; an internal floating joint is not.
+  reason: A free joint within a PhysX reduced-coordinate articulation cannot have all six axes free.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
+  probe: test_world.py::test_floating_internal_coordinates
+- feature: lighting.rtx.per_clone
+  rung: refused
+  fallback: Share a single rig and dome across the RTX clones.
+  reason: The clone cameras share a stage and its illumination; adding more ordinary light prims by clone would light across clone boundaries.
+  checked_with: {isaacsim: '6.2.0.0'}
+  recheck_when: RTX or Isaac Lab exposes per-camera/clone light visibility or isolating light links supported by the batched camera path.
+  probe: test_lighting.py::test_per_env_sampled_light_reaches_native_rows
+- feature: render.rtx.material.occlusion
+  rung: dropped
+  fallback: Do not count the Preview Surface AO input as a shaded channel; use a baked alternative if needed.
+  reason: The shipped RTX UsdPreviewSurface MDL declares occlusion but does not use it in the evaluated material.
+  checked_with: {isaacsim: '6.2.0.0'}
+  recheck_when: The Preview Surface implementation evaluates authored occlusion textures in rendered lighting.
+  probe: null
+- feature: render.rtx.geometric_normals
+  rung: refused
+  fallback: Use depth-derived normals or another geometric normal route, not the RTX shading-normal annotator.
+  reason: The available Replicator normals annotator exposes shading normals, not the geometric camera-frame normal contract.
+  checked_with: {isaacsim: '6.2.0.0'}
+  recheck_when: Replicator exposes geometric, non-normal-map surface normals.
+  probe: test_render.py::test_geometric_normals

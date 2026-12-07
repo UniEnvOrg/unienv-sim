@@ -13,6 +13,7 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
@@ -547,6 +548,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                sensor_choices=sensor_choices)
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
+        if roles:
+            world._upstream_versions = version_report(spec, getattr(world, "_target_versions", None))
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
@@ -582,6 +585,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                     renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=output_device,
                                               render_options=instance_options[name, i], graphics_variants=active)
                 if renderer is not world:
+                    if i == 0:
+                        world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
                     renderer.backend_name = name
                     renderer._native_plan = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
                     renderer._native_report = {item[0].name: native_report[item[0].name] for item in renderer._native_plan}
@@ -707,7 +712,7 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         matching = world._composed_backends()
     else:
         matching = (world.backend_name, *(world.render_pipeline.renderers if world.render_pipeline else ()))
-    accepted, native_report = compose_nodes(world, nodes, matching)
+    accepted, native_report, host_placements = compose_nodes(world, nodes, matching)
     if getattr(world, "hosted_physics", False):
         from ..components.base import Component
         from ..remote.components import is_hosted_safe
@@ -722,6 +727,16 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         raise ValueError("Exactly one TaskNode may own info['success']")
     if isinstance(world, _ComposedWorld):
         world.freeze_scene()
+    if host_placements:
+        from ..remote.nodes import place_nodes
+
+        try:
+            place_nodes(world, host_placements)
+        except BaseException:
+            world.close()
+            raise
+        world._host_node_report = [dict(declaration.document(), backend=backend, placement="host")
+                                   for declaration, backend in host_placements]
     world._native_node_report = native_report if native_report["nodes"] else None
 
     # CombinedWorldNode chooses the largest requested period as its control rate.
