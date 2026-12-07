@@ -35,7 +35,7 @@ def test_split_visual_pose_writes_match_cpu_reference_and_repair_order(monkeypat
     monkeypatch.setattr(VisualPoseWriter, "max_cached", 3)
     rng = np.random.default_rng(125)
     try:
-        for rows in ([0, 2], [1, 4], [], [0, 2, 3, 4]):
+        for rows in ([0, 2], [1, 4], [], [0, 2, 3, 4], [0]):
             if rows == [1, 4]:
                 # Warm cached row 0. The next write to it must re-enable its ops.
                 root = actual.GetPrimAtPath(_ENV.format(0) + "/First")
@@ -44,6 +44,9 @@ def test_split_visual_pose_writes_match_cpu_reference_and_repair_order(monkeypat
                 UsdGeom.Xformable(root).ClearXformOpOrder()
                 assert path not in world._visual_pose_writer.ops
                 rows = [0, 1, 4]
+            if rows == [0]:
+                root = actual.GetPrimAtPath(_ENV.format(0) + "/First")
+                assert root.RemoveProperty("xformOp:orient")
             updates = []
             for suffix in ("/First", "/Second"):
                 pose = rng.normal(size=(len(rows), 7)).astype(np.float32)

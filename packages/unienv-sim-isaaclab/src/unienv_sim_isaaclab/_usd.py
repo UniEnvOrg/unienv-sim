@@ -58,11 +58,14 @@ def open_asset(handle):
 
 def _pose_ops(prim):
     xf = UsdGeom.Xformable(prim)
-    # An authored attribute can survive removal from xformOpOrder. Reuse its
-    # type instead of re-adding it at the default precision.
-    t = xf.GetTranslateOp() or UsdGeom.XformOp(prim.GetAttribute("xformOp:translate")) or xf.AddTranslateOp()
-    q = (xf.GetOrientOp() or UsdGeom.XformOp(prim.GetAttribute("xformOp:orient"))
-         or xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble))
+    # An attribute can survive removal from xformOpOrder, or vice versa.
+    # Resolve the attribute separately so both cases can be repaired.
+    def op(name, dtype):
+        attr = prim.GetAttribute(name) or prim.CreateAttribute(name, dtype, custom=False)
+        return UsdGeom.XformOp(attr)
+
+    t = xf.GetTranslateOp() or op("xformOp:translate", Sdf.ValueTypeNames.Double3)
+    q = xf.GetOrientOp() or op("xformOp:orient", Sdf.ValueTypeNames.Quatd)
     if list(xf.GetXformOpOrderAttr().Get() or ()) != [t.GetOpName(), q.GetOpName()]:
         xf.SetXformOpOrder([t, q])
     return t, q, _TRANSLATION_TYPES[t.GetPrecision()], _ORIENTATION_TYPES[q.GetPrecision()]
