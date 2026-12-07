@@ -297,6 +297,8 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     slot.p = [1, 0]
     initialize(w)
     assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]
+    # Rebuilding a different scene never requires two simultaneous worlds.
+    w.close()
     replacement = initialize(create_world(scene, num_envs=3))
     assert replacement.state()["slot"]["choice"].tolist() == [0, 0, 0]
     assert_close(replacement.state()["slot"]["root_pose"][:, 2], 1)
