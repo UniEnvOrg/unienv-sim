@@ -69,15 +69,17 @@ def _drift(reference, candidate, scene, duration):
 
 @pytest.mark.parametrize("scene_name, factory, duration", [("two_link_arm", arm_scene, 1.), ("box_drop", contact_scene, .6)])
 def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_property):
-    names = requested_backends(pytestconfig)
+    # Drift is only meaningful between simulators: testing backends (the kinematic reference
+    # double) are never compared, neither as the anchor nor as a candidate.
+    names = [name for name in requested_backends(pytestconfig) if get_backend(name).purpose == "simulator"]
     baseline = pytestconfig.getoption("--reference-backend")
-    if baseline:
-        pairs = [(baseline, name) for name in names if name != baseline]
-    else:
-        baseline = "mujoco" if "mujoco" in names else names[0]
-        pairs = [(baseline, name) for name in names if name != baseline]
+    if baseline and get_backend(baseline).purpose != "simulator":
+        pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
+    if not baseline:
+        baseline = "mujoco" if "mujoco" in names else (names[0] if names else None)
+    pairs = [(baseline, name) for name in names if name != baseline]
     if not pairs:
-        pytest.skip("drift requires two backends")
+        pytest.skip("drift requires two simulator backends (testing backends are not compared)")
     results = []
     for reference, candidate in pairs:
         try:

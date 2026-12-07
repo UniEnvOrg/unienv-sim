@@ -21,13 +21,14 @@ Wrapping many simulators behind one interface is easy to start and hard to keep 
 
 | Backend | Package | Roles | Status |
 | --- | --- | --- | --- |
-| [Reference](backends/reference.md) | `unienv-sim` | physics + render, render-only camera | Available. An in-memory kinematic contract test double, not a simulator. |
 | [MuJoCo](backends/mujoco.md) | `unienv-sim-mujoco` | physics + render | Available. CPU physics (native batched stepping), classic GL and Filament renderers. |
 | [Genesis](backends/genesis.md) | `unienv-sim-genesis` | physics + render | Available. Rigid physics on CUDA or CPU; raster, batch and Nyx renderers. |
 | [MuJoCo Warp](backends/mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render | Available. Batched CUDA physics and a ray tracer with Gaussian splats. |
 | [MJX](backends/mjx.md) | `unienv-sim-mjx` | physics | In progress, not on `main` yet. |
 | [Isaac Lab](backends/isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | In progress, not on `main` yet. |
 | [Blender](backends/blender.md) | `unienv-sim-blender` | render | In progress, not on `main` yet. |
+
+The core package also ships a [reference backend](backends/reference.md): a kinematic test double with no dynamics, used to test code and plugins without a simulator. It is not a simulator, so it is not listed above.
 
 The [support matrix](backends/support-matrix.md) lists each available backend's declared capabilities and its latest conformance results.
 
