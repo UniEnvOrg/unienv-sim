@@ -7,10 +7,15 @@ from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.conformance.test_render import _projection_scene
 
 
-def test_remote_world_state_and_masked_writes():
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
+def test_remote_world_state_and_masked_writes(backend):
     pytest.importorskip("mujoco")
+    if backend == "mjwarp":
+        pytest.importorskip("mujoco_warp")
+        if not pytest.importorskip("torch").cuda.is_available():
+            pytest.skip("MJWarp requires CUDA")
     scene = arm_scene()
-    w = make_world(scene, physics="mujoco", num_envs=3, physics_host=HostConfig())
+    w = make_world(scene, physics=backend, num_envs=3, physics_host=HostConfig(call_timeout=240.))
     w.freeze_scene()
     proc = w._session.process
     try:
