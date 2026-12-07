@@ -128,6 +128,37 @@ def test_host_observers_share_state_only_within_one_pure_read_group():
     nodes.nodes = dict(q=pure(), poses=pure(), custom=SimpleNamespace(observation_space=True, get_observation=custom),
                        root=pure())
     nodes._state_readers = {'q', 'poses', 'root'}
+    nodes._outbound_joint_readers = set()
     assert nodes.observations() == {'q': 0, 'poses': 0, 'custom': 'own reading', 'root': 2}
     assert calls == ['state', 'custom', 'state']
     assert nodes.observations()['q'] == 3
+
+
+def test_full_joint_host_read_uses_owned_state_array_without_a_gather():
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.nodes import HostNodes
+
+    world = make_world(arm_scene(), physics='reference', num_envs=3)
+    try:
+        initialize(world)
+        native = world._composed_world
+        nodes = HostNodes(get_backend('reference'), native, [
+            HostNode('joint_state', 'all', {'entity': 'arm'}).document(),
+            HostNode('joint_state', 'one', {'entity': 'arm', 'joints': [world.index['arm'].joint_names[0]]}).document(),
+        ], {'physics'})
+        nodes.phase('after_reload')
+        state = native.state()
+        joint = nodes.nodes['all']
+        direct = joint._observation_from_state(state)
+        outbound = joint._observation_from_state(state, outbound=True)
+        assert outbound['joint_position'] is state['arm']['joint_pos']
+        assert not np.shares_memory(direct['joint_position'], outbound['joint_position'])
+        np.testing.assert_equal(direct, outbound)
+        writable = state['arm']['joint_pos'].copy()
+        override = {'arm': {**state['arm'], 'joint_pos': writable}}
+        assert not np.shares_memory(joint._observation_from_state(override, outbound=True)['joint_position'], writable)
+        subset = nodes.nodes['one']._observation_from_state(state, outbound=True)
+        assert subset['joint_position'].shape == (3, 1)
+    finally:
+        world.close()
