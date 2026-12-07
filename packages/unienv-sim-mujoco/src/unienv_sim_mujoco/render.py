@@ -32,7 +32,7 @@ class ClassicGL:
         self._gl = {}
         self._render_metadata = {}
         options = scene.physics.backends.get("mujoco", {}) if self._render_only else self.options
-        self._gpu = validate_gpu(options.get("render_gpu"))
+        self._gpu = validate_gpu(getattr(self, "render_options", {}).get("render_gpu", options.get("render_gpu")))
         self._filament = None
         self._vis_option = mj.MjvOption()
         self._vis_option.sitegroup[:] = 0
@@ -197,14 +197,14 @@ class ClassicGL:
         if variant == "filament":
             if self._filament is None:
                 from .filament import Filament
-                self._filament = Filament(self._model, self._vis_option, self._gpu)
+                self._filament = Filament(self._model, self._vis_option, self._gpu, self.graphics_paths[variant][1])
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament
         w, h = camera.resolution
         if (w, h) not in self._gl:
             m = self._model
             self._gl[w, h], self._render_metadata[variant] = make_classic(
-                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu)
+                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, self.graphics_paths[variant][0])
             self._gl[w, h]._unienv_geoms = self._gl[w, h].scene.geoms
         return self._gl[w, h]
 

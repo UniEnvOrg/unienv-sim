@@ -66,11 +66,13 @@ Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_target
 
 ## Rendering
 
-| Variant | Outputs | Materials | Device |
-| --- | --- | --- | --- |
-| `genesis.raster` (default) | RGB, metric optical-axis depth, entity, link and visual segmentation (plus semantic classes) | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU; offscreen OpenGL |
-| `genesis.batch` | RGB, depth, entity/link/visual/class segmentation | Base color and albedo | CUDA; Madrona raster mode |
-| `genesis.nyx` | RGB, including Gaussian splats | Albedo, scalar roughness / metallic | CUDA; Nyx plugin |
+| Variant | Outputs | Materials | Outputs on | Draws with |
+| --- | --- | --- | --- | --- |
+| `genesis.raster` (default) | RGB, metric optical-axis depth, entity, link and visual segmentation (plus semantic classes) | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU | OpenGL / EGL GPU (verified); OSMesa CPU (not verified here) |
+| `genesis.batch` | RGB, depth, entity/link/visual/class segmentation | Base color and albedo | CUDA | Madrona, NVIDIA CUDA (verified) |
+| `genesis.nyx` | RGB, including Gaussian splats | Albedo, scalar roughness / metallic | CUDA | Nyx, NVIDIA CUDA (verified) |
+
+For software rasterization request `render_options={"genesis": {"graphics": "opengl-osmesa"}}` in a fresh process with `libOSMesa` installed. CPU output or CPU physics does not imply software rasterization. A requested path that cannot run raises an error.
 
 - **Lighting.** Raster has up to four distant or point lights, a uniform dome, and a color background. Madrona batch supports distant, point and spot lights with shadows, but no adjustable dome or background. Nyx supports distant, point and spot lights and uniform or textured domes. Its dome illuminates the scene and is visible as the sky; it cannot be hidden or given an independent background. The Nyx Python SDK does not expose authored area-emitter dimensions. Lighting is shared across Genesis environments; use [ranked alternatives](../concepts/lighting-and-alternatives.md) to choose per variant.
 - **Gaussian splats.** Use `SplatSpec` with standard 3DGS PLY or SPZ (v2 verified). The local asset and world pose use Z-up, with metres and wxyz quaternions. A cloud is shared across environments and Nyx cameras for the life of the build. Differing per-env poses are rejected; splats have no physics state or collisions. Nyx reads opacity logits and log-scales in 3DGS PLY and evaluates authored SH colors (degrees 0, 1 and 3 verified).

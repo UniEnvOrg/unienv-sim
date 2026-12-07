@@ -18,7 +18,7 @@ from .launch import Session
 
 
 class _Remote:
-    def _start(self, spec, config, scene, roles, seed=None, options=None):
+    def _start(self, spec, config, scene, roles, seed=None, options=None, render_options=None, graphics_variants=()):
         from .. import __version__
 
         self._spec = spec
@@ -26,9 +26,11 @@ class _Remote:
         self._archive = None
         self._session = Session(spec, config)
         try:
-            self._lease, dt, subdt, self._sync_fields = self._session.call(
+            self._lease, dt, subdt, self._sync_fields, selected_graphics = self._session.call(
                 "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
-                None if self.device is None else str(self.device), seed, options or {})
+                None if self.device is None else str(self.device), seed, options or {}, render_options or {},
+                list(graphics_variants))
+            self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
             self._session.client.timeout = config.call_timeout
             return dt, subdt
         except BaseException:
@@ -113,10 +115,10 @@ class _Remote:
 
 
 class RemoteRenderer(_Remote, Renderer):
-    def __init__(self, spec, config, scene, *, num_envs, device):
+    def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)
         self.capabilities = spec.render.capabilities
-        self._start(spec, config, scene, self.roles)
+        self._start(spec, config, scene, self.roles, render_options=render_options, graphics_variants=graphics_variants)
 
     def sync(self, state, mask=None):
         if self._sync_fields is not None:
@@ -130,12 +132,12 @@ class RemoteRenderer(_Remote, Renderer):
 
 
 class RemoteSimWorld(_Remote, SimWorld):
-    def __init__(self, spec, config, scene, *, roles, num_envs, device, seed, options):
+    def __init__(self, spec, config, scene, *, roles, num_envs, device, seed, options, render_options=None, graphics_variants=()):
         self.capabilities = spec.physics.capabilities
         super().__init__(scene, num_envs=num_envs, device=None, seed=seed, options=options)
         self.roles = roles
         self.device = device  # host constructor only; client tensors are NumPy/CPU
-        self.world_timestep, self.world_subtimestep = self._start(spec, config, scene, roles, seed, options)
+        self.world_timestep, self.world_subtimestep = self._start(spec, config, scene, roles, seed, options, render_options, graphics_variants)
         self.device = None
         self._state_space = None
         self._index = {}

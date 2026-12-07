@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from unienv_sim.assets import OverridePath as P
-from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -16,13 +16,16 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "JointTorque", "
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
                                   P.ACTUATOR_KP, P.ACTUATOR_KD, P.ACTUATOR_EFFORT_LIMIT, P.ACTUATOR_VELOCITY_LIMIT,
                                   P.ACTUATOR_CTRL_RANGE)))
-RASTER = RenderCapabilities(renderers=("raster",), devices=("cuda", "cpu"), pbr="full",
+RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), pbr="full",
+    graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
-BATCH = RenderCapabilities(renderers=("batch",), devices=("cuda",), pbr="base_color",
+BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), pbr="base_color",
+    graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
-NYX = RenderCapabilities(renderers=("nyx",), devices=("cuda",), pbr="scalar", outputs=frozenset({"rgb"}), splats=True,
+NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), pbr="scalar",
+    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
 BACKEND = BackendSpec(
@@ -33,6 +36,7 @@ BACKEND = BackendSpec(
     }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
                   "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range"}),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"),
-                                      variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",)),
+                                      variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
+                      graphics_setup="unienv_sim_genesis._graphics:setup"),
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
 )

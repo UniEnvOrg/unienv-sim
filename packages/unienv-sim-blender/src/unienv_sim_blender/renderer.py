@@ -58,11 +58,6 @@ class BlenderRenderer(Renderer):
         self._cycles_samples = _positive_int('UNIENV_BLENDER_CYCLES_SAMPLES', 8)
         self._eevee_samples = _positive_int('UNIENV_BLENDER_EEVEE_SAMPLES', 16)
         self._threads = _positive_int('UNIENV_BLENDER_THREADS', min(8, os.cpu_count() or 1))
-        self._cycles_device = os.environ.get('UNIENV_BLENDER_CYCLES_DEVICE', 'CUDA' if str(device).startswith('cuda') else 'AUTO')
-        if self._cycles_device not in {'AUTO', 'CPU', 'CUDA', 'OPTIX'}:
-            raise ValueError('UNIENV_BLENDER_CYCLES_DEVICE must be AUTO, CPU, CUDA or OPTIX')
-        if str(device).startswith('cuda:') and str(device) != 'cuda:0':
-            raise ValueError('Select the Blender GPU with CUDA_VISIBLE_DEVICES and use cuda:0')
         self._tmp = self._scene = None
         self._owned = []
         self._paths = {}
@@ -89,24 +84,20 @@ class BlenderRenderer(Renderer):
         return mat
 
     def _cycles(self):
-        s = self._scene
-        if self._cycles_device in {'AUTO', 'CUDA', 'OPTIX'}:
-            prefs = self._bpy.context.preferences.addons['cycles'].preferences
-            kind = 'CUDA' if self._cycles_device == 'AUTO' else self._cycles_device
-            prefs.compute_device_type = kind
-            prefs.refresh_devices()
-            available = [d for d in prefs.devices if d.type == kind]
-            if available:
-                for d in prefs.devices:
-                    d.use = d == available[0]
-                s.cycles.device = 'GPU'
-                self._paths['cycles'] = dict(render_api='cycles', render_device='nvidia:' + kind.lower(),
-                                             render_gpu=available[0].name)
-                return
-            if self._cycles_device != 'AUTO':
-                raise RuntimeError(f'Cycles did not find a {kind} device')
-        s.cycles.device = 'CPU'
-        self._paths['cycles'] = dict(render_api='cycles', render_device='cpu')
+        from ._graphics import cycles_devices
+
+        api, family = self.graphics_paths['cycles']
+        self._paths['cycles'] = dict(render_api=api, render_device=family, render_gpu=None)
+        if family == 'cpu':
+            self._scene.cycles.device = 'CPU'
+            return
+        prefs, available = cycles_devices(self._bpy, family)
+        if not available:
+            raise RuntimeError(f'Cycles {family} disappeared after graphics setup')
+        for device in prefs.devices:
+            device.use = device == available[0]
+        self._scene.cycles.device = 'GPU'
+        self._paths['cycles'].update(render_gpu=0, render_hardware=available[0].name)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self.close()
@@ -144,7 +135,7 @@ class BlenderRenderer(Renderer):
         if 'eevee' in self._lighting_plans:
             # bpy fixes the graphics API at process startup. Report the actual
             # backend after the first frame, not the mutable UI preference.
-            self._paths['eevee'] = dict(render_api='eevee')
+            self._paths['eevee'] = dict(render_api='eevee', render_device=self.graphics_paths['eevee'][1], render_gpu=None)
         if 'cycles' in self._lighting_plans:
             s.render.engine = _ENGINE['cycles']
             self._cycles()
@@ -445,13 +436,16 @@ class BlenderRenderer(Renderer):
         file.unlink(missing_ok=True)
         if 'FINISHED' not in self._bpy.ops.render.render(scene=self._scene.name):
             raise RuntimeError(f'Blender {variant} render failed for {camera.name!r}, env {env}')
-        if variant == 'eevee' and 'render_gpu' not in self._paths[variant]:
+        if variant == 'eevee' and 'render_hardware' not in self._paths[variant]:
             import gpu
 
             api = gpu.platform.backend_type_get().lower()
             kind = gpu.platform.device_type_get().lower()
-            self._paths[variant].update(render_device=f'gpu:{api}' if kind != 'software' else f'software:{api}',
-                                        render_gpu=gpu.platform.renderer_get())
+            actual = f'gpu:{api}'
+            selected = self.graphics_paths[variant][1]
+            if actual != selected or kind == 'software':
+                raise RuntimeError(f'EEVEE requested {selected}, but drew on {kind}/{api}: {gpu.platform.renderer_get()}')
+            self._paths[variant].update(render_hardware=gpu.platform.renderer_get(), render_vendor=gpu.platform.vendor_get())
         with self._exr.File(str(file), separate_channels=True) as ex:
             for part in ex.parts:
                 name = part.header['name']

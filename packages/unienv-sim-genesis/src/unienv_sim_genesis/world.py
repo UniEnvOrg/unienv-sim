@@ -590,6 +590,9 @@ class GenesisWorld(SimWorld, Renderer):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
+    def output_metadata(self, camera, output, renderer):
+        return self._cameras.metadata[renderer] if self._cameras is not None else {}
+
     def update_render_lighting(self, sample):
         if self._cameras:
             self._cameras.update_lighting(self._scene, sample)

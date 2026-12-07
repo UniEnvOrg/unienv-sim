@@ -2,6 +2,14 @@
 
 `unienv-sim-blender` is a render-only plugin. Choose `blender.cycles` for path-traced frames or `blender.eevee` for rasterized frames. Pair either with a physics world or re-render a [state recording](../guides/recording.md). `bpy` 5.3 uses Python 3.13; see the package README for install commands, then use [remote hosting](../guides/remote-hosting.md) from your task environment.
 
+## Drawing hardware and output arrays
+
+Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA, OptiX and CPU passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.
+
+For example, `make_world(..., render="blender", render_host=HostConfig(env="unienv-sim-blender"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})` selects OptiX on the host. The default is the first available verified path; select `"cpu"` explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.
+
+CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and `VK_DRIVER_FILES` pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.
+
 ## Camera outputs
 
 Calibrated cameras accept OpenCV intrinsics `(fx, fy, cx, cy)`, including off-center principal points and unequal focal lengths. RGB is `uint8` sRGB; visual depth is `float32` metres along the optical axis, with +∞ for misses. Normals are world-space Blender render-pass normals rotated into the OpenCV camera frame; smoothing and material normal maps can affect the pass. Segmentation uses Blender's Cryptomatte object IDs and the canonical link/visual identity stored in the asset export. It supplies `seg_visual`, `seg_link` and `seg_entity`; the core derives `seg_class`. Pixel labels use the leading Cryptomatte contributor at 50% coverage or greater, not a blended ID.

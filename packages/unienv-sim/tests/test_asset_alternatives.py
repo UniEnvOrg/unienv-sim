@@ -153,7 +153,8 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         CameraSpec("flat", (6, 6), Intrinsics(3, 3, 3, 3), outputs={"rgb": "reference.flat"}),
         CameraSpec("points", (6, 6), Intrinsics(3, 3, 3, 3), outputs={"rgb": "reference.points"}),
     ])
-    world = make_world(scene, physics="reference")
+    world = make_world(scene, physics="reference", render_options={"reference": {
+        "graphics": {"flat": "numpy", "points": "numpy"}, "device": {"flat": "cpu", "points": "cpu"}}})
     try:
         world.reload()
         world.reload_stage2()
@@ -161,6 +162,12 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         pipe = world.render_pipeline
         a, b = (pipe._renderer_for(("reference", v)) for v in ("points", "flat"))
         assert a is pipe.world and b is not pipe.world
+        assert a.graphics_paths == {"points": ("numpy", "cpu")}
+        assert b.graphics_paths == {"flat": ("numpy", "cpu")}
+        assert a.render_options["device"] == {"points": "cpu"}
+        for cam in ("flat", "points"):
+            meta = pipe.output_metadata(cam, "rgb")
+            assert (meta["render_api"], meta["render_device"], meta["render_gpu"]) == ("numpy", "cpu", None)
         assert a._boxes[0][0].geometry.size == (1., 1., 1.)
         assert b._boxes[0][0].geometry.size == (2., 2., 2.)
         frames = pipe.render(['flat', 'points'])

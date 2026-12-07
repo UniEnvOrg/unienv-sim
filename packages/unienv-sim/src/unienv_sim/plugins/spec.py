@@ -41,6 +41,8 @@ class RenderRole:
     capabilities: RenderCapabilities
     asset_targets: Tuple[str, ...]
     components: Mapping[str, str] = field(default_factory=dict)
+    #: Optional lazy "module:callable" for pre-import graphics availability and loader setup.
+    graphics_setup: Optional[str] = None
     #: Optional factory for a separate render instance, including extra variant builds.
     #: Otherwise ``renderer`` must accept construction without a physics SceneSpec.
     standalone_renderer: Optional[str] = None

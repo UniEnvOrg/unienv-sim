@@ -371,7 +371,19 @@ def test_sources_and_inconsistency(arm, tmp_path):
                   body_map={"mujoco:physics": {"part": "link"}})
     asset = Asset.load(mapping, **kwargs)
     handle = asset.handle("mjx", "physics")
-    assert handle.consistency.ok and handle.supplied and handle.file("ir-json") == native
+    assert handle.consistency.ok and handle.supplied and handle.source_path == native
+    # A declared backend may not accept IR JSON as a native input. Explicit
+    # export then converts the supplied asset back to canonical names.
+    result = handle.file("ir-json")
+    from unienv_sim.plugins import backends
+
+    if "mjx" in backends() and "ir-json" not in backends()["mjx"].spec.physics.asset_targets:
+        assert result != native
+        converted = Asset.load(result).ir
+        assert tuple(j.name for j in converted.joints) == tuple(j.name for j in arm.joints)
+        assert tuple(link.name for link in converted.links) == tuple(link.name for link in arm.links)
+    else:
+        assert result == native
     assert asset.handle("genesis", "render").source_key == "*:render"
     assert not Asset.load(canonical).handle("mjx", "physics").supplied
     with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
