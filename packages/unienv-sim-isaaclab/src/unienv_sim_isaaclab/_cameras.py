@@ -93,7 +93,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level):
+def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -127,7 +127,10 @@ def camera_config(spec, path, outputs, kit, seg_level):
                                      apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
     if not kit and "rgb" in outputs:
-        types = [key for key in types if key != "rgb"]
+        if splats and _SEG not in types:
+            types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
+        if not splats:
+            types.remove("rgb")
         types.append("albedo")
         if "normals" not in outputs:
             types.append("normals")
@@ -152,9 +155,11 @@ class Cameras:
         self.poses = {}
         self.seg_luts = {}
         self._frame_cache = None
-        self._rig = owner.lighting(owner.render_capabilities.renderers[0]).at(sample) if owner._lighting_plans else None
+        self._rig = None
+        self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner._render_routes.items()}
+        self.splats = bool(not owner.kit and scene.splats and any("rgb" in keys for keys in routes.values()))
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
@@ -166,7 +171,7 @@ class Cameras:
             if not outputs:
                 continue
             level = self.rtx_level if owner.kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level, splats=self.splats)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
 
@@ -182,10 +187,38 @@ class Cameras:
         if self.world.kit and self._rig is not None:
             author_lights(self.world._sim.stage, self._rig)
 
-    def update_lighting(self, sample):
-        if not self.world._lighting_plans:
+    def _set_rig(self, sample):
+        w = self.world
+        if not w._lighting_plans:
             return
-        self._rig = self.world.lighting(self.world.render_capabilities.renderers[0]).at(sample)
+        plan = w.lighting(w.render_capabilities.renderers[0])
+        if w.kit:
+            self._rig = plan.at(sample)
+            return
+        rigs = plan.batch(sample)
+        count = len(rigs)
+        # Materialize per-row light inputs on build or runtime edits, not once
+        # per camera frame. Ray tracing and shading stay batched on the device.
+        directions, direct_colors, ambient, backgrounds = [], [], [], []
+        light_count = max(len(rig.lights) for rig in rigs)
+        for rig in rigs:
+            extra = [(0., 0., 0.)] * (light_count - len(rig.lights))
+            directions.append([tuple(-direction(light.pose)) for light in rig.lights] + extra)
+            direct_colors.append([np.asarray(light.color) * diffuse_gain(light.illuminance, rig.exposure_ev100)
+                                  for light in rig.lights] + extra)
+            sky = rig.dome
+            ambient.append(np.asarray(sky.color) * radiance_gain(sky.intensity, rig.exposure_ev100)
+                           if sky is not None else (0., 0., 0.))
+            bg = rig.background
+            backgrounds.append(np.asarray(bg.color) * radiance_gain(bg.intensity, rig.exposure_ev100)
+                               if bg is not None and bg.color is not None else (0., 0., 0.))
+        self._warp_directions = w._array(np.asarray(directions).reshape(count, light_count, 3))
+        self._warp_direct = w._array(np.asarray(direct_colors).reshape(count, light_count, 3))
+        self._warp_ambient = w._array(np.asarray(ambient))
+        self._warp_background = _encode(w._array(np.asarray(backgrounds)))
+
+    def update_lighting(self, sample):
+        self._set_rig(sample)
         self.author_lights()
         self.invalidate()
 
@@ -256,6 +289,12 @@ class Cameras:
                 w._sim.forward()
             w._sim.render()
         result = {}
+        if self.splats and len(rows):
+            from newton import GeoType
+            import warp as wp
+
+            model = w.native.physics_manager.get_model()
+            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
         for name, spec in chosen.items():
             camera = self.cameras[name]
             cam = result[name] = {}
@@ -268,12 +307,22 @@ class Cameras:
                 continue
             camera.update(w._sim.get_physics_dt(), force_recompute=True)
             data = camera.data
+            gaussian_hit = None
+            if self.splats and "rgb" in requests[name]:
+                import warp as wp
+
+                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[rows, 0].long()
+                gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
+                gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
             for key in requests[name]:
                 native = _OUTPUTS[key]
                 if key == "rgb":
                     depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
                     valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = self._color(data, rows, valid)
+                    if gaussian_hit is not None:
+                        native_rgb = data.output["rgb"].torch[rows, ..., :3]
+                        image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
                 else:
                     image = data.output[native].torch[rows]
                 if key.startswith("seg_"):
@@ -300,14 +349,11 @@ class Cameras:
             # Apply calibrated Lambertian direct lighting in linear RGB instead.
             albedo = _srgb_to_linear(data.output["albedo"].torch[rows, ..., :3].float() / 255)
             normals = data.output["normals"].torch[rows]
-            gain = torch.zeros_like(normals)
-            for light in rig.lights:
-                towards = w._array(-direction(light.pose))
-                cosine = (normals * towards).sum(-1, keepdim=True).clamp_min(0)
-                gain += cosine * w._array(light.color) * diffuse_gain(light.illuminance, rig.exposure_ev100)
-            if rig.dome is not None:
-                gain += w._array(rig.dome.color) * radiance_gain(rig.dome.intensity, rig.exposure_ev100)
-            rgb = torch.where(valid[..., None], _encode(albedo * gain), 0)
+            gain = self._warp_ambient[rows, None, None, :]
+            if self._warp_directions.shape[1]:
+                cosine = torch.einsum("nhwc,nlc->nhwl", normals, self._warp_directions[rows]).clamp_min(0.)
+                gain = gain + torch.einsum("nhwl,nlc->nhwc", cosine, self._warp_direct[rows])
+            return torch.where(valid[..., None], _encode(albedo * gain), self._warp_background[rows, None, None, :])
         if rig is not None and rig.background is not None and rig.background.color is not None:
             background = rig.background
             color = np.rint(255 * linear_to_srgb(np.asarray(background.color) *

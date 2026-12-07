@@ -216,8 +216,15 @@ def isaac_options(name):
                 row['enum'] = ['cg', 'newton']
             if key == 'cone':
                 row['enum'] = ['pyramidal', 'elliptic']
-            if key in {'njmax', 'iterations', 'ls_iterations', 'ccd_iterations', 'update_data_interval'}:
+            if key in {'njmax', 'iterations', 'ls_iterations', 'ccd_iterations'}:
                 row['minimum'] = 0
+            if key == 'update_data_interval':
+                row.update(enum=[1], description='UniEnv requires per-step synchronization so indexed state writes '
+                           'are visible to MuJoCo Warp on the next step.')
+            if key == 'disable_sensors':
+                row['description'] = ('Whether to disable MuJoCo Warp internal sensor computation. '
+                                      'Must be false for native IMU and joint wrench sensors, which require '
+                                      'solver-computed acceleration and interaction wrench, respectively.')
             if key == 'impratio':
                 row['exclusiveMinimum'] = 0
             if key == 'ls_parallel':

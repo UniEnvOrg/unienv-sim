@@ -163,11 +163,16 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
 
     rigid = RenderCapabilities(renderers=("rigid",), outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                                seg_levels=frozenset({"entity", "link", "visual"}))
-    color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb"}), splats=True)
+    color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb", "depth"}),
+                               splats=True, splat_outputs=frozenset({"rgb"}))
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid",
                                                            **dict.fromkeys(SEG_OUTPUTS, "render.rigid")})
     scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
-    caps = {"render": replace(rigid, renderers=("rigid", "cloud"), variants={"rigid": rigid, "cloud": color})}
+    # The second variant can draw splats in RGB too, but its explicit geometry
+    # pass excludes splats (e.g. Blender Cycles colour + EEVEE depth).
+    separate = replace(color, renderers=("separate",))
+    caps = {"render": replace(rigid, renderers=("rigid", "cloud", "separate"),
+                              variants={"rigid": rigid, "cloud": color, "separate": separate})}
 
     def build(cam):
         world = EmptyWorld(replace(scene, cameras=[cam]))
@@ -180,6 +185,8 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
     rgb = pipe.output_metadata("cam", "rgb")
     assert rgb["includes_splats"] is True
     assert not any(row["feature"] == "splats.coverage" for row in rgb["fallbacks"])
+    split = build(replace(camera, outputs={"rgb": "render.cloud", "depth": "render.separate"}))
+    assert split.output_metadata("cam", "depth")["includes_splats"] is False
     for output in {"depth"} | SEG_OUTPUTS:
         metadata = pipe.output_metadata("cam", output)
         assert metadata["includes_splats"] is False
@@ -188,6 +195,8 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
         assert f"camera/cam/{output}" in item["outputs"] and "camera/cam/rgb" not in item["outputs"]
     with pytest.raises(ValueError, match="splats needed"):
         build(replace(camera, outputs={"rgb": "render.rigid"}))
+    with pytest.raises(ValueError, match="needs a separate rigid-only route"):
+        build(replace(camera, outputs={"rgb": "render.cloud", "depth": "render.cloud"}))
     with pytest.raises(ValueError, match="overlay needs depth that sees the splats"):
         build(replace(camera, outputs={**camera.outputs, "rgb_debug": "overlay"}))
 

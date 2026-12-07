@@ -468,6 +468,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         native_render.update({(name, variant): values for variant, values in requested.items()})
         render_sections.update({(name, variant): row for variant, row in dispositions.items()})
     assets = _sources(scene, physics=physics)
+    if spec.physics.validate_scene is not None:
+        _load(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
 
     if any(asset.needs_variant_resolution for asset in assets.values()):

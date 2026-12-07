@@ -67,8 +67,8 @@ class _Results:
                                                "graphics_path", "lighting", "brightness", "runtime_brightness",
                                                "area_flux_srgb8", "spot_profiles_srgb8", "eevee_shadow_profiles_srgb8",
                                                "pbr_pixel_deltas", "material_channels",
-                                               "sensor_build", "sensor_errors", "joint_goal_error_m", "mpc_goal_error_m",
-                                               "task_portability", "replay_gate", "parity") if key in props})
+                                               "sensor_build", "sensor_errors", "restitution", "joint_goal_error_m",
+                                               "mpc_goal_error_m", "task_portability", "replay_gate", "parity") if key in props})
 
 
 def _register(config):

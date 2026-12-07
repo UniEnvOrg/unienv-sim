@@ -67,7 +67,7 @@ def test_native_node_task_is_marked_nonportable(sim_backend, create_world, physi
         def __init__(self, world, name):
             self.world, self.name = world, name
 
-    world = create_world(SceneSpec(.02))
+    world = create_world(SceneSpec(.02, robots=[RobotSpec("arm", asset("arm.xml"))]))
     env = make_env(world, [NativeNode(RequiresNative, "native-fixture")])
     try:
         status = world.build_report()["native_nodes"]

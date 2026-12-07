@@ -45,6 +45,15 @@ def _tree(kind):
 
 def sensor_case(kind, backend=None):
     scene, params = _sensor_case(kind)
+    if backend in {"isaaclab", "isaaclab-newton"} and kind == "ForceTorque":
+        # Isaac binds an incoming joint wrench only at uncollapsed cuts. A
+        # free horizontal axis keeps this fixture articulated without changing
+        # its analytic gravity force or torque.
+        robot = scene.robots[0]
+        ir = robot.asset.ir
+        joint = replace(ir.joints[0], type="prismatic", axis=(1., 0., 0.))
+        scene = replace(scene, robots=(replace(robot, asset=Asset(replace(ir, joints=(joint,)))),))
+        params["pose"] = Pose((.1, .2, 0.), (2**-.5, 0., 0., 2**-.5))
     if backend == "mjx" and kind in {"ForceTorque", "Range"}:
         # The JAX MJX solver requires a nonempty generalized state. A free,
         # collision-free body makes these otherwise static fixtures step-able.
@@ -132,7 +141,15 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
             check(obs, "angular_velocity", [0., 0., 1.75], .001)
             check(obs, "specific_force", [0., 0., G], .02)
         elif kind == "ForceTorque":
-            check(env.step(None)[0], "wrench", [0., 0., MASS * G, 0., -MASS * G * ARM, 0.], .03)
+            rotated_mount = sim_backend in {"isaaclab", "isaaclab-newton"}
+            target = ([0., 0., MASS * G, (.1 - ARM) * MASS * G, .2 * MASS * G, 0.] if rotated_mount
+                      else [0., 0., MASS * G, 0., -MASS * G * ARM, 0.])
+            check(env.step(None)[0], "wrench", target, .03)
+            if rotated_mount:
+                _, reset_obs, _ = env.reset(mask=np.array([False, True]))
+                assert np.isnan(host(reset_obs["wrench"])).all()
+                np.testing.assert_allclose(host(node.get_observation()["wrench"])[0], target, atol=.03)
+                check(env.step(None)[0], "wrench", target, .03)
         elif kind == "JointTorque":
             for _ in range(100):
                 obs = env.step(None)[0]
