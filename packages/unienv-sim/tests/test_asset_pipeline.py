@@ -158,3 +158,35 @@ def test_strict_feature_audit_detects_discrepancies():
                       links=(replace(a, visuals=(replace(a.visuals[0], material=PBRMaterial(roughness=.5)),)), b))
     assert {feature for feature, _, _ in compare_features(ir, changed, {}, {}, physics=True, render=True)} == {
         "actuator_gains", "collision_filter", "material"}
+
+
+def test_structured_parity_carries_source_and_only_accepts_named_loss(tmp_path):
+    from dataclasses import replace
+    from unienv_sim.assets import LossEntry, PBRMaterial, SourceLocation
+    from unienv_sim.assets._consistency import compare_feature_values
+    from unienv_sim.assets._corpus_exports import _parity
+
+    source = SourceLocation("included.urdf", 11, 7, "robot/link/visual/material")
+    a = VisualGeom("case", Box((1, 1, 1)), material=PBRMaterial(roughness=.2, source=source))
+    ir = AssetIR("probe", "base", (Link("base", visuals=(a,)),))
+    altered = replace(ir, links=(replace(ir.links[0], visuals=(replace(a, material=PBRMaterial(roughness=.7)),)),))
+    difference, = compare_feature_values(ir, altered, {}, {}, physics=False, render=True)
+    unrelated = LossEntry("material", "different", "approximated", "unrelated approximation")
+    d = _parity(tmp_path / "main.urdf", "usd", "render", difference, (unrelated,))
+    assert (d.file, d.line, d.column, d.element) == (source.file, source.line, source.column, source.element_path)
+    assert (d.target, d.role, d.field, d.expected, d.actual, d.tolerance) == (
+        "usd", "render", "PBR.roughness", "0.2", "0.7", "rtol=1e-5, atol=1e-7")
+    assert d.code == "CORPUS_PARITY_MISMATCH"
+    declared = LossEntry("material", "case", "approximated", "material rounded")
+    assert _parity(tmp_path / "main.urdf", "usd", "render", difference, (declared,)).code == "CORPUS_PARITY_LOSS"
+
+
+def test_corpus_serializes_native_warning_and_stage(tmp_path):
+    path = tmp_path / "bad.urdf"
+    path.write_text('<robot>\n  <link>\n</robot>')
+    report = run_corpus((CorpusSource("test", str(path)),), workers=1)
+    file = tmp_path / "report.json"
+    report.to_json(file)
+    d, = report.outcomes[0].diagnostics
+    assert d.stage == "import" and d.native[0].library == "Expat"
+    assert CorpusReport.from_json(file) == report

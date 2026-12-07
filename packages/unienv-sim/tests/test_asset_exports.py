@@ -303,12 +303,12 @@ def test_sources_and_inconsistency(arm, tmp_path):
         Asset.load({"*": canonical, "isaac": native})
     with pytest.raises(ValueError, match="Canonical key"):
         Asset.load({"custom": canonical}, known_backends=("custom",))
-    with pytest.raises(AssetError, match="missing bodies"):
+    with pytest.raises(AssetError, match="name: expected .*got"):
         Asset.load(mapping)
     # Change the fixed-frame kinematics in a file that otherwise names things correctly.
     changed = replace(arm, joints=(replace(arm.joints[0], origin=Pose((0, 0, 1.))), arm.joints[1]))
     mismatch = Asset(changed).export("ir-json", tmp_path / "other").path
-    with pytest.warns(UserWarning, match="forward kinematics differs"):
+    with pytest.warns(UserWarning, match="forward kinematics position"):
         other = Asset.load({"*": canonical, "genesis": mismatch}, strict=False)
     assert not other.handle("genesis", "physics").consistency.ok
     overrides = AssetOverrides(links={"link": LinkOverride(mass=3.), "no-such-link": LinkOverride(mass=2.)})

@@ -157,8 +157,9 @@ def _ir_json(path, ir):
     from .ir import AssetIR
 
     try:
-        round_trip = AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False)))
-        if round_trip == ir:
+        document = ir.to_dict()
+        round_trip = AssetIR.from_dict(json.loads(json.dumps(document, allow_nan=False)))
+        if round_trip == ir and round_trip.to_dict() == document:
             return round_trip, ()
         message = "IR differs after JSON round trip"
     except (TypeError, ValueError, KeyError) as exc:

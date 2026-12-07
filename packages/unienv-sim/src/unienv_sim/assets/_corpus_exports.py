@@ -2,9 +2,9 @@
 from dataclasses import replace
 from time import monotonic
 
-from ._consistency import compare, compare_features
+from ._consistency import Difference, compare_structure, compare_feature_values, value_text
 from .asset import _read
-from .convert import AssetError, Diagnostic, available_exporters
+from .convert import AssetError, Diagnostic, available_exporters, native_exception
 from .exporters._common import token
 
 
@@ -18,8 +18,11 @@ def run_export(path, ir, *, scratch, combined_only=False):
             try:
                 result = exporter.export(ir, scratch / f"{index}_{token(target)}" / (role or "both"), role=role)
             except Exception as exc:
-                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {exc}", str(path),
-                                              element=label, hint="Inspect the target author's diagnostic and source feature."))
+                reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {reason}", str(path),
+                                              element=label, target=target, role=role or "both",
+                                              native=() if isinstance(exc, AssetError) else native_exception("exporter", exc),
+                                              hint="Inspect the target author's diagnostic and source feature."))
                 if isinstance(exc, AssetError):
                     diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
                 diagnostics.append(_result(path, label, "failed", started))
@@ -52,7 +55,8 @@ def run_reimport(path, state, *, strict_features=False):
             ds = _one_reimport(path, ir, target, role, result, label, strict_features)
         except Exception as exc:
             ds = [Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {type(exc).__name__}: {exc}", str(path),
-                             element=label, hint="Inspect the generated file and reimport comparison.")]
+                             element=label, target=target, role=role or "both",
+                             native=native_exception("corpus reimport", exc), hint="Inspect the generated file and reimport comparison.")]
         status = ("failed" if any(d.severity == "error" for d in ds) else
                   "skipped" if any(d.code in {"CORPUS_EMPTY_VISUAL_EXPORT", "CORPUS_NO_REIMPORTER"} for d in ds) else "passed")
         diagnostics.extend(ds)
@@ -77,19 +81,19 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
             diagnostics.append(Diagnostic("info", "CORPUS_NO_REIMPORTER",
                                           f"{label}: export checked, no registered IR reimporter", str(path)))
         else:
-            diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {exc}", str(path)))
+            diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: could not import generated file {result.path.name}", str(path),
+                                          target=target, role=role or "both", hint="Inspect the following native or importer diagnostics."))
             diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
         return diagnostics
     diagnostics.extend(reloaded.diagnostics)
     if target == "ir-json":
-        if reloaded.ir != ir:
+        if reloaded.ir.to_dict() != ir.to_dict():
             diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", f"{label}: IR JSON did not preserve IR", str(path)))
         return diagnostics
     other = reloaded.ir
     if visual_only:
-        # A baked render target cannot be compared as an articulated physics IR.
         if has_visuals and not any(link.visuals for link in other.links):
-            diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
+            diagnostics.append(_parity(path, target, role, Difference("visual", ir.name, "visual presence", True, False), result.loss.entries))
         else:
             diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
             if strict_features:
@@ -97,54 +101,43 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
                     issues = _baked_gltf_materials(ir, result.path)
                 else:
                     other, aliases = _normalize_world(ir, other, target)
-                    issues = ((item, detail) for _, item, detail in compare_features(
-                        ir, other, {}, aliases, physics=False, render=True))
-                for item, detail in issues:
-                    declared = any(e.feature in ("material", "texture", "visual") and e.item == item for e in result.loss.entries)
-                    diagnostics.append(Diagnostic("warning" if declared else "error",
-                        "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH",
-                        f"{label}: {detail}", str(path), element=item,
-                        hint="Compare the baked PBR data with the source material or record the exporter loss."))
+                    issues = compare_feature_values(ir, other, {}, aliases, physics=False, render=True)
+                diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in issues)
         return diagnostics
     other, body_map = _normalize_world(ir, other, target)
     # MJCF does not name fixed tree edges. Map them back by child link.
     fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
     joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
                  if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
-    problems = compare(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    problems = compare_structure(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
     if strict_features:
-        allowed_kinds = {"joint_layout": ("joint", "joint_type"), "actuator_gains": ("actuator", "actuator_gain"),
-                         "actuator_transmission": ("actuator", "actuator_transmission"),
-                         "collision": ("collision", "mesh_collision"), "collision_filter": ("collision_filter",),
-                         "material": ("material", "texture", "visual")}
-        for feature, item, detail in compare_features(ir, other, joint_map, body_map,
-                                                       physics=role != "render", render=role != "physics"):
-            kinds = (feature, *allowed_kinds.get(feature, ()))
-            declared = any(entry.feature in kinds and (not item or not entry.item or entry.item == item)
-                           for entry in result.loss.entries)
-            diagnostics.append(Diagnostic("warning" if declared else "error",
-                "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH", f"{label}: {feature}: {detail}",
-                str(path), element=item or label, hint="Compare the documented exporter loss with the authored IR."))
-    lossy = result.loss.entries
-    for problem in problems:
-        # Allow specifically declared losses; other parity differences still fail the asset.
-        kind = ""
-        if "inertia" in problem:
-            kind = "inertia"
-        elif "effort limits" in problem:
-            kind = "joint_effort_limit"
-        elif "velocity limits" in problem:
-            kind = "joint_velocity_limit"
-        elif "position limits" in problem:
-            kind = "joint_limits"
-        expected = any(e.feature == kind and problem.startswith((f"body {e.item}:", f"joint {e.item}:")) for e in lossy)
-        expected |= any(e.feature in ("joint_pivot", "joint_type", "joint") for e in lossy) and (
-            "tree" in problem or "type differs" in problem or "joint" in problem and "limits" not in problem
-            or "body" in problem and "inertia" not in problem
-        )
-        diagnostics.append(Diagnostic("warning" if expected else "error", "CORPUS_PARITY_LOSS" if expected
-                                      else "CORPUS_PARITY_MISMATCH", f"{label}: {problem}", str(path)))
+        diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in compare_feature_values(
+            ir, other, joint_map, body_map, physics=role != "render", render=role != "physics"))
+    diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in problems)
     return diagnostics
+
+
+_LOSS_ALIASES = {"joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
+                 "actuator_transmission": ("actuator",), "actuator_limits": ("actuator", "actuator_velocity_limit"),
+                 "joint_type": ("joint",), "joint": ("joint_type",), "body": ("root_link",),
+                 "material": ("texture", "visual")}
+
+
+def _parity(path, target, role, difference, losses):
+    # An unrelated loss does not authorize a mismatch elsewhere in the asset.
+    # An exporter must name the feature and affected element, not just the format.
+    role = role or "both"
+    allowed = (difference.feature, *_LOSS_ALIASES.get(difference.feature, ()))
+    items = (difference.item, *difference.loss_items)
+    declared = [e for e in losses if e.feature in allowed and e.item in items]
+    detail = f"{target}/{role}: {difference}"
+    if declared:
+        detail += "; declared export loss: " + "; ".join(f"{e.feature}/{e.item}: {e.detail}" for e in declared)
+    return Diagnostic.at("warning" if declared else "error",
+                         "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH", detail, difference.source,
+                         file=str(path), element=difference.item, target=target, role=role, field=difference.field,
+                         expected=value_text(difference.expected), actual=value_text(difference.actual),
+                         tolerance=difference.tolerance, hint="Compare the authored element with the generated target property.")
 
 
 def _normalize_world(ir, other, target):
@@ -175,7 +168,7 @@ def _baked_gltf_materials(ir, path):
     import numpy as np
     from pygltflib import GLTF2
 
-    source = [(g.name, g.material) for link in ir.links for g in link.visuals if g.material is not None]
+    source = [(f"{link.name}/{g.name}", g) for link in ir.links for g in link.visuals if g.material is not None]
     if not source:
         return
     doc = GLTF2().load(str(path))
@@ -189,11 +182,16 @@ def _baked_gltf_materials(ir, path):
         roles = (bool(pbr and pbr.baseColorTexture is not None), bool(pbr and pbr.metallicRoughnessTexture is not None),
                  mat.normalTexture is not None, mat.occlusionTexture is not None, mat.emissiveTexture is not None)
         rows.append((factors, roles, (mat.alphaMode or "OPAQUE").lower()))
-    for name, mat in source:
+    for name, geom in source:
+        mat = geom.material
         factors = (*mat.base_color, mat.metallic, mat.roughness, *mat.emissive)
         roles = (bool(mat.base_color_texture or mat.opacity_texture),
                  bool(mat.metallic_roughness_texture or mat.metallic_texture or mat.roughness_texture),
                  bool(mat.normal_texture), bool(mat.occlusion_texture), bool(mat.emissive_texture))
         if not any(np.allclose(factors, numbers, rtol=1e-5, atol=1/255) and all(not a or b for a, b in zip(roles, maps))
                    and mode == mat.alpha_mode for numbers, maps, mode in rows):
-            yield name, f"no baked GLB material matches the explicit PBR factors and texture roles of {name!r}"
+            # Show the nearest candidate rather than dumping every material in a large mesh scene.
+            nearest = min(rows, key=lambda r: np.linalg.norm(np.asarray(r[0]) - factors)) if rows else None
+            yield Difference("material", name, "baked PBR factors/texture roles/alpha mode", (factors, roles, mat.alpha_mode),
+                             nearest, "factors rtol=1e-5, atol=1/255; authored texture roles and alpha mode exact",
+                             mat.source or geom.source, "closest baked GLB material", (geom.name,))
