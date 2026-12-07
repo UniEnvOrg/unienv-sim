@@ -21,6 +21,14 @@ def sensor(context, element):
     kind = data.get("type")
     if kind == "contact_group":
         return _contact_group(context, data)
+    if kind == "joint_effort":
+        if context.role != "physics" or world.physx or set(data) != {"type", "entity"}:
+            raise ValueError("Joint effort element requires the Newton physics role and an entity")
+        entry = world._entries.get(data["entity"])
+        if entry is None or not entry[4]:
+            raise ValueError("Joint effort needs a native articulation")
+        world.native.physics_manager.request_extended_state_attribute("mujoco:qfrc_actuator")
+        return {"entity": data["entity"], "attribute": "mujoco:qfrc_actuator"}
     required = {"type", "mount"}
     optional = set()
     if kind in {"imu", "range"}:

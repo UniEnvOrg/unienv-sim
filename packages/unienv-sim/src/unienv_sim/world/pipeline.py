@@ -81,14 +81,15 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             for output, route in selected.items():
                 if route is None or _variant_caps(capabilities, route).draws_splats(output):
                     continue
-                # Allow explicit geometry passes alongside an RGB route that
-                # sees the splats. Metadata identifies these as rigid-only.
-                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
-                    if route == rgb_route:
-                        raise ValueError(f"Camera {camera.name!r}: {output} needs a separate rigid-only route; "
-                                         f"{route[0]}.{route[1]} cannot include splats in this pass")
-                    continue
+                # An explicit geometry route can exclude splats even if that
+                # variant could render RGB splats (e.g. Blender). Do not silently
+                # use undefined geometry passes from the selected splat RGB route.
                 backend, variant = route
+                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
+                    if route != rgb_route:
+                        continue
+                    raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
+                                     "this output needs a separate rigid-only route")
                 raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():

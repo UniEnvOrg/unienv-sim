@@ -50,7 +50,7 @@ def test_body_properties(create_world, sim_backend, physics):
     props = resolve_component(sim_backend, "BodyProperties")(world, "props")
     mask = np.array([True, False, True])
     assert_close(props.get("box", "mass", mask), [[2.], [2.]])
-    for prop, val in [("mass", 3.5), ("friction", .43), ("restitution", .25)]:
+    for prop, val in [("mass", 3.5), ("friction", .43)]:
         try:
             props.set("box", prop, np.full((3, 1), val))
         except (NotImplementedError, ValueError) as exc:
@@ -70,3 +70,39 @@ def test_body_properties(create_world, sim_backend, physics):
         assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
         props.set("box", "mass", np.full((3,1), 2.))
         assert_close(props.get("box", "mass"), [[2.], [2.], [2.]])
+
+
+def test_body_restitution_changes_bounce(create_world, sim_backend, physics, record_property):
+    if "BodyProperties" not in physics.components:
+        pytest.skip("BodyProperties not claimed")
+    world = initialize(create_world(contact_scene(), num_envs=1))
+    props = resolve_component(sim_backend, "BodyProperties")(world, "props")
+    pose = host(world.state()["box"]["root_pose"]).copy()
+    pose[:, 2] = .6
+
+    def drop():
+        world.write_state({"box": {"root_pose": pose, "root_twist": np.zeros((1, 6))}})
+        vz = []
+        for _ in range(round(.58 / world.world_timestep)):
+            world.step()
+            vz.append(float(host(world.state()["box"]["root_twist"])[0, 2]))
+        first_contact = int(np.argmin(vz))
+        assert vz[first_contact] < -2.5, vz
+        return max(vz[first_contact + 1:])
+
+    soft = drop()
+    try:
+        props.set("box", "restitution", [[.95]])
+    except (NotImplementedError, ValueError) as exc:
+        assert sim_backend in str(exc) and "restitution" in str(exc)
+        # Refusal may not have partially applied an edit. The same drop still
+        # gives the control rebound on this backend (not necessarily zero).
+        assert drop() == pytest.approx(soft, abs=.025)
+        record_property("restitution", {"supported": False, "rebound_m_s": soft})
+    else:
+        assert_close(props.get("box", "restitution"), [[.95]], atol=1e-6)
+        lively = drop()
+        record_property("restitution", {"supported": True, "before_m_s": soft, "after_m_s": lively})
+        # Different engines mix the two contacting materials differently, so
+        # do not assert a universal coefficient or a universal rebound ratio.
+        assert lively > soft + .1, (soft, lively)
