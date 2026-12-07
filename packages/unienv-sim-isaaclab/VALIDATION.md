@@ -38,10 +38,10 @@ run_isaac() (
 for backend in isaaclab isaaclab-newton; do
     run_isaac "$backend" -m pytest -p unienv_sim.conformance.pytest_plugin \
         --pyargs unienv_sim.conformance --backend "$backend" \
-        --report "build/isaaclab-verified-$backend.json"
+        --report "build/isaaclab-tip-$backend.json"
     # Kit's fast shutdown can replace pytest's process status. Check the report.
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["counts"]); sys.exit(r["exit_code"])' \
-        "build/isaaclab-verified-$backend.json"
+        "build/isaaclab-tip-$backend.json"
     UNIENV_ISAAC_BACKEND="$backend" run_isaac "$backend" -m pytest "$pkg/tests" -q
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --benchmark
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --trace "build/$backend-trace.json"
@@ -52,8 +52,8 @@ done
 
 | Backend | Pass | Fail | Skip |
 |---|---:|---:|---:|
-| `isaaclab` | 19 | 4 | 15 |
-| `isaaclab-newton` | 18 | 4 | 16 |
+| `isaaclab` | 19 | 4 | 16 |
+| `isaaclab-newton` | 18 | 4 | 17 |
 
 Both backends passed the three shared EEF tests (action contract, trajectory
 tracking, optional L1 replay), split and fused projection tests, depth-tested
