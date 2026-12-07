@@ -849,15 +849,15 @@ Every physics backend implements the World interface, so every physics backend g
 | Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | Mass, COM, inertia; joint default position, armature, friction, damping; actuator kp/kd, effort and control range | n/a |
 | Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD cloth and tetrahedral FEM; 🟡 rod via FEM beam | Not exposed (PhysX and Newton have upstream solvers) | ❌ n/a |
 | Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic | Not exposed (upstream Newton MPM) | ❌ n/a |
-| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | NVIDIA CUDA only | ❌ n/a |
+| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | CPU and NVIDIA CUDA; experimental AMD ROCm (upstream, not verified here) | NVIDIA CUDA only | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | 🟡 serial by selected row and camera |
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | RTX: base color, scalar metallic/roughness, emissive (and native MDL); Warp: base color | 🟡 full metallic/roughness model except imported AO |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | RTX: native dome; Warp: uniform ambient, no texture lighting | ✅ world HDRI |
 | Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | Newton Warp: RGB, degree-zero SH; RTX/NuRec not exposed | ✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate |
-| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | CUDA arrays | host arrays |
-| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
+| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or Torch `cuda` (raster); Torch `cuda` (batch, Nyx) | CUDA arrays | host arrays |
+| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona on NVIDIA CUDA; Nyx on Vulkan with NVIDIA CUDA or upstream-documented AMD ROCm/HIP | Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
 **MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and autodiff where supported by the upstream solver. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
@@ -865,7 +865,7 @@ Every physics backend implements the World interface, so every physics backend g
 ### Array placement and graphics paths
 
 `RenderCapabilities.output_devices` describes where native image arrays are returned (`cpu` is host memory,
-`cuda` is device memory). The composer checks it against the device of a **fused** world. Physics keeps its own
+`cuda` is device memory, also the PyTorch device name on ROCm). The composer checks it against the device of a **fused** world. Physics keeps its own
 `devices` field. Split renderers choose their own output device if the world's is unsupported; camera observations
 are converted by the pipeline. A renderer returning a NumPy array can still draw on a GPU.
 
@@ -878,8 +878,9 @@ marks verified paths separately.
 
 `make_world(..., render_options={"mujoco": {"device": {"filament": "cpu"}}})` chooses software Vulkan for Filament.
 The `graphics` and `device` keys optionally pin an API or drawing device family and may be variant-keyed mappings.
-Default selection is the first available verified path. A pinned path is never silently replaced, even when it is
-unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
+Default selection is the first available verified path, unless a backend selects a documented path for its
+already chosen runtime (Genesis Nyx detects a ROCm PyTorch build). A pinned path is never silently replaced,
+even when it is unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
 `RenderRole.graphics_setup` checks and prepares local loaders before simulator imports; the composer exposes the
 selected `(api, device)` pairs as `Renderer.graphics_paths` and passes options separately from physics options.
 Each renderer instance holds paths only for its routed variants, including when ranked asset sources require several

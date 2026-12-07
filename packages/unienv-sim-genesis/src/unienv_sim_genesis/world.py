@@ -30,7 +30,7 @@ from unienv_sim.world.timing import physics_substep
 from . import _native_options
 from ._asset_parity import mesh_collision_options
 from ._assets import physics_file
-from ._logging import initialize
+from ._logging import initialize, physics_backend
 from ._native.description import add_rigid
 from ._native.plane import add_plane
 from ._park import _PARK_ENVELOPE, _PARK_HEIGHT, ParkPlan
@@ -146,7 +146,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     def _initialize(self):
         with torch.cuda.device(self.device) if self.device.type == "cuda" else nullcontext():
-            initialize(backend=gs.cuda if self.device.type == "cuda" else gs.cpu, seed=self._rng_seed,
+            initialize(backend=physics_backend(self.device), seed=self._rng_seed,
                        logging_level=self.options.get("logging_level", "warning"))
         if torch.device(gs.device) != self.device:
             raise RuntimeError(f"Genesis is already initialized on {gs.device}; requested {self.device}. "
@@ -345,13 +345,17 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
     def _build_native_scene(self):
-        if self._cameras and "batch" in self._cameras.variants:
-            from ._madrona_cache import madrona_kernel_cache
+        variants = self._cameras.variants if self._cameras else ()
+        # Keep Nyx's selected GPU from changing the caller's current device.
+        restore_device = torch.cuda.device(self.device) if "nyx" in variants and self.device.type == "cuda" else nullcontext()
+        with restore_device:
+            if "batch" in variants:
+                from ._madrona_cache import madrona_kernel_cache
 
-            with madrona_kernel_cache(self.device):
+                with madrona_kernel_cache(self.device):
+                    self._scene.build(n_envs=self.batch_size)
+            else:
                 self._scene.build(n_envs=self.batch_size)
-        else:
-            self._scene.build(n_envs=self.batch_size)
 
     def compile(self) -> None:
         rng, self._build_rng = self._build_rng, None

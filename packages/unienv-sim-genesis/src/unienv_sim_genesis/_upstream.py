@@ -494,8 +494,16 @@ def set_nyx_light_units(camera):
     camera._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(camera)._convert_light_dict_to_asset), camera)
 
 
+# UPSTREAM(render.nyx.gpu_backends)
+def nyx_render_device(camera):
+    try:
+        return camera._shared_metadata.renderer.device
+    except AttributeError as exc:
+        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.10)") from exc
+
+
 # UPSTREAM(render.nyx.live_lighting)
-def reload_nyx_lighting(camera, settings, envs, device):
+def reload_nyx_lighting(camera, settings, envs):
     import torch
 
     # gs-nyx 0.1.9 has no setter for a live light or environment asset.
@@ -511,9 +519,10 @@ def reload_nyx_lighting(camera, settings, envs, device):
     exporter._build_env_maps()
     path = renderer._scene_file_path
     exporter.export_to_file(path)
-    # Drop CUDA imports before freeing the scene buffers. Leave the SDK
-    # and its device running, including when raster shares this world.
-    torch.cuda.current_stream(device).synchronize()
+    # Wait for readers of the imported Vulkan images before freeing them.
+    # PyTorch uses torch.cuda on ROCm too; synchronize Nyx's device, not the
+    # physics device, since the renderer can pick a different GPU.
+    torch.cuda.synchronize(nyx_render_device(camera))
     meta.image_cache.clear()
     renderer._release_interop_buffers()
     renderer.unload_scene()

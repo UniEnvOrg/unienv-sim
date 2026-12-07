@@ -56,8 +56,11 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
 
         scene = replace(scene, splats=[], backdrop=Alternatives(Alternative(10, SplatBackdrop(splat), "cloud"),
                                                                   Alternative(0, None, "without")))
+    settings = {"nyx_spp": 1, "nyx_denoise": False}
+    if as_backdrop:
+        settings["gpu_vendor"] = "amd" if torch.version.hip else "nvidia"
     world = make_world(scene, physics="reference", render="genesis", num_envs=2,
-                       render_options={"genesis": {"nyx_spp": 1, "nyx_denoise": False}})
+                       render_options={"genesis": settings})
     sensor_options = []
     add_sensor = gs.Scene.add_sensor
 
@@ -72,9 +75,18 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
             m.setattr(gs.Scene, "add_sensor", record_options)
             env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
             env.reset()
+        from gs_nyx import nyx_py_sdk as nps
+
+        native_vendor = nps.EGPUVendor.AMD if torch.version.hip else nps.EGPUVendor.Nvidia
+        assert [options.gpu_vendor for options in sensor_options] == [native_vendor if as_backdrop else None, None]
         assert [options.spp for options in sensor_options] == [1, 1]
         assert [len(options.light_fields) for options in sensor_options] == [1, 0]
         pipeline = world.render_pipeline
+        metadata = pipeline.output_metadata("mixed", "rgb")
+        assert metadata["render_api"] == "vulkan"
+        assert metadata["render_device"] == ("amd:hip" if torch.version.hip else "nvidia:cuda")
+        assert metadata["render_vendor"] == ("AMD" if torch.version.hip else "NVIDIA")
+        assert metadata["render_hardware"] == torch.cuda.get_device_name(metadata["render_gpu"])
         for output in cam.outputs:
             assert env.observation_space[output].metadata["includes_splats"] == (output == "rgb")
         for idx in range(2):

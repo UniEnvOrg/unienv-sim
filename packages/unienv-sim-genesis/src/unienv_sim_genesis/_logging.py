@@ -10,9 +10,15 @@ from ._kernel_cache import remove_stale_kernel_cache_lock
 from ._upstream import initialize_native
 
 
+def physics_backend(device):
+    if device.type != "cuda":
+        return gs.cpu
+    return gs.amdgpu if torch.version.hip else gs.cuda
+
+
 def initialize(*, backend, seed=None, **options):
     initialize_native(gs, remove_stale_kernel_cache_lock, backend=backend, **options)
-    _seed_scene(seed, cuda=backend == gs.cuda)
+    _seed_scene(seed, cuda=backend in (gs.cuda, gs.amdgpu))
 
 
 def _seed_scene(seed, *, cuda):

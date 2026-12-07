@@ -484,3 +484,50 @@
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: First genesis-world release after 1.5.0 containing these main-branch APIs (unreleased in the checked changelog).
   probe: null
+- feature: physics.amdgpu
+  rung: native
+  fallback: Choose gs.amdgpu when PyTorch's cuda device uses ROCm; keep gs.cuda on NVIDIA.
+  reason: >-
+    The 1.4.5 initialization guide (https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html)
+    and release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5) document AMD support and fixes.
+    The 0.4.0 release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v0.4.0) replaced the incomplete Vulkan physics backend.
+    Installed 1.4.6 genesis/__init__.py and utils/misc.py:get_device select Quadrants 1.4.0 AMDGPU with ROCm torch and report it as experimental. AMD hardware was not verified here.
+  checked_with: {genesis-world: '1.4.6', quadrants: '1.4.0'}
+  recheck_when: AMD hardware is available for full Genesis physics conformance on ROCm.
+  probe: test_gpu_paths.py::test_genesis_amdgpu_not_vulkan
+- feature: render.batch.nvidia_only
+  rung: refused
+  fallback: Use raster or Nyx for an AMD GPU.
+  reason: >-
+    The 1.4.5 BatchRenderer docs (https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/batch_renderer.html)
+    require gs-madrona. The 0.0.10 release (https://github.com/Genesis-Embodied-AI/gs-madrona/releases/tag/v0.0.10)
+    documents CUDA external memory; the installed Genesis 1.4.6 vis/batch_renderer.py explicitly requires gs.backend == gs.cuda.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: Madrona and the Genesis BatchRenderer both support non-CUDA PyTorch.
+  probe: test_gpu_paths.py::test_nyx_gpu_backends
+- feature: render.raster.gpu_backends
+  rung: native
+  fallback: Use vendor-neutral OpenGL/EGL, or OSMesa for software output.
+  reason: >-
+    The Rasterizer API (https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/rasterizer.html)
+    and 1.4.0 release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0, #3302) document the offscreen paths.
+    Installed 1.4.6 vis/rasterizer.py uses PyOpenGL/EGL or OSMesa independently of the Torch runtime. EGL needs a working
+    driver and device extensions, not ROCm for CPU arrays. Hardware EGL was verified on NVIDIA, not AMD Mesa.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: AMD hardware is available to exercise EGL raster without ROCm.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.nyx.gpu_backends
+  rung: native
+  fallback: Use Vulkan with the CUDA or HIP runtime provided by PyTorch. Set gpu_vendor on the first Nyx camera for the shared renderer, or leave it unset (most VRAM).
+  reason: >-
+    The GPU guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html),
+    installation guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html) and wheel changelog
+    (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html, gs-nyx 0.1.9 / gs-nyx-plugin 0.1.10)
+    document Vulkan ray tracing, ROCm 6.x/7.x PyTorch and removal of cudaDevice. Installed nyx_camera_options.py exposes
+    gpu_vendor; nyx_camera_sensor.py consumes the first sensor setting and rejects CPU Torch, and nyx_external_memory.py
+    uses torch.version.hip to choose HIP versus CUDA imports. The adapter reads the shared renderer's device through
+    the upstream boundary for both metadata and safe interop teardown. AMD RDNA 2+ hardware is documented upstream,
+    not locally verified. CPU rendering through Nyx is refused; use raster instead.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: AMD hardware becomes available for conformance, or the plugin publicly exposes the shared renderer device on the camera.
+  probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation

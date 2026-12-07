@@ -43,8 +43,9 @@ BATCH = RenderCapabilities(renderers=("batch",), resolve_authored_materials=True
     graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(maps_exposure=True, dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
+# ROCm PyTorch uses the same `cuda` array device as NVIDIA PyTorch.
 NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
-    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
+    graphics=(Graphics("vulkan", ("nvidia:cuda", "amd:hip"), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always",

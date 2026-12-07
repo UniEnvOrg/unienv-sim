@@ -20,14 +20,22 @@ The default pipeline fuses physics and render. A scene with no Genesis camera
 requests does not export visuals. When used as a separate renderer, Genesis
 updates each visual link from canonical link poses; it does not resimulate the
 other backend. The backend returns Torch tensors on its device. Use
-`CUDA_VISIBLE_DEVICES` to select the physical GPU before starting the process;
-Genesis pins its CPU/CUDA device on first initialization.
+`CUDA_VISIBLE_DEVICES` (NVIDIA) or `ROCR_VISIBLE_DEVICES` (AMD) to control
+compute-device visibility before startup. Genesis pins its device on first
+initialization. Its `gs.amdgpu` physics path uses ROCm PyTorch and is
+experimental upstream and not hardware-verified here.
 
 | Renderer | Outputs | Material support | Device |
 | --- | --- | --- | --- |
-| `genesis.raster` (default) | RGB, metric optical-axis depth, camera-space normals, entity/link/visual/class segmentation | GLB base color, metallic/roughness, normals, occlusion and emission | CPU physics or CUDA physics; offscreen OpenGL |
-| `genesis.batch` | RGB, metric optical-axis depth, camera-space normals, entity/link/visual/class segmentation | Base color and albedo | CUDA; Madrona raster mode |
-| `genesis.nyx` | RGB, including Gaussian splats | Albedo and scalar roughness/metallic; HDRI lighting | CUDA; Nyx plugin |
+| `genesis.raster` (default) | RGB, metric optical-axis depth, camera-space normals, entity/link/visual/class segmentation | GLB base color, metallic/roughness, normals, occlusion and emission | Offscreen OpenGL/EGL (vendor-neutral) or OSMesa software |
+| `genesis.batch` | RGB, metric optical-axis depth, camera-space normals, entity/link/visual/class segmentation | Base color and albedo | NVIDIA CUDA only; Madrona raster mode |
+| `genesis.nyx` | RGB, including Gaussian splats | Albedo and scalar roughness/metallic; HDRI lighting | Vulkan with NVIDIA CUDA (verified) or AMD ROCm/HIP (documented upstream, not verified here) |
+
+Nyx has no CPU fallback. With AMD, use a ROCm-supported RDNA 2+ GPU with Vulkan
+ray tracing, ROCm 6.x/7.x PyTorch, and Linux `libdrm` / `libdrm_amdgpu`.
+`render_options={"genesis": {"gpu_vendor": "amd"}}` (or `"nvidia"`) selects the
+vendor for all Nyx cameras in the scene. Without it, Nyx picks the GPU with the
+most VRAM. See the [Nyx GPU guide](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html).
 
 ## Documentation
 

@@ -12,8 +12,9 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import generated_texture, linear_texture
 from unienv_sim.world.lighting import candela
 
+from .._graphics import nyx_vendor
 from .._native_options import nyx_settings
-from .._upstream import install_nyx_recon, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
+from .._upstream import install_nyx_recon, nyx_render_device, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
 
@@ -140,6 +141,10 @@ class Nyx(CameraAdapter):
         rig = self.cameras.rig("nyx")
         opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
         if not self.native:
+            if (vendor := nyx_vendor(settings.get("gpu_vendor"))) is not None:
+                from gs_nyx import nyx_py_sdk as nps
+
+                opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}[vendor]
             opts["lights"] = self._nyx_lights(rig)
             if rig.dome is not None:
                 opts["env_maps"] = (_nyx_environment(rig.dome),)
@@ -151,6 +156,13 @@ class Nyx(CameraAdapter):
         set_nyx_light_units(cam)
         self.native[name] = cam
 
+    def graphics_metadata(self, scene):
+        device = nyx_render_device(next(iter(self.native.values())))
+        api, family = self.cameras.world.graphics_paths[self.name]
+        return {"render_api": api, "render_device": family, "render_gpu": device.index,
+                "render_hardware": torch.cuda.get_device_name(device),
+                "render_vendor": "AMD" if family == "amd:hip" else "NVIDIA"}
+
     def finalize(self, scene):
         if not any(not b.mesh for b in self.cameras.world._soft.values()):
             return
@@ -158,7 +170,7 @@ class Nyx(CameraAdapter):
 
     def apply_lighting(self, scene, rig):
         envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
-        reload_nyx_lighting(next(iter(self.native.values())), self._nyx_lights(rig), envs, self.cameras.world.device)
+        reload_nyx_lighting(next(iter(self.native.values())), self._nyx_lights(rig), envs)
 
     def geometry_changed(self):
         self._geometry_dirty = True
@@ -178,5 +190,5 @@ class Nyx(CameraAdapter):
             cameras.world.native.visualizer.update_visual_states(force_render=True)
             self._geometry_dirty = False
         for name, _ in group:
-            # A later lighting edit can release Nyx's CUDA interop storage.
+            # A later lighting edit can release Nyx's imported Vulkan storage.
             data[name]["rgb"] = cameras.pack(name, "rgb", "nyx", self.native[name].read().rgb[..., :3], rows).clone()
