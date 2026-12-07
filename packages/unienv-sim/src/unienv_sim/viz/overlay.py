@@ -180,6 +180,7 @@ def _cpu(rgb, depth, projected):
             total += image
     return ((total + 2) // 4).astype(np.uint8)
 
+
 def _cuda_device(array):
     kind, index = getattr(array, "__dlpack_device__", lambda: (1, 0))()
     return f"cuda:{index}" if kind == 2 else None
