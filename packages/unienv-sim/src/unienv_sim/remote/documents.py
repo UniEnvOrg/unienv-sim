@@ -31,7 +31,11 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
         available = getattr(spec, role, None)
         targets = available.asset_targets if available is not None and role in roles else ()
         docs = archive[role] = {}
+        by_handle = {}
         for name, handle in assets.items():
+            if id(handle) in by_handle:
+                docs[name] = by_handle[id(handle)]
+                continue
             # A prepared ranked handle is already bound to this consumer and
             # target. Probing a different target can pick a different option.
             report = getattr(handle, "provenance", None)
@@ -55,6 +59,7 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
+            by_handle[id(handle)] = docs[name]
     return archive
 
 

@@ -577,3 +577,25 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
     assert {name: outputs["rgb"].shape[0] for name, outputs in frames.items()} == {
         "fused": 3, "fused_extra": 3, "split": 2, "split_extra": 2,
     }
+
+
+def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
+    from pathlib import Path
+    from unienv_sim import Asset, ObjectSpec
+    from unienv_sim.world.make import _assets, _sources
+
+    filename = str(Path(__file__).resolve().parents[3] / 'examples/assets/cube.urdf')
+    first = Asset.load(filename)
+    count = []
+
+    def load(path):
+        count.append(path)
+        return first
+
+    monkeypatch.setattr(Asset, 'load', load)
+    scene = SceneSpec(.02, objects=[ObjectSpec(name, filename, fixed=True) for name in ('a', 'b')])
+    handles = _assets(_sources(scene), 'reference', 'physics')
+    assert count == [filename]
+    assert handles['a'] is handles['b']
+    _sources(scene)
+    assert count == [filename, filename]

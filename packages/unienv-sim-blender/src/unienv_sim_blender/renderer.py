@@ -25,6 +25,7 @@ from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sampl
 from unienv_sim.world.lighting import light_kind, radiance_gain
 
 from . import _native_options
+from ._mesh_cache import CACHE as _MESH_CACHE, Part as _MeshPart
 from .cryptomatte import object_hash
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .particles import make_particle_surface
@@ -213,6 +214,7 @@ class BlenderRenderer(Renderer):
                     detail=f'Geometry Nodes; particle radius {radius:g} m; not a solver surface'))
             else:
                 self._deformables[spec.name] = mesh, rest, radius
+        fingerprints = {}
         for key, h in visual_assets.items():
             if key == BACKDROP:
                 self._ir[key] = h.ir
@@ -228,38 +230,26 @@ class BlenderRenderer(Renderer):
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
-            before = {o.as_pointer() for o in s.objects}
             target = getattr(h, "target", None) or getattr(getattr(h, "provenance", None), "target", None)
             if target is None:
                 target = "usd" if h.source_path and h.source_path.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"} else "gltf"
-            usd = target == "usd"
             path = h.file(target)
-            with bpy.context.temp_override(scene=s, view_layer=s.view_layers[0]):
-                if usd:
-                    status = bpy.ops.wm.usd_import(filepath=str(path), import_cameras=False, import_lights=False,
-                                                   import_curves=False, import_skeletons=False, import_proxy=False,
-                                                   import_guide=False, merge_parent_xform=False, set_frame_range=False)
-                else:
-                    status = bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
-                if 'FINISHED' not in status:
-                    raise RuntimeError(f'{key}: Blender did not import {path}')
-                s.view_layers[0].update()
-            imported = [o for o in s.objects if o.as_pointer() not in before]
-            authored = h.source_path is not None and path == h.source_path
-            consistency = getattr(h, 'consistency', None)
-            checked = getattr(h, 'consistency_passed', False) or (consistency is not None and consistency.ok)
+            authored = h.source_path is not None and path.resolve() == h.source_path.resolve()
+            # Only conversions produced by our static GLB exporter. Authored
+            # glTF and USD can depend on files outside the document and have
+            # object-level settings we cannot reconstruct from a mesh library.
+            fingerprint = None
+            if target == 'gltf' and path.suffix == '.glb' and not authored:
+                if path not in fingerprints:
+                    fingerprints[path] = _MESH_CACHE.key(path)
+                fingerprint = fingerprints[path]
+            parts = self._mesh_parts(key, ir, path, target, h, authored, visual_names, fingerprint)
             asset_nodes = []
-            for obj in imported:
-                if obj.type != 'MESH':
-                    continue
-                link, visual = self._usd_labels(obj, ir) if usd else (obj.get('unienv_link'), obj.get('unienv_visual'))
-                if link is None and visual is None and authored:
-                    link, visual = self._authored_labels(obj, visual_names, h.body_map, checked)
+            for obj, original, link, visual in parts:
                 if link not in nodes or visual not in visual_names[link]:
                     raise ValueError(f'{key}: visual {obj.name!r} has no canonical Blender mapping. '
                                      'Name its link ancestor and visual node after the canonical asset (or supply body_map), '
                                      'or use the UniEnv Sim exporter.')
-                original = obj.matrix_world.copy()
                 obj.parent = None
                 obj.name = f'UniEnvVisual{len(self._ids_by_object):08d}'
                 self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, key, link, visual)
@@ -271,10 +261,6 @@ class BlenderRenderer(Renderer):
                 node = (obj, local)
                 nodes[link].append(node)
                 asset_nodes.append(node)
-            for obj in imported:
-                if obj.type == 'LIGHT':
-                    # A render-role asset may not override the scene's lighting plan.
-                    obj.hide_render = True
             if not asset_nodes:
                 raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             if key == BACKDROP:
@@ -291,6 +277,49 @@ class BlenderRenderer(Renderer):
         self._splat_backdrop = getattr(self, '_backdrop_geometry', {}).get('splat')
         if self._splat_backdrop is not None:
             self._splats[BACKDROP] = self._import_splat(self._splat_backdrop)
+
+    def _mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fingerprint):
+        bpy, scene = self._bpy, self._scene
+        if fingerprint is not None and (hit := _MESH_CACHE.restore(bpy, fingerprint)) is not None:
+            meshes, parts = hit
+            result = []
+            for part in parts:
+                obj = bpy.data.objects.new('UniEnv Mesh', meshes[part.mesh])
+                scene.collection.objects.link(obj)
+                result.append((obj, self._Matrix(part.matrix), part.link, part.visual))
+            return result
+        before = {o.as_pointer() for o in scene.objects}
+        usd = target == 'usd'
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            if usd:
+                status = bpy.ops.wm.usd_import(filepath=str(path), import_cameras=False, import_lights=False,
+                                               import_curves=False, import_skeletons=False, import_proxy=False,
+                                               import_guide=False, merge_parent_xform=False, set_frame_range=False)
+            else:
+                status = bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
+            if 'FINISHED' not in status:
+                raise RuntimeError(f'{key}: Blender did not import {path}')
+            scene.view_layers[0].update()
+        consistency = getattr(handle, 'consistency', None)
+        checked = getattr(handle, 'consistency_passed', False) or (consistency is not None and consistency.ok)
+        result = []
+        for obj in scene.objects:
+            if obj.as_pointer() in before:
+                continue
+            if obj.type == 'LIGHT':
+                # A render-role asset may not override the scene's lighting plan.
+                obj.hide_render = True
+            if obj.type != 'MESH':
+                continue
+            link, visual = self._usd_labels(obj, ir) if usd else (obj.get('unienv_link'), obj.get('unienv_visual'))
+            if link is None and visual is None and authored:
+                link, visual = self._authored_labels(obj, visual_names, handle.body_map, checked)
+            result.append((obj, obj.matrix_world.copy(), link, visual))
+        if (fingerprint is not None and result
+                and all(link in visual_names and visual in visual_names[link] for _, _, link, visual in result)):
+            _MESH_CACHE.remember(bpy, fingerprint, (_MeshPart(obj.data.name, tuple(map(tuple, matrix)), link, visual)
+                                  for obj, matrix, link, visual in result), (obj.data for obj, *_ in result))
+        return result
 
     def _import_splat(self, spec):
         bpy, scene = self._bpy, self._scene

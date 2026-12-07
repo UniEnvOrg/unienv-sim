@@ -115,3 +115,62 @@ def test_direct_segmentation_populates_each_level():
         labels = np.empty(2, np.int32)
         renderer._segmentation(part, 'seg_' + name, labels)
         np.testing.assert_array_equal(labels, [expected, 0])
+
+
+def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, monkeypatch):
+    from pathlib import Path
+    from unienv_sim import ObjectSpec, Pose
+    from unienv_sim_blender import renderer as blender
+    from unienv_sim_blender._mesh_cache import MeshCache
+
+    class CountCache(MeshCache):
+        hits = 0
+        stores = 0
+
+        def restore(self, *args):
+            result = super().restore(*args)
+            self.hits += result is not None
+            return result
+
+        def remember(self, *args):
+            super().remember(*args)
+            self.stores += 1
+
+    cache = CountCache()
+    monkeypatch.setattr(blender, '_MESH_CACHE', cache)
+    # Force different leases/scenes with repeated GLB content. Native display
+    # materials and transforms from the conversion must survive the cache hit.
+    cube = str(Path(__file__).resolve().parents[3] / 'examples/assets/cube.urdf')
+    outputs = {'rgb': 'blender.cycles', 'seg_visual': 'blender.cycles'}
+
+    def scene(n):
+        return SceneSpec(.02, cameras=[camera(outputs=outputs)], objects=[
+            ObjectSpec(f'cube{i}', cube, fixed=True, pose=Pose((i * .5, 0., 2.))) for i in range(n)])
+
+    a = cpu_world(scene(1))
+    try:
+        initialize(a)
+        r = a.render_pipeline.renderers['blender']
+        obj, local = r._assets['cube0'][-1][0]
+        first_mesh = np.array([tuple(v.co) for v in obj.data.vertices])
+        first_pose = np.array(local)
+        first_materials = [tuple(material.diffuse_color) for material in obj.data.materials]
+        obj.data.vertices[0].co.x += 10
+    finally:
+        a.close()
+    b = cpu_world(scene(2))
+    try:
+        initialize(b)
+        r = b.render_pipeline.renderers['blender']
+        o, pose = r._assets['cube0'][-1][0]
+        other, _ = r._assets['cube1'][-1][0]
+        assert cache.stores == 1 and cache.hits == 2
+        assert o.data != other.data
+        np.testing.assert_allclose([tuple(v.co) for v in o.data.vertices], first_mesh)
+        np.testing.assert_allclose(pose, first_pose)
+        np.testing.assert_allclose([tuple(m.diffuse_color) for m in o.data.materials], first_materials)
+        assert r._ids_by_object[o.name]['visual'] != r._ids_by_object[other.name]['visual']
+        initialize(b)
+        assert cache.stores == 1 and cache.hits == 4
+    finally:
+        b.close()
