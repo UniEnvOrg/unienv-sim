@@ -154,6 +154,54 @@ def test_mjcf_converts_ascii_stl_collision_to_obj(tmp_path):
     assert mj.MjModel.from_xml_path(str(exported.path)).nmesh == 1
 
 
+@pytest.mark.parametrize("file_backed", [False, True])
+def test_mjcf_thickens_planar_collision_but_does_not_change_visual_faces(tmp_path, file_backed):
+    mj = pytest.importorskip("mujoco")
+    pytest.importorskip("trimesh")
+    from unienv_sim.assets.ir import TriangleMesh, SourceLocation
+
+    source = SourceLocation(str(tmp_path / "source.urdf"), 3, 6, "robot/link/collision")
+    triangle = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    if file_backed:
+        (tmp_path / "triangle.obj").write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+    shape = Mesh("triangle.obj") if file_backed else triangle
+    ir = AssetIR("plate", "plate", (Link("plate", visuals=(VisualGeom("tri", shape),),
+                                        collisions=(CollisionGeom("collider", shape, source=source),)),),
+                 provenance=Provenance(source.file, "urdf", "hash", "fixture", "1"))
+    result = get_exporter("mjcf").export(ir, tmp_path / "out")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    visual = model.geom("visual_1_tri").dataid[0]
+    assert model.mesh_facenum[visual] == 1
+    assert any(entry.item == "collider" and "thickened" in entry.detail for entry in result.loss.entries)
+    if file_backed:
+        d, = result.diagnostics
+        assert d.code == "MJCF_COLLISION_MESH_REPAIRED"
+        assert (d.file, d.line, d.column, d.element) == (source.file, 3, 6, source.element_path)
+        assert "at least 4 vertices required" in d.native[0].text
+
+
+def test_mjcf_preserves_tensor_precision_and_clamps_only_roundoff_at_triangle_boundary(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets._kinematics import tensor
+
+    rotated = Inertial(1., inertia=(.010256788548111484, .0021109968780327125, .010243220732287303,
+                                   -.000560578975088342, -.00013043215541005222, -.0006426336552609748))
+    boundary = Inertial(1., inertia=(.1, .1, .200000000000005, 0., 0., 0.))
+    almost_singular = Inertial(1., inertia=(5e-17, .215, .215, 0., 0., 0.))
+    ir = AssetIR("bolt", "root", (Link("root"), Link("rotated", rotated), Link("boundary", boundary),
+                                  Link("almost_singular", almost_singular)),
+                 (Joint("first", "continuous", "root", "rotated"), Joint("second", "continuous", "root", "boundary"),
+                  Joint("third", "continuous", "root", "almost_singular")))
+    result = get_exporter("mjcf").export(ir, tmp_path / "out")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    body = model.body("rotated")
+    axes = rotation(body.iquat)
+    np.testing.assert_allclose((axes * body.inertia) @ axes.T, tensor(rotated.inertia), rtol=0, atol=1e-15)
+    assert any(entry.item == "boundary" and "triangle boundary" in entry.detail for entry in result.loss.entries)
+    assert min(model.body("almost_singular").inertia) > mj.mjMINVAL
+    assert any(entry.item == "almost_singular" and "minimum" in entry.detail for entry in result.loss.entries)
+
+
 def test_mjcf_planar_decomposition_matches_core_fk(tmp_path):
     mj = pytest.importorskip("mujoco")
     platform = Link("platform", Inertial(1., inertia=(.02, .02, .02, 0, 0, 0)))
@@ -220,6 +268,32 @@ def test_urdf_losses_and_mimic(arm, tmp_path):
     assert {"loop_closure", "tendon", "actuator", "collision_filter", "joint_pivot"} <= set(result.loss.features())
     glb = root.find(".//visual/geometry/mesh").get("filename")
     assert (result.path.parent / glb).read_bytes()[:4] == b"glTF"
+
+
+@pytest.mark.parametrize("role", (None, "physics", "render"))
+def test_urdf_reports_offset_pivot_topology_but_still_checks_fk(tmp_path, role):
+    from unienv_sim.assets import SourceLocation
+    from unienv_sim.assets._corpus_exports import _one_reimport
+
+    loc = SourceLocation(str(tmp_path / "source.xml"), 9, 5, "mujoco/worldbody/body/joint")
+    joint = Joint("finger", "revolute", "base", "tip", Pose((.3, 0., .2)), axis=(0., 1., 0.),
+                  limits=JointLimits(-1., 1.), pivot=(.04, 0., .1), default_position=.3, source=loc)
+    ir = AssetIR("gripper", "base", (Link("base"), Link("tip")), (joint,))
+    result = get_exporter("urdf+glb").export(ir, tmp_path / "out", role=role)
+    label = f"urdf+glb/{role or 'both'}"
+
+    def audit():
+        return _one_reimport(tmp_path / "source.xml", ir, "urdf+glb", role, result, label, True)
+
+    findings = audit()
+    assert not any(d.severity == "error" for d in findings)
+    extra = [d for d in findings if d.code == "CORPUS_PARITY_LOSS" and d.field == "name"]
+    assert {d.actual for d in extra} == {"'tip__pivot'", "'finger__pivot_offset'"}
+    assert all((d.file, d.line, d.column) == (loc.file, loc.line, loc.column) for d in extra)
+    tree = ET.parse(result.path)
+    tree.find(".//joint[@name='finger__pivot_offset']/origin").set("xyz", "0 0 0")
+    tree.write(result.path)
+    assert any(d.code == "CORPUS_PARITY_MISMATCH" and d.field == "forward kinematics position" for d in audit())
 
 
 @pytest.mark.parametrize("target", ("gltf", "urdf+glb", "usd", "mjcf"))
@@ -303,12 +377,12 @@ def test_sources_and_inconsistency(arm, tmp_path):
         Asset.load({"*": canonical, "isaac": native})
     with pytest.raises(ValueError, match="Canonical key"):
         Asset.load({"custom": canonical}, known_backends=("custom",))
-    with pytest.raises(AssetError, match="missing bodies"):
+    with pytest.raises(AssetError, match="name: expected .*got"):
         Asset.load(mapping)
     # Change the fixed-frame kinematics in a file that otherwise names things correctly.
     changed = replace(arm, joints=(replace(arm.joints[0], origin=Pose((0, 0, 1.))), arm.joints[1]))
     mismatch = Asset(changed).export("ir-json", tmp_path / "other").path
-    with pytest.warns(UserWarning, match="forward kinematics differs"):
+    with pytest.warns(UserWarning, match="forward kinematics position"):
         other = Asset.load({"*": canonical, "genesis": mismatch}, strict=False)
     assert not other.handle("genesis", "physics").consistency.ok
     overrides = AssetOverrides(links={"link": LinkOverride(mass=3.), "no-such-link": LinkOverride(mass=2.)})
@@ -420,3 +494,119 @@ def test_ir_json_preserves_native_contact_tuple(arm, tmp_path):
     ir = replace(arm, links=(arm.links[0], replace(link, collisions=(geom,)), arm.links[2]))
     result = Asset(ir).export("ir-json", tmp_path)
     assert Asset.load(result.path).ir == ir
+
+
+def test_glb_stores_authored_float_base_color_without_8bit_rounding(tmp_path):
+    g = pytest.importorskip("pygltflib")
+    pytest.importorskip("trimesh")
+    rgba = (.11, .22, .34, .81)
+    ir = AssetIR("paint", "base", (Link("base", visuals=(VisualGeom(
+        "panel", Box((1., 1., 1.)), material=PBRMaterial("green", base_color=rgba, alpha_mode="blend")),)),))
+    for target in ("gltf", "urdf+glb"):
+        result = get_exporter(target).export(ir, tmp_path / target)
+        glb = next(p for p in result.files if p.suffix == ".glb")
+        m, = g.GLTF2().load(str(glb)).materials
+        assert m.name == "green" and tuple(m.pbrMetallicRoughness.baseColorFactor) == rgba
+
+
+def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+
+    inertia = Inertial(1.0, inertia=(1., 1., 1., 0., 0., 0.))
+    ir = AssetIR("drive", "base", (Link("base"), Link("a", inertia), Link("b", inertia)), (
+        Joint("passive", "continuous", "base", "a", damping=1.23),
+        Joint("driven", "prismatic", "a", "b", default_position=.23),
+    ), actuators=(Actuator("motor", "driven", "position", 20., 3., effort_bias=2.7),))
+    result = get_exporter("usd").export(ir, tmp_path)
+    reloaded, _ = _normalize_world(ir, get_importer("usd").load(result.path).ir, "usd")
+    assert reloaded.joints[0].damping == pytest.approx(1.23)
+    actuator, = reloaded.actuators
+    assert actuator.name == "motor" and actuator.effort_bias == pytest.approx(2.7)
+
+
+def test_usd_uses_separate_collision_and_visual_name_namespaces(tmp_path):
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+
+    shape = Box((1., 1., 1.))
+    ir = AssetIR("named", "base", (Link("base", visuals=(VisualGeom("cube", shape, material=PBRMaterial()),),
+                                       collisions=(CollisionGeom("cube", shape),)),))
+    result = get_exporter("usd").export(ir, tmp_path)
+    reloaded, _ = _normalize_world(ir, get_importer("usd").load(result.path).ir, "usd")
+    link, = reloaded.links
+    assert link.visuals[0].name == link.collisions[0].name == "cube"
+
+
+def test_mjcf_preserves_explicit_empty_world_and_free_base_edge(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets import get_importer
+
+    inertia = Inertial(1.0, inertia=(1., 1., 1., 0., 0., 0.))
+    ir = AssetIR("free", "world", (Link("world"), Link("base", inertia)),
+                 (Joint("root_dof", "floating", "world", "base"),))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    assert mj.MjModel.from_xml_path(str(result.path)).nq == 7
+    converted = get_importer("mjcf").load(result.path)
+    assert converted.ir.root == "world" and converted.ir.movable_joints[0].name == "root_dof"
+    assert "MJCF_FREE_BASE" not in {d.code for d in converted.diagnostics}
+
+
+def test_mjcf_reports_weld_island_collision_loss_for_exact_pair(tmp_path):
+    pytest.importorskip("mujoco")
+    from unienv_sim.assets._corpus_exports import _one_reimport
+
+    shape = Box((1., 1., 1.))
+    ir = AssetIR("welded", "base", (Link("base", collisions=(CollisionGeom("a", shape),)),
+                                     Link("tool", collisions=(CollisionGeom("b", shape),))),
+                 (Joint("fixed", "fixed", "base", "tool"),),
+                 collision_filter=CollisionFilter(parent_child_collisions=True))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    assert any(e.feature == "collision_filter" and e.item == "base/tool" for e in result.loss.entries)
+    ds = _one_reimport(tmp_path / "source.urdf", ir, "mjcf", None, result, "mjcf/both", True)
+    assert any(d.code == "CORPUS_PARITY_LOSS" and d.field == "contact eligibility" for d in ds)
+    assert not any(d.code == "CORPUS_PARITY_MISMATCH" for d in ds)
+
+
+def test_usd_preserves_submilliradian_body_rotation(tmp_path):
+    from math import cos, sin
+
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+    from unienv_sim.assets._consistency import compare_structure
+
+    angle = .0002
+    ir = AssetIR("small", "root", (Link("root"), Link("child"), Link("tip")), (
+        Joint("small", "fixed", "root", "child", Pose(quat=(cos(angle / 2), sin(angle / 2), 0., 0.))),
+        Joint("offset", "fixed", "child", "tip", Pose((0., 1., 0.))),
+    ))
+    output = get_exporter("usd").export(ir, tmp_path)
+    exported, aliases = _normalize_world(ir, get_importer("usd").load(output.path).ir, "usd")
+    assert not compare_structure(ir, exported, body_map=aliases)
+
+
+def test_urdf_preserves_rotation_close_to_euler_gimbal_pole(tmp_path):
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._consistency import compare_structure
+
+    q = (.5000000000024483, .5, -.5, .4999999999975517)
+    ir = AssetIR("pole", "base", (Link("base"), Link("child")), (
+        Joint("offset", "fixed", "base", "child", Pose((.1, .2, .3), q)),
+    ))
+    result = get_exporter("urdf+glb").export(ir, tmp_path)
+    assert not compare_structure(ir, get_importer("urdf").load(result.path).ir)
+
+
+def test_mjcf_declares_equal_limit_and_zero_effort_approximation(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    ir = AssetIR("clamped", "base", (Link("base"), Link("slider", Inertial(1., inertia=(1., 1., 1., 0., 0., 0.)))), (
+        Joint("slide", "prismatic", "base", "slider", limits=JointLimits(.3, .3, 0.)),
+    ), actuators=(Actuator("drive", "slide", "effort", effort_limit=0., ctrl_range=(0., 0.)),))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert model.jnt_range[0, 0] < .3 < model.jnt_range[0, 1]
+    assert model.jnt_actfrcrange[0, 1] == pytest.approx(1e-10)
+    assert {"joint_effort_limit", "joint_limits", "actuator_limits"} <= set(result.loss.features())

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .convert import Diagnostic
+from .convert import Diagnostic, native_exception
 from .importers._common import rotation, tensor_components, vec
 from .importers.urdf import mesh_properties, primitive_properties
 from .ir import AssetIR, Ellipsoid, Inertial, Mesh, Plane, TriangleMesh
@@ -37,15 +37,15 @@ def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
         try:
             inertial, hull = inertia_from_collisions(link.collisions, base, mass=old.mass, mesh_cache=mesh_cache, resource=lambda ref: resolve(ir, ref))
         except (ValueError, OSError) as exc:
-            diagnostics.append(Diagnostic("warning", "INERTIA_REPAIR_SKIPPED", str(exc), source,
-                                          element=element, hint="Author an explicit physical mass and inertia or supply a closed collision shape."))
+            diagnostics.append(Diagnostic.at("warning", "INERTIA_REPAIR_SKIPPED", str(exc), link.source, file=source,
+                                          native=native_exception("inertia integration", exc), element=element, hint="Author an explicit physical mass and inertia or supply a closed collision shape."))
             links.append(link)
             continue
         assumed = ("preserved authored mass" if old.mass > 0 and isfinite(old.mass) else "assumed density 1000 kg/m³")
-        diagnostics.append(Diagnostic("warning", "INERTIA_REPAIRED",
+        diagnostics.append(Diagnostic.at("warning", "INERTIA_REPAIRED",
                                       f"recomputed COM and inertia from collision volumes; {assumed}"
                                       + ("; used convex hull for non-volume mesh" if hull else ""),
-                                      source, element=element, hint="Supply corrected inertials in the source for reproducible dynamics."))
+                                      link.source, file=source, element=element, hint="Supply corrected inertials in the source for reproducible dynamics."))
         links.append(replace(link, inertial=inertial))
     return replace_ir(ir, links=tuple(links)), tuple(diagnostics)
 
@@ -59,10 +59,11 @@ def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None, res
         shape = geom.geometry
         if isinstance(shape, Plane):
             continue
+        path = None
         try:
             if isinstance(shape, Mesh):
+                path = resource(shape.path) if resource is not None else base / shape.path
                 if shape not in cache:
-                    path = resource(shape.path) if resource is not None else base / shape.path
                     cache[shape] = mesh_properties(path, shape.scale, shape.reference)
                 m, c, I, used_hull = cache[shape]
                 hull |= used_hull
@@ -85,7 +86,8 @@ def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None, res
                 m, I = primitive_properties(shape)
                 c = np.zeros(3)
         except Exception as exc:
-            raise ValueError(f"could not integrate collision {geom.name!r}: {exc}") from exc
+            ref = f" from {path}" if path is not None else ""
+            raise ValueError(f"could not integrate collision {geom.name!r}{ref}: {exc}") from exc
         if not (isfinite(m) and m > 0 and np.isfinite(I).all() and np.isfinite(c).all()):
             raise ValueError(f"collision {geom.name!r} has no usable positive volume")
         R = rotation(geom.origin.quat)

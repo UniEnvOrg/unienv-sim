@@ -11,7 +11,7 @@ from xml.parsers.expat import ExpatError
 import numpy as np
 
 from ...scene.spec import Pose
-from ..convert import AssetError
+from ..convert import AssetError, native_exception
 from ..ir import (AssetIR, Box, Capsule, CollisionGeom, Cylinder, Inertial, Joint, JointCoupling,
                   JointLimits, Link, Mesh, PBRMaterial, Plane, Sphere, VisualGeom)
 from ._common import Findings, Location, compose, name_for, read_xml, rotation, tensor_components, vec
@@ -23,7 +23,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "1"
+    version = "2"
 
     def load(self, path: Path):
         reader = _Reader(path)
@@ -32,12 +32,14 @@ class URDFImporter:
         except AssetError:
             raise
         except (OSError, ExpatError, ValueError) as exc:
-            reader.add("error", "URDF_READ_ERROR", str(exc), Location("robot", getattr(exc, "lineno", None)),
-                       "Check that the file is readable, well-formed XML and is a URDF robot.")
+            column = exc.offset + 1 if isinstance(exc, ExpatError) else None
+            reader.add("error", "URDF_READ_ERROR", "could not read URDF XML", Location("robot", getattr(exc, "lineno", None), column=column),
+                       "Check that the file is readable, well-formed XML and is a URDF robot.",
+                       native=native_exception("Expat" if isinstance(exc, ExpatError) else "URDF", exc))
             reader.check()
         except Exception as exc:
             reader.add("error", "URDF_CONVERSION_ERROR", f"{type(exc).__name__}: {exc}", Location("robot"),
-                       "Report this model and diagnostic to the URDF importer maintainer.")
+                       "Report this model and diagnostic to the URDF importer maintainer.", native=native_exception("URDF", exc))
             reader.check()
 
 
@@ -50,9 +52,9 @@ def _read_urdf(path):
     data = path.read_bytes()
     try:
         root, locations = read_xml(path, data)
-        return root, locations, []
-    except ExpatError:
-        pass
+        return root, locations, [], None
+    except ExpatError as exc:
+        first_error = exc
     repaired = data.rstrip(b"\x00")
     changes = ["removed trailing NUL padding"] if repaired != data else []
     match = _XML_DECL.match(repaired)
@@ -66,15 +68,16 @@ def _read_urdf(path):
         # Moving the prefix after the declaration preserves the line numbers of elements.
         repaired = (bom or b"") + head + quote + version + quote + tail + whitespace + repaired[match.end():]
     root, locations = read_xml(path, repaired)
-    return root, locations, changes
+    return root, locations, changes, first_error
 
 
 class _Reader(Findings):
     def load(self):
-        root, self.locations, repairs = _read_urdf(self.path)
+        root, self.locations, repairs, original_error = _read_urdf(self.path)
         if repairs:
-            self.add("warning", "URDF_XML_RECOVERED", "; ".join(repairs), Location("robot", 1),
-                     "Regenerate the source as well-formed XML 1.0.")
+            self.add("warning", "URDF_XML_RECOVERED", "; ".join(repairs),
+                     Location("robot", original_error.lineno, column=original_error.offset + 1),
+                     "Regenerate the source as well-formed XML 1.0.", native=native_exception("Expat", original_error))
         if root.tag != "robot":
             self.add("error", "URDF_ROOT_INVALID", f"expected <robot>, found <{root.tag}>", self.locations[root],
                      "Expand xacro or supply a standalone URDF with a robot root.")
@@ -110,7 +113,8 @@ class _Reader(Findings):
                     mimic = e.find("mimic")
                     if mimic is not None:
                         couplings.append(JointCoupling(name, self.required(mimic, "joint"),
-                                                       self.scalar(mimic, "multiplier", 1), self.scalar(mimic, "offset", 0)))
+                                                       self.scalar(mimic, "multiplier", 1), self.scalar(mimic, "offset", 0),
+                                                       self.source(self.locations[mimic])))
                 elif e.tag in ("gazebo", "transmission"):
                     self.add("info", "URDF_EXTENSION_IGNORED", f"<{e.tag}> is not part of core URDF",
                              self.locations[e], "Configure those simulator or control settings separately.")
@@ -254,7 +258,7 @@ class _Reader(Findings):
         texture = e.find("texture")
         rgba = self.numbers(color, "rgba", 4) if color is not None else (1., 1., 1., 1.)
         return PBRMaterial(name, rgba, self.reference(texture, mesh=False) if texture is not None else None,
-                           alpha_mode="blend" if rgba[3] < 1 else "opaque")
+                           alpha_mode="blend" if rgba[3] < 1 else "opaque", source=self.source(self.locations[e]))
 
     def geometry(self, e):
         geometry = self.child(e, "geometry")
@@ -327,7 +331,7 @@ class _Reader(Findings):
                         geom_name = name_for(f"{name}_{tag}_{index}", authored)
                     seen.add(geom_name)
                     if tag == "collision":
-                        out.append(CollisionGeom(geom_name, geom, pose))
+                        out.append(CollisionGeom(geom_name, geom, pose, source=self.source(self.locations[item])))
                         continue
                     m = item.find("material")
                     material = None
@@ -342,7 +346,7 @@ class _Reader(Findings):
                         else:
                             self.loss("URDF_MATERIAL_NOT_FOUND", "material", f"unknown material {mat_name!r}; using mesh or default material",
                                       self.locations[m], "Define the material at robot level or provide inline color/texture.")
-                    out.append(VisualGeom(geom_name, geom, pose, material))
+                    out.append(VisualGeom(geom_name, geom, pose, material, self.source(self.locations[item])))
                 except _InvalidElement:
                     continue
         inertia = e.find("inertial")
@@ -364,7 +368,7 @@ class _Reader(Findings):
                     inertial = Inertial(mass, origin.position, tensor_components(I))
             except _InvalidElement:
                 inertial = None
-        return Link(name, inertial, tuple(visuals), tuple(collisions))
+        return Link(name, inertial, tuple(visuals), tuple(collisions), self.source(self.locations[e]))
 
     def joint(self, e, name):
         kind = self.required(e, "type")
@@ -402,7 +406,8 @@ class _Reader(Findings):
         dyn = e.find("dynamics")
         damping = self.scalar(dyn, "damping", 0) if dyn is not None else 0.
         friction = self.scalar(dyn, "friction", 0) if dyn is not None else 0.
-        return Joint(name, kind, parent, child, self.origin(e), direction, limits, damping, friction)
+        return Joint(name, kind, parent, child, self.origin(e), direction, limits, damping, friction,
+                     source=self.source(self.locations[e]))
 
     def compute_inertial(self, e, collisions):
         parts = []
@@ -425,8 +430,11 @@ class _Reader(Findings):
                 R = rotation(geom.origin.quat)
                 parts.append((mass, R @ com + geom.origin.position, R @ inertia @ R.T))
             except Exception as exc:  # trimesh and its optional loaders raise format-specific errors
-                self.loss("URDF_INERTIA_GEOMETRY_SKIPPED", "inertia", f"could not integrate {geom.name!r}: {exc}",
-                          self.locations[e], "Provide an explicit inertial or a closed, nondegenerate collision mesh.")
+                ref = f" from {str(self.path.parent / shape.path)!r}" if isinstance(shape, Mesh) else ""
+                self.loss("URDF_INERTIA_GEOMETRY_SKIPPED", "inertia", f"could not integrate {geom.name!r}{ref}",
+                          Location(geom.source.element_path, geom.source.line, geom.source.file, geom.source.column),
+                          "Provide an explicit inertial or a closed, nondegenerate collision mesh.",
+                          native=native_exception("trimesh" if isinstance(shape, Mesh) else "URDF geometry", exc))
         hint = "Add an explicit <inertial> block to control the dynamics."
         if not parts:
             self.add("warning", "URDF_MISSING_INERTIAL", "no <inertial> or usable collision volume; link is massless",

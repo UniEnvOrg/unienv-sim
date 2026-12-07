@@ -1,0 +1,114 @@
+name: Docs
+
+# Builds the site strictly on every push and pull request, and on pushes to main deploys it as
+# the `dev` version with mike to the public repository UniEnvOrg/unienv-sim-docs (gh-pages),
+# served at https://unienvorg.github.io/unienv-sim-docs/. Releases are deployed by
+# docs-release.yml. This repository is private and Pages can't serve it, hence the separate
+# repository. Deploying needs the secret DOCS_DEPLOY_KEY (an SSH deploy key with write access to
+# unienv-sim-docs); without it the deploy job is skipped and the build still runs.
+# See docs/contributing/docs-versions.md.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOCS_REMOTE: git@github.com:UniEnvOrg/unienv-sim-docs.git
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check out the shared docs theme
+        uses: actions/checkout@v4
+        with:
+          repository: UniEnvOrg/UniEnvOrg.github.io
+          path: .org-site
+          sparse-checkout: docs-theme
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # The backend packages are installed without their simulators (no `sim` extra): the
+      # support matrix only reads their light spec modules.
+      - name: Install documentation dependencies
+        run: >
+          python -m pip install -e "packages/unienv-sim[docs]"
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp
+
+      - name: Build (strict)
+        run: mkdocs build --strict
+
+  # Jobs can't read secrets in `if:`, so this job reports whether the deploy key exists.
+  deploy-key:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::DOCS_DEPLOY_KEY is not set; skipping deploy"; fi
+
+  deploy-dev:
+    needs: [build, deploy-key]
+    if: needs.deploy-key.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    # Shared with docs-release.yml: deploys to gh-pages queue instead of racing.
+    concurrency:
+      group: docs-gh-pages
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check out the shared docs theme
+        uses: actions/checkout@v4
+        with:
+          repository: UniEnvOrg/UniEnvOrg.github.io
+          path: .org-site
+          sparse-checkout: docs-theme
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install documentation dependencies
+        run: >
+          python -m pip install -e "packages/unienv-sim[docs]"
+          -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp
+
+      - name: Load the deploy key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+
+      - name: Configure git and the docs remote
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add docs "$DOCS_REMOTE"
+          # mike builds on the existing gh-pages history; on the first deploy there is none yet.
+          git fetch docs "+refs/heads/gh-pages:refs/remotes/docs/gh-pages" || echo "No gh-pages yet: first deploy"
+
+      - name: Deploy dev
+        run: |
+          mike deploy --remote docs --branch gh-pages --push dev
+          # Until a release has set `latest`, the site root redirects to dev.
+          if ! mike list --remote docs --branch gh-pages latest > /dev/null 2>&1; then
+            mike set-default --remote docs --branch gh-pages --push dev
+          fi

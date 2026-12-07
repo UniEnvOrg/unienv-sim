@@ -1,0 +1,7 @@
+<robot name="cube">
+  <link name="cube">
+    <inertial><mass value="0.2"/><inertia ixx="8.3e-5" iyy="8.3e-5" izz="8.3e-5" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><geometry><box size=".05 .05 .05"/></geometry><material name="red"><color rgba=".85 .2 .15 1"/></material></visual>
+    <collision><geometry><box size=".05 .05 .05"/></geometry></collision>
+  </link>
+</robot>

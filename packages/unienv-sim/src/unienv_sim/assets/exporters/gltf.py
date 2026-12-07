@@ -8,7 +8,7 @@ from ._mesh import Y_TO_Z, glb_bytes, visuals
 
 class GLTFExporter:
     target = "gltf"
-    version = "1"
+    version = "2"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -41,7 +41,7 @@ class GLTFExporter:
                 if ir.collision_filter.groups or ir.collision_filter.exclude_pairs or ir.collision_filter.group_exclusions:
                     out.loss("collision_filter", ir.name, "visual-only format")
             path = out.path("asset.glb")
-            path.write_bytes(glb_bytes(scene))
+            path.write_bytes(glb_bytes(scene, out.memo.get("glb_exact_pbr_factors")))
         except AssetError:
             raise
         except Exception as exc:

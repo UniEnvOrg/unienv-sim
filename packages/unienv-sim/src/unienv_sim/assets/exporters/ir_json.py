@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 
 from .._resources import bind, references, resolve, resource_files
-from ..convert import AssetError, Diagnostic, ExportResult, ImportResult
+from ..convert import AssetError, Diagnostic, ExportResult, ImportResult, native_exception
 from ..ir import AssetIR
 from ._common import Output
 
@@ -68,4 +68,7 @@ def read(path):
             raise ValueError("missing or out-of-bundle resource")
         return ImportResult(bind(ir, paths))
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
-        raise AssetError("Unable to read IR JSON", (Diagnostic("error", "IR_JSON_READ", str(exc), str(path)),)) from exc
+        d = Diagnostic("error", "IR_JSON_READ", "could not read IR JSON bundle", str(path),
+                       line=getattr(exc, "lineno", None), column=getattr(exc, "colno", None), element="ir",
+                       native=native_exception("JSON", exc), hint="Supply a valid IR JSON document and its referenced resources.")
+        raise AssetError("Unable to read IR JSON", (d,)) from exc

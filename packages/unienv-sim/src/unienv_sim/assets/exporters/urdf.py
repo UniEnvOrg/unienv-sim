@@ -18,7 +18,7 @@ from ._mesh import geometry, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "1"
+    version = "4"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -39,7 +39,10 @@ def origin(node, pose):
     r = rotation(pose.quat)
     c = math.hypot(r[0, 0], r[1, 0])
     pitch = math.atan2(-r[2, 0], c)
-    roll, yaw = ((math.atan2(r[2, 1], r[2, 2]), math.atan2(r[1, 0], r[0, 0])) if c > 1e-12
+    # Near pitch ±pi/2 the independent roll/yaw formulas divide the
+    # information between nearly-zero matrix entries and lose precision.
+    # Holding yaw at zero preserves the observable rotation at the pole.
+    roll, yaw = ((math.atan2(r[2, 1], r[2, 2]), math.atan2(r[1, 0], r[0, 0])) if c > 1e-8
                  else (math.atan2(-r[1, 2], r[1, 1]), 0.))
     ET.SubElement(node, "origin", xyz=numbers(pose.position), rpy=numbers((roll, pitch, yaw)))
 
@@ -112,11 +115,17 @@ def write(out):
         names.add(candidate)
         return candidate
 
+    changed_slices = []
     for j in ir.joints:
+        if j.type != "fixed" and changed_slices:
+            out.loss("joint_layout", j.name, "joint slices shifted after spherical joints encoded as floating: "
+                     + ", ".join(changed_slices), "approximated")
         kind = j.type
         if kind == "spherical":
             out.loss("joint_type", j.name, "spherical represented by floating, adding translation DOFs", "approximated")
             kind = "floating"
+            changed_slices.append(j.name)
+            out.loss("joint_layout", j.name, "floating representation adds three position/velocity coordinates", "approximated")
         frame = j.origin
         scalar = kind in ("revolute", "continuous", "prismatic")
         if scalar and j.default_position != 0:
@@ -133,11 +142,14 @@ def write(out):
             child = unique(link_names, f"{j.child}__pivot")
             ET.SubElement(xml, "link", name=child)
             frame = compose(frame, Pose(pivot))
-            fix = ET.SubElement(xml, "joint", name=unique(joint_names, f"{j.name}__pivot_offset"), type="fixed")
+            fix_name = unique(joint_names, f"{j.name}__pivot_offset")
+            fix = ET.SubElement(xml, "joint", name=fix_name, type="fixed")
             ET.SubElement(fix, "parent", link=child)
             ET.SubElement(fix, "child", link=j.child)
             origin(fix, Pose(tuple(-v for v in pivot)))
             out.loss("joint_pivot", j.name, "auxiliary fixed link keeps the original child frame", "approximated")
+            out.loss("body", child, f"auxiliary pivot body for {j.name!r}", "approximated")
+            out.loss("joint", fix_name, f"auxiliary fixed pivot offset for {j.name!r}", "approximated")
         top = ET.SubElement(xml, "joint", name=j.name, type=kind)
         ET.SubElement(top, "parent", link=j.parent)
         ET.SubElement(top, "child", link=child)

@@ -2,14 +2,15 @@
 from dataclasses import replace
 from time import monotonic
 
-from ._consistency import compare, compare_features
+from ._consistency import Difference, compare_structure, compare_feature_values, value_text
 from .asset import _read
-from .convert import AssetError, Diagnostic, available_exporters
+from .convert import AssetError, Diagnostic, available_exporters, native_exception
 from .exporters._common import token
 
 
 def run_export(path, ir, *, scratch, combined_only=False):
     results, diagnostics = {}, []
+    sources = _source_index(ir)
     for index, (target, exporter) in enumerate(available_exporters().items()):
         roles = (None,) if target == "ir-json" or combined_only else (None, "physics", "render")
         for role in roles:
@@ -18,28 +19,47 @@ def run_export(path, ir, *, scratch, combined_only=False):
             try:
                 result = exporter.export(ir, scratch / f"{index}_{token(target)}" / (role or "both"), role=role)
             except Exception as exc:
-                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {exc}", str(path),
-                                              element=label, hint="Inspect the target author's diagnostic and source feature."))
+                reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+                diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {reason}", str(path),
+                                              element=label, target=target, role=role or "both",
+                                              native=() if isinstance(exc, AssetError) else native_exception("exporter", exc),
+                                              hint="Inspect the target author's diagnostic and source feature."))
                 if isinstance(exc, AssetError):
                     diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
                 diagnostics.append(_result(path, label, "failed", started))
                 continue
             diagnostics.append(_result(path, label, "passed", started))
             results[target, role] = result
-            diagnostics.extend(result.diagnostics)
+            diagnostics.extend(_target_diagnostics(result.diagnostics, label))
             for entry in result.loss.entries:
-                diagnostics.append(Diagnostic("warning", "EXPORT_LOSS_" + entry.feature.upper(),
-                                              f"{label}: {entry.action}: {entry.detail}", str(path), element=entry.item))
+                diagnostics.append(Diagnostic.at("warning", "EXPORT_LOSS_" + entry.feature.upper(),
+                                                f"{label}: {entry.action}: {entry.detail}", sources.get(entry.item),
+                                                file=str(path), element=entry.item, target=target, role=role or "both",
+                                                hint="Choose a target that supports this feature if the loss is unacceptable."))
     return (ir, results), tuple(diagnostics)
 
 
+def _source_index(ir):
+    by_name = {}
+    for obj in (*ir.links, *ir.joints, *ir.frames, *ir.actuators, *ir.tendons, *ir.loop_closures):
+        by_name.setdefault(obj.name, set()).add(obj.source)
+    for link in ir.links:
+        for geom in (*link.visuals, *link.collisions):
+            by_name.setdefault(geom.name, set()).add(geom.source)
+            by_name.setdefault(f"{link.name}/{geom.name}", set()).add(geom.source)
+    # Names in different namespaces can coincide. Never guess a source.
+    return {name: next(iter(locations)) for name, locations in by_name.items() if len(locations) == 1}
+
+
 def _target_diagnostics(diagnostics, label):
-    return [replace(d, message=f"{label}: {d.message}") for d in diagnostics]
+    target, role = label.rsplit("/", 1)
+    return [replace(d, message=f"{label}: {d.message}", target=target, role=role) for d in diagnostics]
 
 
 def _result(path, label, status, started):
+    target, role = label.rsplit("/", 1)
     return Diagnostic("info", "CORPUS_TARGET_RESULT", f"{status} {monotonic()-started:.6f}", str(path), element=label,
-                      hint="Status and elapsed seconds for this target/role.")
+                      target=target, role=role, hint="Status and elapsed seconds for this target/role.")
 
 
 def run_reimport(path, state, *, strict_features=False):
@@ -52,7 +72,8 @@ def run_reimport(path, state, *, strict_features=False):
             ds = _one_reimport(path, ir, target, role, result, label, strict_features)
         except Exception as exc:
             ds = [Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {type(exc).__name__}: {exc}", str(path),
-                             element=label, hint="Inspect the generated file and reimport comparison.")]
+                             element=label, target=target, role=role or "both",
+                             native=native_exception("corpus reimport", exc), hint="Inspect the generated file and reimport comparison.")]
         status = ("failed" if any(d.severity == "error" for d in ds) else
                   "skipped" if any(d.code in {"CORPUS_EMPTY_VISUAL_EXPORT", "CORPUS_NO_REIMPORTER"} for d in ds) else "passed")
         diagnostics.extend(ds)
@@ -77,19 +98,19 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
             diagnostics.append(Diagnostic("info", "CORPUS_NO_REIMPORTER",
                                           f"{label}: export checked, no registered IR reimporter", str(path)))
         else:
-            diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: {exc}", str(path)))
+            diagnostics.append(Diagnostic("error", "CORPUS_REIMPORT_FAILED", f"{label}: could not import generated file {result.path.name}", str(path),
+                                          target=target, role=role or "both", hint="Inspect the following native or importer diagnostics."))
             diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
         return diagnostics
-    diagnostics.extend(reloaded.diagnostics)
+    diagnostics.extend(_target_diagnostics(reloaded.diagnostics, label))
     if target == "ir-json":
-        if reloaded.ir != ir:
+        if reloaded.ir.to_dict() != ir.to_dict():
             diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", f"{label}: IR JSON did not preserve IR", str(path)))
         return diagnostics
     other = reloaded.ir
     if visual_only:
-        # A baked render target cannot be compared as an articulated physics IR.
         if has_visuals and not any(link.visuals for link in other.links):
-            diagnostics.append(Diagnostic("error", "CORPUS_PARITY_MISMATCH", f"{label}: missing visuals", str(path)))
+            diagnostics.append(_parity(path, target, role, Difference("visual", ir.name, "visual presence", True, False), result.loss.entries))
         else:
             diagnostics.append(Diagnostic("info", "CORPUS_VISUAL_REIMPORT", f"{label}: checked as a visual asset", str(path)))
             if strict_features:
@@ -97,54 +118,99 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
                     issues = _baked_gltf_materials(ir, result.path)
                 else:
                     other, aliases = _normalize_world(ir, other, target)
-                    issues = ((item, detail) for _, item, detail in compare_features(
-                        ir, other, {}, aliases, physics=False, render=True))
-                for item, detail in issues:
-                    declared = any(e.feature in ("material", "texture", "visual") and e.item == item for e in result.loss.entries)
-                    diagnostics.append(Diagnostic("warning" if declared else "error",
-                        "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH",
-                        f"{label}: {detail}", str(path), element=item,
-                        hint="Compare the baked PBR data with the source material or record the exporter loss."))
+                    issues = compare_feature_values(ir, other, {}, aliases, physics=False, render=True)
+                diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in issues)
         return diagnostics
     other, body_map = _normalize_world(ir, other, target)
     # MJCF does not name fixed tree edges. Map them back by child link.
     fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
+    baked = None
+    if target == "mjcf" and role == "render" and ir.movable_joints:
+        dropped = {e.item for e in result.loss.entries if e.feature == "joint"}
+        fixed.update({j.child: j.name for j in ir.movable_joints if j.name in dropped})
+        # The kinematic tree still has a fixed edge at the reference pose.
+        # Audit that pose even though the authored joint's DOFs were dropped.
+        baked = replace(ir, joints=tuple(replace(j, type="fixed", limits=None) if j.name in dropped else j
+                                          for j in ir.joints))
     joint_map = {j.name: fixed[body_map.get(j.child, j.child)] for j in other.joints
                  if j.type == "fixed" and body_map.get(j.child, j.child) in fixed}
-    problems = compare(ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    problems = compare_structure(baked or ir, other, joint_map=joint_map, body_map=body_map, physics=role != "render")
+    if target == "urdf+glb":
+        contracted, owners = _contract_urdf_pivots(other, result.loss.entries)
+        if owners:
+            # Keep the declared topology findings above. Test FK separately:
+            # declared extra links do not excuse incorrect pivot transforms.
+            problems += tuple(d for d in compare_structure(ir, contracted, physics=role != "render") if d.feature == "fk")
+            originals = {j.name: j.source for j in ir.joints}
+            problems = tuple(replace(d, source=originals.get(owners[d.item]))
+                             if d.field == "name" and d.expected is None and d.item in owners else d for d in problems)
     if strict_features:
-        allowed_kinds = {"joint_layout": ("joint", "joint_type"), "actuator_gains": ("actuator", "actuator_gain"),
-                         "actuator_transmission": ("actuator", "actuator_transmission"),
-                         "collision": ("collision", "mesh_collision"), "collision_filter": ("collision_filter",),
-                         "material": ("material", "texture", "visual")}
-        for feature, item, detail in compare_features(ir, other, joint_map, body_map,
-                                                       physics=role != "render", render=role != "physics"):
-            kinds = (feature, *allowed_kinds.get(feature, ()))
-            declared = any(entry.feature in kinds and (not item or not entry.item or entry.item == item)
-                           for entry in result.loss.entries)
-            diagnostics.append(Diagnostic("warning" if declared else "error",
-                "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH", f"{label}: {feature}: {detail}",
-                str(path), element=item or label, hint="Compare the documented exporter loss with the authored IR."))
-    lossy = result.loss.entries
-    for problem in problems:
-        # Allow specifically declared losses; other parity differences still fail the asset.
-        kind = ""
-        if "inertia" in problem:
-            kind = "inertia"
-        elif "effort limits" in problem:
-            kind = "joint_effort_limit"
-        elif "velocity limits" in problem:
-            kind = "joint_velocity_limit"
-        elif "position limits" in problem:
-            kind = "joint_limits"
-        expected = any(e.feature == kind and problem.startswith((f"body {e.item}:", f"joint {e.item}:")) for e in lossy)
-        expected |= any(e.feature in ("joint_pivot", "joint_type", "joint") for e in lossy) and (
-            "tree" in problem or "type differs" in problem or "joint" in problem and "limits" not in problem
-            or "body" in problem and "inertia" not in problem
-        )
-        diagnostics.append(Diagnostic("warning" if expected else "error", "CORPUS_PARITY_LOSS" if expected
-                                      else "CORPUS_PARITY_MISMATCH", f"{label}: {problem}", str(path)))
+        diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in compare_feature_values(
+            ir, other, joint_map, body_map, physics=role != "render", render=role != "physics"))
+    diagnostics.extend(_parity(path, target, role, d, result.loss.entries) for d in problems)
     return diagnostics
+
+
+_LOSS_ALIASES = {"joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
+                 "actuator_transmission": ("actuator",), "actuator_limits": ("actuator", "actuator_velocity_limit"),
+                 "joint_type": ("joint",), "joint": ("joint_type",), "body": ("root_link",),
+                 "material": ("texture", "visual")}
+
+
+def _parity(path, target, role, difference, losses):
+    # An unrelated loss does not authorize a mismatch elsewhere in the asset.
+    # An exporter must name the feature and affected element, not just the format.
+    role = role or "both"
+    allowed = (difference.feature, *_LOSS_ALIASES.get(difference.feature, ()))
+    if difference.feature == "material" and difference.field in {
+        "PBR.metallic_roughness_texture", "PBR.occlusion_texture", "PBR.roughness_texture", "PBR.metallic_texture"
+    }:
+        allowed += ("texture_orm_packing",)
+    items = (difference.item, *difference.loss_items)
+    declared = [e for e in losses if e.feature in allowed and e.item in items]
+    detail = f"{target}/{role}: {difference}"
+    if declared:
+        detail += "; declared export loss: " + "; ".join(f"{e.feature}/{e.item}: {e.detail}" for e in declared)
+    return Diagnostic.at("warning" if declared else "error",
+                         "CORPUS_PARITY_LOSS" if declared else "CORPUS_PARITY_MISMATCH", detail, difference.source,
+                         file=str(path), element=difference.item, target=target, role=role, field=difference.field,
+                         expected=value_text(difference.expected), actual=value_text(difference.actual),
+                         tolerance=difference.tolerance, hint="Compare the authored element with the generated target property.")
+
+
+def _contract_urdf_pivots(ir, losses):
+    """Reconstruct the original child frame for FK, using the exported transforms."""
+    from ._kinematics import compose
+
+    pivot_joints = {e.item for e in losses if e.feature == "joint_pivot"}
+    named_aux = {e.item for e in losses if e.feature == "body"}
+    named_offsets = {e.item for e in losses if e.feature == "joint"}
+    if not pivot_joints:
+        return ir, {}
+    links = {l.name: l for l in ir.links}
+    by_parent = {}
+    for j in ir.joints:
+        by_parent.setdefault(j.parent, []).append(j)
+    replacements, omit_joints, omit_links, owners = {}, set(), set(), {}
+    for j in ir.joints:
+        if j.name not in pivot_joints or j.child not in named_aux or j.type not in ("continuous", "revolute"):
+            continue
+        aux = links[j.child]
+        children = by_parent.get(aux.name, ())
+        if aux.inertial or aux.visuals or aux.collisions or len(children) != 1:
+            continue
+        offset, = children
+        if offset.type != "fixed" or offset.name not in named_offsets or offset.origin.quat != (1., 0., 0., 0.):
+            continue
+        replacements[j.name] = replace(j, child=offset.child, origin=compose(j.origin, offset.origin),
+                                       pivot=tuple(-v for v in offset.origin.position))
+        omit_links.add(aux.name)
+        omit_joints.add(offset.name)
+        owners[aux.name] = owners[offset.name] = j.name
+    if not replacements:
+        return ir, {}
+    return replace(ir, links=tuple(l for l in ir.links if l.name not in omit_links),
+                   joints=tuple(replacements.get(j.name, j) for j in ir.joints if j.name not in omit_joints)), owners
 
 
 def _normalize_world(ir, other, target):
@@ -175,7 +241,7 @@ def _baked_gltf_materials(ir, path):
     import numpy as np
     from pygltflib import GLTF2
 
-    source = [(g.name, g.material) for link in ir.links for g in link.visuals if g.material is not None]
+    source = [(f"{link.name}/{g.name}", g) for link in ir.links for g in link.visuals if g.material is not None]
     if not source:
         return
     doc = GLTF2().load(str(path))
@@ -189,11 +255,16 @@ def _baked_gltf_materials(ir, path):
         roles = (bool(pbr and pbr.baseColorTexture is not None), bool(pbr and pbr.metallicRoughnessTexture is not None),
                  mat.normalTexture is not None, mat.occlusionTexture is not None, mat.emissiveTexture is not None)
         rows.append((factors, roles, (mat.alphaMode or "OPAQUE").lower()))
-    for name, mat in source:
+    for name, geom in source:
+        mat = geom.material
         factors = (*mat.base_color, mat.metallic, mat.roughness, *mat.emissive)
         roles = (bool(mat.base_color_texture or mat.opacity_texture),
                  bool(mat.metallic_roughness_texture or mat.metallic_texture or mat.roughness_texture),
                  bool(mat.normal_texture), bool(mat.occlusion_texture), bool(mat.emissive_texture))
         if not any(np.allclose(factors, numbers, rtol=1e-5, atol=1/255) and all(not a or b for a, b in zip(roles, maps))
                    and mode == mat.alpha_mode for numbers, maps, mode in rows):
-            yield name, f"no baked GLB material matches the explicit PBR factors and texture roles of {name!r}"
+            # Show the nearest candidate rather than dumping every material in a large mesh scene.
+            nearest = min(rows, key=lambda r: np.linalg.norm(np.asarray(r[0]) - factors)) if rows else None
+            yield Difference("material", name, "baked PBR factors/texture roles/alpha mode", (factors, roles, mat.alpha_mode),
+                             nearest, "factors rtol=1e-5, atol=1/255; authored texture roles and alpha mode exact",
+                             mat.source or geom.source, "closest baked GLB material", (geom.name,))

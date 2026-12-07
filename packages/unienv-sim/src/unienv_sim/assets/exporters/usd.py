@@ -16,7 +16,7 @@ from ._mesh import geometry, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "1"
+    version = "3"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -94,7 +94,11 @@ def transform(prim, pose, scale=None):
 
     x = UsdGeom.Xformable(prim)
     x.AddTranslateOp().Set(Gf.Vec3d(*map(float, pose.position)))
-    x.AddOrientOp(UsdGeom.XformOp.PrecisionFloat).Set(quat(pose.quat))
+    # A Quatf's real component rounds to 1 for small but meaningful angles.
+    # Some USD transform evaluation paths then treat it as an identity rotation.
+    q = np.asarray(pose.quat, dtype=float)
+    w, xq, yq, zq = map(float, q / np.linalg.norm(q))
+    x.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(w, Gf.Vec3d(xq, yq, zq)))
     if scale is not None:
         x.AddScaleOp(UsdGeom.XformOp.PrecisionFloat).Set(vector(scale))
 
@@ -215,7 +219,10 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             joint.CreateAxisAttr("X")
     else:
         p0, p1 = j.origin, Pose()
-    set_joint(joint, paths[j.parent], paths[j.child], p0, p1, collision=out.ir.collision_filter.parent_child_collisions)
+    # The IR default blocks non-world parent-child pairs. Explicit pairs are
+    # handled separately via FilteredPairsAPI, including explicit world pairs.
+    collision = out.ir.collision_filter.parent_child_collisions or j.parent == "world"
+    set_joint(joint, paths[j.parent], paths[j.child], p0, p1, collision=collision)
     if j.type == "planar":
         for axis in ("transX", "rotY", "rotZ"):
             limit = p.LimitAPI.Apply(joint.GetPrim(), axis)
@@ -255,20 +262,32 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
         drive = p.DriveAPI.Apply(joint.GetPrim(), "angular" if angular else "linear")
         drive.CreateTypeAttr("force")
         if a.kind == "position":
-            drive.CreateTargetPositionAttr(float((j.default_position if initial_position is None else initial_position) * angle_factor))
             drive.CreateStiffnessAttr(float(a.kp / angle_factor))
         drive.CreateDampingAttr(float(((a.kd or a.kp) if a.kind == "velocity" else a.kd) / angle_factor))
+        # IR effort_bias is the drive's constant generalized force at q=0,
+        # not at the startup coordinate. Encode it as a physical target offset.
+        if a.effort_bias and a.kind == "position" and a.kp:
+            drive.CreateTargetPositionAttr(float(a.effort_bias / a.kp * angle_factor))
+        elif a.effort_bias and a.kind == "velocity" and (a.kd or a.kp):
+            drive.CreateTargetVelocityAttr(float(a.effort_bias / (a.kd or a.kp) * angle_factor))
+        elif a.effort_bias:
+            out.loss("actuator_transmission", a.name, "zero drive gain cannot encode a constant effort bias")
+        joint.GetPrim().SetCustomDataByKey("unienvSimActuatorName", a.name)
         if a.effort_limit is not None:
             drive.CreateMaxForceAttr(float(a.effort_limit))
-        if a.gear != 1. or a.control_scale != 1. or a.effort_bias:
-            out.loss("actuator_transmission", a.name, "USD stores the physical joint gain, not transmission coordinates or effort bias")
+        if a.gear != 1. or a.control_scale != 1.:
+            out.loss("actuator_transmission", a.name, "USD stores the physical joint gain, not transmission coordinates")
         if a.velocity_limit is not None or a.ctrl_range is not None:
             out.loss("actuator_limits", a.name, "USD drive does not clamp control targets or velocity")
         used = True
     if j.damping:
         if scalar and not used:
             drive = p.DriveAPI.Apply(joint.GetPrim(), "angular" if angular else "linear")
+            drive.CreateTypeAttr("force")
             drive.CreateDampingAttr(float(j.damping / angle_factor))
+            # UsdPhysics has no separate passive scalar-joint damping. Use a
+            # zero-target force drive, tagged to restore the original IR role.
+            joint.GetPrim().SetCustomDataByKey("unienvSimPassiveDamping", True)
         else:
             out.loss("joint_damping", j.name, "no independent passive damping on this joint")
 
