@@ -679,7 +679,7 @@ class GenesisWorld(SimWorld, Renderer):
         return report
 
     def _physics_adapter_decisions(self):
-        from unienv_sim.world._build_report import PHYSICS_ADAPTER_RULES
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
 
         consumer = f"{self.backend_name}:physics"
         def decision(rule, subject, detail):

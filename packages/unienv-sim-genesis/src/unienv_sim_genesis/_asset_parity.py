@@ -1,4 +1,13 @@
-"""Simulator-free declarations of what the Genesis URDF adapter restores."""
+"""Simulator-free Genesis adapter rules."""
+
+from unienv_sim.scene.parity import ParityRule, ParityRules
+
+
+PHYSICS_ADAPTER_RULES = ParityRules("physics", (
+    ParityRule("physics.genesis.restitution", "geom.restitution", "mapped", "convert to Genesis contact solver parameters"),
+    ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
+    ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
+))
 
 
 def physics_transport(ir):
