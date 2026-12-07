@@ -59,8 +59,13 @@ done
 Raw reports: [PhysX/RTX](../../docs/backends/reports/isaaclab.json),
 [Newton/Warp](../../docs/backends/reports/isaaclab-newton.json), and a separate
 [Newton supplied-USD preflight regression](../../docs/backends/reports/isaaclab-newton-usd-preflight.json)
-(1 pass). The RTX full pass preceded the Warp-only additions. Both full suites
-used CPU MuJoCo 4.0.1 as a separate drift anchor.
+(1 pass). The successful RTX full pass preceded the Warp-only additions. A
+repeat on a heavily occupied GPU 0 logged PhysX device allocation failures and
+CPU fallback during three lighting cases; it also failed a later fixed-robot
+tensor read (79 passed, 38 skipped, 4 failed). All four passed in a
+[focused rerun](../../docs/backends/reports/isaaclab-resource-recheck.json) on the same
+GPU after more memory became available. The passing full report above is from
+the prior run. Both full suites used CPU MuJoCo 4.0.1 as a separate drift anchor.
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from
@@ -122,12 +127,18 @@ shortest angles. Static floor and fixed arm root had zero drift.
 
 | Signal | PhysX vs CPU MuJoCo 4.0.1 | Newton vs CPU MuJoCo 4.0.1 |
 |---|---:|---:|
-| Arm joint position, rad | 0.001030 / 0.002041 | 0.001341 / 0.002439 |
-| Arm joint velocity, rad/s | 0.007544 / 0.016931 | 0.012548 / 0.026963 |
+| Arm joint position, rad | 0.001613 / 0.003336 | 0.001341 / 0.002439 |
+| Arm joint velocity, rad/s | 0.007177 / 0.015853 | 0.012548 / 0.026963 |
 | Box translation, m | 0.001405 / 0.004977 | 0.0004107 / 0.001228 |
 | Box rotation, rad | 1.963e-6 / 8.287e-6 | 2.775e-7 / 1.022e-6 |
 | Box linear velocity, m/s | 0.04784 / 0.22002 | 0.01530 / 0.07888 |
 | Box angular velocity, rad/s | 0.002605 / 0.002812 | 7.871e-6 / 2.769e-5 |
+
+PhysX arm position RMS rose from 0.001030 to 0.001613 rad compared to the
+original integration; arm velocity RMS fell from 0.007544 to 0.007177 rad/s.
+This is above the relative drift budget if the historical position baseline is
+used without an absolute floor. The new mapping independently tests physical
+joint damping; do not regenerate the baseline without reviewing the tradeoff.
 
 For a manual trace comparison independent of the RPC path:
 
