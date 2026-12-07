@@ -10,22 +10,22 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from unienv_sim.state import fields as f
-from unienv_sim.state.layout import joint_slices, slot_asset_key, slot_entity
-from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+from unienv_sim.state.layout import slot_asset_key, slot_entity
+from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
 from ._binding import Binding, TARGET, xyzw
+from ._overrides import apply_sampled_overrides
+from ._report import physics_decisions, render_decisions
 from ._runtime import launch
 from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
 from ._scale import ScaledAsset, scaled, scene_scales
+from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
 from .spec import KIT, NEWTON
 
-_ENV = "/World/envs/env_{}"
-_ENV0 = _ENV.format(0)
-_REGEX = _ENV.format("[^/]+")
 
 
 @lru_cache(maxsize=256)
@@ -61,12 +61,21 @@ class IsaacWorld(SimWorld, Renderer):
         self.world_timestep = self._dt
         self._native_sensors = []
         self._native_assets = {}
-        self._sim = self._cameras = self._visual_pose_writer = None
+        self._sim = self._cameras = None
+        self._mirror = VisualMirror(self)
         self._cache = None
         self._all_rows = None
         self._mask_indices = None
         self._target_ids = {}
         self._reset_selection = None
+        self._entries, self._rigids, self._choices = {}, {}, {}
+        self._unloaded, self._slot_sources, self._variant_names = {}, {}, {}
+        self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
+        self._built_asset_irs, self._built_asset_scales, self._scales = {}, {}, {}
+        self._scaled_handles = []
+        self._index, self._space = {}, None
+        self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
+        self._did_step = False
 
     @property
     def native(self):
@@ -122,22 +131,18 @@ class IsaacWorld(SimWorld, Renderer):
             return
         sim, self._sim = self._sim, None
         try:
-            if self._visual_pose_writer is not None:
-                self._visual_pose_writer.close()
-                self._visual_pose_writer = None
+            self._mirror.close_writer()
             type(sim).clear_instance()
         finally:
             self._rigids = {}
             self._target_ids.clear()
             self._mask_indices = None
-            self._visuals = {}
             self._splats = {}
             self._native_assets = {}
             self._native_sensors.clear()
             self._cameras = None
             self._cache = None
-            self._sync_state = None
-            self._sync_rows = None
+            self._mirror.reset()
 
     def close(self):
         try:
@@ -171,28 +176,7 @@ class IsaacWorld(SimWorld, Renderer):
         from ._cameras import Cameras
 
         self.scene, self.roles = scene, roles
-        self._scales = scene_scales(scene, self.backend_name)
-        self._built_asset_irs = {}
-        self._built_asset_scales = dict(self._scales)
-        self._entries, self._rigids, self._choices, self._visuals = {}, {}, {}, {}
-        self._unloaded = {}
-        self._slot_sources = {slot_asset_key(slot.name, spec.name): (slot.name, i)
-                              for slot in scene.slots for i, spec in enumerate(slot.choices)}
-        self._variant_names = {slot_entity(slot.name, spec.name): slot_asset_key(slot.name, spec.name)
-                               for slot in scene.slots for spec in slot.choices}
-        self._sensor_paths = {}
-        self._build_sample = sample
-        self._visual_paths = {}
-        self._scaled_handles = []
-        self._splats = {}
-        self._splat_poses = {}
-        self._visual_irs = {}
-        self._fixed_visual_paths = {}
-        self._sync_state = None
-        self._sync_rows = None
-        self._sync_choices = {}
-        self._did_step = False
-        self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
+        self._start_build(scene, sample)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
         if not self.uses_kit:
             physics.load_visual_shapes = bool(self._cameras and self._cameras.configs)
@@ -229,12 +213,31 @@ class IsaacWorld(SimWorld, Renderer):
                     self._built_asset_irs[name] = handle.ir
                     self._spawn_physics(i, name, spec, values, handle, visual)
             else:
-                self._spawn_visuals(scene, visual_assets)
+                self._mirror.spawn(scene, visual_assets)
                 self.prepare()
                 self.compile()
         except BaseException:
             self._drop()
             raise
+
+    def _start_build(self, scene, sample):
+        self._mirror.reset()
+        self._scales = scene_scales(scene, self.backend_name)
+        self._built_asset_irs = {}
+        self._built_asset_scales = dict(self._scales)
+        self._entries, self._rigids, self._choices = {}, {}, {}
+        self._unloaded = {}
+        self._slot_sources = {slot_asset_key(slot.name, spec.name): (slot.name, i)
+                              for slot in scene.slots for i, spec in enumerate(slot.choices)}
+        self._variant_names = {slot_entity(slot.name, spec.name): slot_asset_key(slot.name, spec.name)
+                               for slot in scene.slots for spec in slot.choices}
+        self._sensor_paths = {}
+        self._build_sample = sample
+        self._scaled_handles = []
+        self._splats = {}
+        self._splat_poses = {}
+        self._did_step = False
+        self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
 
     def _scale_asset(self, handle, scale, name):
         consumer = (f"{self.backend_name}:physics" if handle.role == "physics"
@@ -269,7 +272,7 @@ class IsaacWorld(SimWorld, Renderer):
                     suffix = f"/FixedVisual{index}"
                     prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
                     set_pose(prim, poses[0])
-                    self._fixed_visual_paths[name] = suffix
+                    self._mirror.fixed_paths[name] = suffix
                 destinations = {ir.root: prim}
                 for j, (link, local) in enumerate(link_pose_map(ir).items()):
                     if link != ir.root:
@@ -328,32 +331,11 @@ class IsaacWorld(SimWorld, Renderer):
         twist = bind.native.data.body_link_vel_w.torch[:, bind.index.native_body_ids[col]]
         return pose, twist[:, :3], twist[:, 3:]
 
-    def _spawn_visuals(self, scene, assets):
-        from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
-        from pxr import UsdGeom, UsdPhysics
-        from ._usd import attach_visuals, set_pose
-
-        self._slots_by_name = {slot.name: slot for slot in scene.slots}
-        for i, (name, asset) in enumerate(assets.items()):
-            handle = self._scale_asset(asset, self._scales.get(name, 1.), name)
-            self._visual_irs[name] = handle.ir
-            label = partial(self._cameras.label_visual, name)
-            for j, link in enumerate(handle.ir.links):
-                suffix = f"/VisualEntity{i}_{j}"
-                prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
-                set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
-                if not self.uses_kit:
-                    UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
-                    UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
-                attach_visuals(self._sim.stage, handle, {link.name: prim}, label=label)
-                self._visual_paths[name, j] = suffix
-                self._visuals[name, j] = (AssetBaseCfg if self.uses_kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
-
     def prepare(self, mask=None):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
         from isaaclab.utils import instantiate
 
-        cfgs = [e[0] for e in self._entries.values()] + list(self._visuals.values()) + list(self._splats.values())
+        cfgs = [e[0] for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))
@@ -362,7 +344,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
         self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items()}
-        self._visuals = {} if self.uses_kit else {key: instantiate(cfg) for key, cfg in self._visuals.items()}
+        self._mirror.instantiate(instantiate)
         self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
             self._cameras.instantiate()
@@ -518,9 +500,9 @@ class IsaacWorld(SimWorld, Renderer):
         if not len(rows) or not patch:
             return
         self._rigids[name].write(rows, patch)
-        suffix = self._fixed_visual_paths.get(name)
+        suffix = self._mirror.fixed_paths.get(name)
         if suffix is not None and f.ROOT_POSE in patch:
-            self._write_visual_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
+            self._mirror.write_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
 
     def _park(self, key, rows, pose=None):
         if not len(rows):
@@ -530,9 +512,9 @@ class IsaacWorld(SimWorld, Renderer):
         fresh = rows if bind.parked is None else rows[~bind.parked[rows]]
         pose = self._park_pose(slot, i, len(rows)) if pose is None else pose
         bind.freeze(rows, pose)
-        suffix = self._fixed_visual_paths.get(key)
+        suffix = self._mirror.fixed_paths.get(key)
         if suffix is not None and len(fresh):
-            self._write_visual_xforms(fresh, [(suffix, bind.pose[fresh])])
+            self._mirror.write_xforms(fresh, [(suffix, bind.pose[fresh])])
 
     def park_slot_choice(self, slot, choice, pose, mask):
         key = slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)
@@ -629,182 +611,14 @@ class IsaacWorld(SimWorld, Renderer):
         return self._dt
 
     def sync(self, state, mask=None):
-        if "physics" in self.roles:
-            return
-        rows = self._rows(mask)
-        if not len(rows):
-            return
-        previous_rows = self._sync_rows
-        previous_state = self._sync_state
-        previous_choices = self._sync_choices
-        self._sync_rows = rows
-        self._sync_state, rendered = {}, {}
-        self._sync_choices = {slot: self._array(state[slot][f.SLOT_CHOICE], torch.int32) for slot in self._slots_by_name}
-        for key, ir in self._visual_irs.items():
-            variant = self._slot_sources.get(key)
-            if variant is None:
-                self._sync_state[key] = rendered[key] = self._array(state[key][f.BODY_POSE]).clone()
-                continue
-            slot, i = variant
-            obj = self._slots_by_name[slot].choices[i]
-            # Physics determines whether the slot has split state, not the
-            # renderer's visual assets (these may use another source mapping).
-            field = state.get(slot_entity(slot, obj.name), state[slot])
-            body = field.get(f.BODY_POSE)
-            if body is None:
-                body = body_poses_from_joints(ir, self._array(field[f.ROOT_POSE]),
-                    self._array(field[f.JOINT_POS]) if f.JOINT_POS in field else None, backend=self.backend, device=self.device)
-            body = self._sync_state[key] = self._array(body).clone()
-            hidden = body.new_tensor((1.e6, 1.e6, -1.e6, 1., 0., 0., 0.))
-            rendered[key] = torch.where((self._sync_choices[slot] == i)[:, None, None], body, hidden)
-        if (previous_state is not None and torch.equal(previous_rows, rows)
-                and all(torch.equal(previous_choices[name], choices) for name, choices in self._sync_choices.items())
-                and all(torch.equal(previous_state[name], poses) for name, poses in self._sync_state.items())):
-            return  # Keep the exact same sampled sensor frame for equivalent snapshots.
-        self._cameras.invalidate()
-        if self.uses_kit:
-            self._write_visual_xforms(rows, [(suffix, rendered[name][:, i])
-                                             for (name, i), suffix in self._visual_paths.items()])
-        else:
-            for (name, i), obj in self._visuals.items():
-                pose = rendered[name][:, i]
-                physical = torch.cat((pose[:, :3] + self._origins[rows], xyzw(pose[:, 3:])), dim=1)
-                obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
-        self._sim.forward()
-
-    def _write_visual_xforms(self, rows, updates):
-        if not updates or not len(rows):
-            return
-        from ._usd import VisualPoseWriter
-
-        # Transfer env indices and all link poses in one ordered copy. USD
-        # still owns these hierarchy roots: writing just a FabricFrameView
-        # would not propagate transforms to their referenced child meshes.
-        poses = torch.stack([pose for _, pose in updates], dim=1)
-        start = rows.numel() * rows.element_size()
-        staging = torch.empty(start + poses.numel() * poses.element_size(), dtype=torch.uint8, device=self.device)
-        staging[:start].copy_(rows.view(torch.uint8))
-        staging[start:].view(poses.dtype).reshape_as(poses).copy_(poses)
-        host = staging.cpu()
-        indices = host[:start].view(rows.dtype).tolist()
-        values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
-        if self._visual_pose_writer is None:
-            self._visual_pose_writer = VisualPoseWriter(self._sim.stage)
-        self._visual_pose_writer.write(
-            (_ENV.format(env) + suffix for suffix, _ in updates for env in indices),
-            (pose for j in range(len(updates)) for pose in values[:, j]),
-        )
+        if "physics" not in self.roles:
+            self._mirror.sync(state, self._rows(mask))
 
     def _mount_pose(self, entity, link, rows):
-        fused = "physics" in self.roles
-        packed = rows if fused else torch.searchsorted(self._sync_rows, rows)
-
-        def resolve(ir, poses, name):
-            frame = next((frame for frame in ir.frames if frame.name == name), None)
-            body = frame.link if frame else name
-            idx = next(i for i, item in enumerate(ir.links) if item.name == body)
-            pose = poses[:, idx]
-            if frame is not None:
-                local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
-                pose = compose_pose(pose, local, self.backend)
-            return pose
-
-        if entity in self._slots_by_name:
-            choices = self._choices if fused else self._sync_choices
-            chosen = choices[entity][packed]
-            out = self._zeros(len(rows), 7)
-            for i, obj in enumerate(self._slots_by_name[entity].choices):
-                active = chosen == i
-                if active.any():
-                    key = slot_asset_key(entity, obj.name)
-                    ir = self.asset_ir(key) if fused else self._visual_irs[key]
-                    poses = self.body_poses(entity) if fused else self._sync_state[key]
-                    out[active] = resolve(ir, poses[packed[active]], link)
-            return out
-        key = self._variant_names.get(entity, entity)
-        ir = self.asset_ir(entity) if fused else self._visual_irs[key]
-        poses = self.body_poses(entity) if fused else self._sync_state[key]
-        return resolve(ir, poses[packed], link)
+        return self._mirror.mount_pose(entity, link, rows)
 
     def apply_reset_sample(self, sample, mask=None):
-        from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
-        from .components import BodyProperties
-
-        body_properties = BodyProperties(self)
-        rows = self._rows(mask)
-        requested = scene_scales(self.scene, self.backend_name)
-        if requested != self._scales:
-            raise ValueError(f"{self.backend_name}: changing ObjectSpec.scale requires a full reload")
-        for name, bind in self._rigids.items():
-            asset_key = name
-            if name in self._slot_sources:
-                slot, _ = self._slot_sources[name]
-                fields = sample.values.get(slot, {}).get("choices", {}).get(name.split("/", 1)[1], {})
-            else:
-                fields = sample.values.get(name, {})
-            for prop in ("mass", "friction", "restitution"):
-                if prop not in fields or (prop == "restitution" and not self.uses_kit):
-                    continue
-                value = self._array(fields[prop])[:, None]
-                if prop == "mass":
-                    current = body_properties.get(name, prop, mask)
-                    value = value * current / current.sum(1, keepdim=True)
-                else:
-                    value = value.expand(-1, len(bind.ir.links))
-                body_properties.set(name, prop, value, mask)
-            for override, values in self.sampled_overrides(sample, asset_key):
-                if override.field == "default_position":
-                    continue  # SimWorld writes sampled generalized coordinates.
-                values = checked_draw(override, values, name)
-                if override.scope == "link" and not bind.welded_static:
-                    body = bind.index.native_body_ids[bind.index.body_names.index(override.target)]
-                    ids = self._ids_tensor((body,))
-                    scale = self._scales.get(asset_key, 1.)
-                    if override.field == "mass":
-                        body_properties._set_mass(bind.native, (body,), rows, self._array(values * scale**3)[:, None],
-                                                  scale_inertia=override.scale_inertia)
-                        continue
-                    if override.field == "com":
-                        coms = self._array(values * scale)[:, None, :]
-                        if self.uses_kit:
-                            pose = bind.native.data.body_com_pose_b.torch[rows[:, None], ids].clone()
-                            pose[..., :3] = coms
-                            coms = pose
-                        bind.native.set_coms_index(coms=coms.contiguous(), body_ids=ids, env_ids=rows)
-                        continue
-                    if override.field == "inertia":
-                        inertia = self._array(inertia_tensor(values).reshape(-1, 1, 9) * scale**5)
-                        bind.native.set_inertias_index(inertias=inertia.contiguous(), body_ids=ids, env_ids=rows)
-                        continue
-                if override.scope == "actuator" and override.field in {"kp", "kd", "effort_limit", "ctrl_range"}:
-                    draws = self._array(values)
-                    if override.field == "ctrl_range":
-                        joint = bind.joint_specs[override.target]
-                        if joint.type == "prismatic" and all(a.kind != "effort" for a in bind.ir.actuators
-                                                            if a.joint == joint.name):
-                            draws = draws * self._scales.get(asset_key, 1.)
-                    bind.set_actuator_draw(override.target, override.field, rows, draws)
-                    continue
-                if override.scope == "joint" and override.field in {"armature", "friction", "damping"}:
-                    joint, = bind.joints[override.target]
-                    ids = self._ids_tensor((joint,))
-                    draws = self._array(values)[:, None]
-                    if override.field == "armature":
-                        bind.native.write_joint_armature_to_sim_index(armature=draws, joint_ids=ids, env_ids=rows)
-                    elif override.field == "damping":
-                        if override.target in bind.drive_damped:
-                            bind.native.write_joint_damping_to_sim_index(
-                                damping=draws + bind.servo[override.target].kd, joint_ids=ids, env_ids=rows)
-                        else:
-                            bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
-                                joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
-                    else:
-                        extra = {"joint_dynamic_friction_coeff": draws} if self.uses_kit else {}
-                        bind.native.write_joint_friction_coefficient_to_sim_index(
-                            joint_friction_coeff=draws, joint_ids=ids, env_ids=rows, **extra)
-                    continue
-                raise NotImplementedError(f"{self.backend_name}: unsupported runtime override {override}")
-        self.update_scene(sample, mask)
+        apply_sampled_overrides(self, sample, mask)
 
     def _update_splats(self, sample, rows):
         for key, native in self._splats.items():
@@ -828,60 +642,10 @@ class IsaacWorld(SimWorld, Renderer):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
     def _physics_adapter_decisions(self):
-        from ._parity import PHYSICS_RULES
-
-        consumer = f"{self.backend_name}:physics"
-
-        def item(rule, subject, detail=""):
-            return PHYSICS_RULES.decide(f"physics.isaac.{rule}", subject, detail=detail, consumer=consumer, role="physics")
-
-        for handle in self._scaled_handles:
-            if handle.role == "physics":
-                for _, items in handle.decisions.values():
-                    yield from items
-        for name, bind in self._rigids.items():
-            entity = f"entity/{name}"
-            if self._scales.get(name, 1.) != 1.:
-                yield item("uniform_scale", entity)
-            dynamics = {field: {draw.target for draw in self._override_plans.get(name, ())
-                                if draw.scope == "joint" and draw.field == field}
-                        for field in ("armature", "friction", "damping")}
-            for joint in bind.ir.movable_joints:
-                subject = f"{entity}/joint/{joint.name}"
-                for field in ("armature", "friction", "damping"):
-                    if getattr(joint, field) or joint.name in dynamics[field]:
-                        if field == "damping" and joint.name in bind.drive_damped:
-                            yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
-                        else:
-                            yield item(field, subject)
-                if (self.uses_kit and joint.limits is not None and joint.limits.velocity is not None
-                        and math.isfinite(joint.limits.velocity)):
-                    yield item("speed", subject)
-            for draw in self._override_plans.get(name, ()):
-                if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
-                    yield item(draw.field, f"{entity}/actuator/{draw.target}",
-                               "per-substep SI effort on the portable servo law, not an implicit OEM drive")
+        return physics_decisions(self)
 
     def _parity_render_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import output_id
-
-        from ._parity import RENDER_RULES
-
-        rows = Renderer._parity_render_decisions(self, sample, variants)
-        for handle in self._scaled_handles:
-            if handle.role == "render":
-                for _, items in handle.decisions.values():
-                    rows.extend(item.to_metadata() for item in items)
-        for variant in variants:
-            affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
-                        for output, renderer in routes if output == "rgb" and renderer == variant]
-            if affected:
-                for name in self._splats:
-                    item = RENDER_RULES.decide("output.isaac.splat.dc", f"splat/{name}", subject=name,
-                                              consumer=f"{self.backend_name}.{variant}", role="render",
-                                              detail="degree-zero spherical harmonics, RGB only")
-                    rows.append({**item.to_metadata(), "outputs": affected})
-        return rows
+        return render_decisions(self, super()._parity_render_decisions(sample, variants), variants)
 
     def build_report(self):
         report = super().build_report()

@@ -136,6 +136,27 @@ class VisualPoseWriter:
         # populate misses afterward, when the authored order is visible.
         self.ops.update(remember)
 
+    def write_rows(self, path_format, rows, updates):
+        """Write masked USD poses using one packed device-to-host transfer."""
+        if not updates or not len(rows):
+            return
+        import torch
+
+        # Transfer env indices and all link poses in one ordered copy. USD
+        # still owns these hierarchy roots: writing just a FabricFrameView
+        # would not propagate transforms to their referenced child meshes.
+        poses = torch.stack([pose for _, pose in updates], dim=1)
+        start = rows.numel() * rows.element_size()
+        staging = torch.empty(start + poses.numel() * poses.element_size(), dtype=torch.uint8, device=rows.device)
+        staging[:start].copy_(rows.view(torch.uint8))
+        staging[start:].view(poses.dtype).reshape_as(poses).copy_(poses)
+        host = staging.cpu()
+        indices = host[:start].view(rows.dtype).tolist()
+        values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
+        self.write(
+            (path_format.format(env) + suffix for suffix, _ in updates for env in indices),
+            (pose for j in range(len(updates)) for pose in values[:, j]),
+        )
 
 
 def _joint_dynamics(prim, joint, *, newton):
