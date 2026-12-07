@@ -132,7 +132,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._drop()
-        physics = launch(kit=self.kit, device=self.device)
+        physics = launch(kit=self.kit, physx=self.physx, device=self.device)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -149,8 +149,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
-        if not self.kit:
-            physics.load_visual_shapes = bool(self._cameras and self._cameras.configs)
+        if not self.physx:
+            physics.load_visual_shapes = not self.kit and bool(self._cameras and self._cameras.configs)
         self._sim = SimulationContext(SimulationCfg(
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
             create_stage_in_memory=True, save_logs_to_file=False,
@@ -182,14 +182,14 @@ class IsaacWorld(SimWorld, Renderer):
 
         ir = handle.ir
         for joint in ir.movable_joints:
-            if joint.type in {"planar", "floating"}:
+            if joint.type == "floating" or (joint.type == "planar" and self.physx):
                 raise NotImplementedError(f"Isaac Lab does not bind internal {joint.type} joint {joint.name!r}")
         if "scale" in values and not np.all(values["scale"] == 1):
             raise NotImplementedError("Isaac Lab object scale overrides are not implemented")
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
-        _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed)
+        _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx)
         articulated = bool(joints)
         # Static planes and welded statics stay USD colliders. Single rigid boxes
         # get a movable fixed frame for resets; the renderer follows the native body.
@@ -231,7 +231,7 @@ class IsaacWorld(SimWorld, Renderer):
         owner = name.split("/", 1)[0]
         if not static and any(node.entity == owner for node in self._contact_nodes):
             self._contact_paths[owner] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in links.items()}
-            if self.kit:
+            if self.physx:
                 from isaaclab.sim.schemas import activate_contact_sensors
 
                 activate_contact_sensors(path, stage=self._sim.stage)
@@ -280,7 +280,7 @@ class IsaacWorld(SimWorld, Renderer):
         replicate(plan)
         for node in self._contact_nodes:
             node.configure(self._contact_paths[node.entity])
-        if self.kit and self.batch_size > 1 and self._entries:
+        if self.physx and self.batch_size > 1 and self._entries:
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
@@ -502,10 +502,10 @@ class IsaacWorld(SimWorld, Renderer):
 
 
 class KitWorld(IsaacWorld):
-    kit = True
+    kit = physx = True
     spec = KIT
 
 
 class NewtonWorld(IsaacWorld):
-    kit = False
+    kit = physx = False
     spec = NEWTON

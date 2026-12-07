@@ -157,3 +157,31 @@ def test_fixed_robot_teleport_survives_step():
                                    [[0., 0., .5], [.4, 0., .5]], atol=1.e-5)
     finally:
         world.close()
+
+
+def test_newton_planar_native_kinematics():
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("Newton/MJWarp D6 planar path")
+    from unienv_sim import Asset, Fixed, Pose, RobotSpec, SceneSpec, make_world
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_isaaclab._binding import wxyz
+
+    ir = AssetIR("planar", "base", (Link("base"), Link("child", Inertial(.5, inertia=(.1, .1, .1, 0, 0, 0)))),
+                 (Joint("plane", "planar", "base", "child", axis=(.6, 0., .8), pivot=(.03, .02, .1)),))
+    scene = SceneSpec(.02, robots=[RobotSpec("robot", Asset(ir), base_pose=Pose((0, 0, 1)),
+                                            initial_joint_positions={"plane": Fixed((.07, .13, .6))})])
+    world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"robot": {"joint_vel": [[.12, -.3, .2]]}}, mask=[True, False])
+        for _ in range(4):
+            world.step()
+        bind = world._rigids["robot"]
+        native = bind.native.data.body_link_pose_w.torch[:, list(bind.index.native_body_ids), :]
+        portable = host(world.body_poses("robot"))
+        np.testing.assert_allclose(host(native[..., :3] - world._origins[:, None]), portable[..., :3], atol=1.e-5)
+        native_q = host(wxyz(native[..., 3:]))
+        np.testing.assert_allclose(np.abs((native_q * portable[..., 3:]).sum(-1)), 1., atol=1.e-5)
+    finally:
+        world.close()

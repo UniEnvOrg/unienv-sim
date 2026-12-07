@@ -1,12 +1,15 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
 import math
 
+import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
 from unienv_sim import Pose
-from unienv_sim.assets.exporters.usd import set_joint, transform
 from unienv_sim.assets.exporters._common import token
+from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint, transform
+from unienv_sim.assets.importers._common import compose
 from unienv_sim.assets.ir import Plane
+from unienv_sim.state.kinematics import planar_axes
 
 from ._binding import bound, drive_plan
 
@@ -82,7 +85,22 @@ def _couplings(ir, prims):
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
-def spawn_physics(stage, base, handle, pose, fixed):
+def _newton_planar(prim, joint):
+    # Newton's USD parser only creates axes with authored limits. Express the
+    # unbounded coordinates explicitly, using the canonical (x,y,normal) basis.
+    basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
+    local = Pose(joint.pivot, basis)
+    native = UsdPhysics.Joint(prim)
+    set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
+              compose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
+    for axis in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
+        limit = UsdPhysics.LimitAPI.Apply(prim, axis)
+        free = axis in {"transX", "transY", "rotZ"}
+        limit.CreateLowAttr(-float("inf") if free else 1.)
+        limit.CreateHighAttr(float("inf") if free else -1.)
+
+
+def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     source, asset = open_asset(handle)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
@@ -117,6 +135,8 @@ def spawn_physics(stage, base, handle, pose, fixed):
                 if name in _source_names(handle.joint_map, j.name):
                     joints[j.name] = p.GetName()
                     joint_prims[j.name] = p
+                    if newton and j.type == "planar":
+                        _newton_planar(p, j)
             # The plugin owns drive dispatch, including multiple actuators per joint.
             # Remove authored drives so they cannot apply an extra/pseudo target.
             for axis in ("angular", "linear"):

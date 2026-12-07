@@ -11,7 +11,7 @@ def _shutdown():
     _stack.close()
 
 
-def launch(*, kit, device):
+def launch(*, kit, physx, device):
     global _mode
     if sys.version_info[:2] != (3, 12):
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
@@ -21,9 +21,9 @@ def launch(*, kit, device):
 
     if SimulationContext.instance() is not None:
         raise RuntimeError("Isaac Lab 3 allows only one live SimulationContext per process; close the existing world first")
-    if _mode is not None and _mode != (kit, device) or (not kit and has_kit()):
+    if (_mode is not None and _mode != (kit, device)) or (not kit and has_kit()):
         raise RuntimeError("Kit and kit-less Isaac Lab (or multiple Isaac devices) require separate processes")
-    if kit:
+    if physx:
         from isaaclab_physx.physics import PhysxCfg
 
         physics = PhysxCfg()
@@ -35,7 +35,7 @@ def launch(*, kit, device):
         if not has_kit():
             atexit.register(_shutdown)
             _stack.enter_context(launch_simulation(SimulationCfg(physics=physics, device=device), dict(
-                headless=True, device=device, livestream=0, enable_cameras=kit,
+                headless=True, device=device, livestream=0, require_kit=kit, enable_cameras=kit,
                 kit_args="--/renderer/multiGpu/enabled=false" if kit else "")))
         _mode = (kit, device)
     return physics

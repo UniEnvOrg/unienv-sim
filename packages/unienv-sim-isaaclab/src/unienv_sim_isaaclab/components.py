@@ -58,7 +58,7 @@ class BodyProperties(BodyPropertiesContract):
         import warp as wp
 
         view = native.root_view
-        if self.world.kit:
+        if self.world.physx:
             if hasattr(view, "link_paths"):
                 counts = [self.world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
                           for path in view.link_paths[0]]
@@ -107,13 +107,13 @@ class BodyProperties(BodyPropertiesContract):
                 raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
             indices = rows.to(data.device)
             values = values.to(data.device)
-            if w.kit and prop == "restitution" and (data[indices, :, 2] < 0).any():
+            if w.physx and prop == "restitution" and (data[indices, :, 2] < 0).any():
                 raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
             for column, group in enumerate(groups):
                 idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
                 for channel in channels:
                     data[indices[:, None], idx, channel] = values[:, column, None]
-            if w.kit:
+            if w.physx:
                 native.root_view.set_material_properties(wp.from_torch(data.contiguous()),
                                                          wp.from_torch(indices.int().contiguous()))
             else:
