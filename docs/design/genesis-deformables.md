@@ -6,6 +6,25 @@ Volume v2 uses the same canonical tetrahedra and 0.5 ms solver step on
 Genesis FEM, MuJoCo 4.0.1 CPU and MJWarp 4.0.1 CUDA (RTX PRO 6000). Each
 observable is scored by RMSE divided by the RMS of its reference trace.
 
+## Rod cantilever against MuJoCo
+
+The portable fixture is a 0.24 m centreline with seven keypoints, a 9 mm
+radius and the first two keys clamped. Genesis tetrahedralizes a square sweep
+and reports section-centre barycentric weights; MuJoCo uses one-dimensional
+flex. The measured channel is vertical tip displacement at 24 times over
+0.05–1.20 s. With Genesis 1.4.6 and MuJoCo 4.0.1 on CPU, the nominal
+`E=20000` Pa gives **70.16%** relative RMSE. Fitting just `E` gives
+**16831.19 Pa** and **68.02%** relative RMSE (33 trace evaluations). This
+is a poor dynamic match, not an equivalent material model. The cantilever
+conformance fixture separately checks a visible drop and limited axial stretch.
+No coefficient is applied automatically and no other loads were fitted.
+
+```sh
+python scripts/calibrate_deformables.py genesis rod_cantilever --reference mujoco \
+  --device cpu --reference-device cpu --parameter E=20000,1000,200000 \
+  --evaluations 16 --report /tmp/genesis-rod-fit.json
+```
+
 ## Volume calibration v2
 
 ### Compression: a single load is not a constitutive fit

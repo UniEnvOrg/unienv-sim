@@ -162,7 +162,7 @@ def test_deformable_cloth_collides_with_rigid_support(create_world, physics):
     assert height[1].min() > .54
 
 
-def test_deformable_rod_cantilever_bends_without_stretching(create_world, physics):
+def test_deformable_rod_cantilever_bends_without_stretching(create_world, physics, sim_backend, record_property):
     if "rod" not in physics.capabilities.deformable_attachments:
         pytest.skip("rod attachments not declared")
     from .deformable_cases import calibration_scene, material_for
@@ -181,6 +181,12 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
     # The cantilever has axial constraints in flex and should not grow into
     # a falling chain even on a solver with compliant pin constraints.
     assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
+    if sim_backend == "genesis":
+        from .parity_evidence import claim
+
+        assert any(item["feature"] == "deformable.rod" and item["category"] == "approximated"
+                   for item in world.build_report()["fallbacks"])
+        record_property("parity", [claim("genesis:physics", "deformable.rod", "approximated")])
 
 
 def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path):

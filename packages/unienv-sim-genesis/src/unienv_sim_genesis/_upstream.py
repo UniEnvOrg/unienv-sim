@@ -647,3 +647,59 @@ def import_madrona_adapter():
     # MADRONA_ROOT_CACHE_DIR at import. The two *_KERNEL_CACHE overrides also
     # do not work because MWCudaExecutor sets them from the root at build.
     from gs_madrona import renderer_gs  # noqa: F401
+
+
+# UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
+# a user-supplied Python object. Only solver arrays travel in the portable tree.
+def batch_checkpoint(scene, ticket):
+    import torch
+
+    saved = scene.__getstate__()
+    return {
+        "model": ticket.clone(),
+        "steps": torch.as_tensor(saved.sim.steps),
+        "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
+                    for name, solver in saved.sim.solvers.items()},
+    }
+
+
+def restore_batch_checkpoint(scene, packet, ticket):
+    from dataclasses import replace
+
+    import torch
+
+    def match(value, template):
+        value = torch.as_tensor(value, device=template.device)
+        if value.shape != template.shape or value.dtype != template.dtype:
+            raise ValueError("genesis: incompatible checkpoint array shape or dtype")
+        return value
+
+    if (set(packet) != {"model", "steps", "solvers"}
+            or not torch.equal(match(packet["model"], ticket), ticket)):
+        raise ValueError("genesis: checkpoint belongs to a different compiled model")
+    template = scene.__getstate__()
+    if packet["solvers"].keys() != template.sim.solvers.keys():
+        raise ValueError("genesis: checkpoint solver set does not match compiled model")
+    solvers = {}
+    for name, solver in template.sim.solvers.items():
+        arrays = packet["solvers"][name]
+        if arrays.keys() != solver.arrays.keys():
+            raise ValueError(f"genesis: invalid checkpoint array names for {name}")
+        solvers[name] = replace(solver, arrays={key: match(arrays[key], torch.as_tensor(a))
+                                               for key, a in solver.arrays.items()})
+    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers,
+                steps=match(packet["steps"], torch.as_tensor(template.sim.steps)))))
+
+
+# UPSTREAM(adapter.rod_beam_rest_positions)
+def fem_rest_positions(entity):
+    import numpy as np
+    import torch
+
+    value = getattr(entity, "init_positions", None)
+    if not isinstance(value, torch.Tensor) or value.shape != (entity.n_vertices, 3):
+        raise RuntimeError("Genesis FEM rest-vertex accessor changed; cannot map rod centreline")
+    points = value.detach().cpu().numpy()
+    if not np.isfinite(points).all():
+        raise RuntimeError("Genesis FEM returned nonfinite rod rest vertices")
+    return points

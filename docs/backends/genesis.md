@@ -93,16 +93,18 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. Request `points=N` for up to `N` body-local `[x, y, z, nx, ny, nz]` contact samples per link, NaN padded. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. Named colliders can have distinct friction, including independent masked `geom.friction` writes. Static restitution in `[0, 1)` (on a collider or via the object shorthand, which replaces the collider value) maps to native contact-solver damping with a time-step-dependent stability floor. It is an approximation: at a 2 ms step a sphere released at 0.40 m over a matched floor rebounded to about 0.05, 0.18 and 0.29 m for coefficients 0, 0.5 and 0.8. Sampled and `BodyProperties` restitution, and unrecognized Genesis-specific contact fields, are refused.
 - **Constraints and tendons.** Point / weld loop closures, scalar joint equalities and simple fixed tendons are restored from the IR (not lost in the URDF export). A force-free unbounded tendon measures length without a constraint; a fixed length on one or two scalar joints becomes a joint equality. For an MJCF position or velocity drive on a one-coordinate tendon, the importer projects the transmission onto that coordinate, preserving work along the equality (not how force is distributed away from it); this supports the Menagerie Panda hand and Robotiq 2F-85 drives. Tendon springs, damping, length intervals and spatial, nonlinear or irreducible transmissions are rejected with a diagnostic. Commands are physical targets: command the Panda fingers in metres, not raw MJCF controls (0–255).
 - **End-effector control.** `EEFPoseController` defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; `solver="portable"` selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.
-- **Sensors.** IMU is native; Range defaults to the derived raycast when the mount link has colliders (the native probe cannot exclude its own mount). Joint torque reads drive effort. Force/torque balances a rigid subtree’s gravity, acceleration and measured contacts; weld/loop, tendon or coupling cuts and unreported external forces or rigid-soft moments are not supported. It is an estimate, not a native constraint-wrench readout.
+- **Sensors.** IMU is native. The Range node uses native `Lidar` (an alias for `Raycaster`) with the authored ray directions; it defaults to the derived raycast when the mount link has colliders, because the native probe cannot exclude its own mount. Ordinary rigid `Contact` components declared before build use native `ContactForce` mapped from link to world coordinates; contact points still use the solver path. The native `Contact` predicate is available as a `sensor` native element with `type="contact"` and `mount=[entity, link]`.
+- **Opt-in native sensor approximations.** Select `impl="unienv-sim-genesis"` on `JointTorqueNode` or `TactileNode` to use the native shaft/pressure estimates. Joint torque measures shaft effort after armature, damping and friction terms, rather than the default command effort. Tactile maps `KinematicTaxel` springs to the normal force per taxel area, not the solver's integrated contact load. The analytic fixtures measured maximum errors of 3.13 µN·m on the static joint, 28.7 Pa on the pressure grid and 0.12 µm for native range. Force/torque remains a rigid-subtree estimate, not a native constraint-wrench readout; weld/loop, tendon or coupling cuts and unreported external forces or rigid-soft moments are not supported.
+- **Checkpoints.** `state(include_native=True)` / `write_state(packet)` use Genesis's native whole-batch checkpoint on the same compiled rigid scene without slots; the contact branch probe had zero state difference on CPU. A different compiled scene or a partial restore mask is rejected. Existing masked state and MPM stress packets are unchanged. `save_native_checkpoint(path)` writes a standalone `.gstraj` (Genesis data only). Sensor histories and recorders restart on restore; this is not a checkpoint of the application or renderer.
 - Geometry scale accepts a positive scalar or equal XYZ triple, fixed at build; scale distributions are refused. It preserves density; `ObjectSpec.mass` sets the final mass in kilograms. Scaled joint defaults and named camera mounts use the selected choice’s scaled canonical frames, including in split and hosted rendering.
 
-Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps full PBR materials on its rasterizer.
+Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps the declared PBR channels on its rasterizer. An entity-wide `mesh_approximation` request is **mapped** to `FileMorph`: `mesh` disables convexification, `convex_hull` disables decomposition, and `convex_decomposition` decomposes when the hull differs from the mesh. `options={"mesh_collision": {...}}` can supply Genesis's `decompose_object_error_threshold`, `decompose_robot_error_threshold` or a `coacd_options` mapping for the decomposition path. Mixed or partly unspecified requests retain default cooking and report an approximation; the adapter does not change individual geoms through parser internals.
 
 ## Rendering
 
 | Variant | Outputs | Materials | Outputs on | Draws with |
 | --- | --- | --- | --- | --- |
-| `genesis.raster` (default) | RGB, metric optical-axis depth, geometric normals, entity, link and visual segmentation (plus semantic classes) | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU | OpenGL / EGL GPU (verified); OSMesa CPU (not verified here) |
+| `genesis.raster` (default) | RGB, separate debug RGB, metric optical-axis depth, geometric normals, entity, link and visual segmentation (plus semantic classes) | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU | OpenGL / EGL GPU (verified); OSMesa CPU (not verified here) |
 | `genesis.batch` | RGB, depth, geometric normals, entity/link/visual/class segmentation | Base color and albedo | CUDA | Madrona, NVIDIA CUDA (verified) |
 | `genesis.nyx` | RGB, including Gaussian splats | Albedo, scalar roughness / metallic | CUDA | Nyx, NVIDIA CUDA (verified) |
 
@@ -121,7 +123,7 @@ For software rasterization request `render_options={"genesis": {"graphics": "ope
 - The mask selects the returned rows; the native renderer may still render the full camera batch.
 - Segmentation ids are stable within a scene, with names in the output metadata.
   A supplied render asset with no canonical correspondence for its visual geoms cannot provide `seg_visual`.
-- `rgb_debug` uses the core's depth-tested overlay (with RGB and depth outputs); Genesis has no separate native debug pass.
+- `genesis.raster` has a separate native `rgb_debug` pass (`Scene.add_camera(debug=True)`). Drawings are depth-tested and row masks do not change clean RGB. The adapter stages only the selected row's marker meshes for each draw; debug rendering can be more expensive than clean rendering. Route `rgb_debug` to `"overlay"` for the core depth-tested overlay with RGB and depth inputs. Madrona and Nyx do not offer this native raster marker pass.
 - As a separate renderer for another backend's physics, Genesis updates each visual link from the synced canonical link poses; it does not re-simulate. A scene with no Genesis camera requests exports no visuals.
 
 ## Measurements
@@ -236,12 +238,41 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 
 Genesis preserves the canonical cloth triangles and volume tetrahedra, and the
 fixed indices of liquid, granular, snow and elastoplastic particle slots. PBD
-cloth and elastic FEM volumes support rigid-link attachments. The legacy coupler
-handles two-way rigid contact; no rods, FEM cloth via IPC, or one-way coupling
-are advertised. The optional MPM native state preserves stress history during
-same-model replay.
+cloth, elastic FEM volumes and approximated FEM rod beams support rigid-link
+attachments. PBD and MPM also attach particle slots to rigid links (kinematic
+mapping and compliant approximation, respectively). The legacy coupler handles
+two-way rigid contact. Volume self-contact via SAP, FEM cloth via IPC, and
+one-way coupling are not offered. The optional masked MPM state preserves stress
+history during same-model replay.
 
 Raster renders cloth, volume and reconstructed particle surfaces with depth and
 semantic IDs. Nyx renders RGB for cloth, volume and SPH/MPM reconstructions;
 Madrona remains rigid-only. See the [calibration and performance measurements](../design/genesis-deformables.md)
 and `packages/unienv-sim-genesis/DEFORMABLES.md` for solver options and limitations.
+
+
+## Upstream refusal evidence
+
+The installed source is `genesis-world==1.4.6` (Quadrants 1.4.0, Madrona
+0.0.10, Nyx 0.1.9 / plugin 0.1.10). The exact
+[1.4.6 docs URL](https://genesis-world.readthedocs.io/en/v1.4.6/) returns 404;
+we compared the [1.4.5 docs](https://genesis-world.readthedocs.io/en/v1.4.5/)
+and the [latest docs](https://genesis-world.readthedocs.io/en/latest/) against
+the installed code and GitHub release changelogs for
+[1.4.0](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0),
+[1.4.6](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6),
+[1.4.7](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.7) and
+[1.5.0](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0).
+Genesis publishes changes in GitHub release bodies (no separate `CHANGELOG.md`
+was found in those engine/docs trees). The latest docs include features from
+`main` that are not in the 1.5.0 wheel.
+
+| Retained constraint | Documentation / changelog vs installed source |
+| --- | --- |
+| SAP volume self-collision is not enabled | The [SAP guide](https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/sap_coupler.html) limits it to rigid and FEM. Installed `SAPCoupler.__init__` raises in fp32; 1.4.7 #3762 adds fp32. In 1.4.6, switching the process to f64 and all scene contacts to SAP is not a per-volume operation. |
+| No native L2 mask | The [Checkpoints guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html) describes whole-scene continuation, and 1.4.0 #3228 removes the partial checkpoint. Installed `Scene.__setstate__` validates the whole layout, without `envs_idx`; 1.4.7 nonrigid masked-reset fixes do not add masked checkpoints. |
+| SPH attachments / nonportable coupling | The [coupling guide](https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/index.html) describes interactions, not SPH link bindings. Installed `SPHEntity` has no link attachment API; 1.4.6 #3679 and 1.4.7 #3752/#3775 describe MPM attachment fixes, while the SPH notes describe contact and pressure fixes. The [IPC guide](https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/ipc_coupler.html) describes its solver-owned coupling; installed 1.4.6 IPC rejects FEM vertex constraints, and the masked-teleport probe did not preserve the written pose (see the deformables notes). |
+| Spatial/passive tendons, sampled restitution, joint reaction wrench | The joints/actuator and [contact sensing](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/contact.html) guides and changelogs through 1.5.0 describe equality constraints and shaft effort, not spatial routing, passive tendon dynamics or a cut wrench. Installed `utils/mjcf.py`, `JointTorqueSensor` and `Rigid.coup_restitution` confirm these boundaries: the last is a build-time nonrigid-coupling coefficient. |
+| Per-row lights and splat poses; Madrona rebuild with a live EGL context | Genesis [lights](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/lights.html), [BatchRenderer](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html) and the [Nyx changelog (0.1.9 / 0.1.10)](https://github.com/Genesis-Embodied-AI/genesis-nyx/blob/main/docs/source/user_guide/changelog.md) describe scene lights and batched cameras, not row-specific lights, field instances or isolated Madrona live updates. Installed `VisOptions.lights`, Madrona `BatchRenderer` and Nyx scene light fields are scene-wide. The EGL coexistence probe is specific to the installed builds (`EGL_BAD_CONTEXT`). |
+| Native collision-only Range on a colliding mount | The [Raycaster API](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/raycaster.html) and 1.4.6 raycast changes do not expose an exclusion for its own link. Installed `gs.sensors.Raycaster` has no link-exclusion field and can include opted-in visual raycasting. The portable derived path remains available. |
+| Live visual material variants and newer raster APIs | The [texture guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/surfaces_textures.html) and 1.5.0 #3828 describe `DynamicTexture`, absent in installed `options/textures.py`. The latest [camera guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/cameras.html) is ahead of the release for raster `FisheyeLens` and spot lights, absent from the installed raster builder. Direct `Surface` map handling from main is separate from our existing GLB channel transport. |

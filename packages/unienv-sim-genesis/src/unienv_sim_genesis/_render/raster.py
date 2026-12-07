@@ -4,6 +4,9 @@ from weakref import WeakSet
 
 import genesis as gs
 import numpy as np
+import trimesh
+
+from unienv_sim.viz._geometry import surfaces
 
 from unienv_sim.scene.spec import DistantLight
 from unienv_sim.world.light_texture import linear_to_srgb
@@ -54,8 +57,14 @@ class Raster(Pinhole):
         return gs.options.VisOptions(split_envs=True, segmentation_level=segmentation_level,
                                      shadow=cls._raster_shadows(rig), **cls._raster_options(rig))
 
+    def __init__(self, cameras, scene, sample):
+        super().__init__(cameras, scene, sample)
+        self.debug_cameras = {}
+
     def add_camera(self, name, scene, options):
         self.native[name] = scene.add_camera(**options, debug="batch" in self.cameras.variants)
+        if ("rgb_debug", self.name) in self.cameras.routes[name]:
+            self.debug_cameras[name] = scene.add_camera(**options, debug=True)
 
     def graphics_metadata(self, scene):
         return raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0])
@@ -65,8 +74,9 @@ class Raster(Pinhole):
         if world._soft and world.batch_size > 1:
             patch_raster_env_active(scene)
         fix_raster_materials(scene)
-        for name, camera in self.native.items():
-            set_raster_intrinsics(scene, camera, self.cameras.cameras[name].intrinsics)
+        for group in (self.native, self.debug_cameras):
+            for name, camera in group.items():
+                set_raster_intrinsics(scene, camera, self.cameras.cameras[name].intrinsics)
 
     def register(self, metadata):
         if metadata.get("render_api") == "opengl-egl":
@@ -85,5 +95,52 @@ class Raster(Pinhole):
         host_rows = rows.cpu().numpy() if len(rows) != self.cameras.world.batch_size else None
         self.upload(group, rows)
         for name, want in group:
+            if "rgb_debug" in want:
+                data[name]["rgb_debug"] = self._render_debug(name, rows)
+                want = want - {"rgb_debug"}
+            if not want:
+                continue
             seg = next(iter(want & SEG_OUTPUTS), None)
             self.capture(name, want, want, seg, seg[4:] if seg else None, rows, data[name], force=True, host_rows=host_rows)
+
+    def _render_debug(self, name, rows):
+        cameras = self.cameras
+        scene = cameras.world.native
+        cam = self.debug_cameras[name]
+        ids = rows.cpu().numpy()
+        cam.set_pose(transform=cameras.transform(name, rows).cpu().numpy(), envs_idx=ids)
+        primitives = getattr(cameras, "debug_primitives", ())
+        draw_rows = getattr(cameras, "debug_rows", ())
+        # Marker meshes are scene-global. Render each distinct row with only
+        # its primitives present; never clear a caller's native debug objects.
+        clean = None
+        frames = []
+        for row in ids:
+            nodes = []
+            try:
+                if row in draw_rows:
+                    for primitive in primitives:
+                        data = primitive.for_env(row)
+                        if data is None:
+                            continue
+                        data = {k: v[None] if isinstance(v, np.ndarray) else v for k, v in data.items()}
+                        for triangles, color in surfaces(primitive.kind, data, primitive.color):
+                            verts = triangles.reshape(-1, 3)
+                            if not len(verts):
+                                continue
+                            faces = np.arange(len(verts)).reshape(-1, 3)
+                            mesh = trimesh.Trimesh(verts, faces, process=False,
+                                                   face_colors=np.round(np.asarray(color) * 255).astype(np.uint8))
+                            nodes.append(scene.draw_debug_mesh(mesh))
+                if nodes:
+                    native = cam.render(rgb=True, force_render=True)[0]
+                else:
+                    if clean is None:
+                        clean = self.native[name].render(rgb=True, force_render=True)[0]
+                    native = clean
+                frames.append((native if native.ndim == 3 else native[row]).copy())
+            finally:
+                for node in nodes:
+                    scene.clear_debug_object(node)
+        return cameras.pack(name, "rgb_debug", self.name, np.stack(frames), rows,
+                            host_rows=np.arange(len(rows)))

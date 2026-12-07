@@ -35,12 +35,20 @@ class WorldReports:
             return {}, ()
         row = dict(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,
                    coupler="legacy", coupling="two_way")
-        items = ()
+        items = []
+        args = dict(subject=entity, consumer=f"{self.backend_name}:physics", role="physics")
+        subject = f"deformable/{entity}"
+        if bind.beam:
+            row.update(topology="approximated", vertex_map=bind.beam.record())
+        if bind.spec.attachments:
+            rule = "mpm" if bind.model == "mpm" else "pbd" if not bind.mesh else "vertex"
+            detail = ("Critically damped spring; offset lags a moving link" if rule == "mpm"
+                      else "Native pinned points retain their link-local offset")
+            items.append(DEFORMABLE_RULES.decide(f"deformable.attachment.{rule}", subject, detail=detail, **args))
         if bind.model == "pbd" and bind.mesh:
-            items = (DEFORMABLE_RULES.decide("deformable.material.pbd", f"deformable/{entity}", subject=entity,
-                     consumer=f"{self.backend_name}:physics", role="physics",
-                     detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"),)
-        return row, items
+            items.append(DEFORMABLE_RULES.decide("deformable.material.pbd", subject,
+                detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler", **args))
+        return row, tuple(items)
 
     def physics_adapter_decisions(self):
         consumer = f"{self.backend_name}:physics"
@@ -57,6 +65,8 @@ class WorldReports:
             if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
                 yield decision("feedback", f"entity/{key}", f"adapter feedback evaluated once per {self._substeps} substeps")
         for name, sensor in self.sensor_selections.items():
+            if sensor["computed"] == "native" and sensor["kind"] == "JointTorque":
+                yield decision("native_joint_torque", f"sensor/{name}", "Native output shaft includes armature, damping and friction losses")
             if sensor["kind"] == "ForceTorque" and sensor["computed"] == "derived":
                 entity, link = sensor["config"]["mount"]
                 yield decision("wrench", f"sensor/{name}", f"{entity}/{link}: post-step sample excludes unreported "

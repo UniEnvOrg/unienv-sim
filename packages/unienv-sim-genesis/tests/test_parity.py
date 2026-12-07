@@ -622,3 +622,103 @@ def test_transport_restores_known_contact_and_refuses_unknown_native_settings(ge
         assert world.build_report()["status"] == "failed"
     finally:
         world.close()
+
+
+def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
+    from dataclasses import replace
+
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
+    from unienv_sim_genesis.spec import PHYSICS
+
+    assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
+    world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
+    for _ in range(40):
+        world.step()
+    saved = world.state(include_native=True)
+    assert "batch" in saved["_native"]["genesis"]
+    mask = np.array([True, False])
+    assert "_native" not in world.state(mask, include_native=True)
+    before = world.state()
+    with pytest.raises(ValueError, match="requires all rows"):
+        world.write_state(saved, mask)
+    _assert_tree(world.state(), before)
+    path = tmp_path / "native.gstraj"
+    world.save_native_checkpoint(path)
+    assert path.stat().st_size > 0
+    for _ in range(40):
+        world.step()
+    expected = world.state()
+    world.set_actuator_targets("arm", "position", [[-.8], [.6]], actuator_ids=[1])
+    world.step()
+    world.write_state(saved)
+    for _ in range(40):
+        world.step()
+    _assert_tree(world.state(), expected)
+
+
+@pytest.mark.parametrize("mode,convex", [("mesh", False), ("convex_hull", True), ("convex_decomposition", True)])
+def test_entity_wide_mesh_collision_mode(world_factory, mode, convex):
+    import trimesh
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Link, TriangleMesh
+    from unienv_sim.conformance.scenes import initialize
+
+    a, b = (trimesh.creation.box(extents=(.08, .08, .08)) for _ in range(2))
+    b.apply_translation((.18, 0, 0))
+    joined = trimesh.util.concatenate([a, b])
+    mesh = TriangleMesh(tuple(map(tuple, joined.vertices)), tuple(map(tuple, joined.faces)))
+    link = Link("body", Inertial(1., inertia=(.01, .01, .01, 0, 0, 0)),
+                collisions=(CollisionGeom("pair", mesh, mesh_approximation=mode),))
+    obj = ObjectSpec("solid", Asset(AssetIR("solid", "body", (link,))), pose=Pose((0, 0, .2)))
+    world = initialize(world_factory(SceneSpec(.002, objects=[obj]), options={"mesh_collision": {
+        "coacd_options": {"seed": 23, "max_convex_hull": 8}}}))
+    geoms = world.native.entities[0].geoms
+    assert all(g.is_convex == convex for g in geoms)
+    assert len(geoms) == (2 if mode == "convex_decomposition" else 1)
+    assert any(i["feature"] == "asset.mesh_collision" and i["category"] == "mapped"
+               for i in world.build_report()["fallbacks"])
+
+
+def test_native_contact_reports_touch_and_mapped_force(world_factory):
+    from unienv_sim import NativeElement, make_env
+    from unienv_sim.conformance.scenes import contact_scene, host
+    from unienv_sim_genesis.components import Contact
+
+    world = world_factory(contact_scene(), num_envs=2)
+    # Use canonical names; native Contact is a predicate, not a source of
+    # padded points or a substitute for the ContactForce vector.
+    world.scene.add(NativeElement("touching", "genesis:physics", "sensor", {"type": "contact", "mount": ["box", "box"]}))
+    forces = Contact(world, "loads", "box")
+    env = make_env(world, [forces])
+    try:
+        env.reset()
+        assert not host(world.native_element("touching").read()).any()
+        for _ in range(210):
+            world.step()
+        assert host(world.native_element("touching").read()).all()
+        mass = host(world.native.entities[-1].get_links_mass())[0, 0]
+        np.testing.assert_allclose(host(forces.get_observation()["net_force"])[:, 0, 2], mass * 9.81, atol=.1)
+        assert any(i["feature"] == "sensor.ContactForce" and i["category"] == "mapped"
+                   for i in world.build_report()["fallbacks"])
+    finally:
+        env.close()
+
+
+def test_mixed_mesh_collision_modes_remain_approximated():
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, TriangleMesh
+    from unienv_sim_genesis._asset_parity import mesh_collision_options
+
+    tetra = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.)),
+                         ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)))
+    ir = AssetIR("mixed", "body", (Link("body", collisions=(
+        CollisionGeom("a", tetra, mesh_approximation="mesh"),
+        CollisionGeom("b", tetra, mesh_approximation="convex_hull"))),))
+    assert mesh_collision_options(ir, {}) == {}
+    handle = Asset(ir).handle("genesis", "physics")
+    handle.file("urdf+glb")
+    report = handle.provenance.to_metadata()
+    rows = [i for i in report["fallback_items"] if i["feature"] == "asset.mesh_collision"]
+    assert [i["category"] for i in rows] == ["approximated", "approximated"]

@@ -11,6 +11,8 @@ from unienv_sim.assets.deformables import RestGeometry, rest_geometry
 from unienv_sim.scene.spec import DeformableSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate
+
+from ._rod import Beam
 from ._native_options import SOFT_GROUPS, option
 from ._upstream import add_canonical_deformable, set_cloth_rest_tags
 
@@ -20,6 +22,7 @@ def _material(spec):
     overrides = dict(m.overrides.get("genesis", {}))
     kind = spec.representation
     model = overrides.pop("solver", None)
+    overrides.pop("attachment_stiffness", None)  # consumed by the MPM attachment adapter
     recon = overrides.pop("recon_backend", "levelset")
     kwargs = {"rho": m.density}
     if kind == "cloth" and model in (None, "pbd"):
@@ -32,8 +35,10 @@ def _material(spec):
             kwargs["air_resistance"] = m.damping
         if spec.friction is not None:
             kwargs.update(static_friction=spec.friction, kinetic_friction=spec.friction)
-    elif kind == "volume" and model in (None, "fem"):
+    elif kind in {"volume", "rod"} and model in (None, "fem"):
         model, mat = "fem", gs.materials.FEM.Elastic
+        if kind == "rod":
+            kwargs["model"] = "linear_corotated"
         if spec.friction is not None:
             kwargs["friction_mu"] = spec.friction
     elif kind == "particles" and spec.particle_kind == "liquid":
@@ -148,6 +153,7 @@ def _set_domain_bounds(model, bounds, config):
 class SoftScene:
     def __init__(self, world, sample, physics):
         self.bindings = {}
+        self.batch_size = world.batch_size
         self.entries = []
         configs = {key: dict(world.options.get(key, {})) for key in SOFT_GROUPS}
         radii = {key: set() for key in configs}
@@ -160,6 +166,13 @@ class SoftScene:
             poses = sample.values[spec.name]["pose"]
             mesh = spec.representation != "particles"
             model, material, recon = _material(spec)
+            if physics and spec.attachments and model == "sph":
+                from unienv_sim.world.build_report import DEFORMABLE_RULES
+                from unienv_sim.errors import unsupported
+
+                raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{spec.name}",
+                                  "Genesis 1.4.6 SPH has no particle attachment API; select PBD or MPM",
+                                  subject=spec.name, consumer="genesis:physics", role="physics")
             first = _posed_points(rest.vertices, poses[:1])[0] if mesh else None
             self.entries.append(Entry(spec, rest, first, model, material, recon))
             if model in hash_particles:
@@ -185,11 +198,13 @@ class SoftScene:
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
+        if any(entry.spec.representation == "rod" for entry in self.entries):
+            configs["fem"].setdefault("use_implicit_solver", True)
         configs["fem"]["enable_vertex_constraints"] = any(entry.spec.attachments and entry.model == "fem" for entry in self.entries)
         self.options = {f"{model}_options": option(getattr(gs.options, SOFT_GROUPS[model]), configs[model], model)
                         for model in ("pbd", "sph", "mpm", "fem")}
 
-    def add(self, scene, cameras):
+    def add(self, scene, cameras, folder):
         for entry in self.entries:
             spec, model = entry.spec, entry.model
             mesh = spec.representation != "particles"
@@ -201,11 +216,15 @@ class SoftScene:
             vis = "visual" if mesh else "recon" if variants else "particle"
             surface = gs.surfaces.Default(color=spec.color, smooth=not mesh, double_sided=spec.representation == "cloth",
                                           vis_mode=vis, recon_backend=entry.recon)
-            if not mesh:
+            beam = None
+            if spec.representation == "rod":
+                beam = Beam(spec, entry.rest, folder, entry.material, surface, scene, _posed_points)
+                entity = beam.native
+            elif not mesh:
                 entity = scene.add_entity(gs.morphs.Nowhere(n_particles=spec.max_particles), entry.material, surface, name=spec.name)
             else:
                 entity = add_canonical_deformable(scene, spec, entry.rest, entry.points, model, entry.material, surface)
-            self.bindings[spec.name] = SoftBinding(spec, entry.rest, model, entity)
+            self.bindings[spec.name] = SoftBinding(spec, entry.rest, model, entity, beam, self.batch_size)
             if cameras:
                 cameras.segmentation.bind_soft(entity, spec.name, fem=model == "fem")
         self.entries.clear()  # the build sample is not live state
@@ -215,15 +234,20 @@ class SoftScene:
 
 
 class SoftBinding:
-    def __init__(self, spec, rest, model, native):
+    def __init__(self, spec, rest, model, native, beam, batch_size):
         self.spec, self.rest, self.model, self.native = spec, rest, model, native
+        self.beam = beam
+        self.batch_size = batch_size
         self.mesh = spec.representation != "particles"
 
     def read(self, rows):
         n = self.native
         if self.model == "fem":
             state = n.get_state()
-            return {f.VERTEX_POS: state.pos[rows], f.VERTEX_VEL: state.vel[rows]}
+            pos, vel = state.pos[rows], state.vel[rows]
+            if self.beam:
+                pos, vel = self.beam.centreline(pos), self.beam.centreline(vel)
+            return {f.VERTEX_POS: pos, f.VERTEX_VEL: vel}
         pos, vel = n.get_particles_pos(rows), n.get_particles_vel(rows)
         if self.mesh:
             return {f.VERTEX_POS: pos, f.VERTEX_VEL: vel}
@@ -251,6 +275,10 @@ class SoftBinding:
     def write(self, rows, fields):
         n = self.native
         if self.model == "fem":
+            if self.beam:
+                state = n.get_state()
+                fields = {key: self.beam.lift(old[rows], fields[key])
+                          for key, old in ((f.VERTEX_POS, state.pos), (f.VERTEX_VEL, state.vel)) if key in fields}
             if f.VERTEX_POS in fields:
                 n.set_verts_pos(fields[f.VERTEX_POS], envs_idx=rows)
             if f.VERTEX_VEL in fields:
@@ -274,7 +302,17 @@ class SoftBinding:
             link = rigids[attachment.entity].native.get_link(attachment.link)
             ids = list(attachment.vertex_ids)
             if self.model == "fem":
+                if self.beam:
+                    ids = self.beam.ids[ids].reshape(-1)
                 self.native.set_vertex_constraints(ids, link=link, envs_idx=rows)
+            elif self.model == "mpm":
+                mask = torch.zeros((self.batch_size, self.spec.max_particles),
+                                   device=gs.device, dtype=torch.bool)
+                mask[rows[:, None], ids] = True
+                stiffness = self.spec.material.overrides.get("genesis", {}).get("attachment_stiffness", 1000.)
+                if not math.isfinite(stiffness) or stiffness <= 0:
+                    raise ValueError("Genesis MPM attachment_stiffness must be positive and finite (N/m)")
+                self.native.set_particle_constraints(mask, int(link.idx), stiffness)
             else:
                 self.native.fix_particles_to_link(link.idx, ids, envs_idx=rows)
 

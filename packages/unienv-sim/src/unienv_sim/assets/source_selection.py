@@ -30,16 +30,20 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=No
             continue
         base = f"asset.{feature}"
         rule_id = f"{base}.{loss.action}"
+        detail = loss.detail
         if role == "render" and feature in _RENDER_JOINT_PROJECTIONS | {"frame"}:
             projection = "frame" if feature == "frame" else "joint"
             rule_id = f"asset.render_{projection}_projection.exact"
         elif feature in native_features:
             rule_id = f"{base}.native_source"
-        elif restored is not None and restored(loss):
-            rule_id = f"{base}.restored"
+        elif restored is not None and (repair := restored(loss)):
+            if isinstance(repair, tuple):
+                rule_id, detail = repair
+            else:
+                rule_id = f"{base}.restored"
         elif loss.category in {"exact", "mapped"} and f"{base}.{loss.category}" in ASSET_RULES.rules:
             rule_id = f"{base}.{loss.category}"
-        item = ASSET_RULES.decide(rule_id, loss.item or "asset", detail=loss.detail,
+        item = ASSET_RULES.decide(rule_id, loss.item or "asset", detail=detail,
                                   consumer=consumer, role=role, accepted=accepted)
         if item.refusal is not None and item.refusal.code == "no_rule":
             item = replace(item, feature=base)

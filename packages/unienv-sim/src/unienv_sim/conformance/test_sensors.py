@@ -19,6 +19,10 @@ from .scenes import asset, host
 _DERIVED_RULES = {("genesis", "ForceTorque"): ("physics.genesis.wrench",)}
 
 
+_NATIVE_APPROX = {("genesis", "JointTorque"): "physics.genesis.native_joint_torque",
+                  ("genesis", "Tactile"): "physics.genesis.native_tactile"}
+
+
 @pytest.fixture
 def sensor_world(create_world, pytestconfig):
     from unienv_sim import HostConfig
@@ -44,6 +48,7 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
     node = CASES[kind](world, "sensor", impl=impl, **params)
     env = make_env(world, [node])
     errors = {}
+    native_approx = _NATIVE_APPROX.get((sim_backend, kind)) if implementation == "native" else None
 
     def check(obs, key, target, atol):
         observed = host(obs[key])
@@ -61,10 +66,10 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
         rules = (("sensor.derived", *_DERIVED_RULES.get((sim_backend, kind), ()))
-                 if implementation == "derived" else ())
+                 if implementation == "derived" else (native_approx,) if native_approx else ())
         assert tuple(item["rule_id"] for item in actual_items) == rules
         record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
-                                         "approximated" if implementation == "derived" else "native")])
+                                         "approximated" if implementation == "derived" or native_approx else "native")])
 
     try:
         record_property("sensor_build", world.build_report())
@@ -99,7 +104,10 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         else:
             for _ in range(100):
                 obs = env.step(None)[0]
-            check(obs, "pressure", [[0., 0.], [0., MASS * G / .16]], 2.5)
+            check(obs, "pressure", [[0., 0.], [0., MASS * G / .16]], 50. if native_approx else 2.5)
+            if native_approx:
+                assert (host(obs["pressure"])[:, 1, 1] > 0).all()
+                np.testing.assert_array_equal(host(obs["pressure"])[:, 0], 0.)
     finally:
         env.close()
 

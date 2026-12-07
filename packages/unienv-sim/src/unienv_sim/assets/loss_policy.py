@@ -83,7 +83,7 @@ for _feature in sorted(APPEARANCE | PHYSICS_ONLY | STRUCTURE):
     for action in ("approximated", "dropped"):
         rung = category(_feature, action)
         _ASSET_RULES.append(ParityRule(f"{feat}.{action}", feat, rung, action))
-    if _feature in MAPPED:
+    if _feature in MAPPED or _feature == "mesh_collision":
         _ASSET_RULES.append(ParityRule(f"{feat}.mapped", feat, "mapped", "mapped"))
     if _feature in EXACT:
         action = "supply canonical pose from scene state" if _feature.startswith("render_") else "exact"
@@ -132,8 +132,8 @@ _TRANSPORT = {}
 def register_transport_rules(backend, role, target, resolver):
     """Backend-owned proof of what this adapter restores from IR after export.
 
-    The pure resolver receives the IR and returns a predicate over its transport
-    losses. Registration is in the lightweight spec, not the simulator module.
+    The pure resolver receives the IR and returns a function over its transport
+    losses: True restores exactly; (rule_id, detail) selects a registered mapping. Registration is in the lightweight spec, not the simulator module.
     No rule can make a missing feature in the portable import exact by this path.
     """
     _TRANSPORT[backend, role, target] = resolver

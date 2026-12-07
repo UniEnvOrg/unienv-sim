@@ -5,7 +5,7 @@ import torch
 
 from genesis.utils.geom import quat_to_R
 from unienv_sim import Asset
-from unienv_sim.nodes import IMUNode, RangeNode
+from unienv_sim.nodes import IMUNode, JointTorqueNode, RangeNode, TactileNode
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import compose_pose
 
@@ -62,6 +62,45 @@ class Range(RangeNode):
     def get_observation(self):
         return {"range": self.cast_sensor_reading("range", self._raycaster.read().distances)}
 
+
+
+class JointTorque(JointTorqueNode):
+    computed = "native"
+    # The shaft estimate includes passive/armature effects; keep command
+    # effort as the default and require explicit selection of this provider.
+    _automatic_fallback = staticmethod(lambda world, **kwargs: True)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._element = self._add_native("joint_torque", {"type": "joint_torque", "entity": self.entity,
+            "joints": self.world._sensor_choices[self.name]["config"]["joints"]})
+
+    def after_reload(self, **kwargs):
+        super().after_reload(**kwargs)
+        self._read_effort = self.world.native_element(self._element).read_ground_truth
+
+
+class Tactile(TactileNode):
+    computed = "native"
+    # Native pressure is a model of a probe, not a measurement of solver load.
+    _automatic_fallback = staticmethod(lambda world, **kwargs: True)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._element = self._add_native("tactile", {"type": "tactile", **self._mount_config()["pose"],
+            "mount": self.mount, "size": list(self.size), "shape": list(self.shape), "depth": self.depth})
+
+    def after_reload(self, **kwargs):
+        super().after_reload(**kwargs)
+        sensor = self.world.native_element(self._element)
+
+        def read():
+            force = sensor.read_ground_truth().force
+            q = self._local_pose[3:].expand(*force.shape[:-1], 4)
+            normal = -inverse_rotate(q, force, self.backend)[..., 2].reshape(self.world.batch_size, *self.shape)
+            return torch.where(self.world._valid_contacts[:, None, None], normal.clamp_min(0) / self._area, torch.nan)
+
+        self._read_pressure = read
 
 def motion(world, entity, link):
     native = world._rigids[entity].native

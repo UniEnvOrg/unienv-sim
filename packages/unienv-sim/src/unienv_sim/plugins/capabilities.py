@@ -41,6 +41,8 @@ class PhysicsCapabilities:
     masked_reload: bool = False
     #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
     native_checkpoint: bool = False
+    #: Same compiled scene and whole batch; does not imply masked L2 restore.
+    native_batch_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
@@ -70,6 +72,8 @@ class PhysicsCapabilities:
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()
+    #: Native overrides whose measurement physics is only an approximation of the contract.
+    native_sensor_approximations: FrozenSet[str] = frozenset()
     #: Detailed fixed-tendon features where a provider declares them.
     fixed_tendon_features: FrozenSet[Literal["spring", "damping", "limits", "rest_point", "rest_interval"]] = frozenset()
     #: Supported equality couplings. Does not imply support for passive tendons.

@@ -1003,6 +1003,7 @@
   },
   "physics_adapter_keys": [
     "logging_level",
+    "mesh_collision",
     "nyx_denoise",
     "nyx_spp",
     "substeps",

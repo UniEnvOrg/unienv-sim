@@ -15,6 +15,9 @@ def validate_world_keys(values):
     supported = set(schema["physics_adapter_keys"]) | schema["physics"].keys()
     if unknown := values.keys() - supported:
         raise ValueError(f"Unknown Genesis options: {sorted(unknown)}")
+    tuning = values.get("mesh_collision", {})
+    if unknown := tuning.keys() - {"decompose_object_error_threshold", "decompose_robot_error_threshold", "coacd_options"}:
+        raise ValueError(f"Unknown Genesis mesh_collision tuning: {sorted(unknown)}")
 
 
 def nyx_settings(world):

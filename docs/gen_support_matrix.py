@@ -59,6 +59,9 @@ PHYSICS_ROWS = {
     "per_env_collision_toggle": "Per-env collision toggle",
     "loop_closure_kinds": "Loop closures",
     "tendon_kinds": "Tendons",
+    "actuator_kinds": "Actuator command kinds",
+    "native_checkpoint": "Native masked checkpoint",
+    "native_batch_checkpoint": "Native whole-batch checkpoint",
     "deformables": "Deformables",
     "deformable_attachments": "Deformable attachments",
     "deformable_self_collision": "Deformable self-collision",
@@ -156,7 +159,7 @@ def table(header, rows):
 
 
 _FIELDS = {"feature", "rung", "fallback", "reason", "checked_with", "recheck_when", "probe"}
-_FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
+_FALLBACKS = {"native", "exact", "mapped", "baked", "approximated", "dropped", "refused"}
 _CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
 
 
@@ -221,7 +224,7 @@ def write_upstream_tables(specs):
         with mkdocs_gen_files.open(f"backends/{page}", "r") as original:
             content = original.read()
         lines = ["## Upstream limitations", "",
-                 "Known constraints in the audited upstream releases, not a list of missing adapter features. "
+                 "Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. "
                  "See [Rescanning after an upstream release]"
                  "(../contributing/index.md#rescanning-after-an-upstream-release).", ""]
         for name, rows in sections:
@@ -373,6 +376,8 @@ def section_render_parity(w, columns, header, evidence):
             category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
             cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
         rows.append([f"Segmentation (standalone): {label}", *cells])
+    rows.append(["Separate native debug pass", *(rung(f"{n}.{v}", "debug.separate_pass",
+                 "native" if caps.debug_draw_separate_pass else "refused") for n, v, caps in columns)])
     for output in ("rgb", "depth"):
         rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
                      "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
@@ -409,7 +414,9 @@ def section_physics_parity(w, specs, present, link, evidence):
                 offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
                 consumer = f"{name}:physics"
                 item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
-                cells.append(rung(consumer, f"sensor.{kind}", item.category))
+                category = ("approximated" if offered and implementation == "native"
+                            and kind in physics.capabilities.native_sensor_approximations else item.category)
+                cells.append(rung(consumer, f"sensor.{kind}", category))
             rows.append([f"{kind} ({implementation})", *cells])
     w("\n### Physics sensors\n\n")
     w(table(["Capability", *(link[n] for n in present)], rows))

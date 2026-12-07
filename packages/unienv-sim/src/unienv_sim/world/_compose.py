@@ -81,7 +81,12 @@ def _physics_checks(scene, spec, num_envs, device):
         for enabled, feature in ((entity.attachments, "attachments"), (entity.self_collision, "self_collision"),
                                  (entity.coupling == "one_way", "one_way")):
             if enabled and kind not in getattr(caps, f"deformable_{feature}"):
-                refuse_deformable(entity, f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}")
+                message = f"Backend {spec.name!r}: {kind} {feature} needed by {entity.name!r}"
+                detail = next((text for family, representation, key, text in caps.adapter_rules
+                               if family == "deformable" and representation == kind and key == f"refuse:{feature}"), None)
+                if detail:
+                    message += f": {detail}"
+                refuse_deformable(entity, message)
 
 
 def _check_world_class(world_class, spec, modes):

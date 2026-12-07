@@ -51,7 +51,11 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.rest.procedural", "deformable.rest", "baked", "materialize procedural rest geometry"),
     ParityRule("deformable.calibration", "deformable.calibration", "approximated", "fit native parameters",
                requires_opt_in=True),
+    ParityRule("deformable.rod.beam", "deformable.rod", "approximated", "sweep centreline into a solid FEM beam"),
     ParityRule("deformable.rod.axial", "deformable.axial_elasticity", "approximated", "preserve rest segment lengths"),
+    ParityRule("deformable.attachment.vertex", "deformable.attachment", "mapped", "pin mesh vertices to the link"),
+    ParityRule("deformable.attachment.pbd", "deformable.attachment", "mapped", "bind particle slots to a rigid link"),
+    ParityRule("deformable.attachment.mpm", "deformable.attachment", "approximated", "bind particle slots with damped springs"),
     ParityRule("deformable.material.pbd", "deformable.material", "approximated", "map to PBD edge and bend compliance"),
     ParityRule("deformable.unsupported", "deformable.solver", "refused", "reject deformable"),
 ))
@@ -63,7 +67,7 @@ OVERRIDE_RULES = ParityRules("override", (
 def deformable_adapter_decisions(capabilities, representation, subject_id, **scope):
     """Yield declared decisions for a representation in author-declared order."""
     for kind, feature, rule_id, detail in capabilities.adapter_rules:
-        if kind == "deformable" and feature == representation:
+        if kind == "deformable" and feature == representation and not rule_id.startswith("refuse:"):
             yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
 
 

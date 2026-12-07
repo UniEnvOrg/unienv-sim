@@ -28,6 +28,7 @@ from unienv_sim.world.sim_world import Role
 from unienv_sim.world.timing import physics_substep
 
 from . import _native_options
+from ._asset_parity import mesh_collision_options
 from ._assets import physics_file
 from ._logging import initialize
 from ._native.description import add_rigid
@@ -273,14 +274,14 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         else:
             self._build_visual_only(sample, folder)
         if soft:
-            soft.add(self._scene, self._cameras if self._cameras and self._cameras.variants else None)
+            soft.add(self._scene, self._cameras if self._cameras and self._cameras.variants else None, folder)
             self._soft = soft.bindings
         self._soft_scene = soft
         if self._cameras:
             self._add_backdrop(folder)
             self._cameras.add(self._scene)
         if "physics" not in roles:
-            self._finish_render_only()
+            self._finish_render_only(sample)
 
     def _add_rigid_entities(self, sample, physics_assets, visual_assets, folder):
         for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
@@ -306,7 +307,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                 morph = gs.morphs.URDF(file=str(path), pos=tuple(pose[:3]), quat=tuple(pose[3:]), fixed=fixed,
                                        align=False, scale=scale, merge_fixed_links=False, default_armature=0.,
                                        batch_fixed_verts=self.batch_size > 1,
-                                       visualization=visual is not None)
+                                       visualization=visual is not None,
+                                       **mesh_collision_options(ir, self.options.get("mesh_collision", {})))
                 sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
                 sampled_friction = {b.target for b in self.physics_plan.override_bindings.get(key, ())
                                     if b.scope == "geom" and b.field == "friction"}
@@ -357,6 +359,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._compile()
 
     def _compile(self):
+        from uuid import uuid4
+
+        self._checkpoint_ticket = torch.tensor(list(uuid4().bytes), dtype=torch.uint8)
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
@@ -364,7 +369,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._combined_drives = tuple(bind for bind in self._rigids.values() if bind.force_drives)
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
-        self._apply_properties(self.sampled_scene(), self._rows(None))
+        sample, rows = self.sampled_scene(), self._rows(None)
+        self._apply_properties(sample, rows)
+        self._place_beams(sample, rows)
         if self._has_park:
             self._parking.bind(self)
         if self._cameras:
@@ -411,9 +418,15 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             for bind in self._soft.values():
                 bind.attach(rows, self._rigids)
 
+    def _place_beams(self, sample, rows):
+        for name, bind in self._soft.items():
+            if bind.beam and len(rows):
+                bind.beam.place(rows, sample.values[name]["pose"])
+
     def apply_reset_sample(self, sample, mask=None):
         rows = self._rows(mask)
         self._apply_properties(sample, rows)
+        self._place_beams(sample, rows)
         if self._cameras:
             self._cameras.update(sample, rows)
 
@@ -476,6 +489,11 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def update_render_lighting(self, sample: SceneSample) -> None:
         if self._cameras:
             self._cameras.update_lighting(sample)
+
+    def draw_debug(self, primitives, mask=None):
+        if self._cameras:
+            self._cameras.debug_primitives = tuple(primitives)
+            self._cameras.debug_rows = frozenset(self._rows(mask).cpu().tolist())
 
     def render(self, requests: RenderRequests, mask: Mask = None) -> RenderOutputs:
         rows = self._rows(mask)
