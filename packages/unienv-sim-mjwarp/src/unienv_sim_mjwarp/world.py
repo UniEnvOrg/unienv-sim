@@ -11,6 +11,7 @@ from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim_mujoco._scene import attach_entities
+from unienv_sim_mujoco._scale import validate_scene_scales
 from unienv_sim_mujoco.model import mj
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
@@ -32,6 +33,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
     render_capabilities = BACKEND.render.capabilities
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
+        if scene is not None:
+            validate_scene_scales(scene, "mjwarp")
         self._render_only = scene is None
         self._spec = self._model = self._data = None
         self._graphs = {}
@@ -97,7 +100,9 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                     raise ValueError(f"mjwarp: unknown {name} {value!r}") from exc
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes)
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
+        self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
+        self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if "render" in roles:
             self._build_render(sample)
         if self._render_only:

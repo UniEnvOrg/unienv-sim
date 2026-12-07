@@ -56,6 +56,7 @@ class Part:
     fixed: bool = False
     has_separate_visuals: bool = False
     present: bool = True
+    scale: float = 1.
     root: int = -1
     qroot: int = -1
     vroot: int = -1
@@ -152,10 +153,13 @@ class Part:
 
 
 def attach_physics(parent, path, part, pose, handle):
+    from ._scale import scale_spec
+
     child = native_spec(path)
     part.generated_geom_names = path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
+    scale_spec(child, part.scale, part.key)
     part.body_map = {canonical: source for source, canonical in handle.body_map.items()
                      if child.body(source) is not None and child.body(canonical) is None}
     part.joint_map = {canonical: source for source, canonical in handle.joint_map.items()
@@ -194,7 +198,8 @@ def attach_physics(parent, path, part, pose, handle):
         body = child.body(part.body_map.get(link.name, link.name))
         if (link.name.startswith("__mj_intermediate_") and link.inertial is None
                 and body is not None and body.joints and not body.geoms and not body.explicitinertial):
-            body.mass, body.inertia, body.ipos = 1e-8, (1e-10,) * 3, (0.,) * 3
+            body.mass = 1e-8 * part.scale**3
+            body.inertia, body.ipos = (1e-10 * part.scale**5,) * 3, (0.,) * 3
             body.explicitinertial = True
     wrapper = parent.worldbody.add_body(name=part.wrapper, mocap=part.fixed, pos=pose[:3], quat=pose[3:])
     if not part.fixed:
