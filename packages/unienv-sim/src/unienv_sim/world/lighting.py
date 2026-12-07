@@ -387,6 +387,7 @@ class ResolvedLighting:
     """A capability-only selection and a recipe for an environment-local native rig."""
     selection: Selection[Lighting]
     capabilities: LightingCapabilities
+    backdrop_background: Background | None = None
 
     @property
     def lighting(self) -> Lighting:
@@ -395,7 +396,13 @@ class ResolvedLighting:
         Renderers use ``at`` with the actual sample. The recipe reads the *source*
         option and names first, so substitutions cannot lose the sample stream.
         """
-        return _apply(sampled_lighting(self.selection.value, {}), self.capabilities)
+        return self._materialize({}, 0, self.capabilities)
+
+    def _materialize(self, values, row, caps):
+        lighting = sampled_lighting(self.selection.value, values, row)
+        if self.backdrop_background is not None:
+            lighting = replace(lighting, background=self.backdrop_background)
+        return _apply(lighting, caps)
 
     @cached_property
     def resamples(self) -> bool:
@@ -409,7 +416,7 @@ class ResolvedLighting:
         """Native rig for a packed sample row. Only the selected textures are opened."""
         values = sample.values["_lighting"]["options"][str(self.selection.index)]
         caps = replace(self.capabilities, max_lights=None) if uncapped else self.capabilities
-        return _apply(sampled_lighting(self.selection.value, values, row), caps)
+        return self._materialize(values, row, caps)
 
 
     def batch(self, sample: SceneSample, *, uncapped: bool = False) -> tuple[Lighting, ...]:

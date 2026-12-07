@@ -99,7 +99,7 @@ def _encode(value, annotation, Asset):
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
         return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": _encode(value.data, Any, Asset)}
     if isinstance(value, Asset):
-        if value.has_alternatives or annotation == _hints_for_deformable_source():
+        if value.has_alternatives or value.mesh_options is not None or annotation == _hints_for_deformable_source():
             # A plain source map would lose canonical_option and alias maps.
             return {"_type": "Asset", **value.to_dict()}
         return _encode(value.sources, annotation, Asset)

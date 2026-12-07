@@ -334,7 +334,7 @@ def collision_geometry(stage, out, path, geom):
         geo.CreateAxisAttr("Z")
     else:
         geo = mesh_prim(stage, path, collision_mesh(out, shape))
-        requested = {"convex_hull": "convexHull", "convex_decomposition": "convexDecomposition"}.get(geom.mesh_approximation)
+        requested = {"convex_hull": "convexHull", "convex_decomposition": "convexDecomposition", "mesh": "none"}.get(geom.mesh_approximation)
         approx = "none" if isinstance(shape, Plane) else requested or "convexHull"
         UsdPhysics.MeshCollisionAPI.Apply(geo.GetPrim()).CreateApproximationAttr(approx)
         if not requested and not isinstance(shape, Plane):

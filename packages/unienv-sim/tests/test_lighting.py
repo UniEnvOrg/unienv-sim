@@ -40,7 +40,7 @@ def test_choose_override_and_lazy_native_first():
 
 
 def test_choose_rank_and_ineligible():
-    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, ITEM]),
+    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, replace(ITEM, subject="fill")]),
             Alternative(20, [ITEM]), Alternative(0, [ITEM]))
     for rule, want in (("priority", 50), ("fewest_fallbacks", 20)):
         got = choose(Alternatives(*opts, select=rule), iter, consumer="test")

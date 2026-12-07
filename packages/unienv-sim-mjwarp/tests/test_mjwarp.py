@@ -149,21 +149,29 @@ def test_skybox_is_visible_in_an_empty_scene(tmp_path):
 
 
 @needs_gpu
-def test_native_splats_rgb_and_optical_depth(tmp_path):
+@pytest.mark.parametrize("as_backdrop", [False, True])
+def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
+    from unienv_sim import Alternative, Alternatives, SplatBackdrop
     columns = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 f_dc_0 f_dc_1 f_dc_2 opacity".split()
     path = tmp_path / "cloud.ply"
     path.write_text("ply\nformat ascii 1.0\nelement vertex 3\n" + "".join(f"property float {c}\n" for c in columns)
                     + "end_header\n" + "".join(
                         f"0 0 {z} -1.8 -1.8 -3 1 0 0 0 1.77245 -1.77245 -1.77245 8\n"
                         for z in (0., .01, .02)))
+    cloud = SplatSpec("cloud", str(path), pose=Pose((0, 0, 1.8)))
     scene = SceneSpec(.02, cameras=[camera({"rgb", "depth"})],
-                      splats=[SplatSpec("cloud", str(path), pose=Pose((0, 0, 1.8)))])
+                      splats=[] if as_backdrop else [cloud],
+                      backdrop=Alternatives(Alternative(0, SplatBackdrop(cloud), "cloud")) if as_backdrop else None)
     w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
     try:
         result = w.render_pipeline.render(["camera"], [True, False])["camera"]
         assert result["rgb"][0, 12, 16, 0].item() > 200
         assert result["rgb"][0, 12, 16, 1].item() < 10
         assert result["depth"][0, 12, 16].item() == pytest.approx(1.8, abs=.16)
+        metadata = w.render_pipeline.output_metadata("camera", "rgb")
+        assert metadata["includes_splats"]
+        if as_backdrop:
+            assert metadata["backdrop"]["option"] == "cloud"
     finally:
         w.close()
 

@@ -234,6 +234,9 @@ Whenever a scene, asset, material, light, sensor or output asks for something a 
 | `base_color_texture` on a renderer without textures | baked | to vertex colors where supported, otherwise the average color |
 | `opacity_texture` / `alpha_mode: mask` | baked | into the base-color texture's alpha where the renderer alpha-tests, otherwise dropped |
 
+Material replacements use the declared channels of the specific renderer variant. For example, `PBRMaterial(occlusion_texture="ao.png", emissive=(.2, .1, 0.), bake={"emissive": True})` explicitly allows a renderer that cannot emit light to represent the glow as albedo. Texture arithmetic is in linear light for color and raw channels for occlusion/alpha/roughness/metallic. Packed-channel conversions are exact only when dimensions agree; differing dimensions are reported as resampled. Bakes are cached by input pixels' file content, material parameters and renderer channels. Per-channel choices appear in `asset_report()` and camera output metadata. Texture-less variants that can draw a constant color but do not expose vertex colors use the linear mean. A variant without an applicable channel or rule reports a drop rather than claiming support.
+
+
 ### Ranked alternatives
 
 Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
@@ -265,7 +268,7 @@ A plain value is a single option. Priorities must be unique. Each consumer choos
 | Lighting | HDRI dome (100), background + lights (50), lights (0) | light types, dome or background support, light count, per-env variation | First implementation |
 | Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | canonical consistency and role-specific loss in the import → export report | Implemented. Explicit per-backend keys still win; see [ranked source files](../guides/importing-assets.md#ranked-source-files). |
 | Materials | textured PBR (100), scalar PBR (50), base color (0) | material channels the renderer can't draw | Implemented in [asset overrides](../guides/asset-overrides.md#ranked-materials). Native MDL remains an asset-source choice. |
-| Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Later; options may be of different kinds |
+| Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Implemented in [ranked backdrops](../concepts/scene-description.md#ranked-backdrops); options may be of different kinds |
 
 ### Lighting
 
@@ -394,6 +397,21 @@ Asset.load({
 
 > **Loss report.** Every export returns what it dropped or approximated, for example "tendon `finger_coupling` → mimic joint (linear approximation)" or "occlusion map not used by Nyx". The report is stored with the asset, shown at build time when the active backend drops something the task depends on, and checked in CI.
 
+#### Asset-conversion rule table
+
+The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabulary. The human-readable `action` on legacy entries remains compatible; the `category` is the ladder rung. The current policy is in `assets/_loss_policy.py`. Features shared between cases (for example `inertia`) distinguish an approximation from a complete omission.
+
+| Rung | Conversion rules |
+| --- | --- |
+| native | Verbatim native sources do not incur a conversion item. Their IR is still checked against the canonical source. |
+| exact | Fixed URDF pivot offsets and their auxiliary body (`joint_pivot`, `body`); discard alpha bytes that an opaque material never used (`texture_alpha_unused`). Exact reported encodings are not permission to suppress a physical mismatch. |
+| mapped | Restitution to the MuJoCo damping model (`restitution`); glTF channel representation to the MuJoCo shared ORM slot (`texture_orm_packing`, with resampling reported separately). |
+| baked | glTF emission factor into a MuJoCo **emissive** layer (`texture_emissive_layer`). This preserves the kind of lighting term; it is not the optional bake into albedo. |
+| approximated | Collision and inertia derivation (`derived_collision`, `derived_inertia`), target convexification (`mesh_collision`, `usd_collision_approximation`), altered inertias/rigid bounds, joint type/layout/state or limit approximations, articulation membership, tendon-actuator reduction, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). A non-exact physics substitution is **refused when ranking**, even where an offline export can document the approximation. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution. |
+| dropped | Appearance-only omissions: material bindings/shaders, MDL, texture roles, base or display colors, shading details, cameras and lighting. Physics-only target roles don't count appearance losses. |
+| refused | Missing joints, couplings, loops, physical properties and constraints; unknown or undeclared feature/action combinations (including plugin-defined features without an explicit category). Refusals make a ranked option ineligible, even if pinned. Offline exports may still produce the portable subset with a loss report. |
+
+
 ### Compiling per role
 
 A backend receives a lazy `Assets` handle per role rather than finished files. Asking it for something (`physics_assets["arm"].file("urdf")`, `visual_assets["mug"].meshes()`, `visual_assets["arm"].proxy()`) triggers that export on first access, through the cache. So a backend used only for physics that never touches its visual assets never pays for them, and the split below happens by itself. A backend used in both roles can also ask for one combined export.
@@ -428,7 +446,7 @@ Asset.load("mug.obj", mesh=MeshImport(
 ))
 ```
 
-Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks.
+Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example `--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'`. The default density is 1000 kg/m³; `primitive_fit` uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit `up` and `unit` for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.
 
 ### Hosted assets: sources only, everything derived is cached locally
 
