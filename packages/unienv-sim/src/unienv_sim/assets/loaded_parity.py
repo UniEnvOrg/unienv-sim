@@ -9,7 +9,7 @@ import numpy as np
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
-from ._loaded_model import array, link_poses, snapshot
+from ._loaded_model import array, contact_evidence, link_poses, snapshot
 from .importers._common import rotation
 from .ir import Plane
 
@@ -355,7 +355,7 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
-def _step_response(a, world, entity, initial):
+def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
@@ -386,9 +386,36 @@ def _step_response(a, world, entity, initial):
             lo, hi = j.limits.lower, j.limits.upper
             i = col[j.name]
             q[0, i] = (lo + hi) * .5
-    for _ in affine:
-        for follower, c in affine.items():
-            q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
+    # Try the midpoint first; if it intersects, search other interior poses
+    # before declaring missing coverage. Do not choose a pose by its response.
+    rng = np.random.default_rng(seed)
+    trials = []
+    for attempt in range(9):
+        if attempt:
+            for j in joints:
+                if j.limits and j.name not in affine:
+                    lo, hi = j.limits.lower, j.limits.upper
+                    q[0, col[j.name]] = lo + (hi - lo) * rng.uniform(.15, .85)
+        for _ in affine:
+            for follower, c in affine.items():
+                q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
+        if attempt and any(j.limits and not j.limits.lower <= q[0, col[j.name]] <= j.limits.upper
+                           for j in joints):
+            continue
+        world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
+        evidence = contacts()
+        if evidence is None:
+            break
+        trials.append({'attempt': attempt, **evidence})
+        if not evidence['penetrating_pairs']:
+            break
+    if trials:
+        a.evidence['actuator_probe_contacts'] = trials
+        if trials[-1]['penetrating_pairs']:
+            a.item('actuator_response', entity, 'unavailable',
+                   detail='native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian')
+            return
+        a.evidence['actuator_probe_q'] = q[0].tolist()
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
@@ -517,7 +544,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
                             ('model', lambda: _static(a, model)),
                             ('collision_geometry', lambda: _collisions(a, model, seed)),
-                            ('actuator_response', lambda: _step_response(a, world, 'asset', state))]:
+                            ('actuator_response', lambda: _step_response(a, world, 'asset', state,
+                                lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
+                                else contact_evidence(adapter, 'asset'), seed=seed))]:
             try:
                 check()
             except Exception as exc:

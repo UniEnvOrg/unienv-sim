@@ -148,11 +148,11 @@ class Endpoint(DataTransformation):
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "loaded_parity" and "physics" in self.roles:
-            from ..assets._loaded_model import link_poses, snapshot
+            from ..assets._loaded_model import contact_evidence, link_poses, snapshot
 
-            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses"):
-                raise ValueError("loaded_parity needs a bound entity name")
-            return (snapshot if args[1] == "model" else link_poses)(self.obj, args[0])
+            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts"):
+                raise ValueError("loaded_parity needs a bound entity and a supported observation")
+            return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence}[args[1]](self.obj, args[0])
         if op == "native_options":
             return getattr(self.obj, "_native_effective", {})
         if self.components is not None and op in _COMPONENTS:

@@ -108,8 +108,13 @@ accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
-or unavailable items with a `category` and detail. The exit status is nonzero
-on a mismatch or a failed load. Use `--require-coverage` to also require that
+or unavailable items with a parity-ladder `category`, a `cause`, and detail.
+`failure_causes` summarizes failed items, not assets. An explicit adapter refusal
+is distinct from a demonstrated upstream limitation. Discovery can also find
+non-standalone MJCF fragments; those are retained as failed inputs with a
+`non_standalone_candidate` cause. A missing dependency is an `asset_defect`;
+checks without an established explanation remain `unexplained`. The exit
+status is nonzero on a mismatch or a failed load. Use `--require-coverage` to also require that
 all requested observations were available. A skipped operation, such as a
 motor response for a rigid box without actuators, is not a missing observation.
 
@@ -119,9 +124,14 @@ motor response for a rigid box without actuators, is not a missing observation.
   of native site transforms.
 - Native inertia is compared about each link's center of mass, in the link
   frame. Limits refer to scalar position ranges. The actuator probe compares
-  the difference between baseline and perturbed velocities after one control
-  interval against a linearized canonical rigid-body model. It accounts for
-  damping and affine couplings, not dynamic contact or loop closures.
+  the difference between baseline and perturbed velocities after one native
+  world step against a linearized canonical rigid-body model. It accounts for
+  damping, ideal bounded dry friction, and affine couplings, not dynamic contact
+  or loop closures. For MuJoCo, MJWarp, and MJX, the assembled CPU MuJoCo model
+  screens deterministic interior poses for penetrating contacts. It is a pose
+  screen, not evidence that two narrowphase implementations produce identical
+  contacts. If no screened pose is suitable, or a command has insufficient
+  predicted signal with dry friction, the probe reports missing coverage.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two

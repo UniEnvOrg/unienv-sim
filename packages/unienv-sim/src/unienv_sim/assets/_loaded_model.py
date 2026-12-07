@@ -62,6 +62,37 @@ def snapshot(world, entity):
     return {'unavailable': {'model': f'No native inspection adapter for {name}'}}
 
 
+def contact_evidence(world, entity):
+    """Same-q contact probe on the assembled MJCF model, without advancing it."""
+    if world.backend_name not in ('mujoco', 'mjwarp', 'mjx') or entity not in world.index:
+        return None
+    import mujoco as mj
+    from ..state import fields as f
+
+    model = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    state = world.state()[entity]
+    part = world._parts[entity]
+    data = mj.MjData(model)
+    if len(part.q):
+        data.qpos[part.q] = array(state[f.JOINT_POS])[0]
+    root = array(state[f.ROOT_POSE])[0]
+    if part.mocap >= 0:
+        data.mocap_pos[part.mocap], data.mocap_quat[part.mocap] = root[:3], root[3:]
+    elif part.qroot >= 0:
+        data.qpos[part.qroot:part.qroot+7] = root
+    mj.mj_fwdPosition(model, data)
+    geoms = set(part.gids)
+    pairs = {}
+    for c in data.contact[:data.ncon]:
+        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
+            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
+            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
+    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
+    return {'engine': 'mujoco', 'penetrating_pairs': len(pairs),
+            'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
+                        for pair in deepest]}
+
+
 def link_poses(world, entity):
     """Native pose readback for backends omitting body poses from public state."""
     if world.backend_name not in ('isaaclab', 'isaaclab-newton') or entity not in world.index:
@@ -187,6 +218,11 @@ def _isaac(world, entity):
     joints = {}
     if raw is not None:
         limits = array(raw).reshape(world.batch_size, -1, 2)[0]
+        if world.physx:
+            # PhysX's tensor projection of unbounded USD limits is ±FLT_MAX.
+            # Recognize that sentinel, not arbitrary large finite authored stops.
+            unbounded = limits == np.asarray([-1, 1]) * np.finfo(np.float32).max
+            limits = np.where(unbounded, np.copysign(np.inf, limits), limits)
         joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids)}
     elif index.joint_names:
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
