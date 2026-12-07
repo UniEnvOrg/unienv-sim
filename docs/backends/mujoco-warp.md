@@ -1,5 +1,7 @@
 # MuJoCo Warp
 
+
+For native settings, see the generated [MuJoCo Warp](native-options/mjwarp.md) option reference.
 `unienv-sim-mjwarp` runs [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) on NVIDIA GPUs: one native model simulating every environment (`nworld = num_envs`), with a batched ray tracer for cameras. It shares the MuJoCo backend's scene assembly and MJCF exports (the `mujoco` asset family), so assets supplied for `mujoco` are used here too.
 
 ```bash

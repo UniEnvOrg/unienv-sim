@@ -1,5 +1,7 @@
 # Isaac Lab 3
 
+
+For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md) and [Newton](native-options/isaaclab-newton.md) option reference.
 `unienv-sim-isaaclab` registers two stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:
 
