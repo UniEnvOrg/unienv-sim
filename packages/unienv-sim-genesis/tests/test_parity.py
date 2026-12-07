@@ -227,11 +227,11 @@ def test_static_restitution_changes_drop_rebound(restitution, expected_peak, gen
 def test_signed_transmission_bounds_are_intersected_in_physical_units():
     import torch
     from unienv_sim.assets import Actuator
-    from unienv_sim_genesis._rigid import Rigid
+    from unienv_sim_genesis._rigid import RigidBinding
 
     a = Actuator('drive', 'slide', 'velocity', gear=-2., ctrl_range=(-2., 1.))
     # Negative gear swaps the physical ends: [-.5, 1.] intersect [-.8, .8].
-    torch.testing.assert_close(Rigid.command(a, torch.tensor([-3., 0., 3.]), .8), torch.tensor([-.5, 0., .8]))
+    torch.testing.assert_close(RigidBinding.command(a, torch.tensor([-3., 0., 3.]), .8), torch.tensor([-.5, 0., .8]))
     sampled = torch.tensor([[-1., 1.], [-4., -2.]])
     with pytest.raises(ValueError, match='do not intersect'):
         Rigid._validate_bounds(a, torch.tensor([1., .4]), sampled)

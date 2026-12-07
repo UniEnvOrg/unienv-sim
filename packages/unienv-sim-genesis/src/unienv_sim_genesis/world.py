@@ -27,7 +27,7 @@ from ._logging import initialize
 from ._upstream import is_initialized, reset_masked
 from ._render import Cameras
 from ._rng import preserve_rng, snapshot_rng
-from ._rigid import Rigid, TARGETS
+from ._rigid import RigidBinding, TARGETS
 from ._state import StatePacking
 from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
 from ._report import WorldReports
@@ -360,7 +360,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
-        self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
+        self._rigids = {key: RigidBinding(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
         self._combined_drives = tuple(bind for bind in self._rigids.values() if bind.force_drives)
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()

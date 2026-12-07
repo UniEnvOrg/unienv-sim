@@ -272,13 +272,13 @@ def test_unsupported_tendons_name_the_limitation(setup, message):
 def test_transmission_limits_preserve_physical_targets():
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
-    from unienv_sim_genesis._rigid import Rigid
+    from unienv_sim_genesis._rigid import RigidBinding
 
     a = Actuator("tendon", "joint", "position", control_scale=.01, gear=-2., ctrl_range=(0., 200.))
-    x = Rigid.command(a, torch.tensor([-1.2, -.4, .2]), 100.)
+    x = RigidBinding.command(a, torch.tensor([-1.2, -.4, .2]), 100.)
     torch.testing.assert_close(x, torch.tensor([-1., -.4, 0.]))
     a = Actuator("motor", "joint", "effort", gear=2., effort_gain=4., ctrl_range=(-1., 1.))
-    x = Rigid.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
+    x = RigidBinding.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
     torch.testing.assert_close(x, torch.tensor([-8., 2.5, 8.]))
 
 

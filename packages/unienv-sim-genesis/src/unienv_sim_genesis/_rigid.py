@@ -21,9 +21,31 @@ def limit(*bounds):
     return min((float(x) for x in bounds if x is not None), default=inf)
 
 
-class Rigid:
+class RigidBinding:
+    """Bind one canonical rigid asset to native coordinates and drive commands."""
+
     def __init__(self, native, ir, world, *, joint_names=None, asset_key=None):
         self.native, self.ir, self.world = native, ir, world
+        starts = self._index_coordinates(native, ir, world, joint_names)
+        self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
+        self.joint_dofs = {name: tuple(dofs) for name, (_, dofs) in starts.items()}
+        self.drive_overrides = {}
+        sampled_kp = {b.target for b in world._override_plans.get(asset_key, ())
+                      if b.scope == "actuator" and b.field == "kp"}
+        self._q_offset = self.world._zeros((native.n_dofs,))
+        scalar = [(native.get_joint(joint.name).qs_idx_local[0], dofs[0])
+                  for joint, dofs in starts.values() if len(dofs) == 1]
+        if scalar:
+            qs, dofs = zip(*scalar)
+            self._q_offset[list(dofs)] = native.get_qpos(qs)[0] - native.get_dofs_position(dofs)[0]
+        self._bind_drives(native, ir, starts, sampled_kp)
+        self._command_tables(native, ir, world)
+        self._force_ids = self.ids(list(self.force_drives))
+        self.last_parked = None
+        self.saved = None
+
+    def _index_coordinates(self, native, ir, world, joint_names):
+        """Prepare native local and solver-global gathers once per build."""
         self.links = [native.get_link(link.name) for link in ir.links]
         self._body_indices = tuple(link.idx for link in self.links)
         self.body_ids = self.ids([link.idx_local for link in self.links])
@@ -56,6 +78,8 @@ class Rigid:
         self._root_dofs_global = self.root_dofs + native.dof_start
         self._root_qs_global = self.root_qs + native.q_start
 
+        # Singleton writes accept host scalars; cache them before the hot path.
+        # Getter tuples likewise avoid repeatedly transferring CUDA index tensors.
         def native_ids(indices):
             return indices if len(indices) != 1 else int(indices.cpu().item())
         self._write_qs = native_ids(self._qs_global)
@@ -63,23 +87,17 @@ class Rigid:
         self._read_qs = tuple(self._qs_global.tolist())
         self._read_dofs = tuple(self._dofs_global.tolist())
         self._read_root_dofs = tuple(self._root_dofs_global.tolist())
+        # One solver write covers root and articulated velocities.
         self._write_root_and_joints_vel = torch.cat((self._root_dofs_global, self._dofs_global))
+        # Repin uses native-local columns; the batched path uses solver-global ones.
         self._park_qs = torch.cat((self.root_qs, self.qs))
         self._park_qs_global = self._park_qs + native.q_start
         self._park_columns = tuple(self._park_qs_global.tolist())
         self.index = EntityIndex(tuple(starts), tuple(link.name for link in ir.links), tuple(joint_ids),
                                  tuple(link.idx for link in self.links))
-        self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
-        self.joint_dofs = {name: tuple(dofs) for name, (_, dofs) in starts.items()}
-        self.drive_overrides = {}
-        sampled_kp = {b.target for b in world._override_plans.get(asset_key, ())
-                      if b.scope == "actuator" and b.field == "kp"}
-        self._q_offset = self.world._zeros((native.n_dofs,))
-        scalar = [(native.get_joint(joint.name).qs_idx_local[0], dofs[0])
-                  for joint, dofs in starts.values() if len(dofs) == 1]
-        if scalar:
-            qs, dofs = zip(*scalar)
-            self._q_offset[list(dofs)] = native.get_qpos(qs)[0] - native.get_dofs_position(dofs)[0]
+        return starts
+
+    def _bind_drives(self, native, ir, starts, sampled_kp):
         self.native_drives = {kind: [] for kind in TARGETS}
         self.force_drives = {}
         counts = Counter(a.joint for a in ir.actuators)
@@ -104,6 +122,7 @@ class Rigid:
                 # Clip individual transmissions before summing, then honor the joint limit.
                 joint_effort = limit(getattr(limits, "effort", None))
                 native.set_dofs_force_range([-joint_effort], [joint_effort], (dof,))
+    def _command_tables(self, native, ir, world):
         self._native_commands = {}
         for kind, drivers in self.native_drives.items():
             if drivers:
@@ -111,9 +130,6 @@ class Rigid:
                 low, high = zip(*(self._command_bounds(ir.actuators[i], vel, None) for i, vel in zip(acts, limits)))
                 dofs = self.ids(dofs) + native.dof_start
                 self._native_commands[kind] = (self.ids(acts), dofs, world._array(low), world._array(high))
-        self._force_ids = self.ids(list(self.force_drives))
-        self.last_parked = None
-        self.saved = None
 
     def ids(self, ids):
         return torch.as_tensor(ids, dtype=torch.long, device=self.world.device)
@@ -328,14 +344,12 @@ class Rigid:
         if not len(self.root_dofs):
             self.freeze(rows, pose, capture=False)
             return
-        # All native DOFs of this binding are parked, including the base.
-        # Zero first without FK, then update qpos/contacts/FK through one
-        # normal Genesis setter. Zero twist is frame independent.
+        # set_qpos also zeroes all entity velocities (including root twist).
+        # A separate velocity write would repeat that work.
         qs = self.root_qs
         if len(self.qs):
             qs = self._park_qs
             pose = torch.cat((pose, self.saved[f.JOINT_POS][rows]), dim=-1)
-        self.native.set_dofs_velocity(None, envs_idx=rows, skip_forward=True)
         self.native.set_qpos(pose, qs, rows)
 
     def freeze(self, rows, pose, *, capture):
