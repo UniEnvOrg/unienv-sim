@@ -78,6 +78,8 @@ divide the control period.
   uses a conservative 4-light limit. A `Background` never lights geometry.
   Use `Alternatives[Lighting]` to choose per variant; inspect the pipeline's
   `lighting_report()` or RGB metadata for any fallback.
+  Runtime camera poses and per-environment light and dome values apply on the
+  next render, in both variants.
 
 ## Verification on MuJoCo 4.0.1
 

@@ -25,7 +25,7 @@ from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 import numpy as np
 
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_interface.space import DictSpace
+from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
@@ -95,12 +95,15 @@ class SimWorld(World, ABC):
             mask = self.backend.to_numpy(mask)
         return _mask_ids(mask, self.batch_size)
 
-    def _sample(self, phase, seed, ids):
+    def _sample(self, phase, seed, ids, *, previous=None):
         if seed is not None and len(ids):
             self.sampler._reseed(seed, ids)
         mask = np.zeros(self.batch_size, dtype=bool)
         mask[ids] = True
         sample = self.sampler.sample(phase, mask)
+        if self.render_pipeline is not None:
+            self.render_pipeline._preserve_runtime(sample, self._scene_values if previous is None else previous)
+            self.render_pipeline._resampled_lighting(sample)
 
         def merge(full, update):
             for key, value in update.items():
@@ -147,10 +150,10 @@ class SimWorld(World, ABC):
         ids = self._ids(mask)
         if full:
             self._compiled = False
-            self._scene_values = {}
+            previous, self._scene_values = self._scene_values, {}
             self._controller_state = ControllerState(self)
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
-            sample = self._sample("build", seed, self._ids(None))
+            sample = self._sample("build", seed, self._ids(None), previous=previous)
             self._pending = (True, sample, None)
             self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
             if self.render_pipeline is not None:
@@ -220,6 +223,51 @@ class SimWorld(World, ABC):
                     for key, value in tree.items()}
 
         return SceneSample("build", ids, pack(self._scene_values))
+
+    def record_state(self, mask=None, *, level="L1", include_render=None):
+        """Pack transferable physics state and, when controlled, runtime rendering values.
+
+        Set ``include_render=True`` up front for a recording whose cameras or
+        lights will be edited after the first frame. The backend's physics
+        state schema is unchanged; this envelope is for recording and replay.
+        """
+        from ..state.compat import select
+
+        out = {"physics": select(self.state(mask=mask), level)}
+        pipe = self.render_pipeline
+        if pipe is not None and (pipe.has_runtime_render_state if include_render is None else include_render):
+            def convert(tree):
+                return {k: convert(v) if isinstance(v, Mapping) else
+                        self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
+                        for k, v in tree.items() if not isinstance(v, Mapping) or v}
+
+            out["render"] = convert(pipe.render_state(mask))
+        return out
+
+    def record_state_space(self, *, level="L1", include_render=None):
+        """Batched schema suitable for a UniEnv replay buffer (unbatch when recording one env)."""
+        packet = self.record_state(level=level, include_render=include_render)
+        xp, device = self.backend, self.device
+
+        def spaces(tree):
+            return DictSpace(xp, {k: spaces(v) if isinstance(v, Mapping) else BoxSpace(
+                xp, low=-np.inf, high=np.inf, shape=v.shape, dtype=v.dtype, device=device)
+                for k, v in tree.items()}, device=device)
+
+        physics = DictSpace(xp, {entity: DictSpace(xp, {k: self.state_space[entity][k] for k in fields}, device=device)
+                                 for entity, fields in packet["physics"].items()}, device=device)
+        out = {"physics": physics}
+        if "render" in packet:
+            out["render"] = spaces(packet["render"])
+        return DictSpace(xp, out, device=device)
+
+    def write_record_state(self, snapshot, mask=None):
+        """Restore a recorded physics/render packet for state replay."""
+        if "render" in snapshot:
+            if self.render_pipeline is None:
+                raise ValueError("Recording carries render state but this world has no render pipeline")
+            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+        self.write_state(snapshot["physics"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""

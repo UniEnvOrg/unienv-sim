@@ -3,7 +3,7 @@
 State is the source of truth for recordings: per step, the action and the [L0 / L1 state](../concepts/state.md); images only when you ask for them, since state plus scene can regenerate them. Recordings use UniEnv's replay buffers and storage, which already carry spaces and metadata.
 
 !!! note "No recording node yet"
-    A dedicated recording node (per-episode scene, asset hashes, seeds, backend versions and outcome, with LeRobot export through `unienv_data`) is designed but not on `main`. Today you record with the pieces below: `world.state()`, `select`, `world.write_state` and UniEnv's `ReplayBuffer`.
+    A dedicated recording node (per-episode scene, asset hashes, seeds, backend versions and outcome, with LeRobot export through `unienv_data`) is designed but not on `main`. Today you record with the pieces below: `world.record_state()`, `world.write_record_state()` and UniEnv's `ReplayBuffer`.
 
 ## Two kinds of replay
 
@@ -16,7 +16,7 @@ If the scene uses [ranked asset sources](importing-assets.md#ranked-source-files
 
 ## Example
 
-Record the L1 state of env 0 on MuJoCo into an HDF5-backed `ReplayBuffer`, then replay it by state on the reference backend and render segmentation frames:
+Record the L1 state and a moving camera in env 0 on MuJoCo into an HDF5-backed `ReplayBuffer`, then replay it by state on the reference backend and render segmentation frames:
 
 ```python
 --8<-- "examples/recording.py"
@@ -28,13 +28,14 @@ Output:
 recorded steps: 40
 replayed: [-0.906  0.703] recorded: [-0.906  0.703]
 frames: 40 (64, 96)
+replayed camera x: 0.59
 ```
 
 Notes on the example:
 
-- The buffer's sample space is the **per-environment** schema: `next(iter(sbu.unbatch_spaces(world.state_space)))` from `unienv_interface.space.space_utils.batch_utils`. `buffer.extend` takes a batch of rows, here one row for env 0.
-- `select(state, "L1")` keeps joint targets and controller warm starts, so control can resume mid-episode; `"L0"` is enough for re-rendering.
-- `buffer[t:t + 1]` is a batch of one state, written to a one-env world as is.
+- The buffer's sample space is the **per-environment** schema: `next(iter(sbu.unbatch_spaces(world.record_state_space())))` from `unienv_interface.space.space_utils.batch_utils`. `buffer.extend` takes a batch of rows, here one row for env 0.
+- `record_state(level="L1")` keeps joint targets and controller warm starts, so control can resume mid-episode; `level="L0"` is enough for re-rendering. Runtime camera and lighting values are stored under `render`, alongside the transferable `physics` state. If you first edit the render state during recording (without `runtime_control=True`), pass `include_render=True` to both `record_state_space` and `record_state` to keep the schema fixed.
+- `buffer[t:t + 1]` is a batch of one state, written to a one-env world as is via `write_record_state`. Use the same camera and lighting definitions in the replay world; a different renderer may still choose a different lighting alternative.
 - The render pipeline's `schedule` and `observation` are what `CameraNode` calls after a step; calling them directly renders a written state without stepping.
 
 Recordings are ordinary UniEnv replay buffers, so everything in UniEnv's [replay buffer and storage guide](https://unienvorg.github.io/UniEnv/guides/replay-buffers-and-storage/) applies: other storages, episode records, samplers and dataset adapters.

@@ -50,6 +50,8 @@ world.close()
   MJWarp's shared skybox and never illuminates the scene. Textured domes and
   area emitters use reported `Lighting` fallbacks; use ranked `Alternatives`
   to pick a separate native lighting rig for this renderer.
+  Runtime camera poses and direct lights can vary per environment. Dome edits
+  can vary per environment only if they do not also change the shared skybox.
 - **Splats:** `SplatSpec` accepts standard 3DGS PLY (positions, log-scales, wxyz
   rotations, opacity logits and DC color; not USD or higher-order SH). Native
   RGB compositing and occlusion use the full batch; only requested rows are

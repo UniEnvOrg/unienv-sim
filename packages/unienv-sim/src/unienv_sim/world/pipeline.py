@@ -14,6 +14,7 @@ from ..state.fields import BODY_POSE, ROOT_POSE, SLOT_CHOICE
 from ..state.kinematics import compose_pose
 from ..state.layout import slot_asset_key
 from ..viz.api import _numpy
+from ._render_control import RuntimeRenderControl
 from .renderer import Renderer, RenderOutputs
 from .segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, SegmentationTable, gather_ids
 from .sim_world import SimWorld
@@ -109,7 +110,7 @@ def _output_spec(camera, output, xp):
 _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
 
 
-class RenderPipeline:
+class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
                  routed_renderers=None, extra_render_assets=None):
@@ -157,6 +158,7 @@ class RenderPipeline:
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self._renderer_for(route) is instance)
                     for cam, outputs in self._routes.items()}
+        self._configure_runtime_control()
 
     def _renderer_for(self, route):
         return self._routed_renderers.get(route, self.renderers[route[0]])
@@ -260,6 +262,7 @@ class RenderPipeline:
         return gather_ids(table, image)
 
     def _build(self, sample):
+        self._runtime_dirty.clear()
         self._cache.clear()
         self._pending.clear()
         for renderer, (physics, visual) in self._split_renderers():
@@ -272,6 +275,7 @@ class RenderPipeline:
                 # renderer from the retained batch (new HDR textures and a changed
                 # set of lights can require new native resources), not the physics.
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
+                self._runtime_dirty.pop(renderer, None)  # the retained batch already includes pending edits
             else:
                 renderer.update_scene(sample, mask=mask)
 
@@ -354,6 +358,7 @@ class RenderPipeline:
                         result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                         selected[camera, output] = rows
                 continue
+            self._flush_runtime(renderer)
             if separate:
                 if split not in snapshots:
                     state = world.state(mask=call_mask)
