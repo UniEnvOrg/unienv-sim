@@ -24,7 +24,7 @@ from ..scene.alternatives import Alternatives, SelectionError, check_override_ke
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.sample import _mask_ids
-from ..scene.spec import CameraOutput, SceneSpec
+from ..scene.spec import CameraOutput, SceneSpec, _group_physics_options
 from ..state._arrays import to_numpy
 from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
@@ -523,7 +523,10 @@ def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, rend
         raise ValueError("render_options must map backend names to renderer options")
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
-    merged, option_overrides, physics_sections = physics_options(spec, scene.physics.backends, options)
+    physics_backends = _group_physics_options(scene.physics.backends)
+    if physics_backends is not scene.physics.backends:
+        scene = replace(scene, physics=replace(scene.physics, backends=physics_backends))
+    merged, option_overrides, physics_sections = physics_options(spec, physics_backends, options)
     validate_sections("render", scene.render.backends)
     native_render, render_sections = {}, {}
     for name, rs in render_specs.items():

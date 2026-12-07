@@ -136,3 +136,39 @@ def test_constructor_options_record_as_grouped_scene_options():
             replay.close()
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('version', [None, 1])
+def test_legacy_scene_document_replays_with_grouped_adapter_options(version):
+    pytest.importorskip('mujoco')
+    from unienv_sim.conformance.scenes import initialize
+
+    # This is also the scene document shape embedded by the v1 recorder.
+    document = {'control_dt': .02, 'physics': {'backends': {'mujoco:physics': {'timestep': .001}}}}
+    if version is not None:
+        document['schema_version'] = version
+    with pytest.warns(DeprecationWarning, match=r"timestep.*\['adapter'\]") as warnings:
+        scene = SceneSpec.from_dict(document)
+    assert len(warnings) == 1
+    assert document['physics']['backends']['mujoco:physics'] == {'timestep': .001}
+    assert scene.to_dict()['schema_version'] == 2
+    assert scene.physics.backends['mujoco:physics'] == {'adapter': {'timestep': .001}}
+    world = make_world(scene, physics='mujoco')
+    try:
+        initialize(world)
+        assert world.world_timestep == pytest.approx(.001)
+        assert world.step() == pytest.approx(.001)
+    finally:
+        world.close()
+
+
+def test_authored_flat_options_warn_once_and_v2_requires_groups():
+    raw = {'mujoco': {'timestep': .002, 'threads': 1, 'option': {'iterations': 7}},
+           'isaaclab': {'env_spacing': 3.}}
+    with pytest.warns(DeprecationWarning, match=r"threads.*timestep.*\['adapter'\].*env_spacing") as warnings:
+        physics = PhysicsSpec(backends=raw)
+    assert len(warnings) == 1
+    assert physics.backends['mujoco'] == {'adapter': {'timestep': .002, 'threads': 1}, 'option': {'iterations': 7}}
+    assert raw['mujoco']['timestep'] == .002
+    with pytest.raises(ValueError, match=r"move flat adapter settings.*\['adapter'\]"):
+        SceneSpec.from_dict({'schema_version': 2, 'control_dt': .02, 'physics': {'backends': raw}})

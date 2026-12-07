@@ -31,7 +31,7 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 | `ObjectSlot(name, choices, p, mode, pose, resample_on)` | A place filled by one of several `ObjectSpec`s per environment | `pose`, the choice, and each choice's own fields |
 | `CameraSpec(name, resolution, intrinsics, pose, mount, outputs, near, far, period, resample_on)` | A camera; `outputs` maps each output to the renderer that produces it | `pose` |
 | `Lighting(background, dome, lights, exposure_ev100)` or `Alternatives[Lighting]` | [Lighting rigs](lighting-and-alternatives.md) selected per renderer variant | `Value` fields drawn at build and reload |
-| `PhysicsSpec(gravity, backends)` | Gravity, plus a section per backend (`backends["mujoco"] = {"timestep": 0.002}`) | |
+| `PhysicsSpec(gravity, backends)` | Gravity, plus a section per backend (`backends["mujoco"] = {"adapter": {"timestep": 0.002}}`) | |
 | `DeformableSpec`, `SplatSpec` | Deformable bodies and particle systems; Gaussian splats | |
 
 `asset` is a file path, a mapping of per-backend files, or an already loaded `Asset`; see [Assets](assets.md).
