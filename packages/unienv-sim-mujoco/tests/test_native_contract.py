@@ -89,7 +89,7 @@ def test_contact_force_sign_and_world_frame_on_tilted_plane():
         world.close()
 
 
-def test_private_properties_scale_inertia_without_copying_other_models():
+def test_batched_properties_scale_inertia_without_private_models():
     from unienv_sim import Uniform
     from unienv_sim.conformance.scenes import contact_scene
 
@@ -97,13 +97,17 @@ def test_private_properties_scale_inertia_without_copying_other_models():
     world = initialize(make_world(scene, physics="mujoco", num_envs=3))
     try:
         base = world.native_model(0)
-        assert all(world.native_model(i) is base for i in range(3))
+        batch = world.native_batch
+        assert batch.expanded("body_mass") is None
         properties = resolve_component("mujoco", "BodyProperties")(world, "properties")
         bid = world.index["box"].native_body_ids[0]
         inertia = base.body_inertia[bid].copy()
         properties.set("box", "mass", [[5.]], [False, True, False])
-        private = world.native_model(1)
-        assert private is not base and world.native_model(2) is base
+        private, data = world.native_snapshot(1)
+        assert world.native_batch is batch
+        np.testing.assert_array_equal(batch.expanded("body_mass")[:, bid], [2., 5., 2.])
+        data.qpos[:] = 100
+        assert not np.any(batch.bind("qpos")[1] == 100)
         assert private.body_mass[bid] == 5. and base.body_mass[bid] == 2.
         np.testing.assert_allclose(private.body_inertia[bid], inertia * 2.5)
         vroot = world._ordinary["box"].vroot
@@ -111,10 +115,11 @@ def test_private_properties_scale_inertia_without_copying_other_models():
         dt = world.step()
         np.testing.assert_allclose(world.state()["box"][f.ROOT_TWIST][:,0], 2. * dt / np.array([2.,5.,2.]))
         properties.set("box", "friction", [[.22]], [False, True, False])
-        assert world.native_model(1) is private
+        assert world.native_batch is batch
         properties.set("box", "mass", [[3.], [3.], [3.]])
         np.testing.assert_allclose(properties.get("box", "mass"), 3.)
-        np.testing.assert_allclose(private.body_inertia[bid], inertia * 1.5)
+        np.testing.assert_allclose(world.native_model(1).body_inertia[bid], inertia * 1.5)
+        np.testing.assert_allclose(private.body_inertia[bid], inertia * 2.5)
     finally:
         world.close()
     scene.objects[1].mass = Uniform(1., 4.)

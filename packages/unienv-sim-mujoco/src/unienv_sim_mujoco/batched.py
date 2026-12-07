@@ -1,7 +1,9 @@
 """Lockstep stepping on MuJoCo's native worker pool, retaining its solver data."""
 
 from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 import os
+import warnings
 
 import numpy as np
 from mujoco.batch import Batch
@@ -15,7 +17,7 @@ _INTEGRATION = mj.mjtState.mjSTATE_INTEGRATION
 def worker_count(rows):
     """A small scene needs enough rows per worker to amortize each dispatch."""
     cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
-    return max(1, min(cpus, 16, (rows + 15) // 16))
+    return max(1, min(cpus, 64, (rows + 7) // 8))
 
 
 class SimulationBatch:
@@ -29,14 +31,60 @@ class SimulationBatch:
         self.poses_current = True
         self._fields = {}
         if self.batch is not None:
-            self.batch.set_models(model)
             for name in ("qpos", "qvel", "mocap_pos", "mocap_quat", "ctrl", "qacc_warmstart", "xpos", "xquat"):
                 self._fields[name] = self.batch.bind(name)
         self.forward()
 
-    def rebind_models(self):
+    def model_at(self, row, *, scratch=False):
+        if self.batch is None:
+            return self.models[row]
+        if scratch:
+            self._model_scratch = self.batch.get_model(row, getattr(self, "_model_scratch", None))
+            return self._model_scratch
+        return self.batch.get_model(row)
+
+    def model_values(self, name, rows, *index):
+        base = np.asarray(getattr(self.model, name)[index])
         if self.batch is not None:
-            self.batch.set_models(self.model if all(m is self.model for m in self.models) else self.models)
+            values = self.batch.expanded(name)
+            if values is None:
+                return np.broadcast_to(base, (len(rows), *base.shape))
+            ri = rows[:, None] if index and isinstance(index[0], np.ndarray) else rows
+            return values[(ri, *index)]
+        if not len(rows):
+            return np.empty((0, *base.shape), dtype=base.dtype)
+        return np.stack([getattr(self.models[row], name)[index] for row in rows])
+
+    def set_model_field(self, name, rows, index, values):
+        if not len(rows):
+            return
+        if self.batch is not None:
+            ri = rows[:, None] if index and isinstance(index[0], np.ndarray) else rows
+            self.batch.expand(name)[(ri, *index)] = values
+        else:
+            shape = np.shape(getattr(self.model, name)[index])
+            for row, value in zip(rows, np.broadcast_to(values, (len(rows), *shape))):
+                getattr(self.models[row], name)[index] = value
+
+    def set_const(self, rows):
+        if not len(rows):
+            return
+        if self.batch is not None:
+            self.batch.set_const(rows)
+        else:
+            if getattr(self, "_const_scratch", None) is None:
+                self._const_scratch = mj.MjData(self.model)
+            for row in rows:
+                mj.mj_setConst(self.models[row], self._const_scratch)
+
+    def set_data_field(self, rows, name, index, values):
+        if self.batch is not None:
+            ri = rows[:, None] if index and isinstance(index[0], np.ndarray) else rows
+            self._fields[name][(ri, *index)] = values
+        elif len(rows):
+            shape = np.shape(getattr(self._live[0], name)[index])
+            for row, value in zip(rows, np.broadcast_to(values, (len(rows), *shape))):
+                getattr(self._live[row], name)[index] = value
 
     def field(self, row, name):
         if self.batch is not None:
@@ -61,7 +109,8 @@ class SimulationBatch:
     def pack(self, rows, name):
         if self.batch is not None:
             return self._fields[name][rows]
-        return np.stack([getattr(self._live[row], name) for row in rows])
+        selected = self._live[rows] if isinstance(rows, slice) else (self._live[row] for row in rows)
+        return np.stack([getattr(data, name) for data in selected])
 
     def forward(self, rows=None):
         if self.batch is not None:
@@ -137,25 +186,36 @@ class SimulationBatch:
             self._scratch = mj.MjData(self.model)
         self.batch.get_data(row, self._scratch)
         if render and not self.poses_current:
+            model = self.model_at(row, scratch=True)
             mj.mj_kinematics(model, self._scratch)
             mj.mj_comPos(model, self._scratch)
             mj.mj_camlight(model, self._scratch)
         return self._scratch
 
+    def native_snapshot(self, row):
+        if self.batch is not None:
+            model, data = self.model_at(row), self.batch.get_data(row)
+        else:
+            model, data = copy(self.models[row]), copy(self._live[row])
+        mj.mj_setState(model, data, self.integration_state([row])[0], _INTEGRATION)
+        return model, data
+
     def native_data(self):
         if self.batch is not None:
-            # Preserve the original mutable MjData escape hatch, including any
-            # controls written since the last native integration. Native Batch
-            # users can stay on the fast path via world.native_batch.
-            live = []
-            for row, model in enumerate(self.models):
-                data = self.batch.get_data(row)
-                mj.mj_setState(model, data, self.batch.state[row], _INTEGRATION)
+            warnings.warn(
+                "mujoco: mutable world.native switches to per-row MjData stepping until full reload "
+                "and increases memory use. Use world.native_batch or world.native_snapshot(row) to retain batching.",
+                RuntimeWarning, stacklevel=3,
+            )
+            models, live = [], []
+            for row in range(self.rows):
+                model, data = self.native_snapshot(row)
+                models.append(model)
                 mj.mj_kinematics(model, data)
                 mj.mj_comPos(model, data)
                 mj.mj_camlight(model, data)
                 live.append(data)
-            self._live = tuple(live)
+            self.models, self._live = models, tuple(live)
             self._fields.clear()
             self.batch = None
             self.poses_current = True
@@ -165,6 +225,7 @@ class SimulationBatch:
         self._fields.clear()
         self.batch = None
         self._scratch = self._live = None
+        self._model_scratch = self._const_scratch = None
         if self._pool is not None:
             self._pool.shutdown()
             self._pool = None
