@@ -12,7 +12,6 @@ from __future__ import annotations
 import ast
 from functools import partial
 from importlib import import_module
-import json
 from pathlib import Path
 import sys
 
@@ -25,6 +24,7 @@ from unienv_sim.assets._source_selection import loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.assets.ir import AssetIR, Link, PBRMaterial
 from unienv_sim.assets.materials import MaterialResolver
+from unienv_sim.conformance.published_reports import load_published_reports
 from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, current_report, verified_claims
 from unienv_sim.scene.spec import (Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting,
                                    ObjectSlot, PointLight, RectLight, SceneSpec, SpotLight)
@@ -115,28 +115,6 @@ def registered_specs():
     if not specs:
         raise RuntimeError("No backend specs found: is unienv-sim importable?")
     return specs
-
-
-def load_reports(directory=REPORTS):
-    """Read only published suites and pairing snapshots, not focused probes."""
-    suites, drift, paired = {}, [], []
-    pairing_snapshot = None
-    for path in directory.glob("*.json"):
-        report = json.loads(path.read_text(encoding="utf-8"))
-        kind = report.get("kind")
-        if kind == "nightly-pairings":
-            if pairing_snapshot is not None:
-                raise ValueError(f"Duplicate pairing snapshots: {pairing_snapshot} and {path.name}")
-            pairing_snapshot = path.name
-            paired = [row for row in report["pairs"] if row["status"] == "passed"]
-        elif kind == "conformance-suite":
-            backend = report["backend"]
-            if backend in suites:
-                raise ValueError(f"Duplicate suites for {backend}: {suites[backend]['file']} and {path.name}")
-            suites[backend] = dict(report, file=path.name)
-            drift.extend(dict(row, file=path.name) for row in report.get("drift", ())
-                         if row["candidate"] == backend)
-    return suites, sorted(drift, key=lambda row: (row["anchor"], row["candidate"], row["scene"])), paired
 
 
 def cell(value):
@@ -602,7 +580,7 @@ def main():
     specs = registered_specs()
     write_upstream_tables(specs)
     with mkdocs_gen_files.open(OUT, "w") as fd:
-        fd.write(build_page(specs, *load_reports()))
+        fd.write(build_page(specs, *load_published_reports(REPORTS)))
 
 
 if __name__ in {"__main__", "<run_path>"}:
