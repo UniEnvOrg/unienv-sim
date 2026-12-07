@@ -46,7 +46,7 @@ def validate_newton_sensors(options, native_plan):
         if (role == "physics" and element.recordable and element.kind == "sensor"
                 and element.data.get("type") in {"imu", "joint_wrench"}):
             raise ValueError(f"isaaclab-newton: solver.disable_sensors conflicts with native "
-                             f"{element.data["type"]} element {element.name!r}")
+                             f"{element.data['type']} element {element.name!r}")
 
 
 def observe(world, cfg):
