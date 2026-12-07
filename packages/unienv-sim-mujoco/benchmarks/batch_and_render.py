@@ -84,7 +84,8 @@ def main():
     args = parser.parse_args()
     if args.physics_only and args.render_only:
         parser.error("--physics-only and --render-only are mutually exclusive")
-    options = {k: v for k, v in (("threads", args.threads), ("render_gpu", args.gpu)) if v is not None}
+    options = {"adapter": {key: value for key, value in (("threads", args.threads), ("render_gpu", args.gpu))
+                           if value is not None}}
     report = {}
     if not args.render_only:
         if args.asset is None:

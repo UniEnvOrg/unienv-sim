@@ -11,6 +11,9 @@ from unienv_sim.conformance.scenes import asset, initialize
 from unienv_sim.conformance.helpers import projection_scene
 
 
+pytestmark = pytest.mark.hosting
+
+
 def test_native_usd_link_identity_over_rpc(blender_host):
     pytest.importorskip('pxr.Usd')
     pytest.importorskip('mujoco')

@@ -70,7 +70,7 @@ def test_pure_rollout_matches_adapter_and_masked_lifecycle():
 
 @pytest.mark.parametrize("cone", ["pyramidal", "elliptic"])
 def test_functional_contact_and_body_properties(cone):
-    world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"cone": cone}))
+    world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"adapter": {"cone": cone}}))
     try:
         pure = world.func_world
         s = pure.initial()
@@ -151,7 +151,7 @@ def test_split_projection_after_step_and_mask(renderer):
 def test_reverse_mode_through_single_iteration_solver():
     # MJX's multi-iteration solver uses a data-dependent while loop, which
     # supports JVP but not reverse mode. Its one-iteration path is traceable.
-    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=1, options={"iterations": 1}))
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=1, options={"adapter": {"iterations": 1}}))
     try:
         pure = world.func_world
 

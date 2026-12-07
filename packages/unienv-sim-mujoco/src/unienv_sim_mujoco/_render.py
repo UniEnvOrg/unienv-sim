@@ -43,7 +43,9 @@ class ClassicGL:
     def _add_cameras_lights(self, scene, sample):
         self._gl = {}
         self._render_metadata = {}
-        options = scene.physics.backends.get("mujoco", {}) if self._render_only else self.options
+        # Split renderers receive the authored scene, not the flattened physics constructor options.
+        options = (scene.physics.backends.get("mujoco", {}).get("adapter", {})
+                   if self._render_only else self.options)
         self._gpu = validate_gpu(getattr(self, "render_options", {}).get("render_gpu", options.get("render_gpu")))
         self._filament = None
         self._vis_option = mj.MjvOption()

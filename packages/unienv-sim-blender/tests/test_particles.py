@@ -10,6 +10,7 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields as f
 
 
+@pytest.mark.hosting
 @pytest.mark.parametrize('solver,kind,variant', [('sph', 'liquid', 'cycles'), ('mpm', 'liquid', 'eevee'),
                                                   ('mpm', 'granular', 'cycles')])
 def test_genesis_particle_surfaces_over_rpc(solver, kind, variant, blender_host):

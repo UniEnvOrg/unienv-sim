@@ -10,6 +10,7 @@ import pytest
 
 def pytest_configure(config):
     config.addinivalue_line('markers', 'blender_gpu: requires bpy with a real EEVEE graphics device')
+    config.addinivalue_line('markers', 'hosting: tests that start a real host subprocess or container')
 
 
 @pytest.fixture(scope='session')

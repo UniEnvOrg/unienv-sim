@@ -96,6 +96,24 @@ def test_egl_render_holds_one_binding_across_cameras_and_rows(monkeypatch):
         world.close()
 
 
+def test_split_renderer_reads_grouped_gpu_option():
+    from unienv_sim import PhysicsSpec, make_world
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    scene = projection_scene("mujoco.gl", ["depth"])
+    scene.physics = PhysicsSpec(backends={"mujoco": {"adapter": {"render_gpu": "system"}}})
+    world = make_world(scene, physics="reference", render="mujoco")
+    try:
+        initialize(world)
+        assert world.render_pipeline.renderers["mujoco"]._gpu == "system"
+    except GraphicsUnavailable as exc:
+        pytest.skip(str(exc))
+    finally:
+        world.close()
+
+
 def test_vulkan_probe_subprocess_matches_lavapipe():
     if not gpu.lavapipe():
         pytest.skip("requires a software Vulkan ICD")

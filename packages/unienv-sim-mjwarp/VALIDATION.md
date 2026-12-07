@@ -140,9 +140,9 @@ incompatible with this checkout's core.
 
 ## Revalidation after merging main `34e6316`
 
-The MuJoCo-family MjSpec assembly now lives in `unienv_sim_mujoco._scene`,
-using the unchanged native `Part` and address-map implementation in
-`unienv_sim_mujoco.family`. `unienv-sim-mjwarp` depends on `unienv-sim-mujoco`;
+The MuJoCo-family MjSpec assembly lives in `unienv_sim_mujoco.assembly`,
+with native `Part` and address maps in `unienv_sim_mujoco.model`.
+`unienv-sim-mjwarp` depends on `unienv-sim-mujoco`;
 neither simulator is imported during plugin discovery. The newer CPU
 native batch, collision-free parking, copy-on-write model properties, and
 EGL/Vulkan rendering paths are preserved. MJWarp has one render variant,

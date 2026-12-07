@@ -1,8 +1,11 @@
+import pytest
+
 from unienv_sim import Background, Lighting, RenderSpec, make_world
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.conformance.helpers import projection_scene
 
 
+@pytest.mark.hosting
 def test_hosted_cycles_and_view_options_reach_rna(blender_host):
     scene = projection_scene('blender.cycles', ('rgb', 'depth'))
     scene.lighting = Lighting(exposure_ev100=0., background=Background(color=(.12, .12, .12), intensity=1.2))
@@ -13,7 +16,9 @@ def test_hosted_cycles_and_view_options_reach_rna(blender_host):
                        render_options={'blender': {'device': 'cpu'}})
     try:
         initialize(world)
-        report = world.build_report()['native_options']['render']
+        build_report = world.build_report()
+        assert build_report['version'] == 3
+        report = build_report['native_options']['render']
         assert report['sections'] == {'blender': 'applied', 'blender.cycles': 'applied', 'blender.eevee': 'not applied'}
         settings = report['variants']['blender.cycles']['effective']
         assert settings['cycles']['samples'] == 2

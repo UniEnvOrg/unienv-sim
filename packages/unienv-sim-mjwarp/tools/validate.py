@@ -34,7 +34,7 @@ def vram():
 
 def build(scene, batch, **opts):
     start = time.perf_counter()
-    world = make_world(scene, physics="mjwarp", num_envs=batch, options=opts)
+    world = make_world(scene, physics="mjwarp", num_envs=batch, options={"adapter": opts})
     try:
         world.reload(seed=42)
         world.reload_stage2()

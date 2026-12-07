@@ -79,8 +79,8 @@ or set it to `true` before Python starts to restore preallocation.
 Set `JAX_COMPILATION_CACHE_DIR` or call
 `unienv_sim_mjx.cache.configure_compilation_cache()` before the first
 compilation. The helper defaults to `$XDG_CACHE_HOME/unienv_sim/mjx-xla` (or
-`~/.cache/unienv_sim/mjx-xla`). The `compilation_cache_dir` world option also
-configures it. Use a user-owned cache; cached executable code must be trusted.
+`~/.cache/unienv_sim/mjx-xla`). Set `compilation_cache_dir` under
+`PhysicsSpec.backends["mjx"]["adapter"]` to configure it per world. Use a user-owned cache; cached executable code must be trusted.
 Executable reuse depends on model topology, shapes, compiler options and device.
 
 Only the `reload` slot mode is supported. A full scene reload can select a

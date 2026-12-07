@@ -51,7 +51,7 @@ def test_graphs_and_native_views_on_nondefault_torch_stream():
 
     stream = torch.cuda.Stream()
     with torch.cuda.stream(stream):
-        world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=3, options={"substeps": 2}))
+        world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=3, options={"adapter": {"substeps": 2}}))
         try:
             _, data = world.native
             assert world.tensor("qpos").data_ptr() == data.qpos.ptr
@@ -72,7 +72,7 @@ def test_deferred_step_graph_captures_once_per_build_without_advancing_time():
     stream = torch.cuda.Stream()
     with torch.cuda.stream(stream):
         world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=2,
-                                      options={"substeps": 2, "defer_step_graph": True}))
+                                      options={"adapter": {"substeps": 2, "defer_step_graph": True}}))
         try:
             for _ in range(2):
                 assert set(world._graphs) == {"pose", "reset"}
@@ -186,6 +186,7 @@ def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
         item, = [row for row in metadata["fallbacks"] if row["rule_id"] == "output.mjwarp.splat.dc"]
         assert item["category"] == "approximated" and item["subject"] == ("_backdrop" if as_backdrop else "cloud")
         report = w.build_report()
+        assert report["version"] == 3
         assert item in report["render_fallbacks"]["mjwarp.raytrace"]
         assert report["render_fallbacks"]["mjwarp.raytrace"] == [row for row in report["fallbacks"]
             if row["role"] == "render" and row["consumer"] == "mjwarp.raytrace"]
@@ -283,7 +284,7 @@ def test_parked_choices_are_frozen_across_substeps():
     scene = SceneSpec(.02, objects=[ObjectSpec("floor", asset("floor.xml"), fixed=True)],
                       slots=[ObjectSlot("slot", [ObjectSpec("a", box, Pose((0, 0, .8))),
                                                  ObjectSpec("b", box, Pose((0, 0, .6)))], mode="park", p=[1, 0])])
-    w = initialize(make_world(scene, physics="mjwarp", num_envs=3, options={"substeps": 2}))
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=3, options={"adapter": {"substeps": 2}}))
     try:
         w.write_state({"slot": {"choice": [1]}}, mask=[False, True, False])
         for part in w._slots["slot"]:

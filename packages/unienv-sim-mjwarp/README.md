@@ -65,7 +65,8 @@ world.close()
   established at full reload, not changed per tick.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
-  `njmax_nnz`. Capacity warnings from MJWarp mean a model needs larger buffers
+  `njmax_nnz`, under `PhysicsSpec.backends["mjwarp"]["adapter"]`. Capacity warnings
+  from MJWarp mean a model needs larger buffers
   to simulate without dropping constraints or contacts. Rod, cloth and volume
   are supported; only cloth self-collision is claimed. Particles and native IK
   are not declared. Some native
