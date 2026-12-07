@@ -284,11 +284,16 @@ class ActuatorTargetNode(_GenericNode):
         self._action = action
 
     def pre_environment_step(self, dt, *, priority=0):
-        xp = self.backend
         action, self._action = self._action, None
+        target = self._physical_target(action, lambda: self.world.state()[self.entity])
+        self.world.set_actuator_targets(self.entity, self.kind, target, self._actuator_ids)
+
+    def _physical_target(self, action, read_state):
+        """Shared, side-effect-free action mapping (also used by functional nodes)."""
+        xp = self.backend
         if action is None:
             if self.kind == "position":
-                state = self.world.state()[self.entity]
+                state = read_state()
                 action = xp.where(self._scalar, state[f.JOINT_POS][:, self._reference_ids],
                                   state[self._command_field][:, self._command_ids])
             else:
@@ -298,11 +303,11 @@ class ActuatorTargetNode(_GenericNode):
             if self.normalized:
                 action = self._act_low + (action + 1) * 0.5 * (self._act_high - self._act_low)
             if self.mode == "delta":
-                base = self.world.state()[self.entity].get(self._reference)
+                base = read_state().get(self._reference)
                 if base is None:
                     raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
                 action = base[:, self._reference_ids] + action
-        self.world.set_actuator_targets(self.entity, self.kind, xp.clip(action, self._low, self._high), self._actuator_ids)
+        return xp.clip(action, self._low, self._high)
 
 
 class CameraNode(_GenericNode):

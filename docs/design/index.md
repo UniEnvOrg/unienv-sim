@@ -678,22 +678,22 @@ Every physics backend implements the World interface, so every physics backend g
 | World type | World | FuncWorld (+ stateful adapter) | World | World | World | ❌ n/a |
 | Parallel envs | 🟡 processes | ✅ vmap | ✅ GPU | ✅ GPU | ✅ GPU | ❌ n/a |
 | Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
-| Object slot modes (`slot_modes`) | `park`, `reload` | not shipped | `park`, `reload` | `park`, `reload` | not shipped | n/a |
-| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
-| Cloth / soft | ✅ flex | ❌ limited | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
+| Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | not shipped | n/a |
+| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
+| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
 | Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | 🟡 Newton MPM, experimental | ❌ n/a |
-| Devices | ✅ CPU | ✅ JAX: CPU, GPU, ROCm | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
+| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
 | Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
-| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | not shipped |
-| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles, EEVEE planned |
+| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | host arrays |
+| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
-**MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and gradients through the simulation. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
+**MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and autodiff where supported by the upstream solver. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
 
 ### Array placement and graphics paths
 
@@ -715,6 +715,7 @@ Default selection is the first available verified path. A pinned path is never s
 unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
 `RenderRole.graphics_setup` checks and prepares local loaders before simulator imports; the composer exposes the
 selected `(api, device)` pairs as `Renderer.graphics_paths` and passes options separately from physics options.
+Remote roles resolve availability inside the host, not in the client interpreter.
 
 Output metadata carries `render_api`, `render_device` (device family), `render_gpu` (local renderer index when known,
 otherwise `None`), and optionally `render_hardware` (driver-reported name) and `render_vendor`. Overlay metadata
@@ -722,9 +723,9 @@ inherits its base RGB renderer's drawing provenance. The conformance projection 
 pairings for every verified local path, reporting each separately; `--graphics-path BACKEND.VARIANT/API/DEVICE`
 can force a documented path for verification.
 
-### Adapters from functional to stateful (to add to UniEnvPy)
+### Adapters from functional to stateful
 
-UniEnvPy converts functional to stateful only for whole environments (`FuncEnvBasedEnv`) and policies (`FuncPolicyBasedPolicy`), not for worlds and nodes. Two adapters close that gap:
+UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies (`FuncPolicyBasedPolicy`), worlds and nodes:
 
 | Adapter | Behavior |
 | --- | --- |

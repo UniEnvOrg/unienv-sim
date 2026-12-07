@@ -17,6 +17,8 @@ def pytest_addoption(parser):
                           "(default: mujoco when requested); testing backends are never compared")
     group.addoption("--graphics-path", action="append", default=None,
                      help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
+    group.addoption("--anchor-subprocess", action="store_true",
+                    help="host the drift anchor in a separate process using the current interpreter")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 

@@ -75,7 +75,8 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
     record_property("graphics_path", report)
     provenance = []
     record_property("render_devices", provenance)
-    for pairing in ("default", "split"):
+    pairings = ("default", "split") if get_backend(sim_backend).physics is not None else ("split",)
+    for pairing in pairings:
         render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
         outputs = variant_caps.outputs & {"rgb", "depth", "seg_link"}
         if not outputs:
