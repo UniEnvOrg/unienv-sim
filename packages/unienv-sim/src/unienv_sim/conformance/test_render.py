@@ -56,10 +56,12 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
             if "rgb" in frames:
                 assert frames["rgb"].shape == (1, 80, 112, 3) and frames["rgb"].dtype == np.uint8
             k = scene.cameras[0].intrinsics
-            labels = world.render_pipeline.renderers[render].segmentation_labels() if "seg" in frames else {}
+            labels = world.render_pipeline.segmentation_labels("camera") if "seg" in frames else {}
             if "seg" in frames:
                 assert frames["seg"].dtype == np.int32
                 assert set(np.unique(frames["seg"])) <= labels.keys()
+                assert world.render_pipeline.output_metadata("camera", "seg")["labels"] == {
+                    str(key): label for key, label in labels.items()}
             for name, (x, y, z) in [("marker", (.32, -.15, 1.55)), ("other", (-.26, .33, 1.85))]:
                 front = z - .09  # camera z of the front face (not range from the optical center)
                 u, v = k.fx*x/front + k.cx, k.fy*y/front + k.cy
@@ -210,3 +212,48 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
         # Inspect only the box surface. A change confined to a skybox fails.
         red, blue = pixels
         assert red[0] > blue[0] and blue[2] > red[2], (variant, red, blue)
+
+
+@pytest.mark.parametrize("pass_kind", ["native", "overlay"])
+def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
+    caps = render_role.capabilities
+    variants = []
+    for variant in caps.renderers:
+        variant_caps = caps.variants.get(variant, caps)
+        if (pass_kind == "native" and variant_caps.debug_draw_separate_pass or
+                pass_kind == "overlay" and {"rgb", "depth"} <= variant_caps.outputs):
+            variants.append(variant)
+    if not variants:
+        pytest.skip(f"no renderer supports the {pass_kind} debug pass")
+    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    for variant in variants:
+        route = f"{sim_backend}.{variant}"
+        outputs = ({"rgb_debug": route} if pass_kind == "native" else
+                   {"rgb": route, "depth": route, "rgb_debug": "overlay"})
+        k = Intrinsics(120, 120, 64, 48)
+        camera = CameraSpec("camera", (128, 96), k, outputs=outputs)
+        scene = SceneSpec(.02, cameras=[camera], objects=[
+            ObjectSpec("block", asset("box.urdf"), fixed=True, pose=Pose((0, .28, 1.4)))])
+        world = make_world(scene, physics=physics, render=sim_backend)
+        try:
+            initialize(world)
+            pipeline = world.render_pipeline
+            clean = host(pipeline.render(["camera"])["camera"]["rgb_debug"])[0].copy()
+            start, end = (-.2, 0, 1.), (.2, 0, 1.)
+            expected = [k.cx + k.fx * p[0] / p[2] for p in (start, end)]
+            for primitive in ("arrow", "frame"):
+                world.viz.end_frame()
+                if primitive == "arrow":
+                    world.viz.arrow(start, end, width=.015, color=(0, 1, 0, 1))
+                else:
+                    # The red axis of this frame should project to the same endpoints.
+                    world.viz.frame(Pose(start), scale=end[0] - start[0])
+                drawn = host(pipeline.render(["camera"])["camera"]["rgb_debug"])[0]
+                # Ignore small antialiasing/shading differences. Allow pixel rounding,
+                # stroke thickness and perspective on the visible surface of the arrow.
+                _, xx = np.nonzero(np.max(np.abs(drawn.astype(int) - clean), axis=-1) > 20)
+                assert len(xx), (route, pass_kind, primitive)
+                np.testing.assert_allclose([xx.min(), xx.max()], expected, atol=4,
+                                           err_msg=f"{route} {pass_kind}: {primitive}")
+        finally:
+            world.close()

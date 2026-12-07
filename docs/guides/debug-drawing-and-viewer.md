@@ -13,7 +13,7 @@ Add `"rgb_debug"` to a camera's outputs. That alone enables `world.viz`; without
 Output:
 
 ```text
-mujoco mujoco.gl debug pixels per env: [177 128]
+mujoco mujoco.gl debug pixels per env: [334 285]
 reference overlay debug pixels per env: [228 182]
 enabled: False
 enabled: True ['points']
@@ -22,16 +22,13 @@ enabled: False
 
 Left, the clean `rgb`; right, `rgb_debug`. Top: MuJoCo's native separate pass. Bottom: the core's depth-tested overlay on the reference renderer. The green sphere is masked to env 0, so env 1 shows fewer debug pixels; the arrow passes in front of the pedestal and is drawn over it.
 
-!!! bug "Known issue: arrow length in MuJoCo's native pass"
-    On `main`, MuJoCo's native debug pass draws arrows, and the axes of `frame`, at **half** their length: in the image above, the native arrow (top) ends halfway, while the overlay (bottom) draws the full 0.4 m. Lines, points, spheres, meshes and the overlay are drawn at the right size. Until this is fixed, route `rgb_debug` to `"overlay"` when arrow lengths matter. The conformance kit checks that the debug pass never reaches `rgb`, not the drawn geometry, so it does not catch this.
-
 ![rgb and rgb_debug on MuJoCo (top) and the reference renderer (bottom)](../img/debug-drawing.png)
 
 Points to remember:
 
 - Drawings never reach `rgb`.
 - Persistent drawings (`persistent=True`) stay until `clear(name)`; transient ones last one control frame, so issue them from a node's step hook if they should appear in that step's camera observation.
-- The overlay needs `rgb`, `depth` and explicit `Intrinsics`. It runs in NumPy on CPU, or in Warp on CUDA with the `overlay` extra.
+- The overlay needs `rgb`, `depth` and camera intrinsics (explicit `Intrinsics` or a registered preset). It runs in NumPy on CPU, or in Warp on CUDA with the `overlay` extra.
 
 ## The viewer
 

@@ -318,6 +318,9 @@ class ClassicGL:
                 for a, b, col in segments:
                     g = geom(shape, (0, 0, 0), a, col)
                     mj.mjv_connector(g, shape, p.get("width", .005), a, b)
+                    if shape == mj.mjtGeom.mjGEOM_ARROW:
+                        # mjv_connector stores a half-length but the arrow mesh spans +Z only.
+                        g.size[2] *= 2
             elif kind == "text":
                 g = geom(mj.mjtGeom.mjGEOM_LABEL, (0, 0, 0), p["position"], color)
                 g.label = str(p["text"])[:80]
