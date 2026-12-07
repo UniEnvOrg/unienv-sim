@@ -161,3 +161,45 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         assert pipe.output_metadata('points', 'rgb')['asset_sources']['prop']['option'] == 'one'
     finally:
         world.close()
+
+
+def test_alternative_mjcf_wrapper_is_not_a_canonical_link(tmp_path):
+    pytest.importorskip("mujoco")
+    portable = urdf(tmp_path, "portable")
+    native = tmp_path / "native.xml"
+    native.write_text('<mujoco><worldbody><body name="base"><geom name="visual0" type="box" size=".5 .5 .5" '
+                      'mass="0" contype="0" conaffinity="0"/></body></worldbody></mujoco>')
+    asset = Asset.load(ranked(native, portable), canonical_option="portable")
+    handle = asset.handle("reference", "render")
+    assert handle.file("mjcf") == native
+    assert [link.name for link in handle.ir.links] == ["base"]
+    assert handle.provenance.considered[0]["fallback_items"] == []
+    generated = handle.file("ir-json")
+    assert handle.provenance.selection.option.name == "native"
+    assert Asset.load(generated).ir.root == "base"
+
+
+def test_native_mdl_declaration_only_applies_to_verbatim_render_input(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from unienv_sim._reference.spec import BACKEND
+
+    preferred = urdf(tmp_path, "native")
+    portable = urdf(tmp_path, "portable")
+    # Unit test the boundary independently of a Kit installation.
+    real = asset_module._read
+
+    def read(path, **kwargs):
+        result = real(path, **kwargs)
+        if path == preferred:
+            return replace(result, loss=LossReport((LossEntry("mdl_material", "surface", "dropped"),)))
+        return result
+
+    monkeypatch.setattr(asset_module, "_read", read)
+    asset = Asset.load(ranked(preferred, portable))
+    asset._backends['reference'] = replace(BACKEND, render=replace(BACKEND.render, asset_targets=("urdf+glb",),
+                                                                  native_asset_features=frozenset({"mdl_material"})))
+    handle = asset.handle('reference', 'render')
+    assert handle.file('urdf+glb') == preferred and not handle.provenance.selection.fallbacks
+    handle.file('ir-json')
+    assert handle.source_path == portable  # A material the exporter cannot see is still lost on conversion.

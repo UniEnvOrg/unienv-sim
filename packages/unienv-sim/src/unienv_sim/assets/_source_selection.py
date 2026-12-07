@@ -38,6 +38,40 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=()):
         yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, not appearance)
 
 
+def comparison_source(expected, actual, joints, bodies):
+    """Ignore an empty native world wrapper and importer-synthesized fixed-edge names.
+
+    The physical link names remain intact, so verbatim asset attachments need
+    no additional alias. Only a single identity fixed edge can be contracted.
+    """
+    from ..scene.spec import Pose
+    from ._resources import replace_ir
+
+    if actual.root == "world" and bodies.get(actual.root, actual.root) != expected.root:
+        world = next((link for link in actual.links if link.name == actual.root), None)
+        children = [joint for joint in actual.joints if joint.parent == actual.root]
+        if (world is not None and not (world.visuals or world.collisions or world.inertial)
+                and len(children) == 1 and children[0].type == "fixed" and children[0].origin == Pose()
+                and bodies.get(children[0].child, children[0].child) == expected.root
+                and not any(frame.link == world.name for frame in actual.frames)
+                and not any(world.name in (loop.link_a, loop.link_b) for loop in actual.loop_closures)
+                and not any(world.name in pair for pair in actual.collision_filter.exclude_pairs)
+                and not any(world.name in members for members in actual.collision_filter.groups.values())):
+            actual = replace_ir(actual, root=children[0].child,
+                                links=tuple(link for link in actual.links if link is not world),
+                                joints=tuple(joint for joint in actual.joints if joint != children[0]))
+    if actual.provenance is not None and actual.provenance.source_format in {"mjcf", "usd"}:
+        # Unlike movable joints, fixed edge names in these imports may be
+        # synthesized from link names. They don't occupy state slices.
+        fixed = {(joint.parent, joint.child): joint.name for joint in expected.joints if joint.type == "fixed"}
+        joints = dict(joints)
+        for joint in actual.joints:
+            pair = bodies.get(joint.parent, joint.parent), bodies.get(joint.child, joint.child)
+            if joint.type == "fixed" and pair in fixed:
+                joints.setdefault(joint.name, fixed[pair])
+    return actual, joints
+
+
 def dynamics_differences(expected, actual):
     """Meaning not covered by the tree, drive and contact eligibility comparison."""
     from collections.abc import Mapping

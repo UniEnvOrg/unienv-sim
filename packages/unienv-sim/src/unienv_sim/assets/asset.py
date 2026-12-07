@@ -20,7 +20,8 @@ from ..scene.alternatives import Alternative, Alternatives, FallbackItem, Option
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare, compare_features
-from ._source_selection import AssetSelection, consumer_keys, dynamics_differences, installed_keys, loss_fallbacks
+from ._source_selection import (AssetSelection, comparison_source, consumer_keys, dynamics_differences, installed_keys,
+                                loss_fallbacks)
 from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
@@ -321,14 +322,15 @@ class Asset:
         checked = (path, key, role)
         if checked not in self._alternative_checks:
             canonical = self._imports[self._canonical].ir
-            joints, bodies = self._joint_map.get(key), self._body_map.get(key)
-            problems = compare(canonical, source.ir, joints, bodies, physics=role != "render")
-            if not problems and role != "render" and source.ir is not canonical:
+            joints, bodies = self._joint_map.get(key, {}), self._body_map.get(key, {})
+            actual, joints = comparison_source(canonical, source.ir, joints, bodies)
+            problems = compare(canonical, actual, joints, bodies, physics=role != "render")
+            if not problems and role != "render" and actual is not canonical:
                 problems = tuple(detail for _, _, detail in compare_features(
-                    canonical, source.ir, joints or {}, bodies or {}, physics=True, render=False))
+                    canonical, actual, joints, bodies, physics=True, render=False))
                 from ._rename import rename_ir
 
-                renamed = rename_ir(source.ir, joints or {}, bodies or {})
+                renamed = rename_ir(actual, joints, bodies)
                 problems += tuple(dynamics_differences(canonical, renamed))
             self._alternative_checks[checked] = ConsistencyReport(key, not problems, problems)
         return self._alternative_checks[checked]
@@ -439,7 +441,11 @@ class AssetHandle:
             return self._asset.ir, ()
         from ._rename import rename_ir
 
-        ir = rename_ir(source.ir, self._asset._joint_map.get(self._key, {}), self._asset._body_map.get(self._key, {}))
+        actual = source.ir
+        joints, bodies = self._asset._joint_map.get(self._key, {}), self._asset._body_map.get(self._key, {})
+        if self.ranked:
+            actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies)
+        ir = rename_ir(actual, joints, bodies)
         repairs = ()
         if self.ranked and self._asset._repair == "inertia":
             from .repair import repair_inertia
