@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from typing import Any, Mapping, Optional, Sequence
 
 import numpy as np
@@ -41,14 +43,11 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             variant = variant if sep else caps.renderers[0]
             if variant not in caps.renderers:
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
-            backend_caps, caps = caps, caps.variants.get(variant, caps)
+            caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.devices:
                 raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
-            if (scene.lighting.env_map is not None and output in {"rgb", "rgb_debug"}
-                    and backend_caps.env_map_lighting and not caps.env_map_lighting):
-                raise ValueError(f"Renderer {backend}.{variant}: environment-map lighting needed by {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 raise ValueError(f"Renderer {backend}.{variant} does not support batched camera environments")
@@ -85,7 +84,7 @@ def _output_spec(camera, output, xp):
 
 class RenderPipeline:
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
-                 default: Optional[str] = None, capabilities=None, assets=None):
+                 default: Optional[str] = None, capabilities=None, assets=None, lighting=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
@@ -98,6 +97,37 @@ class RenderPipeline:
         self._pending = {}
         self._cache = {}
         self.check()
+        if lighting is None:
+            from .lighting import resolve
+
+            lighting = {}
+            variants = {r for outputs in self._routes.values() for r in outputs.values() if r is not None}
+            for name, variant in sorted(variants):
+                caps = self.capabilities[name]
+                lighting.setdefault(name, {})[variant] = resolve(
+                    world.scene.lighting, caps.variants.get(variant, caps).lighting,
+                    consumer=f"{name}.{variant}", override_keys=(f"{name}.{variant}", f"{name}:render", name, "*"),
+                    num_envs=world.batch_size)
+        self._lighting = lighting
+        self._lighting_logged = False
+        for name, renderer in self.renderers.items():
+            renderer._lighting_plans = self._lighting.get(name, {})
+            renderer._render_routes = {cam: {out: route[1] for out, route in outputs.items()
+                                             if route is not None and route[0] == name}
+                                       for cam, outputs in self._routes.items()}
+
+    def lighting_report(self):
+        """Capability-only selections for the renderer variants used by this world."""
+        return {plan.selection.consumer: plan.selection
+                for variants in self._lighting.values() for plan in variants.values()}
+
+    def _warn_lighting(self):
+        if not self._lighting_logged:
+            logger = logging.getLogger(__name__)
+            for selection in self.lighting_report().values():
+                if selection.fallbacks:
+                    logger.warning("Lighting fallbacks: %s", selection.describe())
+            self._lighting_logged = True
 
     def check(self) -> None:
         """Check output support and shared scene/camera requirements for mixed renderers."""
@@ -108,7 +138,7 @@ class RenderPipeline:
     def output_metadata(self, camera: str, output: str):
         route = self._routes[camera][output]
         if route is None:
-            data = {"renderer": "overlay"}
+            data = {"renderer": "overlay", "lighting": self.output_metadata(camera, "rgb")["lighting"]}
             if self.render_mask is not None and any(
                 self.renderers[self._routes[camera][key][0]] is not self.world for key in ("rgb", "depth")
             ):
@@ -121,6 +151,8 @@ class RenderPipeline:
         data["renderer"] = f"{backend}.{variant}"
         if self.render_mask is not None and self.renderers[backend] is not self.world:
             data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
+        if output in ("rgb", "rgb_debug"):
+            data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
         if output == "seg":
             data["labels"] = {str(key): label for key, label in self.renderers[backend].segmentation_labels().items()}
         return data
@@ -134,8 +166,16 @@ class RenderPipeline:
                 renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
 
     def _update_scene(self, sample, mask):
-        for renderer in self.renderers.values():
-            if renderer is not self.world:
+        for name, renderer in self.renderers.items():
+            if renderer is self.world:
+                continue
+            if "_lighting" in sample.values and any(p.resamples for p in self._lighting.get(name, {}).values()):
+                # Masked reload retains the other rows' draws. Rebuild this split
+                # renderer from the retained batch (new HDR textures and a changed
+                # set of lights can require new native resources), not the physics.
+                physics, visual = self._assets[name]
+                renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
+            else:
                 renderer.update_scene(sample, mask=mask)
 
     def _close(self):

@@ -11,7 +11,10 @@ from typing import Literal, Optional, Union
 import numpy as np
 
 from ..scene._codec import encode as encode_scene
-from ..scene.spec import Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
+from ..scene.alternatives import Alternatives, as_alternatives
+from ..scene.spec import DiskLight, DistantLight, Intrinsics, ObjectSpec, PointLight, Pose, RectLight, RobotSpec, SceneSpec, SpotLight
+from ..world.lighting import (candela, direction, diffuse_gain, light_kind, sampled_lighting, spot_exponent,
+                              temperature_rgb)
 from ..state.kinematics import joint_motion_pose, link_pose_map
 from ._kinematics import compose, rotation
 from ._resources import replace_ir
@@ -155,11 +158,17 @@ def _cameras(scene, sampler, out):
         yield camera, compose(p, Pose(quat=(0, 1, 0, 0))), intrinsics  # OpenCV -> graphics
 
 
-def _lights(scene, sampler):
-    light_values = sampler.values.get("_lighting", {}).get("lights", {})
-    for i, light in enumerate(scene.lighting.lights):
-        values = light_values.get(str(i), {})
-        yield i, light, sampler.pose(light.pose, values.get("pose")), sampler.leaf(light.intensity, values.get("intensity"))
+def _export_lighting(scene, sampler, out):
+    options = as_alternatives(scene.lighting)
+    index = options.ranked()[0]
+    if isinstance(scene.lighting, Alternatives):
+        out.loss("lighting_alternatives", "scene", f"only highest ranked option {options.options[index].label()} is exported")
+    values = sampler.values["_lighting"]["options"][str(index)]
+    return sampled_lighting(options.options[index].value, values)
+
+
+def _color(light):
+    return light.color if light.temperature_k is None else temperature_rgb(light.temperature_k)
 
 
 def _mjcf(scene, out, entities, sampler):
@@ -221,16 +230,25 @@ def _mjcf(scene, out, entities, sampler):
         spec.visual.map.znear, spec.visual.map.zfar = near/extent, far/extent
         if any((c.near, c.far) != (near, far) for c in scene.cameras):
             out.loss("camera_clipping", "scene", "MJCF shares a scene-wide clipping range", "approximated")
-    for i, light, pose, strength in _lights(scene, sampler):
-        types = {"directional": mj.mjtLightType.mjLIGHT_DIRECTIONAL,
-                 "point": mj.mjtLightType.mjLIGHT_POINT, "spot": mj.mjtLightType.mjLIGHT_SPOT}
-        if light.kind not in types:
-            out.loss("light", str(i), "area light represented by a point light", "approximated")
-        spec.worldbody.add_light(name=f"Light_{i}", type=types.get(light.kind, types["point"]),
-                                 pos=pose.position, dir=rotation(pose.quat) @ (0., 0., -1.),
-                                 castshadow=light.cast_shadows, intensity=strength, diffuse=light.color)
-    if scene.lighting.env_map is not None:
-        out.loss("environment_map", "scene", "portable HDR environment lighting not authored in MJCF")
+    lighting = _export_lighting(scene, sampler, out)
+    spec.visual.headlight.active = 0
+    for i, light in enumerate(lighting.lights):
+        if isinstance(light, (RectLight, DiskLight)):
+            out.loss("light", light.name, "area light represented by a cosine-falloff spot", "approximated")
+            light = SpotLight(light.name, light.pose, light.color, light.temperature_k, light.cast_shadows,
+                              light.power, cone_angle=90., cone_softness=1.)
+        kind = {"distant": "DIRECTIONAL", "point": "POINT", "spot": "SPOT"}[light_kind(light)]
+        strength = light.illuminance if isinstance(light, DistantLight) else candela(light)
+        spec.worldbody.add_light(name=f"Light_{i}", type=mj.mjtLightType.__members__[f"mjLIGHT_{kind}"],
+                                 pos=light.pose.position, dir=direction(light.pose), castshadow=light.cast_shadows,
+                                 diffuse=np.asarray(_color(light))*diffuse_gain(strength, lighting.exposure_ev100),
+                                 attenuation=(1., 0., 0.) if isinstance(light, DistantLight) else (0., 0., 1.),
+                                 **(dict(cutoff=light.cone_angle, exponent=spot_exponent(light.cone_angle, light.cone_softness))
+                                    if isinstance(light, SpotLight) else {}))
+    if lighting.dome is not None:
+        out.loss("dome", "scene", "portable MJCF export omits scene dome lighting")
+    if lighting.background is not None:
+        out.loss("background", "scene", "portable MJCF export omits the scene background")
     if initial:
         model = spec.compile()
         qpos = model.qpos0.copy()
@@ -271,28 +289,52 @@ def _usd(scene, out, entities, sampler):
         cam.CreateHorizontalApertureOffsetAttr((w/2-k.cx)*f/k.fx)
         cam.CreateVerticalApertureOffsetAttr((k.cy-h/2)*f/k.fy)
         cam.CreateClippingRangeAttr(Gf.Vec2f(camera.near, camera.far))
-    for i, light, pose, strength in _lights(scene, sampler):
-        cls = {"directional": UsdLux.DistantLight, "area": UsdLux.RectLight}.get(light.kind, UsdLux.SphereLight)
+    lighting = _export_lighting(scene, sampler, out)
+    for i, light in enumerate(lighting.lights):
+        cls = {DistantLight: UsdLux.DistantLight, RectLight: UsdLux.RectLight, DiskLight: UsdLux.DiskLight,
+               PointLight: UsdLux.SphereLight, SpotLight: UsdLux.SphereLight}[type(light)]
         prim = cls.Define(stage, f"/World/Light_{i}")
-        usd.transform(prim, pose)
-        prim.CreateColorAttr(usd.vector(light.color))
-        prim.CreateIntensityAttr(strength)
-        if light.kind in ("point", "spot"):
-            prim.CreateTreatAsPointAttr(True)
-        if light.kind == "spot":
-            UsdLux.ShapingAPI.Apply(prim.GetPrim()).CreateShapingConeAngleAttr(45.)
+        prim.GetPrim().SetDisplayName(light.name)
+        usd.transform(prim, light.pose)
+        prim.CreateColorAttr(usd.vector(_color(light)))
+        if isinstance(light, DistantLight):
+            prim.CreateIntensityAttr(light.illuminance)
+            prim.CreateAngleAttr(light.angle)
+        else:
+            prim.CreateIntensityAttr(light.power)
+            prim.CreateNormalizeAttr(True)
+            if isinstance(light, (PointLight, DiskLight)):
+                prim.CreateRadiusAttr(light.radius)
+            if isinstance(light, PointLight):
+                prim.CreateTreatAsPointAttr(light.radius == 0.)
+            if isinstance(light, RectLight):
+                prim.CreateWidthAttr(light.size[0])
+                prim.CreateHeightAttr(light.size[1])
+            if isinstance(light, SpotLight):
+                shaping = UsdLux.ShapingAPI.Apply(prim.GetPrim())
+                shaping.CreateShapingConeAngleAttr(light.cone_angle)
+                shaping.CreateShapingConeSoftnessAttr(light.cone_softness)
         UsdLux.ShadowAPI.Apply(prim.GetPrim()).CreateShadowEnableAttr(light.cast_shadows)
-    if scene.lighting.env_map is not None:
-        sampled = sampler.values.get("_lighting", {})
-        source = sampler.leaf(scene.lighting.env_map, sampled.get("env_map"))
-        path = out.resource(Path(source).suffix)
-        shutil.copyfile(source, path)
+    if lighting.dome is not None:
+        source = lighting.dome
         dome = UsdLux.DomeLight.Define(stage, "/World/Environment")
-        dome.CreateTextureFileAttr(Sdf.AssetPath("./" + path.relative_to(out.root).as_posix()))
-        dome.CreateTextureFormatAttr("latlong")
-        dome.CreateIntensityAttr(sampler.leaf(scene.lighting.env_map_intensity, sampled.get("env_map_intensity")))
-        theta = sampler.leaf(scene.lighting.env_map_rotation, sampled.get("env_map_rotation"))
+        if source.texture is not None:
+            path = out.resource(Path(source.texture).suffix)
+            shutil.copyfile(source.texture, path)
+            dome.CreateTextureFileAttr(Sdf.AssetPath("./" + path.relative_to(out.root).as_posix()))
+            dome.CreateTextureFormatAttr("latlong" if source.layout == "latlong" else "mirroredBall")
+            if source.layout != "latlong":
+                out.loss("dome.layout", "scene", "UsdLux has no cubemap cross texture format; renderer-specific import required")
+                dome.GetTextureFormatAttr().Clear()
+        dome.CreateColorAttr(usd.vector(source.color))
+        dome.CreateIntensityAttr(source.intensity)
+        UsdLux.ShadowAPI.Apply(dome.GetPrim()).CreateShadowEnableAttr(source.cast_shadows)
+        if not source.visible:
+            out.loss("dome.visibility", "scene", "portable UsdLux does not separate dome visibility from lighting")
+        theta = source.rotation
         usd.transform(dome, Pose(quat=(math.cos(theta/2), 0, 0, math.sin(theta/2))))
+    if lighting.background is not None:
+        out.loss("background", "scene", "portable USD export omits the non-lighting background")
     return usd.finish(stage, out, "scene.usda")
 
 
@@ -365,25 +407,39 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
             resources[ref] = serialized
             return serialized
 
-        env = editable.lighting.env_map
-        if isinstance(env, Choice):
-            env = replace(env, options=tuple(map(transfer, env.options)))
-        elif isinstance(env, Fixed):
-            env = replace(env, value=transfer(env.value))
-        elif env is not None:
-            env = transfer(env)
-        editable = replace(editable, lighting=replace(editable.lighting, env_map=env),
-                           splats=tuple(replace(s, file=transfer(s.file)) for s in editable.splats))
+        def bundle_map(spec):
+            if spec is None or spec.texture is None:
+                return spec
+            ref = spec.texture
+            if isinstance(ref, Choice):
+                ref = replace(ref, options=tuple(map(transfer, ref.options)))
+            elif isinstance(ref, Fixed):
+                ref = replace(ref, value=transfer(ref.value))
+            else:
+                ref = transfer(ref)
+            return replace(spec, texture=ref)
+
+        def bundle_lighting(lighting):
+            return replace(lighting, background=bundle_map(lighting.background), dome=bundle_map(lighting.dome))
+
+        lighting = editable.lighting
+        if isinstance(lighting, Alternatives):
+            lighting = replace(lighting, options=tuple(replace(o, value=bundle_lighting(o.value)) for o in lighting.options))
+        else:
+            lighting = bundle_lighting(lighting)
+        editable = replace(editable, lighting=lighting, splats=tuple(replace(s, file=transfer(s.file)) for s in editable.splats))
         data["scene"] = editable.to_dict()
         data["resources"] = resources
     else:
         for c, pose, k in _cameras(scene, sampler, out):
             # Manifest does not define renderer camera and light schemas.
             out.loss("camera", c.name, "URDF scene manifest is placement-only")
-        if scene.lighting.env_map is not None:
-            out.loss("environment_map", "scene", "URDF scene manifest is placement-only")
-        for i, _ in enumerate(scene.lighting.lights):
-            out.loss("light", str(i), "URDF scene manifest is placement-only")
+        lighting = _export_lighting(scene, sampler, out)
+        for part in ("dome", "background"):
+            if getattr(lighting, part) is not None:
+                out.loss(part, "scene", "URDF scene manifest is placement-only")
+        for light in lighting.lights:
+            out.loss("light", light.name, "URDF scene manifest is placement-only")
     main = out.path("scene.json")
     main.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
     return main

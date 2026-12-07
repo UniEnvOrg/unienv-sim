@@ -115,6 +115,8 @@ class Alternatives(Generic[T]):
         if len(set(priorities)) != len(priorities):
             raise ValueError(f"Alternative priorities must be unique, got {priorities}")
         names = [o.name for o in self.options if o.name is not None]
+        if any(not isinstance(n, str) or not n for n in names):
+            raise ValueError("Alternative names must be non-empty strings")
         if len(set(names)) != len(names):
             raise ValueError(f"Alternative names must be unique, got {names}")
         if self.select not in ("fewest_fallbacks", "priority"):
@@ -129,7 +131,7 @@ class Alternatives(Generic[T]):
     def index(self, ref: OptionRef) -> int:
         """The position of the option with this priority (int) or name (str)."""
         for i, option in enumerate(self.options):
-            if (option.name == ref) if isinstance(ref, str) else (not isinstance(ref, bool) and option.priority == ref):
+            if (option.name == ref) if isinstance(ref, str) else (type(ref) is int and option.priority == ref):
                 return i
         known = ", ".join(o.label() for o in self.options)
         raise ValueError(f"No alternative {ref!r}; options are {known}")

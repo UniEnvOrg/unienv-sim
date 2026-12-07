@@ -11,8 +11,10 @@ from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
 from ..scene.spec import SceneSpec
+from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.sample import _mask_ids
 from ..state.layout import slot_entity, split_slot_assets
+from .lighting import resolve
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -85,7 +87,7 @@ def make_world(
     Camera outputs can select additional backends or renderer variants. The world
     is built on the first reset. Remote hosts are not implemented yet.
     """
-    from ..plugins.registry import _load, get_backend
+    from ..plugins.registry import _load, backends, get_backend
 
     if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
         raise ValueError("num_envs must be a positive integer")
@@ -128,8 +130,29 @@ def make_world(
         rows = get_backend_from_tensor(render_mask).to_numpy(render_mask)
     else:
         rows = render_mask
-    _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
-            fused_device=_device_kind(device) if device is not None else None)
+    routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+                     fused_device=_device_kind(device) if device is not None else None)
+    if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
+        known = {"*"}
+        for status in backends().values():
+            backend = status.spec
+            if backend.render:
+                known.update(f"{backend.name}.{v}" for v in backend.render.capabilities.renderers)
+            for role in ("render", "physics"):
+                if getattr(backend, role):
+                    for key in (backend.name, *backend.families):
+                        known.update((key, f"{key}:{role}"))
+        check_override_keys(scene.lighting, known, what="lighting")
+    plans = {}
+    # Build the recipe for each routed variant before importing either simulator role.
+    variants = {route for outputs in routes.values() for route in outputs.values() if route is not None}
+    for name, variant in sorted(variants):
+        caps = capabilities[name]
+        consumer = f"{name}.{variant}"
+        families = tuple(f for f in render_specs[name].families if f != name)
+        keys = (consumer, f"{name}:render", name, *(f"{f}:render" for f in families), *families, "*")
+        plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
+                                                     consumer=consumer, override_keys=keys, num_envs=num_envs)
     if physics_host is not None or render_host is not None:
         raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
     if spec.physics.world_type != "world":
@@ -171,7 +194,7 @@ def make_world(
         render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
         renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
     world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                           default=default, capabilities=capabilities, assets=handles)
+                                           default=default, capabilities=capabilities, assets=handles, lighting=plans)
     return world
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import lru_cache
 from hashlib import blake2b
 from math import prod
@@ -10,7 +10,8 @@ from typing import Any, Mapping, Optional
 
 import numpy as np
 
-from .dist import Choice, Dist, Fixed, ResampleOn
+from .alternatives import as_alternatives
+from .dist import Choice, Dist, Fixed, Normal, ResampleOn, Uniform
 from .spec import Pose, SceneSpec
 
 _PHASES = {"build": 0, "reload": 1, "reset": 2}
@@ -70,7 +71,8 @@ class SceneSample:
     Fixed/structural asset overrides remain on the spec for asset processing.
     Slots expose ``values[slot]["choice"]`` (integer indices) and nested
     per-choice values under ``values[slot]["choices"][choice.name]``. Lights
-    are under ``values["_lighting"]["lights"]`` keyed by stringified index.
+    are under ``values["_lighting"]["options"][str(index)]["lights"]`` keyed by name.
+    Each option also stores its own ``background`` and ``dome`` draws.
     """
     phase: ResampleOn
     env_ids: np.ndarray
@@ -144,13 +146,27 @@ class SceneSampler:
         def leaf(value, path):
             if isinstance(value, Mapping):
                 return {k: leaf(v, (*path, k)) for k, v in value.items() if v is not None}
+            pose = path[-1] in ("pose", "base_pose")
+            if pose and isinstance(value, (Normal, Uniform)):
+                value = replace(value, **{k: _plain(getattr(value, k)) for k in ("low", "high", "mean")
+                                         if hasattr(value, k)})
             if isinstance(value, Choice):
                 options = np.asarray([_plain(option) for option in value.options])
-                return options[sample_dist(value, path)]
-            if isinstance(value, Dist) and not isinstance(value, Fixed):
-                return sample_dist(value, path)
-            a = np.asarray(_plain(value.value if isinstance(value, Fixed) else value))
-            return np.broadcast_to(a, (len(ids), *a.shape)).copy()
+                a = options[sample_dist(value, path)]
+            elif isinstance(value, Dist) and not isinstance(value, Fixed):
+                a = sample_dist(value, path)
+            else:
+                a = np.asarray(_plain(value.value if isinstance(value, Fixed) else value))
+                a = np.broadcast_to(a, (len(ids), *a.shape)).copy()
+            if pose and isinstance(value, Dist):
+                if a.shape != (len(ids), 7):
+                    raise ValueError(f"{'.'.join(path)}: a pose distribution must draw 7 components (xyz, wxyz)")
+                a = a.astype(float, copy=False)
+                norm = np.linalg.norm(a[:, 3:], axis=1)
+                if np.any(norm == 0) or not np.isfinite(a).all() or not np.isfinite(norm).all():
+                    raise ValueError(f"{'.'.join(path)}: pose distribution drew a nonfinite pose or zero quaternion")
+                a[:, 3:] /= norm[:, None]
+            return a
 
         def override_draws(value, path):
             if isinstance(value, Dist):
@@ -205,10 +221,23 @@ class SceneSampler:
         if phase == "build":
             for splat in self.scene.splats:
                 values[splat.name] = read(splat, (splat.name,), ("pose",))
-            lighting = read(self.scene.lighting, ("_lighting",), ("env_map", "env_map_intensity", "env_map_rotation"))
-            lighting["lights"] = {str(i): read(light, ("_lighting", "lights", str(i)), ("pose", "color", "intensity"))
-                                  for i, light in enumerate(self.scene.lighting.lights)}
-            values["_lighting"] = lighting
+        if phase in ("build", "reload"):
+            options = {}
+            for index, option in enumerate(as_alternatives(self.scene.lighting).options):
+                lighting = option.value
+                path = ("_lighting", "options", str(index))
+                values_by_name = {}
+                for part in ("background", "dome"):
+                    spec = getattr(lighting, part)
+                    keys = ("texture", "rotation", "intensity")
+                    values_by_name[part] = {} if spec is None else read(spec, (*path, part), keys)
+                values_by_name["lights"] = {
+                    light.name: read(light, (*path, "lights", light.name),
+                                     ("pose", "illuminance" if hasattr(light, "illuminance") else "power"))
+                    for light in lighting.lights
+                }
+                options[str(index)] = values_by_name
+            values["_lighting"] = {"options": options}
         counter[ids] += np.uint64(1)
         if batch_base is not None:
             self._batch_build += 1

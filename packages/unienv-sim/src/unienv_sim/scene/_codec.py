@@ -10,6 +10,7 @@ from typing import Any, Union, get_args, get_origin, get_type_hints
 
 import numpy as np
 
+from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, Uniform
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
@@ -27,7 +28,8 @@ def _hints(cls):
 
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
-        return {t.__name__: t for t in get_args(annotation) if is_dataclass(t)}
+        return {(get_origin(t) or t).__name__: t for t in get_args(annotation)
+                if is_dataclass(get_origin(t) or t)}
     return {}
 
 
@@ -39,6 +41,32 @@ def _container(annotation, origins):
     return Any
 
 
+
+def _record_hints(annotation, cls):
+    # get_type_hints doesn't accept a subscripted alias and otherwise leaves T unbound.
+    args = get_args(annotation)
+    inner = args[0] if get_origin(annotation) is cls and cls in (Alternative, Alternatives) else Any
+    hints = _hints(cls)
+    if cls is Alternative:
+        return {**hints, "value": inner}
+    if cls is Alternatives:
+        return {**hints, "options": tuple[Alternative[inner], ...]}
+    return hints
+
+
+def _dist_hints(cls, inner, hints):
+    from .spec import Pose
+
+    if cls is Fixed:
+        return {**hints, "value": inner}
+    if cls is Choice:
+        return {**hints, "options": Sequence[inner]}
+    if inner is Pose and cls in (Uniform, Normal):
+        # Bounds/means may be authored as Pose objects or flat components.
+        components = Union[Pose, Sequence[float], float]
+        return {**hints, **{key: components for key in ("low", "high", "mean") if key in hints}}
+    return hints
+
 def encode(value, annotation=Any):
     from ..assets.asset import Asset
 
@@ -48,7 +76,11 @@ def encode(value, annotation=Any):
         raise TypeError(f"Cannot serialize distribution {type(value).__name__}")
     if is_dataclass(value) and not isinstance(value, type):
         cls = type(value)
-        hints = _hints(cls)
+        hints = _record_hints(_alternatives(annotation).get(cls.__name__, annotation), cls)
+        if isinstance(value, Dist):
+            dist = _container(annotation, (Dist,))
+            if get_args(dist):
+                hints = _dist_hints(cls, get_args(dist)[0], hints)
         data = {f.name: encode(getattr(value, f.name), hints[f.name]) for f in fields(value)}
         if isinstance(value, Dist):
             data["_dist"] = cls.__name__
@@ -113,6 +145,11 @@ def decode(value, annotation):
     if origin in _UNIONS:
         alternatives = _alternatives(annotation)
         if len(alternatives) > 1 and isinstance(value, Mapping):
+            from .spec import Lighting
+
+            # Accept untagged plain Lighting documents too.
+            if Lighting in alternatives.values() and "_type" not in value:
+                return decode(value, Lighting)
             data = dict(value)
             kind = data.pop("_type", data.pop("_geometry", None))
             if kind not in alternatives:
@@ -127,22 +164,19 @@ def decode(value, annotation):
                 if kind not in _DISTS:
                     raise ValueError(f"Unknown distribution type {kind!r}")
                 cls = _DISTS[kind]
-                hints = dict(_hints(cls))
-                if kind == "Choice":
-                    hints["options"] = Sequence[inner]
-                elif kind == "Fixed":
-                    hints["value"] = inner
+                hints = _dist_hints(cls, inner, _hints(cls))
                 return cls(**{k: decode(v, hints.get(k, Any)) for k, v in params.items()})
             return decode(value, inner)
         for t in args:
             if ((isinstance(value, Mapping) and (get_origin(t) in (Mapping, dict) or is_dataclass(t)))
                 or (isinstance(value, list) and get_origin(t) in (Sequence, tuple, list))
-                or (isinstance(t, type) and isinstance(value, t))):
+                or (t is not Any and isinstance(t, type) and isinstance(value, t))):
                 return decode(value, t)
-        return value
-    if is_dataclass(annotation) and isinstance(value, Mapping):
-        annotations = _hints(annotation)
-        return annotation(**{k: decode(v, annotations[k]) for k, v in value.items()})
+        return decode(value, Any) if Any in args else value
+    cls = origin or annotation
+    if is_dataclass(cls) and isinstance(value, Mapping):
+        annotations = _record_hints(annotation, cls)
+        return cls(**{k: decode(v, annotations[k]) for k, v in value.items()})
     if origin is tuple:
         if len(args) == 2 and args[1] is Ellipsis:
             return tuple(decode(v, args[0]) for v in value)
