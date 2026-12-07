@@ -306,6 +306,32 @@ def _inertial_matrix(ir, q, root):
     return matrix
 
 
+def _impulse_response(effective, projection, impulse, friction, elapsed):
+    """Implicit damping with bounded Coulomb friction impulse, in independent DOFs."""
+    # Minimize the post-impulse kinetic energy over the friction impulse
+    # bounds. Coordinate descent is exact in the decoupled case and avoids
+    # treating a below-breakaway input as a change in actuator behavior.
+    inverse = np.linalg.solve(effective, projection.T)
+    v = np.linalg.solve(effective, impulse)
+    bounds = elapsed * np.asarray(friction)
+    if not np.any(bounds):
+        return projection @ v
+    k = np.sum(projection * inverse.T, axis=1)
+    p = np.zeros(len(k))
+    active = np.flatnonzero((bounds > 0) & (k > 1e-14))
+    for _ in range(256):
+        change = 0.
+        for j in active:
+            updated = np.clip(p[j] - (projection[j] @ v) / k[j], -bounds[j], bounds[j])
+            delta = updated - p[j]
+            p[j] = updated
+            v += inverse[:, j] * delta
+            change = max(change, abs(delta))
+        if change < 1e-11:
+            break
+    return projection @ v
+
+
 def _step_response(a, world, entity, initial):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
@@ -347,6 +373,7 @@ def _step_response(a, world, entity, initial):
         a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
+    friction = np.asarray([j.friction for j in joints], dtype=float)
     by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
     baseline = {}
     for kind, entries in by_kind.items():
@@ -378,11 +405,16 @@ def _step_response(a, world, entity, initial):
             if kind == 'position' and joint.limits:
                 lo, hi = joint.limits.lower, joint.limits.upper
             if d.ctrl_range and d.gear:
-                lower, upper = sorted(np.asarray(d.ctrl_range) / d.gear * (d.control_scale if kind != 'effort' else d.gear**2 * d.effort_gain))
+                control_to_canonical = d.gear * d.effort_gain if kind == 'effort' else d.control_scale / d.gear
+                lower, upper = sorted(np.asarray(d.ctrl_range) * control_to_canonical)
                 lo, hi = max(lo, lower), min(hi, upper)
             span = (.002 if joint.type == 'prismatic' else .01) if kind == 'position' else (.05 if kind == 'velocity' else .1)
             gain = {'position': d.kp, 'velocity': d.kd,
                     'effort': 1.}[kind]
+            if kind == 'effort':
+                span = max(span, 2.5 * friction[i])
+            elif gain:
+                span = max(span, 2.5 * friction[i] / abs(gain))
             sign = 1. if hi-x >= x-lo else -1.
             room = hi-x if sign > 0 else x-lo
             caps = (d.effort_limit, joint.limits.effort if joint.limits else None)
@@ -395,10 +427,10 @@ def _step_response(a, world, entity, initial):
             # First-order step with implicit linear damping on *all* DOFs;
             # preserve dynamic coupling and affine mimic constraints.
             effective = reduced + elapsed * (projection.T @ np.diag(damping) @ projection)
-            dv = projection @ np.linalg.solve(effective, projection[i] * gain * delta * elapsed)
+            dv = _impulse_response(effective, projection, projection[i] * gain * delta * elapsed, friction, elapsed)
             a.compare('actuator_response', d.name, float(dv[i]), float(observed[i]-rest[i]),
                       atol=a.tol.response_velocity, rtol=a.tol.response_rtol,
-                      detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q) and linear gains')
+                      detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction')
 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
@@ -426,7 +458,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                            render_host=host if cams else None)
         initialize(world,seed=seed)
         a.item('native_build',asset.name,'passed')
-        state = _host_state(world,'asset')
+        state = _host_state(world, 'asset')
+        a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
         adapter = world._composed_world
         def read_model():
             return adapter._loaded_parity('asset', 'model') if host is not None else snapshot(adapter, 'asset')

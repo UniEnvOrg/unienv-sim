@@ -31,10 +31,16 @@ def _files(args):
 
 
 def run(args):
+    if args.samples < 1 or not isfinite(args.timeout) or args.timeout <= 0:
+        raise ValueError('Loaded parity requires positive --samples and finite positive --timeout')
     paths = _files(args)
     backends = _names(args.backends)
     if not backends or not paths:
         raise ValueError('Loaded asset parity needs at least one asset and backend')
+    from ..plugins import get_backend
+
+    for backend in backends:
+        get_backend(backend)
     host_envs = {}
     devices = {}
     for keys, store in ((args.host_env, host_envs), (args.backend_device, devices)):

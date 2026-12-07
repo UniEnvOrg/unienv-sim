@@ -129,9 +129,12 @@ def _mujoco(world, entity):
 
 def _genesis(world, entity):
     bind = world._rigids[entity]
-    masses = array(bind.native.get_links_mass(bind.body_ids, [0]))[0]
-    bodies = {name: body(mass, l.desc.inertial_pos, l.desc.inertia, l.desc.inertial_quat)
-              for name, mass, l in zip(bind.index.body_names, masses, bind.links)}
+    n = len(bind.body_ids)
+    masses = array(bind.native.get_links_mass(bind.body_ids)).reshape(-1, n)[0]
+    com = array(bind.native.get_links_COM(bind.body_ids)).reshape(-1, n, 3)[0]
+    inertia = array(bind.native.get_links_inertia(bind.body_ids)).reshape(-1, n, 3, 3)[0]
+    bodies = {name: body(mass, center, tensor, link.desc.inertial_quat)
+              for name, mass, center, tensor, link in zip(bind.index.body_names, masses, com, inertia, bind.links)}
     joints = {}
     for name, dofs in bind.joint_dofs.items():
         if len(dofs) == 1:

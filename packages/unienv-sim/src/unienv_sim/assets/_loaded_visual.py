@@ -72,7 +72,7 @@ def collect(a, world, state):
     pose, reference = silhouette(a.ir, state)
     world.render_pipeline.set_camera_pose('audit', (*pose.position, *pose.quat))
     frame = world.render_pipeline.render(['audit'])['audit']
-    ids = array(frame['seg_entity'])[0]
+    ids = array(frame['seg_entity'])[0].reshape(reference.shape)
     mask = ids > 0
     union = np.count_nonzero(mask | reference)
     error = float(np.count_nonzero(mask ^ reference) / union) if union else 0.
@@ -84,6 +84,6 @@ def collect(a, world, state):
     # A color threshold needs calibrated illumination and tone mapping; preserve
     # observations grouped by native visual ID without claiming color parity.
     if 'seg_visual' in frame:
-        labels = array(frame['seg_visual'])[0]
+        labels = array(frame['seg_visual'])[0].reshape(reference.shape)
         a.evidence['visual']['mean_rgb_by_visual_id'] = {str(i): rgb[labels == i].mean(0).tolist()
                                                         for i in np.unique(labels) if i > 0}
