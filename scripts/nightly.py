@@ -20,7 +20,7 @@ import sys
 import time
 import tomllib
 
-from nightly_gpu import NEEDS, Deferred, admit, need
+from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ENVS = {
@@ -188,7 +188,8 @@ def execute(label, command, cwd, env, args, *, gpu=None):
     start = time.monotonic()
     try:
         with log.open("w", encoding="utf-8") as f:
-            proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT,
+            child_env = {**env, "PYTHONUNBUFFERED": "1", "PYTHONFAULTHANDLER": "1"}
+            proc = subprocess.Popen(command, cwd=cwd, env=child_env, stdout=f, stderr=subprocess.STDOUT,
                                     start_new_session=True, stdin=subprocess.DEVNULL)
             try:
                 code = proc.wait(timeout=args.job_timeout)
@@ -198,12 +199,21 @@ def execute(label, command, cwd, env, args, *, gpu=None):
         job["returncode"] = code
         if code:
             job["reason"] = f"exit {code}"
+            if code < 0:
+                job["signal"] = signal.Signals(-code).name
+                job["reason"] += f" ({job['signal']})"
         else:
             job["status"] = "passed"
     except (OSError, subprocess.TimeoutExpired) as exc:
         job["reason"] = str(exc)
     finally:
         job["seconds"] = round(time.monotonic() - start, 3)
+    if job["status"] == "failed":
+        # Only append after the child has exited (its inherited descriptors
+        # are writing to the same file). Keep a diagnostic even with no child output.
+        with log.open("a", encoding="utf-8") as f:
+            where = f" on physical GPU {job['gpu']} ({job['gpu_name']})" if "gpu" in job else ""
+            f.write(f"\n[nightly] {label}{where}: {job['reason']} after {job['seconds']:.3f}s\n")
     return job
 
 
@@ -468,17 +478,20 @@ def run(args, directory):
     # Blender's conformance driver uses the CPU interpreter and starts the 3.13
     # renderer via RPC. Both parent and host see the same checkout overlay.
     suites, raw = {}, {}
+    # Pytest's default FD capture hides native stderr (and faulthandler) if
+    # a simulator aborts before the test can return its captured output.
     for name in selected:
         report = directory / f"{name}.json"
         python = cpu_python if name == "blender" else interpreters[name]
         command = [python, "-m", "pytest", "-p", "unienv_sim.conformance.pytest_plugin", "--pyargs",
-                   "unienv_sim.conformance", "--backend", name, "--report", report, "-q", "-p", "no:cacheprovider"]
+                   "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
+                   "-p", "no:cacheprovider"]
         if name in DRIFT_CANDIDATES:
             command += ["--drift-anchor", "mujoco", "--anchor-subprocess", "--anchor-python", cpu_python]
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
         runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
-        job = execute(name, command, directory, runtime_env, args, gpu=need(name))
+        job = execute(name, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
         job.update(timestamp=now(), source_commit=source, report=report.name)
         raw[name] = None if job["status"] == "deferred" else conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
@@ -577,7 +590,8 @@ def main(argv=None):
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},
-                                  "pinned_to_gpu0": [k for k, v in NEEDS.items() if v.primary_only]}}, indent=2))
+                                  "pinned_to_gpu0": [k for k, v in SUITE_NEEDS.items() if v.primary_only],
+                                  "pairing_roles_pinned_to_gpu0": [k for k, v in NEEDS.items() if v.primary_only]}}, indent=2))
         return 0
     directory = None
     try:
