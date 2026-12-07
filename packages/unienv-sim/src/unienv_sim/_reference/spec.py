@@ -8,7 +8,7 @@ from ..world.capabilities import Graphics, LightingCapabilities
 _WORLD = "unienv_sim._reference.backend:ReferenceWorld"
 _RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_class"}),
                              seg_levels=frozenset({"entity", "link"}),
-                             pbr="none", output_devices=("cpu",), graphics=(Graphics("numpy", ("cpu",), ("cpu",)),),
+                             material_channels=frozenset(), output_devices=("cpu",), graphics=(Graphics("numpy", ("cpu",), ("cpu",)),),
                              lighting=LightingCapabilities(lights=frozenset(), shadows=False,
                                                            background=frozenset(), dome=frozenset()))
 BACKEND = BackendSpec(

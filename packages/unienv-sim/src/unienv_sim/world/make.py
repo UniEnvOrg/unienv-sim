@@ -344,7 +344,13 @@ def _compose(scene, *, spec, render, num_envs, device, seed, physics_host, rende
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     assets = _sources(scene)
+    from ..assets.materials import replacements, validate_replacement
+
     for entity, asset in assets.items():
+        for selector, material in replacements(asset.overrides):
+            what = f"{entity}: material override {selector}"
+            validate_replacement(material, what)
+            check_override_keys(material, installed_keys({name: status.spec for name, status in backends().items()}), what=what)
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}

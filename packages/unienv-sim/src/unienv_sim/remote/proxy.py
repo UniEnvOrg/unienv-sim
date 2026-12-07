@@ -26,7 +26,7 @@ class _Remote:
         self._archive = None
         self._session = Session(spec, config)
         try:
-            self._lease, dt, subdt, self._sync_fields, selected_graphics = self._session.call(
+            self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
                 "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
                 None if self.device is None else str(self.device), seed, options or {}, render_options or {},
                 list(graphics_variants))
@@ -63,7 +63,7 @@ class _Remote:
         assets = (physics_assets, visual_assets, roles)
         if (self._archive is None or physics_assets is not self._archive[0][0]
                 or visual_assets is not self._archive[0][1] or roles != self._archive[0][2]):
-            self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles)
+            self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles, target_versions=self._target_versions)
         self._call("build", pack_sample(sample), self._archive[1],
                    {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
                    sorted(getattr(self, "_lighting_plans", {})), pack_segmentation(getattr(self, "segmentation", None)))

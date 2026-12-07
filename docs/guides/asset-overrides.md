@@ -80,3 +80,39 @@ changes initial joint coordinates, not the native reference frame; explicit `ini
 take precedence. Sampled drive clamps are enforced by the simulator; `ActuatorTargetNode`'s
 space and optional normalization still describe the static command contract, not each row's
 current clamp. Use physical commands through `world.set_actuator_targets` to bypass node clipping.
+
+## Ranked materials
+
+Use a complete `PBRMaterial` or `Alternatives[PBRMaterial]` as the `material`
+value of a `LinkOverride` or `GeomOverride`. A complete option replaces, rather
+than merges with, the original material (including maps embedded in a mesh).
+Plain `MaterialOverride` remains a field-by-field patch.
+
+```python
+from unienv_sim import Alternative, Alternatives
+from unienv_sim.assets import AssetOverrides, GeomOverride, PBRMaterial
+
+finish = AssetOverrides(geoms={
+    "body/shell": GeomOverride(material=Alternatives(
+        Alternative(100, PBRMaterial(base_color=(.7, .2, .1, 1), metallic=.8), "painted-metal"),
+        Alternative(0, PBRMaterial(base_color=(.7, .2, .1, 1)), "flat"),
+    )),
+})
+```
+
+Each renderer variant declares `material_channels` (IR field names such as
+`base_color_texture`, `metallic`, `normal_texture`, and `alpha_mode`). The
+matrix's `pbr` label summarizes that set. A non-default unsupported scalar or
+alpha mode reverts to the IR default; an unsupported map is dropped. Each
+change is a separate fallback item. Use `fallback="strict"` to reject these
+changes, or pin a specific option with the usual `backend.variant` overrides.
+Relative texture paths use the source asset's directory. Native MDL belongs in
+asset-source alternatives, not in a `PBRMaterial`.
+
+Choices and fallback items appear under `world.asset_report()["materials"]`
+by renderer, entity, and `link/geom`. Output metadata includes the entries for
+its own renderer. Backend-independent export uses the highest ranked option
+(or the `"*"` pin) and reports the target exporter's ordinary losses. Ranked
+choices are build-time decisions. A per-environment `Choice` inside or around
+a complete material is rejected explicitly; supported sampled fields of
+traditional partial material patches are unchanged.

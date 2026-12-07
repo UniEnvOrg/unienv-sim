@@ -167,8 +167,11 @@ def decode(value, annotation):
             from .spec import Lighting
 
             # Accept untagged plain Lighting documents too.
-            if Lighting in alternatives.values() and "_type" not in value:
-                return decode(value, Lighting)
+            if "_type" not in value:
+                if Lighting in alternatives.values():
+                    return decode(value, Lighting)
+                if "MaterialOverride" in alternatives and "options" not in value:
+                    return decode(value, alternatives["MaterialOverride"])
             data = dict(value)
             kind = data.pop("_type", data.pop("_geometry", None))
             if kind not in alternatives:

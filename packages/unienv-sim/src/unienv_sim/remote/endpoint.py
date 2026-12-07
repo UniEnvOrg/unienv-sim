@@ -25,7 +25,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Compile returns native-element dispositions, and scene documents carry declarations and owners.
-_WIRE = 4
+_WIRE = 5
 
 
 class MainThread:
@@ -164,8 +164,10 @@ class Endpoint(DataTransformation):
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
         self.lease = uuid4().hex
+        from ..assets._cache import simulator_versions
+
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics)
+                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
 
     def _build(self, sample, archive, render_routes, variants, segmentation):
         obj, spec = self.obj, self.spec

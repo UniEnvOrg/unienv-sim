@@ -4,6 +4,7 @@ from dataclasses import replace
 from unienv_sim.assets import OverridePath as P
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
+from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
@@ -16,15 +17,15 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "JointTorque", "
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
                                   P.ACTUATOR_KP, P.ACTUATOR_KD, P.ACTUATOR_EFFORT_LIMIT, P.ACTUATOR_VELOCITY_LIMIT,
                                   P.ACTUATOR_CTRL_RANGE)))
-RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), pbr="full",
+RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), material_channels=SCALAR_CHANNELS | {"metallic_roughness_texture", "normal_texture", "occlusion_texture", "emissive", "emissive_texture"},
     graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
-BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), pbr="base_color",
+BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), material_channels=BASE_COLOR_CHANNELS,
     graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
-NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), pbr="scalar",
+NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
     graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
