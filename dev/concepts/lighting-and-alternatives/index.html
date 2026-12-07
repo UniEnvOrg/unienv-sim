@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/concepts/lighting-and-alternatives/">
       
       
-        <link rel="prev" href="../worlds-and-renderers/">
+        <link rel="prev" href="../feature-parity/">
       
       
         <link rel="next" href="../nodes-and-components/">
@@ -556,6 +556,8 @@
       
         
       
+        
+      
     
     
     
@@ -794,6 +796,34 @@
     
   
     Worlds and Renderers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Parity
   
 
     
@@ -3744,6 +3774,8 @@
       
         
       
+        
+      
     
     
     
@@ -3867,6 +3899,34 @@
     
   
     deformable_cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity_evidence
   
 
     
@@ -5532,6 +5592,8 @@
       
         
       
+        
+      
     
     
     
@@ -5739,6 +5801,34 @@
     
   
     native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/scene/parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity
   
 
     
@@ -7375,7 +7465,7 @@
 <a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>        <span class="n">world</span><span class="o">.</span><span class="n">freeze_scene</span><span class="p">()</span>
 <a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>        <span class="k">for</span> <span class="n">renderer</span><span class="p">,</span> <span class="n">selection</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">world</span><span class="o">.</span><span class="n">render_pipeline</span><span class="o">.</span><span class="n">lighting_report</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
 <a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>            <span class="n">choice</span> <span class="o">=</span> <span class="n">selection</span><span class="o">.</span><span class="n">to_metadata</span><span class="p">()</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>            <span class="k">assert</span> <span class="ow">not</span> <span class="n">choice</span><span class="p">[</span><span class="s2">"fallbacks"</span><span class="p">]</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>            <span class="k">assert</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">counted</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">selection</span><span class="o">.</span><span class="n">fallbacks</span><span class="p">)</span>
 <a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">renderer</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">choice</span><span class="p">[</span><span class="s1">'option'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">choice</span><span class="p">[</span><span class="s1">'priority'</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 <a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>    <span class="k">finally</span><span class="p">:</span>
 <a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>        <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
@@ -7384,7 +7474,7 @@
 <div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mujoco.filament: studio (100)
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mujoco.gl: sky-and-lights (50)
 </code></pre></div>
-<p>Call <code>world.render_pipeline.lighting_report()</code> to inspect the choices before the first frame. The RGB output's <code>lighting</code> metadata records the option, why it was chosen, and its fallbacks. Applied fallbacks are also logged once per variant at build.</p>
+<p>Call <code>world.render_pipeline.lighting_report()</code> to inspect the choices before the first frame. GL selects <code>sky-and-lights</code> without an override: its exposure mapping is reported, but does not count against the rig. After build, <code>world.build_report()</code> records the applied decisions, and RGB metadata exposes the same records in <code>fallbacks</code>. The <code>lighting</code> metadata keeps the option and selection reason.</p>
 <h2 id="runtime-camera-and-light-control">Runtime camera and light control<a class="headerlink" href="#runtime-camera-and-light-control" title="Permanent link">&para;</a></h2>
 <p>Edit values on <code>world.render_pipeline</code>; the next render uses the new values without stepping physics. <code>set_camera_pose(name, pose, mask=None)</code> takes position plus a wxyz quaternion, broadcast or one pose per selected row. Mounted cameras take a local offset and keep following their link. <code>camera_pose(name, mask=None)</code> returns the current poses in the same frame.</p>
 <p><code>set_light(name, power=..., mask=...)</code> (or <code>illuminance</code> for a distant light) edits the named source, even if the renderer substitutes another light type. <code>light(name)</code> returns the current source values; if selected options disagree, it returns one mapping per option index. <code>set_dome(intensity=..., rotation=..., color=...)</code> updates the dome, including a key light extracted as a fallback. Values may be fixed or sampled from core-seeded distributions. Partial masks and per-row light values are rejected if an affected variant shares its lighting across environments. Light types, names and textures cannot be changed this way.</p>
@@ -7463,7 +7553,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../worlds-and-renderers/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Worlds and Renderers">
+          <a href="../feature-parity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Feature Parity">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -7473,7 +7563,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Worlds and Renderers
+                Feature Parity
               </div>
             </div>
           </a>

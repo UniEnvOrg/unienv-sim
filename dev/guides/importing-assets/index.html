@@ -554,6 +554,8 @@
       
         
       
+        
+      
     
     
     
@@ -789,6 +791,34 @@
     
   
     Worlds and Renderers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/feature-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Parity
   
 
     
@@ -3777,6 +3807,8 @@
       
         
       
+        
+      
     
     
     
@@ -3900,6 +3932,34 @@
     
   
     deformable_cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity_evidence
   
 
     
@@ -5565,6 +5625,8 @@
       
         
       
+        
+      
     
     
     
@@ -5772,6 +5834,34 @@
     
   
     native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/scene/parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity
   
 
     
@@ -7533,13 +7623,20 @@ other ranked files are only read if a consumer actually tries them.</p>
 more specific key remains authoritative. Inside <code>Alternatives</code>, an override
 pins an option by name or priority; otherwise the first loss-free option wins.
 If no eligible option is loss-free, <code>select="fewest_fallbacks"</code> minimizes the
-number of fallback items, using priority to break ties; <code>select="priority"</code>
+number of distinct subjects with baked, approximated, or dropped decisions, using priority to break ties; <code>select="priority"</code>
 prefers the highest eligible priority. <code>fallback="strict"</code> disallows even
 appearance-only fallbacks. Use installed consumer keys; unknown keys are errors.</p>
 <p>Candidate kinematics are checked against the canonical IR. Physics candidates
 also check dynamics, actuators and collision eligibility. The checked import
-and requested target export then provide the following fallback policy. The
-names in this table are <code>LossEntry.feature</code> values, not diagnostic codes:</p>
+and requested target export classify losses by the same rules on every path.
+Ranking refuses non-equivalent physics. A directly specified file or exact-key
+map may use a supported physical approximation, including an omitted tuning
+parameter recorded as <code>approximated</code>. Losses of kinematic or constraint
+structure are errors on either physics path. Renderers use the canonical link
+and frame poses without needing a solver tree. Hard adapter limitations remain
+errors.
+A verbatim MJCF physics load does not use the portable importer's losses as
+conversion decisions. The names below are <code>LossEntry.feature</code> values, not diagnostic codes:</p>
 <table>
 <thead>
 <tr>
@@ -7550,15 +7647,15 @@ names in this table are <code>LossEntry.feature</code> values, not diagnostic co
 <tbody>
 <tr>
 <td><code>material</code>, <code>mdl_material</code>, <code>alpha_mode</code>, <code>emissive_exposure</code>, <code>mesh_colors</code>, <code>texture</code>, <code>texture_coordinates</code>, <code>texture_orm_packing</code>, <code>texture_resolution</code>, <code>texture_transform</code>, <code>usd_display_color</code>, <code>usd_material_subsets</code>, <code>usd_mesh_attributes</code>, <code>usd_shader</code>, <code>usd_texture</code>, <code>visual_proxy</code></td>
-<td>Appearance only; ignored for physics, counted for rendering. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support.</td>
+<td>Appearance only; ignored for physics. Drops and bakes count for rendering; exact channel packing does not. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support.</td>
 </tr>
 <tr>
 <td>Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact</td>
-<td>Meaning-changing for physics, not counted for the render role.</td>
+<td>Excluded from ranking when they would lose authored physics; allowed physical omissions and approximations report <code>approximated</code> on direct sources. Exact restores and equivalent mappings never count. They do not enter render ranking.</td>
 </tr>
 <tr>
-<td>Tree, joints and their limits or placement, frames, constraints/couplings/tendons, unsupported geometry or unknown loss features</td>
-<td>Meaning-changing; rejected for the affected consumer rather than silently substituted.</td>
+<td>Missing bodies or joints, changed joint types, lost constraints/couplings/tendons or actuators, unknown loss features</td>
+<td>Refused for physics unless the adapter actually preserves or restores the feature. Unknown loss features are refused for every role.</td>
 </tr>
 <tr>
 <td>Canonical mismatch, missing/unreadable file, or failed conversion</td>
@@ -7566,7 +7663,8 @@ names in this table are <code>LossEntry.feature</code> values, not diagnostic co
 </tr>
 </tbody>
 </table>
-<p><code>world.asset_report()</code> gives the chosen option by consumer and entity, with
+<p><code>world.build_report()</code> is the applied decision ledger, including refusals on failure.
+<code>world.asset_report()</code> gives source details by consumer and entity, with
 canonical/source file provenance, the target, reason, fallback details and the
 options actually considered. <code>world.render_pipeline.output_metadata(...)</code>
 includes the same source provenance in <code>asset_sources</code>. Use

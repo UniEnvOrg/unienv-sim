@@ -554,6 +554,8 @@
       
         
       
+        
+      
     
     
     
@@ -789,6 +791,34 @@
     
   
     Worlds and Renderers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../concepts/feature-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Parity
   
 
     
@@ -3664,6 +3694,8 @@
       
         
       
+        
+      
     
     
     
@@ -3787,6 +3819,34 @@
     
   
     deformable_cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity_evidence
   
 
     
@@ -5452,6 +5512,8 @@
       
         
       
+        
+      
     
     
     
@@ -5659,6 +5721,34 @@
     
   
     native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/scene/parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity
   
 
     
@@ -8493,15 +8583,15 @@ environments, even though some physical properties can be varied per row.</p>
 </tr>
 <tr>
 <td><strong>refused</strong></td>
-<td>would change meaning, so it is an error, never silent</td>
+<td>non-equivalent physics in ranked candidates; kinematic or constraint losses on any physics path; canonical mismatches, hard adapter constraints, and unknown feature/action combinations</td>
 <td>per-environment variation the backend can't express, a kinematic mismatch against the canonical asset, an unsupported joint</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li><strong>Each domain has a rule table</strong> that lists, per feature, which rung each backend capability leads to: lighting (Section 3, "Lighting"), materials (below), asset conversion losses (Section 4), sensors (Section 9), segmentation, deformables (Section 6). A feature without a rule is refused, so gaps are found, not guessed.</li>
-<li><strong>Every applied rung below native is a <code>FallbackItem</code></strong> with its rung (<code>category</code>), the feature, the subject and the action. <code>exact</code> items are reported too, for transparency, but never count against an option. Items are listed in the build report, in each output's metadata and in the support matrix (one cell per backend and feature, showing the rung).</li>
-<li><strong>Ranked alternatives</strong> count the distinct subjects with a rung below exact (one light converted twice is one subject), so a backend that does something natively or exactly is preferred over one that bakes or approximates.</li>
+<li><strong>Every applied rung below native is a <code>FallbackItem</code></strong> with its rung (<code>category</code>), the feature, the subject and the action. <code>exact</code> and equivalent <code>mapped</code> items are reported too, for transparency, but never count against an option. Items are listed in the build report, in each output's metadata and in the support matrix (one cell per backend and feature, showing the rung).</li>
+<li><strong>Ranked alternatives</strong> count distinct subjects affected by a <code>baked</code>, <code>approximated</code>, or <code>dropped</code> decision (one light converted twice is one subject). <code>native</code>, <code>exact</code>, and equivalent <code>mapped</code> decisions do not count; a <code>refused</code> decision makes the option ineligible.</li>
 <li><strong>Opt-in for rungs that change meaning.</strong> A rule whose result means something different (emission baked into albedo, a per-environment value collapsed to one) is off by default and enabled per feature (<code>bake={"emissive": True}</code>, an explicit <code>Alternatives</code> option), never applied silently.</li>
 <li><strong>Derived artifacts</strong> (baked textures, HDRI reductions, remeshes, calibrations) are cached in the local asset cache, keyed by their inputs and the target's capabilities.</li>
 <li><strong>Conformance checks the claims</strong>: exact rules round-trip exactly, mapped rules match analytic cases (grey-card brightness, units), approximations are measured and their error reported (calibration residuals, derived-sensor error).</li>
@@ -8989,11 +9079,11 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>exact</td>
-<td>Fixed URDF pivot offsets and their auxiliary body (<code>joint_pivot</code>, <code>body</code>); discard alpha bytes that an opaque material never used (<code>texture_alpha_unused</code>). Exact reported encodings are not permission to suppress a physical mismatch.</td>
+<td>Fixed URDF pivot offsets and their auxiliary body (<code>joint_pivot</code>, <code>body</code>); discard alpha bytes that an opaque material never used (<code>texture_alpha_unused</code>); lossless repacking into the shared ORM slot (<code>texture_orm_packing</code>, with resampling reported separately). Render-only joint/frame projections are exact because the renderer uses the canonical poses, not an exported solver tree. Exact encodings do not waive a physical mismatch.</td>
 </tr>
 <tr>
 <td>mapped</td>
-<td>Restitution to the MuJoCo damping model (<code>restitution</code>); glTF channel representation to the MuJoCo shared ORM slot (<code>texture_orm_packing</code>, with resampling reported separately).</td>
+<td>Restitution to the MuJoCo damping model (<code>restitution</code>).</td>
 </tr>
 <tr>
 <td>baked</td>
@@ -9001,7 +9091,7 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>approximated</td>
-<td>Collision and inertia derivation (<code>derived_collision</code>, <code>derived_inertia</code>), target convexification (<code>mesh_collision</code>, <code>usd_collision_approximation</code>), altered inertias/rigid bounds, joint type/layout/state or limit approximations, articulation membership, tendon-actuator reduction, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). A non-exact physics substitution is <strong>refused when ranking</strong>, even where an offline export can document the approximation. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution.</td>
+<td>Collision and inertia derivation (<code>derived_collision</code>, <code>derived_inertia</code>), target convexification (<code>mesh_collision</code>, <code>usd_collision_approximation</code>), altered inertia and limit approximations, welded-island collision suppression, omitted tuning parameters (see <code>APPROXIMATED_OMISSIONS</code> in the rule table for the full list), articulation membership, tendon-actuator reduction on the same constraint manifold, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). Accepted physical approximations are reported for a directly selected source and refused in ranked candidates. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution.</td>
 </tr>
 <tr>
 <td>dropped</td>
@@ -9009,7 +9099,7 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>refused</td>
-<td>Missing joints, couplings, loops, physical properties and constraints; unknown or undeclared feature/action combinations (including plugin-defined features without an explicit category). Refusals make a ranked option ineligible, even if pinned. Offline exports may still produce the portable subset with a loss report.</td>
+<td>Non-equivalent physics in ranked candidates; kinematic or constraint losses on any physics path; canonical mismatches, hard adapter constraints, and unknown or undeclared feature/action combinations. Pins do not bypass a refusal. Offline exports may still produce the portable subset with a loss report.</td>
 </tr>
 </tbody>
 </table>

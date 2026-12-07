@@ -552,6 +552,8 @@
       
         
       
+        
+      
     
     
     
@@ -787,6 +789,34 @@
     
   
     Worlds and Renderers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/feature-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Parity
   
 
     
@@ -3665,6 +3695,8 @@
       
         
       
+        
+      
     
     
     
@@ -3788,6 +3820,34 @@
     
   
     deformable_cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/conformance/parity_evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity_evidence
   
 
     
@@ -5453,6 +5513,8 @@
       
         
       
+        
+      
     
     
     
@@ -5660,6 +5722,34 @@
     
   
     native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/scene/parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity
   
 
     
@@ -7366,6 +7456,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.backend_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;backend_name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.world.MujocoWorld.options" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8097,6 +8198,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;viz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.backend_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;backend_name
       
     </span>
   </a>
@@ -8932,7 +9044,7 @@
               <td><code><a class="autorefs autorefs-internal" title="            build_report (unienv_sim_mujoco.world.MujocoWorld.build_report)" href="#unienv_sim_mujoco.world.MujocoWorld.build_report">build_report</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>JSON-compatible build evidence, including options and upstream version advisories.</p>
+                  <p>Versioned applied decisions and provenance for the most recent build attempt.</p>
                 </div>
               </td>
             </tr>
@@ -9278,6 +9390,21 @@
    (unienv_sim_mujoco.world.MujocoWorld.viz)" href="#unienv_sim_mujoco.world.MujocoWorld.viz">viz</a></code></td>
             <td>
                   <code><a class="autorefs autorefs-internal" title="            Viz (unienv_sim.viz.api.Viz)" href="../../unienv_sim/viz/api/#unienv_sim.viz.api.Viz">Viz</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            backend_name
+
+
+  
+      instance-attribute
+   (unienv_sim_mujoco.world.MujocoWorld.backend_name)" href="#unienv_sim_mujoco.world.MujocoWorld.backend_name">backend_name</a></code></td>
+            <td>
             </td>
             <td>
               <div class="doc-md-description">
@@ -9760,6 +9887,28 @@
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">viz</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Viz (unienv_sim.viz.api.Viz)" href="../../unienv_sim/viz/api/#unienv_sim.viz.api.Viz">Viz</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="            Viz (unienv_sim.viz.api.Viz)" href="../../unienv_sim/viz/api/#unienv_sim.viz.api.Viz">Viz</a></span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="unienv_sim.world.sim_world.SimWorld(num_envs)">num_envs</span></span><span class="p">,</span> <span class="n"><span title="unienv_sim.viz.api.Viz(camera_debug)">camera_debug</span></span><span class="o">=</span><span class="n"><span title="any">any</span></span><span class="p">(</span><span class="s2">"rgb_debug"</span> <span class="ow">in</span> <span class="n">cam</span><span class="o">.</span><span class="n">outputs</span> <span class="k">for</span> <span class="n">cam</span> <span class="ow">in</span> <span class="n"><span title="unienv_sim.world.sim_world.SimWorld(scene)">scene</span></span><span class="o">.</span><span class="n"><span title="unienv_sim.world.sim_world.SimWorld(scene).cameras">cameras</span></span><span class="p">)</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim_mujoco.world.MujocoWorld.backend_name" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">backend_name</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim_mujoco.world.MujocoWorld.backend_name" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">backend_name</span> <span class="o">=</span> <span class="n"><span title="type">type</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.world.sim_world.SimWorld(self)">self</span></span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -10440,7 +10589,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>JSON-compatible build evidence, including options and upstream version advisories.</p>
+        <p>Versioned applied decisions and provenance for the most recent build attempt.</p>
 
 
     </div>

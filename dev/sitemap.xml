@@ -169,6 +169,10 @@
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/parity_evidence/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/planning_case/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
@@ -390,6 +394,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/scene/native/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/scene/parity/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>
@@ -650,6 +658,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/concepts/controllers/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/concepts/feature-parity/</loc>
          <lastmod>2026-12-07</lastmod>
     </url>
     <url>

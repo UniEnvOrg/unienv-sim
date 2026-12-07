@@ -554,6 +554,8 @@
       
         
       
+        
+      
     
     
     
@@ -789,6 +791,34 @@
     
   
     Worlds and Renderers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../concepts/feature-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Parity
   
 
     
@@ -3669,6 +3699,8 @@
       
         
       
+        
+      
     
     
     
@@ -3792,6 +3824,34 @@
     
   
     deformable_cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conformance/parity_evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity_evidence
   
 
     
@@ -5457,6 +5517,8 @@
       
         
       
+        
+      
     
     
     
@@ -5664,6 +5726,34 @@
     
   
     native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scene/parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    parity
   
 
     
@@ -6598,6 +6688,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;bake_gradient
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.world.light_texture.tint_texture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;tint_texture
       
     </span>
   </a>
@@ -7552,6 +7653,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.world.light_texture.tint_texture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;tint_texture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.world.light_texture.generated_texture" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7702,10 +7814,18 @@
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            tint_texture (unienv_sim.world.light_texture.tint_texture)" href="#unienv_sim.world.light_texture.tint_texture">tint_texture</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Multiply scene-linear texels by a fixed tint in a persistent artifact.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            generated_texture (unienv_sim.world.light_texture.generated_texture)" href="#unienv_sim.world.light_texture.generated_texture">generated_texture</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Content-addressed, process-local native input; no files written to the scene directory.</p>
+                  <p>Content-addressed native input; no files written to the scene directory.</p>
                 </div>
               </td>
             </tr>
@@ -8086,7 +8206,7 @@
 
 
 <a href="#unienv_sim.world.light_texture.reduce_texture" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">reduce_texture</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s1">'latlong'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">reduce_texture</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s1">'latlong'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="p">())</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -8106,12 +8226,32 @@
 
 
 <a href="#unienv_sim.world.light_texture.bake_gradient" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">bake_gradient</span><span class="p">(</span><span class="n">gradient</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">bake_gradient</span><span class="p">(</span><span class="n">gradient</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="p">())</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Bake piecewise-linear sky colors at lat-long texel centers (no tone mapping).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.world.light_texture.tint_texture" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">tint_texture</span>
+
+
+<a href="#unienv_sim.world.light_texture.tint_texture" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">tint_texture</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="p">())</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Multiply scene-linear texels by a fixed tint in a persistent artifact.</p>
 
 
     </div>
@@ -8131,7 +8271,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>Content-addressed, process-local native input; no files written to the scene directory.</p>
+        <p>Content-addressed native input; no files written to the scene directory.</p>
 
 
     </div>
