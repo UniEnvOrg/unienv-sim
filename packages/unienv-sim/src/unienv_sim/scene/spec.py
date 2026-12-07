@@ -297,7 +297,7 @@ def _default_lights() -> Tuple[AnyLight, ...]:
 class Lighting:
     """One complete lighting setup. ``SceneSpec.lighting`` takes one, or ranked ``Alternatives``
     of several, chosen per renderer (see ``scene.alternatives``). The default is a key light
-    plus a dim uniform sky, which every renderer supports natively.
+    plus a dim uniform sky; the resolved rig reports restrictions on those features.
 
     A renderer gets the highest-priority option it supports natively; otherwise the option
     needing the fewest fallbacks, approximated through the fixed table documented in the design
