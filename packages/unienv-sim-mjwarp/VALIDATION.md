@@ -4,7 +4,7 @@ Verified on GPU 0, an RTX PRO 6000 Blackwell Max-Q Workstation Edition (95 GiB
 listed by Warp), NVIDIA driver 595.99.02, Python 3.12.16, PyTorch 2.14.1+cu130,
 NumPy 2.3.5, UniEnv 0.0.1b16, MuJoCo / MuJoCo Warp 4.0.1, and Warp 1.19.0.
 
-## Conformance and regression checks
+## Initial conformance and regression checks
 
 - MJWarp conformance: **21 passed, 2 skipped**, including the two report-only
   CPU drift cases. The shared suite skips native debug rendering (MJWarp uses
@@ -148,3 +148,60 @@ so its backend and effective `raytrace` capability tables are identical.
   require separate native batches and graph/address remapping, not a masked
   `reset_data` call. Neither capability is declared; park and full reload
   remain available.
+
+### CPU throughput spot check
+
+Ran the CPU package's `benchmarks/batch_and_render.py --physics-only
+--sample-seconds 1` with the same supplied Menagerie FR3 before and after the
+refactor, with three timed samples per mode (median reported). The baseline
+uses files from `34e6316` with the same environment and binaries. The composed
+FR3 MjSpec XML matched byte-for-byte, and the step implementation is unchanged.
+
+| Envs | Workers | Main: env-steps/s | Merged: env-steps/s |
+|---:|---:|---:|---:|
+| 1 | 1 | 70,882 | 69,985 |
+| 16 | 1 | 88,906 | 91,371 |
+| 256 | 16 | 938,085 | 918,151 |
+| 1,024 | 16 | 759,137 | 787,926 |
+
+At 256 envs the merged build is 2.1% below the same-session baseline and 4.6%
+below the earlier README figure (962,294 env-steps/s); step plus state read
+rose from 958 to 1,039 batch steps/s. This spot check found no material loss of
+native batch throughput; the figures are not evidence of precise equivalence
+on a shared host.
+
+### Post-merge commands
+
+The CUDA run used GPU 0, the `unienv-sim` environment, and source paths for
+all four packages (including the merged Genesis backend, not another
+worktree's editable checkout). Clean wheels for core and both MuJoCo plugins
+were built from a tracked source snapshot and inspected for package ownership
+and dependency metadata.
+
+```bash
+export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
+export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-genesis/src:$PWD/packages/unienv-sim-mjwarp/src"
+micromamba run -n unienv-sim python -m pytest \
+  packages/unienv-sim/tests packages/unienv-sim-mujoco/tests packages/unienv-sim-mjwarp/tests
+micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+  --backend mujoco --report conformance-mujoco.json
+micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+  --backend mjwarp --reference-backend mujoco --report conformance-mjwarp.json
+micromamba run -n unienv-sim python -m pytest --pyargs unienv_sim.conformance \
+  --backend genesis --report conformance-genesis.json
+```
+
+### Post-merge results
+
+| Check | Passed | Skipped | Deselected |
+|:---|---:|---:|---:|
+| Core, MuJoCo and MJWarp unit tests | 129 | 0 | 10 |
+| MuJoCo conformance | 23 | 2 | 0 |
+| MJWarp conformance (including two CPU drift cases) | 21 | 4 | 0 |
+| Genesis 1.4.6 conformance | 19 | 6 | 0 |
+
+Genesis emitted 12 warnings about ignored backend-specific contact settings;
+no Genesis source was changed. The MJWarp/MuJoCo drift metrics were unchanged
+from the initial table: the largest pose errors were 1.78×10⁻⁷ m and
+9.36×10⁻⁷ rad on the box drop. This round rechecked CPU throughput rather than
+repeating the initial full CUDA benchmark matrix.
