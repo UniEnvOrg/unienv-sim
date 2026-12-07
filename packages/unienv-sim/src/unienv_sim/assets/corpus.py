@@ -21,7 +21,7 @@ The report groups results by stage and diagnostic code, so a change to an import
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import partial
 import hashlib
 import json
@@ -157,8 +157,9 @@ def _ir_json(path, ir):
     from .ir import AssetIR
 
     try:
-        round_trip = AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False)))
-        if round_trip == ir:
+        document = ir.to_dict()
+        round_trip = AssetIR.from_dict(json.loads(json.dumps(document, allow_nan=False)))
+        if round_trip == ir and round_trip.to_dict() == document:
             return round_trip, ()
         message = "IR differs after JSON round trip"
     except (TypeError, ValueError, KeyError) as exc:
@@ -194,8 +195,7 @@ def _worker(path, stages, runners, channel, continue_partial_exports):
                 ok = False
                 diagnostics = (Diagnostic("error", "CORPUS_STAGE_EXCEPTION", f"{type(exc).__name__}: {exc}",
                                           hint="Report this asset and exception to the stage maintainer."),)
-            diagnostics = tuple(d if d.file else Diagnostic(d.severity, d.code, d.message, str(path),
-                                                             d.line, d.element, d.hint) for d in diagnostics)
+            diagnostics = tuple(replace(d, stage=stage, file=d.file or str(path)) for d in diagnostics)
             # Continuing after a partial result is useful. Continuing with the
             # *previous* stage's state after an exception would cause spurious failures.
             stop = not ok and not (continue_partial_exports and stage in ("export", "reimport") and returned)
@@ -392,7 +392,7 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
                     message = (f"worker exited without a stage result (exit code {process.exitcode})" if closed
                                else f"asset did not complete within {timeout:g} seconds")
                     running.record(stages[running.finished], False, (Diagnostic(
-                        "error", code, message, str(running.job[2]),
+                        "error", code, message, str(running.job[2]), stage=stages[running.finished],
                         hint="Run this asset in isolation and inspect the stage, its inputs and native dependencies.",
                     ),))
                 process.join(0.05)
@@ -463,8 +463,11 @@ def main(argv=None):
     try:
         previous = CorpusReport.from_json(args.compare) if args.compare else None
         if args.start_method == "forkserver":
-            # CLI only: no simulator is loaded in the forkserver, just shared Python imports.
-            set_forkserver_preload(["unienv_sim.assets"])
+            # Preload only when the package lives in ordinary files. With wheel /
+            # zip imports, inherited archive readers can race on the shared file
+            # offset in different children (BadZipFile / zlib data errors).
+            preload = ["unienv_sim.assets"] if Path(__file__).is_file() else []
+            set_forkserver_preload(preload)
         stages = tuple(stage for stage in _STAGE_ORDER[:_STAGE_ORDER.index(args.through)+1]
                        if stage != "ir-json" or args.ir_json or args.through == "ir-json")
         report = run_corpus(sources, stages=stages, workers=args.workers, timeout=args.timeout,

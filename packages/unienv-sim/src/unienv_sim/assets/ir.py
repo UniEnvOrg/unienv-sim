@@ -25,6 +25,15 @@ RGBA = Tuple[float, float, float, float]
 
 # ---------------------------------------------------------------- geometry
 @dataclass(frozen=True)
+class SourceLocation:
+    """Authored source coordinates (one-based line and column, when known)."""
+    file: Optional[str] = None
+    line: Optional[int] = None
+    column: Optional[int] = None
+    element_path: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class Box:
     size: Vec3                     # full extents (m)
 
@@ -94,6 +103,7 @@ class PBRMaterial:
     metallic_texture: Optional[str] = None
     roughness_texture: Optional[str] = None
     opacity_texture: Optional[str] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -103,6 +113,7 @@ class VisualGeom:
     origin: Pose = field(default_factory=Pose)
     #: ``None``: the material embedded in the mesh file (GLB), or a neutral default.
     material: Optional[PBRMaterial] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -124,6 +135,7 @@ class CollisionGeom:
     groups: Tuple[str, ...] = ()
     #: Mesh collision representation requested by the source or importer.
     mesh_approximation: Optional[Literal["convex_hull", "convex_decomposition"]] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 # ---------------------------------------------------------------- kinematics and dynamics
@@ -143,6 +155,7 @@ class Link:
     inertial: Optional[Inertial] = None
     visuals: Tuple[VisualGeom, ...] = ()
     collisions: Tuple[CollisionGeom, ...] = ()
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -171,6 +184,7 @@ class Joint:
     default_position: float = 0.0
     #: Pivot in the child frame; motion is about this point, relative to default_position.
     pivot: Vec3 = (0.0, 0.0, 0.0)
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -179,6 +193,7 @@ class Frame:
     name: str
     link: str
     origin: Pose = field(default_factory=Pose)
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -200,6 +215,7 @@ class Actuator:
     control_scale: float = 1.0
     #: Constant generalized effort added by the drive, after applying gear.
     effort_bias: float = 0.0
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -210,6 +226,7 @@ class JointCoupling:
     leader: Optional[str]             # None: constrain follower to the constant offset
     multiplier: float = 1.0
     offset: float = 0.0
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -221,6 +238,7 @@ class LoopClosure:
     anchor_a: Pose = field(default_factory=Pose)
     anchor_b: Pose = field(default_factory=Pose)
     kind: Literal["point", "weld"] = "point"
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -233,6 +251,7 @@ class Tendon:
     range: Optional[Tuple[float, float]] = None
     #: Rest-length interval (a point for an ordinary spring).
     spring_length: Optional[Tuple[float, float]] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -297,7 +316,7 @@ class AssetIR:
             if is_dataclass(value):
                 data = {}
                 for f in fields(value):
-                    if isinstance(value, AssetIR) and f.name == "provenance":
+                    if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
                     if item and (

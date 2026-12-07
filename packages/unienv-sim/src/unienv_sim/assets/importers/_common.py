@@ -1,5 +1,6 @@
 """Diagnostics, line-preserving XML reading, and transform helpers."""
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -9,7 +10,7 @@ import numpy as np
 
 from ...scene.spec import Pose
 from ..convert import AssetError, Diagnostic, ImportResult, LossEntry, LossReport
-from ..ir import Provenance, _file_hash
+from ..ir import Provenance, SourceLocation, _file_hash
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,10 @@ class Location:
     element: str
     line: int | None = None
     file: str | None = None
+    column: int | None = None
+
+    def source(self, fallback=None):
+        return SourceLocation(self.file or fallback, self.line, self.column, self.element or None)
 
 
 def read_xml(path, data=None):
@@ -25,17 +30,25 @@ def read_xml(path, data=None):
     parser = expat.ParserCreate()
     locations = {}
     parents = []
+    siblings = [Counter()]
 
     def start(tag, attrs):
         element = builder.start(tag, attrs)
+        key = (tag, attrs.get("name"))
+        siblings[-1][key] += 1
+        n = siblings[-1][key]
         suffix = f"[@name={attrs['name']!r}]" if "name" in attrs else ""
+        if parents and (not suffix or n > 1):
+            suffix += f"[{n}]"
         location = (parents[-1] + "/" if parents else "") + tag + suffix
         parents.append(location)
-        locations[element] = Location(location, parser.CurrentLineNumber, str(path))
+        siblings.append(Counter())
+        locations[element] = Location(location, parser.CurrentLineNumber, str(path), parser.CurrentColumnNumber + 1)
 
     def end(tag):
         builder.end(tag)
         parents.pop()
+        siblings.pop()
 
     def doctype(*_):
         raise ValueError("DOCTYPE is not supported in asset XML")
@@ -58,13 +71,14 @@ class Findings:
         self.diagnostics = []
         self.losses = []
 
-    def add(self, severity, code, message, loc, hint):
-        loc = loc or Location("")
-        self.diagnostics.append(Diagnostic(severity, code, message, loc.file or str(self.path),
-                                           loc.line, loc.element or None, hint))
+    def source(self, loc):
+        return (loc or Location("")).source(str(self.path))
 
-    def loss(self, code, feature, message, loc, hint, *, action="dropped"):
-        self.add("warning", code, message, loc, hint)
+    def add(self, severity, code, message, loc, hint, *, native=()):
+        self.diagnostics.append(Diagnostic.at(severity, code, message, self.source(loc), hint=hint, native=native))
+
+    def loss(self, code, feature, message, loc, hint, *, action="dropped", native=()):
+        self.add("warning", code, message, loc, hint, native=native)
         self.losses.append(LossEntry(feature, loc.element if loc else "", action, message))
 
     def check(self):

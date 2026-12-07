@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import math
+import re
 import shutil
+from xml.etree import ElementTree as ET
 
 import numpy as np
 
@@ -10,7 +12,7 @@ from ...scene.spec import Pose
 from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
 from .._resources import resolve
-from ..convert import AssetError
+from ..convert import AssetError, Diagnostic, native_exception
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 from ._common import Output, group_excluded, groups_for
 from ._mesh import geometry, image, material, material_color, visuals
@@ -18,13 +20,17 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "3"
+    version = "8"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         try:
             spec = new_spec(out)
             add_asset(spec, out)
+            # The original IR world/free edge has semantic meaning. Distinguish
+            # it from a standalone source's implicit scene-placement free base.
+            if ir.root == "world" and any(j.parent == ir.root and j.type == "floating" for j in ir.joints):
+                spec.add_text(name="unienv_sim_explicit_world_tree", data="1")
             finish(spec, out)
         except AssetError:
             raise
@@ -48,9 +54,36 @@ def new_spec(out):
 
 def finish(spec, out, filename="asset.xml"):
     # Compile with the exact relative filenames that will be serialized.
-    spec.compile()
+    # Leave valid native assets unchanged. If MuJoCo names an invalid collision
+    # mesh, try the appropriate fallback only on that resource.
+    repaired = set()
+    while True:
+        try:
+            spec.compile()
+            break
+        except ValueError as exc:
+            if not _repair_native_collision(spec, out, exc, repaired):
+                raise
+    root = ET.fromstring(spec.to_xml())
+    # The native XML writer trims floats to six significant digits. Rounding a
+    # principal basis can mix large moments into a small off-diagonal term; it
+    # can also make a physical tensor fail the strict native triangle check.
+    # Write the same explicit values that the in-memory compiler has checked.
+    by_name = {body.name: body for body in spec.bodies if body.explicitinertial}
+    for node in root.iter("body"):
+        body = by_name.get(node.get("name"))
+        if body is None:
+            continue
+        inertial = node.find("inertial")
+        if inertial is None:
+            inertial = ET.Element("inertial")
+            node.insert(0, inertial)
+        inertial.attrib.clear()
+        for key, values in (("pos", body.ipos), ("quat", body.iquat),
+                            ("mass", (body.mass,)), ("diaginertia", body.inertia)):
+            inertial.set(key, " ".join(format(v, ".17g") for v in values))
     path = out.path(filename)
-    path.write_text(spec.to_xml(), encoding="utf-8")
+    path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
     return path
 
 
@@ -86,9 +119,24 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             if link.inertial:
                 inertial = link.inertial
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
+                mass = inertial.mass
+                if (j and j.type != "fixed") or (not j and not fixed):
+                    floor = 2 * mj.mjMINVAL
+                    if 0. < mass < floor or 0. < principal[0] < floor:
+                        if mass > 0.:
+                            mass = max(mass, floor)
+                        principal = np.where(principal > 0., np.maximum(principal, floor), principal)
+                        out.loss("inertia", link.name, f"raised positive mass or moments below MuJoCo's minimum to {floor:g}",
+                                 "approximated")
+                # Validation allows numerical noise at the triangle boundary;
+                # MuJoCo compares the three moments without that tolerance.
+                limit = principal[0] + principal[1]
+                if limit < principal[2] <= limit + 1e-10 * principal[2]:
+                    principal[2] = limit
+                    out.loss("inertia", link.name, "clamped the largest principal moment to the triangle boundary", "approximated")
                 if np.linalg.det(axes) < 0:
                     axes[:, 0] *= -1
-                body.mass = inertial.mass
+                body.mass = mass
                 body.ipos = inertial.com
                 body.inertia = principal
                 body.iquat = quaternion(axes)
@@ -129,11 +177,21 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 if j.limits:
                     lo, hi = j.limits.lower, j.limits.upper
                     if math.isfinite(lo) and math.isfinite(hi) and j.type in ("revolute", "prismatic", "spherical"):
+                        if lo == hi:
+                            # Keep the DOF and a narrow stop interval; MJCF requires
+                            # strictly ordered limits and writes six significant digits.
+                            delta = max(abs(lo) * 1e-5, 1e-8)
+                            lo, hi = (0., delta) if j.type == "spherical" else (lo - delta, hi + delta)
+                            out.loss("joint_limits", j.name, f"equal bounds represented as narrow range ({lo:g}, {hi:g})", "approximated")
                         kwargs.update(limited=True, range=(lo, hi))
                     elif math.isfinite(lo) or math.isfinite(hi):
                         out.loss("joint_limits", j.name, "MuJoCo requires finite two-sided limits")
                     if j.limits.effort is not None and scalar:
-                        kwargs.update(actfrclimited=True, actfrcrange=(-j.limits.effort, j.limits.effort))
+                        effort = j.limits.effort
+                        if effort == 0.:
+                            effort = 1e-10
+                            out.loss("joint_effort_limit", j.name, "zero effort clamp represented as ±1e-10", "approximated")
+                        kwargs.update(actfrclimited=True, actfrcrange=(-effort, effort))
                     if j.limits.velocity is not None:
                         out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
                 body.add_joint(name=prefix+j.name, type=joint_types[j.type], damping=j.damping,
@@ -143,6 +201,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             body.add_freejoint(name=prefix + "__base_free")
 
     masks, excluded = (collision_policy or collision_masks(out)) if out.physics else ({}, ())
+    collision_geoms = {}
     for link in ir.links:
         body = bodies[link.name]
         offset = pose if flatten_free and link.name == ir.root else Pose()
@@ -150,11 +209,14 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             for index, geom in enumerate(link.collisions):
                 contype, conaffinity = masks[link.name, index]
                 params = contact_params(out, geom)
-                shape = geom_fields(spec, out, geom.geometry, collision=True)
+                source = geom.source or link.source
+                out.memo.setdefault("mj_collision_sources", {})[geom.name] = source
+                shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name)
                 p = compose(offset, geom.origin)
-                body.add_geom(name=f"collision_{len(spec.geoms)}_{geom.name}", pos=p.position,
-                              quat=p.quat, contype=contype, conaffinity=conaffinity, group=3,
-                              rgba=(0., 0., 0., 0.), **shape, **params)
+                name = f"collision_{len(spec.geoms)}_{geom.name}"
+                body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
+                              group=3, rgba=(0., 0., 0., 0.), **shape, **params)
+                collision_geoms.setdefault(link.name, []).append((contype, conaffinity))
         if out.visual:
             for geom in link.visuals:
                 add_visual(spec, body, out, geom, compose(offset, geom.origin))
@@ -162,6 +224,26 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
         add_site(bodies[frame.link], prefix + frame.name,
                  compose(pose, frame.origin) if flatten_free and frame.link == ir.root else frame.origin)
     if out.physics:
+        # Native weld-island filtering cannot be disabled. Do not silently
+        # promise collisions between bodies with no relative degrees of freedom.
+        # Explicit native contact pairs use different contact mixing semantics.
+        islands = {}
+        for link in ir.links:
+            j = by_child.get(link.name)
+            islands[link.name] = islands[j.parent] if j and j.type == "fixed" else link.name
+        excluded_set = {tuple(sorted(pair)) for pair in excluded}
+        from itertools import combinations
+
+        island_links = {}
+        for link in collision_geoms:
+            island_links.setdefault(islands[link], []).append(link)
+        for members in island_links.values():
+            for a, b in combinations(members, 2):
+                if tuple(sorted((a, b))) in excluded_set:
+                    continue
+                if any((ta & ab) or (tb & aa) for ta, aa in collision_geoms[a] for tb, ab in collision_geoms[b]):
+                    out.loss("collision_filter", "/".join(sorted((a, b))),
+                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled")
         for a, b in excluded:
             if bodies[a] != bodies[b]:
                 spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)
@@ -178,9 +260,17 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 continue
             kwargs = {}
             if actuator.ctrl_range is not None:
-                kwargs.update(ctrllimited=True, ctrlrange=actuator.ctrl_range)
+                lo, hi = actuator.ctrl_range
+                if lo == hi:
+                    delta = max(abs(lo) * 1e-5, 1e-8)
+                    lo, hi = lo - delta, hi + delta
+                    out.loss("actuator_limits", actuator.name, f"constant control clamp approximated by ({lo:g}, {hi:g})", "approximated")
+                kwargs.update(ctrllimited=True, ctrlrange=(lo, hi))
             if actuator.effort_limit is not None:
                 force = actuator.effort_limit / abs(gear)
+                if force == 0.:
+                    force = 1e-10 / abs(gear)
+                    out.loss("actuator_limits", actuator.name, "zero effort clamp represented as ±1e-10", "approximated")
                 kwargs.update(forcelimited=True, forcerange=(-force, force))
             a = spec.add_actuator(name=prefix + actuator.name, target=prefix + j.name,
                                   trntype=mj.mjtTrn.mjTRN_JOINT, gear=(gear, 0., 0., 0., 0., 0.), **kwargs)
@@ -220,7 +310,7 @@ def collision_masks(out):
     unique = tuple(dict.fromkeys(signatures.values()))
     excluded = {tuple(sorted(pair)) for pair in filt.exclude_pairs}
     if not filt.parent_child_collisions:
-        excluded.update(tuple(sorted((j.parent, j.child))) for j in ir.joints)
+        excluded.update(tuple(sorted((j.parent, j.child))) for j in ir.joints if j.parent != "world")
     if not filt.group_exclusions:
         return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
     if len(unique) <= 31:
@@ -310,7 +400,7 @@ def contact_params(out, geom):
     return params
 
 
-def geom_fields(spec, out, shape, *, collision=False, mesh=None):
+def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None):
     import mujoco as mj
 
     G = mj.mjtGeom
@@ -326,50 +416,129 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None):
                         size=(shape.radius, shape.length/2, 0.))
         if isinstance(shape, Plane):
             return dict(type=G.mjGEOM_PLANE, size=(*[v/2 for v in shape.size], .1))
-    if collision and isinstance(shape, Mesh):
-        src = resolve(out.ir, shape.path)
-        reference = getattr(shape, "reference", Pose())
-        key = ("mj_collision", src, tuple(shape.scale), reference, shape.inertia_mode)
-        if key in out.memo:
-            return out.memo[key]
-        out.loss("mesh_collision", shape.path, "MuJoCo collision uses the mesh convex hull", "approximated")
-        suffix = src.suffix.lower()
-        if suffix in (".obj", ".msh") or (suffix == ".stl" and _native_stl(src)):
-            path = out.resource(suffix)
-            shutil.copyfile(src, path)
-            kwargs = dict(scale=shape.scale, refpos=reference.position, refquat=reference.quat)
-        else:
-            from trimesh.util import concatenate
-
-            mesh = concatenate(geometry(out, shape))
-            kwargs = {}
-            path = out.resource(".obj")
-            path.write_text(mesh.export(file_type="obj", include_texture=False), encoding="utf-8")
-    else:
-        if mesh is None:
-            from trimesh.util import concatenate
-
-            mesh = concatenate(geometry(out, shape))
-            if collision:
-                out.loss("mesh_collision", type(shape).__name__, "MuJoCo collision uses the mesh convex hull", "approximated")
-        kwargs = {}
-        path = out.resource(".obj")
-        obj = mesh.export(file_type="obj", include_texture=not collision, return_texture=False)
-        # MjSpec binds texture layers independently; the OBJ needs UVs, not MTL references.
-        path.write_text("\n".join(line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))) + "\n",
-                        encoding="utf-8")
-    name = f"mesh_{len(spec.meshes)}"
-    # A pure visual surface must not be treated as a closed solid by the mesh
-    # compiler. Setting geom.mass=0 is not enough: MuJoCo checks the mesh asset
-    # itself, and exported material splits can produce open planar components.
     mode = getattr(shape, "inertia_mode", None) if collision else "shell"
+    key = None
+    if collision:
+        out.loss("mesh_collision", item, "MuJoCo collision uses the mesh convex hull", "approximated")
+        if isinstance(shape, Mesh):
+            src = resolve(out.ir, shape.path)
+            key = ("mj_collision", src, tuple(shape.scale), shape.reference, mode)
+            if key in out.memo:
+                fields, approximation = out.memo[key]
+                out.memo["mj_mesh_inputs"][fields["meshname"]][1].add(item)
+                if approximation:
+                    out.loss("mesh_collision", item, approximation, "approximated")
+                return fields
+            suffix = src.suffix.lower()
+            if suffix in (".obj", ".msh") or (suffix == ".stl" and _native_stl(src)):
+                path = out.resource(suffix)
+                shutil.copyfile(src, path)
+                kwargs = dict(scale=shape.scale, refpos=shape.reference.position, refquat=shape.reference.quat)
+                return _mesh_fields(spec, out, path, mode, kwargs, key=key, item=item, collision=True, shape=shape)
+
+    if mesh is None:
+        from trimesh.util import concatenate
+
+        mesh = concatenate(geometry(out, shape))
+    return _converted_mesh_fields(spec, out, mesh, mode, key=key, item=item, collision=collision, shape=shape)
+
+
+def _mesh_fields(spec, out, path, mode, kwargs, *, key, item, collision, shape, approximation=None):
+    import mujoco as mj
+
+    name = f"mesh_{len(spec.meshes)}"
     if mode is not None:
         kwargs["inertia"] = getattr(mj.mjtMeshInertia, f"mjMESH_INERTIA_{mode.upper()}")
     spec.add_mesh(name=name, file=path.relative_to(out.root).as_posix(), **kwargs)
-    result = dict(type=G.mjGEOM_MESH, meshname=name)
-    if collision and isinstance(shape, Mesh):
-        out.memo[key] = result
-    return result
+    fields = dict(type=mj.mjtGeom.mjGEOM_MESH, meshname=name)
+    out.memo.setdefault("mj_mesh_inputs", {})[name] = (shape, {item}, collision)
+    if key is not None:
+        out.memo[key] = fields, approximation
+    if approximation:
+        out.loss("mesh_collision", item, approximation, "approximated")
+    return fields
+
+
+def _converted_mesh_fields(spec, out, mesh, mode, *, key, item, collision, shape):
+    approximation = None
+    if collision:
+        mesh, approximation = _solid_collision_mesh(mesh)
+        if approximation:
+            mode = "convex"
+    path = out.resource(".obj")
+    _write_obj(path, mesh, collision)
+    return _mesh_fields(spec, out, path, mode, {}, key=key, item=item, collision=collision, shape=shape,
+                        approximation=approximation)
+
+
+def _write_obj(path, mesh, collision):
+    obj = mesh.export(file_type="obj", include_texture=not collision, return_texture=False)
+    # MjSpec binds texture layers independently; the OBJ needs UVs, not MTL references.
+    lines = [line for line in obj.splitlines() if not line.startswith(("mtllib ", "usemtl "))]
+    if not collision and len(mesh.vertices) == 3:
+        # Native OBJ requires four vertex records even for a visual-only mesh.
+        # A duplicate unused vertex does not change the authored faces or UVs.
+        first = next(i for i, line in enumerate(lines) if line.startswith("v "))
+        lines.insert(first + 3, lines[first])
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _repair_native_collision(spec, out, exc, repaired):
+    import mujoco as mj
+
+    message = str(exc)
+    match = re.search(r"Element name '([^']+)'", message)
+    inputs = out.memo.get("mj_mesh_inputs", {}).get(match[1]) if match else None
+    if not inputs or not inputs[2] or match[1] in repaired:
+        return False
+    name = match[1]
+    shape, items, _ = inputs
+    mesh = spec.mesh(name)
+    if "mesh volume is too small" in message:
+        mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_SHELL
+        detail = "used shell rather than volume integration for a collision mesh with insufficient enclosed volume"
+    elif "coplanar vertices" in message or "at least 4 vertices required" in message:
+        from trimesh.util import concatenate
+
+        hull, detail = _solid_collision_mesh(concatenate(geometry(out, shape)))
+        if detail is None:
+            return False
+        path = out.resource(".obj")
+        _write_obj(path, hull, collision=True)
+        mesh.file = path.relative_to(out.root).as_posix()
+        mesh.refpos, mesh.refquat, mesh.scale = (0., 0., 0.), (1., 0., 0., 0.), (1., 1., 1.)
+        mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_CONVEX
+    else:
+        return False
+    repaired.add(name)
+    for item in sorted(items):
+        out.loss("mesh_collision", item, detail, "approximated")
+        source = out.memo["mj_collision_sources"].get(item)
+        out.diagnostics.append(Diagnostic.at("warning", "MJCF_COLLISION_MESH_REPAIRED", detail, source, element=item,
+                                             hint="Supply a non-degenerate closed collision hull to avoid this approximation.",
+                                             native=native_exception("MuJoCo", exc)))
+    return True
+
+
+def _solid_collision_mesh(mesh):
+    """An MJCF colliding mesh requires a 3-D convex hull."""
+    import trimesh
+
+    points = np.asarray(mesh.vertices)
+    centered = points - points.mean(axis=0)
+    # Work in metres. A symmetric thickness leaves the collider's center and
+    # in-plane footprint unchanged, unlike replacing every surface by a box.
+    eig, basis = np.linalg.eigh(centered.T @ centered)
+    extent = float(np.ptp(points, axis=0).max())
+    threshold = 1e-14 * max(eig[2], 1e-16)
+    if eig[0] > threshold:
+        return mesh, None
+    if eig[1] <= threshold:
+        raise ValueError("a zero-area mesh cannot form an MJCF collision hull")
+    thickness = max(1e-5, extent * 1e-4)
+    delta = basis[:, 0] * (thickness / 2)
+    hull = trimesh.convex.convex_hull(np.concatenate((points + delta, points - delta)))
+    return hull, f"thickened the coplanar mesh convex hull to {thickness:.6g} m for native collision"
 
 
 def _native_stl(path):
@@ -408,7 +577,11 @@ def add_material(spec, out, geom, embedded):
     pbr = geom.material
     key = ("mj_material", pbr) if pbr else None
     if key is not None and key in out.memo:
-        return out.memo[key]
+        name, entries = out.memo[key]
+        for feature, detail, action in entries:
+            out.loss(feature, geom.name, detail, action)
+        return name
+    prior_losses = len(out.losses)
     texture_names = [""] * int(mj.mjtTextureRole.mjNTEXROLE)
 
     def layer(role, img):
@@ -433,12 +606,19 @@ def add_material(spec, out, geom, embedded):
     elif mode == "mask":
         out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
     base = tex("base_color_texture", "baseColorTexture")
+    if base and mode == "opaque" and base.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+        out.loss("texture", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")
     layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
     packed = tex("metallic_roughness_texture", "metallicRoughnessTexture")
     ao = tex("occlusion_texture", "occlusionTexture")
     rough = tex("roughness_texture", "_missing")
     metal = tex("metallic_texture", "_missing")
     if packed or ao or rough or metal:
+        if pbr and (ao or rough or metal or packed):
+            # glTF only defines G/B for metallic-roughness. In MuJoCo the
+            # corresponding ORM image also carries R = ambient occlusion.
+            out.loss("texture_orm_packing", geom.name,
+                     "standardized glTF G/B and optional separate occlusion into one MuJoCo RGB ORM image", "approximated")
         size = next(img.size for img in (packed, ao, rough, metal) if img is not None)
         white = Image.new("L", size, 255)
         if packed:
@@ -459,6 +639,8 @@ def add_material(spec, out, geom, embedded):
     emissive = tex("emissive_texture", "emissiveTexture")
     emissive_factor = pbr.emissive if pbr else embedded.emissiveFactor
     e = np.asarray(emissive_factor if emissive_factor is not None else (0.,)*3)
+    if pbr and (emissive is not None and not np.all(e == 1.) or emissive is None and np.any(e)):
+        out.loss("texture", geom.name, "baked glTF emissive factor into the MuJoCo emissive layer", "approximated")
     if emissive is not None:
         data = np.asarray(emissive.convert("RGB"), dtype=float) / 255
         linear = np.where(data <= .04045, data/12.92, ((data+.055)/1.055)**2.4) * e
@@ -475,5 +657,5 @@ def add_material(spec, out, geom, embedded):
                       roughness=roughness if roughness is not None else 1.,
                       emission=float(max(e)))
     if key is not None:
-        out.memo[key] = name
+        out.memo[key] = name, tuple((e.feature, e.detail, e.action) for e in out.losses[prior_losses:])
     return name

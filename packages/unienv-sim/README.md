@@ -32,6 +32,15 @@ scene is imported as one rigid object, retaining embedded materials and
 requesting convex decomposition for collision. USD MDL shaders fall back to
 `displayColor` when present and emit a warning.
 
+Authored IR elements carry optional `SourceLocation` metadata. XML uses one-based
+line and column; USD uses the source layer and composed prim path; glTF uses
+scene, node, mesh, and material indices where the IR element maps to them. JSON
+retains the locations, but content hashes and physical parity do not depend on
+where the source was stored. Diagnostics render in compiler format and preserve
+raw library errors and their exception causes in `Diagnostic.native`. Corpus
+records also carry the stage; parity findings include the target, role,
+source location, compared field and values, and the tolerance used.
+
 The canonical, lossless format is IR JSON plus referenced meshes and textures,
 not USD with a sidecar. Pass `repair="inertia"` to `Asset.load` to opt into
 recomputing invalid authored inertials from collision volumes. The default leaves

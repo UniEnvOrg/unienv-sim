@@ -1,17 +1,18 @@
 """Import a default glTF scene as a single, file-backed rigid asset."""
 
+from json import JSONDecodeError
 from pathlib import Path
 import os
 from urllib.parse import unquote, urlsplit
 
-from ..convert import AssetError
+from ..convert import AssetError, native_exception
 from ..ir import AssetIR, CollisionGeom, Link, Mesh, PBRMaterial, VisualGeom
 from ._common import Findings, Location
 
 
 class GLTFImporter:
     formats = ("gltf", "glb")
-    version = "1"
+    version = "2"
 
     def load(self, path: Path):
         f = Findings(path)
@@ -26,8 +27,9 @@ class GLTFImporter:
         except AssetError:
             raise
         except Exception as exc:
-            f.add("error", "GLTF_READ_ERROR", f"{type(exc).__name__}: {exc}", Location("glTF"),
-                  "Supply a valid glTF 2.0 document and its dependencies.")
+            loc = Location("glTF", exc.lineno, column=exc.colno) if isinstance(exc, JSONDecodeError) else Location("glTF")
+            f.add("error", "GLTF_READ_ERROR", "could not read glTF document", loc,
+                  "Supply a valid glTF 2.0 document and its dependencies.", native=native_exception("pygltflib", exc))
             f.check()
 
 
@@ -52,11 +54,13 @@ def _read(f, gltf, version):
               for i, img in enumerate(gltf.images)]
     if not gltf.scenes:
         raise ValueError("no scene in glTF document")
-    scene = gltf.scenes[gltf.scene if gltf.scene is not None else 0]
+    scene_index = gltf.scene if gltf.scene is not None else 0
+    scene = gltf.scenes[scene_index]
+    scene_loc = Location(f"glTF/{_indexed('scenes', scene_index, scene.name)}")
     if gltf.scene not in (None, 0) or len(gltf.scenes) > 1:
         f.loss("UNSUPPORTED_ELEMENT", "gltf_scenes", "only the selected glTF scene is imported", Location("glTF/scenes"),
                "Export one scene per glTF asset for portable import.")
-    active, todo, primitives = set(), list(scene.nodes or []), []
+    active, todo, primitives, mesh_locs = set(), list(scene.nodes or []), [], []
     while todo:
         i = todo.pop()
         if i in active:
@@ -65,10 +69,12 @@ def _read(f, gltf, version):
         node = gltf.nodes[i]
         todo.extend(node.children or [])
         if node.mesh is not None:
-            loc = Location(f"glTF/nodes[{i}]")
-            for primitive in gltf.meshes[node.mesh].primitives:
+            mesh = gltf.meshes[node.mesh]
+            loc = Location(f"glTF/{_indexed('nodes', i, node.name)}/{_indexed('meshes', node.mesh, mesh.name)}")
+            for p, primitive in enumerate(mesh.primitives):
                 if primitive.mode in (None, 4, 5, 6) and primitive.attributes.POSITION is not None:
                     primitives.append(primitive)
+                    mesh_locs.append(Location(f"{loc.element}/primitives[{p}]"))
                 else:
                     f.loss("UNSUPPORTED_ELEMENT", "gltf_primitive", "points and line primitives are not rigid triangle geometry",
                            loc, "Export triangle geometry or use the original glTF renderer.")
@@ -85,7 +91,14 @@ def _read(f, gltf, version):
         f.loss("UNSUPPORTED_ELEMENT", "gltf_extensions", f"required extensions remain in the source: {', '.join(gltf.extensionsRequired)}",
                Location("glTF/extensionsRequired"), "Use a backend that supports these glTF extensions.")
     f.check()
-    material = _material(gltf, primitives, images)
+    ids = {p.material for p in primitives}
+    material_index = next(iter(ids)) if len(ids) == 1 else None
+    material_source = (f.source(Location(f"glTF/{_indexed('materials', material_index, gltf.materials[material_index].name)}"))
+                       if material_index is not None else None)
+    material = _material(gltf, primitives, images, source=material_source)
+    # A combined rigid mesh corresponds to the scene; single-primitive files
+    # can point to the precise authored node and mesh indices.
+    mesh_source = f.source(mesh_locs[0] if len(mesh_locs) == 1 else scene_loc)
     # A Mesh referring to a glTF file is in the canonical Z-up convention; the mesh
     # reader applies glTF's Y-up conversion and node transforms, not the link pose.
     # Keep source material bindings when there are several materials or embedded maps.
@@ -93,12 +106,17 @@ def _read(f, gltf, version):
     f.add("info", "GLTF_RIGID_MESH", "using the selected scene as one rigid mesh; convex decomposition requested for collision",
           Location("glTF/scenes"), "Supply a separate authored collision model if a different approximation is needed.")
     name = scene.name or f.path.stem
-    link = Link(name, visuals=(VisualGeom("visual", shape, material=material),),
-                collisions=(CollisionGeom("collision", shape, mesh_approximation="convex_decomposition"),))
+    link = Link(name, visuals=(VisualGeom("visual", shape, material=material, source=mesh_source),),
+                collisions=(CollisionGeom("collision", shape, mesh_approximation="convex_decomposition", source=mesh_source),),
+                source=f.source(scene_loc))
     return f.result(AssetIR(name, name, (link,), provenance=f.provenance(f.path.suffix.lower()[1:], "gltf", version)))
 
 
-def _material(gltf, primitives, images):
+def _indexed(kind, index, name):
+    return f"{kind}[{index}]" + (f"[@name={name!r}]" if name else "")
+
+
+def _material(gltf, primitives, images, *, source=None):
     ids = {p.material for p in primitives}
     if len(ids) != 1 or None in ids or any(p.attributes.COLOR_0 is not None for p in primitives):
         return None
@@ -123,4 +141,4 @@ def _material(gltf, primitives, images):
     return PBRMaterial(mat.name or "", tuple(pbr.baseColorFactor or (1.,)*4) if pbr else (1.,)*4, textures[0],
                        factor(pbr.metallicFactor if pbr else None), factor(pbr.roughnessFactor if pbr else None),
                        *textures[1:4], tuple(mat.emissiveFactor or (0.,)*3), textures[4],
-                       (mat.alphaMode or "OPAQUE").lower(), .5 if mat.alphaCutoff is None else float(mat.alphaCutoff))
+                       (mat.alphaMode or "OPAQUE").lower(), .5 if mat.alphaCutoff is None else float(mat.alphaCutoff), source=source)
