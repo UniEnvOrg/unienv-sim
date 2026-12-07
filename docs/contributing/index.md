@@ -1,6 +1,8 @@
 # Contributing to the Docs
 
-The `unienv-sim` repository is private, and GitHub Pages can't serve a private repository on the organization's plan. So the built site is published to a separate **public** repository, [`UniEnvOrg/unienv-sim-docs`](https://github.com/UniEnvOrg/unienv-sim-docs), on its `gh-pages` branch, and served at <https://unienvorg.github.io/unienv-sim-docs/>. That repository holds only built HTML; the sources stay here.
+The docs are served at <https://unienvorg.github.io/unienv-sim/>. The
+[`UniEnvOrg/unienv-sim`](https://github.com/UniEnvOrg/unienv-sim) repository
+keeps sources on `main` and versioned, generated HTML on `gh-pages`.
 
 ## What CI does
 
@@ -10,15 +12,17 @@ The `unienv-sim` repository is private, and GitHub Pages can't serve a private r
 | `.github/workflows/docs.yml` | Pushes to `main` | Also deploys the site as the `dev` version |
 | `.github/workflows/docs-release.yml` | Every published GitHub release | Builds at the release's tag and deploys it as a version named after the tag; a full release also moves `latest` |
 
-Both deploy with [mike](https://github.com/jimporter/mike) to the docs repository, and both are skipped (not failed) when the `DOCS_DEPLOY_KEY` secret is not set. [Docs Versions](docs-versions.md) describes the versions and the root redirect.
+Both deploy with [mike](https://github.com/jimporter/mike) to `gh-pages` in
+this repository, then publish that branch with GitHub Pages. [Docs Versions](docs-versions.md)
+describes the versions and the root redirect.
 
 ## One-time setup
 
-1. Create the public repository `UniEnvOrg/unienv-sim-docs` (it can start empty; the first deploy creates `gh-pages`).
-2. Create a deploy key pair: `ssh-keygen -t ed25519 -C unienv-sim-docs-deploy -N "" -f docs_deploy_key`.
-3. In `unienv-sim-docs` → Settings → Deploy keys, add `docs_deploy_key.pub` with **write access**.
-4. In `unienv-sim` → Settings → Secrets and variables → Actions, add the private key `docs_deploy_key` as the secret `DOCS_DEPLOY_KEY`. Delete both local key files afterwards.
-5. After the first successful deploy, in `unienv-sim-docs` → Settings → Pages, serve from the `gh-pages` branch, folder `/`.
+In `UniEnvOrg/unienv-sim` → Settings → Pages, choose **GitHub Actions** as the
+source. Do not choose **Deploy from a branch**: pushes from the workflow's
+`GITHUB_TOKEN` do not trigger a branch-source Pages build. The deploy jobs
+use that token to write `gh-pages` and publish with `deploy-pages`.
+No SSH deploy key or repository secret is needed.
 
 ## Building locally
 

@@ -1,6 +1,6 @@
 # Docs Versions
 
-The published site, <https://unienvorg.github.io/unienv-sim-docs/>, holds several versions of these docs side by side, with a version selector in the header. They are managed by [mike](https://github.com/jimporter/mike) on the `gh-pages` branch of the public repository `UniEnvOrg/unienv-sim-docs`. Two workflows write to it.
+The published site, <https://unienvorg.github.io/unienv-sim/>, holds several versions of these docs side by side, with a version selector in the header. They are managed by [mike](https://github.com/jimporter/mike) on the `gh-pages` branch of the public repository `UniEnvOrg/unienv-sim`. Two workflows write to it.
 
 ## `dev`: every push to `main`
 
@@ -24,12 +24,12 @@ The site root redirects to the default version:
 - Before the first full release, that is `dev`: the `dev` deploy sets it whenever no `latest` exists, so the root works from the first push.
 - From the first full release on, it is `latest`, the newest full release.
 
-Once `latest` exists, the release workflow also installs the shared theme's root `404.html`, which sends links without a version segment (`/unienv-sim-docs/concepts/state/`) to the same page under `latest`. Before that, it would redirect in a loop, so it waits.
+Once `latest` exists, the release workflow also installs the shared theme's root `404.html`, which sends links without a version segment (`/unienv-sim/concepts/state/`) to the same page under `latest`. Before that, it would redirect in a loop, so it waits.
 
 ## Safety
 
 - Both workflows share the concurrency group `docs-gh-pages` without cancellation, so two deploys never race on `gh-pages`: the second waits for the first.
-- They push with the `DOCS_DEPLOY_KEY` secret, an SSH deploy key with write access to `unienv-sim-docs` only, loaded into an SSH agent and never printed. Without the secret, the deploy jobs are skipped and the build still runs. See [Contributing to the Docs](index.md#one-time-setup) for the setup.
+- Deploy jobs write the `gh-pages` branch with the repository's `GITHUB_TOKEN`. They then upload that exact tree and publish it with `deploy-pages`. Build-only and PR jobs have read access. See [Contributing to the Docs](index.md#one-time-setup) for the Pages setting.
 - `mike` writes `.nojekyll` on every deploy, so GitHub Pages serves the files as built.
 
 ## Previewing versions locally
