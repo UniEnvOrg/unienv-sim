@@ -32,6 +32,8 @@ class PhysicsCapabilities:
     slot_modes: FrozenSet[SlotMode] = frozenset()
     #: Whether reload(mask=...) can rebuild only some environments.
     masked_reload: bool = False
+    #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
+    native_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).

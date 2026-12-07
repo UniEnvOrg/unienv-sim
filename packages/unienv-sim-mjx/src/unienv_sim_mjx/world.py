@@ -17,6 +17,7 @@ from unienv_sim.state.layout import joint_slices
 from unienv_sim.state import entity_state_space
 from unienv_sim.world.index import EntityIndex
 from unienv_sim.world.sim_world import SimWorld
+from unienv_sim_mujoco._checkpoint import Checkpoint
 from unienv_sim_mujoco._overrides import bind_native_overrides, native_writes, prepare_native_drives
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import check_built_scale
@@ -214,6 +215,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
+        self._checkpoint = Checkpoint("mjx")
         self.world_state = self.func_world.initial()
         self._apply_sample(self.sampled_scene(), None)
 
@@ -281,7 +283,11 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
     def _mask(self, mask):
         return None if mask is None else self.backend.asarray(mask, dtype=jnp.bool_, device=self.device)
 
-    def state(self, mask=None):
+    def state(self, mask=None, *, include_native=False):
+        if include_native:
+            ids = self._ids(mask)
+            leaves, _ = self._checkpoint_leaves()
+            return self._checkpoint.pack(self.state(mask), {"leaves": {k: v[ids] for k, v in leaves.items()}}, len(ids))
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
@@ -303,7 +309,30 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         fw = self.func_world
         return fw.entities[fw.aliases.get(name, name)]
 
+    def _checkpoint_leaves(self):
+        # Static metadata stays in the compiled tree. Store only row-batched arrays,
+        # including all solver memory and model parameters in the functional state.
+        leaves, layout = jax.tree.flatten(self._require_state())
+        return {str(i): value for i, value in enumerate(leaves)}, layout
+
+    def _restore_checkpoint(self, fields, mask):
+        ids = self._ids(mask)
+        leaves, layout = self._checkpoint_leaves()
+        native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
+            lambda value: jax.device_put(value, self.device))
+        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        if not len(ids):
+            return
+        updates = native["leaves"]
+        updated = list(updates.values()) if mask is None else [v.at[ids].set(updates[k]) for k, v in leaves.items()]
+        self.world_state = jax.tree.unflatten(layout, updated)
+        self._cached = self._contact_cache = None
+        commit()
+
     def write_state(self, fields, mask=None):
+        if f.NATIVE in fields:
+            self._restore_checkpoint(fields, mask)
+            return
         ids = self._ids(mask)
         if not len(ids):
             return

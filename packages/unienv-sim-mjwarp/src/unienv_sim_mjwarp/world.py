@@ -10,6 +10,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim_mujoco._checkpoint import Checkpoint
 from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import validate_scene_scales
@@ -26,6 +27,9 @@ from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
+# Data fields that feed the next solve, not its recomputable work buffers.
+_INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
+                "qfrc_applied", "xfrc_applied", "eq_active", "mocap_pos", "mocap_quat", "userdata")
 _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
@@ -246,6 +250,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
+        self._checkpoint_fields = sorted(fields)
+        self._checkpoint = Checkpoint("mjwarp")
         if "render" in self.roles and self._slots:
             fields.update(("geom_rgba", "mat_rgba"))
         if "render" in self.roles:
@@ -428,7 +434,17 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
-    def state(self, mask=None):
+    def state(self, mask=None, *, include_native=False):
+        if include_native:
+            if self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
+                raise ValueError("mjwarp: native checkpoints do not support sleeping")
+            rows = self._rows(mask)
+            packed = self.batch_size if mask is None else len(rows)
+
+            def copy(tree):
+                return {k: copy(v) if isinstance(v, dict) else v[rows].clone() for k, v in tree.items()}
+
+            return self._checkpoint.pack(self.state(mask), copy(self._checkpoint_layout()), packed)
         if mask is None and self._cached is not None:
             return self._with_controller_state(self._cached)
         rows = self._rows(mask)
@@ -527,7 +543,45 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             raise ValueError("mjwarp: nonfinite state or invalid quaternion")
         return patches
 
+    def _checkpoint_layout(self):
+        return {
+            "integration": {k: self.tensor(k) for k in _INTEGRATION},
+            "parameters": {k: wp.to_torch(getattr(self._model, k)) for k in self._checkpoint_fields},
+            "choices": self._choices,
+            "active": {p.key: p.active for parts in self._slots.values() for p in parts},
+            "parking": {p.key: wp.to_torch(p.park_q) for p in self._parked},
+            "values": {p.key: p.values for p in self._parts.values()},
+        }
+
+    def _restore_checkpoint(self, fields, mask):
+        rows = self._rows(mask)
+        n = self.batch_size if mask is None else len(rows)
+        layout = self._checkpoint_layout()
+        payload = self._checkpoint.validate(fields, n, layout, self._tensor)
+        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        if not n:
+            return
+
+        def restore(target, source):
+            for k, v in source.items():
+                if isinstance(v, dict):
+                    restore(target[k], v)
+                else:
+                    target[k][rows] = v
+
+        restore(layout, payload)
+        for parts in self._slots.values():
+            for part in parts:
+                self._set_visibility(part, rows)
+        self._contact[rows] = torch.nan
+        self._launch(self._graphs["pose"])
+        self._cached = None
+        commit()
+
     def write_state(self, fields, mask=None):
+        if f.NATIVE in fields:
+            self._restore_checkpoint(fields, mask)
+            return
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         fields, commit = self._stage_controller_write(fields, mask)
@@ -669,6 +723,12 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                     val = torch.where(p.active[subset, None], val, 0.)
                 self._put(self.tensor("ctrl"), subset, aid, val * scale)
         self._cached = None
+
+    def reload_envs(self, sample, mask):
+        # The masked sampler retains reload-mode slot choices and compiled scales.
+        # Reset selected solver state, then apply newly sampled row-local values.
+        self.reset_envs(mask)
+        self.apply_reset_sample(sample, mask)
 
     def apply_reset_sample(self, sample, mask=None):
         self._apply_scene_properties(sample, mask)

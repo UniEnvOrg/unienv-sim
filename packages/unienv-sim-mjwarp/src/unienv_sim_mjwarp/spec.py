@@ -13,7 +13,7 @@ BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        PhysicsCapabilities(derived_sensors=frozenset((*_SENSORS, "Tactile")),
+        PhysicsCapabilities(native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
                             deformable_self_collision=frozenset({"rod", "cloth", "volume"}), slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
