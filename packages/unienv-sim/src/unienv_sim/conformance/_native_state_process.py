@@ -5,13 +5,13 @@ from pathlib import Path
 
 import numpy as np
 
-from unienv_sim import make_env, make_world
+from unienv_sim import ObjectSlot, ObjectSpec, Pose, make_env, make_world
 from unienv_sim.nodes import IMUNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
 
 from .helpers import CASES, sensor_case
-from .scenes import arm_scene, host
+from .scenes import arm_scene, asset, host
 
 
 def _flatten(tree, stem=()):
@@ -42,7 +42,14 @@ def fill_from_space(tree, spec):
 
 def main(mode, backend, path):
     tactile_scene, tactile_params = sensor_case("Tactile", backend)
-    scene = replace(tactile_scene, robots=arm_scene().robots)
+    box = asset("box.urdf")
+    choices = [ObjectSpec("low", box, pose=Pose((2., 0., .4))),
+               ObjectSpec("high", box, pose=Pose((2., 0., .8)))]
+    # MJX supports only reload slots. Warp supports park but not the per-row
+    # distinct topology of reload for this test's moving object.
+    park = backend != "mjx"
+    slot = ObjectSlot("fixture_slot", choices, p=[1, 0], mode="park" if park else "reload")
+    scene = replace(tactile_scene, robots=arm_scene().robots, slots=[slot])
     size = 2 if mode == "capture" else 3
     world = make_world(scene, physics=backend, num_envs=size)
     imu = IMUNode(world, "imu", mount=("box", "box"))
@@ -62,6 +69,8 @@ def main(mode, backend, path):
         if mode == "capture":
             props = resolve_component(backend, "BodyProperties")(world, "properties")
             props.set("box", "mass", [[1.75], [2.5]])
+            if park:
+                world.write_state({"fixture_slot": {f.SLOT_CHOICE: [1]}}, mask=[True, False])
             world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
             for _ in range(65):
                 world.step()
@@ -83,8 +92,10 @@ def main(mode, backend, path):
             actual = {"portable": world.state(mask), "contact": touch.get_observation(mask)}
             for name, sensor in (("imu", imu), ("tactile", tactile), ("wrench", wrench)):
                 actual[name] = {k: v[mask] for k, v in sensor.get_observation().items()}
+            want = dict(_flatten({k: expected[k] for k in actual}))
+            assert dict(_flatten(actual)).keys() == want.keys()
             for key, value in _flatten(actual):
-                canonical = dict(_flatten(expected))[key]
+                canonical = want[key]
                 np.testing.assert_array_equal(value.view(np.uint8), np.ascontiguousarray(canonical).view(np.uint8), err_msg=key)
             for key, value in _flatten(world.state(~mask)):
                 np.testing.assert_array_equal(value, untouched[key], err_msg=key)

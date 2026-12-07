@@ -11,6 +11,8 @@ from unienv_sim import (
     Intrinsics,
     NativeNode,
     NodeVariants,
+    ObjectSlot,
+    ObjectSpec,
     Pose,
     RobotSpec,
     SceneSpec,
@@ -474,12 +476,16 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.recording import NativeReplay
 
-    spec = scene()
+    from unienv_sim.conformance.scenes import asset
+
+    spec = replace(scene(), slots=[ObjectSlot("slot", [ObjectSpec("a", asset("box.urdf")),
+        ObjectSpec("b", asset("box.urdf"), pose=Pose((0, 0, 1.)))], p=[1, 0], mode="park")])
     world = make_world(spec, physics="mujoco", render="reference-camera", num_envs=2)
     recorder = RecordingNode(world, directory=tmp_path, level="L2", canonical=False)
     env = make_env(world, [recorder])
     try:
         env.reset()
+        world.write_state({"slot": {"choice": [1]}}, mask=[True, False])
         saved = []
         for _ in range(4):
             env.step(None)
@@ -494,10 +500,21 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             with pytest.raises(ValueError, match="NativeReplay"):
                 StateReplay(target, episode)
             replay = NativeReplay(target, episode, env_index=2, restore_render=False)
+            replay.seek(None)
+            np.testing.assert_array_equal(replay.state()["slot"]["choice"], [0])
             for i, expected in enumerate(saved):
                 replay.seek(i)
-                np.testing.assert_array_equal(replay.state()["arm"]["joint_pos"], expected[:1])
+                live = replay.state()
+                np.testing.assert_array_equal(live["arm"]["joint_pos"], expected[:1])
+                np.testing.assert_array_equal(live["slot"]["choice"], [1])
             with EpisodeRenderer(episode, "reference-camera", native_replay=replay) as renderer:
                 assert renderer.seek(1)["front"]["rgb"].shape == (1, 24, 32, 3)
+
+            # Same scene identity alone is not enough: the replay must also
+            # implement every declared core-controller leaf.
+            template = target.state_space["arm"]["actuator_target_pos"]
+            target._controller_state.register("arm", "extra", template, np.zeros(template.shape, dtype=template.dtype))
+            with pytest.raises(ValueError, match=r"native replay schema at _native\.mujoco\.controllers"):
+                NativeReplay(target, episode, env_index=2)
     finally:
         target.close()

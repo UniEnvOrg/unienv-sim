@@ -105,7 +105,7 @@ class EpisodeRenderer:
                     raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
             world._playback_space = batch_space(episode.state_space, 1) if native_replay is None else batch_space(
                 singleton_space(native_replay.world.state_space), 1)
-            world._packet = self._physics_packet(None, episode.initial)
+            world._packet = self._physics_packet(episode.initial)
             sampled = world.sampler.sample("build").values
             world._scene_values = _restore_values(sampled, episode.metadata["sampled_scene"])
             restore_effective_asset_irs(world)
@@ -115,10 +115,11 @@ class EpisodeRenderer:
             world.close()
             raise
 
-    def _physics_packet(self, index, packet):
+    def _physics_packet(self, packet):
         if self.native_replay is None:
             return _array_tree(packet["physics"], NP, None, batch=True)
-        self.native_replay.seek(index)
+        self.native_replay.preflight()
+        self.native_replay._restore_packet(packet)
         return {entity: {key: to_numpy(v) for key, v in fields.items() if not isinstance(v, Mapping)}
                 for entity, fields in self.native_replay.state().items()}
 
@@ -128,7 +129,7 @@ class EpisodeRenderer:
         pipe = self.world.render_pipeline
         if "render" in packet:
             pipe.write_render_state(_array_tree(packet["render"], NP, None, batch=True))
-        self.world._packet = self._physics_packet(index, packet)
+        self.world._packet = self._physics_packet(packet)
         return pipe.render(self.cameras)
 
     def close(self):

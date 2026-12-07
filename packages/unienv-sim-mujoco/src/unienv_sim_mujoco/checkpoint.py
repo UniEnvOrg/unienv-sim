@@ -18,8 +18,8 @@ class Checkpoint(NativeCheckpoint):
         backend = world.backend_name
         engine_versions = {"mujoco": mj.__version__}
         if backend != "mujoco":
-            engine = {"mjwarp": "mujoco-warp", "mjx": "mujoco-mjx"}[backend]
-            engine_versions[engine] = version(engine)
+            engines = {"mjwarp": ("mujoco-warp", "warp-lang"), "mjx": ("mujoco-mjx", "jax", "jaxlib")}[backend]
+            engine_versions.update((engine, version(engine)) for engine in engines)
 
         # Model serialization is the public descriptor of the compiled graph.
         # The adapter schema and authored controls matter even if two graphs have

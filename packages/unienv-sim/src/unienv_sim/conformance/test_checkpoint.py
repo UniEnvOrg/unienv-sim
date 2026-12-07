@@ -78,11 +78,16 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     world.write_state(world.state(empty, include_native=True), empty)
     initialize(world)
     before = world.state(include_native=True)
-    foreign = all_saved[f.NATIVE][sim_backend].copy()
-    foreign["model"] = host(foreign["model"]).copy()
-    foreign["model"][0, 0] ^= 1
+    foreign = world.native_state()
+    identity = foreign[f.NATIVE][sim_backend]["model"]
+    # Mutating a packet's identity in-place must not change the live codec or
+    # any other checkpoint. JAX snapshots are immutable; edit a host copy.
+    if hasattr(identity, "at"):
+        identity = host(identity).copy()
+        foreign[f.NATIVE][sim_backend]["model"] = identity
+    identity[0, 0] ^= 1
     with pytest.raises(ValueError, match="compiled model"):
-        world.write_native_state({f.NATIVE: {sim_backend: foreign}})
+        world.write_native_state(foreign)
     _assert_tree(world.state(include_native=True), before)
     world.write_state(all_saved)
     _assert_tree(world.state(), {key: value for key, value in all_saved.items() if key != f.NATIVE})

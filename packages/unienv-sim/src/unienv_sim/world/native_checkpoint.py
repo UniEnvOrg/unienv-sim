@@ -7,6 +7,18 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from ..state.fields import NATIVE
 
 
+def _checkpoint_keys(tree):
+    # Native model names can contain slashes (slot/choice, for example).
+    # Checkpoint keys also serve as HDF5 path components; escape the escape
+    # character first to keep external keys unambiguous and reversible.
+    return {k.replace("%", "%25").replace("/", "%2F"): _checkpoint_keys(v) if isinstance(v, Mapping) else v
+            for k, v in tree.items()}
+
+
+def _decode_key(key):
+    return key.replace("%2F", "/").replace("%25", "%")
+
+
 def native_layout_signature(layout):
     """Checkpoint schema excluding its leading environment axis."""
     return {k: native_layout_signature(v) if isinstance(v, Mapping) else (tuple(v.shape[1:]), str(v.dtype))
@@ -52,10 +64,15 @@ class NativeCheckpoint:
     def _fields(self, payload, n):
         xp = self.world.backend
         return {"version": xp.broadcast_to(self._version, (n,)),
-                "model": xp.broadcast_to(self._identity, (n, len(self._identity))), **payload}
+                "model": xp.broadcast_to(self._identity, (n, len(self._identity))), **_checkpoint_keys(payload)}
 
     def pack(self, payload, n):
-        return {NATIVE: {self.backend: self._fields(payload, n)}}
+        fields = self._fields(payload, n)
+        # Broadcast views can alias the codec identity (e.g. on Torch).
+        # A caller must not be able to change which model the codec accepts.
+        for key in ("version", "model"):
+            fields[key] = self.world.backend.asarray(fields[key], copy=True)
+        return {NATIVE: {self.backend: fields}}
 
     def validate(self, fields, n, layout, convert):
         """Validate recursively before any native buffer or controller is changed."""
@@ -67,7 +84,7 @@ class NativeCheckpoint:
             if isinstance(template, Mapping):
                 if not isinstance(value, Mapping) or value.keys() != template.keys():
                     raise ValueError(f"{self.backend}: incompatible checkpoint keys at {path}")
-                return {key: check(value[key], child, f"{path}.{key}") for key, child in template.items()}
+                return {_decode_key(key): check(value[key], child, f"{path}.{key}") for key, child in template.items()}
             arr = convert(value)
             shape = (n, *template.shape[1:])
             if tuple(arr.shape) != shape or arr.dtype != template.dtype:

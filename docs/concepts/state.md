@@ -75,6 +75,8 @@ layout, per-row parameter schema and engine versions. It excludes the environmen
 second process may restore a saved batch into another batch size using a destination mask with the same
 number of selected rows. The checkpoint carries a `controllers` tree; construct the same controllers and
 sensor declarations before building the replay world. Scene files alone do not instantiate task code.
+Native field names are backend-specific. Keys containing `/` or `%` are escaped as `%2F` and `%25`
+so they remain single components when written to HDF5.
 
 | Backend | Native restore |
 | --- | --- |

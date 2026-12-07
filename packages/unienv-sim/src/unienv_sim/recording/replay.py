@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
+from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace, TupleSpace
 
 from ..state import fields as f
@@ -92,6 +93,19 @@ class StateReplay:
         return frame
 
 
+def _check_native_schema(source, target, path="_native"):
+    """Unlike portable replay, native state may not omit optional or unknown leaves."""
+    if isinstance(source, DictSpace) and isinstance(target, DictSpace):
+        if source.keys() == target.keys():
+            for key in source.keys():
+                _check_native_schema(source[key], target[key], f"{path}.{key}")
+            return
+    elif not isinstance(source, DictSpace) and not isinstance(target, DictSpace):
+        src_dtype, dst_dtype = (serialize_dtype(x.backend, x.dtype) or str(x.dtype) for x in (source, target))
+        if source.shape == target.shape and src_dtype == dst_dtype:
+            return
+    raise ValueError(f"Incompatible native replay schema at {path}")
+
 
 class NativeReplay(StateReplay):
     """Seek a native episode in a compiled same-backend world without stepping."""
@@ -103,19 +117,24 @@ class NativeReplay(StateReplay):
         space = self.world.native_state_space
         if expected != space.metadata.to_dict():
             raise ValueError("Native replay backend, engine version or compiled model fingerprint differs")
-        _compatible(self.episode.buffer.single_space["state"]["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
+        _check_native_schema(self.episode.buffer.single_space["state"]["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
         self._check_sources()
 
     def seek(self, index):
         self.preflight()
         frame = None if index is None else self.episode.frame(index)
-        packet = self.episode.initial if frame is None else frame["state"]
+        self._restore_packet(self.episode.initial if frame is None else frame["state"])
+        return frame
+
+    def _restore_packet(self, packet):
         world = self.world
 
         def groups(value, space):
             # HDF5 may omit empty groups. Only restore those declared by the schema.
             if not isinstance(space, DictSpace):
                 return _array_tree(value, world.backend, world.device, batch=True)
+            if not isinstance(value, Mapping) or value.keys() - space.keys():
+                raise ValueError("Native episode packet does not match its declared schema")
             return {k: groups(value.get(k, {}) if isinstance(space[k], DictSpace) else value[k], space[k])
                     for k in space.keys()}
 
@@ -123,7 +142,6 @@ class NativeReplay(StateReplay):
         if self.restore_render and "render" in packet:
             target["render"] = _array_tree(packet["render"], NP, None, batch=True)
         world.write_record_state(target, mask=self.mask)
-        return frame
 
     def state(self):
         """The selected row's derived portable state on the physics device."""
