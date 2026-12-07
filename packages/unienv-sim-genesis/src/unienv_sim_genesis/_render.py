@@ -89,6 +89,53 @@ def _nyx_environment(dome):
     return env
 
 
+def _splat_placements(scene, sample):
+    placements = []
+    for spec in scene.splats:
+        poses = np.array(sample.values[spec.name]["pose"], dtype=float, copy=True)
+        if not np.isfinite(poses).all():
+            raise ValueError(f"genesis.nyx splat {spec.name!r}: pose must be finite")
+        quat = poses[:, 3:]
+        norm = np.linalg.norm(quat, axis=-1, keepdims=True)
+        if not (np.isfinite(norm) & (norm > 0)).all():
+            raise ValueError(f"genesis.nyx splat {spec.name!r}: pose quaternion must be nonzero")
+        quat /= norm
+        if not (np.all(poses[:, :3] == poses[0, :3]) and
+                np.all(np.all(quat == quat[0], axis=1) | np.all(quat == -quat[0], axis=1))):
+            raise ValueError(f"genesis.nyx splat {spec.name!r}: a single build-time pose is shared by all environments; "
+                             "per-environment placement is not supported")
+        path = Path(spec.file).expanduser()
+        if path.suffix.lower() not in {".ply", ".spz"}:
+            raise ValueError(f"genesis.nyx splat {spec.name!r}: expected a 3DGS PLY or SPZ file, got {path}")
+        if not path.is_file():
+            raise ValueError(f"genesis.nyx splat {spec.name!r}: file not found: {path}")
+        placements.append((str(path.resolve()), poses[0, :3], quat[0]))
+    return placements
+
+
+def _nyx_splats(placements):
+    from gs_nyx import nyx_py_sdk as nps
+
+    fields = []
+    for path, position, (w, x, y, z) in placements:
+        field = nps.LightFieldAsset()
+        field.uuid = nps.generate_uuid()
+        field.type = nps.ELightFieldType.GaussianField
+        field.uri = path
+        field.position = nps.float3_z_up_to_y_up_a(nps.float3(*position))
+        rotation = nps.quaternion(x, y, z, w)
+        # Nyx converts PLY vertices to its internal basis on import. SPZ v2
+        # enters unchanged, so it also needs the local Z-up -> native rotation.
+        if Path(path).suffix.lower() == ".spz":
+            field.rotation = nps.quaternion_mul(nps.quaternion(-.5, -.5, -.5, .5), rotation)
+        else:
+            field.rotation = nps.quaternion_z_up_to_y_up_a(rotation)
+        field.scale = nps.float3(1., 1., 1.)
+        field.tint = nps.float3(1., 1., 1.)
+        fields.append(field)
+    return tuple(fields)
+
+
 class Cameras:
     def __init__(self, world, scene, sample):
         self.world = world
@@ -102,6 +149,7 @@ class Cameras:
         if any(world.device.type not in cap.variants.get(v, cap).devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
+        self.splat_placements = _splat_placements(scene, sample) if "nyx" in self.variants else ()
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
         self._label_map = {0: "background"}
@@ -193,7 +241,11 @@ class Cameras:
                             native.update(range=1.e6, axis_cd=candela(light))
                     if rig.dome is not None:
                         opts["env_maps"] = (_nyx_environment(rig.dome),)
-                    nyx_lighting_set = True  # the sensor manager shares lights across all its cameras
+                    if self.splat_placements:
+                        # Importing NyxCameraOptions registers SDK startup with Genesis;
+                        # assigning a URI before that startup is unsafe in gs-nyx 0.1.9.
+                        opts["light_fields"] = _nyx_splats(self.splat_placements)
+                    nyx_lighting_set = True  # the sensor manager shares lights and fields across cameras
                 cam = scene.add_sensor(NyxCameraOptions(**opts))
                 cam._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(cam)._convert_light_dict_to_asset), cam)
             else:
