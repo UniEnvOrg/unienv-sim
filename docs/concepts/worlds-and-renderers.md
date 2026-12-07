@@ -32,7 +32,7 @@ The backend sets `world_timestep` (its physics step times its substeps); `make_w
 | --- | --- | --- |
 | **Fused**: one backend, both roles | It doesn't: the backend renders its own scene, with no sync and no copies. | The default when `render` is omitted and the physics backend has a render role. |
 | **Paired**: two backends in one process | Before a camera renders, the pipeline calls the renderer's `sync()` with the selected envs' state, including `body_pose` (from forward kinematics if the physics backend doesn't fill it). | `make_world(scene, physics="mujoco", render="reference-camera")` |
-| Remote renderer | The same `sync()` over UniEnv's remote execution | Planned: `make_world` raises `NotImplementedError` for `physics_host` / `render_host` on `main`. |
+| Remote renderer | The same `sync()` over UniEnv's remote execution | [Remote hosting](../guides/remote-hosting.md) with a masked sync at camera rate. |
 
 A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth` and `normals` (rendered background depth is positive infinity), and `-1` for each `seg_*` output. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
 

@@ -1,0 +1,44 @@
+# Remote hosting
+
+Use a remote backend when its Python or native dependencies conflict with the task's. Install the backend declaration (without the simulator extra) in the task environment. Install the backend with its simulator extra and the same UniEnv Sim revision in the host environment. The plugin declares its Python constraint, simulator extra, and optional default Docker image under `BackendSpec.hosting`.
+
+```python
+from unienv_sim import HostConfig, make_world
+
+world = make_world(scene, physics="mjwarp", render="blender",
+                   render_host=HostConfig(env="unienv-sim-blender"))
+```
+
+| `HostConfig` | Runs where |
+| --- | --- |
+| `HostConfig()` | New process, current Python interpreter |
+| `HostConfig(env="unienv-sim-blender")` | New process, `micromamba run -n …` |
+| `HostConfig(interpreter="/opt/blender-env/bin/python")` | New process, absolute interpreter path |
+| `HostConfig(docker="my-backend:tag")` | New Docker container with Python and the backend installed; `docker=True` selects the plugin's declared image |
+| `HostConfig(address="tcp://127.0.0.1:7400")` | Attach to a running host; a URL string is also accepted directly |
+
+Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles and backend-specific components are not exposed by the proxy. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual.
+
+For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role.
+
+```toml
+[hosting.blender]
+env = "unienv-sim-blender"
+startup_timeout = 90.0
+```
+
+## Attach, assets and shutdown
+
+Start a host in its own environment:
+
+```sh
+python -m unienv_sim host blender --address tcp://127.0.0.1:7400
+```
+
+One host serves one simulator lease at a time. Call `world.close()` (or close its composed environment) to release it. For an owned process, close also joins that process. The attach endpoint uses the UniEnv RPC protocol; it is **not authenticated**, so use trusted peers and keep it on a private Unix socket or a loopback port (optionally with an authenticated tunnel). Exported asset files, native source files selected verbatim, and lighting textures are referenced by path. For an attached host they must be visible at the same absolute paths. Launching with Docker mounts the core export cache at the same path read-only. Include other shared absolute directories with `mounts=("/path/to/assets",)` and add runtime flags such as `docker_args=("--gpus", "device=0")` if required by the image.
+
+Split renderers receive only rows selected by the intersection of `render_mask` and the request mask, when a camera is due. Returned arrays follow mask order. UniEnv's socket wire sends large contiguous arrays as binary buffers, not pickle or per-pixel JSON. GPU data crosses via host memory; there is no cross-process CUDA IPC in this transport. Asset IR is loaded from a core-exported bundle in the cache, never passed as a Python object.
+
+For conformance on a backend with a one-world-per-process restriction, add `--drift-anchor mujoco --anchor-subprocess` to the normal pytest invocation. This hosts only the anchor, using the interpreter of the test process unless you configure hosting for your own task separately.
+
+See the [runnable Blender example](../backends/blender.md#example) for an end-to-end pairing.
