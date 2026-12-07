@@ -36,15 +36,19 @@ def test_declared_extensions_have_probes(sim_backend):
             pending.append("slot:native")
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
-        covered = set(CASES) | ({"JointState", "LinkPose"} if sim_backend == "mjwarp" else set())
+        covered = set(CASES) | {"EEFPoseController"}
+        if sim_backend == "mjwarp":
+            covered.update({"JointState", "LinkPose"})
         pending.extend(f"override:{kind}" for kind in spec.physics.overrides.keys() - covered)
     if spec.render:
         caps = spec.render.capabilities
         for variant in caps.renderers:
             variant_caps = caps.variants.get(variant, caps)
-            if variant_caps.pbr in {"scalar", "full"}:
+            if (variant_caps.pbr in {"scalar", "full"} and not variant_caps.resolve_authored_materials
+                    and (sim_backend, variant) != ("mujoco", "filament")):
                 pending.append(f"pbr:{variant}:{variant_caps.pbr}")
-        pending.extend(f"component:{kind}" for kind in spec.render.components.keys() - {"VisualMaterials"})
+        covered = {"VisualMaterials"} if sim_backend in {"mujoco", "mjwarp"} else set()
+        pending.extend(f"component:{kind}" for kind in spec.render.components.keys() - covered)
     if pending:
         pytest.skip("declared, no fixture probe in this kit yet: " + ", ".join(sorted(pending)))
 

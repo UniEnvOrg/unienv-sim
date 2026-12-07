@@ -257,6 +257,10 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                             props["material"] = geom.material
                             for patch in material_patches[first:]:
                                 props["material"] = _material(props["material"], patch, material_resolver, key, ir)
+                    if (kind == "visual" and material_resolver is not None and material_resolver.authored
+                            and (not material_patches or all(isinstance(p, MaterialOverride) for p in material_patches))
+                            and (authored := props.get("material", geom.material)) is not None):
+                        props["material"] = material_resolver(authored, key, ir)
                     if kind == "collision" and local_contact:
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))

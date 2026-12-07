@@ -79,22 +79,33 @@ actuators share a DOF, their separately clipped forces are summed. `timestep`
 sets the Genesis scene step (default: a divisor of `control_dt` no larger than
 2 ms); `substeps` subdivides it. `options={"rigid": {...}}` passes solver options
 other than the adapter-controlled timestep, gravity and batched link information.
-`nyx_spp` and `nyx_denoise` configure Nyx cameras.
+`render_options={"genesis": {"nyx_spp": 4, "nyx_denoise": True}}` configures Nyx cameras.
 
 `park` slots keep a native body for every choice. Inactive bodies are held at
 separated park poses outside the view, and activation restores the variant's
-logical state. `reload` slots load a single build-time choice for all rows.
+logical state. The adapter enforces a 10 km safety envelope and rejects park choices with
+infinite colliders or scenes with deformables; use `reload`, which loads a
+single build-time choice for all rows.
 Genesis 1.4.6 computes a balanced env-to-variant assignment at build. Collider,
 kinematics and raster visibility tables all depend on it; Madrona visibility
 only controls drawing. There is no public remap on a masked reset, so `native`
 slots are not advertised.
 Masked state writes and resets are supported; masked structural reload is not.
 
-`Contact` reports per-link net force, NaN on selected rows until a physics step.
-`BodyProperties` sets masked mass (scaling inertia) and friction. The rigid
-solver has no restitution coefficient; `coup_restitution` controls a different
-interaction in the legacy rigid/non-rigid coupler. Nonzero `ObjectSpec`
-restitution and `BodyProperties` restitution requests are rejected explicitly.
+`Contact` reports per-link net force and optional packed body-local points and
+normals. `BodyProperties` sets masked mass (scaling inertia) and friction.
+Static object or geom restitution (`0 ≤ e < 1`) is approximated through native
+solver damping; distributions and runtime restitution writes are refused.
+`coup_restitution` is unrelated: it controls the legacy rigid/non-rigid coupler.
+Named collision sources support distinct authored or per-environment friction.
+A textured floor still uses an analytic infinite collider.
+
+Raster and batch return `+inf` for rendered depth misses and `NaN` for
+unrendered rows in sparse observations. Their camera-space normals are
+reconstructed from depth, with an approximation at silhouettes. A derived
+force/torque sensor balances a rigid subtree's measured acceleration and
+contact forces; it is not a native constraint wrench.
+
 PBD cloth, tetrahedral FEM volumes and fixed-capacity SPH/PBD/MPM particles use canonical state. See [deformables, coupling and renderer limits](DEFORMABLES.md).
 
 Point/weld loops, scalar joint equalities and simple fixed tendons are restored

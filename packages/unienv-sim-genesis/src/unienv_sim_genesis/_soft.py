@@ -17,7 +17,6 @@ from genesis.utils.misc import qd_from_torch, qd_to_torch
 
 from unienv_sim.assets.deformables import initial_deformable_state, rest_geometry
 from unienv_sim.state import fields as f
-
 from ._native_options import option
 
 

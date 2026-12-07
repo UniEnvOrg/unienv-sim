@@ -28,7 +28,7 @@ from ..world.sim_world import ActuatorTargetKind, SimWorld
 
 class _NodeKind(ABCMeta):
     def __call__(cls, world, *args, impl=None, **kwargs):
-        from ..plugins.registry import _override_provider
+        from ..plugins.registry import _config_impl, _override_provider
 
         kind = cls.__dict__.get("_override_kind")
         backend = getattr(world, "backend_name", None)
@@ -36,6 +36,9 @@ class _NodeKind(ABCMeta):
         if kind and backend and impl != "generic":
             distribution, override = _override_provider(backend, kind, impl=impl)
             selected = override or cls
+            if (selected is not cls and impl is None and _config_impl(f"{backend}:{kind}") is None
+                    and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
+                distribution, selected = "generic", cls
         node = super().__call__(world, *args, **kwargs) if selected is cls else selected(world, *args, **kwargs)
         if "_sensor_kind" in cls.__dict__:
             world._sensor_choices[node.name]["provider"] = distribution

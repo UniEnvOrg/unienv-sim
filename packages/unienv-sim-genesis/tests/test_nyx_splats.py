@@ -35,7 +35,8 @@ def _spz_v2(path, positions):
                                    + fixed + bytes([254] * n) + colors + scales + bytes([128] * 3 * n)))
 
 
-def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
+@pytest.mark.parametrize("as_backdrop", [False, True])
+def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop):
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available():
@@ -49,10 +50,15 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
     cam = CameraSpec("mixed", (160, 120), intr, near=.05, far=10., outputs={"rgb": "genesis.nyx", "depth": "genesis.raster",
                                                         **dict.fromkeys(("seg_entity", "seg_link", "seg_visual", "seg_class"), "genesis.raster")})
     other = replace(cam, name="second", outputs={"rgb": "genesis.nyx"})
-    scene = SceneSpec(.02, cameras=[cam, other], splats=[SplatSpec("cloud", str(path),
-                      Pose((.1, -.12, 2.5), (half, 0., 0., half)))],
-                      lighting=Lighting(lights=(), dome=None, exposure_ev100=7.))
-    world = make_world(scene, physics="reference", render="genesis", num_envs=2)
+    splat = SplatSpec("cloud", str(path), Pose((.1, -.12, 2.5), (half, 0., 0., half)))
+    scene = SceneSpec(.02, cameras=[cam, other], splats=[splat], lighting=Lighting(lights=(), dome=None, exposure_ev100=7.))
+    if as_backdrop:
+        from unienv_sim import Alternative, Alternatives, SplatBackdrop
+
+        scene = replace(scene, splats=[], backdrop=Alternatives(Alternative(10, SplatBackdrop(splat), "cloud"),
+                                                                  Alternative(0, None, "without")))
+    world = make_world(scene, physics="reference", render="genesis", num_envs=2,
+                       render_options={"genesis": {"nyx_spp": 1, "nyx_denoise": False}})
     try:
         env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
         env.reset()
@@ -64,7 +70,7 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
             for output in ("seg_entity", "seg_link", "seg_visual", "seg_class"):
                 assert not result["mixed"][output].any()
                 assert not world.render_pipeline.output_metadata("mixed", output)["includes_splats"]
-            assert (result["mixed"]["depth"] >= cam.far - .01).all()
+            assert torch.isposinf(result["mixed"]["depth"]).all()
             x, y, z = points.T
             expected = np.c_[intr.cx + intr.fx * (.1 - y)/(2.5 + z), intr.cy + intr.fy * (-.12 + x)/(2.5 + z)]
             for camera in result.values():
@@ -74,7 +80,11 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
                     assert dominance.max() > 20
                     r, u = np.where(dominance > .65 * dominance.max())
                     np.testing.assert_allclose((u.mean(), r.mean()), uv, atol=2.)
-        cameras = pipeline.renderers["genesis"]._cameras
+        cameras = pipeline._renderer_for(("genesis", "nyx"))._cameras
+        assert cameras._native["mixed", "nyx"]._options.spp == 1
+        if as_backdrop:
+            assert pipeline.output_metadata("mixed", "rgb")["backdrop"]["option"] == "cloud"
+            assert pipeline.output_metadata("mixed", "depth")["backdrop"]["option"] == "without"
         assert sum(len(native._options.light_fields) for (_name, variant), native in cameras._native.items()
                    if variant == "nyx") == 1
     finally:

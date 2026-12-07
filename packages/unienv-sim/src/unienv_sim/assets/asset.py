@@ -434,11 +434,17 @@ class AssetHandle:
             from .materials import MaterialResolver, replacements
 
             spec = asset._backends.get(backend)
-            if spec and spec.render and any(replacements(asset.overrides)):
+            if spec and spec.render:
                 caps = spec.render.capabilities
                 caps = caps.variants.get(variant, caps)
-                self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
-                                                           classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+                if caps.resolve_authored_materials or any(replacements(asset.overrides)):
+                    self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
+                        classic=caps.classic_material, alpha_test=caps.material_alpha_test,
+                        authored=caps.resolve_authored_materials)
+
+    @property
+    def needs_variant_resolution(self):
+        return self._asset.needs_variant_resolution or self._material_resolver is not None
 
     @property
     def material_report(self):
@@ -464,7 +470,7 @@ class AssetHandle:
                           joints=canonical.joints, frames=canonical.frames, root=canonical.root)
 
     def _record_explicit(self, target, path, result, native):
-        if not self._asset.needs_variant_resolution:
+        if not self.needs_variant_resolution:
             return
         source = self._asset._imports.get(self._key if self._key is not None else self._asset._canonical)
         path = path or self._asset._canonical_path
@@ -606,7 +612,7 @@ class AssetHandle:
         target = targets[0] if targets else None
         if self.ranked:
             self._result(target, False)
-        elif self._asset.needs_variant_resolution:
+        elif self.needs_variant_resolution:
             path = self.source_path
             if target:
                 native = _format(path) if path is not None else None

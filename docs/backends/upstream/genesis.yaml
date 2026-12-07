@@ -4,7 +4,7 @@
   reason: The native Genesis MJCF importer preserves base colour, not the PBR material layers.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: MJCF import preserves metallic, roughness, normal, emissive and occlusion channels through to a renderer.
-  probe: null
+  probe: test_asset_choices.py::test_imported_material_channels_reach_routed_renderers
 - feature: deformable.rod
   rung: refused
   fallback: Reject rod simulation; choose a backend with a rod representation.
@@ -13,15 +13,15 @@
   recheck_when: A native rod or cable solver supports bending with authored topology.
   probe: test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching
 - feature: contact.rigid_restitution
-  rung: refused
-  fallback: Reject nonzero ObjectSpec / BodyProperties restitution; do not substitute coup_restitution for rigid contact.
+  rung: approximated
+  fallback: Map static restitution to contact damping; refuse sampled parameters and BodyProperties restitution writes.
   reason: The rigid solver has no authored restitution coefficient. Solver parameters can approximate bounce; coup_restitution is for non-rigid coupling.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: An actual rigid contact restitution coefficient is accepted and consumed, including masked updates if advertised.
   probe: null
 - feature: sensor.joint_reaction_wrench
-  rung: refused
-  fallback: No native ForceTorque route; the net contact-force sensor is not a transmitted wrench.
+  rung: approximated
+  fallback: Derive the wrench by balancing subtree inertial, gravity, and contact forces; do not use net contact force alone.
   reason: The rigid API does not expose a full parent-on-child reaction wrench at the joint cut.
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: The rigid solver exposes incoming joint reaction force and torque with a documented frame and moment origin.
