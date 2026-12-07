@@ -76,7 +76,8 @@ Inertial edits require a native link with inertia. The MuJoCo-family adapters ca
 coefficients overridden by explicit native contact pairs; restitution uses the solver's positive
 `solref` approximation and must be below one. Genesis supports static restitution as an approximation through native contact damping,
 but cannot sample it per environment. Genesis keeps independently sampled collision sources separated
-through convex cooking; a link-wide friction draw and a per-geom draw cannot conflict on one link. `joint.default_position`
+through convex cooking. A per-geom override takes precedence over a link-wide draw for that
+collision source. `joint.default_position`
 changes initial joint coordinates, not the native reference frame; explicit `initial_joint_positions`
 take precedence. Sampled drive clamps are enforced by the simulator; `ActuatorTargetNode`'s
 space and optional normalization still describe the static command contract, not each row's
