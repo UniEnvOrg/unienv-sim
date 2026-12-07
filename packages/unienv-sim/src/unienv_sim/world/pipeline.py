@@ -271,6 +271,8 @@ class RenderPipeline(RuntimeRenderControl):
             data["includes_splats"] = rgb["includes_splats"]
         if self.world.scene.splats and route is not None:
             data.setdefault("includes_splats", _variant_caps(self.capabilities, route).draws_splats(output))
+        if self._backdrops and route is not None:
+            data.setdefault("includes_splats", False)
         if output in SEG_OUTPUTS:
             data["segmentation_level"] = output[4:]
             data["labels"] = self.segmentation_labels(camera, output[4:])

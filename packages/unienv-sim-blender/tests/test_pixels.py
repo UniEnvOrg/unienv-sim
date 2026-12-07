@@ -138,8 +138,9 @@ def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
     record_property('pbr_pixel_deltas', differences)
 
 
-def test_splat_routing_explicit_geometry_exclusion(tmp_path):
-    from unienv_sim import SplatSpec
+@pytest.mark.parametrize("as_backdrop", [False, True])
+def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
+    from unienv_sim import Alternative, Alternatives, SplatBackdrop, SplatSpec
 
     path = tmp_path / 'cloud.ply'
     fields = 'x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'
@@ -147,8 +148,14 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path):
                     + 'end_header\n0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
     cam = CameraSpec('c', (40, 40), Intrinsics(40., 40., 20., 20.),
                      outputs={'rgb': 'blender.cycles', 'depth': 'blender.eevee'})
-    scene = SceneSpec(.02, cameras=[cam], splats=[SplatSpec('gs', str(path), Pose((0, 0, 1.)))],
-                      lighting=Lighting(lights=[], dome=None))
+    splat = SplatSpec('gs', str(path), Pose((0, 0, 1.)))
+    scene = SceneSpec(.02, cameras=[cam], lighting=Lighting(lights=[], dome=None))
+    if as_backdrop:
+        scene.backdrop = Alternatives(Alternative(10, SplatBackdrop(splat), 'cloud'),
+                                      Alternative(0, None, 'rigid-only'),
+                                      overrides={'blender.cycles': 'cloud'})
+    else:
+        scene.splats = [splat]
     for bad in [replace(cam, outputs={'rgb': 'blender.cycles', 'depth': 'blender.cycles'}),
                 replace(cam, outputs={**cam.outputs, 'rgb_debug': 'overlay'})]:
         with pytest.raises(ValueError, match='splat'):
@@ -161,6 +168,6 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path):
         assert pixels['rgb'][0, 20, 20, 0] > 100
         assert np.isposinf(pixels['depth'][0, 20, 20])
         assert pipe.output_metadata('c', 'rgb')['includes_splats']
-        assert not pipe.output_metadata('c', 'depth')['includes_splats']
+        assert not pipe.output_metadata('c', 'depth').get('includes_splats', False)
     finally:
         world.close()
