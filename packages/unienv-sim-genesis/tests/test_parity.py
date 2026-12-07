@@ -369,3 +369,36 @@ def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics):
         assert len(renderer._scene.rigid_solver.geoms) == 0
     finally:
         w.close()
+
+
+def test_masked_park_switch_changes_collision_and_visible_choice():
+    solid = Asset(AssetIR('solid', 'base', (_link('base'),)))
+    ghost = Asset(AssetIR('ghost', 'base', (_link('base', collision=False),)))
+    slot = ObjectSlot('support', [ObjectSpec('solid', solid, fixed=True), ObjectSpec('ghost', ghost, fixed=True)],
+                      mode='park', p=(1., 0.))
+    camera = CameraSpec('cam', (32, 32), Intrinsics(60., 60., 16., 16.), pose=Pose((0., 0., .8), (0., 1., 0., 0.)),
+                        outputs={'seg_visual': 'genesis.raster'}, far=4.)
+    scene = SceneSpec(.02, slots=[slot], cameras=[camera],
+                      objects=[ObjectSpec('drop', solid, pose=Pose((0., 0., .4)))])
+    w = make_world(scene, physics='genesis', device=_device(), num_envs=2)
+    try:
+        initialize(w)
+        mask = [False, True]
+        # Move the probe out of the field of view until after checking IDs.
+        offscreen = [[.5, 0., .4, 1., 0., 0., 0.]] * 2
+        w.write_state({'drop': {'root_pose': offscreen}})
+        w.write_state({'support': {'choice': [1]}}, mask)
+        pipe = w.render_pipeline
+        ids = pipe.segmentation_labels('cam', 'visual')
+        seg = host(pipe.render(['cam'])['cam']['seg_visual'])
+        assert '/solid/' in ids[seg[0, 16, 16]]
+        assert '/ghost/' in ids[seg[1, 16, 16]]
+        masked = host(pipe.render(['cam'], mask)['cam']['seg_visual'])
+        np.testing.assert_array_equal(masked, seg[1:])
+        w.write_state({'drop': {'root_pose': [[0., 0., .4, 1., 0., 0., 0.]] * 2}})
+        for _ in range(round(.5 / w.world_timestep)):
+            w.step()
+        z = host(w.state()['drop']['root_pose'])[:, 2]
+        assert z[0] == pytest.approx(.12, abs=.018) and z[1] < -.4, z
+    finally:
+        w.close()
