@@ -138,9 +138,7 @@ def spawn_physics(stage, base, handle, pose, fixed):
     return root, links, joints
 
 
-def attach_visuals(stage, handle, destinations, labels):
-    from isaaclab.sim.utils.semantics import add_labels
-
+def attach_visuals(stage, handle, destinations, *, label=None):
     file, asset = open_asset(handle)
     source = find_links(asset, asset.GetDefaultPrim(), handle)
     for key, parent in destinations.items():
@@ -152,4 +150,5 @@ def attach_visuals(stage, handle, destinations, labels):
                 continue
             target = stage.DefinePrim(f"{parent.GetPath()}/Visual_{i}")
             target.GetReferences().AddReference(file, child.GetPath())
-            add_labels(target, [labels[key]], "class")
+            if label is not None:
+                label(target, key, child.GetDisplayName() or child.GetName())

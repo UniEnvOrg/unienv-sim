@@ -27,7 +27,9 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), pbr=pbr, lighting=lighting,
-                          outputs=frozenset({"rgb", "depth", "seg"} | ({"normals"} if renderer == "warp" else set()))),
+                          outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
+                                           | ({"normals"} if renderer == "warp" else set())),
+                          seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",)),
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
     )

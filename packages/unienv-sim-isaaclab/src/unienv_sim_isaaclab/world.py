@@ -1,5 +1,6 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
 import math
+from functools import partial
 from types import MappingProxyType
 
 import numpy as np
@@ -213,7 +214,7 @@ class IsaacWorld(SimWorld, Renderer):
                 set_pose(prim, poses[0])
                 destinations = {ir.root: prim}
                 self._fixed_visual_paths[owner] = suffix
-            attach_visuals(self._sim.stage, visual, destinations, self._cameras.labels_for(owner, ir))
+            attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
         defaults = {}
         for j in ir.movable_joints:
             if j.type not in {"revolute", "prismatic", "continuous"} or j.limits is None:
@@ -247,7 +248,7 @@ class IsaacWorld(SimWorld, Renderer):
         for i, spec in enumerate((*scene.robots, *scene.objects)):
             handle = assets[spec.name]
             self._visual_irs[spec.name] = handle.ir
-            labels = self._cameras.labels_for(spec.name, handle.ir)
+            label = partial(self._cameras.label_visual, spec.name)
             for j, link in enumerate(handle.ir.links):
                 suffix = f"/VisualEntity{i}_{j}"
                 prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
@@ -255,7 +256,7 @@ class IsaacWorld(SimWorld, Renderer):
                 if not self.kit:
                     UsdPhysics.RigidBodyAPI.Apply(prim)
                     UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
-                attach_visuals(self._sim.stage, handle, {link.name: prim}, labels)
+                attach_visuals(self._sim.stage, handle, {link.name: prim}, label=label)
                 self._visual_paths[spec.name, j] = suffix
                 self._visuals[spec.name, j] = (AssetBaseCfg if self.kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
 
@@ -494,9 +495,6 @@ class IsaacWorld(SimWorld, Renderer):
 
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
-
-    def segmentation_labels(self):
-        return self._cameras.labels if self._cameras else {0: "background"}
 
     def output_metadata(self, camera, output, renderer):
         data = {"render_device": self.device}

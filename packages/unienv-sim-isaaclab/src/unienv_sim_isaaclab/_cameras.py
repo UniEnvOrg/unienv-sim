@@ -12,10 +12,17 @@ from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
 from unienv_sim.state.kinematics import _rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
+from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
 
-OUTPUTS = {"rgb": "rgb", "depth": "distance_to_image_plane", "seg": "semantic_segmentation", "normals": "normals"}
+_SEG = "semantic_segmentation"
+_OUTPUTS = {"rgb": "rgb", "depth": "distance_to_image_plane", "normals": "normals"}
+_OUTPUTS.update({f"seg_{level}": _SEG for level in GEOMETRIC_LEVELS})
+
+
+def _label_type(level):
+    return f"unienv_{level}"
 
 
 def author_lights(stage, rig):
@@ -75,20 +82,21 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit):
+def camera_config(spec, path, outputs, kit, seg_level):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
+    predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
     if kit:
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
-        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=True,
+        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=True, semantic_filter=predicate,
                                        global_settings=IsaacRtxRendererGlobalSettingsCfg(ambient_light_intensity=0.))
     else:
         from isaaclab_newton.renderers import NewtonWarpRendererCfg
 
-        renderer = NewtonWarpRendererCfg(colorize_semantic_segmentation=True, create_default_light=False,
+        renderer = NewtonWarpRendererCfg(colorize_semantic_segmentation=False, semantic_filter=predicate, create_default_light=False,
                                          enable_ambient_lighting=False)
     if isinstance(spec.intrinsics, str):
         raise ValueError(f"Camera {spec.name!r} requires explicit Intrinsics")
@@ -98,22 +106,23 @@ def camera_config(spec, path, outputs, kit):
     # OpenCV lens model with zero distortion for arbitrary calibrated intrinsics.
     lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
                                      apply_lens_distortion=False)
-    types = [OUTPUTS[key] for key in outputs]
+    types = [_OUTPUTS[key] for key in outputs]
     if not kit and "rgb" in outputs:
         types = [key for key in types if key != "rgb"]
         types.append("albedo")
         if "normals" not in outputs:
             types.append("normals")
     if {"normals", "rgb"} & set(outputs) and "depth" not in outputs:
-        types.append(OUTPUTS["depth"])
+        types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
                           update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
                                                                   distortion=lens))
 
 
 def _packed(image):
-    x = image.to(torch.int64)
-    return x[..., 0] | (x[..., 1] << 8) | (x[..., 2] << 16) | (x[..., 3] << 24)
+    # Both renderers return contiguous byte RGBA in colourized mode. A view
+    # avoids materializing four int64 channels and running three shift kernels.
+    return image.contiguous().view(torch.int32)[..., 0]
 
 
 class Cameras:
@@ -122,27 +131,33 @@ class Cameras:
         self.cameras = {}
         self.configs = []
         self.poses = {}
-        self.labels = {0: "background"}
-        self.tokens = {}
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = owner.lighting(owner.render_capabilities.renderers[0]).at(sample) if owner._lighting_plans else None
+        routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
+                  for name, outputs in owner._render_routes.items()}
+        self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
+        # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
+        # filter for every RTX camera, then derive any coarser device images.
+        self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
+        if owner.kit:
+            self.levels = {self.rtx_level} if self.rtx_level is not None else set()
         for i, spec in enumerate(scene.cameras):
-            outputs = [key for key in owner._render_routes.get(spec.name, {}) if key in OUTPUTS]
+            outputs = sorted(routes.get(spec.name, ()))
             if not outputs:
                 continue
-            self.configs.append((spec, camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit)))
+            level = self.rtx_level if owner.kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level)
+            self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
 
-    def labels_for(self, entity, ir):
-        out = {}
-        for b in ir.links:
-            label = entity if len(ir.links) == 1 else f"{entity}/{b.name}"
-            token = f"unienv_label_{len(self.labels)}"
-            self.tokens[token] = len(self.labels)
-            self.labels[len(self.labels)] = label
-            out[b.name] = token
-        return out
+    def label_visual(self, asset, prim, link, visual):
+        from isaaclab.sim.utils.semantics import add_labels
+
+        for level in sorted(self.levels):
+            ident = self.world.segmentation.geom_id(level, asset, link, visual)
+            if ident:
+                add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
         if self.world.kit and self._rig is not None:
@@ -162,24 +177,31 @@ class Cameras:
             if name in sample.values:
                 pose[rows] = self.world._array(sample.values[name]["pose"])
 
-    def _seg(self, name, image, info):
+    def _seg(self, name, level, image, info):
         entries = info.get("idToLabels", {})
-        # Kit serializes RGBA keys as strings. Warp returns tuples.
-        cached = self.seg_luts.get(name)
+        source = self.rtx_level if self.world.kit else level
+        table = self.world.segmentation
+        cached = self.seg_luts.get((name, level))
         if cached is None or cached[0] != entries:
             keyvals = []
             for value, semantics in entries.items():
                 value = ast.literal_eval(value) if isinstance(value, str) else value
                 if isinstance(value, tuple):
-                    value = sum(int(c) << (8 * i) for i, c in enumerate(value))
-                label = semantics.get("class", "") if isinstance(semantics, dict) else ""
-                keyvals.append((value, self.tokens.get(label, 0)))
+                    # Signed i32 view of RGBA matches the pixel buffer.
+                    value = int.from_bytes(bytes(value), "little", signed=True)
+                label = semantics.get(_label_type(source), "") if isinstance(semantics, dict) else ""
+                ident = int(label[3:]) if label.startswith("id_") and label[3:].isdigit() else 0
+                if ident not in table.labels[source]:
+                    ident = 0
+                if source != level:
+                    ident = table.lookups[source, level][ident]
+                keyvals.append((value, ident))
             keyvals = sorted(keyvals) or [(0, 0)]
-            keys = torch.tensor([k for k, _ in keyvals], dtype=torch.int64, device=image.device)
+            keys = torch.tensor([k for k, _ in keyvals], dtype=torch.int32, device=image.device)
             ids = torch.tensor([v for _, v in keyvals], dtype=torch.int32, device=image.device)
-            cached = self.seg_luts[name] = (dict(entries), keys, ids)
+            cached = self.seg_luts[name, level] = (dict(entries), keys, ids)
         _, keys, ids = cached
-        pixels = _packed(image) if image.shape[-1] == 4 else image[..., 0].to(torch.int64)
+        pixels = _packed(image) if image.shape[-1] == 4 else image[..., 0]
         indices = torch.searchsorted(keys, pixels).clamp(max=len(keys)-1)
         return torch.where(keys[indices] == pixels, ids[indices], 0)
 
@@ -212,27 +234,27 @@ class Cameras:
                 width, height = spec.resolution
                 for key in requests[name]:
                     shape = (0, height, width, 3) if key in ("rgb", "normals") else (0, height, width)
-                    dtype = {"rgb": torch.uint8, "seg": torch.int32}.get(key, torch.float32)
+                    dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
                     cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
                 continue
             camera.update(w._sim.get_physics_dt(), force_recompute=True)
             data = camera.data
             for key in requests[name]:
-                native = OUTPUTS[key]
+                native = _OUTPUTS[key]
                 if key == "rgb":
-                    depth = data.output[OUTPUTS["depth"]].torch[rows, :, :, 0]
+                    depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
                     valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = self._color(data, rows, valid)
                 else:
                     image = data.output[native].torch[rows]
-                if key == "seg":
-                    image = self._seg(name, image, data.info[native] or {})
+                if key.startswith("seg_"):
+                    image = self._seg(name, key[4:], image, data.info[native] or {})
                 if key == "normals" and not w.kit:
                     inverse = rotations[name].clone()
                     inverse[:, 1:] *= -1
                     image = _rotate(inverse[:, None, None], image, w.backend)
                 if key in {"depth", "normals"}:
-                    depth = data.output[OUTPUTS["depth"]].torch[rows, :, :, 0]
+                    depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
                     valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
                 cam[key] = image
