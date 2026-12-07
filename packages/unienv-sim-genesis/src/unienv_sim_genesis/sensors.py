@@ -36,7 +36,7 @@ class Range(RangeNode):
     computed = "native"
 
     @staticmethod
-    def _automatic_fallback(world, *, mount, **kwargs):
+    def prefer_portable_sensor(world, *, mount, **kwargs):
         if isinstance(mount, str) or len(mount) != 2:
             return False  # the ordinary sensor validation supplies the diagnostic
         entity, link = mount

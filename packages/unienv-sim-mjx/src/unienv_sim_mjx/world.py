@@ -241,14 +241,14 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         data = self.world_state.data
         return data_field(data, key)
 
-    def _sensor_motion(self, entity, link):
+    def read_mount_motion(self, entity, link):
         key = entity, link
         if key not in self._sensor_motion_readers:
             self._sensor_motion_readers[key] = motion(self, *key)
         return self._sensor_motion_readers[key](self.world_state.data)
 
-    _sensor_wrench = wrench
-    _sensor_tactile = tactile
+    bind_mount_wrench_reader = wrench
+    bind_tactile_reader = tactile
 
     def step(self):
         self._cached = self._contact_cache = None

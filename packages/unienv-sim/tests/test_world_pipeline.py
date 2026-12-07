@@ -711,7 +711,7 @@ def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
 @pytest.mark.parametrize('independent', [False, True])
 def test_dense_output_adopts_only_independent_owned_results(independent):
     class ResultRenderer(Recorder):
-        _independent_render_outputs = independent
+        independent_render_outputs = independent
         frame = np.zeros((3, 4, 6, 3), np.uint8)
         count = 0
 
@@ -809,7 +809,7 @@ def test_sparse_camera_cache_tracks_lifetime_of_indirect_views(hold):
 
 def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     class ReadOnlyRenderer(Recorder):
-        _independent_render_outputs = True
+        independent_render_outputs = True
 
         def render(self, requests, mask=None):
             frames = super().render(requests, mask)

@@ -41,7 +41,7 @@ class _NodeKind(ABCMeta):
         distribution, override = node_override_provider(backend, kind, impl=impl)
         selected = override or cls
         if (automatic_fallback and selected is not cls and impl is None and configured_implementation(f"{backend}:{kind}") is None
-                and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
+                and hasattr(selected, "prefer_portable_sensor") and selected.prefer_portable_sensor(world, **kwargs)):
             return "generic", cls
         return distribution, selected
 

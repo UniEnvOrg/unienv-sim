@@ -342,7 +342,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def sensor_field(self, key: str) -> torch.Tensor:
         return self.tensor(key)
 
-    def _sensor_wrench(self, entity, link):
+    def bind_mount_wrench_reader(self, entity, link):
         model = self.host_model
         bid = self._ordinary[entity].body_id(model, link)
         root = int(model.body_rootid[bid])
@@ -354,7 +354,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
         return read
 
-    _sensor_tactile = tactile
+    bind_tactile_reader = tactile
 
     def step(self):
         if "step" not in self._graphs:

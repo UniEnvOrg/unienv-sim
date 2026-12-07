@@ -71,6 +71,16 @@ revisions. Do not read another package's underscore-prefixed objects.
   with `declare_native_sensor_channel` and use `sensor_mount_config`,
   `validate_sensor_scene`, `mount_link_pose`, `sensor_world_pose`,
   `cast_sensor_reading` and `imu_observation` for portable mount and output rules.
+  A world implements only the readers its sensor capabilities need:
+  `read_mount_motion(entity, link)` returns the world-frame link pose, linear
+  velocity at the link origin, and angular velocity, in that order;
+  `bind_joint_effort_reader`, `bind_mount_wrench_reader` and `bind_tactile_reader`
+  return callbacks for the declared mount or joint selection. An automatic
+  native override can opt back into the portable sensor with
+  `prefer_portable_sensor(world, **kwargs)`; an explicitly selected provider
+  is unaffected. `independent_render_outputs` is an opt-in only for renderers
+  whose output buffers are disjoint across draws and never mutated. The
+  pipeline still checks actual buffer ownership before adopting an image.
 - `scene.intrinsics.is_valid_pinhole_camera(spec)` tests the shared perspective
   requirements. `world.timing.physics_substep(control_period, target_period,
   rounding=...)` rejects invalid periods and returns an integral subdivision.

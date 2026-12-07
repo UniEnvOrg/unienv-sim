@@ -672,8 +672,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def sensor_field(self, key: str) -> np.ndarray:
         return self._sim.sensor_field(key)
 
-    _sensor_wrench = wrench
-    _sensor_tactile = tactile
+    bind_mount_wrench_reader = wrench
+    bind_tactile_reader = tactile
 
     def step(self):
         if any(self._parked):

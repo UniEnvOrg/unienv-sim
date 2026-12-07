@@ -25,10 +25,9 @@ RenderOutputs = Mapping[str, Mapping[str, Any]]
 
 
 class Renderer(RenderInputs, ABC):
-    # Internal opt-in: outputs from different draws are disjoint; the
-    # renderer never mutates a returned array. Lets the dense cache adopt
-    # full-batch results instead of copying them just for ownership.
-    _independent_render_outputs = False
+    #: Opt in only when output buffers are disjoint across draws and never mutated.
+    #: Lets the dense cache adopt a full-batch result after checking ownership.
+    independent_render_outputs = False
 
     capabilities: RenderCapabilities
 

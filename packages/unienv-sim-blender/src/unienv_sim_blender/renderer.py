@@ -78,7 +78,7 @@ class BlenderRenderer(Renderer):
     _display_rgb = _display_rgb
     add_rgb_compositor = add_rgb_compositor
     capabilities = BACKEND.render.capabilities
-    _independent_render_outputs = True
+    independent_render_outputs = True
     render_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
                            f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 

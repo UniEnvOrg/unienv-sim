@@ -141,7 +141,7 @@ class IMUNode(_Mounted):
             self.after_reset(mask=mask)
 
     def _motion(self):
-        return self._transform_motion(*self.world._sensor_motion(*self.mount))
+        return self._transform_motion(*self.world.read_mount_motion(*self.mount))
 
     def _point_motion(self, link, linear, omega):
         xp = self.backend
@@ -203,7 +203,7 @@ class ForceTorqueNode(_Mounted):
         self.observation_space = self._dict({"wrench": self._scalar_space((6,), signal="wrench", frame="sensor",
                             units=["N"] * 3 + ["N*m"] * 3, sign="parent_on_child", order=["Fx", "Fy", "Fz", "Tx", "Ty", "Tz"])})
         if self.computed == "derived":
-            self._read_wrench = self.world._sensor_wrench(*self.mount)
+            self._read_wrench = self.world.bind_mount_wrench_reader(*self.mount)
             self._convert_wrench = self._compute(self._local_wrench)
 
     def get_observation(self):
@@ -243,7 +243,7 @@ class JointTorqueNode(_Sensor):
         self.observation_space = self._dict({"effort": self._scalar_space((len(self._names),), signal="joint_effort",
                          names=list(self._names), units=self._units, sign="positive_joint_axis", quantity="actuator_effort")})
         if self.computed == "derived":
-            self._read_effort = self.world._sensor_joint_effort(self.entity, self._names)
+            self._read_effort = self.world.bind_joint_effort_reader(self.entity, self._names)
 
     def get_observation(self):
         return {"effort": self.cast_sensor_reading("effort", self._read_effort())}
@@ -314,7 +314,7 @@ class TactileNode(_Mounted):
         self.observation_space = self._dict({"pressure": self._scalar_space(self.shape, signal="pressure", low=0.,
                         units="Pa", frame="sensor", convention="compression_along_negative_z", size=list(self.size),
                         depth=self.depth, taxel_axes=["y", "x"], taxel_area=self._area)})
-        self._read_pressure = self.world._sensor_tactile(*self.mount, self.pose, self.size, self.shape, self.depth)
+        self._read_pressure = self.world.bind_tactile_reader(*self.mount, self.pose, self.size, self.shape, self.depth)
 
     @property
     def _area(self):

@@ -421,16 +421,16 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         apply_sampled_properties(self, sample, rows)
         apply_sampled_overrides(self, sample, rows)
 
-    def _sensor_motion(self, entity, link):
+    def read_mount_motion(self, entity, link):
         return motion(self, entity, link)
 
-    def _sensor_joint_effort(self, entity, names):
+    def bind_joint_effort_reader(self, entity, names):
         return effort(self, entity, names)
 
-    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+    def bind_tactile_reader(self, entity, link, pose, size, shape, depth):
         return tactile(self, entity, link, pose, size, shape, depth)
 
-    def _sensor_wrench(self, entity, link):
+    def bind_mount_wrench_reader(self, entity, link):
         return wrench(self, entity, link)
 
     def step(self) -> float:

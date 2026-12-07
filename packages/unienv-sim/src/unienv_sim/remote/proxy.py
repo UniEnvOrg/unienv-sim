@@ -164,7 +164,7 @@ class _Remote:
 class RemoteRenderer(_Remote, Renderer):
     # Draws return stable buffers; the pipeline also checks actual ownership
     # so a WS reply view does not pin unrelated image planes.
-    _independent_render_outputs = True
+    independent_render_outputs = True
 
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)

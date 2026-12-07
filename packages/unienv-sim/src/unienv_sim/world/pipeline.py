@@ -494,7 +494,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     _, dtype = camera_output_space(self._cameras[cam], key, xp)
                     value = xp.asarray(value, dtype=dtype, device=device)
                     route = self._routes[cam][key] if len(rows) == self.world.batch_size else None
-                    independent = route is not None and getattr(self.renderer_for_route(route), '_independent_render_outputs', False)
+                    independent = route is not None and getattr(self.renderer_for_route(route), 'independent_render_outputs', False)
                     self._images.store(item, rows, value, batch_size=self.world.batch_size,
                                        xp=xp, device=device, independent=independent)
             self._pending = {}

@@ -11,8 +11,8 @@ from .model import Part, mj
 class FamilyWorldMixin:
     """Backend-side hooks shared by the MuJoCo family worlds."""
 
-    _sensor_motion = sensors.motion
-    _sensor_joint_effort = sensors.joint_effort
+    read_mount_motion = sensors.motion
+    bind_joint_effort_reader = sensors.joint_effort
 
     @property
     def host_model(self) -> mj.MjModel:

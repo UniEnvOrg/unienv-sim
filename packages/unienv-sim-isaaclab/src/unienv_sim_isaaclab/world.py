@@ -332,7 +332,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._native_sensors.append(sensor)
         return sensor
 
-    def _sensor_motion(self, entity, link):
+    def read_mount_motion(self, entity, link):
         bind = self._rigids[entity]
         col = bind.index.body_names.index(link)
         pose = self.body_poses(entity)[:, col]
