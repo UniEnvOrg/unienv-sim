@@ -35,7 +35,10 @@ Gravity belongs in `PhysicsSpec.gravity` and the control period in
 `make_world(options=...)` physics override wins over the scene; grouped native
 values win over the corresponding legacy flattened solver keys. Drawing path,
 graphics hardware and device selection still use `make_world(render_options=...)`,
-not the native `RenderSpec`.
+not the native `RenderSpec`. Blender's `view` changes the display transform of
+RGB (not depth or other data passes), and uses Blender's own OpenColorIO path.
+View/look identifiers can depend on the installed OpenColorIO configuration;
+Blender validates those dynamic enums at build.
 
 Validation runs at scene freeze, before loading the simulator. The installed
 backend checks the requested settings again against its native objects at
@@ -61,6 +64,7 @@ behavior, while the report makes changes in native defaults auditable.
 - [Blender](../backends/native-options/blender.md)
 
 Regenerate a snapshot with `python scripts/generate_native_options.py BACKEND`
-under that backend's interpreter with the checkout core on `PYTHONPATH`. Review
+under that backend's interpreter with checkout sources on `PYTHONPATH` (for
+MJWarp and MJX, include the shared MuJoCo plugin source). Review
 changes in field availability, types, defaults and native versions before
 committing the generated JSON.
