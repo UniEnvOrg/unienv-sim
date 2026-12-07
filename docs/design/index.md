@@ -523,7 +523,7 @@ CameraSpec("front", intrinsics=..., pose=...,
 
 - **Why mix**: a path tracer gives the best colour but is slow and noisy for depth and segmentation; a rasterizer or MJWarp's ray tracer gives exact depth and labels cheaply. The tianji scene already does this by hand (Nyx RGB, depth and segmentation from a second Genesis camera).
 - **What has to hold**: every renderer contributing to one camera uses the same camera model (intrinsics, extrinsics, resolution) and the same geometry. The render conformance check's projection test is what guarantees the outputs line up pixel for pixel; a mixed pairing is listed only after it passes.
-- **Geometry that only one renderer has**: Gaussian splats, or liquid surfaces rebuilt only for the colour renderer, would be missing from the depth of another. The pipeline flags such a camera at build time; the fix is to take depth from the renderer that has them.
+- **Geometry that only one renderer has**: A camera can explicitly pair splat RGB with a rigid-only depth, segmentation or normals route. Per-output `includes_splats` metadata makes the mismatch visible. A depth-tested overlay still requires depth that sees the splats. For liquids, routes must declare deformable-surface support.
 - **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query the integer-to-entity/link label map with `world.render_pipeline.segmentation_labels(camera_name)` after build; `seg` metadata also carries the map with string keys.
 - **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
 - **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
@@ -555,7 +555,7 @@ Every physics backend implements the World interface, so every physics backend g
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
-| Gaussian splats | ❌ no | ❌ n/a | ✅ built in | ✅ Nyx | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
 | Devices | ✅ any GL / EGL | ❌ n/a | 🟡 CUDA (ROCm lacks textures) | 🟡 CUDA (Nyx, batch) | ❌ NVIDIA RTX | ✅ any |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
