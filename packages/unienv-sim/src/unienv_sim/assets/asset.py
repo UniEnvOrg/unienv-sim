@@ -506,16 +506,18 @@ class AssetHandle:
         return result, native, report, render_ir
 
     def prepare(self):
-        """Validate the first declared target for ranked sources before simulator construction."""
+        """Prepare the consumer's preferred target before simulator construction."""
         targets = self._targets()
+        target = targets[0] if targets else None
         if self.ranked:
-            self._result(targets[0] if targets else None, False)
+            self._result(target, False)
         elif self._asset.has_alternatives:
-            target = targets[0] if targets else None
+            path = self.source_path
             if target:
-                self._result(target, False)
+                native = _format(path) if path is not None else None
+                self._result(native if native in targets else target, False)
             else:
-                self._record_explicit(None, self.source_path, None, False)
+                self._record_explicit(None, path, None, False)
 
     def _representation(self):
         """Build-time identity, independent of how the consumer justified the choice."""
