@@ -7,23 +7,31 @@ import numpy as np
 
 from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose, link_pose_map
-from .._kinematics import compose, inverse, qmul, quaternion, tensor
+from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
-from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, Plane, Sphere
 from ._common import Output, group_excluded, groups_for, token
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 
 class USDExporter:
     target = "usd"
-    version = "4"
+    version = "6"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
+
+    def export_cached(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        # Cache consumers need a USD stage, not human-readable source. Keep
+        # direct asset/scene export in text form for reproducible inspection.
+        return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usdc")
+
+    def _export(self, ir, out_dir, *, role, proxy_visuals, filename):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         try:
-            stage = new_stage(out, "asset.usda")
+            stage = new_stage(out, filename)
             add_asset(stage, out, "/World/Asset")
-            path = finish(stage, out)
+            path = finish(stage, out, filename)
         except AssetError:
             raise
         except Exception as exc:
@@ -34,7 +42,7 @@ class USDExporter:
 def new_stage(out, filename):
     from pxr import Usd, UsdGeom
 
-    path = out.path(filename)
+    out.path(filename)
     # CreateNew refuses an existing registered layer (even on overwrite). An
     # anonymous stage avoids that and keeps authored asset paths relative.
     stage = Usd.Stage.CreateInMemory(filename)
@@ -161,7 +169,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         transform(mount, frame.origin)
     if not out.physics:
         for j in ir.movable_joints:
-            out.loss("joint", j.name, "render hierarchy is authored at the requested configuration", "approximated")
+            out.loss("render_joint_projection", j.name, "render hierarchy is authored at the requested configuration", "approximated")
         return paths
     if articulated and fixed:
         fixed_joint = UsdPhysics.FixedJoint.Define(stage, joint_paths + "/FixedBase")
@@ -264,6 +272,8 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
         if a.kind == "position":
             drive.CreateStiffnessAttr(float(a.kp / angle_factor))
         drive.CreateDampingAttr(float(((a.kd or a.kp) if a.kind == "velocity" else a.kd) / angle_factor))
+        if angular and (a.kp or a.kd):
+            out.loss("angular_drive_gain", a.name, "mapped per-radian gains to USD per-degree gains", "approximated")
         # IR effort_bias is the drive's constant generalized force at q=0,
         # not at the startup coordinate. Encode it as a physical target offset.
         if a.effort_bias and a.kind == "position" and a.kp:

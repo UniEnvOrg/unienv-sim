@@ -237,6 +237,31 @@ def test_welded_anchor_frames_and_affine_coupling():
         env.close()
 
 
+def test_constant_joint_coupling_is_restored_after_urdf_transport():
+    from unienv_sim.assets import JointCoupling
+    from unienv_sim.conformance.scenes import initialize
+
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    joints = (Joint("slider", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(-1., 1.)),)
+    asset = Asset(AssetIR("joint", "base", (_link("base", collision=False), _link("tip", collision=False)), joints,
+                          couplings=(JointCoupling("slider", leader=None, offset=.025),)))
+    robot = RobotSpec("slider", asset, initial_joint_positions={"slider": .025})
+    world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis", device=device)
+    try:
+        initialize(world)
+        item, = [item for item in world.build_report()["fallbacks"] if item["rule_id"] == "asset.joint_coupling.restored"]
+        assert item["category"] == "exact"
+        world.write_state({"slider": {"joint_pos": [[.06]]}})
+        # Let the native compliant equality settle after the discontinuity.
+        for _ in range(round(1. / world.world_timestep)):
+            world.step()
+        np.testing.assert_allclose(as_np(world.state()["slider"]["joint_pos"]), [[.025]], atol=.003)
+    finally:
+        world.close()
+
+
 @pytest.mark.parametrize("setup, message", [
     ({"range": (0., .1)}, "length interval"),
     ({"damping": 1.}, "springs and damping"),

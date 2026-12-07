@@ -663,35 +663,42 @@ class GenesisWorld(SimWorld, Renderer):
             self._valid_contacts[rows] = False
             self._cache = None
 
-    def build_report(self):
-        report = super().build_report()
+    def _deformable_report(self):
+        from unienv_sim.world._build_report import DEFORMABLE_RULES
+
+        report = super()._deformable_report()
         for name, bind in self._soft.items():
-            row = report["deformables"][name]
+            row = report[name]
             row.update(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,
                        coupler="legacy", coupling="two_way")
             if bind.model == "pbd" and bind.mesh:
-                row["fallbacks"].append(dict(feature="deformable.material", subject=name,
-                    action="PBD edge and bending compliance", category="approximated", changes_meaning=False,
-                    detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"))
-        fallbacks = []
+                item = DEFORMABLE_RULES.decide("deformable.material.pbd", f"deformable/{name}", subject=name,
+                    consumer=f"{self.backend_name}:physics", role="physics",
+                    detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler")
+                row["fallbacks"].append(item.to_metadata())
+        return report
+
+    def _physics_adapter_decisions(self):
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+        consumer = f"{self.backend_name}:physics"
+        def decision(rule, subject, detail):
+            return PHYSICS_ADAPTER_RULES.decide(f"physics.genesis.{rule}", subject, detail=detail,
+                                                  consumer=consumer, role="physics")
+
         for key, (_, ir, _) in self._loaded.items():
             for link in ir.links:
                 for geom in link.collisions:
                     if geom.contact.restitution:
-                        fallbacks.append(dict(feature="geom.restitution", subject=f"{key}/{link.name}/{geom.name}",
-                            action="convert to Genesis contact solver parameters", category="approximated",
-                            detail="MuJoCo damping-ratio mapping with a substep-dependent stability floor; "
-                                   "the effective rebound also depends on the opposing collider"))
+                        yield decision("restitution", f"entity/{key}/{link.name}/{geom.name}",
+                                       "Damping-ratio mapping with a substep stability floor; rebound also depends on the other collider")
             if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
-                fallbacks.append(dict(feature="actuator.feedback", subject=key, action="hold adapter torque over substeps",
-                    category="approximated", detail=f"adapter feedback evaluated once per {self._substeps} substeps"))
-        for entity, link in self._wrench_sensors:
-            fallbacks.append(dict(feature="sensor.ForceTorque", subject=f"{entity}/{link}",
-                action="balance the rigid subtree using accelerations and contact forces", category="approximated",
-                detail="post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling"))
-        if fallbacks:
-            report["genesis_physics_fallbacks"] = fallbacks
-        return report
+                yield decision("feedback", f"entity/{key}", f"adapter feedback evaluated once per {self._substeps} substeps")
+        for name, sensor in self._sensor_choices.items():
+            if sensor["kind"] == "ForceTorque" and sensor["computed"] == "derived":
+                entity, link = sensor["config"]["mount"]
+                yield decision("wrench", f"sensor/{name}", f"{entity}/{link}: post-step sample excludes unreported "
+                               "applied forces and moments, including rigid-soft coupling")
 
     def bind_deformable_attachments(self, mask=None):
         rows = self._rows(mask)
@@ -872,17 +879,32 @@ class GenesisWorld(SimWorld, Renderer):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+        from unienv_sim.world.renderer import Renderer
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        if self._cameras is None:
+            return rows
+        for camera, routes in self._render_routes.items():
+            for variant in variants:
+                outputs = [out for out, v in routes if v == variant]
+                args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")
+                if outputs and (camera, variant) in self._cameras._pixel_maps:
+                    item = OUTPUT_RULES.decide("output.camera.intrinsics.resample", f"camera/{camera}",
+                        detail="at most half a native pixel of ray displacement per axis", **args)
+                    rows.append({**item.to_metadata(), "outputs": [output_id(camera, out) for out in sorted(outputs)]})
+                if "normals" in outputs:
+                    subject = output_id(camera, "normals")
+                    item = OUTPUT_RULES.decide("output.normals.depth", subject,
+                        detail="planar interiors are exact up to depth precision; boundaries may mix triangles", **args)
+                    rows.append({**item.to_metadata(), "outputs": [subject]})
+        return rows
+
     def output_metadata(self, camera, output, renderer):
         data = dict(self._cameras.metadata[renderer]) if self._cameras is not None else {}
-        if self._cameras is not None and (camera, renderer) in self._cameras._pixel_maps:
-            data.setdefault("fallbacks", []).append(dict(feature="camera.intrinsics", subject=camera,
-                action="nearest-ray sampling of a larger centered pinhole image", category="approximated",
-                detail="at most half a native pixel of ray displacement per axis"))
         if output == "normals":
             data.update(invalid="nan", frame="camera")
-            data.setdefault("fallbacks", []).append(dict(feature="normals.source", subject=camera,
-                action="reconstruct geometric normals from adjacent depth rays", category="approximated",
-                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles"))
         return data
 
     def update_render_lighting(self, sample):

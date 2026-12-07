@@ -126,7 +126,7 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
     fixed = {j.child: j.name for j in ir.joints if j.type == "fixed"}
     baked = None
     if target == "mjcf" and role == "render" and ir.movable_joints:
-        dropped = {e.item for e in result.loss.entries if e.feature == "joint"}
+        dropped = {e.item for e in result.loss.entries if e.feature in {"joint", "render_joint_projection"}}
         fixed.update({j.child: j.name for j in ir.movable_joints if j.name in dropped})
         # The kinematic tree still has a fixed edge at the reference pose.
         # Audit that pose even though the authored joint's DOFs were dropped.
@@ -151,9 +151,9 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
     return diagnostics
 
 
-_LOSS_ALIASES = {"joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
+_LOSS_ALIASES = {"collision_filter": ("collision_welded_island",), "joint_layout": ("joint_layout",), "actuator_gains": ("actuator", "actuator_gain"),
                  "actuator_transmission": ("actuator",), "actuator_limits": ("actuator", "actuator_velocity_limit"),
-                 "joint_type": ("joint",), "joint": ("joint_type",), "body": ("root_link",),
+                 "joint_type": ("joint",), "joint": ("joint_type", "joint_pivot_helper"), "body": ("root_link",),
                  "material": ("texture", "visual")}
 
 
@@ -169,12 +169,15 @@ def _parity(path, target, role, difference, losses):
     }:
         allowed += ("texture_orm_packing",)
     items = (difference.item, *difference.loss_items)
+    if difference.feature in {"joint_effort_limit", "joint_velocity_limit"} and difference.expected is None:
+        allowed += ("unbounded_drive_transport",)
     def structural_encoding(e):
         # These are representational nodes, not an excuse for FK loss. The
         # contracted tree has its FK checked independently above.
         return (target == "urdf+glb" and e.item == difference.item and (
             (e.feature == "body" and difference.expected is None and difference.field == "name")
-            or (e.feature == "joint_pivot" and difference.field == "parent/child tree")))
+            or (e.feature == "joint_pivot" and difference.field == "parent/child tree")
+            or (e.feature == "joint_pivot_helper" and difference.expected is None and difference.field == "name")))
 
     declared = [e for e in losses if e.feature in allowed and e.item in items
                 and (e.category not in {"native", "exact"} or structural_encoding(e))]
@@ -194,7 +197,7 @@ def _contract_urdf_pivots(ir, losses):
 
     pivot_joints = {e.item for e in losses if e.feature == "joint_pivot"}
     named_aux = {e.item for e in losses if e.feature == "body"}
-    named_offsets = {e.item for e in losses if e.feature == "joint"}
+    named_offsets = {e.item for e in losses if e.feature in {"joint", "joint_pivot_helper"}}
     if not pivot_joints:
         return ir, {}
     links = {l.name: l for l in ir.links}

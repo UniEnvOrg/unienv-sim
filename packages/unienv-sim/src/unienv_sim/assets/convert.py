@@ -10,9 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import Literal, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
+from typing import Literal, Mapping, Optional, Protocol, Tuple, runtime_checkable
 
-from ..scene.alternatives import ParityCategory
+from ..plugins._metadata import installed_entries
+from ..scene.parity import ParityCategory
 from .ir import AssetIR, SourceLocation
 
 Role = Literal["physics", "render"]
@@ -231,7 +232,7 @@ def available_importers() -> Mapping[str, Importer]:
                 raise ValueError(f"more than one importer handles {key!r}")
             registry[key] = importer
 
-    for ep in sorted(entry_points(group="unienv_sim.asset_importers"), key=lambda ep: (ep.name, ep.value)):
+    for ep in sorted(installed_entries("unienv_sim.asset_importers", source=entry_points), key=lambda ep: (ep.name, ep.value)):
         try:
             factory = ep.load()
             register(factory() if callable(factory) else factory)
@@ -248,8 +249,6 @@ def available_importers() -> Mapping[str, Importer]:
 
 
 def available_exporters() -> Mapping[str, Exporter]:
-    from importlib.metadata import entry_points
-
     from .exporters.gltf import GLTFExporter
     from .exporters.ir_json import IRJSONExporter
     from .exporters.mjcf import MJCFExporter
@@ -258,7 +257,7 @@ def available_exporters() -> Mapping[str, Exporter]:
 
     exporters: dict[str, Exporter] = {}
     registrations: set[tuple[str, str]] = set()
-    for ep in sorted(entry_points(group="unienv_sim.asset_exporters"), key=lambda ep: (ep.name, ep.value)):
+    for ep in sorted(installed_entries("unienv_sim.asset_exporters"), key=lambda ep: (ep.name, ep.value)):
         # Editable and wheel metadata can both be on sys.path. Identical
         # entry points load the same object; distinct implementations still conflict.
         registration = (ep.name, ep.value)

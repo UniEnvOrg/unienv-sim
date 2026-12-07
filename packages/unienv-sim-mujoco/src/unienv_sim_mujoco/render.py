@@ -240,13 +240,25 @@ class ClassicGL:
             renderer.resize(w, h)
         return renderer
 
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+        from unienv_sim.world.renderer import Renderer
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        for camera, routes in self._render_routes.items():
+            for output, variant in routes:
+                if output == "normals" and variant in variants:
+                    subject = output_id(camera, output)
+                    item = OUTPUT_RULES.decide("output.normals.depth", subject, subject=camera,
+                        consumer=f"mujoco.{variant}", role="render")
+                    rows.append({**item.to_metadata(), "outputs": [subject]})
+        return rows
+
     def output_metadata(self, camera, output, renderer):
         self._renderer(renderer, self._cameras[camera])
         metadata = dict(self._render_metadata[renderer])
         if output == "normals":
-            metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera",
-                            fallbacks=[{"category": "approximated", "feature": "output.normals", "subject": camera,
-                                        "action": "reconstruct camera-facing normals from optical depth"}])
+            metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
         return metadata
 
     def _activate_lights(self, data, variant, row):

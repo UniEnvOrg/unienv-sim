@@ -17,7 +17,7 @@ from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
 from ..assets.deformables import rest_geometry, surface_mesh
-from ._viewer_assets import gaussian_splats, link_glbs
+from ._viewer_assets import gaussian_splats, link_glbs, viewer_glb
 from .api import _numpy
 
 
@@ -44,8 +44,9 @@ class Viewer:
     the GUI reset/pause/single-step controls, advances the provided env, and
     publishes that state. The GUI callbacks never touch the simulator thread.
     A standalone viewer (no env) is read-only, including when fed state remotely.
-    For large grids, ``instanced=True`` uses one Viser instanced GLB per visual
-    link rather than independent handles. Single-env selection uses handles.
+    Large grids can opt into one Viser instanced GLB per visual link with
+    ``instanced=True``. By default, individual handles preserve picking and
+    per-env scene paths. Single layout always uses individual handles.
     """
 
     def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=False,
@@ -64,7 +65,6 @@ class Viewer:
         self.env_ids = tuple(map(int, ids))
         self._row = dict(zip(self.env_ids, range(len(ids))))
         self._layout, self._closed, self._owns_server = layout, False, server is None
-        self._instanced = instanced
         self._control = SimpleQueue()
         self._folders = []
         self._root = "/unienv"
@@ -89,6 +89,12 @@ class Viewer:
         except ImportError as exc:
             raise RuntimeError("The browser viewer requires unienv-sim[viz]") from exc
         self.server = server if server is not None else viser.ViserServer(host=host, port=port, label="UniEnv Sim")
+        supports_instancing = callable(getattr(self.server.scene, "add_batched_glb", None))
+        if instanced and not supports_instancing:
+            if self._owns_server:
+                self.server.stop()
+            raise ValueError("This Viser server does not support instanced GLBs")
+        self._instanced = instanced
         self._unsubscribe = world.viz.subscribe()
         try:
             self._setup_scene(spacing)
@@ -134,9 +140,9 @@ class Viewer:
                 entity = slot
             if not any(link.visuals for link in asset.ir.links):
                 continue
-            path = asset.file("gltf")
+            path = viewer_glb(asset)
             if path not in cache:
-                cache[path] = link_glbs(asset)
+                cache[path] = link_glbs(asset, path)
             glbs = cache[path]
             handles, instances = [], []
             if self._instanced:

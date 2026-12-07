@@ -70,7 +70,7 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
     def _box(self, shape, dtype=None, low=-np.inf, high=np.inf, *, meta):
         dtype = self.backend.default_floating_dtype if dtype is None else dtype
         return BoxSpace(self.backend, low=low, high=high, dtype=dtype, device=self.device,
-                        shape=(self.world.batch_size, *shape), metadata=meta)
+                        shape=(self.world.batch_size, *shape), metadata={"fallbacks": [], **meta})
 
     def _dict(self, spaces):
         return DictSpace(self.backend, spaces, device=self.device)

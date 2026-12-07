@@ -265,7 +265,7 @@ def test_recordable_native_wrench_and_ray_caster():
     backend = os.getenv("UNIENV_ISAAC_BACKEND")
     if not backend:
         pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
-    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim import Asset, AssetIR, NativeElement, ObjectSpec, Pose, make_world
     from unienv_sim.assets.ir import CollisionGeom, Inertial, Link, TriangleMesh
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim.conformance.test_sensors import sensor_case
@@ -337,8 +337,11 @@ def test_newton_restitution_refuses_without_a_simulator(source):
     authored = {"geometry": None, "object": .8, "distribution": Uniform(0., .8)}[source]
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", box, restitution=authored)]),
                        physics="isaaclab-newton")
-    with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
+    with pytest.raises(ValueError, match="isaaclab-newton.*restitution") as error:
         world.freeze_scene()
+    item, = error.value.build_report["fallbacks"]
+    assert item["rule_id"] == "physics.isaac.restitution.unsupported"
+    assert item["consumer"] == "isaaclab-newton:physics" and item["refusal"]["code"] == "unsupported"
 
 
 def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
@@ -361,6 +364,28 @@ def test_newton_rejects_physical_speed_limit_at_freeze():
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton")
     with pytest.raises(ValueError, match="isaaclab-newton.*physical joint.velocity_limit.*limited/joint"):
         world.freeze_scene()
+
+
+@pytest.mark.parametrize(("joint_args", "tendon_args", "message"), [
+    ({"armature": -.1}, None, "armature must be finite and nonnegative"),
+    ({"friction": float("nan")}, None, "friction must be finite and nonnegative"),
+    ({}, {"damping": -1.}, "tendon gains must be finite and nonnegative"),
+    ({}, {"range": (1., -1.)}, "requires finite ordered tendon limits"),
+])
+def test_isaac_invalid_values_are_not_capability_refusals(joint_args, tendon_args, message):
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.assets.ir import Tendon
+
+    tendons = () if tendon_args is None else (Tendon("invalid", (("joint", 1.),), **tendon_args),)
+    asset = _scalar_joint_asset("bad", "prismatic", tendons=tendons, **joint_args)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("bad", asset, fixed=True)]), physics="isaaclab")
+    try:
+        with pytest.raises(ValueError, match=message) as exc:
+            world.freeze_scene()
+        assert type(exc.value) is ValueError
+        assert exc.value.build_report["fallbacks"] == []
+    finally:
+        world.close()
 
 
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
@@ -407,8 +432,14 @@ def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
 
     a = _scalar_joint_asset("slider", "prismatic", tendons=(Tendon("spring", (("joint", 1.),), **config),))
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("slider", a, fixed=True)]), physics="isaaclab")
-    with pytest.raises(ValueError, match=f"isaaclab: slider/spring.*{error}"):
+    from unienv_sim import SelectionError
+
+    with pytest.raises(SelectionError, match=f"isaaclab: slider/spring.*{error}") as exc:
         world.freeze_scene()
+    item, = exc.value.items
+    assert (item.rule_id, item.consumer, item.subject_id, item.refusal.code) == (
+        "physics.isaac.tendon.unsupported", "isaaclab:physics", "entity/slider/spring", "unsupported")
+    assert world.build_report()["fallbacks"][0]["rule_id"] == item.rule_id
 
 
 @pytest.mark.parametrize("joint_type", ["prismatic", "revolute"])
@@ -683,8 +714,9 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
         rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
         assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
         assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
-        assert any(item["feature"] == "splat.rgb" and item["category"] == "mapped"
-                   for item in world.build_report()["isaac_parity"])
+        item, = [item for item in world.build_report()["isaac_parity"] if item["feature"] == "splat.rgb"]
+        assert item["category"] == "approximated" and item["consumer"] == "isaaclab-newton.warp"
+        assert item in world.render_pipeline.output_metadata("camera", "rgb")["fallbacks"]
     finally:
         world.close()
     camera.outputs["depth"] = None
@@ -772,5 +804,141 @@ def test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in():
         world.step()
         np.testing.assert_allclose(host(world.state()["sampled"]["joint_vel"])[:, 0],
                                    sign/(1. + (2. + refreshed)*dt), atol=.002)
+    finally:
+        world.close()
+
+
+def test_public_gpu_validation_is_atomic_and_snapshots_are_detached():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    import torch
+
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, initialize
+    from unienv_sim.state import fields as f
+
+    world = initialize(make_world(arm_scene(), physics=backend, num_envs=3))
+    try:
+        before = world.state()["arm"]
+        q = before[f.JOINT_POS].clone()
+        mask = torch.tensor([False, True, False], device=world.device)
+        bad = before[f.JOINT_VEL][1:2].clone().fill_(float("nan"))
+        with pytest.raises(ValueError, match="finite"):
+            world.write_state({"arm": {f.JOINT_POS: q[1:2] + .1, f.JOINT_VEL: bad}}, mask=mask)
+        with pytest.raises(ValueError, match="finite"):
+            world.set_actuator_targets("arm", "position", bad, mask=mask)
+        torch.testing.assert_close(world.state()["arm"][f.JOINT_POS], q)
+        world.write_state({"arm": {f.JOINT_POS: q[1:2] + .1}}, mask=mask)
+        after = world.state()["arm"][f.JOINT_POS]
+        torch.testing.assert_close(before[f.JOINT_POS], q)
+        torch.testing.assert_close(after[::2], q[::2])
+        torch.testing.assert_close(after[1], q[1] + .1)
+    finally:
+        world.close()
+
+
+def test_static_camera_upload_once_but_scene_depth_refreshes(monkeypatch):
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, host, initialize
+    from unienv_sim.state import fields as f
+
+    scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"), fixed=True, pose=Pose((0, 0, 1.)))],
+                      cameras=[CameraSpec("camera", (32, 32), Intrinsics(40, 40, 15.5, 15.5), outputs={"depth": None})])
+    world = initialize(make_world(scene, physics=backend, num_envs=2))
+    try:
+        camera = world._cameras.cameras["camera"]
+        original, calls = camera.set_world_poses, []
+
+        def observe(*args, **kwargs):
+            calls.append(1)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(camera, "set_world_poses", observe)
+        pipe = world.render_pipeline
+        mask = np.array([False, True])
+        def draw(which=None):
+            return host(pipe.render(["camera"], mask=which)["camera"]["depth"])[:, 16, 16].copy()
+
+        old = draw()
+        world.write_state({"box": {f.ROOT_POSE: np.array([[0., 0., 1.25, 1., 0., 0., 0.]], np.float32)}}, mask=mask)
+        assert len(calls) == 1
+        np.testing.assert_allclose(draw(mask), old[1:] + .25, atol=.002)
+        np.testing.assert_allclose(draw(~mask), old[:1], atol=.002)
+        assert len(calls) == 1
+        pipe.set_camera_pose("camera", Pose((0., 0., .1)), mask=mask)
+        np.testing.assert_allclose(draw(), old + [0., .15], atol=.002)
+        assert len(calls) == 2
+    finally:
+        world.close()
+
+
+def test_native_imu_orientation_after_masked_write_without_solver_tick():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    from unienv_sim import Pose, make_env, make_world
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.nodes import IMUNode
+    from unienv_sim.state import fields as f
+    from unienv_sim.state.kinematics import compose_pose
+
+    scene, params = sensor_case("IMU", backend)
+    world = make_world(scene, physics=backend, num_envs=2)
+    local = Pose(quat=(np.sqrt(.5), np.sqrt(.5), 0., 0.))
+    imu = IMUNode(world, "sensor", pose=local, **params)
+    env = make_env(world, [imu])
+    try:
+        env.reset()
+        env.step(None)
+        before = host(imu.get_observation()["orientation"]).copy()
+        world.write_state({"rig": {f.JOINT_POS: np.array([[.4]], dtype=np.float32),
+                                   f.JOINT_VEL: np.array([[.8]], dtype=np.float32)}}, mask=[False, True])
+        result = imu.get_observation()
+        pose = host(world.body_poses("rig"))[:, world.index["rig"].body_names.index("load")]
+        expected = compose_pose(pose, np.array((*local.position, *local.quat)))[:, 3:]
+        observed = host(result["orientation"])
+        np.testing.assert_allclose(np.abs(np.sum(observed * expected, axis=1)), 1., atol=1e-5)
+        np.testing.assert_allclose(observed[0], before[0], atol=1e-6)
+        np.testing.assert_allclose(host(result["angular_velocity"])[1], [0, .8, 0], atol=1e-5)
+        assert np.isnan(host(result["specific_force"])[1]).all()
+    finally:
+        env.close()
+
+
+def test_host_state_validation_and_mutable_host_mask():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, host, initialize
+    from unienv_sim.state import fields as f
+
+    world = initialize(make_world(arm_scene(), physics=backend, num_envs=3))
+    try:
+        old = {name: host(value).copy() for name, value in world.state()["arm"].items()}
+        mask = np.array([True, False, False])
+        possible = {f.JOINT_POS: old[f.JOINT_POS][:1] + .08}
+        for field, bad, message in (
+            (f.JOINT_VEL, np.full((1, 2), np.nan), "nonfinite"),
+            (f.ROOT_POSE, np.zeros((1, 7)), "Zero quaternion"),
+            (f.ROOT_TWIST, np.ones((1, 6)), "nonzero twist"),
+        ):
+            with pytest.raises(ValueError, match=message):
+                world.write_state({"arm": {**possible, field: bad}}, mask=mask)
+        np.testing.assert_array_equal(host(world.state()["arm"][f.JOINT_POS]), old[f.JOINT_POS])
+        world.write_state({"arm": possible}, mask=mask)
+        held = host(world.state(mask=mask)["arm"][f.JOINT_POS])
+        mask[:] = [False, False, True]
+        world.write_state({"arm": {f.JOINT_POS: old[f.JOINT_POS][2:] - .04}}, mask=mask)
+        expected = old[f.JOINT_POS].copy()
+        expected[0] += .08
+        expected[2] -= .04
+        np.testing.assert_allclose(host(world.state()["arm"][f.JOINT_POS]), expected, atol=1e-6)
+        np.testing.assert_allclose(held, expected[:1], atol=1e-6)
     finally:
         world.close()

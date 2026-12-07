@@ -61,8 +61,9 @@ class _Sensor(_GenericNode):
         return name
 
     def _scalar_space(self, shape, *, signal, low=-np.inf, **extras):
+        fallbacks = self.world._parity.output_fallbacks(f"sensor/{self.name}")
         return self._box(shape, low=low, meta=metadata(signal, source=self.name,
-                                                      computed=self.computed, **extras))
+                                                      computed=self.computed, fallbacks=fallbacks, **extras))
 
     def _compute(self, pure):
         # Avoid issuing one separate device launch for each small quaternion

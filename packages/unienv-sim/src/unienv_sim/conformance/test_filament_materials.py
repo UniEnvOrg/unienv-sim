@@ -7,14 +7,15 @@ from PIL import Image
 import pytest
 
 from unienv_sim import Asset, CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, make_world
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Link, PBRMaterial, VisualGeom
+from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, PBRMaterial, VisualGeom
 
+from .parity_evidence import claim
 from .scenes import host, initialize
 
 
 @pytest.mark.parametrize("field", ["base_color_texture", "emissive_texture", "normal_texture",
                                    "occlusion_texture", "metallic_roughness_texture"])
-def test_filament_texture_changes_shading(sim_backend, tmp_path, field):
+def test_filament_texture_changes_shading(sim_backend, tmp_path, field, record_property):
     if sim_backend != "mujoco":
         pytest.skip("Filament material probe")
     pair = {
@@ -33,7 +34,7 @@ def test_filament_texture_changes_shading(sim_backend, tmp_path, field):
     for i, pixel in enumerate(pair):
         tex = tmp_path / f"{field}-{i}.png"
         Image.new("RGB", (8, 8), pixel).save(tex)
-        source = Asset(AssetIR("card", "card", (Link("card", visuals=(VisualGeom("face", box,
+        source = Asset(AssetIR("card", "card", (Link("card", inertial=Inertial(mass=1., inertia=(.04, .04, .07, 0., 0., 0.)), visuals=(VisualGeom("face", box,
             material=replace(m, **{field: str(tex)})),), collisions=(CollisionGeom("shell", box),)),)))
         dome = DomeLight(intensity=200., visible=False) if field == "occlusion_texture" else None
         lights = () if dome or field == "emissive_texture" else (DistantLight("key", illuminance=1600., angle=0., cast_shadows=False),)
@@ -46,3 +47,6 @@ def test_filament_texture_changes_shading(sim_backend, tmp_path, field):
         finally:
             world.close()
     assert np.max(np.abs(frames[0] - frames[1])) > 10, (field, frames)
+    feature = {"normal_texture": "material.normal map", "occlusion_texture": "material.occlusion map"}.get(field)
+    if feature:
+        record_property("parity", [claim("mujoco.filament", feature, "native")])

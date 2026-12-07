@@ -1,4 +1,4 @@
-"""Warp CUDA rasterization; import and initialize only for a CUDA overlay."""
+"""Optional tiled Warp rasterization for CPU and CUDA overlays."""
 
 import numpy as np
 import warp as wp

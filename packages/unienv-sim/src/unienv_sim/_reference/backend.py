@@ -28,6 +28,10 @@ class MemoryHandle(AssetHandle):
     _role: str
     _overrides: object
 
+    def prepare(self):
+        # This synthetic handle has no external source or target conversion.
+        pass
+
     @property
     def ir(self):
         return self._ir

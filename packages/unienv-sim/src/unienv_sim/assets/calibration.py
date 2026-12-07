@@ -8,7 +8,7 @@ from typing import Mapping
 
 import numpy as np
 
-from ..scene.alternatives import FallbackItem
+from ..world._build_report import DEFORMABLE_RULES
 from ._cache import simulator_versions
 from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 
@@ -40,7 +40,9 @@ class CalibrationResult:
         worst_validation = max((max(v) for v in self.validation_channel_relative_rmse.values()), default=None)
         if worst_validation is not None:
             errors += f"; worst held-out channel={worst_validation:.4g}"
-        return FallbackItem("deformable.calibration", entity, "approximated", f"{self.reference} reference; relative RMSE: {errors}")
+        return DEFORMABLE_RULES.decide("deformable.calibration", f"deformable/{entity}", subject=entity,
+            detail=f"{self.reference} reference; relative RMSE: {errors}", role="physics",
+            consumer=f"{self.backend}:physics", accepted=("deformable.calibration",))
 
     def apply(self, material, *, max_relative_rmse=.10):
         """Apply an opt-in native fit, rejecting poor fits unless explicitly allowed.

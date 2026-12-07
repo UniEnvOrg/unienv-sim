@@ -10,7 +10,7 @@ Exporting is first-class: you can write any asset, or a whole sampled scene, as 
 | --- | --- | --- |
 | `mjcf` | `asset.xml` | A native MuJoCo 4 spec, compiled before writing: fixed tendons, sites, linear equalities, PBR texture layers. Mesh collision uses convex hulls; restitution is an approximation. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints. |
 | `urdf+glb` | `asset.urdf` + GLB meshes | A URDF tree with mimic joints, portable GLB visuals and collision geometry. URDF cannot encode loop closures, tendons, actuators or contact filtering. |
-| `usd` | `asset.usda` | Z-up UsdPhysics and UsdPreviewSurface; the written layers are reopened and validated. Tendons, couplings and backend-specific contact parameters are not authored. |
+| `usd` | `asset.usda` | Z-up UsdPhysics and UsdPreviewSurface; cached simulator artifacts use binary `asset.usdc`. Both are reopened and validated. Tendons, couplings and backend-specific contact parameters are not authored. |
 | `gltf` | `asset.glb` | Visuals only, at the default configuration. No articulation or physics. |
 | `ir-json` | `asset.ir.json` + resources | The lossless canonical IR and its files, with original reference strings. Always both roles. `Asset.load` opens it. |
 
@@ -49,8 +49,8 @@ Output:
 
 ```text
 mjcf      asset.xml      1 files, loss: ()
-urdf+glb  asset.urdf     4 files, loss: ('actuator', 'body', 'collision_filter', 'contact_parameters', 'frame', 'joint', 'joint_default', 'joint_effort_limit', 'joint_pivot', 'joint_velocity_limit')
-usd       asset.usda     1 files, loss: ('actuator_transmission', 'contact_parameter', 'joint_damping')
+urdf+glb  asset.urdf     4 files, loss: ('actuator', 'body', 'collision_filter', 'contact_parameters', 'frame', 'joint_default', 'joint_pivot', 'joint_pivot_helper', 'unbounded_drive_transport')
+usd       asset.usda     1 files, loss: ('actuator_transmission', 'angular_drive_gain', 'contact_parameter', 'joint_damping')
 gltf      asset.glb      1 files, loss: ('actuator', 'collision', 'collision_filter', 'frame', 'inertia', 'joint')
 ir-json   asset.ir.json  1 files, loss: ()
 physics-only MJCF: asset.xml

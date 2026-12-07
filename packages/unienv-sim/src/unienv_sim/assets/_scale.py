@@ -53,7 +53,8 @@ def scale_ir(ir, factor, *, preserve_density=False):
             if j.limits:
                 l = j.limits
                 kw["limits"] = replace(l, lower=l.lower*factor, upper=l.upper*factor,
-                                       velocity=l.velocity*factor if l.velocity is not None else None)
+                                       velocity=l.velocity*factor if l.velocity is not None else None,
+                                       planning_velocity=l.planning_velocity*factor if l.planning_velocity is not None else None)
         return replace(j, **kw)
 
     units = {j.name: factor if j.type == "prismatic" else 1. for j in ir.joints}

@@ -23,12 +23,15 @@ def numpy_tree(tree, backend):
     return tree
 
 
-def row(tree, i):
+def row(tree, i, *, copy=False):
     if isinstance(tree, Mapping):
-        return {k: row(v, i) for k, v in tree.items()}
+        return {k: row(v, i, copy=copy) for k, v in tree.items()}
     if isinstance(tree, tuple):
-        return tuple(row(v, i) for v in tree)
-    return tree[i] if isinstance(tree, np.ndarray) else tree
+        return tuple(row(v, i, copy=copy) for v in tree)
+    if isinstance(tree, np.ndarray):
+        value = tree[i]
+        return value.copy() if copy and isinstance(value, np.ndarray) else value
+    return tree
 
 
 def row_info(tree, i, n):

@@ -72,3 +72,71 @@ def test_capability_guard_runs_before_implementation_import(entry_points):
     # Both the backend implementation and the asset file are intentionally absent.
     with pytest.raises(ValueError, match="demo.*cloth.*fabric"):
         make_world(scene, physics="demo").freeze_scene()
+
+
+def test_refresh_installed_metadata_and_keep_runtime_choices_live(entry_points, monkeypatch):
+    from unienv_sim.plugins import refresh_plugins
+
+    add, loads = entry_points
+    add(BACKENDS_GROUP, "first", "first-dist", _spec("first"))
+    registry.backends().clear()
+    assert registry.get_backend("first").name == "first"
+    monkeypatch.setenv("UNIENV_SIM_DISABLE", "first-dist")
+    loads.clear()
+    assert not registry.backends()["first"].enabled and loads == []
+    add(BACKENDS_GROUP, "second", "second-dist", _spec("second"))
+    assert "second" not in registry.backends()
+    refresh_plugins()
+    assert registry.get_backend("second").name == "second"
+
+
+def test_distribution_changes_are_detected_without_refresh(tmp_path, monkeypatch):
+    import shutil
+
+    from unienv_sim.plugins._metadata import installed_entries, installed_version
+
+    monkeypatch.syspath_prepend(str(tmp_path))
+    package = "unienv-perf-test-plugin"
+    group = "unienv_sim.test.live_install"
+
+    def install(version, entry):
+        path = tmp_path / f"unienv_perf_test_plugin-{version}.dist-info"
+        path.mkdir()
+        (path / "METADATA").write_text(f"Name: {package}\nVersion: {version}\n")
+        (path / "entry_points.txt").write_text(f"[{group}]\n{entry} = unittest:TestCase\n")
+        return path
+
+    assert installed_version(package) is None and installed_entries(group) == ()
+    first = install("1.0", "first")
+    assert installed_version(package) == "1.0"
+    assert [ep.name for ep in installed_entries(group)] == ["first"]
+    shutil.rmtree(first)
+    second = install("2.0", "second")
+    assert installed_version(package) == "2.0"
+    assert [ep.name for ep in installed_entries(group)] == ["second"]
+    shutil.rmtree(second)
+    assert installed_version(package) is None and installed_entries(group) == ()
+
+
+def test_unrelated_cwd_and_script_directory_churn_keeps_cached_discovery(tmp_path, monkeypatch):
+    from unienv_sim.plugins._metadata import installed_entries
+
+    cwd, scripts = (tmp_path / name for name in ('cwd', 'scripts'))
+    cwd.mkdir()
+    scripts.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.syspath_prepend('')
+    monkeypatch.syspath_prepend(str(scripts))
+    scans = []
+
+    def discover(*, group):
+        scans.append(group)
+        return ()
+
+    installed_entries('test.churn', source=discover)
+    for directory in (cwd, scripts):
+        (directory / 'out.json').touch()
+        installed_entries('test.churn', source=discover)
+        (directory / 'out.json').unlink()
+        installed_entries('test.churn', source=discover)
+    assert scans == ['test.churn']

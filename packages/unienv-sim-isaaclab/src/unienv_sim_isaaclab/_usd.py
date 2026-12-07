@@ -15,6 +15,18 @@ from unienv_sim.state.kinematics import planar_axes
 from ._binding import bound, drive_plan, physx_drive_damping
 
 
+_TRANSLATION_TYPES = {
+    UsdGeom.XformOp.PrecisionDouble: Gf.Vec3d,
+    UsdGeom.XformOp.PrecisionFloat: Gf.Vec3f,
+    UsdGeom.XformOp.PrecisionHalf: Gf.Vec3h,
+}
+_ORIENTATION_TYPES = {
+    UsdGeom.XformOp.PrecisionDouble: Gf.Quatd,
+    UsdGeom.XformOp.PrecisionFloat: Gf.Quatf,
+    UsdGeom.XformOp.PrecisionHalf: Gf.Quath,
+}
+
+
 def _source_names(mapping, name):
     return {name, *(src for src, dest in mapping.items() if dest == name)}
 
@@ -44,17 +56,83 @@ def open_asset(handle):
     return str(path), asset
 
 
-def set_pose(prim, values):
+def _pose_ops(prim):
     xf = UsdGeom.Xformable(prim)
-    t = xf.GetTranslateOp() or xf.AddTranslateOp()
-    q = xf.GetOrientOp() or xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble)
-    t.Set(Gf.Vec3d(*map(float, values[:3])))
-    w, x, y, z = map(float, values[3:])
-    if q.GetPrecision() == UsdGeom.XformOp.PrecisionDouble:
-        q.Set(Gf.Quatd(w, x, y, z))
-    else:
-        q.Set(Gf.Quatf(w, x, y, z))
-    xf.SetXformOpOrder([t, q])
+    # An attribute can survive removal from xformOpOrder, or vice versa.
+    # Resolve the attribute separately so both cases can be repaired.
+    def op(name, dtype):
+        attr = prim.GetAttribute(name) or prim.CreateAttribute(name, dtype, custom=False)
+        return UsdGeom.XformOp(attr)
+
+    t = xf.GetTranslateOp() or op("xformOp:translate", Sdf.ValueTypeNames.Double3)
+    q = xf.GetOrientOp() or op("xformOp:orient", Sdf.ValueTypeNames.Quatd)
+    if list(xf.GetXformOpOrderAttr().Get() or ()) != [t.GetOpName(), q.GetOpName()]:
+        xf.SetXformOpOrder([t, q])
+    return t, q, _TRANSLATION_TYPES[t.GetPrecision()], _ORIENTATION_TYPES[q.GetPrecision()]
+
+
+def _write_pose_ops(ops, values):
+    t, q, vec, quat = ops
+    t.Set(vec(*map(float, values[:3])))
+    q.Set(quat(*map(float, values[3:])))
+
+
+def set_pose(prim, values):
+    _write_pose_ops(_pose_ops(prim), values)
+
+
+class VisualPoseWriter:
+    """Own a bounded cache of authored rigid visual root ops on one USD stage."""
+
+    # Cover 4096 environments with 64 visual roots each. Entries are lazy;
+    # the measured ~0.45 kB/prim is about 120 MB at this ceiling.
+    max_cached = 1 << 18
+
+    def __init__(self, stage):
+        from pxr import Tf
+
+        self.stage = stage
+        self.ops = {}
+        self._notice = Tf.Notice.Register(Usd.Notice.ObjectsChanged, self._changed, stage)
+
+    def _changed(self, notice, _sender):
+        # A recompose or a removed parent can invalidate descendant handles.
+        # Ordinary value writes and unrelated property changes do not.
+        if not self.ops:
+            return
+        for path in notice.GetResyncedPaths():
+            if not path.IsPropertyPath():
+                self.ops.clear()
+                return
+            if path.name in {"xformOpOrder", "xformOp:translate", "xformOp:orient"}:
+                self.ops.pop(path.GetPrimPath(), None)
+        for path in notice.GetChangedInfoOnlyPaths():
+            if path.name == "xformOpOrder":
+                self.ops.pop(path.GetPrimPath(), None)
+
+    def close(self):
+        self._notice.Revoke()
+        self.ops.clear()
+
+    def write(self, paths, values):
+        # Recover order on cache miss, including an externally cleared order.
+        # Do not walk the stage to find dirty ops or continually evict handles
+        # when the working set exceeds the cache. Reusing a stable subset is
+        # preferable to cycling the entire working set into the cache.
+        remember = {}
+        with Sdf.ChangeBlock():
+            for path, pose in zip(paths, values, strict=True):
+                path = Sdf.Path(path)
+                if (ops := self.ops.get(path)) is None:
+                    prim = self.stage.GetPrimAtPath(path)
+                    ops = _pose_ops(prim)
+                    if len(self.ops) + len(remember) < self.max_cached:
+                        remember[path] = ops
+                _write_pose_ops(ops, pose)
+        # Our own new/changed orders publish notices as ChangeBlock exits;
+        # populate misses afterward, when the authored order is visible.
+        self.ops.update(remember)
+
 
 
 def _joint_axis(prim):
@@ -89,7 +167,7 @@ def _joint_dynamics(prim, joint, *, newton):
         # Checked SI friction is written through the indexed articulation view.
 
 
-def _couplings(ir, prims, *, newton):
+def _couplings(ir, prims):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
         if c.leader is None:
@@ -97,9 +175,9 @@ def _couplings(ir, prims, *, newton):
         follower, leader = prims[c.follower], prims[c.leader]
         axis = _joint_axis(follower)
         _joint_axis(leader)
-        if not newton or not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # PhysX reads only PhysX mimic metadata. Newton also recognizes
-            # it when its schema plugin could not register NewtonMimicAPI.
+        if not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
+            # Standalone readers can start before the schema plugin registers
+            # its preferred mimic API; retain the legacy authored fallback.
             prefix = f"physxMimicJoint:{axis}"
             follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
             follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
@@ -213,7 +291,7 @@ def _newton_collision_groups(stage, links, prims, ir):
 def validate_newton_usd(source, asset):
     # A verbatim USD can carry native material opinions absent from the
     # canonical IR. Inspect the source before authoring anything on stage.
-    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP
+    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, _refuse
 
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
@@ -222,7 +300,7 @@ def validate_newton_usd(source, asset):
                         or (attr.GetName().startswith("physxJointAxis:") and
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                        raise ValueError(f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+                        _refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
         if not p.HasAPI(UsdPhysics.CollisionAPI):
             continue
         material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -230,7 +308,7 @@ def validate_newton_usd(source, asset):
         if api:
             attr = api.GetRestitutionAttr()
             if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                raise ValueError(f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+                _refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
@@ -312,7 +390,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
         if set(joints) != {j.name for j in handle.ir.movable_joints}:
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-        _couplings(handle.ir, joint_prims, newton=newton)
+        _couplings(handle.ir, joint_prims)
         if handle.ir.tendons:
             from ._tendons import author_tendons
 

@@ -29,6 +29,9 @@ class Output:
         self._loss_set = set()
         self.diagnostics = []
         self.memo = {}
+        from ._mesh import MeshMemo
+
+        self.meshes = MeshMemo()
         if proxy:
             self.loss("visual_proxy", ir.name, "untextured convex approximations", "approximated")
         if ir.deformable_rest:
