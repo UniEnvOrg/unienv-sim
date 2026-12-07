@@ -4,15 +4,47 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-
-from unienv_sim import (Alternative, Alternatives, Background, CameraSpec, Choice, DiskLight, DistantLight,
-                        DomeLight, FallbackItem, Fixed, Gradient, Intrinsics, Lighting, Normal, PointLight, Pose,
-                        RectLight, SceneSpec, SelectionError, SpotLight, Uniform, choose, make_world)
+from unienv_sim import (
+    Alternative,
+    Alternatives,
+    Background,
+    CameraSpec,
+    Choice,
+    DiskLight,
+    DistantLight,
+    DomeLight,
+    FallbackItem,
+    Fixed,
+    Gradient,
+    Intrinsics,
+    Lighting,
+    Normal,
+    PointLight,
+    Pose,
+    RectLight,
+    SceneSpec,
+    SelectionError,
+    SpotLight,
+    Uniform,
+    choose,
+    make_world,
+)
 from unienv_sim.scene.sample import SceneSampler
 from unienv_sim.world.capabilities import LightingCapabilities
-from unienv_sim.world.light_texture import bake_gradient, generated_texture, linear_texture, reduce_texture
-from unienv_sim.world.lighting import candela, direction, evaluate, resolve, spot_solid_angle, temperature_rgb
-
+from unienv_sim.world.light_texture import (
+    bake_gradient,
+    generated_texture,
+    linear_texture,
+    reduce_texture,
+)
+from unienv_sim.world.lighting import (
+    candela,
+    direction,
+    evaluate,
+    resolve,
+    spot_solid_angle,
+    temperature_rgb,
+)
 
 LOOK = Lighting(lights=(), dome=None)
 ITEM = FallbackItem("light.rect", "panel", "spot", category="approximated")
@@ -248,17 +280,20 @@ def test_cubemap_reduction_uses_face_solid_angles():
     assert reduce_texture(path, "cubemap") is reduced
 
 
-def test_fallback_logged_once_per_variant_across_reloads(caplog):
+def test_opt_in_fallback_summary_comes_from_applied_ledger(caplog):
     scene = SceneSpec(.02, cameras=[CameraSpec("c", (16, 16), Intrinsics(15, 15, 8, 8), outputs={"rgb": "reference.flat"})],
                       lighting=replace(LOOK, lights=[DistantLight("sun", angle=0., cast_shadows=False)]))
     world = make_world(scene, physics="reference")
     try:
-        for _ in range(2):
+        for level in ('WARNING', 'INFO', 'INFO'):
+            caplog.set_level(level, logger='unienv_sim.build')
             world.reload()
             world.reload_stage2()
             world.after_reload()
-        records = [r for r in caplog.records if "Lighting fallbacks:" in r.getMessage()]
-        assert len(records) == 1
+            records = [r for r in caplog.records if "Build fallbacks" in r.getMessage()]
+            assert len(records) == (0 if level == 'WARNING' else 1)
+        fallbacks = world.build_report()['fallbacks']
+        assert any(row['rule_id'] == 'lighting.distant.drop' for row in fallbacks)
         assert "reference.flat" in records[0].getMessage() and "light.distant" in records[0].getMessage()
     finally:
         world.close()

@@ -1,4 +1,4 @@
-"""State spaces and the compatibility rule between backends."""
+"""State selection and compatibility between backends."""
 
 from __future__ import annotations
 
@@ -8,7 +8,15 @@ from typing import Tuple
 from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace
 
-from .fields import CONTROLLER, L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
+from .fields import (
+    CONTROLLER,
+    L0_FIELDS,
+    L1_FIELDS,
+    NATIVE,
+    OPTIONAL_FIELDS,
+    Level,
+    StateDict,
+)
 from .kinematics import body_poses_from_joints as body_poses_from_joints
 
 

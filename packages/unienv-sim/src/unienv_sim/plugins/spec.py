@@ -14,7 +14,6 @@ BACKENDS_GROUP = "unienv_sim.backends"
 COMPONENTS_GROUP = "unienv_sim.components"
 IMPORTERS_GROUP = "unienv_sim.asset_importers"
 EXPORTERS_GROUP = "unienv_sim.asset_exporters"
-SOLVERS_GROUP = "unienv_sim.solvers"
 NATIVE_ELEMENTS_GROUP = "unienv_sim.native_elements"
 
 
@@ -93,3 +92,6 @@ class BackendSpec:
     verified_with: Mapping[str, str] = field(default_factory=dict)
     #: Static generated option schema, as ``package:resource.json``.
     native_options_schema: Optional[str] = None
+    #: Pure ``module:function`` hook in a lightweight module. It receives the assembled
+    #: report and returns extra top-level sections; it runs in the client for hosted roles.
+    report_sections: Optional[str] = None

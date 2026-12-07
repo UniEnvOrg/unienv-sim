@@ -16,9 +16,9 @@ from ..scene.spec import SceneSpec
 from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
 from .capabilities import RenderCapabilities
-from .sim_world import Role
-from .segmentation import SegmentationTable
 from .lighting import ResolvedLighting
+from .segmentation import SegmentationTable
+from .sim_world import Role
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
 RenderRequests = Mapping[str, Mapping[str, str]]
@@ -54,6 +54,7 @@ class Renderer(ABC):
         except (AttributeError, KeyError):
             raise KeyError(f"No built render native element {name!r}") from None
 
+    # Keep in sync with SimWorld.lighting until the render-role API is shared.
     def lighting(self, variant: str) -> ResolvedLighting:
         """The build-time lighting plan for a routed variant (no native API involved)."""
         return self._lighting_plans[variant]
@@ -87,6 +88,16 @@ class Renderer(ABC):
         optical axis. The pipeline requests at most one segmentation level (``seg_entity``,
         ``seg_link`` or ``seg_visual``) per camera and variant. Return int32 core IDs for
         that output, including 0 for background. The pipeline handles coarser levels/classes."""
+
+    def render_synced(self, state: StateDict, requests: RenderRequests, *, mask: Any,
+                      lighting: SceneSample | None = None, cameras: SceneSample | None = None) -> RenderOutputs:
+        """Apply split-render edits and sync physics state before drawing."""
+        if lighting is not None:
+            self.update_render_lighting(lighting)
+        if cameras is not None:
+            self.update_scene(cameras)
+        self.sync(state, mask=mask)
+        return self.render(requests, mask=mask)
 
     def _parity_render_decisions(self, sample, variants):
         """Applied adapter decisions; resolved on the rendering process."""

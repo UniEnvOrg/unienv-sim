@@ -16,12 +16,13 @@ Conventions, fixed for every backend (each backend converts to its own):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import warnings
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 from .alternatives import Alternatives
+from .dist import ResampleOn, Value
 from .native import NativeElement
-from .dist import Dist, ResampleOn, Value
 
 Vec3 = Tuple[float, float, float]
 QuatWXYZ = Tuple[float, float, float, float]
@@ -413,16 +414,48 @@ class HDRIBackdrop:
 Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
 
 
+_SCENE_VERSION = 2
+
+
+def _group_physics_options(sections, *, migrate=True, encoded=False, stacklevel=3):
+    """Upgrade V1's flat adapter keys without resolving or importing any backend."""
+    if not isinstance(sections, Mapping):
+        return sections  # The native-option validator diagnoses malformed section tables.
+    grouped = dict(sections)
+    moved = []
+    for backend, options in sections.items():
+        if not isinstance(options, Mapping):
+            continue
+        flat = {key: value for key, value in options.items() if key != "adapter"
+                and (not isinstance(value, Mapping) or (encoded and value.keys() in ({"_float"}, {"_tuple"})))}
+        if not flat:
+            continue
+        path = f"physics.backends[{backend!r}]"
+        message = f"{path}: move flat adapter settings {sorted(flat)} into {path}['adapter']"
+        if not migrate or not isinstance(options.get("adapter", {}), Mapping):
+            raise ValueError(message)
+        moved.append(message)
+        grouped[backend] = {key: value for key, value in options.items() if key not in flat}
+        grouped[backend]["adapter"] = {**flat, **options.get("adapter", {})}
+    if moved:
+        warnings.warn("; ".join(moved), DeprecationWarning, stacklevel=stacklevel)
+        return grouped
+    return sections
+
+
 @dataclass
 class PhysicsSpec:
     """Shared gravity and native backend options.
 
     Put solver settings in native groups, e.g. ``{"mujoco": {"option": {"iterations": 50}}}``.
-    Top-level adapter settings such as ``timestep`` still work. A field that the matched backend
-    does not understand is an error. The shared control period is ``SceneSpec.control_dt``.
+    Put adapter settings such as ``timestep`` under the active backend's ``adapter`` group.
+    Unknown options for the matched backend are errors. The shared period is ``SceneSpec.control_dt``.
     """
     gravity: Vec3 = (0.0, 0.0, -9.81)
     backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.backends = _group_physics_options(self.backends, stacklevel=4)
 
 
 @dataclass
@@ -458,7 +491,10 @@ class SceneSpec:
         """Plain JSON-serializable form (distributions and assets included by reference)."""
         from ._codec import encode
 
-        return {"schema_version": 1, **encode(self)}
+        # Authors may have replaced the editable backend table since construction.
+        sections = _group_physics_options(self.physics.backends)
+        scene = self if sections is self.physics.backends else replace(self, physics=replace(self.physics, backends=sections))
+        return {"schema_version": _SCENE_VERSION, **encode(scene)}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
@@ -466,6 +502,10 @@ class SceneSpec:
 
         body = dict(data)
         version = body.pop("schema_version", 1)  # legacy documents had no version field
-        if type(version) is not int or version != 1:
+        if type(version) is not int or version not in (1, _SCENE_VERSION):
             raise ValueError(f"Unsupported SceneSpec schema version {version!r}")
+        physics = body.get("physics")
+        if isinstance(physics, Mapping) and "backends" in physics:
+            body["physics"] = {**physics, "backends": _group_physics_options(
+                physics["backends"], migrate=version == 1, encoded=True)}
         return decode(body, cls)

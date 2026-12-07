@@ -1,22 +1,24 @@
 """Host selection and ownership. UniEnv owns the network connection and framing."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Mapping
-from threading import Event, Thread
-from uuid import uuid4
 import logging
-from math import isfinite
 import os
 import signal
 import socket
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
+from math import isfinite
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+from typing import Mapping
+from uuid import uuid4
 
 from ..assets._cache import root as cache_root
+from ..errors import UnienvSimError
+from ..plugins._config import load_config
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class HostConfig:
     """Select exactly one host. An empty config launches the current interpreter."""
 
     address: str | None = None
+    # Temporary compatibility with callers migrating to interpreter=. Never launches an env manager.
     env: str | None = None
     interpreter: str | None = None
     docker: str | bool | None = None
@@ -46,17 +49,28 @@ class HostConfig:
             raise ValueError("mounts, docker_args and gpus are only for Docker hosts")
 
 
-def by_backend(name, config):
+def _env_interpreter(name):
+    """Locate the Python executable for legacy env-name callers without activation."""
+    roots = [Path(location).expanduser() for location in os.environ.get("CONDA_ENVS_PATH", "").split(os.pathsep)
+             if location]
+    for variable in ("MAMBA_ROOT_PREFIX", "CONDA_ROOT"):
+        if location := os.environ.get(variable):
+            roots.append(Path(location).expanduser() / "envs")
+    prefix = Path(sys.prefix)
+    roots.append(prefix.parent if prefix.parent.name == "envs" else prefix / "envs")
+    python = Path("python.exe") if os.name == "nt" else Path("bin/python")
+    for root in roots:
+        executable = root / name / python
+        if executable.is_file():
+            return str(executable.absolute())
+    raise ValueError(f"No Python executable found for host env {name!r}; specify HostConfig(interpreter=...)")
+
+
+def by_backend(name, config, *, configured=None):
     if config is None:
-        path = Path("unienv_sim.toml")
-        if not path.is_file():
-            return None
-        try:
-            import tomllib
-        except ImportError:
-            import tomli as tomllib
-        with path.open("rb") as f:
-            config = tomllib.load(f).get("hosting", {}).get(name)
+        if configured is None:
+            configured = load_config().get("hosting", {})
+        config = configured.get(name)
     if isinstance(config, str):
         config = HostConfig(address=config)
     if isinstance(config, Mapping):
@@ -96,7 +110,7 @@ def _bound_websocket_send(transport):
     transport.send = bounded
 
 
-class HostCallUncertain(ConnectionError):
+class HostCallUncertain(UnienvSimError, ConnectionError):
     """The host lost the transport/acknowledgement; the operation may have committed."""
 
 
@@ -158,10 +172,9 @@ class Session:
                 if spec.name == "blender":
                     cmd += ["-e", "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics"]
             cmd += [*cfg.docker_args, "--entrypoint", "python", image, *args]
-        elif cfg.env:
-            cmd = ["micromamba", "run", "-n", cfg.env, "python", *args]
         else:
-            cmd = [cfg.interpreter or sys.executable, *args]
+            interpreter = cfg.interpreter or (_env_interpreter(cfg.env) if cfg.env else sys.executable)
+            cmd = [interpreter, *args]
         if not cfg.docker and self._kill_on_owner_exit:
             cmd[-1] = "--kill-on-parent-stdin"
             if sys.platform == "linux":

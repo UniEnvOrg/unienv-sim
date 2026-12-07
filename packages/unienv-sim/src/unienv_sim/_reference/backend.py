@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-
-from unienv_interface.backends import get_backend_from_tensor
+from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
@@ -13,8 +12,8 @@ from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
 from ..scene.sample import _mask_ids
 from ..state import fields as f
+from ..state._arrays import to_numpy
 from ..state.kinematics import _rotate, compose_pose, relative_pose
-from unienv_interface.backends import NumpyComputeBackend
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
 from ..world import EntityIndex, Renderer, SimWorld
@@ -177,7 +176,7 @@ class _Points:
 def _host(value):
     if value is None or not hasattr(value, "__dlpack__") or isinstance(value, np.ndarray):
         return value
-    return get_backend_from_tensor(value).to_numpy(value)
+    return to_numpy(value)
 
 
 class ReferenceRenderer(_Points, Renderer):

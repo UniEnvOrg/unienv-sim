@@ -2,18 +2,20 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from math import isfinite
 from dataclasses import asdict
+from functools import partial
+from math import isfinite
 from queue import Queue
 from threading import get_ident
+from typing import Callable, NamedTuple
 from uuid import uuid4
 
 from unienv_interface.transformations.transformation import DataTransformation
 
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
+from ..errors import SelectionError, UnsupportedError
 from ..plugins.registry import _load
-from ..scene.alternatives import SelectionError
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
@@ -21,18 +23,11 @@ from ..world._native_elements import apply_native, bind_native, plan_native
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
-from .sensors import HostSensors
 from .nodes import HostNodes
+from .sensors import HostSensors
 
-# Do not expose generic method dispatch or native handles over the network.
-_PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
-                      "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
-_COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
-_RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Includes fused control, both split-render operations and typed parity refusals.
-_WIRE = 17
-_PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity",
-                         "apply_reset_sample", "update_scene", "update_render_lighting", "render_synced"})
+# Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
+_WIRE = 18
 
 
 class MainThread:
@@ -57,15 +52,15 @@ class MainThread:
             result.set_exception(exc)
 
 
-class Endpoint(DataTransformation):
+class LeasedEndpoint(DataTransformation):
+    """Main-thread execution and ownership shared by native host services."""
+
     has_inverse = False
+    _lease_name = "simulator"
 
     def __init__(self, spec, executor):
         self.spec, self.executor = spec, executor
         self.obj = self.lease = None
-        self.roles = frozenset()
-        self.sensors = self.components = self.nodes = None
-        self.sensor_choices = {}
 
     def get_target_space_from_source(self, source_space):
         return None
@@ -79,12 +74,14 @@ class Endpoint(DataTransformation):
 
     def transform(self, source_space, data):
         op, args, kw = data
-        if op not in _PARITY_OPS:
-            return self.executor.call(self.dispatch, op, args, kw)
-        try:
-            return True, self.executor.call(self.dispatch, op, args, kw)
-        except SelectionError as exc:
-            return False, (str(exc), [item.to_metadata() for item in exc.items])
+        return self.executor.call(self.dispatch, op, args, kw)
+
+    def dispatch(self, op, args, kw):
+        if op != "open":
+            if self.lease is None or not args or args[0] != self.lease:
+                raise RuntimeError(f"This client does not own the {self._lease_name} lease")
+            args = args[1:]
+        return self._dispatch(op, args, kw)
 
     def close(self):
         if self.obj is not None:
@@ -99,127 +96,137 @@ class Endpoint(DataTransformation):
     def _close(self):
         obj, self.obj = self.obj, None
         self.lease = None
-        self.sensors = self.components = self.nodes = None
-        self.sensor_choices = {}
         if obj is not None:
             obj.close()
 
-    def _step_interval(self, ticks, pre, post, actions, return_state):
-        if pre is not None:
-            if self.nodes is not None:
-                self.nodes.actions(actions)
-                self.nodes.phase("pre_environment_step", dt=pre)
-            if self.sensors is not None:
-                self.sensors.phase("pre", pre)
-        elapsed = [self.obj.step() for _ in range(ticks)]
-        if post is None:
-            return elapsed, None, None
+
+def _forward(method, endpoint, *args, target="obj", **kw):
+    return getattr(getattr(endpoint, target), method)(*args, **kw)
+
+
+def _with_sample(method, endpoint, sample, *args, **kw):
+    return _forward(method, endpoint, open_sample(sample), *args, **kw)
+
+
+def _with_retained_sample(method, endpoint, sample, retained, *args, **kw):
+    endpoint.obj._scene_values = open_sample(retained).values
+    return _with_sample(method, endpoint, sample, *args, **kw)
+
+
+class _Op(NamedTuple):
+    handler: Callable
+    role: str | None = None
+    wrap_refusal: bool = False
+    needs: str | None = None
+
+
+class Endpoint(LeasedEndpoint):
+    def __init__(self, spec, executor):
+        super().__init__(spec, executor)
+        self.roles = frozenset()
+        self.sensors = self.components = self.nodes = None
+        self.sensor_choices = {}
+
+    def transform(self, source_space, data):
+        op, args, kw = data
+        if not wraps_refusal(op):
+            return super().transform(source_space, data)
+        try:
+            return True, super().transform(source_space, data)
+        except SelectionError as exc:
+            payload = (str(exc), [item.to_metadata() for item in exc.items])
+            return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
+
+    def _dispatch(self, op, args, kw):
+        entry = _OPS.get(op)
+        if (entry is None
+                or (entry.role == "render_only" and self.roles != {"render"})
+                or (entry.role not in (None, "render_only") and entry.role not in self.roles)
+                or (entry.needs is not None and getattr(self, entry.needs) is None)):
+            raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")
+        return entry.handler(self, *args, **kw)
+
+    def _close(self):
+        self.sensors = self.components = self.nodes = None
+        self.sensor_choices = {}
+        super()._close()
+
+    def _control_interval(self, ticks, dt, actions, targets, return_state):
+        if type(ticks) is not int or ticks < 1 or not isfinite(dt) or dt <= 0:
+            raise ValueError("Expected a positive hosted control interval and tick count")
+        for target, options in targets:
+            self.obj.set_actuator_targets(*target, **options)
         if self.nodes is not None:
-            self.nodes.phase("post_environment_step", dt=post)
+            self.nodes.actions(actions)
+            self.nodes.phase("pre_environment_step", dt=dt)
         if self.sensors is not None:
-            self.sensors.phase("post", post)
+            self.sensors.phase("pre", dt)
+        elapsed = [self.obj.step() for _ in range(ticks)]
+        if self.nodes is not None:
+            self.nodes.phase("post_environment_step", dt=dt)
+        if self.sensors is not None:
+            self.sensors.phase("post", dt)
             snapshot = self.sensors.snapshot()
         else:
             snapshot = (self.obj.state(), None) if return_state else None
         return elapsed, snapshot, self.nodes.observations() if self.nodes is not None else None
 
-    def dispatch(self, op, args, kw):
-        if op == "open":
-            return self._open(*args, **kw)
-        if self.lease is None or not args or args[0] != self.lease:
-            raise RuntimeError("This client does not own the simulator lease")
-        args = args[1:]
-        if op == "close":
-            return self._close()
-        if op == "build":
-            return self._build(*args, **kw)
-        if op == "compile" and "physics" in self.roles:
-            pending = apply_native(self.obj)
-            self.obj.compile()
-            self.obj._native_objects = bind_native(self.obj, pending)
-            self.obj._compiled = True
-            self.obj._record_build_decisions()
-            self.obj._parity.status = "built"
-            return self.obj._native_report, self.obj._deformable_report(), [
-                item.to_metadata() for item in self.obj._physics_adapter_decisions()]
-        if self.sensors is not None and "physics" in self.roles:
-            if op == "sensor_bind":
-                return self.sensors.bind(*args, **kw)
-            if op == "sensor_reset":
-                self.sensors.reset(*args, **kw)
-                return self.sensors.snapshot()
-            if op == "sensor_snapshot":
-                return self.sensors.snapshot()
-        if self.nodes is not None and "physics" in self.roles:
-            if op == "node_phase":
-                stage, *rest = args
-                if stage not in {"reload", "reload_stage2", "after_reload", "reset", "after_reset"} or rest:
-                    raise ValueError("Invalid hosted node lifecycle phase")
-                self.nodes.phase(stage, **kw)
-                return self.nodes.spaces() if stage == "after_reload" else None
-            if op == "node_snapshot":
-                return self.nodes.observations()
-        if op == "control_interval" and "physics" in self.roles:
-            ticks, interval, actions, targets, return_state = args
-            if type(ticks) is not int or ticks < 1 or not isfinite(interval) or interval <= 0:
-                raise ValueError("Expected a positive hosted control interval and tick count")
-            for target, options in targets:
-                self.obj.set_actuator_targets(*target, **options)
-            return self._step_interval(ticks, interval, interval, actions, return_state)
-        if op == "step" and "physics" in self.roles and (self.sensors is not None or self.nodes is not None):
-            pre, post, actions = args
-            elapsed, snapshot, readings = self._step_interval(1, pre, post, actions, False)
-            return elapsed[0], snapshot, readings
-        if op == "render_synced" and self.roles == {"render"}:
-            requests, render_mask, state, state_mask, lighting, cameras = args
-            lighting = open_sample(lighting) if lighting is not None else None
-            cameras = open_sample(cameras) if cameras is not None else None
-            if lighting is not None:
-                self.obj.update_render_lighting(lighting)
-            if cameras is not None:
-                self.obj.update_scene(cameras)
-            self.obj.sync(state, mask=state_mask)
-            # Share dispatch below with standalone renders and their hooks.
-            op, args, kw = "render", (requests,), dict(mask=render_mask)
-        if op == "sync_render" and self.roles == {"render"}:
-            state, sync_mask, requests = args
-            self.obj.sync(state, mask=sync_mask)
-            return self.dispatch("render", (self.lease, requests), kw)
-        if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
-            self.nodes.before_render(*args, **kw)
-        if op == "render_parity" and "render" in self.roles:
-            sample, variants = args
-            return self.obj._parity_render_decisions(open_sample(sample), variants)
-        if op == "loaded_parity" and "physics" in self.roles:
-            from ..assets._loaded_model import contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
+    def _compile(self):
+        obj = self.obj
+        pending = apply_native(obj)
+        obj.compile()
+        obj._native_objects = bind_native(obj, pending)
+        obj._compiled = True
+        items = obj._record_build_decisions()
+        obj._parity.status = "built"
+        return obj._native_report, obj._deformable_build_rows, [item.to_metadata() for item in items]
 
-            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts", "neutral_drives"):
-                raise ValueError("loaded_parity needs a bound entity and a supported observation")
-            return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
-                    "neutral_drives": neutralize_unprobed_drives}[args[1]](self.obj, args[0])
-        if op == "native_options":
-            return getattr(self.obj, "_native_effective", {})
-        if self.components is not None and op in _COMPONENTS:
-            return getattr(self.components, op)(*args, **kw)
-        if op == "describe" and "physics" in self.roles:
-            return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                    self.obj._built_asset_scales, self.obj.build_report())
-        if op not in ((_PHYSICS if "physics" in self.roles else frozenset()) |
-                      (_RENDER if "render" in self.roles else frozenset())):
-            raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")
-        if op in ("reload_envs", "apply_reset_sample"):
-            sample, retained, *rest = args
-            self.obj._scene_values = open_sample(retained).values
-            args = (open_sample(sample), *rest)
-        if op in ("update_scene", "update_render_lighting"):
-            args = (open_sample(args[0]), *args[1:])
-        if op == "draw_debug":
-            args = (tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in args[0]), *args[1:])
-        return getattr(self.obj, op)(*args, **kw)
+    def _sensor_reset(self, *args, **kw):
+        self.sensors.reset(*args, **kw)
+        return self.sensors.snapshot()
+
+    def _node_phase(self, stage, *rest, **kw):
+        if stage not in {"reload", "reload_stage2", "after_reload", "reset", "after_reset"} or rest:
+            raise ValueError("Invalid hosted node lifecycle phase")
+        self.nodes.phase(stage, **kw)
+        return self.nodes.spaces() if stage == "after_reload" else None
+
+    def _render(self, *args, **kw):
+        if self.nodes is not None and self.roles == {"render"}:
+            self.nodes.before_render(*args, **kw)
+        return self.obj.render(*args, **kw)
+
+    def _render_synced(self, requests, render_mask, state, state_mask, lighting, cameras):
+        lighting = open_sample(lighting) if lighting is not None else None
+        cameras = open_sample(cameras) if cameras is not None else None
+        if lighting is not None:
+            self.obj.update_render_lighting(lighting)
+        if cameras is not None:
+            self.obj.update_scene(cameras)
+        self.obj.sync(state, mask=state_mask)
+        return self._render(requests, mask=render_mask)
+
+    def _draw_debug(self, primitives, *args, **kw):
+        primitives = tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in primitives)
+        return self.obj.draw_debug(primitives, *args, **kw)
+
+    def _loaded_parity(self, entity, view):
+        from ..assets._loaded_model import contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
+
+        observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
+                        "neutral_drives": neutralize_unprobed_drives}
+        if not isinstance(entity, str) or not isinstance(view, str) or view not in observations:
+            raise ValueError("loaded_parity needs a bound entity and a supported observation")
+        return observations[view](self.obj, entity)
+
+    def _native_options(self):
+        return getattr(self.obj, "_native_effective", {})
+
+    def _describe(self):
+        return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
+                self.obj._built_asset_scales)
 
     def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=(), sensor_choices=None):
-        from functools import partial
-
         from ..world.renderer import Renderer
 
         if self.lease is not None:
@@ -237,7 +244,7 @@ class Endpoint(DataTransformation):
             caps = spec.render.capabilities
             if unknown := set(variants) - set(caps.renderers):
                 raise ValueError(f"Unknown renderer variants: {sorted(unknown)}")
-            active = {v: caps.variants.get(v, caps) for v in variants}
+            active = {v: caps.for_variant(v) for v in variants}
             setup = _load(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
@@ -293,6 +300,7 @@ class Endpoint(DataTransformation):
             obj._scene_values = sample.values
         if "render" in self.roles:
             from dataclasses import replace
+
             from ..scene._codec import decode
             from ..scene.spec import Background, Pose, SplatSpec
 
@@ -315,3 +323,45 @@ class Endpoint(DataTransformation):
         if self.nodes is not None and self.roles == {"render"}:
             self.nodes.build_render()
         return getattr(obj, "_native_report", {}) if self.roles == {"render"} else None
+
+
+# The allowlist binds wire names to handlers, role checks and response framing.
+# Never forward a client-supplied method name to a native object.
+_OPS = {
+    "open": _Op(Endpoint._open, wrap_refusal=True),
+    "close": _Op(Endpoint._close),
+    "build": _Op(Endpoint._build, wrap_refusal=True),
+    "native_options": _Op(Endpoint._native_options),
+    "describe": _Op(Endpoint._describe, "physics"),
+    "compile": _Op(Endpoint._compile, "physics", True),
+    "control_interval": _Op(Endpoint._control_interval, "physics"),
+    "loaded_parity": _Op(Endpoint._loaded_parity, "physics"),
+    "prepare": _Op(partial(_forward, "prepare"), "physics", True),
+    "reload_envs": _Op(partial(_with_retained_sample, "reload_envs"), "physics", True),
+    "apply_reset_sample": _Op(partial(_with_retained_sample, "apply_reset_sample"), "physics", True),
+    **{op: _Op(partial(_forward, op), "physics") for op in (
+        "step", "state", "write_state", "set_actuator_targets", "seed_rng", "reset_envs",
+        "park_slot_choice", "bind_deformable_attachments",
+    )},
+    **{op: _Op(partial(_forward, op, target="components"), "physics", needs="components") for op in (
+        "contact_bind", "contact_read", "body_properties_get", "body_properties_set",
+    )},
+    "sensor_bind": _Op(partial(_forward, "bind", target="sensors"), "physics", needs="sensors"),
+    "sensor_snapshot": _Op(partial(_forward, "snapshot", target="sensors"), "physics", needs="sensors"),
+    "sensor_reset": _Op(Endpoint._sensor_reset, "physics", needs="sensors"),
+    "node_phase": _Op(Endpoint._node_phase, "physics", needs="nodes"),
+    "node_snapshot": _Op(partial(_forward, "observations", target="nodes"), "physics", needs="nodes"),
+    "render": _Op(Endpoint._render, "render"),
+    "render_synced": _Op(Endpoint._render_synced, "render_only", True),
+    "sync": _Op(partial(_forward, "sync"), "render"),
+    "draw_debug": _Op(Endpoint._draw_debug, "render"),
+    "output_metadata": _Op(partial(_forward, "output_metadata"), "render"),
+    "render_parity": _Op(partial(_with_sample, "_parity_render_decisions"), "render", True),
+    "update_scene": _Op(partial(_with_sample, "update_scene"), "render", True),
+    "update_render_lighting": _Op(partial(_with_sample, "update_render_lighting"), "render", True),
+}
+
+
+def wraps_refusal(op):
+    entry = _OPS.get(op)
+    return entry is not None and entry.wrap_refusal

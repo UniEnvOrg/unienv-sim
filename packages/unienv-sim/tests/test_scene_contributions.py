@@ -118,7 +118,6 @@ def test_component_runtime_fields_are_shared_with_the_backend():
 
 def test_task_contributes_before_freeze_and_resets_episode_clock_on_reload():
     import numpy as np
-
     from unienv_sim.nodes import TaskNode, TaskSignals
 
     class Task(TaskNode):
@@ -189,3 +188,34 @@ def test_split_render_native_element_stops_at_freeze():
     world.scene.add(NativeElement("post", "reference-camera:render", "custom", {}), owner="task")
     with pytest.raises(ValueError, match="Native element 'post'.*owner 'task'.*split render builds"):
         world.freeze_scene()
+
+
+def test_typed_scene_edits_register_elements_and_owners():
+    from unienv_sim.scene import (
+        ClothGrid,
+        DeformableSpec,
+        Lighting,
+        ObjectSlot,
+        RenderSpec,
+        RobotSpec,
+        SplatSpec,
+    )
+    from unienv_sim.scene.contributions import SceneContributions
+
+    scene = SceneContributions(SceneSpec(.02))
+    asset = Asset(AssetIR("block", "block", (Link("block"),)))
+    lighting, render = Lighting(lights=()), RenderSpec(backends={"reference": {"test": True}})
+    scene.set_lighting(lighting, owner="task")
+    scene.set_render(render, owner="task")
+    assert scene.lighting == lighting and scene.render == render
+    assert scene.owners["_lighting"] == scene.owners["_render"] == "task"
+    for suffix, group, element in (
+        ("robot", "robots", RobotSpec("arm", asset)),
+        ("slot", "slots", ObjectSlot("target", (ObjectSpec("block", asset),))),
+        ("deformable", "deformables", DeformableSpec("cloth", "cloth", ClothGrid((1., 1.), (2, 2)))),
+        ("splat", "splats", SplatSpec("splat", "splat.ply")),
+        ("native_element", "native_elements", NativeElement("native", "reference", "test")),
+    ):
+        getattr(scene, f"add_{suffix}")(element, owner="task")
+        assert getattr(scene, group)[0].name == element.name
+        assert scene.owners[element.name] == "task"

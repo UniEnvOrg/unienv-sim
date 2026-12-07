@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import signal
+import sys
+from contextlib import suppress
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from queue import Empty
 from threading import Event, Thread
-import signal
-import sys
 
 
 def host(args):
@@ -27,9 +28,9 @@ def host(args):
         spec, endpoint = SPEC, PlanningEndpoint
     else:
         spec, endpoint = get_backend(args.backend), Endpoint
-    version = '.'.join(map(str, sys.version_info[:3]))
-    if version not in SpecifierSet(spec.hosting.python):
-        raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {version}. "
+    python_version = '.'.join(map(str, sys.version_info[:3]))
+    if python_version not in SpecifierSet(spec.hosting.python):
+        raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {python_version}. "
                            f"Install the plugin's {spec.hosting.extras!r} extra in its own environment.")
     executor, stop = MainThread(), Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -51,20 +52,16 @@ def host(args):
         else:
             print(address, flush=True)
         while not stop.is_set():
-            try:
+            with suppress(Empty):
                 executor.run_one(timeout=.1)
-            except Empty:
-                pass
     finally:
         # RemoteServer closes resources on its workers, which hand native teardown
         # back to this main thread. Keep servicing the executor until they join.
         closing = Thread(target=server.close)
         closing.start()
         while closing.is_alive():
-            try:
+            with suppress(Empty):
                 executor.run_one(timeout=.1)
-            except Empty:
-                pass
         closing.join()
 
 

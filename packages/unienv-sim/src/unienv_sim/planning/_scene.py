@@ -142,7 +142,7 @@ class PlanningScene:
         # A kinematics-only URDF needs no per-host visual resources. Collision
         # geometry is represented by the explicit sphere cover instead.
         speed = dict(zip((joint.name for joint in joints), velocity, strict=True))
-        planner_model = replace(ir, links=tuple(replace(l, visuals=(), collisions=()) for l in ir.links),
+        planner_model = replace(ir, links=tuple(replace(link, visuals=(), collisions=()) for link in ir.links),
                                 joints=tuple(replace(j, limits=replace(j.limits, velocity=speed[j.name]))
                                              if j.name in speed else j for j in ir.joints))
         urdf = Asset(planner_model).export("urdf+glb", folder, role="physics").path
@@ -163,7 +163,7 @@ class PlanningScene:
                 continue
             # Only ignore a grouped link pair when all geom pairs are excluded.
             la, lb = links[a], links[b]
-            ga, gb = ({g for g, links in collision.groups.items() if l.name in links} for l in (la, lb))
+            ga, gb = ({g for g, links in collision.groups.items() if link.name in links} for link in (la, lb))
             if all(any(frozenset((x, y)) in blocked for x in ga.union(ag.groups) for y in gb.union(bg.groups))
                    for ag in la.collisions for bg in lb.collisions):
                 excluded.add(frozenset((a, b)))

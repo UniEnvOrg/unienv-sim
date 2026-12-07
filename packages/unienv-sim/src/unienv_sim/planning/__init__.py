@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from ..remote.launch import by_backend
+from ..state._arrays import to_numpy
 from ..state.kinematics import relative_pose
 from ._scene import PlanningScene
 
@@ -66,7 +67,7 @@ class CuRoboPlanner:
         if frame not in {"world", "base", "joint"}:
             raise ValueError("Goal frame must be 'world', 'base', or 'joint'")
         width = len(self.joint_names) if frame == "joint" else 7
-        target = np.asarray(self.world.backend.to_numpy(target) if hasattr(target, "shape") and
+        target = np.asarray(to_numpy(target, backend=self.world.backend) if hasattr(target, "shape") and
                             not isinstance(target, np.ndarray) else target, dtype=np.float32)
         if target.shape == (width,):
             target = np.broadcast_to(target, (n, width)).copy()

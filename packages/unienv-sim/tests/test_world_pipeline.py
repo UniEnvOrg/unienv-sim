@@ -3,9 +3,13 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from unienv_interface.space import DictSpace
-
 from unienv_sim import CameraSpec, Intrinsics, SceneSpec
-from unienv_sim.world import PhysicsCapabilities, RenderCapabilities, RenderPipeline, SimWorld
+from unienv_sim.world import (
+    PhysicsCapabilities,
+    RenderCapabilities,
+    RenderPipeline,
+    SimWorld,
+)
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 
@@ -220,7 +224,7 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
     rigid = RenderCapabilities(renderers=("rigid",), outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                                seg_levels=frozenset({"entity", "link", "visual"}))
     color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb", "depth"}),
-                               splats=True, splat_outputs=frozenset({"rgb"}))
+                               splat_outputs=frozenset({"rgb"}))
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid",
                                                            **dict.fromkeys(SEG_OUTPUTS, "render.rigid")})
     scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
@@ -261,7 +265,7 @@ def test_splat_variants_can_route_rigid_segmentation_unless_explicitly_unsupport
     from unienv_sim import SplatSpec
 
     cloud = RenderCapabilities(renderers=("cloud", "geometry"), outputs=frozenset({"rgb", "seg_link"}),
-                               seg_levels=frozenset({"link"}), splats=True, splat_outputs=frozenset({"rgb"}))
+                               seg_levels=frozenset({"link"}), splat_outputs=frozenset({"rgb"}))
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2),
                         outputs={"rgb": "render.cloud", "seg_link": "render.geometry"})
 
@@ -498,7 +502,14 @@ def test_runtime_light_addressed_in_every_selected_option():
 
 @pytest.mark.parametrize("masked_reload", [False, True])
 def test_runtime_edits_follow_routed_instances_of_one_backend(masked_reload):
-    from unienv_sim import Alternative, Alternatives, DistantLight, DomeLight, Lighting, Uniform
+    from unienv_sim import (
+        Alternative,
+        Alternatives,
+        DistantLight,
+        DomeLight,
+        Lighting,
+        Uniform,
+    )
     from unienv_sim.world.capabilities import LightingCapabilities
 
     class RoutedRenderer(Recorder):
@@ -618,6 +629,7 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
 
 def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
     from pathlib import Path
+
     from unienv_sim import Asset, ObjectSpec
     from unienv_sim.world.make import _assets, _sources
 
@@ -755,3 +767,27 @@ def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     del published
     pipeline.schedule('a', ['rgb'], [True, False, False])
     assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation
+
+
+def test_replace_can_disable_legacy_splat_support():
+    for outputs in (None, frozenset({'rgb'})):
+        original = RenderCapabilities(splats=True, splat_outputs=outputs)
+        assert original.splats and original.draws_splats('rgb')
+        changed = replace(original, splats=False)
+        assert not changed.splats and not changed.draws_splats('rgb')
+        assert changed.splat_outputs == frozenset()
+
+
+def test_replace_can_enable_legacy_splat_support_and_narrow_outputs():
+    enabled = replace(RenderCapabilities(), splats=True)
+    assert enabled.splats and enabled.draws_splats('rgb') and enabled.draws_splats('depth')
+    narrowed = replace(enabled, outputs=frozenset({'rgb'}))
+    assert narrowed.splats and narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+
+
+@pytest.mark.parametrize(('flag', 'kinds'), [('tendons', 'tendon_kinds'), ('loop_closures', 'loop_closure_kinds')])
+def test_replace_can_toggle_legacy_physics_capabilities(flag, kinds):
+    enabled = replace(PhysicsCapabilities(), **{flag: True})
+    assert getattr(enabled, flag) and getattr(enabled, kinds) is None
+    disabled = replace(enabled, **{flag: False})
+    assert not getattr(disabled, flag) and getattr(disabled, kinds) == frozenset()

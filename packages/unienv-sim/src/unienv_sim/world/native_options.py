@@ -1,12 +1,12 @@
 """Generated option schemas, cold resolution, and native build evidence."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from functools import lru_cache
-from importlib import metadata, resources
 import json
 import math
 import warnings
+from collections.abc import Mapping
+from functools import lru_cache
+from importlib import metadata, resources
 
 from ..assets._source_selection import consumer_keys
 from ..plugins._metadata import installed_version
@@ -110,52 +110,59 @@ def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_grou
     validate_sections(role, sections)
     keys = consumer_keys(spec.name, role, spec.families, variant)
     _, groups = schema_fields(spec, role)
-    result, origins, legacy, legacy_origins = {}, {}, {}, {}
+    result, origins = {}, {}
+    adapter_keys = (read_schema(spec.native_options_schema).get("physics_adapter_keys", ())
+                    if role == "physics" and spec.native_options_schema else None)
+
+    def merge(name, group, value):
+        if not isinstance(value, Mapping):
+            raise ValueError(f"{_where(spec.name, group)}: expected an object")
+        result.setdefault(group, {}).update(value)
+        origins.update({(group, field): name for field in value})
+
     for name in reversed(keys):
         for group, value in sections.get(name, {}).items():
             if group in inactive_groups:
                 if name == f"{spec.name}.{variant}":
                     raise ValueError(f"{name}: native option group {group!r} applies to a different renderer")
                 continue
-            # Preserve the pre-existing physics top-level adapter keys, but
-            # only from the active backend (they are not family options).
-            if role == "physics" and name in (spec.name, f"{spec.name}:physics") and group not in groups and not isinstance(value, Mapping):
-                legacy[group] = value
-                legacy_origins[group] = name
-                continue
-            if group not in groups:
+            if group == "adapter" and role == "physics" and name in (spec.name, f"{spec.name}:physics"):
+                merge(name, group, value)
+            elif group in groups:
+                merge(name, group, value)
+            else:
                 raise ValueError(f"{_where(spec.name, group)} from {name!r}: unknown or unsupported group")
-            if not isinstance(value, Mapping):
-                raise ValueError(f"{_where(spec.name, group)}: expected an object")
-            for field, field_value in value.items():
-                result.setdefault(group, {})[field] = field_value
-                origins[group, field] = name
-    # Legacy make_world(options=...) can also supply the native groups. They
-    # have the highest precedence, per field, just like legacy scalar keys.
     for group, value in (overrides or {}).items():
-        if group not in groups:
-            legacy[group] = value
-            legacy_origins.pop(group, None)
-            continue
-        if not isinstance(value, Mapping):
-            raise ValueError(f"{_where(spec.name, group)}: expected an object")
-        result.setdefault(group, {}).update(value)
-        origins.update({(group, field): "make_world(options)" for field in value})
+        merge("make_world(options)", group, value)
     for group, values in result.items():
+        if group == "adapter" and role == "physics":
+            if adapter_keys is not None and (unknown := values.keys() - set(adapter_keys)):
+                raise ValueError(f"{spec.name}: unknown adapter options {sorted(unknown)}")
+            continue
         fields = groups[group]
         for field, value in values.items():
             path = _where(spec.name, group, field)
             if field not in fields:
                 raise ValueError(f"{path} from {origins[group, field]!r}: unknown or unsupported field")
             values[field] = validate(value, fields[field], path)
-    if role == "physics" and spec.native_options_schema:
-        adapter = read_schema(spec.native_options_schema).get("physics_adapter_keys", ())
-        if unknown := legacy.keys() - set(adapter):
-            raise ValueError(f"{spec.name}: unknown top-level physics options {sorted(unknown)}")
-    effective_sections = {name for name in origins.values()}
-    effective_sections.update(legacy_origins.values())
-    dispositions = {name: ("applied" if name in effective_sections else "not applied") for name in sections}
-    return result, legacy, dispositions
+    effective_sections = set(origins.values())
+    return result, {name: ("applied" if name in effective_sections else "not applied") for name in sections}
+
+
+def physics_options(spec, sections, options):
+    """Normalize the constructor shorthand to the same groups as authored physics options."""
+    _, groups = schema_fields(spec, "physics")
+    overrides = {key: value for key, value in options.items() if key in groups}
+    adapter = {key: value for key, value in options.items() if key not in groups and key != "adapter"}
+    explicit_adapter = options.get("adapter", {})
+    if not isinstance(explicit_adapter, Mapping):
+        raise ValueError(f"{_where(spec.name, 'adapter')}: expected an object")
+    if adapter or explicit_adapter:
+        overrides["adapter"] = {**adapter, **explicit_adapter}
+    resolved, dispositions = resolve(spec, "physics", sections, overrides=overrides)
+    # Backend constructors consume their own adapter keys plus native groups.
+    adapter = resolved.pop("adapter", {})
+    return {**adapter, **resolved}, overrides, dispositions
 
 
 def json_value(value):
@@ -182,7 +189,7 @@ def render_groups(spec, sections, variants):
     available = set(spec.render.capabilities.renderers)
     result, dispositions = {}, {}
     for variant in sorted(variants):
-        result[variant], _, dispositions[variant] = resolve(
+        result[variant], dispositions[variant] = resolve(
             spec, "render", sections, variant=variant, inactive_groups=available - {variant})
     return result, dispositions
 

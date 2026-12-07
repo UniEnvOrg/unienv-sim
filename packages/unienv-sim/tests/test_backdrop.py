@@ -3,9 +3,23 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-
-from unienv_sim import (Alternative, Alternatives, Background, CameraSpec, DomeLight, HDRIBackdrop, Intrinsics,
-                        Lighting, MeshBackdrop, Pose, SceneSpec, SelectionError, SplatBackdrop, SplatSpec, make_world)
+from unienv_sim import (
+    Alternative,
+    Alternatives,
+    Background,
+    CameraSpec,
+    DomeLight,
+    HDRIBackdrop,
+    Intrinsics,
+    Lighting,
+    MeshBackdrop,
+    Pose,
+    SceneSpec,
+    SelectionError,
+    SplatBackdrop,
+    SplatSpec,
+    make_world,
+)
 from unienv_sim.world.backdrop import resolve_backdrop
 from unienv_sim.world.capabilities import LightingCapabilities, RenderCapabilities
 from unienv_sim.world.lighting import resolve
@@ -39,7 +53,7 @@ def test_backdrop_refuses_coupled_dome_and_splat_segmentation(tmp_path):
     splat = tmp_path / 'missing.ply'
     backdrop = Alternatives(Alternative(1, SplatBackdrop(SplatSpec('room', str(splat))), 'splat'),
                             Alternative(0, HDRIBackdrop(Background(texture=str(hdr), intensity=500.)), 'sky'))
-    caps = RenderCapabilities(splats=True, backdrop_splats=frozenset({'.ply'}),
+    caps = RenderCapabilities(splat_outputs=frozenset({'rgb', 'depth'}), backdrop_splats=frozenset({'.ply'}),
                               lighting=LightingCapabilities(background=frozenset({'texture'}), dome=frozenset({'uniform'}),
                                                             dome_background_coupled=True))
     rig = resolve(Lighting(dome=DomeLight()), caps.lighting, consumer='fixture.view')

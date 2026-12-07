@@ -6,12 +6,11 @@ import numpy as np
 
 from ..assets.convert import AssetError
 from ..scene.alternatives import choose
-from ..scene.parity import ParityRule, ParityRules
 from ..scene.dist import Dist, Fixed
+from ..scene.parity import ParityRule, ParityRules
 from ..scene.spec import HDRIBackdrop, MeshBackdrop, Pose, SplatBackdrop
 from .lighting import _dome_background
 from .segmentation import BACKDROP, SEG_OUTPUTS
-
 
 BACKDROP_RULES = ParityRules("backdrop", (
     *(ParityRule(f"backdrop.{kind}", f"backdrop.{kind}", "exact", "place visual-only backdrop")
