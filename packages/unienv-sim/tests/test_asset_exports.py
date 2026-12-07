@@ -681,3 +681,18 @@ def test_obj_dependency_directives_preserve_text_mode_parsing(tmp_path):
                        b"v 0 0 0\n")
     (tmp_path / "has spaces.mtl").write_text('map_Kd "texture file.png"\n')
     assert {p.name for p in resource_files(source)} == {"mesh.obj", "has spaces.mtl", "other.mtl", "texture file.png"}
+
+
+def test_cached_usd_is_binary_without_changing_explicit_text_export(arm, tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Usd
+
+    from unienv_sim.assets._cache import export_cached
+
+    asset = Asset(arm)
+    authored = asset.export("usd", tmp_path / "text")
+    cached = export_cached(arm, get_exporter("usd"), None, False, cache_dir=tmp_path / "cache")
+    assert authored.path.suffix == ".usda" and cached.path.suffix == ".usdc"
+    assert cached.path.read_bytes().startswith(b"PXR-USDC")
+    a, b = (Usd.Stage.Open(str(r.path)) for r in (authored, cached))
+    assert a.GetRootLayer().ExportToString() == b.GetRootLayer().ExportToString()

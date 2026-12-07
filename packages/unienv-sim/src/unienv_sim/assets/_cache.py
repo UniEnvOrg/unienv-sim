@@ -61,6 +61,9 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     if backend:
         installed = simulator_versions(backend) if target_versions is None else tuple(target_versions)
         key += "-" + hashlib.sha256(repr((backend, installed)).encode()).hexdigest()[:16]
+    export_binary = getattr(exporter, "export_cached", None) if exporter.target == "usd" else None
+    if export_binary is not None:
+        key += "-binary"
     if proxy:
         key += "-proxy"
     final = directory / key
@@ -82,7 +85,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
         with TemporaryDirectory(prefix=f".{key}-", dir=directory) as temp:
             staging = Path(temp) / "output"
             staging.mkdir()
-            result = exporter.export(ir, staging, role=role, proxy_visuals=proxy)
+            result = (export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy)
             files = tuple(dict.fromkeys((result.path, *result.files)))
             names = [Path(p).resolve().relative_to(staging.resolve()).as_posix() for p in files]
             if not all((staging / p).is_file() for p in names):

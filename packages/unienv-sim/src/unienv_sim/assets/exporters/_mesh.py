@@ -1,6 +1,7 @@
 """Mesh conversion in IR coordinates (glTF files are Y-up, IR is Z-up)."""
 from __future__ import annotations
 
+from collections import OrderedDict
 import math
 
 import numpy as np
@@ -14,6 +15,55 @@ from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
 Y_TO_Z = matrix(Pose(quat=(math.sqrt(.5), math.sqrt(.5), 0, 0)))
 
 
+class MeshMemo:
+    """Per-export LRU bounded by decoded geometry/texture size, not by path count."""
+
+    def __init__(self, max_bytes=64 << 20):
+        self._cache = OrderedDict()
+        self._bytes = 0
+        self._max_bytes = max_bytes
+
+    def get(self, key):
+        if key not in self._cache:
+            return None
+        self._cache.move_to_end(key)
+        return self._cache[key][0]
+
+    def put(self, key, meshes):
+        size = sum(_mesh_bytes(mesh) for mesh in meshes)
+        if size > self._max_bytes:
+            return False
+        old = self._cache.pop(key, None)
+        if old is not None:
+            self._bytes -= old[1]
+        while self._bytes + size > self._max_bytes:
+            _, (_, count) = self._cache.popitem(last=False)
+            self._bytes -= count
+        self._cache[key] = meshes, size
+        self._bytes += size
+        return True
+
+    def clear(self):
+        self._cache.clear()
+        self._bytes = 0
+
+
+def _mesh_bytes(mesh):
+    from trimesh.visual import TextureVisuals
+
+    # Overestimate the derived normals and any cached texture colour data.
+    size = 4096 + 2 * (mesh.vertices.nbytes + mesh.faces.nbytes)
+    visual = mesh.visual
+    if isinstance(visual, TextureVisuals):
+        size += sum(a.nbytes for a in (visual.uv, visual.face_materials) if a is not None)
+        mat = visual.material
+        for key in ("image", "baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture"):
+            image = getattr(mat, key, None)
+            if image is not None:
+                size += image.width * image.height * max(4, len(image.getbands()))
+    return size
+
+
 def geometry(out, shape):
     """List of trimesh primitives in the geom frame, retaining per-primitive materials."""
     import trimesh as t
@@ -22,7 +72,12 @@ def geometry(out, shape):
         source = resolve(out.ir, shape.path)
         reference = getattr(shape, "reference", Pose())
         key = ("mesh", source, tuple(shape.scale), reference)
-        if key not in out.memo:
+        memo = getattr(out, "meshes", None)
+        if memo is None:
+            memo = out.meshes = MeshMemo()
+        meshes = memo.get(key)
+        hit = meshes is not None
+        if not hit:
             try:
                 scene = _load_msh(t, source) if source.suffix.lower() == ".msh" else t.load_scene(source, process=False)
                 transform = np.diag((*shape.scale, 1)) @ matrix(inverse(reference))
@@ -55,11 +110,11 @@ def geometry(out, shape):
                         # strictly to report the underlying dependency error.
                         t.load_scene(source, process=False, ignore_broken=False)
                     raise ValueError("mesh contains no triangles")
-                out.memo[key] = meshes
+                hit = memo.put(key, meshes)
             except Exception as exc:
                 raise out.fail("MESH_CONVERSION", "could not decode mesh triangles", element=shape.path, file=str(source),
                                native=native_exception("trimesh", exc)) from exc
-        return [_copy_mesh(mesh) for mesh in out.memo[key]]
+        return [_copy_mesh(mesh) for mesh in meshes] if hit else meshes
     if type(shape).__name__ == "TriangleMesh":  # Inline geometry from newer importers.
         vertices = np.asarray(shape.vertices)
         faces = np.asarray(shape.faces, dtype=int)
@@ -100,9 +155,8 @@ def _copy_mesh(mesh):
     v = mesh.visual
     uv = v.uv.copy() if v.uv is not None else None
     faces = v.face_materials.copy() if v.face_materials is not None else None
-    normals = mesh._cache.cache.get("vertex_normals")
     return Trimesh(vertices=mesh.vertices.copy(), faces=mesh.faces.copy(),
-                   vertex_normals=normals.copy() if normals is not None else None,
+                   vertex_normals=mesh.vertex_normals.copy(),
                    visual=TextureVisuals(uv=uv, material=v.material, face_materials=faces),
                    metadata=mesh.metadata.copy(), process=False)
 

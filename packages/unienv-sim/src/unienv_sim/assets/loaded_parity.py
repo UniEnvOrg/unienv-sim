@@ -265,7 +265,8 @@ def _collisions(a, model, seed):
                 if not isinstance(g.geometry, Plane) else None for g in expected]
         # Reuse decoded meshes within a link, then release them. The hull
         # probes below retain only positions, not scene meshes and materials.
-        out.memo.clear()
+        if hasattr(out, 'meshes'):
+            out.meshes.clear()
         got = [_native_cloud(r) if r['type'] != 'plane' else None for r in native]
         def center_distance(u, v):
             if u is None or v is None:
