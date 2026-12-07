@@ -37,7 +37,7 @@ def recording_snapshot(tree, backend):
             return {key: collect(leaf) for key, leaf in value.items()}
         if isinstance(value, tuple):
             return tuple(map(collect, value))
-        if isinstance(value, torch.Tensor) and value.is_cuda:
+        if isinstance(value, torch.Tensor) and value.is_cuda and backend.is_backendarray(value):
             group = groups.setdefault((value.device, value.dtype), [])
             slot = len(group)
             group.append(value.detach())

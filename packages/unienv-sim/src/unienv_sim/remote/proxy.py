@@ -190,6 +190,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._interval = None
         self._interval_results = None
         self._interval_targets = None
+        self._interval_state = False
 
     def close(self):
         try:
@@ -332,7 +333,7 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     @contextmanager
     def _sensor_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
-        previous = self._interval, self._interval_results, self._interval_targets, getattr(self, "_interval_state", False)
+        previous = self._interval, self._interval_results, self._interval_targets, self._interval_state
         self._interval, self._interval_results = (ticks, dt), None
         self._interval_targets = [] if defer_targets else None
         self._interval_state = return_state
