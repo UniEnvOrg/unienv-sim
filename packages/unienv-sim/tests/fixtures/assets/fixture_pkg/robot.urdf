@@ -1,0 +1,14 @@
+<robot name="demo">
+  <material name="red"><color rgba="1 0 0 1"/></material>
+  <link name="finger"/>
+  <link name="base"/>
+  <link name="slider">
+    <visual><geometry><mesh filename="package://fixture_pkg/meshes/marker.obj"/></geometry><material name="red"/></visual>
+    <collision><origin xyz="1 0 0"/><geometry><box size="0.1 0.2 0.3"/></geometry></collision>
+  </link>
+  <joint name="finger_joint" type="prismatic"><parent link="slider"/><child link="finger"/>
+    <mimic joint="slide" multiplier="-1" offset="0.1"/><limit lower="-0.2" upper="0.2"/>
+  </joint>
+  <joint name="slide" type="prismatic"><parent link="base"/><child link="slider"/><limit lower="0" upper="0.5"/></joint>
+  <transmission name="ignored"/>
+</robot>

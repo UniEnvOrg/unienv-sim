@@ -54,6 +54,10 @@ class Renderer(ABC):
         """Render every requested camera output once, for the selected envs. Depth in metres along the
         optical axis; segmentation labels map to entity / link names (see ``segmentation_labels``)."""
 
+    def output_metadata(self, camera: str, output: str, renderer: str) -> Mapping[str, Any]:
+        """Optional per-output provenance, e.g. the actual graphics device."""
+        return {}
+
     def segmentation_labels(self) -> Mapping[int, str]:
         """Segmentation id -> "entity" or "entity/link"."""
         raise NotImplementedError

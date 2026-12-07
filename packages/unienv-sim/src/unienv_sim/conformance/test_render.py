@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, initialize
+from .scenes import asset, host, initialize
 
 
 @pytest.fixture
@@ -28,17 +28,18 @@ def _projection_scene(variant, outputs):
 
 
 @pytest.mark.parametrize("pairing", ["default", "split"])
-def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
+def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, record_property):
     caps = render_role.capabilities
-    if pairing == "split" and sim_backend in {"reference", "reference-camera"}:
-        pytest.skip("reference-camera is the split reference renderer")
+    render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
+    devices = []
     for variant in caps.renderers:
-        outputs = caps.outputs & {"rgb", "depth", "seg"}
+        variant_caps = caps.variants.get(variant, caps)
+        outputs = variant_caps.outputs & {"rgb", "depth", "seg"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
-        scene = _projection_scene(f"{sim_backend}.{variant}", outputs)
+        scene = _projection_scene(f"{render}.{variant}", outputs)
         physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
-        world = make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1)
+        world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1)
         try:
             initialize(world)
             # Render only the second row (when batched) and check its projection
@@ -46,14 +47,16 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
             mask = np.arange(world.batch_size) == world.batch_size - 1
             marker_pose = np.array([[.18, .30, 1.8, *scene.objects[0].pose.quat]])
             world.write_state({"marker": {"root_pose": marker_pose}}, mask)
-            frames = world.render_pipeline.render(["camera"], mask)["camera"]
+            frames = {k: host(v) for k, v in world.render_pipeline.render(["camera"], mask)["camera"].items()}
             empty = world.render_pipeline.render(["camera"], mask & False)["camera"]
             for key in outputs:
                 assert empty[key].shape[0] == 0
+            background = world.render_pipeline.output_metadata("camera", sorted(outputs)[0])
+            devices.append({k: v for k, v in background.items() if k.startswith("render_") or k == "renderer"})
             if "rgb" in frames:
                 assert frames["rgb"].shape == (1, 80, 112, 3) and frames["rgb"].dtype == np.uint8
             k = scene.cameras[0].intrinsics
-            labels = world.render_pipeline.renderers[sim_backend].segmentation_labels() if "seg" in frames else {}
+            labels = world.render_pipeline.renderers[render].segmentation_labels() if "seg" in frames else {}
             if "seg" in frames:
                 assert frames["seg"].dtype == np.int32
                 assert set(np.unique(frames["seg"])) <= labels.keys()
@@ -70,7 +73,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
                     lo, hi = np.min(corners, axis=0), np.max(corners, axis=0)
                     np.testing.assert_allclose([xx.min(), yy.min()], lo, atol=1.6)
                     np.testing.assert_allclose([xx.max(), yy.max()], hi, atol=1.6)
-                if "rgb" in frames and caps.pbr != "none":
+                if "rgb" in frames and variant_caps.pbr != "none":
                     color = frames["rgb"][0, round(v), round(u)]
                     assert color[0] > color[1] and color[0] > color[2]  # the authored orange base color
                 if "depth" in frames:
@@ -78,6 +81,8 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
                     assert frames["depth"][0, round(v), round(u)] == pytest.approx(front, abs=5e-4)
         finally:
             world.close()
+
+    record_property("render_devices", devices)
 
 
 def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
@@ -109,9 +114,10 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
 
 def test_depth_tested_debug_overlay(sim_backend, render_role):
     caps = render_role.capabilities
-    if not {"rgb", "depth"} <= caps.outputs:
-        pytest.skip("overlay requires RGB and optical-axis depth")
-    for variant in caps.renderers:
+    variants = [variant for variant in caps.renderers if {"rgb", "depth"} <= caps.variants.get(variant, caps).outputs]
+    if not variants:
+        pytest.skip("overlay probe requires a variant with both RGB and optical-axis depth")
+    for variant in variants:
         route = f"{sim_backend}.{variant}"
         camera = CameraSpec("camera", (96, 72), Intrinsics(80, 80, 48, 36), near=.04, far=5,
                             outputs={"rgb": route, "depth": route, "rgb_debug": "overlay"})
@@ -121,7 +127,7 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
         world = initialize(make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
-            clean = pipeline.render(["camera"])["camera"]
+            clean = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             n = world.batch_size
             mask = np.arange(n) == n - 1
             assert world.viz.enabled
@@ -129,15 +135,78 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
             assert 1.2 < clean["depth"][-1, 36, 48] < 1.5
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             world.viz.arrow((-.6, 0, 2), (.6, 0, 2), width=.045, mask=mask, name="behind")
-            behind = pipeline.render(["camera"])["camera"]
+            behind = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(behind["rgb"], clean["rgb"])
             np.testing.assert_array_equal(behind["rgb_debug"][~mask], clean["rgb"][~mask])
             np.testing.assert_array_equal(behind["rgb_debug"][-1, 36, 48], clean["rgb"][-1, 36, 48])
             assert np.any(behind["rgb_debug"][-1] != clean["rgb"][-1])
             world.viz.clear("behind")
             world.viz.arrow((-.25, 0, 1), (.25, 0, 1), width=.045, mask=mask, color=(0, 1, 0, 1))
-            front = pipeline.render(["camera"])["camera"]
+            front = {key: host(value) for key, value in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(front["rgb"], clean["rgb"])
             np.testing.assert_array_equal(front["rgb_debug"][-1, 36, 48], [0, 255, 0])
         finally:
             world.close()
+
+
+def test_geometric_normals(sim_backend, render_role):
+    caps = render_role.capabilities
+    if "normals" not in caps.outputs:
+        pytest.skip("camera-space normals not advertised")
+    theta = .45
+    quat = (np.cos(theta/2), 0., np.sin(theta/2), 0.)
+    k = Intrinsics(145., 113., 47.5, 39.5)
+    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    for variant in caps.renderers:
+        scene = SceneSpec(.02, objects=[ObjectSpec("tilted", asset("box.urdf"), fixed=True, pose=Pose((0,0,1), quat))],
+                          cameras=[CameraSpec("camera", (96, 80), k, outputs={"normals": f"{sim_backend}.{variant}"})])
+        world = initialize(make_world(scene, physics=physics, render=sim_backend))
+        try:
+            normals = world.render_pipeline.render(["camera"])["camera"]["normals"]
+            assert normals.shape == (1, 80, 96, 3) and normals.dtype == np.float32
+            n = [-np.sin(theta), 0., -np.cos(theta)]
+            np.testing.assert_allclose(normals[0, 40, round(k.cx - k.fx*.09*np.sin(theta)/(1 - .09*np.cos(theta)))], n, atol=.01)
+            if world.render_pipeline.output_metadata("camera", "normals").get("invalid") == "nan":
+                assert np.isnan(normals[0, 0, 0]).all()
+        finally:
+            world.close()
+
+
+def _rgb_png(path, color):
+    # Keep the fixtures self-contained and independent of an image-library extra.
+    import struct
+    import zlib
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    w, h = 64, 32
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",w,h,8,2,0,0,0)) +
+                     chunk(b"IDAT", zlib.compress((b"\x00" + bytes(color)*w)*h)) + chunk(b"IEND", b""))
+
+
+def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
+    from unienv_sim import Lighting
+
+    caps = render_role.capabilities
+    if not caps.env_map_lighting:
+        pytest.skip("image-based lighting not advertised")
+    physics = sim_backend if get_backend(sim_backend).physics else "reference"
+    for variant in [v for v in caps.renderers if caps.variants.get(v, caps).env_map_lighting]:
+        pixels = []
+        for name, color in [("red", (255,0,0)), ("blue", (0,0,255))]:
+            path = tmp_path / (name + ".png")
+            _rgb_png(path, color)
+            scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"), fixed=True, pose=Pose((0,0,1)))],
+                              cameras=[CameraSpec("camera", (96,80), Intrinsics(120,120,47.5,39.5),
+                                                  outputs={"rgb": f"{sim_backend}.{variant}"})],
+                              lighting=Lighting(env_map=str(path), env_map_intensity=2.))
+            world = initialize(make_world(scene, physics=physics, render=sim_backend))
+            try:
+                rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"]).astype(np.float64)
+                pixels.append(rgb[0, 38:42, 46:50].mean(axis=(0,1)))
+            finally:
+                world.close()
+        # Inspect only the box surface. A change confined to a skybox fails.
+        red, blue = pixels
+        assert red[0] > blue[0] and blue[2] > red[2], (variant, red, blue)

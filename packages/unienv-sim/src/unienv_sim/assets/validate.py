@@ -8,7 +8,7 @@ from typing import Optional
 import numpy as np
 
 from .convert import Diagnostic
-from .ir import AssetIR, Mesh
+from .ir import AssetIR, Inertial, Mesh
 
 
 def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnostic, ...]:
@@ -81,7 +81,8 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
 
     def file_exists(path, code, element):
         try:
-            exists = (base / path).is_file()
+            bound = getattr(ir, "_bundle_paths", {}).get(path)
+            exists = (bound if bound is not None else base / path).is_file()
         except (OSError, ValueError):
             exists = False
         if not exists:
@@ -93,18 +94,11 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
             i = link.inertial
             if not isfinite(i.mass) or i.mass <= 0:
                 error("MASS_INVALID", "mass must be finite and positive", path, "Set a positive mass or omit a massless inertial.")
-            xx, yy, zz, xy, xz, yz = i.inertia
-            tensor = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]], dtype=float)
-            scale = np.abs(tensor).max()
-            try:
-                moments = np.linalg.eigvalsh(tensor / scale) if isfinite(scale) and scale > 0 else None
-            except np.linalg.LinAlgError:
-                moments = None
-            if moments is None or moments[0] <= 0:
-                error("INERTIA_NOT_POSITIVE_DEFINITE", "inertia is not positive definite", path,
-                      "Supply a physical inertia tensor about the center of mass.")
-            elif moments[2] > moments[0] + moments[1] + 1e-10 * moments[2]:
-                error("INERTIA_TRIANGLE_VIOLATION", "largest principal moment exceeds the sum of the other two", path,
+            problem = _tensor_problem(i)
+            if problem == "INERTIA_NOT_POSITIVE_DEFINITE":
+                error(problem, "inertia is not positive definite", path, "Supply a physical inertia tensor about the center of mass.")
+            elif problem:
+                error(problem, "largest principal moment exceeds the sum of the other two", path,
                       "Recompute inertia from the mass distribution in the link.")
         for slug, geoms in (("visual", link.visuals), ("collision", link.collisions)):
             names(geoms, f"{path}/{slug}")
@@ -151,3 +145,18 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
         for name in (a, b):
             ref(name, filt.groups, "collision group", "collision_filter/group_exclusions")
     return tuple(diagnostics)
+
+
+def _tensor_problem(i: Inertial) -> Optional[str]:
+    xx, yy, zz, xy, xz, yz = i.inertia
+    tensor = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]], dtype=float)
+    scale = np.abs(tensor).max()
+    try:
+        moments = np.linalg.eigvalsh(tensor / scale) if isfinite(scale) and scale > 0 else None
+    except np.linalg.LinAlgError:
+        moments = None
+    if moments is None or moments[0] <= 0:
+        return "INERTIA_NOT_POSITIVE_DEFINITE"
+    if moments[2] > moments[0] + moments[1] + 1e-10 * moments[2]:
+        return "INERTIA_TRIANGLE_VIOLATION"
+    return None
