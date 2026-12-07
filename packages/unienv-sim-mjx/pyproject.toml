@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim-mjx"
+version = "0.0.1"
+description = "Functional JAX MuJoCo physics for UniEnv Sim"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = ["unienv-sim==0.0.1", "unienv-sim-mujoco==0.0.1"]
+
+[project.optional-dependencies]
+sim = ["mujoco>=4.0.1,<4.1", "mujoco-mjx==4.0.1", "jax>=0.6,<0.13"]
+
+[project.entry-points."unienv_sim.backends"]
+mjx = "unienv_sim_mjx.spec:BACKEND"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Regenerate the conformance reports the docs' support matrix reads (docs/backends/reports/).
-# Needs unienv-sim[conformance], unienv-sim-mujoco[sim], unienv-sim-genesis[sim] and unienv-sim-mjwarp[sim] installed,
-# a headless GL, and a CUDA GPU for Genesis and MuJoCo Warp:
+# The default run needs unienv-sim[conformance] and the MuJoCo, Genesis, MuJoCo Warp and MJX
+# [sim] extras, headless GL, and compatible JAX and PyTorch CUDA installations:
 #
-#   MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 scripts/refresh_conformance_reports.sh
+#   MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false scripts/refresh_conformance_reports.sh
 #
 # One report per first-party backend, plus a report-only drift comparison of every physics
 # backend against MuJoCo. Pass backend names to refresh only some (e.g. `... genesis`).
@@ -18,12 +18,16 @@ run() {  # report name, backend list, extra pytest arguments
   local rc=$?
   [ "$rc" -eq 0 ] || status=$rc
 }
-backends=("${@:-reference mujoco genesis mjwarp}")
+backends=("${@:-reference mujoco genesis mjwarp mjx}")
 for name in ${backends[*]}; do
-  run "$name" "$name"
+  if [ "$name" = mjx ]; then
+    run "$name" "$name" --drift-anchor mujoco
+  else
+    run "$name" "$name"
+  fi
 done
 if [ $# -eq 0 ]; then
-  run drift mujoco,genesis,mjwarp -k test_report_only_drift  # simulators only: testing backends are never compared
+  run drift mujoco,genesis,mjwarp,mjx -k test_report_only_drift  # simulators only: testing backends are never compared
 fi
 python - "$out" <<'PY'
 import json, re, sys

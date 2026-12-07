@@ -1,0 +1,82 @@
+# UniEnv Sim MJX
+
+`unienv-sim-mjx` implements the UniEnv Sim physics role with **MuJoCo MJX (JAX)**.
+It builds from `SceneSpec` using the shared MuJoCo MjSpec composer. The stateful
+`SimWorld` facade uses UniEnvPy's `FuncWorldBasedWorld`; generic nodes, controllers,
+recorders and camera routing use the same API as on the other backends. For
+training without a Python loop, bind functional nodes to `world.func_world` and
+thread the `MjxState` pytree through `jax.jit` and `jax.lax.scan`.
+
+## Install
+
+Python ≥3.11; MuJoCo / `mujoco-mjx` 4.0.1. From a checkout:
+
+```sh
+pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjx[sim]'
+```
+
+Use the current UniEnvPy checkout for masked functional adapters. For NVIDIA
+CUDA, install a matching JAX CUDA build separately (the tested build is
+`jax[cuda13]==0.12.0.1`). Select a single GPU on mixed-generation machines:
+
+```sh
+CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false python examples/first_scene_mjx.py
+```
+
+`device="cpu"` selects JAX CPU; `device="cuda:0"` selects a CUDA device. A plugin
+install without `[sim]` still supports lightweight discovery. Rendering needs a
+separate renderer plugin and its native dependencies.
+
+## APIs
+
+- **Stateful:** `make_world(scene, physics="mjx", num_envs=N)` and `make_env` with
+  the regular nodes. `write_state`, `set_actuator_targets`, `reset(mask=...)` and
+  `env.reset(reload=True, mask=...)` take boolean environment masks; stateful
+  values for a mask have only the selected rows, in env order.
+- **Functional:** build the same world once, then use `world.func_world` and
+  `initial()`, `step(s) -> (s, dt)`, `state(s)`, `write_state(s, fields)`,
+  `set_actuator_targets(s, ...)`, `reset(s, mask=...)` and `reload(s, mask=...)`.
+  Functional inputs/outputs stay full-batch, including masked operations. Reset
+  restores initial motion/solver state while retaining current model properties;
+  reload restores the built model properties too. Both accept a compatible
+  `template=MjxState` to implement custom device-side reset or reload policies.
+  The core's seeded `SceneSpec` draws and changes to topology are host lifecycle
+  operations, not JAX PRNG operations. Rebind functional nodes on a new topology.
+- **Functional nodes:** `FuncJointStateNode`, `FuncRootPoseNode`,
+  `FuncLinkPoseNode`, `FuncActuatorTargetNode` in `unienv_sim_mjx.nodes`. Targets
+  use the same selection, units, clamping, absolute/delta and normalization
+  rules as the generic stateful node. `FuncContact` and `FuncBodyProperties` are
+  in `unienv_sim_mjx.components`. The nodes can also be used with UniEnv's
+  `FuncWorldNodeBasedNode` on an adapter for the same compiled topology. Task,
+  camera, and high-level IK nodes remain on the stateful path.
+- **Rendering:** set `render="mjwarp"` (same-GPU pose sharing via DLPack) or
+  `render="mujoco"` (pose transfer to its CPU renderer). Direct pipeline render
+  calls return the renderer's native arrays; camera observations are on the
+  world's JAX device. `render_mask` restricts cameras independently of physics.
+
+## Performance and limits
+
+Set `JAX_COMPILATION_CACHE_DIR` or call
+`unienv_sim_mjx.cache.configure_compilation_cache()` before the first
+compilation. The helper defaults to `$XDG_CACHE_HOME/unienv_sim/mjx-xla` (or
+`~/.cache/unienv_sim/mjx-xla`). The `compilation_cache_dir` world option also
+configures it. Use a user-owned cache; cached executable code must be trusted.
+Executable reuse depends on model topology, shapes, compiler options and device.
+
+Only the `reload` slot mode is supported. A full scene reload can select a
+new choice batch-wide; a masked reload applies only same-topology changes to
+selected rows. Mass, inertia, friction, selected joint/dof and drive parameters
+can vary by row. Uniform authored object scale is shared by the batch.
+MJX has no simulator RNG to seed; the core's scene draws are seeded per row and
+reproducible on the same process/device. There is no cross-device bitwise promise.
+
+JAX transformation support is inherited from MJX: `jit`, `vmap`, and `scan`
+work on the functional path, but reverse-mode differentiation through MJX's
+iterative constraint solver is limited (a one-iteration probe is tested). Contact
+transitions are not smooth. This plugin does not implement MJX-Warp, fluids,
+deformables, native IK, sensor plugins, heterogeneous geometry within the
+batch, or portable serialization of native solver memory. Retain the immutable
+JAX state value to branch or restore exactly in-process.
+
+See [VALIDATION.md](VALIDATION.md) for conformance, drift, real assets and
+reproducible timings.
