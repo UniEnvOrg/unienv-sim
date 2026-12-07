@@ -51,6 +51,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._space = None
         self._observe_contacts = False
         self._contact_snapshot = None
+        self._tactile_pads = {}
         self._rigids = {}
         self._visuals = {}
         self._index = {}
@@ -115,6 +116,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._contact_snapshot = None
+        self._tactile_pads.clear()
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -499,12 +501,15 @@ class GenesisWorld(SimWorld, Renderer):
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
-        if self._observe_contacts and "park" in self.slot_modes.values():
+        if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's
-            # forces before pinning inactive variants back at their park poses.
-            self._contact_snapshot = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
-                                                  transpose=True, copy=True)
+            # contacts before pinning inactive variants back at their park poses.
+            if self._observe_contacts:
+                self._contact_snapshot = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
+                                                      transpose=True, copy=True)
+            for pad in self._tactile_pads.values():
+                pad.capture()
         for slot in self.scene.slots:
             if self.slot_modes[slot.name] == "park":
                 for i, obj in enumerate(slot.choices):

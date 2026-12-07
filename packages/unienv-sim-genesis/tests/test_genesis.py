@@ -277,3 +277,32 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog):
         assert capfd.readouterr().out == ""
     finally:
         world.close()
+
+
+def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets():
+    from unienv_sim.conformance.test_sensors import G, MASS, sensor_case
+    from unienv_sim.nodes import TactileNode
+
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    scene, params = sensor_case("Tactile")
+    box = scene.objects[1]
+    scene.slots = (ObjectSlot("prop", (replace(box, name="a"), replace(box, name="b")), mode="park",
+                              p=(1., 0.), pose=Pose((2., 0., 0.))),)
+    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    world = make_world(scene, physics="genesis", num_envs=2, device=device)
+    node = TactileNode(world, "pad", **params)
+    env = make_env(world, [node])
+    try:
+        env.reset()
+        assert torch.isnan(node.get_observation()["pressure"]).all()
+        for _ in range(100):
+            obs = env.step(None)[0]
+        want = np.broadcast_to([[0., 0.], [0., MASS * G / .16]], (2, 2, 2))
+        np.testing.assert_allclose(obs["pressure"].cpu().numpy(), want, atol=.1)
+        env.reset(mask=torch.tensor([True, False], device=world.device))
+        reset_pressure = node.get_observation()["pressure"]
+        assert torch.isnan(reset_pressure[0]).all()
+        assert torch.isfinite(reset_pressure[1]).all()
+    finally:
+        env.close()

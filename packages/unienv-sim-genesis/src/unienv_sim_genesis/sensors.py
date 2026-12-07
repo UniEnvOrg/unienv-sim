@@ -63,7 +63,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     ny, nx = shape
     dx, dy = size[0] / nx, size[1] / ny
 
-    def read():
+    def measure():
         contacts = rigid.get_contacts(is_padded=True, exclude_self_contact=False)
         link_pose, _, _ = motion(world, entity, link)
         frame = compose_pose(link_pose, local, world.backend)
@@ -78,6 +78,22 @@ def tactile(world, entity, link, pose, size, shape, depth):
         pressure = torch.where(valid, (-force[..., 2]).clamp_min(0) / (dx * dy), 0.)
         bins = pressure.new_zeros((world.batch_size, ny * nx))
         bins.scatter_add_(1, (y * nx + x).clamp_(0, ny * nx - 1), pressure)
-        return torch.where(world._valid_contacts[:, None, None], bins.reshape(-1, ny, nx), torch.nan)
+        return bins.reshape(world.batch_size, ny, nx)
 
-    return read
+    if "park" not in world.slot_modes.values():
+        return lambda: torch.where(world._valid_contacts[:, None, None], measure(), torch.nan)
+
+    class ParkedPad:
+        values = local.new_full((world.batch_size, ny, nx), torch.nan)
+
+        def capture(self):
+            self.values = measure()
+
+        def read(self):
+            return torch.where(world._valid_contacts[:, None, None], self.values, torch.nan)
+
+    key = (entity, link, tuple(pose.position), tuple(pose.quat), size, shape, depth)
+    pad = world._tactile_pads.get(key)
+    if pad is None:
+        pad = world._tactile_pads[key] = ParkedPad()
+    return pad.read
