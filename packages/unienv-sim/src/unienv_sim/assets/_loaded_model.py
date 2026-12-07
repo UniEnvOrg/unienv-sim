@@ -494,8 +494,18 @@ def _isaac(world, entity):
     bodies = {}
     unavailable = {}
     result = {'usd_mass_api': True}
-    if world._rigids[entity].fixed:
-        result['fixed_root'] = world._rigids[entity].ir.root
+    binding = world._rigids[entity]
+    if binding.fixed:
+        # An MJCF world wrapper can precede the actual fixed base body.
+        # Include only links reachable from the anchored root through welds.
+        fixed_links = {binding.ir.root}
+        edges = {j.child: j.parent for j in binding.ir.joints if j.type == 'fixed'}
+        for _ in range(len(edges)):
+            added = {child for child, parent in edges.items() if parent in fixed_links} - fixed_links
+            if not added:
+                break
+            fixed_links.update(added)
+        result['fixed_links'] = sorted(fixed_links)
     if world.uses_kit:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')

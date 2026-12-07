@@ -181,12 +181,12 @@ def _newton_inertia_approximation(model, link, reference, native):
 def _unspecified_usd_inertia(model, link, reference, native):
     # USD MassAPI defines zero diagonal inertia as unspecified. On a fixed
     # root a new tensor is observable, but no trajectory can validate it.
-    if (model.get('usd_mass_api') and not reference.any() and model.get('fixed_root') == link.name
+    if (model.get('usd_mass_api') and not reference.any() and link.name in model.get('fixed_links', ())
             and link.inertial.mass > 0. and link.collisions and native.shape == reference.shape
             and np.isfinite(native).all() and np.allclose(native, native.T, atol=1e-12, rtol=0.)
             and np.linalg.eigvalsh(native)[0] > 0.):
         return ('native_zero_inertia_unspecified',
-                'USD MassAPI treats zero diagonal inertia as unspecified on a fixed root',
+                'USD MassAPI treats zero diagonal inertia as unspecified on a world-fixed link',
                 {'canonical_residual': (native - reference).tolist(), 'prediction': None})
     return None
 
