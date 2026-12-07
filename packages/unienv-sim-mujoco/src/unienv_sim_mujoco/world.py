@@ -508,6 +508,26 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._contact_valid[ids] = False
         self._cached = None
 
+    def _sensor_motion(self, entity, link):
+        from unienv_sim_mujoco.sensors import motion
+
+        return motion(self, entity, link)
+
+    def _sensor_joint_effort(self, entity, names):
+        from unienv_sim_mujoco.sensors import joint_effort
+
+        return joint_effort(self, entity, names)
+
+    def _sensor_wrench(self, entity, link):
+        from unienv_sim_mujoco.sensors import wrench
+
+        return wrench(self, entity, link)
+
+    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+        from .sensors import tactile
+
+        return tactile(self, entity, link, pose, size, shape, depth)
+
     def step(self):
         if any(self._parked):
             # Parked parts are independent collision-free subtrees. Put them

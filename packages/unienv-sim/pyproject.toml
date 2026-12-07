@@ -24,6 +24,7 @@ hdr = ["OpenEXR>=3.3"]            # HDR environment/baked textures
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
+sensors = ["warp-lang>=1.19,<1.21", "unienv-sim[mesh]"]  # generic collision rays
 overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]  # portable IK solver (pinned, tested)
 dev = ["pytest"]
@@ -38,7 +39,7 @@ docs = [
     "mike>=2.1",
     "ruff",  # formats long signatures in the API reference
 ]
-conformance = ["pytest", "mujoco>=4.0.1,<5"]  # MJCF input for the bundled portable fixtures
+conformance = ["pytest", "mujoco>=4.0.1,<5", "unienv-sim[sensors]"]  # MJCF input for the bundled portable fixtures
 
 [project.entry-points."unienv_sim.asset_importers"]
 urdf = "unienv_sim.assets.importers.urdf:URDFImporter"

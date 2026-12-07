@@ -70,6 +70,12 @@ def _dist_hints(cls, inner, hints):
 def encode(value, annotation=Any):
     from ..assets.asset import Asset
 
+    from .native import NativeElement
+
+    if isinstance(value, NativeElement):
+        if not value.recordable:
+            raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
+        return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": encode(value.data)}
     if isinstance(value, Asset):
         if value.has_alternatives:
             # A plain source map would lose canonical_option and alias maps.

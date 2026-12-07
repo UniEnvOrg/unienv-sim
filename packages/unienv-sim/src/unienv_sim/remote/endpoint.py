@@ -15,6 +15,7 @@ from ..plugins.registry import _load
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
+from ..world._native_elements import apply_native, bind_native, plan_native
 from ..world.capabilities import resolve_slot_modes
 from ..world.lighting import resolve
 from .documents import open_assets, open_sample, open_segmentation
@@ -23,7 +24,8 @@ from .documents import open_assets, open_sample, open_segmentation
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-_WIRE = 4
+# Compile returns native-element dispositions, and scene documents carry declarations and owners.
+_WIRE = 5
 
 
 class MainThread:
@@ -96,6 +98,11 @@ class Endpoint(DataTransformation):
             return self._close()
         if op == "build":
             return self._build(*args, **kw)
+        if op == "compile" and "physics" in self.roles:
+            pending = apply_native(self.obj)
+            self.obj.compile()
+            self.obj._native_objects = bind_native(self.obj, pending)
+            return self.obj._native_report
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
                     self.obj._built_asset_scales)
@@ -167,6 +174,12 @@ class Endpoint(DataTransformation):
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
         if "physics" in self.roles:
+            fused = "render" in self.roles
+            obj._native_objects = {}
+            obj._native_plan, obj._native_report = plan_native(
+                self.scene, spec, {spec.name: spec} if fused else {},
+                [(spec.name, variant) for variant in variants] if fused else (),
+            )
             obj.physics_assets, obj.visual_assets = physics, visual
             obj._configure_slot_layouts(split_slot_assets(self.scene, physics))
             obj._override_plans = {key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}

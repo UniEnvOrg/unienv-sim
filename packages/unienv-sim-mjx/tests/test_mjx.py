@@ -160,3 +160,31 @@ def test_reverse_mode_through_single_iteration_solver():
         assert np.isfinite(grad).all() and abs(float(grad[0, 0])) > 1e-6
     finally:
         world.close()
+
+
+def test_scene_contribution_is_present_in_pure_jitted_state():
+    from unienv_sim import NativeElement, SceneOpenError
+
+    scene = arm_scene()
+    world = make_world(SceneSpec(scene.control_dt), physics="mjx", num_envs=2)
+    world.scene.add_robot(scene.robots[0], owner="task")
+    world.scene.add_native_element(NativeElement("elbow_encoder", "mjx:physics", "sensor",
+                                                 {"type": "jointpos", "joint": ["arm", "elbow"]}), owner="encoder")
+    with pytest.raises(SceneOpenError, match="still open"):
+        _ = world.state_space
+    try:
+        initialize(world)
+        native = world.native_element("elbow_encoder")
+        pure = world.func_world
+
+        @jax.jit
+        def rollout(state):
+            state, _ = pure.step(state)
+            return state.data.sensordata[:, native.slice]
+
+        np.testing.assert_allclose(rollout(pure.initial()), .15, atol=.001)
+        assert world.scene.owners["elbow_encoder"] == "encoder"
+        with pytest.raises(RuntimeError, match="scene is frozen|Scene is frozen"):
+            world.scene.remove("elbow_encoder", owner="encoder")
+    finally:
+        world.close()

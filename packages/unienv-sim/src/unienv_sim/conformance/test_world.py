@@ -124,6 +124,7 @@ def test_canonical_order_fk_and_actuator_mask(create_world, physics):
 def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
     scene = arm_scene()
     world = create_world(scene, num_envs=3)
+    world.freeze_scene()
     events = []
     def spy(name):
         original = getattr(world, name)
@@ -173,6 +174,7 @@ def test_masked_seed_and_determinism(create_world, physics):
     calls = {id(a): [], id(b): []}
     # Observe the seeding hook without replacing its behavior.
     for world in (a, b):
+        world.freeze_scene()
         original = world.seed_rng
         def seed_hook(*args, _world=world, _original=original, **kwargs):
             calls[id(_world)].append((args, kwargs))
@@ -258,8 +260,10 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]
     slot.p = [1, 0]
     initialize(w)
-    assert w.state()["slot"]["choice"].tolist() == [0, 0, 0]
-    assert_close(w.state()["slot"]["root_pose"][:, 2], 1)
+    assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]
+    replacement = initialize(create_world(scene, num_envs=3))
+    assert replacement.state()["slot"]["choice"].tolist() == [0, 0, 0]
+    assert_close(replacement.state()["slot"]["root_pose"][:, 2], 1)
 
 
 def test_masked_fixed_root_writes_move_links_and_collisions(create_world, sim_backend, physics):

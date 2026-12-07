@@ -12,3 +12,5 @@ from .alternatives import (
     check_override_keys,
 )
 from .intrinsics import register_intrinsics_preset
+from .native import NativeElement, NativeBuildContext, AfterCompile
+from .contributions import SceneContributions, SceneOpenError

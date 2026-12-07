@@ -50,6 +50,18 @@ def gather_poses(xpos: wp.array2d[wp.vec3], xquat: wp.array2d[wp.quat],
         out[row, body, i + 3] = q[i]
 
 
+@wp.kernel
+def gather_sensor_frames(body: wp.array[int], xpos: wp.array2d[wp.vec3], xquat: wp.array2d[wp.quat],
+                         out: wp.array3d[float]):
+    env, sensor = wp.tid()
+    p = xpos[env, body[sensor]]
+    q = xquat[env, body[sensor]]
+    for i in range(3):
+        out[env, sensor, i] = p[i]
+    for i in range(4):
+        out[env, sensor, i + 3] = q[i]
+
+
 @wp.func
 def _srgb(raw: wp.uint32):
     x = wp.float32(raw & wp.uint32(255)) / 255.0

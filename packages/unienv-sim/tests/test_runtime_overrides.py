@@ -17,7 +17,7 @@ def test_capability_path_validation_and_unsupported_draw_fails_at_composition():
                   overrides=AssetOverrides(links={"block": LinkOverride(mass=Uniform(1., 2.))}))
     scene = SceneSpec(.02, slots=[ObjectSlot("slot", [ObjectSpec("one", asset)])])
     with pytest.raises(ValueError, match="reference.*link.mass.*slot/one"):
-        make_world(scene, physics="reference")
+        make_world(scene, physics="reference").freeze_scene()
 
 
 @pytest.mark.parametrize("mode, declared, expected", [
@@ -32,7 +32,7 @@ def test_slot_support_and_default_mode_resolution(mode, declared, expected, monk
     scene = SceneSpec(.02, slots=[slot])
     if expected is None:
         with pytest.raises(ValueError, match="reference.*unsupported.*slot"):
-            make_world(scene, physics="reference")
+            make_world(scene, physics="reference").freeze_scene()
         return
     world = initialize(make_world(scene, physics="reference", num_envs=8, seed=11))
     try:

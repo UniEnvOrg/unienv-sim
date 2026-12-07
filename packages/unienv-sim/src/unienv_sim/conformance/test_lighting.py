@@ -128,6 +128,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
                                                 **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
         world = _make_world(replace(scene, lighting=lighting), sim_backend)
         try:
+            world.freeze_scene()
             by_consumer = world.render_pipeline.lighting_report()
             assert set(by_consumer) == {f"{sim_backend}.{v}" for v in variants}
             for i, (v, cap) in enumerate(variants.items()):
@@ -165,7 +166,7 @@ def test_per_env_blocking_item(sim_backend, variants):
         alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
         c = _camera(f"{sim_backend}.{variant}")
         with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
-            _make_world(SceneSpec(.02, cameras=[c], lighting=alt), sim_backend, num_envs=2)
+            _make_world(SceneSpec(.02, cameras=[c], lighting=alt), sim_backend, num_envs=2).freeze_scene()
         return
     pytest.skip("all lighting fields can vary per environment on every variant")
 

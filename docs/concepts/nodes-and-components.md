@@ -7,6 +7,8 @@ Observations, actions and tasks are UniEnv `WorldNode`s. UniEnv Sim splits them 
 
 `make_env(world, nodes)` composes them into a UniEnv `WorldEnv` at the scene's control rate.
 
+For construction-time edits, see [Scene Composition](scene-composition.md). Sensor nodes and their native overrides are covered in [Sensor Nodes](sensors.md).
+
 ## Generic nodes
 
 All in `unienv_sim.nodes`:
