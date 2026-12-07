@@ -286,3 +286,36 @@ def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, o
                       splats=[SplatSpec("cloud", "unused.ply")])
     with pytest.raises(ValueError, match="mjwarp.*segmentation.*Gaussian splats.*cannot label splats"):
         make_world(scene, physics=physics, render="mjwarp").freeze_scene()
+
+
+@needs_gpu
+def test_static_render_reuses_transforms_and_power_of_two_mask_contexts(monkeypatch):
+    from unienv_sim.conformance.test_render import _projection_scene
+
+    world = initialize(make_world(_projection_scene("mjwarp.raytrace", ["rgb", "depth", "seg_visual"]),
+                                  physics="mjwarp", num_envs=8))
+    try:
+        renderer = world._composed_world
+        requests = {"camera": dict.fromkeys(("rgb", "depth", "seg_visual"), "raytrace")}
+        full = renderer.render(requests)["camera"]
+        update = renderer._update_transforms
+        calls = []
+
+        def spy(*args):
+            calls.append(args)
+            return update(*args)
+
+        monkeypatch.setattr(renderer, "_update_transforms", spy)
+        for _ in range(2):
+            for n in range(1, 6):
+                mask = np.arange(8) >= 8 - n
+                packed = renderer.render(requests, mask)["camera"]
+                for key in full:
+                    assert torch.equal(packed[key], full[key][-n:])
+        assert not calls
+        assert len({id(entry) for entry in renderer._contexts.values()}) == 4
+        world.step()
+        renderer.render(requests)
+        assert len(calls) == 1
+    finally:
+        world.close()

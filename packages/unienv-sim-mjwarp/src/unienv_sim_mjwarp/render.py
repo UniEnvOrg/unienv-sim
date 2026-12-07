@@ -98,8 +98,9 @@ class RayRenderer:
             rig = self._rigs[0]
             size = 256
             texture = skybox_pixels(rig.background, rig.exposure_ev100, size=size, classic_axes=True)
-            self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                                   width=size, height=6*size, nchannel=3, data=texture.tobytes())
+            skybox = self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                                            width=size, height=6*size, nchannel=3)
+            skybox.data = texture.tobytes()
         backdrop = getattr(self, "_backdrop_geometry", {}).get("splat")
         self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
