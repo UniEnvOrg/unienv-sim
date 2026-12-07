@@ -276,6 +276,29 @@ def neutralize_unprobed_drives(world, entity):
     return {'neutralized': neutralized, 'unresolved': unresolved, 'native_tendon_damping': damping}
 
 
+def stepped_contact_evidence(world, entity):
+    """Positive solver contact evidence after an Isaac audit-only tick."""
+    if world.backend_name != 'isaaclab' or entity != 'asset':
+        return None
+    sensors = world.native_element('loaded_parity_contacts')
+    if not sensors:
+        return None
+    measured = 0
+    hits = {}
+    for name, sensor in sensors.items():
+        if not sensor.is_initialized:
+            continue
+        forces = getattr(sensor.data, 'net_normal_forces_w', None)
+        if forces is None:
+            continue
+        force = float(np.linalg.norm(array(forces)[0]))
+        if np.isfinite(force):
+            measured += 1
+            if force > 1e-4:
+                hits[name] = force
+    return {'engine': 'physx', 'net_normal_force_n': hits, 'bodies_read': measured} if measured else None
+
+
 def _physx_drive_inputs(world, entity):
     """Drive readback independent of the resulting step; no contact certification."""
     binding = world._rigids[entity]

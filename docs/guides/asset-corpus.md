@@ -156,7 +156,7 @@ coverage causes are:
 | Cause | Meaning |
 | --- | --- |
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
-| `oracle_contact_at_all_poses` | There was native contact in every admissible probe pose; the oracle does not model contact impulses. |
+| `oracle_contact_at_all_poses` / `oracle_contact_during_excitation` | Native contact was observed at every tested admissible baseline pose or during the perturbed step. The oracle does not model contact impulses. |
 | `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |
 | `oracle_unrepresented_native_drive` | An active native-only drive (such as a plugin) has no verifiable neutral command in the scalar oracle. |
 | `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
@@ -180,7 +180,9 @@ coverage causes are:
   damping, ideal bounded dry friction, and affine couplings, not dynamic contact
   or loop closures. The audit screens deterministic interior poses for contacts
   using the assembled CPU model on MuJoCo, MJWarp, and MJX, and a native collision
-  query on Genesis. It is a pose screen, not evidence that two narrowphase
+  query on Genesis. On PhysX the audit additionally screens for positive
+  contact forces reported by the native sensor after a zero-target baseline
+  step; it does not infer absence of contact from zero net force. It is a pose screen, not evidence that two narrowphase
   implementations produce identical contacts. If a nominal command has too
   little predicted signal, the probe grows it using the canonical generalized
   inertia, drive gains and friction—not by selecting the command that best fits

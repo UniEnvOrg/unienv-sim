@@ -9,7 +9,8 @@ import numpy as np
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
-from ._loaded_model import array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
+from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot,
+                            stepped_contact_evidence)
 from .importers._common import rotation
 from .ir import Plane
 
@@ -516,7 +517,8 @@ def _regularized_response(rows, mass, damping, friction, projection, *, passive_
     return predict
 
 
-def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None):
+def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None,
+                   stepped_contacts=None):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
@@ -551,19 +553,28 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
     # Try the midpoint first; if it intersects, search other interior poses
     # before declaring missing coverage. Do not choose a pose by its response.
     rng = np.random.default_rng(seed)
-    trials, regularization = [], None
-    for attempt in range(9):
-        if attempt:
+
+    def interior_pose(start, *, jitter):
+        result = start.copy()
+        if jitter:
             for j in joints:
                 if j.limits and j.name not in affine:
                     lo, hi = j.limits.lower, j.limits.upper
-                    q[0, col[j.name]] = lo + (hi - lo) * rng.uniform(.15, .85)
+                    result[0, col[j.name]] = lo + (hi - lo) * rng.uniform(.15, .85)
         for _ in affine:
             for follower, c in affine.items():
-                q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
-        if attempt and any(j.limits and not j.limits.lower <= q[0, col[j.name]] <= j.limits.upper
-                           for j in joints):
+                result[0, col[follower]] = c.offset + (c.multiplier * result[0, col[c.leader]]
+                                                       if c.leader is not None else 0.)
+        if jitter and any(j.limits and not j.limits.lower <= result[0, col[j.name]] <= j.limits.upper for j in joints):
+            return None
+        return result
+
+    trials, regularization = [], None
+    for attempt in range(9):
+        candidate = interior_pose(q, jitter=bool(attempt))
+        if candidate is None:
             continue
+        q = candidate
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         evidence = contacts()
         if evidence is None:
@@ -647,6 +658,46 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
     rest, dt = step()
+    if stepped_contacts is not None:
+        # PhysX exposes solved contact forces, not the contact Jacobian at
+        # the written state. Certify only positive contact observations; a
+        # zero net force does not prove that a pose was contact-free.
+        trials = []
+        for attempt in range(9):
+            readback = stepped_contacts()
+            trials.append({'attempt': attempt, 'q': q[0].tolist(), 'observation': readback})
+            if not readback or not readback['net_normal_force_n']:
+                break
+            if attempt == 8:
+                a.evidence['actuator_probe_stepped_contacts'] = trials
+                a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
+                       detail='PhysX solved nonzero net normal forces at all deterministic interior baseline poses; '
+                              'the scalar oracle does not model those contact impulses')
+                return
+            candidate = interior_pose(q, jitter=True)
+            for _ in range(8):
+                if candidate is not None:
+                    break
+                candidate = interior_pose(q, jitter=True)
+            if candidate is None:
+                a.evidence['actuator_probe_stepped_contacts'] = trials
+                a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
+                       detail='PhysX solved nonzero normal forces before exhaustion of admissible interior poses')
+                return
+            q[:] = candidate
+            # Refresh independent inertia and the baseline at this pose; do
+            # not choose a pose by agreement with any canonical response.
+            matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
+            reduced = projection.T @ matrix @ projection
+            if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
+                a.item('actuator_response', entity, 'unavailable', cause='oracle_singular_inertia',
+                       detail='canonical generalized inertia is singular at a contact-screened pose')
+                return
+            explain = None  # PhysX has no observable constraint impedance rows.
+            baseline['position'][0] = [q[0, col[d.joint]] for _, d in by_kind['position']]
+            rest, dt = step()
+        a.evidence['actuator_probe_stepped_contacts'] = trials
+        a.evidence['actuator_probe_q'] = q[0].tolist()
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
             i = col[d.joint]
@@ -715,6 +766,13 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             # Keep the same argument order as Audit.compare: relative
             # tolerance is measured against the observation, not the oracle.
             if not np.isclose(ideal, measured, atol=atol, rtol=rtol):
+                perturbed_contacts = stepped_contacts() if stepped_contacts is not None else None
+                if perturbed_contacts and perturbed_contacts['net_normal_force_n']:
+                    a.item('actuator_response', d.name, 'unavailable', cause='oracle_contact_during_excitation',
+                           expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                           detail='PhysX solved nonzero normal forces during the perturbed step; the oracle excludes contact',
+                           explanation=perturbed_contacts)
+                    continue
                 mismatch = {'canonical_delta_velocity': ideal, 'baseline_velocity': float(rest[i]),
                             'perturbed_velocity': float(observed[i]), 'command_delta': delta, 'elapsed_s': dt}
                 if regularization:
@@ -748,7 +806,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
-    from .. import ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from .. import NativeElement, ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
     from ..remote.launch import HostCallUncertain
     from ..conformance.scenes import initialize
@@ -765,7 +823,11 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
     kwargs = {'robots':[RobotSpec('asset',asset)]} if asset.ir.movable_joints else {'objects':[ObjectSpec('asset',asset,fixed=True)]}
-    scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
+    observe_stepped = (backend == 'isaaclab' and bool(asset.ir.actuators) and not asset.ir.loop_closures
+                       and all(j.type in ('revolute', 'continuous', 'prismatic') for j in asset.ir.movable_joints))
+    elements = (NativeElement('loaded_parity_contacts', 'isaaclab:physics', 'sensor',
+                              {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if observe_stepped else ()
+    scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), native_elements=elements, **kwargs)
     world = None
     try:
         # A default renderer implicitly fuses a render role even with no
@@ -804,7 +866,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                 lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
                                 else contact_evidence(adapter, 'asset'), seed=seed,
                                 neutralize=lambda: adapter._loaded_parity('asset', 'neutral_drives') if host is not None
-                                else neutralize_unprobed_drives(adapter, 'asset')))]:
+                                else neutralize_unprobed_drives(adapter, 'asset'),
+                                stepped_contacts=(lambda: (adapter._loaded_parity('asset', 'stepped_contacts')
+                                                  if host is not None else stepped_contact_evidence(adapter, 'asset')))
+                                if observe_stepped else None))]:
             try:
                 check()
             except HostCallUncertain:

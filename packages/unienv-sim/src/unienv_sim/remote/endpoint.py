@@ -209,10 +209,11 @@ class Endpoint(LeasedEndpoint):
         return self.obj.draw_debug(primitives, *args, **kw)
 
     def _loaded_parity(self, entity, view):
-        from ..assets._loaded_model import contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
+        from ..assets._loaded_model import (contact_evidence, link_poses, neutralize_unprobed_drives,
+                                            snapshot, stepped_contact_evidence)
 
         observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
-                        "neutral_drives": neutralize_unprobed_drives}
+                        "neutral_drives": neutralize_unprobed_drives, "stepped_contacts": stepped_contact_evidence}
         if not isinstance(entity, str) or not isinstance(view, str) or view not in observations:
             raise ValueError("loaded_parity needs a bound entity and a supported observation")
         return observations[view](self.obj, entity)
