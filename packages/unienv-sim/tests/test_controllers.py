@@ -111,14 +111,13 @@ def test_native_override_dispatch_through_registry(monkeypatch):
     spec = BackendSpec("native-test", original.contracts,
                        physics=replace(original.physics, overrides={"EEFPoseController": "local:Native"}))
     monkeypatch.setitem(registry._RUNTIME, spec.name, spec)
-    world = make_world(SceneSpec(.01), physics="reference")
+    world = make_world(SceneSpec(.01), physics=spec.name)
     monkeypatch.setattr(registry, "_load", lambda path: Native)
-    world.backend_name = spec.name
     assert type(EEFPoseController(world, "eef", "arm", "tcp")) is Native
     assert type(EEFPoseController(world, "eef", "arm", "tcp", solver="native")) is Native
     portable = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")
     assert type(portable) is EEFPoseController and isinstance(portable.solver, PortableIK)
-    world.backend_name = "reference"
+    world = make_world(SceneSpec(.01), physics="reference")
     with pytest.raises(ValueError, match="No native"):
         EEFPoseController(world, "eef", "arm", "tcp", solver="native")
 

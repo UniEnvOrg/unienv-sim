@@ -153,8 +153,13 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        self._call("compile")
+        self._native_report = self._call("compile")
         self._refresh_contract()
+
+    def native_element(self, name):
+        if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
+            return super().native_element(name)
+        raise NotImplementedError(f"Native element {name!r} lives in the simulator host; see build_report() for its disposition")
 
     def _refresh_contract(self):
         self._state_cache = None

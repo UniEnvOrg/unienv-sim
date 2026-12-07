@@ -54,6 +54,9 @@ class PhysicsCapabilities:
     #: Floating entity roots are not internal joints.
     unsupported_internal_joints: FrozenSet[Literal["planar", "floating"]] = frozenset()
 
+    #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
+    derived_sensors: FrozenSet[str] = frozenset()
+
     def __post_init__(self):
         if self.worlds_per_process is not None and (type(self.worlds_per_process) is not int or self.worlds_per_process < 1):
             raise ValueError("worlds_per_process must be a positive integer or None")

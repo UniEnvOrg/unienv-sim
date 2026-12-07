@@ -1,0 +1,49 @@
+# Sensor nodes
+
+Sensor nodes own the observation contract, not the simulator. The composer uses the native override if one is registered; `impl="generic"` forces the derived implementation and `impl="unienv-sim-mujoco"`, for example, requires that distribution's native implementation. A native implementation contributes [native elements](native-elements.md) during construction. The observation space records `computed="native"` or `"derived"` and `world.build_report()["sensors"]` records the chosen configuration. Noise, latency and dropout are separate wrappers, not part of these nodes.
+
+```python
+--8<-- "examples/sensor_nodes.py"
+```
+
+Output:
+
+```text
+specific force: [[0.   0.   9.81]]
+joint effort shape: (1, 1)
+selection: {'imu': 'native', 'effort': 'derived'}
+```
+
+## Contracts
+
+All arrays start with the batch dimension. Mounts name an ordinary rigid `(entity, link)` and an optional local `Pose` (metres and unit **wxyz** quaternion). Axis vectors and local output coordinates refer to the resulting sensor frame. Read dynamic signals after stepping; for example, derived IMU acceleration and derived taxel pressure are NaN until the first control step after reset.
+
+| Node | Output | Definition |
+| --- | --- | --- |
+| `IMUNode` | `specific_force (N,3)`, `angular_velocity (N,3)`, `orientation (N,4)` | Proper acceleration `a − g` in m/s², right-handed angular velocity in rad/s (both in sensor coordinates), and sensor-to-world orientation in **wxyz**. Stationary upright reads +9.81 m/s² on +Z in Earth's gravity. Derived acceleration differences the mounted point's world velocity across the control interval; native values are the simulator's sampled readings. |
+| `ForceTorqueNode` | `wrench (N,6)` | Parent-on-child transmitted wrench across a non-root link's cut. Force `(Fx,Fy,Fz)` in N then moment `(Tx,Ty,Tz)` in N·m, about the sensor origin and expressed in its frame. A supported stationary hanging mass reads upward force. This is not a net contact-force sensor. |
+| `JointTorqueNode` | `effort (N,J)` | Total applied actuator effort at the selected scalar joints, in canonical joint order and sign (torque in N·m for hinges, force in N for slides). It excludes separate passive joint damping, armature inertia and external constraints. It reports the load on an actuator holding position, not the torque gravity would induce on an unactuated joint. |
+| `RangeNode` | `range (N,R)` | Distance in metres along each sensor-local ray in caller order, from the sensor origin against collision geometry (not the visual asset and not the mounting link). Directions are normalized. `+inf` denotes a miss or a distance above `max_range`. |
+| `TactileNode` | `pressure (N,ny,nx)` | Positive compressive pressure in Pa, defined by the planar taxel grid below. |
+
+### Taxel region
+
+A pad is a surface region of **one link**, not new collision geometry. Its XY plane is centered at its `pose`, with outward normal +Z. Match it to the link's collision surface. `size=(width_x,height_y)` and `shape=(ny,nx)` define uniformly sized taxels; indices increase along the corresponding positive axes from the lower-left corner. For example, a 2 by 2 grid has its positive-X, positive-Y taxel at `[1,1]`. Bounds in X and Y are lower-inclusive and upper-exclusive. A contact point is counted only if it lies within `abs(local_z) <= depth/2` and belongs to that link. Its force **on the link** contributes `max(0, -Fz)` to the unique taxel containing that point. Divide its total compression by taxel area to get pressure. The sum of the loaded taxels times their areas gives the resolved normal load on the pad. Depth only gates point acceptance; it is not material compliance. No shear channel is currently exposed.
+
+### Backend limits
+
+| Backend | IMU | Force/torque | Joint effort | Range | Tactile |
+| --- | --- | --- | --- | --- | --- |
+| MuJoCo | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
+| MJWarp | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
+| MJX | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
+| Genesis | Native / derived | — | Derived | Native (restricted) / derived | Derived |
+| Reference (testing) | — | — | — | Derived | — |
+
+MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force `impl="generic"` with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install `unienv-sim[sensors]` when using it outside a simulator environment with Warp and mesh support.
+
+Genesis's native `ContactForce` is not a joint-cut wrench. Its native `JointTorque` includes passive effort and armature terms outside this node's contract. MuJoCo `touch` and Genesis's model-driven tactile sensors do not implement the projected, disjoint contact bins above; raw native sensors can still be added explicitly for backend-specific nodes. The portable tactile node uses rigid–rigid solver contact positions and forces. It does not model deformation or interpolate force between taxels.
+
+With hosted physics, derived `RangeNode(..., impl="generic")` works against the client’s state snapshot. The other sensor nodes need direct solver access and are rejected at freeze rather than reading unavailable native objects. Stateless native element declarations themselves can still be built in the host.
+
+For recording, save the frozen scene and the build report. `sensor_from_config(world, name, report["sensors"][name])` recreates the node configuration before the new world freezes, resolving the implementation on the new backend. Replaying states alone does not recreate dynamic signals that depend on a solver step or a history window.

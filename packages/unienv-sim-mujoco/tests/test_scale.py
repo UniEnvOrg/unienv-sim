@@ -66,7 +66,7 @@ def test_unrepresentable_object_scales_are_rejected_at_composition(physics, scal
     block = ObjectSpec("variant", _block(), scale=scale)
     scene = SceneSpec(.02, slots=[ObjectSlot("target", [block])])
     with pytest.raises(ValueError, match=fr"{physics}.*target/variant.*{message}"):
-        make_world(scene, physics=physics, num_envs=2)
+        make_world(scene, physics=physics, num_envs=2).freeze_scene()
 
 
 def test_fixed_scale_and_full_reload_keep_asset_and_placement_separate():
@@ -86,10 +86,15 @@ def test_fixed_scale_and_full_reload_keep_asset_and_placement_separate():
         np.testing.assert_allclose(w.state()["block"]["root_pose"][:, :3], [[.02, .03, .8]] * 2, atol=1e-6)
         w.reset(mask=[False, True])
         block.scale = 3.
-        with pytest.raises(ValueError, match="requires a full reload"):
-            w.reset(mask=[False, True])
+        with pytest.raises(RuntimeError, match="Scene is frozen"):
+            w.scene.replace(block, owner="scale-test")
         initialize(w)
-        np.testing.assert_allclose(w.asset_ir("block").frames[0].origin.position, [.3, .6, .9])
+        np.testing.assert_allclose(w.asset_ir("block").frames[0].origin.position, [.2, .4, .6])
+        w2 = initialize(make_world(SceneSpec(.02, objects=[block]), physics="mujoco", num_envs=2))
+        try:
+            np.testing.assert_allclose(w2.asset_ir("block").frames[0].origin.position, [.3, .6, .9])
+        finally:
+            w2.close()
     finally:
         w.close()
 

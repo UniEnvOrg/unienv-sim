@@ -31,7 +31,7 @@ def test_choice_is_rejected_at_the_material_boundary(tmp_path):
     options = Alternatives(Alternative(0, Choice([PBRMaterial(), PBRMaterial(metallic=.5)])))
     overrides = AssetOverrides(geoms={"base/draw": GeomOverride(material=options)})
     with pytest.raises(ValueError, match="per-environment Choice/distributions"):
-        make_world(SceneSpec(.02, objects=[ObjectSpec("box", source, overrides=overrides)]), physics="reference")
+        make_world(SceneSpec(.02, objects=[ObjectSpec("box", source, overrides=overrides)]), physics="reference").freeze_scene()
 
 
 def test_variant_materials_keep_same_physics_and_report(tmp_path):
@@ -48,8 +48,10 @@ def test_variant_materials_keep_same_physics_and_report(tmp_path):
         for v in ("gl", "filament")])
     world = make_world(scene, physics="mujoco")
     try:
-        assert world.render_pipeline._renderer_for(("mujoco", "gl")) is world
-        assert world.render_pipeline._renderer_for(("mujoco", "filament")) is not world
+        world.freeze_scene()
+        pipeline = world.render_pipeline
+        assert pipeline._renderer_for(("mujoco", "gl")) is pipeline.world
+        assert pipeline._renderer_for(("mujoco", "filament")) is not pipeline.world
         report = world.asset_report()["materials"]
         assert report["mujoco.gl"]["box"]["base/draw"]["option"] == "flat"
         assert report["mujoco.filament"]["box"]["base/draw"]["option"] == "rich"

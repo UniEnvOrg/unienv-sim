@@ -12,6 +12,7 @@ def test_remote_world_state_and_masked_writes():
     pytest.importorskip("mujoco")
     scene = arm_scene()
     w = make_world(scene, physics="mujoco", num_envs=3, physics_host=HostConfig())
+    w.freeze_scene()
     proc = w._session.process
     try:
         initialize(w)
@@ -35,6 +36,7 @@ def test_split_remote_render_mask_and_labels():
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
                        render_mask=np.array([False, True, False]), render_host=HostConfig(),
                        render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
+    world.freeze_scene()
     proc = world.render_pipeline.renderers["reference-camera"]._session.process
     try:
         initialize(world)
@@ -51,7 +53,7 @@ def test_split_remote_render_mask_and_labels():
 
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
-        make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig())
+        make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
     assert "Traceback" in str(err.value)
 
 
@@ -70,9 +72,10 @@ def test_attach_single_lease_then_reopen(tmp_path):
             sleep(.02)
         address = HostConfig(address=ready.read_text().strip(), call_timeout=10)
         first = make_world(arm_scene(), physics="reference", physics_host=address)
+        first.freeze_scene()
         try:
             with pytest.raises(RemoteError, match="already owns a simulator"):
-                make_world(arm_scene(), physics="reference", physics_host=address)
+                make_world(arm_scene(), physics="reference", physics_host=address).freeze_scene()
         finally:
             first.close()
         second = make_world(arm_scene(), physics="reference", physics_host=address)
@@ -130,11 +133,63 @@ def test_host_functional_mjx_as_stateful_world():
         w.close()
 
 
+def test_host_builds_native_elements_from_frozen_contributions():
+    from unienv_sim import NativeElement, SceneSpec
+
+    pytest.importorskip("mujoco")
+    scene = arm_scene()
+    w = make_world(SceneSpec(scene.control_dt), physics="mujoco", physics_host=HostConfig())
+    w.scene.add_robot(scene.robots[0], owner="assembly")
+    w.scene.add_native_element(NativeElement("encoder", "mujoco:physics", "sensor",
+                                             {"type": "jointpos", "joint": ["arm", "elbow"]}), owner="instrumentation")
+    w.scene.add(NativeElement("elsewhere", "other-backend", "opaque"), owner="base")
+    try:
+        initialize(w)
+        rows = w.build_report()["native_elements"]
+        assert rows["encoder"]["status"] == "built" and rows["encoder"]["owner"] == "instrumentation"
+        assert rows["elsewhere"]["status"] == "ignored"
+        with pytest.raises(NotImplementedError, match="encoder.*lives in the simulator host"):
+            w.native_element("encoder")
+        initialize(w)
+        assert w.build_report()["native_elements"] == rows
+    finally:
+        w.close()
+
+
+def test_remote_freeze_rejects_in_process_callback():
+    from unienv_sim import NativeElement, SceneSpec
+
+    w = make_world(SceneSpec(.02), physics="reference", physics_host=HostConfig())
+    w.scene.add(NativeElement("prototype", "reference", "something", callback=lambda *_: None), owner="prototype-node")
+    with pytest.raises(ValueError, match="prototype.*prototype-node.*non-recordable"):
+        w.freeze_scene()
+    assert not w.scene_frozen
+
+
+def test_hosted_derived_range_uses_client_collision_snapshot():
+    from unienv_sim import make_env
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.nodes import RangeNode
+
+    pytest.importorskip("mujoco")
+    pytest.importorskip("warp")
+    scene, params = sensor_case("Range")
+    world = make_world(scene, physics="reference", physics_host=HostConfig())
+    sensor = RangeNode(world, "ray", impl="generic", **params)
+    env = make_env(world, [sensor])
+    try:
+        response, *_ = env.step(None)
+        np.testing.assert_allclose(response["range"], [[2.0, np.inf]], atol=.001)
+        assert world.build_report()["sensors"]["ray"]["computed"] == "derived"
+    finally:
+        env.close()
+
+
 def test_remote_rejects_unavailable_drawing_device_on_host():
     scene = _projection_scene("reference-camera", ("rgb",))
     with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
         make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(),
-                   render_options={"reference-camera": {"device": "gpu:vulkan"}})
+                   render_options={"reference-camera": {"device": "gpu:vulkan"}}).freeze_scene()
     assert err.value.type == "GraphicsUnavailable"
 
 
@@ -152,7 +207,9 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
                       cameras=[CameraSpec(v, (24, 24), Intrinsics(20, 20, 12, 12), outputs={
                           "rgb": f"reference-camera.{v}", "seg_link": f"reference-camera.{v}"}) for v in ("points", "flat")])
     with pytest.raises(ValueError, match="separate renderer instances"):
-        make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(address="tcp://127.0.0.1:1"))
+        world = make_world(scene, physics="reference", render="reference-camera",
+                           render_host=HostConfig(address="tcp://127.0.0.1:1"))
+        world.freeze_scene()
     world = make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(), render_options={"reference-camera": {
                            "graphics": {"flat": "numpy", "points": "numpy"},
                            "device": {"flat": "cpu", "points": "cpu"}}})
