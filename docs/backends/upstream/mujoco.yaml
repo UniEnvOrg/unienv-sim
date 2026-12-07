@@ -75,3 +75,10 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.
   probe: null
+- feature: assets.mjcf.attached_fitted_primitive
+  rung: exact
+  fallback: Compile the source's mesh-to-primitive fit once and attach the resolved primitive in the same local frame.
+  reason: MjSpec uses the destination compiler's fitaabb flag for attached geometries. A child fitted to its bounding box can shrink or move when the parent defaults to its inertia-based fit.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The attachment compiler preserves the equivalent source-local primitive fits with mixed fitting flags.
+  probe: null

@@ -28,6 +28,8 @@ def classify_build(backend, detail, *, imported=True):
     text = detail.lower()
     if backend == 'mjx' and ('collisions not implemented' in text or 'scan across model with zero dofs unsupported' in text):
         return 'upstream'
+    if backend == 'mjwarp' and 'notimplementederror: actuator plugins not supported.' in text:
+        return 'upstream'
     if backend == 'isaaclab' and (
         ('get_joint_acc_from_joint_vel' in text and 'proxyarray' in text)
         or ("backend 'isaaclab': unsupported internal joint coordinates" in text
