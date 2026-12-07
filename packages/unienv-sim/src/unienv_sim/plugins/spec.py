@@ -5,7 +5,7 @@ so installed backends can be listed and checked without importing them; classes 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Mapping, Optional, Tuple
+from typing import Literal, Mapping, Optional, Tuple
 
 from ..world.capabilities import PhysicsCapabilities, RenderCapabilities
 
@@ -62,3 +62,7 @@ class BackendSpec:
     hosting: Hosting = field(default_factory=Hosting)
     #: Native handle type, documentation only (e.g. "genesis.Scene").
     native_handle: str = ""
+    #: "simulator" for real simulators; "testing" for contract test doubles such as the built-in
+    #: reference backend. Testing backends are left out of the support matrix and of drift
+    #: comparisons, which are only meaningful between simulators.
+    purpose: Literal["simulator", "testing"] = "simulator"

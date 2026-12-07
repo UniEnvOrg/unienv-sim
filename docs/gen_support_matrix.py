@@ -126,7 +126,10 @@ def outcome_rows(report, name):
 
 specs = registered_specs()
 reports, drift = load_reports()
-names = list(specs)
+# Testing backends (the kinematic reference double) are not simulators: they get their own short
+# section below instead of columns in the matrix, and are left out of the drift table.
+testing = [n for n in specs if specs[n][1].purpose == "testing"]
+names = [n for n in specs if n not in testing]
 link = {n: f"[{n}]({PAGES[n]})" if n in PAGES else f"`{n}`" for n in names}
 
 out = []
@@ -139,7 +142,8 @@ w("!!! info \"Generated at build time\"\n"
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
 w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
   "a spec but no report, and **failing** otherwise. Backends that are still being built (MJX, "
-  "Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md).\n\n")
+  "Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md). "
+  "Testing backends are listed separately at the end, not as simulators.\n\n")
 
 w("## Overview\n\n")
 rows = []
@@ -183,7 +187,7 @@ w(table(["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v
         rows))
 
 w("\n## Conformance reports\n\n")
-for name in names:
+for name in names + testing:
     report = reports.get(name)
     if report is None:
         continue
@@ -212,11 +216,11 @@ for name in names:
 if drift:
     w("## Drift between backends\n\n")
     w(f"From [`{drift['file']}`](reports/{drift['file']}): the same L1 start and the same actuator commands at "
-      "matching control ticks on two backends, compared on L0 state. Drift is **reported, not gated**. The "
-      "reference backend is a kinematic test double, so differences against a physics engine are expected "
-      "(its box does not fall, and its joints reach their targets in one step).\n\n")
+      "matching control ticks on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
     rows = []
     for pair in drift["drift"]:
+        if pair.get("reference") in testing or pair.get("candidate") in testing:
+            continue
         steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
         if "error" in pair:
             rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", "",
@@ -225,6 +229,16 @@ if drift:
             rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
     w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
+
+if testing:
+    w("\n## Testing backends\n\n")
+    w("Contract test doubles, not simulators: they have no dynamics, so they are not in the matrix above "
+      "and are never compared for drift. They run the conformance kit (reports above) to check the kit "
+      "itself, and back the core's tests and the [plugin guide](../guides/writing-a-backend.md).\n\n")
+    w(table(["Backend", "Roles", "Status"],
+            [[link[n] if n in link else f"[{n}]({PAGES[n]})" if n in PAGES else f"`{n}`",
+              " + ".join(r for r in ("physics", "render") if getattr(specs[n][1], r)),
+              f"**{status(n, specs[n][1], reports.get(n))}**"] for n in testing]))
 
 with mkdocs_gen_files.open(OUT, "w") as fd:
     fd.write("".join(out))
