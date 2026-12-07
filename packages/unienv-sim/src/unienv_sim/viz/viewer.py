@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass
-from math import ceil, sqrt
 from queue import Empty, SimpleQueue
 from threading import RLock
 from time import monotonic
@@ -17,6 +16,7 @@ from ..assets.deformables import rest_geometry, surface_mesh
 from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
+from .layout import env_layout
 from ._viewer_assets import gaussian_splats, link_glbs, viewer_glb
 from ..state.arrays import to_numpy
 
@@ -52,19 +52,21 @@ class Viewer:
     def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=False,
                  host="127.0.0.1", port=8080, server=None, cameras=None, camera_hz=15.0,
                  plots=None, plot_reward=True, history=240):
-        if layout not in {"grid", "single"}:
-            raise ValueError("Viewer layout must be 'grid' or 'single'")
-        if instanced and layout != "grid":
+        single = isinstance(layout, str) and layout == "single"
+        if instanced and not (isinstance(layout, str) and layout == "grid"):
             raise ValueError("Viser instancing is only available for grid layout")
         if not 1 <= max_envs <= 64 or spacing <= 0 or history < 2 or camera_hz <= 0:
             raise ValueError("Viewer needs 1–64 envs, positive spacing and camera_hz, and history >= 2")
-        ids = world.env_ids(mask)[:max_envs]
-        if not len(ids):
+        selection = np.zeros(world.batch_size, dtype=bool)
+        selection[world.env_ids(mask)] = True
+        offsets = env_layout(selection, "grid" if single else layout, spacing, max_envs)
+        ids = tuple(offsets)
+        if not ids:
             raise ValueError("Viewer mask must select at least one environment")
         self.world, self.env = world, env
         self.env_ids = tuple(map(int, ids))
         self._row = dict(zip(self.env_ids, range(len(ids))))
-        self._layout, self._closed, self._owns_server = layout, False, server is None
+        self._layout, self._closed, self._owns_server = ("single" if single else "grid"), False, server is None
         self._control = SimpleQueue()
         self._folders = []
         self._root = "/unienv"
@@ -97,7 +99,7 @@ class Viewer:
         self._instanced = instanced
         self._unsubscribe = world.viz.subscribe()
         try:
-            self._setup_scene(spacing)
+            self._setup_scene(spacing, offsets, square=isinstance(layout, str) and layout == "grid")
             self._setup_gui(history, uplot)
             if world.is_built:
                 self.update()
@@ -105,21 +107,26 @@ class Viewer:
             self.close()
             raise
 
-    def _setup_scene(self, spacing):
+    def _setup_scene(self, spacing, offsets, *, square):
         scene = self.server.scene
         scene.set_up_direction("+z")
         scene.add_frame(self._root, show_axes=False)
-        cols = ceil(sqrt(len(self.env_ids)))
         grid = self._layout == "grid"
         self._envs = {env_id: scene.add_frame(f"{self._root}/env_{env_id}", show_axes=False,
-                      position=(spacing * (i % cols), spacing * (i // cols), 0) if grid else (0, 0, 0),
-                      visible=grid or i == 0) for i, env_id in enumerate(self.env_ids)}
+                      position=offsets[env_id] if grid else (0, 0, 0), visible=grid or i == 0)
+                      for i, env_id in enumerate(self.env_ids)}
         self._grid_positions = np.asarray([root.position for root in self._envs.values()], dtype=np.float32)
-        extent = spacing * (cols - 1) if grid else 0.0
-        scene.add_grid(f"{self._root}/grid", width=extent + spacing, height=extent + spacing,
-                       position=(extent / 2, extent / 2, -0.002), cell_size=0.25, section_size=1)
-        self.server.initial_camera.position = (1.8 + extent, -2.0 - extent * .25, 1.55 + extent * .6)
-        self.server.initial_camera.look_at = (extent / 2, extent / 2, .45)
+        positions = np.asarray(list(offsets.values()))[:, :2] if grid else np.zeros((1, 2))
+        low, high = positions.min(axis=0), positions.max(axis=0)
+        if square:
+            high = low + max(high - low)
+        cx, cy = (low + high) / 2
+        width, height = high - low
+        extent = max(width, height)
+        scene.add_grid(f"{self._root}/grid", width=width + spacing, height=height + spacing,
+                       position=(cx, cy, -0.002), cell_size=0.25, section_size=1)
+        self.server.initial_camera.position = (cx + 1.8 + extent / 2, cy - 2.0 - extent * .75, 1.55 + extent * .6)
+        self.server.initial_camera.look_at = (cx, cy, .45)
         slots = {slot_asset_key(slot.name, obj.name): (slot.name, index, slot_entity(slot.name, obj.name))
                  for slot in self.world.scene.slots for index, obj in enumerate(slot.choices)}
         deformables = {item.name: item for item in self.world.scene.deformables}
