@@ -94,3 +94,28 @@ def test_flex_contact_override_maps_independently_of_bulk_damping():
         np.testing.assert_allclose(m.flex_damping, [.002])
     finally:
         world.close()
+
+
+def test_calibrate_reports_held_out_conditions_and_gates_application(monkeypatch, tmp_path):
+    from unienv_sim.conformance import deformable_cases as cases
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+
+    def fake_trace(backend, case, material, *, device, platen_mass=.75):
+        assert device == "cpu"
+        gain = 1. if backend == "genesis" else material.overrides[backend]["young"]
+        # Candidate can fit the training point exactly, but not either holdout.
+        slope = 0. if backend == "genesis" else .3
+        return np.array([[gain + slope * (platen_mass - .75)]])
+
+    monkeypatch.setattr(cases, "trace", fake_trace)
+    params = {"young": (.5, .1, 2.)}
+    args = ("mujoco", ("volume_compression",), DeformableMaterial(), params)
+    result = cases.calibrate(*args, device="cpu", reference_device="cpu")
+    assert result.channel_relative_rmse["volume_compression"][0] < 1e-5
+    assert result.validation_channel_relative_rmse["volume_compression/platen_mass=0.25"] == pytest.approx((.15,))
+    assert result.baseline_validation_channel_relative_rmse["volume_compression/platen_mass=1.5"] == pytest.approx((.275,))
+    assert cases.calibrate(*args, device="cpu", reference_device="cpu") == result
+    with pytest.raises(ValueError, match="held out"):
+        result.apply(args[2])
+    assert result.apply(args[2], max_relative_rmse=None).calibration["mujoco"]

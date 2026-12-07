@@ -32,22 +32,31 @@ class CalibrationResult:
     baseline_channel_relative_rmse: Mapping[str, tuple[float, ...]] = field(default_factory=dict)
     converged: bool | None = None
     termination: str = ""
+    validation_channel_relative_rmse: Mapping[str, tuple[float, ...]] = field(default_factory=dict)
+    baseline_validation_channel_relative_rmse: Mapping[str, tuple[float, ...]] = field(default_factory=dict)
 
     def fallback(self, entity):
         errors = ", ".join(f"{case}={value:.4g}" for case, value in self.relative_rmse.items())
+        worst_validation = max((max(v) for v in self.validation_channel_relative_rmse.values()), default=None)
+        if worst_validation is not None:
+            errors += f"; worst held-out channel={worst_validation:.4g}"
         return FallbackItem("deformable.calibration", entity, "approximated", f"{self.reference} reference; relative RMSE: {errors}")
 
     def apply(self, material, *, max_relative_rmse=.10):
         """Apply an opt-in native fit, rejecting poor fits unless explicitly allowed.
 
-        Check each observable, not only the average for each fixture. Pass
+        Check each fitted and held-out observable, not only fixture averages. Pass
         ``max_relative_rmse=None`` to use a measured approximation knowingly.
         """
         if max_relative_rmse is not None:
             if not np.isfinite(max_relative_rmse) or max_relative_rmse < 0:
                 raise ValueError("max_relative_rmse must be finite and nonnegative or None")
-            poor = [case for case, value in self.relative_rmse.items()
-                    if max((value, *self.channel_relative_rmse.get(case, ()))) > max_relative_rmse]
+            errors = {case: (value, *self.channel_relative_rmse.get(case, ()))
+                      for case, value in self.relative_rmse.items()}
+            errors.update({f"{case} (held out)": values
+                           for case, values in self.validation_channel_relative_rmse.items()})
+            poor = [case for case, values in errors.items()
+                    if any(not np.isfinite(v) or v > max_relative_rmse for v in values)]
             if poor:
                 raise ValueError(f"{self.backend}: calibration exceeds relative RMSE {max_relative_rmse:g} "
                                  f"for {', '.join(poor)}; pass max_relative_rmse=None to accept the approximation")
@@ -55,6 +64,34 @@ class CalibrationResult:
         native.update(self.overrides)
         return replace(material, overrides={**material.overrides, self.backend: native},
                        calibration={**material.calibration, self.backend: asdict(self)})
+
+
+def _as_channels(trace):
+    v = np.asarray(trace, dtype=np.float64)
+    if not v.size or not np.isfinite(v).all():
+        raise ValueError("Calibration traces must be nonempty and finite")
+    return v.reshape(len(v), -1) if v.ndim else v.reshape(1, 1)
+
+
+def _scale(target):
+    return np.maximum(np.sqrt(np.mean(target**2, axis=0)), 1e-8)
+
+
+def _channel_rmse(residual):
+    return tuple(map(float, np.sqrt(np.mean(residual**2, axis=0))))
+
+
+def _normalized_error(actual, expected, scale):
+    value = _as_channels(actual)
+    if value.shape != expected.shape:
+        raise ValueError("Calibrated and reference traces must have the same shape")
+    return (value - expected) / scale
+
+
+def channel_relative_rmse(actual, reference):
+    """Relative RMSE per observed channel, using the same scale as the fit."""
+    expected = _as_channels(reference)
+    return _channel_rmse(_normalized_error(actual, expected, _scale(expected)))
 
 
 def fit_calibration(measure, target, parameters, *, backend, reference, max_evaluations=30):
@@ -72,11 +109,8 @@ def fit_calibration(measure, target, parameters, *, backend, reference, max_eval
     keys, cases = tuple(parameters), tuple(target)
     if not keys or not cases:
         raise ValueError("Calibration needs at least one parameter and one reference case")
-    target = {k: np.asarray(v, dtype=np.float64) for k, v in target.items()}
-    if any(not v.size or not np.isfinite(v).all() for v in target.values()):
-        raise ValueError("Reference traces must be nonempty and finite")
-    target = {k: v.reshape(len(v), -1) if v.ndim else v.reshape(1, 1) for k, v in target.items()}
-    scale = {k: np.maximum(np.sqrt(np.mean(v**2, axis=0)), 1e-8) for k, v in target.items()}
+    target = {k: _as_channels(v) for k, v in target.items()}
+    scale = {k: _scale(v) for k, v in target.items()}
     start, lo, hi = np.array(list(parameters.values()), dtype=float).T
     if not np.isfinite([start, lo, hi]).all() or np.any(hi <= lo) or np.any((start < lo) | (start > hi)):
         raise ValueError("Use finite bounds with lower < upper and initial within the bounds")
@@ -89,15 +123,7 @@ def fit_calibration(measure, target, parameters, *, backend, reference, max_eval
         actual = measure(values(x))
         if actual.keys() != target.keys():
             raise ValueError("Calibrated and reference cases must agree")
-        residuals = {}
-        for k, expected in target.items():
-            v = np.asarray(actual[k], dtype=np.float64)
-            if v.size:
-                v = v.reshape(len(v), -1) if v.ndim else v.reshape(1, 1)
-            if v.shape != expected.shape or not np.isfinite(v).all():
-                raise ValueError(f"Invalid calibration trace for {k!r}")
-            residuals[k] = (v-expected)/scale[k]
-        return residuals
+        return {k: _normalized_error(actual[k], expected, scale[k]) for k, expected in target.items()}
 
     evaluations = 0
 
@@ -128,7 +154,7 @@ def fit_calibration(measure, target, parameters, *, backend, reference, max_eval
         return {k: float(np.sqrt(np.mean(v*v))) for k, v in errors.items()}
 
     def channel_rms(errors):
-        return {k: tuple(map(float, np.sqrt(np.mean(v*v, axis=0)))) for k, v in errors.items()}
+        return {k: _channel_rmse(v) for k, v in errors.items()}
 
     return CalibrationResult(backend, reference, cases, values(fit.x), rms(final), rms(initial), evaluations + 2,
                              channel_relative_rmse=channel_rms(final), baseline_channel_relative_rmse=channel_rms(initial),
@@ -156,13 +182,14 @@ def cache_calibration(document, generate):
                 finally:
                     staged.unlink(missing_ok=True)
         mark_used(path)
-    for key in ("channel_relative_rmse", "baseline_channel_relative_rmse"):
+    for key in ("channel_relative_rmse", "baseline_channel_relative_rmse",
+                "validation_channel_relative_rmse", "baseline_validation_channel_relative_rmse"):
         if key in data:
             data[key] = {case: tuple(values) for case, values in data[key].items()}
     return CalibrationResult(**{**data, "cases": tuple(data["cases"])})
 
 
 def calibration_inputs(backend, reference, cases, material, parameters):
-    return {"suite": 2, "backend": backend, "reference": reference,
+    return {"suite": 3, "backend": backend, "reference": reference,
             "versions": {b: simulator_versions(b) for b in {backend, reference}},
             "cases": list(cases), "material": asdict(material), "parameters": parameters}

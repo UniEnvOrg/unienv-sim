@@ -7,7 +7,8 @@ import numpy as np
 from unienv_sim import (Asset, Attachment, ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec,
                         ParticleBlock, PhysicsSpec, Pose, RobotSpec, Rod, SceneSpec, VolumeGrid, make_world)
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, Link, Sphere
-from unienv_sim.assets.calibration import REFERENCES, cache_calibration, calibration_inputs, fit_calibration
+from unienv_sim.assets.calibration import (REFERENCES, cache_calibration, calibration_inputs, channel_relative_rmse,
+                                           fit_calibration)
 
 from .scenes import host, initialize
 
@@ -151,24 +152,43 @@ def trace(backend, case, material, *, device=None, timestep=None, platen_mass=.7
         world.close()
 
 
-def calibrate(backend, cases, material, parameters, *, reference=None, max_evaluations=16):
+def calibrate(backend, cases, material, parameters, *, reference=None, max_evaluations=16,
+              device=None, reference_device=None):
+    """Fit nominal fixtures; validate volume responses at two held-out loads/heights."""
     cases = tuple(cases)
     refs = {REFERENCES[k] for k in cases}
     if not cases or (reference is None and len(refs) != 1):
         raise ValueError("Fit a nonempty suite with one reference backend")
     reference = reference or refs.pop()
-    document = {**calibration_inputs(backend, reference, cases, material, parameters), "max_evaluations": max_evaluations}
+    validation = {"volume_compression": (dict(platen_mass=.25), dict(platen_mass=1.5)),
+                  "volume_bounce": (dict(drop_height=.25), dict(drop_height=.45))}
+    held_out = {f"{case}/{key}={value:g}": (case, cfg)
+                for case in cases for cfg in validation.get(case, ()) for key, value in cfg.items()}
+    document = {**calibration_inputs(backend, reference, cases, material, parameters), "max_evaluations": max_evaluations,
+                "device": None if device is None else str(device),
+                "reference_device": None if reference_device is None else str(reference_device),
+                "held_out": held_out}
 
     def generate():
-        targets = {case: trace(reference, case, material) for case in cases}
+        def patch(values):
+            return replace(material, overrides={**material.overrides,
+                           backend: {**material.overrides.get(backend, {}), **values}})
+
+        targets = {case: trace(reference, case, material, device=reference_device) for case in cases}
 
         def measure(values):
-            patched = replace(material, overrides={**material.overrides,
-                              backend: {**material.overrides.get(backend, {}), **values}})
-            return {case: trace(backend, case, patched) for case in cases}
+            return {case: trace(backend, case, patch(values), device=device) for case in cases}
 
-        return fit_calibration(measure, targets, parameters, backend=backend, reference=reference,
-                               max_evaluations=max_evaluations)
+        fit = fit_calibration(measure, targets, parameters, backend=backend, reference=reference,
+                              max_evaluations=max_evaluations)
+        held_base, held_fit = {}, {}
+        baseline = patch({key: limits[0] for key, limits in parameters.items()})
+        fitted = patch(fit.overrides)
+        for label, (case, cfg) in held_out.items():
+            target = trace(reference, case, material, device=reference_device, **cfg)
+            held_base[label] = channel_relative_rmse(trace(backend, case, baseline, device=device, **cfg), target)
+            held_fit[label] = channel_relative_rmse(trace(backend, case, fitted, device=device, **cfg), target)
+        return replace(fit, validation_channel_relative_rmse=held_fit, baseline_validation_channel_relative_rmse=held_base)
 
     return cache_calibration(document, generate)
 
