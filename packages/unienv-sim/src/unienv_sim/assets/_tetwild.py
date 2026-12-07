@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from ._stat_cache import snapshot
-from .ir import _file_hash
+from .ir import file_hash
 
 
 @lru_cache(maxsize=8)
@@ -20,7 +20,7 @@ def _identity(path, state):
     required = ('--input', '--output', '--not-sort-input', '--no-binary')
     if any(option not in text for option in required):
         raise ValueError('The configured fTetWild binary lacks the deterministic CLI switches')
-    return str(path), _file_hash(Path(path)), '--max-threads' in text
+    return str(path), file_hash(Path(path)), '--max-threads' in text
 
 
 def mesher():

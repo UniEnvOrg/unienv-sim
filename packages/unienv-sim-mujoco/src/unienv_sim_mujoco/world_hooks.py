@@ -11,20 +11,17 @@ from .model import Part, mj
 class FamilyWorldMixin:
     """Backend-side hooks shared by the MuJoCo family worlds."""
 
-    def _init_render_inputs(self) -> None:
-        # Declared locally until core Renderer owns the composer inputs.
-        self._backdrop_geometry = {}
-        self._lighting_plans = {}
-        self._render_routes = {}
-        self._requested_render_options = {}
-
-    _sensor_motion = sensors.motion
-    _sensor_joint_effort = sensors.joint_effort
+    read_mount_motion = sensors.motion
+    bind_joint_effort_reader = sensors.joint_effort
 
     @property
     def host_model(self) -> mj.MjModel:
         """The compiled host template, not a row's mutable runtime model."""
         return self._host
+
+    def native_model(self, env_id):
+        """MJX and MJWarp expose their compiled host topology for inspection."""
+        return self.host_model
 
     def _entity_parts(self, name: str) -> Sequence[Part]:
         if name in self._parts:
@@ -35,8 +32,8 @@ class FamilyWorldMixin:
         return (self._slots[slot][choice],)
 
     def _record_built_assets(self) -> None:
-        self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
-        self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
+        scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
+        self.record_built_assets({key: self._parts[key].ir for key in scales}, scales)
 
     def reload_envs(self, sample: SceneSample, mask) -> None:
         # The masked sampler retains reload-mode choices and compiled scales.

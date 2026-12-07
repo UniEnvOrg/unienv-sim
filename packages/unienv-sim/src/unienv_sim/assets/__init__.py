@@ -6,7 +6,7 @@ from .ir import (
 from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, NativeDiagnostic, AssetError, ImportResult, ExportResult,
                       Importer, Exporter, get_importer, get_exporter)
 from .asset import Asset, AssetHandle, Assets, ConsistencyReport
-from ._source_selection import AssetSelection
+from .source_selection import AssetSelection
 from .overrides import (MaterialOverride, LinkOverride, GeomOverride, JointOverride, ActuatorOverride,
                         AssetOverrides, apply_overrides)
 from typing import TYPE_CHECKING as _TYPE_CHECKING

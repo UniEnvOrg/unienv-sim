@@ -112,9 +112,10 @@ def test_native_override_dispatch_through_registry(monkeypatch):
                        physics=replace(original.physics, overrides={"EEFPoseController": "local:Native"}))
     monkeypatch.setitem(registry._RUNTIME, spec.name, spec)
     world = make_world(SceneSpec(.01), physics=spec.name)
-    monkeypatch.setattr(registry, "_load", lambda path: Native)
+    monkeypatch.setattr(registry, "load_symbol", lambda path: Native)
     assert type(EEFPoseController(world, "eef", "arm", "tcp")) is Native
     assert type(EEFPoseController(world, "eef", "arm", "tcp", solver="native")) is Native
+    assert type(EEFPoseController(world, "eef", "arm", "tcp", impl="generic")) is EEFPoseController
     portable = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")
     assert type(portable) is EEFPoseController and isinstance(portable.solver, PortableIK)
     world = make_world(SceneSpec(.01), physics="reference")
@@ -261,3 +262,33 @@ def test_analytic_pose_jacobian_matches_central_difference():
         up = _residual(fk.forward(q + h, fixed), target, np, weight)
         down = _residual(fk.forward(q - h, fixed), target, np, weight)
         np.testing.assert_allclose(jac[..., col], (up - down) / 2e-6, rtol=1e-7, atol=1e-8)
+
+
+def test_declared_native_solver_receives_clipped_gripper_command():
+    class NativeIK(NumpyDampedLeastSquaresIK):
+        uses_gripper_command = True
+        uses_joint_context = False
+
+        def __init__(self, world, controller):
+            super().__init__()
+            self.arguments = []
+
+        def solve(self, target, q_init, mask=None, *, gripper_command=None):
+            self.arguments.append(gripper_command.copy())
+            return q_init
+
+    class NativeController(EEFPoseController):
+        native_solver_factory = NativeIK
+
+    world = make_world(SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(_branches()))]), physics="reference")
+    ctrl = NativeController(world, "eef", "arm", "left_tcp", joints=("left",),
+                            gripper_joints=("finger",), solver="native")
+    env = make_env(world, [ctrl], render_mode=None)
+    try:
+        env.reset()
+        env.step(np.asarray([[0., 0., 0., 0., 0., 0., 1.]], np.float32))
+        grip, = ctrl.solver.arguments
+        np.testing.assert_allclose(grip, [[.08]])
+        np.testing.assert_allclose(world.state()["arm"][f.JOINT_POS][0, -1], .08)
+    finally:
+        env.close()

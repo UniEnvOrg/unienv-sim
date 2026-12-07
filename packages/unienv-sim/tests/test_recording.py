@@ -442,3 +442,26 @@ def test_recording_packs_only_selected_rows(tmp_path, monkeypatch):
             i = episode.metadata['env_index']
             assert i in (1, 3)
             np.testing.assert_array_equal(episode.frame(0)['state']['physics']['arm']['joint_pos'], final[i])
+
+
+@pytest.mark.parametrize("scale,expected", [(None, None), ([2., 3., 2.], None), ([2., 2., 2.], 2.)])
+def test_restore_effective_asset_irs_uses_uniform_recorded_scale_only(scale, expected):
+    from unienv_sim import ObjectSpec
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim.recording.render import restore_effective_asset_irs
+    from unienv_sim.scene.sample import SceneSample
+
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))]), physics="reference")
+    try:
+        world.freeze_scene()
+        original = world.asset_ir("box")
+        sample = {} if scale is None else {"scale": np.asarray([scale])}
+        world.adopt_scene_sample(SceneSample("build", np.array([0]), {"box": sample}))
+        restore_effective_asset_irs(world)
+        if expected is None:
+            assert not world.has_built_asset_override("box")
+        else:
+            assert world.has_built_asset_override("box")
+            assert world.asset_ir("box").links[0].inertial.mass == original.links[0].inertial.mass * expected**3
+    finally:
+        world.close()

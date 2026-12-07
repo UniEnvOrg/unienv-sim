@@ -28,7 +28,7 @@ def _rgb(self, channels, camera, rotation, rig, out, variant):
             rays = _rays(camera) @ rotation.T
             color = sample_texture(linear_texture(b.texture, b.layout), rays, b.rotation, b.layout)
         rgb += (1 - alpha[..., None]) * (intensity * color)
-    if self._requested_render_options.get(variant, {}).get('view'):
+    if self.render_plan.requested_options.get(variant, {}).get('view'):
         # Multilayer OpenEXR is scene-linear regardless of Blender's view
         # settings. Apply them with Blender's own OCIO transform after
         # compositing the portable background, then return display RGB.

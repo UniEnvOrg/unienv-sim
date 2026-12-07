@@ -1,6 +1,7 @@
 """Native Blender rendering with a shared scene and masked, packed pose updates."""
 from __future__ import annotations
 
+from dataclasses import replace
 import os
 from collections import defaultdict
 from contextlib import contextmanager
@@ -13,7 +14,7 @@ import numpy as np
 from unienv_sim import Intrinsics, rest_geometry
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.deformables import surface_mesh
-from unienv_sim.scene.sample import SceneSample, _mask_ids
+from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
@@ -23,16 +24,15 @@ from unienv_sim.state.kinematics import (
     link_pose_map,
 )
 from unienv_sim.state.layout import slot_entity
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer
-from unienv_sim.world._native_elements import apply_native, bind_native
+from unienv_sim.world.native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import BACKDROP
-from unienv_sim.world.sim_world import Role
+from unienv_sim.world import Role
 
 from . import _native_options
-from ._asset_handle import render_selection
 from ._color import _display_rgb, _rgb
 from ._import import import_splat, mesh_parts
 from ._mesh_cache import CACHE as _MESH_CACHE
@@ -78,8 +78,8 @@ class BlenderRenderer(Renderer):
     _display_rgb = _display_rgb
     add_rgb_compositor = add_rgb_compositor
     capabilities = BACKEND.render.capabilities
-    _independent_render_outputs = True
-    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
+    independent_render_outputs = True
+    render_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
                            f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 
     def __init__(self, *, num_envs, device=None):
@@ -114,10 +114,8 @@ class BlenderRenderer(Renderer):
         self._ids_by_object, self._luts = {}, {}
         self._rgb_compositors = defaultdict(list)
         # Core supplies routing inputs after construction; keep direct instances valid.
-        self._lighting_plans, self._backdrop_geometry, self._requested_render_options = {}, {}, {}
-        self._render_routes = None
+        self.configure(replace(self.render_plan, routes=None))
         self._native_view_defaults, self._native_view_variant = {}, None
-        self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
     @property
     def native(self):
@@ -127,7 +125,7 @@ class BlenderRenderer(Renderer):
         return {name: {block.as_pointer() for block in getattr(self._bpy.data, name)} for name in _DATA}
 
     @contextmanager
-    def _own_native_changes(self):
+    def native_changes(self):
         before = self._snapshot()
         try:
             yield
@@ -173,7 +171,7 @@ class BlenderRenderer(Renderer):
         built = False
         try:
             self._build(scene, sample, physics_assets, visual_assets)
-            self._native_objects = bind_native(self, apply_native(self))
+            self.publish_native_objects(bind_native(self, apply_native(self)))
             built = True
         finally:
             self._owned = [block for name, ids in before.items() for block in getattr(self._bpy.data, name)
@@ -208,11 +206,11 @@ class BlenderRenderer(Renderer):
         s.camera = bpy.data.objects.new('UniEnv Camera', camera)
         s.collection.objects.link(s.camera)
         self._paths = {}
-        if 'eevee' in self._lighting_plans:
+        if 'eevee' in self.render_plan.lighting:
             # bpy fixes the graphics API at process startup. Report the actual
             # backend after the first frame, not the mutable UI preference.
             self._paths['eevee'] = dict(render_api='eevee', render_device=self.graphics_paths['eevee'][1], render_gpu=None)
-        if 'cycles' in self._lighting_plans:
+        if 'cycles' in self.render_plan.lighting:
             s.render.engine = _ENGINE['cycles']
             self._cycles()
             s.cycles.samples = self._cycles_samples
@@ -238,7 +236,7 @@ class BlenderRenderer(Renderer):
         self._material_fallbacks = []
         self._sample = sample
         for camera in scene.cameras:
-            if self._render_routes is None or camera.name in self._render_routes:
+            if self.render_plan.routes is None or camera.name in self.render_plan.routes:
                 self._set_camera(camera, sample.values[camera.name]['pose'][0])
         self._validate_lights(sample)
         self._pass_key = None
@@ -279,7 +277,10 @@ class BlenderRenderer(Renderer):
             if key == BACKDROP:
                 self._ir[key] = h.ir
             slot, _, choice = key.partition('/')
-            selected, target = render_selection(h)
+            selected, target = h.has_selection, h.selected_target
+            if target is None:
+                path = h.source_path
+                target = 'usd' if path and path.suffix.lower() in {'.usd', '.usda', '.usdc', '.usdz'} else 'gltf'
             ir = h.ir if selected else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
@@ -314,16 +315,16 @@ class BlenderRenderer(Renderer):
                                                 for level in ('entity', 'link', 'visual')}
                 # Mesh coordinates remain in their original object-space; move
                 # the canonical link frame around the imported default pose.
-                local = self._matrix(_numpy(poses[link])).inverted() @ original
+                local = self._matrix(to_numpy(poses[link])).inverted() @ original
                 node = (obj, local)
                 nodes[link].append(node)
                 asset_nodes.append(node)
             if not asset_nodes:
                 raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
             if key == BACKDROP:
-                pose = self._backdrop_geometry["mesh_pose"]
+                pose = self.render_plan.backdrop_geometry["mesh_pose"]
                 for link in poses:
-                    root = compose_pose(_numpy(pose), _numpy(poses[link]))
+                    root = compose_pose(to_numpy(pose), to_numpy(poses[link]))
                     for obj, local in nodes[link]:
                         obj.matrix_world = self._matrix(root) @ local
                 continue  # no canonical physics state or per-frame sync
@@ -333,7 +334,7 @@ class BlenderRenderer(Renderer):
     def _build_splats(self, scene):
         for spec in scene.splats:
             self._splats[spec.name] = import_splat(self, spec)
-        self._splat_backdrop = self._backdrop_geometry.get('splat')
+        self._splat_backdrop = self.render_plan.backdrop_geometry.get('splat')
         if self._splat_backdrop is not None:
             self._splats[BACKDROP] = import_splat(self, self._splat_backdrop)
 
@@ -341,7 +342,7 @@ class BlenderRenderer(Renderer):
         for name, objects in self._splats.items():
             if visible:
                 pose = self._splat_backdrop.pose if name == BACKDROP else self._sample.values[name]['pose'][env]
-                transform = self._matrix(_numpy(pose) if name == BACKDROP else pose)
+                transform = self._matrix(to_numpy(pose) if name == BACKDROP else pose)
             for obj, rest in objects:
                 obj.hide_render = not visible
                 if visible:
@@ -362,7 +363,7 @@ class BlenderRenderer(Renderer):
         # Keep only one scratch ID per type (no graphics context or render).
         checked, scratch = set(), {}
         try:
-            for plan in self._lighting_plans.values():
+            for plan in self.render_plan.lighting.values():
                 for rig in plan.batch(sample):
                     for light in rig.lights:
                         key = repr(light), rig.exposure_ev100
@@ -383,11 +384,11 @@ class BlenderRenderer(Renderer):
         self._rig_cache.clear()
 
     def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
-        self._sync_rows = {env: i for i, env in enumerate(_mask_ids(mask, self.batch_size))}
+        self._sync_rows = {env: i for i, env in enumerate(mask_ids(mask, self.batch_size))}
         # Only canonical pose/selection fields are used; never materialize joint
         # targets, twists, images, or other native state on the Blender host.
-        self._poses = {name: {k: _numpy(v) for k, v in data.items()
-                              if k in self._remote_sync_fields}
+        self._poses = {name: {k: to_numpy(v) for k, v in data.items()
+                              if k in self.render_sync_fields}
                        for name, data in state.items()}
         self._fk = {}
 
@@ -451,7 +452,7 @@ class BlenderRenderer(Renderer):
         link = frame.link if frame else name
         idx = next(i for i, link_ir in enumerate(ir.links) if link_ir.name == link)
         parent = self._body(key, entity, row)[idx]
-        return compose_pose(compose_pose(parent, _numpy(frame.origin)) if frame else parent, pose)
+        return compose_pose(compose_pose(parent, to_numpy(frame.origin)) if frame else parent, pose)
 
     def _set_camera(self, camera, pose):
         s = self._scene
@@ -504,7 +505,7 @@ class BlenderRenderer(Renderer):
                     self._owned.extend((obj, native))
                 obj.hide_render = False
                 set_light(obj.data, light, rig.exposure_ev100)
-                obj.matrix_world = self._matrix(_numpy(light.pose))
+                obj.matrix_world = self._matrix(to_numpy(light.pose))
                 active.add(name)
             for name in self._light_objects.keys() - active:
                 self._light_objects[name].hide_render = True
@@ -534,7 +535,7 @@ class BlenderRenderer(Renderer):
         file.unlink()
 
     def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
-        ids = _mask_ids(mask, self.batch_size)
+        ids = mask_ids(mask, self.batch_size)
         result = {}
         for name, outputs in requests.items():
             camera = self._cameras[name]
@@ -556,8 +557,8 @@ class BlenderRenderer(Renderer):
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
-    def _parity_render_decisions(self, sample, variants):
-        rows = super()._parity_render_decisions(sample, variants)
+    def render_adapter_decisions(self, sample, variants):
+        rows = super().render_adapter_decisions(sample, variants)
         for variant in variants:
             args = dict(consumer=f"blender.{variant}", role="render")
             for name, liquid, radius in self._particle_fallbacks:

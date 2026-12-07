@@ -300,7 +300,7 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
     try:
         initialize(world)
         pipe = world.render_pipeline
-        instances = [pipe._renderer_for(("reference-camera", v)) for v in ("points", "flat")]
+        instances = [pipe.renderer_for_route(("reference-camera", v)) for v in ("points", "flat")]
         assert instances[0]._session.process.pid != instances[1]._session.process.pid
         frames = pipe.render(["points", "flat"])
         for renderer, variant, option in zip(instances, ("points", "flat"), ("point", "box")):
@@ -597,6 +597,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
     from unienv_sim.remote import launch
+    from unienv_sim.plugins.spec import Hosting
 
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
     commands = []
@@ -617,7 +618,8 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     session.config = HostConfig(docker="smoke:local", gpus="device=0")
     session.client = None
     try:
-        session._launch(SimpleNamespace(name="blender"))
+        session._launch(SimpleNamespace(name="test-renderer", hosting=Hosting(
+            docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"})))
         cmd = commands[0]
         assert cmd[cmd.index("--gpus") + 1] == "device=0"
         assert "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics" in cmd
@@ -732,10 +734,10 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
-    from unienv_sim.remote.endpoint import _WIRE, Endpoint, MainThread
+    from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert _WIRE == 18
+    assert WIRE_VERSION == 18
     with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 18'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None

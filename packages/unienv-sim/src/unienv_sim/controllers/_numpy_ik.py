@@ -3,8 +3,8 @@
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend as NP
 
-from ..state.kinematics import _joint_motion, _rotate, compose_pose
-from ._ik_model import IDENTITY
+from ..state.kinematics import joint_motion, rotate, compose_pose
+from .ik_model import IDENTITY
 
 
 class NumpyIKKinematics:
@@ -32,12 +32,12 @@ class NumpyIKKinematics:
         for joint, coordinates, col, origin, axis, pivot in self.chain:
             parent = compose_pose(poses[joint.parent], origin)
             if jacobian and col is not None:
-                direction = _rotate(parent[:, 3:], axis, NP)
-                center = (parent[:, :3] + _rotate(parent[:, 3:], pivot, NP)
+                direction = rotate(parent[:, 3:], axis, NP)
+                center = (parent[:, :3] + rotate(parent[:, 3:], pivot, NP)
                           if joint.type != "prismatic" else None)
                 axes[col] = direction, center
             poses[joint.child] = (parent if coordinates is None else
-                                  compose_pose(parent, _joint_motion(joint, full[:, coordinates], NP, None)))
+                                  compose_pose(parent, joint_motion(joint, full[:, coordinates], NP, None)))
         tcp = compose_pose(np.stack([poses[name] for name in self.model.bodies], axis=1), self.model.offsets)
         if not jacobian:
             return tcp

@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 
 import numpy as np
-from unienv_sim.nodes.generic import _match
+from unienv_sim.nodes.generic import resolve_names
 from unienv_sim.scene import AfterCompile
 
 from .model import mj
@@ -112,7 +112,7 @@ def joint_effort(context, element):
     names = tuple(j.name for j in part_for(context, entity).ir.movable_joints)
     channels = [sensor(context, replace(element, name=f"{element.name}:{i}",
                          data={"type": "jointactuatorfrc", "joint": [entity, names[i]]}))
-                for i in _match(names, element.data["joints"])]
+                for i in resolve_names(names, element.data["joints"])]
     return AfterCompile(lambda world: tuple(channel.bind(world).address for channel in channels))
 
 

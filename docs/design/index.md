@@ -414,7 +414,7 @@ Asset.load({
 
 #### Asset-conversion rule table
 
-The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabulary. The human-readable `action` on legacy entries remains compatible; the `category` is the ladder rung. The current policy is in `assets/_loss_policy.py`. Features shared between cases (for example `inertia`) distinguish an approximation from a complete omission.
+The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabulary. The human-readable `action` on legacy entries remains compatible; the `category` is the ladder rung. The current policy is in `assets/loss_policy.py`. Features shared between cases (for example `inertia`) distinguish an approximation from a complete omission.
 
 | Rung | Conversion rules |
 | --- | --- |

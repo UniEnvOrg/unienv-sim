@@ -1,6 +1,6 @@
 """Simulator-free Genesis adapter rules."""
 
-from unienv_sim.assets.ir import Plane
+from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
@@ -14,11 +14,9 @@ PHYSICS_ADAPTER_RULES = ParityRules("physics", (
 ))
 
 
-SCALAR_JOINTS = frozenset({"revolute", "continuous", "prismatic"})
-
 
 def _scalar_joint_names(ir):
-    return {joint.name for joint in ir.movable_joints if joint.type in SCALAR_JOINTS}
+    return {joint.name for joint in ir.movable_joints if joint.type in SCALAR_JOINT_TYPES}
 
 
 def _supports_coupling(coupling, scalar):

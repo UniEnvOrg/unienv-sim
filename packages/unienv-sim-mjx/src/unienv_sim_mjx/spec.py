@@ -1,5 +1,5 @@
 """MJX capabilities, discoverable without importing JAX or MuJoCo."""
-from unienv_sim.assets._loss_policy import register_verbatim_asset
+from unienv_sim.assets.loss_policy import register_verbatim_asset
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
 from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 
@@ -14,8 +14,8 @@ BACKEND = BackendSpec(
         PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             native_checkpoint=True, derived_sensors=frozenset((*_NATIVE_SENSORS, "Tactile")), devices=("cpu", "cuda"), slot_modes=frozenset({"reload"}),
-                            masked_reload=True, body_pose_in_state=True, loop_closures=True,
-                            tendons=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES,
+                            masked_reload=True, body_pose_in_state=True,
+                            body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES,
                             seeding="none", deterministic="per_process"),
         ("mjcf",), world_type="funcworld",
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _NATIVE_SENSORS},

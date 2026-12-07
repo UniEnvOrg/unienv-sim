@@ -14,7 +14,7 @@ from ...scene.spec import Pose
 from ..convert import AssetError, native_exception
 from ..ir import (AssetIR, Box, Capsule, CollisionGeom, Cylinder, Inertial, Joint, JointCoupling,
                   JointLimits, Link, Mesh, PBRMaterial, Plane, Sphere, VisualGeom)
-from ._common import Findings, Location, compose, name_for, read_xml, rotation, tensor_components, vec
+from .primitives import Findings, Location, compose_pose, name_for, read_xml, rotation, tensor_components, vec
 
 
 class _InvalidElement(ValueError):
@@ -321,7 +321,7 @@ class _Reader(Findings):
                         continue
                     pose = self.origin(item)
                     if isinstance(geom, Plane):
-                        pose = compose(pose, self.plane_rotation(item))
+                        pose = compose_pose(pose, self.plane_rotation(item))
                     geom_name = item.get("name")
                     if geom_name in seen:
                         self.add("warning", "URDF_GEOM_RENAMED", f"duplicate {tag} name {geom_name!r}; assigning a unique name",

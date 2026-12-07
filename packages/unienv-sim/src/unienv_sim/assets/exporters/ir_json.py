@@ -10,7 +10,7 @@ import shutil
 from .._resources import bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult, native_exception
 from ..ir import AssetIR
-from ._common import Output
+from .primitives import Output
 
 
 @dataclass(frozen=True)

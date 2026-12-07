@@ -11,7 +11,6 @@ from unienv_sim.plugins import (
 )
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
 from unienv_sim.scene.parity import ParityRule, ParityRules
-from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 LIGHTING_RULES = ParityRules("lighting", (
@@ -35,9 +34,9 @@ _CYCLES = RenderCapabilities(
     material_channels=MATERIAL_CHANNELS - {"metallic_texture", "roughness_texture", "opacity_texture", "occlusion_texture"},
     material_alpha_test=True,
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
-    splats=True, splat_outputs=frozenset({"rgb"}),
+    splat_outputs=frozenset({"rgb"}),
     deformable_surfaces=True, particle_surfaces=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply", ".spz"}), seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
+    lighting=LightingCapabilities(maps_exposure=True, lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
                                   dome=frozenset({"uniform", "texture"}), texture_dome_shadows="always",
                                   per_env=frozenset({"lights", "background", "dome"})),
@@ -45,7 +44,6 @@ _CYCLES = RenderCapabilities(
 _EEVEE = replace(_CYCLES, renderers=("eevee",),
                  graphics=(Graphics("eevee", ("gpu:vulkan", "gpu:opengl"), ("gpu:vulkan",)),), lighting=replace(_CYCLES.lighting, texture_dome_shadows="never"))
 
-register_exposure_mapping("blender.cycles", "blender.eevee")
 
 BACKEND = BackendSpec(
     "blender", {"Renderer": ">=1,<2"},
@@ -54,7 +52,8 @@ BACKEND = BackendSpec(
                       ("gltf", "usd"), graphics_setup="unienv_sim_blender._graphics:setup",
                       native_elements={"compositor": "unienv_sim_blender.native_elements:compositor"},
                       host_nodes={"studio_exposure": "unienv_sim_blender.host_nodes:StudioExposure"}),
+    parity_rule_tables=('unienv_sim_blender.spec:LIGHTING_RULES', 'unienv_sim_blender.spec:MATERIAL_RULES', 'unienv_sim_blender.spec:SURFACE_RULES'),
     native_options_schema="unienv_sim_blender:native_options_blender.json",
-    hosting=Hosting(python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
+    hosting=Hosting(docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"}, python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
     verified_with={"bpy": "5.3.0", "OpenEXR": "3.5.5"},
 )

@@ -10,14 +10,14 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
-from .._loss_policy import LOSS_POLICY_VERSION
+from ..cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from ..loss_policy import LOSS_POLICY_VERSION
 from .._resources import _resource_hashes, dependencies
 from ..convert import AssetError, Diagnostic, ImportResult, LossEntry, LossReport, native_exception
 from ..ir import AssetIR, Box, CollisionGeom, Inertial, Link, Mesh, PBRMaterial, Provenance, VisualGeom
 from ..mesh_options import MeshImport
 from ...scene.spec import Pose
-from ._common import Findings, Location, name_for, tensor_components, vec
+from .primitives import Findings, Location, name_for, tensor_components, vec
 
 
 class MeshImporter:

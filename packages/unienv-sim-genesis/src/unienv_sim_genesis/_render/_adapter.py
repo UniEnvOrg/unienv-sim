@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from weakref import proxy
 
-from unienv_sim.world.graphics import cuda_metadata
+from unienv_sim.plugins.torch_cuda import cuda_metadata
 
 
 class CameraAdapter(ABC):

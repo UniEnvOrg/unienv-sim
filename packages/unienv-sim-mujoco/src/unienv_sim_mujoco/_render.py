@@ -9,7 +9,7 @@ from unienv_sim.scene.spec import PointLight, SpotLight
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import compose_pose
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
@@ -69,7 +69,7 @@ class ClassicGL:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        for variant, plan in self._lighting_plans.items():
+        for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}
             for rig in plan.batch(sample, uncapped=True) if plan.capabilities.max_lights is not None else rigs:
@@ -130,12 +130,12 @@ class ClassicGL:
     def sync(self, state: StateDict, mask: np.ndarray | None = None) -> None:
         if not self._render_only:
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         for name, fields in state.items():
             current = self._synced.setdefault(name, {})
             for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE, f.VERTEX_POS):
                 if key in fields:
-                    val = _numpy(fields[key])
+                    val = to_numpy(fields[key])
                     if key not in current:
                         current[key] = np.zeros((self.batch_size, *val.shape[1:]), val.dtype)
                     current[key][ids] = val
@@ -203,12 +203,12 @@ class ClassicGL:
             renderer.resize(w, h)
         return renderer
 
-    def _parity_render_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import OUTPUT_RULES, output_id
+    def render_adapter_decisions(self, sample, variants):
+        from unienv_sim.world.build_report import OUTPUT_RULES, output_id
         from unienv_sim.world.renderer import Renderer
 
-        rows = Renderer._parity_render_decisions(self, sample, variants)
-        for camera, routes in self._render_routes.items():
+        rows = Renderer.render_adapter_decisions(self, sample, variants)
+        for camera, routes in self.render_plan.routes.items():
             for output, variant in routes:
                 if output == "normals" and variant in variants:
                     subject = output_id(camera, output)
@@ -266,7 +266,7 @@ class ClassicGL:
         return results[key]
 
     def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         if not self._render_only:
             self._refresh(rows)
         if self._render_only and not self._synced_rows[rows].all():
@@ -408,7 +408,7 @@ class ClassicGL:
     def draw_debug(self, primitives, mask=None):
         """Replace the pending native pass, respecting each drawing's global env mask."""
         self._debug = {row: tuple((p.kind, p.color, data) for p in primitives if (data := p.for_env(row)) is not None)
-                       for row in self._ids(mask)}
+                       for row in self.env_ids(mask)}
 
     def _append_debug(self, scene, row, geoms):
         def geom(kind, size, pos, color):

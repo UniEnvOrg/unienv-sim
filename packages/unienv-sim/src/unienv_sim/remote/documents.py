@@ -6,7 +6,7 @@ from pathlib import Path, PurePath
 
 import numpy as np
 
-from ..assets._cache import export_cached
+from ..assets.export_cache import export_cached
 from ..assets.asset import _FORMATS, Assets, _format
 from ..assets.convert import LossEntry, LossReport, get_exporter
 from ..assets.exporters.ir_json import read
@@ -76,6 +76,21 @@ class FileHandle:
         self.supplied = self.source_key is not None
         self.joint_map, self.body_map = doc["joint_map"], doc["body_map"]
         self.overrides = AssetOverrides.from_dict(doc["overrides"])
+
+    @property
+    def has_selection(self) -> bool:
+        return self.selection is not None
+
+    @property
+    def selected_target(self) -> str | None:
+        return self.target
+
+    @property
+    def native(self) -> bool:
+        if (self.selection or {}).get("native", False):
+            return True
+        selected = self._doc["files"].get(self.target)
+        return self.source_path is not None and selected == str(self.source_path)
 
     @cached_property
     def ir(self):
@@ -158,8 +173,9 @@ def open_sample(doc):
 
 
 def _lighting_caps(capabilities):
+    # Exposure mappings are verified via the decisions below; keep the v18 wire shape.
     return {key: sorted(value) if isinstance(value, (set, frozenset)) else value
-            for key, value in asdict(capabilities).items()}
+            for key, value in asdict(capabilities).items() if key != "maps_exposure"}
 
 
 def pack_lighting(plans):

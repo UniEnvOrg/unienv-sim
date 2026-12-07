@@ -23,7 +23,7 @@ CONSTANT_FIELDS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_
 def prepare_native_drives(world):
     """Give a servo with no nominal gain a valid command conversion at build."""
     for key, part in world._parts.items():
-        for binding in world._override_plans.get(key, ()):
+        for binding in world.physics_plan.override_bindings.get(key, ()):
             if not part.present or binding.scope != "actuator":
                 continue
             for actuator in part.ir.actuators:
@@ -47,7 +47,7 @@ def bind_native_overrides(world, model):
     for part in world._parts.values():
         if not part.present:
             continue
-        plan = world._override_plans.get(part.key, ())
+        plan = world.physics_plan.override_bindings.get(part.key, ())
         if not plan:
             continue
         # At this point MJWarp has only compiled the CPU template.

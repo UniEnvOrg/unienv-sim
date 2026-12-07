@@ -119,7 +119,7 @@ def _environment(settings):
 
 def make_classic(model, width, height, max_geom, gpu, api, surface=None):
     from ._classic import ClassicRenderer
-    from unienv_sim.world._gl_loader import gl_driver_metadata
+    from unienv_sim.world.gl import gl_driver_metadata
     from unienv_sim.world.graphics import GraphicsUnavailable
 
     global _egl_choice
@@ -232,7 +232,7 @@ _VK_ENV = ("VK_DRIVER_FILES", "VK_ICD_FILENAMES", "MESA_VK_DEVICE_SELECT", "VK_L
 
 
 def _vulkan_probe(device, gpu):
-    from unienv_sim.world._gl_loader import software_gl
+    from unienv_sim.world.gl import software_gl
 
     settings, wanted = _vulkan_settings(device, gpu)
     loader = tuple((k, settings.get(k, os.environ.get(k))) for k in _VK_ENV)

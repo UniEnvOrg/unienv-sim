@@ -1,7 +1,7 @@
 """Isaac-specific parity decisions added to the core build report."""
 import math
 
-from unienv_sim.world._build_report import output_id
+from unienv_sim.world.build_report import output_id
 
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
@@ -27,7 +27,7 @@ def physics_decisions(world):
         entity = f"entity/{name}"
         if world._scales.get(name, 1.) != 1.:
             yield item("uniform_scale", entity)
-        dynamics = {field: {draw.target for draw in world._override_plans.get(name, ())
+        dynamics = {field: {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
                             if draw.scope == "joint" and draw.field == field}
                     for field in ("armature", "friction", "damping")}
         for joint in bind.ir.movable_joints:
@@ -41,7 +41,7 @@ def physics_decisions(world):
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
-        for draw in world._override_plans.get(name, ()):
+        for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",
                            "per-substep SI effort on the portable servo law, not an implicit OEM drive")
@@ -52,7 +52,7 @@ def render_decisions(world, rows, variants):
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
     for variant in variants:
-        affected = [output_id(camera, output) for camera, routes in world._render_routes.items()
+        affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                     for output, renderer in routes if output == "rgb" and renderer == variant]
         if affected:
             for name in world._splats:

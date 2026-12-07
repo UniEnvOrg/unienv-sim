@@ -10,7 +10,7 @@ from ..scene.parity import ParityRefusal
 from .convert import Role
 from .ir import Provenance
 
-from ._loss_policy import APPEARANCE, ASSET_RULES, AUTHORING, DIAGNOSTIC_RULES, PHYSICS_ONLY
+from .loss_policy import APPEARANCE, ASSET_RULES, AUTHORING, DIAGNOSTIC_RULES, PHYSICS_ONLY
 
 
 # Render transports need geometry and stable link identity, not a solver tree.

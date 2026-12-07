@@ -48,7 +48,7 @@ class ControllerState:
         result = {entity: dict(fields) for entity, fields in native.items()}
         if not self.values:
             return result
-        ids = None if mask is None else self.world._ids(mask)
+        ids = None if mask is None else self.world.env_ids(mask)
         for entity, controllers in self.values.items():
             values = {name: arr[:] if ids is None else arr[ids] for name, arr in controllers.items()}
             for arr in values.values():
@@ -62,7 +62,7 @@ class ControllerState:
         updates = {}
         if not any(CONTROLLER in values for entity, values in fields.items() if entity != NATIVE):
             return fields, updates
-        ids = self.world._ids(mask)
+        ids = self.world.env_ids(mask)
         xp, device = self.world.backend, self.world.device
         native = {}
         for entity, values in fields.items():

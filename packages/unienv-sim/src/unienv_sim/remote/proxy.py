@@ -3,17 +3,18 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from math import prod
 
 import numpy as np
 
 from ..errors import SelectionError, UnsupportedError
 from ..scene.parity import FallbackItem
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..state import fields as f
-from ..viz.api import DebugPrimitive, _numpy
-from ..world._plans import NativePlan
+from ..state.arrays import to_numpy
+from ..viz.api import DebugPrimitive
+from ..world.plans import NativePlan, _renderer_native_report
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
@@ -24,7 +25,7 @@ from .documents import (
     pack_segmentation,
     scene_document,
 )
-from .endpoint import _WIRE, wraps_refusal
+from .endpoint import WIRE_VERSION, wraps_refusal
 from .launch import Session
 
 
@@ -50,11 +51,12 @@ class _Remote:
             self._host_nodes = []
         self._session = Session(spec, config)
         try:
-            response = self._session.call("open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
+            response = self._session.call("open", WIRE_VERSION, __version__, sorted(roles), scene_document(scene), self.batch_size,
                                           None if self.device is None else str(self.device), seed, options or {}, render_options or {},
                                           list(graphics_variants), sensor_choices or {})
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = _parity_result("open", response)
-            self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
+            self.configure(replace(self.render_plan, graphics_paths={
+                name: tuple(path) for name, path in selected_graphics.items()}))
             self._session.steady_state()
             return dt, subdt
         except BaseException:
@@ -88,18 +90,18 @@ class _Remote:
             self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles, target_versions=self._target_versions)
         from ..scene._codec import encode
 
-        geometry = getattr(self, "_backdrop_geometry", {})
+        geometry = self.render_plan.backdrop_geometry
         backdrop = {key: encode(value) for key, value in geometry.items()}
-        skies = {variant: encode(plan.backdrop_background) for variant, plan in getattr(self, "_lighting_plans", {}).items()
+        skies = {variant: encode(plan.backdrop_background) for variant, plan in self.render_plan.lighting.items()
                  if plan.backdrop_background is not None}
         report = self._call("build", pack_sample(sample), self._archive[1],
-                            {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
-                            pack_lighting(getattr(self, "_lighting_plans", {})),
+                            {cam: sorted(pairs) for cam, pairs in self.render_plan.routes.items()},
+                            pack_lighting(self.render_plan.lighting),
                             pack_segmentation(getattr(self, "segmentation", None)),
-                            sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
+                            sorted(self.native_inputs.report) if roles == {"render"} else (),
                             backdrop, skies, self._host_nodes)
         if roles == {"render"}:
-            self._set_native(NativePlan(self._native_plan, report))
+            self.configure(replace(self.render_plan, native=NativePlan(self.native_inputs.bindings, report)))
 
     def render(self, requests, mask=None):
         return self._render_chunks(requests, mask, self._draw)
@@ -116,7 +118,7 @@ class _Remote:
         limit = 240 * 1024**2
         if not row_bytes or row_bytes * self.batch_size <= limit:
             return draw(requests, mask)
-        ids = _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
+        ids = mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
         if row_bytes * len(ids) <= limit:
             return draw(requests, mask)
         take = limit // row_bytes
@@ -149,10 +151,10 @@ class _Remote:
                                            dict(p.data) if f.name == "data" else getattr(p, f.name))
                                    for f in fields(DebugPrimitive)} for p in primitives], mask=mask)
 
-    def _remote_native_options(self):
+    def read_native_options(self):
         return self._call("native_options")
 
-    def _parity_render_decisions(self, sample, variants):
+    def render_adapter_decisions(self, sample, variants):
         return self._call("render_parity", pack_sample(sample), variants)
 
     def output_metadata(self, camera, output, renderer):
@@ -162,7 +164,7 @@ class _Remote:
 class RemoteRenderer(_Remote, Renderer):
     # Draws return stable buffers; the pipeline also checks actual ownership
     # so a WS reply view does not pin unrelated image planes.
-    _independent_render_outputs = True
+    independent_render_outputs = True
 
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)
@@ -185,7 +187,7 @@ class RemoteRenderer(_Remote, Renderer):
             raise
 
     def native_element(self, name):
-        if getattr(self, "_native_report", {}).get(name, {}).get("status") == "built":
+        if self.native_inputs.report.get(name, {}).get("status") == "built":
             raise NotImplementedError(f"Native element {name!r} lives in the renderer host")
         return super().native_element(name)
 
@@ -256,7 +258,7 @@ class RemoteSimWorld(_Remote, SimWorld):
                  graphics_variants=(), sensor_choices=None):
         self.capabilities = spec.physics.capabilities
         super().__init__(scene, num_envs=num_envs, device=None, seed=seed, options=options)
-        self.roles = roles
+        self.configure(replace(self.render_plan, roles=roles, backend_name=spec.name))
         self._host_start = spec, config, scene, roles, seed, options, render_options, graphics_variants, sensor_choices
         self._host_device = device
         self.device = device  # host constructor only; client tensors are NumPy/CPU
@@ -346,8 +348,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         report, deformable_rows, decisions = self._call("compile")
         self._parity.record_deformable_provenance(deformable_rows)
         self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
-        self._native_report.update({name: row for name, row in report.items()
-                                    if row["status"] != "ignored" or name not in self._native_report})
+        self.native_inputs.report.update({name: row for name, row in report.items()
+                                    if row["status"] != "ignored" or name not in self.native_inputs.report})
         self._refresh_contract()
 
     def _physics_build_evidence(self, full):
@@ -365,22 +367,22 @@ class RemoteSimWorld(_Remote, SimWorld):
         return (*tuple(host.pop(key(item), item) for item in authored), *host.values())
 
     def native_element(self, name):
-        if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
+        if not self._compiled or name not in self.native_inputs.report or self.native_inputs.report[name]["status"] != "built":
             return super().native_element(name)
         if self.render_pipeline is not None:
             for renderer, _ in self.render_pipeline._split_renderers():
-                if name in getattr(renderer, "_native_report", {}):
+                if name in _renderer_native_report(renderer):
                     return renderer.native_element(name)
         raise NotImplementedError(f"Native element {name!r} lives in the simulator host; see build_report() for its disposition")
 
     def _refresh_contract(self):
         # Describing spaces/layout only invalidates state readback.
         self._host_caches.drop(sensors=False, nodes=False)
-        from ..assets._scale import scale_ir
+        from ..assets.scaling import scale_ir
 
-        self._state_space, index, self._built_asset_scales = self._call("describe")
-        self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
-                                 for key, factor in self._built_asset_scales.items()}
+        self._state_space, index, scales = self._call("describe")
+        self.record_built_assets({key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
+                                  for key, factor in scales.items()}, scales)
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
     def _node_phase(self, stage, **kwargs):
@@ -475,7 +477,7 @@ class RemoteSimWorld(_Remote, SimWorld):
     def state_space(self):
         if self._state_space is None:
             raise RuntimeError("Build the hosted world before reading its state space")
-        return self._with_controller_space(self._state_space)
+        return self.overlay_controller_space(self._state_space)
 
     def state(self, mask=None):
         self._session.check()
@@ -485,15 +487,15 @@ class RemoteSimWorld(_Remote, SimWorld):
                 self._host_caches.state = self._call("state")
             state = self._host_caches.state
         elif self._host_caches.state is not None:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             state = {entity: {key: value[ids] for key, value in data.items()}
                      for entity, data in self._host_caches.state.items()}
         else:
             state = self._call("state", mask=mask)
-        return self._with_controller_state(state, mask)
+        return self.overlay_controller_state(state, mask)
 
     def write_state(self, fields, mask=None):
-        native, commit = self._stage_controller_write(fields, mask)
+        native, commit = self.stage_controller_write(fields, mask)
         if native:
             self._flush_interval_targets()
             self._host_caches.drop()
@@ -517,9 +519,9 @@ class RemoteSimWorld(_Remote, SimWorld):
             ids = matching if actuator_ids is None else tuple(actuator_ids)
             if any(not isinstance(i, (int, np.integer)) or i not in matching for i in ids) or len(set(ids)) != len(ids):
                 raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
-            selected = None if mask is None else np.array(_numpy(mask), copy=True)
-            count = self.batch_size if selected is None else len(_mask_ids(selected, self.batch_size))
-            packed = np.array(_numpy(values), copy=True)
+            selected = None if mask is None else np.array(to_numpy(mask), copy=True)
+            count = self.batch_size if selected is None else len(mask_ids(selected, self.batch_size))
+            packed = np.array(to_numpy(values), copy=True)
             dtype = self._state_space[entity][field].dtype if ids else np.float32
             with np.errstate(over="ignore", invalid="ignore"):
                 if packed.shape != (count, len(ids)) or not np.isfinite(packed.astype(dtype, copy=False)).all():

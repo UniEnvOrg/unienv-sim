@@ -3,7 +3,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .importers._common import rotation
+from .importers.primitives import rotation
 
 
 def array(value):
@@ -69,7 +69,7 @@ def contact_evidence(world, entity):
     import mujoco as mj
     from ..state import fields as f
 
-    model = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    model = world.native_binding(entity).model
     state = world.state()[entity]
     part = world._parts[entity]
     data = mj.MjData(model)
@@ -111,8 +111,8 @@ def link_poses(world, entity):
 def _mujoco(world, entity):
     import mujoco as mj
 
-    index = world.index[entity]
-    m = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    bound = world.native_binding(entity)
+    index, m = bound.index, bound.model
     bodies = {n: body(m.body_mass[i], m.body_ipos[i], m.body_inertia[i], m.body_iquat[i])
               for n, i in zip(index.body_names, index.native_body_ids)}
     joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]

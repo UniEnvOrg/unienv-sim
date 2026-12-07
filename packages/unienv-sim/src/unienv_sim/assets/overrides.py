@@ -175,7 +175,7 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
     keys. Geometry rules override link-wide visual/contact defaults. Dynamic
     fields stay unapplied for the core's per-environment sampler.
     """
-    from .importers._common import name_for
+    from .importers.primitives import name_for
 
     diagnostics = []
     path = ir.provenance.source_path if ir.provenance else None
@@ -190,7 +190,7 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
             warn("OVERRIDE_INVALID_SCALE", "uniform scale must be finite and positive; kept authored scale",
                  "scale", scale, "Specify a positive scale factor.")
         else:
-            from ._scale import scale_ir
+            from .scaling import scale_ir
 
             ir = scale_ir(ir, scale)
             if ir.deformable_rest:
@@ -319,7 +319,7 @@ def _pairs(before, after):
 def _reference_pose(joint, q):
     import numpy as np
 
-    from .importers._common import compose, rotation, vec
+    from .importers.primitives import compose_pose, rotation, vec
 
     axis = np.asarray(joint.axis)
     length = np.linalg.norm(axis)
@@ -328,11 +328,11 @@ def _reference_pose(joint, q):
     axis = axis / length
     delta = q - joint.default_position
     if joint.type == "prismatic":
-        return compose(joint.origin, Pose(vec(axis * delta)))
+        return compose_pose(joint.origin, Pose(vec(axis * delta)))
     if joint.type in ("revolute", "continuous"):
         quat = (cos(delta/2), *vec(axis * sin(delta/2)))
         move = vec(joint.pivot - rotation(quat) @ joint.pivot)
-        return compose(joint.origin, Pose(move, quat))
+        return compose_pose(joint.origin, Pose(move, quat))
     return joint.origin
 
 

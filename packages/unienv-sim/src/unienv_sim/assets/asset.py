@@ -19,10 +19,10 @@ import warnings
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.parity import FallbackItem
 from ..scene.spec import AssetSourceValue
-from . import _cache
+from . import export_cache
 from ._consistency import compare_cached, compare_features
-from ._loss_policy import ASSET_RULES, transport_rules, verbatim_asset
-from ._source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
+from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset
+from .source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
@@ -449,7 +449,7 @@ class AssetHandle:
             if spec and spec.render:
                 self._material_forces_conversion = any(replacements(asset.overrides))
                 caps = spec.render.capabilities
-                caps = caps.variants.get(variant, caps)
+                caps = caps.for_variant(variant)
                 if caps.material_channels or self._material_forces_conversion:
                     self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
                         classic=caps.classic_material, alpha_test=caps.material_alpha_test,
@@ -654,7 +654,7 @@ class AssetHandle:
                 else:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path)
-                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
+                    result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
                                                   target_versions=self._target_versions)
                     result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
                 items = self._decisions(source, result, native, target, proxy=proxy)
@@ -726,7 +726,6 @@ class AssetHandle:
             return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
 
-    _representation = representation_key  # transitional alias for third-party callers
 
     def _result(self, target, proxy):
         native = target.strip().lower().lstrip(".") if target is not None else None
@@ -767,7 +766,7 @@ class AssetHandle:
         if key not in self._results:
             ir, diagnostics = self._converted_ir(source, path)
             try:
-                result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
+                result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
                                               target_versions=self._target_versions)
             except (AssetError, OSError) as exc:
                 if self.role is None:
@@ -791,6 +790,20 @@ class AssetHandle:
 
     def loss(self, target: str) -> LossReport:
         return self._result(target, False).loss
+
+    @property
+    def has_selection(self) -> bool:
+        return self.provenance is not None
+
+    @property
+    def selected_target(self) -> str | None:
+        selected = self.provenance
+        return selected.target if selected is not None else None
+
+    @property
+    def consistency_passed(self) -> bool:
+        result = self.consistency
+        return result is not None and result.ok
 
     @property
     def native(self) -> bool:

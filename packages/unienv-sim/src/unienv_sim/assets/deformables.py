@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
-from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 from ._resources import _resource_hashes, bind, fingerprint, resolve
 
 
@@ -355,9 +355,9 @@ def initial_deformable_state(spec, rest, poses):
     """Build selected rows from the immutable rest geometry and sampled pose."""
     from unienv_interface.backends import NumpyComputeBackend
     from ..state import fields as f
-    from ..state.kinematics import _rotate
+    from ..state.kinematics import rotate
 
-    positions = poses[:, None, :3] + _rotate(poses[:, None, 3:], rest.vertices[None], NumpyComputeBackend)
+    positions = poses[:, None, :3] + rotate(poses[:, None, 3:], rest.vertices[None], NumpyComputeBackend)
     if spec.representation != "particles":
         return {f.VERTEX_POS: positions, f.VERTEX_VEL: np.zeros_like(positions)}
     n = spec.initial_particles if spec.initial_particles is not None else len(rest.vertices)

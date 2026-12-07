@@ -6,56 +6,47 @@ from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import math
 
 import genesis as gs
 import numpy as np
 import torch
-
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_sim.assets._scale import scale_ir
+from unienv_interface.space import DictSpace
+from unienv_sim.assets.scaling import scale_ir
+from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
-from unienv_sim.scene.sample import _mask_ids
-from unienv_sim.scene.spec import RobotSpec
+from unienv_sim.scene.sample import SceneSample, mask_ids
+from unienv_sim.scene.spec import RobotSpec, SceneSpec
+from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
-
-from unienv_interface.space import DictSpace
-from unienv_sim.assets.asset import Assets
-from unienv_sim.scene.sample import SceneSample
-from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.world.index import IndexMaps
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.sim_world import Role
+from unienv_sim.world.timing import physics_substep
 
 from . import _native_options
 from ._assets import physics_file
+from ._logging import initialize
 from ._native.description import add_rigid
 from ._native.plane import add_plane
-from ._segmentation import source_visuals
-from ._logging import initialize
-from ._upstream import is_initialized, reset_masked
+from ._park import _PARK_ENVELOPE, _PARK_HEIGHT, ParkPlan
 from ._render import Cameras
-from ._rng import preserve_rng, snapshot_rng
-from ._rigid import RigidBinding, TARGETS
-from ._state import StatePacking
-from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
-from ._report import WorldReports
 from ._render_only import RenderScene
+from ._report import WorldReports
+from ._rigid import RigidBinding
+from ._rng import preserve_rng, snapshot_rng
+from ._segmentation import source_visuals
 from ._soft import SoftScene
+from ._state import StatePacking
+from ._upstream import is_initialized, reset_masked
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
-
-
-def _default_timestep(control_dt):
-    # Ceiling enforces the 2 ms upper bound even when the nearest divisor
-    # (as used by the MuJoCo family) would take a larger physics step.
-    return control_dt / max(1, math.ceil(control_dt / .002))
 
 
 def _validate_structural_properties(scene):
@@ -99,6 +90,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     scene, binding tables and sampled asset metadata declared here.
     """
 
+    backend = PyTorchComputeBackend
+
     capabilities = PHYSICS
     render_capabilities = BACKEND.render.capabilities
 
@@ -107,13 +100,11 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             self.options = {}
             self.render_pipeline = None
-            self._slots_by_name = {}
-            self._built_asset_scales = {}
-            self._built_asset_irs = {}
+            self.configure_slot_layouts(frozenset(), slots=())
+            self.record_built_assets({}, {})
         else:
             _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
-        self.backend = PyTorchComputeBackend
         self.device = torch.device(device or (gs.device if is_initialized(gs) else "cuda" if torch.cuda.is_available() else "cpu"))
         if self.device.type == "cuda" and self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())
@@ -145,7 +136,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._substeps = 1
         _native_options.validate_world_keys(self.options)
         if scene is not None:
-            self.world_timestep = float(self.options.get("timestep", _default_timestep(scene.control_dt)))
+            self.world_timestep = (float(self.options["timestep"]) if "timestep" in self.options else
+                                   physics_substep(scene.control_dt, .002, rounding="ceil"))
             self._substeps = self.options.get("substeps", 1)
             if type(self._substeps) is not int or self._substeps < 1:
                 raise ValueError("Genesis substeps must be a positive integer")
@@ -165,7 +157,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     @property
     def state_space(self) -> DictSpace:
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self) -> IndexMaps:
@@ -180,7 +172,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             if self._all_rows is None:
                 self._all_rows = torch.arange(self.batch_size, device=self.device)
             return self._all_rows
-        return torch.as_tensor(_mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
+        return torch.as_tensor(mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
 
     def _array(self, value, dtype=None):
         return self.backend.asarray(value, dtype=dtype or gs.tc_float, device=self.device)
@@ -215,7 +207,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def close(self) -> None:
         super().close()
         self._drop_scene()
-        self._compiled = False
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
@@ -246,26 +237,24 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._drop_scene()
         self._initialize()
         self._has_park = "park" in self.slot_modes.values() if "physics" in roles else False
-        self.roles = roles
         self.scene = scene
         self.physics_assets, self.visual_assets = physics_assets, visual_assets
-        self._configure_slot_layouts(split_slot_assets(scene, physics_assets))
-        self._slots_by_name = {slot.name: slot for slot in scene.slots}
+        self.configure_slot_layouts(split_slot_assets(scene, physics_assets))
         self._choices = {}
         self._loaded = {}
         self._unloaded = {}
         self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
                        for slot in scene.slots for obj in slot.choices}
-        self._built_asset_scales = {}
+        scales, irs = {}, {}
         # Also record choices not currently loaded by a reload slot: portable
         # state and mount lookup use canonical geometry independent of selection.
-        self._built_asset_irs = {}
         for key, handle in physics_assets.items():
             slot, sep, choice = key.partition("/")
             values = sample.values[key] if not sep else sample.values[slot]["choices"][choice]
             factor = self._scale(key, values)
-            self._built_asset_scales[key] = factor
-            self._built_asset_irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
+            scales[key] = factor
+            irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
+        self.record_built_assets(irs, scales)
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
         if "render" in roles:
@@ -299,9 +288,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             restitution = _restitution(key, spec)
             ir = _apply_object_restitution(handle.ir, restitution)
             if restitution is not None:
-                self._built_asset_irs[key] = _apply_object_restitution(self._built_asset_irs[key], restitution)
+                self.record_built_asset_ir(key, _apply_object_restitution(self.asset_ir(key), restitution))
             visual = visual_assets[key] if self._cameras and self._cameras.variants else None
-            scale = self._built_asset_scales[key]
+            scale = self.built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
             fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
             name = slot_entity(owner, spec.name) if owner else key
@@ -319,10 +308,10 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                                        batch_fixed_verts=self.batch_size > 1,
                                        visualization=visual is not None)
                 sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
-                sampled_friction = {b.target for b in self._override_plans.get(key, ())
+                sampled_friction = {b.target for b in self.physics_plan.override_bindings.get(key, ())
                                     if b.scope == "geom" and b.field == "friction"}
                 native, joint_names = self._create_native(morph, name, ir, sampled_friction)
-            self._loaded[key] = (native, self._built_asset_irs[key], joint_names)
+            self._loaded[key] = (native, self.asset_ir(key), joint_names)
             if visual is not None:
                 for link in ir.links:
                     source = None if path is None else sources.get(link.name, ())
@@ -381,18 +370,18 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         if self._cameras:
             self._cameras.finalize(self._scene)
 
-    def _park_pose(self, slot, choice, nrows):
-        p = super()._park_pose(slot, choice, nrows).clone()
+    def slot_parking_pose(self, slot, choice, nrows):
+        p = super().slot_parking_pose(slot, choice, nrows).clone()
         p[:, 2] = _PARK_HEIGHT  # above the half-space of every allowed analytic plane
         return p
 
     def _park(self, bind, slot, choice, rows, *, capture, pose=None):
         if len(rows):
-            pose = self._park_pose(slot, choice, len(rows)) if pose is None else pose
+            pose = self.slot_parking_pose(slot, choice, len(rows)) if pose is None else pose
             bind.freeze(rows, pose, capture=capture)
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        key = slot_asset_key(slot, self._slots_by_name[slot].choices[choice].name)
+        key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         bind = self._rigids[key]
         rows = self._rows(mask)
         self._park(bind, slot, choice, rows, capture=bind.saved is None, pose=pose)
@@ -401,7 +390,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def _state_changed(self, rows, *, updates=None):
         self._valid_contacts[rows] = False
         self._cache = None
-        if self._cameras and (updates is None or any(data.keys() - TARGETS.values() for data in updates.values())):
+        if self._cameras and (updates is None or any(data.keys() - f.ACTUATOR_TARGET_FIELDS.values() for data in updates.values())):
             self._cameras.geometry_changed()
 
     def reset_envs(self, mask: Mask = None) -> None:
@@ -432,16 +421,16 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         apply_sampled_properties(self, sample, rows)
         apply_sampled_overrides(self, sample, rows)
 
-    def _sensor_motion(self, entity, link):
+    def read_mount_motion(self, entity, link):
         return motion(self, entity, link)
 
-    def _sensor_joint_effort(self, entity, names):
+    def bind_joint_effort_reader(self, entity, names):
         return effort(self, entity, names)
 
-    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
+    def bind_tactile_reader(self, entity, link, pose, size, shape, depth):
         return tactile(self, entity, link, pose, size, shape, depth)
 
-    def _sensor_wrench(self, entity, link):
+    def bind_mount_wrench_reader(self, entity, link):
         return wrench(self, entity, link)
 
     def step(self) -> float:
@@ -471,7 +460,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             state, bodies = self._synced_mount_state(entity, rows)
 
         return mounted_camera_pose(mount, local, state, asset_ir=self.asset_ir, body_poses=bodies,
-                                   slots=self._slots_by_name, split_slots=self.split_slots,
+                                   slots=self.slot_specs, split_slots=self.split_slots,
                                    backend=self.backend, device=self.device)
 
     def update_scene(self, sample: SceneSample, mask: Mask = None) -> None:

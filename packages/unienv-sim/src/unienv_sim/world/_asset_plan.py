@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from ..assets._loss_policy import ASSET_RULES
-from ..assets._source_selection import consumer_keys
+from ..assets.loss_policy import ASSET_RULES
+from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets
 from ..assets.convert import AssetError
 from ..assets.overrides import AssetOverrides
@@ -15,10 +15,10 @@ from ..assets.runtime_overrides import (
     validate_distributions,
 )
 from ..errors import UnsupportedError
-from ..plugins.registry import _load
+from ..plugins.registry import load_symbol
 from ..scene.alternatives import SelectionError, check_override_keys
 from ..state.layout import slot_entity, split_slot_assets
-from ._build_report import OVERRIDE_RULES
+from .build_report import OVERRIDE_RULES
 from .backdrop import BACKDROP, BackdropPlan, instance_backdrop, resolve_backdrop
 
 
@@ -129,7 +129,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     p_host, r_hosts = hosts.physics, hosts.render
     assets = _sources(scene, physics=physics)
     if spec.physics.validate_scene is not None:
-        _load(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
+        load_symbol(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
 
     if any(asset.needs_variant_resolution for asset in assets.values()):
@@ -138,7 +138,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
         for name, selection in {**render_specs, physics: spec}.items():
             host = p_host if name == physics else r_hosts[name]
             if host is None and selection.prepare_assets is not None:
-                _load(selection.prepare_assets)(device=device)
+                load_symbol(selection.prepare_assets)(device=device)
     for entity, asset in assets.items():
         for selector, material in replacements(asset.overrides):
             what = f"{entity}: material override {selector}"

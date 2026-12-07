@@ -10,7 +10,7 @@ import pytest
 
 from unienv_sim import Asset
 from unienv_sim.assets import AssetError, read_manifest
-from unienv_sim.assets import _cache, _cache_store as store
+from unienv_sim.assets import export_cache, cache_store as store
 from unienv_sim.assets.convert import ExportResult
 
 
@@ -63,7 +63,7 @@ def test_export_version_namespace_and_lru(tmp_path, monkeypatch):
     home = tmp_path / "cache"
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(home))
     monkeypatch.setenv("UNIENV_SIM_CACHE_MAX_AGE_DAYS", "0")
-    assert _cache.root() == home / "exports"
+    assert export_cache.root() == home / "exports"
     part = tmp_path / "part.urdf"
     part.write_text('<robot name="part"><link name="base"/></robot>')
     ir = Asset.load(part).ir
@@ -79,11 +79,11 @@ def test_export_version_namespace_and_lru(tmp_path, monkeypatch):
             return ExportResult(file, (file,))
 
     exporter = Exporter()
-    monkeypatch.setattr(_cache, "simulator_versions", lambda backend: ("1",))
-    v1 = _cache.export_cached(ir, exporter, "render", False, backend="mujoco").path
-    assert _cache.export_cached(ir, exporter, "render", False, backend="mujoco").path == v1
-    monkeypatch.setattr(_cache, "simulator_versions", lambda backend: ("2",))
-    v2 = _cache.export_cached(ir, exporter, "render", False, backend="mujoco").path
+    monkeypatch.setattr(export_cache, "simulator_versions", lambda backend: ("1",))
+    v1 = export_cache.export_cached(ir, exporter, "render", False, backend="mujoco").path
+    assert export_cache.export_cached(ir, exporter, "render", False, backend="mujoco").path == v1
+    monkeypatch.setattr(export_cache, "simulator_versions", lambda backend: ("2",))
+    v2 = export_cache.export_cached(ir, exporter, "render", False, backend="mujoco").path
     assert v1 != v2 and exporter.writes == 2
     os.utime(store.last_use(v1.parent), (1, 1))
     kept_bytes = store._size(v2.parent)
@@ -95,7 +95,7 @@ def test_stale_lock_recovery_after_process_exit(tmp_path):
     path = tmp_path / "entry.lock"
     script = '''from pathlib import Path
 import os, sys
-from unienv_sim.assets._cache_store import lock
+from unienv_sim.assets.cache_store import lock
 with lock(Path(sys.argv[1])):
     os._exit(23)
 '''
@@ -132,7 +132,7 @@ def test_parallel_export_publishes_one_complete_entry(tmp_path, monkeypatch):
     script = '''from pathlib import Path
 import sys, time
 from unienv_sim.assets import AssetIR, Link, ExportResult
-from unienv_sim.assets._cache import export_cached
+from unienv_sim.assets.export_cache import export_cached
 class Exporter:
     target, version = "fixture", "1"
     def export(self, ir, directory, **kwargs):

@@ -19,7 +19,7 @@ def validate_world_keys(values):
 
 def nyx_settings(world):
     # Keep legacy physics options as fallbacks; new scenes use render_options.
-    return {**world.options, **getattr(world, "render_options", {})}
+    return {**world.options, **world.render_options}
 
 
 def option(cls, values, name):
@@ -54,9 +54,9 @@ def scene_options(world, scene, physics, gs, options, soft):
         'gravity': tuple(scene.physics.gravity)}, 'sim')
     opts['rigid_options'] = option(gs.options.RigidOptions, {
         'enable_neutral_collision': True, 'enable_adjacent_collision': True,
-        **source.get('rigid', {}), 'batch_links_info': True, 'batch_dofs_info': any(
+        **source.get('rigid', {}), 'batch_links_info': True, 'batch_dofs_info': physics and any(
             b.scope in {'joint', 'actuator'} and b.field != 'default_position'
-            for plan in getattr(world, '_override_plans', {}).values() for b in plan)}, 'rigid')
+            for plan in world.physics_plan.override_bindings.values() for b in plan)}, 'rigid')
     return opts
 
 

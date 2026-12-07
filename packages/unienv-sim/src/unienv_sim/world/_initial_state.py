@@ -19,7 +19,7 @@ def write_initial_state(self, ids, mask):
         linear = {joint.name for joint in ir.movable_joints if joint.type == "prismatic"}
         scale = self._built_asset_scales.get(key, 1.)
         overrides = {binding.target: binding.value(values["overrides"]) * (scale if binding.target in linear else 1.)
-                     for binding in self._override_plans.get(key, ()) if binding.field == "default_position"}
+                     for binding in self.physics_plan.override_bindings.get(key, ()) if binding.field == "default_position"}
         overrides.update(values.get("initial_joint_positions", {}))
         slices = joint_slices(ir)
         unknown = overrides.keys() - slices.keys()
@@ -66,7 +66,7 @@ def write_initial_state(self, ids, mask):
                         targets[:, i] = q[:, start]
                 data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
                              f.ACTUATOR_EFFORT: np.zeros_like(targets)})
-        fields[entity] = {key: self._initial_state_array(value, space[key])
+        fields[entity] = {key: self.convert_initial_state_array(value, space[key])
                           for key, value in data.items() if key in space.keys()}
 
     for entity in (*self.scene.robots, *self.scene.objects):
@@ -114,5 +114,5 @@ def write_initial_state(self, ids, mask):
             if len(inactive):
                 selection = np.zeros(self.batch_size, dtype=bool)
                 selection[inactive] = True
-                self.park_slot_choice(slot.name, choice, self._park_pose(slot.name, choice, len(inactive)),
+                self.park_slot_choice(slot.name, choice, self.slot_parking_pose(slot.name, choice, len(inactive)),
                                       self.backend.asarray(selection, device=self.device))

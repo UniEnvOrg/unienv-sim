@@ -1,15 +1,13 @@
 """A cuRobo service lease over the same trusted RPC transport as simulator hosts."""
-from types import SimpleNamespace
 from uuid import uuid4
 
 from .. import __version__
-from ..plugins.spec import Hosting
 from ..remote.endpoint import LeasedEndpoint
 from ..remote.launch import Session
+from ..remote.services import service_spec
 from ._curobo import Engine
 
 _WIRE = 1
-SPEC = SimpleNamespace(name="curobo", hosting=Hosting(extras=None))
 
 
 class PlanningEndpoint(LeasedEndpoint):
@@ -38,7 +36,7 @@ class PlanningEndpoint(LeasedEndpoint):
 
 class RemoteEngine:
     def __init__(self, config, document, **options):
-        self._session = Session(SPEC, config)
+        self._session = Session(service_spec("curobo"), config)
         try:
             self._lease = self._session.call("open", _WIRE, __version__, document, **options)
             self._session.steady_state()

@@ -3,7 +3,7 @@ import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim import NativeElement
-from unienv_sim.nodes.sensors import _native_prefix
+from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
 from ._refusals import NEWTON_RESTITUTION
@@ -15,7 +15,7 @@ class Contact(ContactContract):
     def __init__(self, world, name, entity, bodies=None):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
         selectors = (bodies,) if isinstance(bodies, str) else None if bodies is None else list(bodies)
-        self._element = _native_prefix(name) + "contact"
+        self._element = native_sensor_prefix(name) + "contact"
         element = NativeElement(self._element, f"{world.backend_name}:physics", "sensor",
                                 {"type": "contact_group", "entity": entity, "bodies": selectors})
         if not (world.scene.owners.get(self._element) == self.name and element in world.scene.native_elements):

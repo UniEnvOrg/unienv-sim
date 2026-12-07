@@ -66,6 +66,7 @@ DOC_ORDER = {
     "backends/isaac-lab.md": "Isaac Lab",
     "backends/blender.md": "Blender",
     "design/index.md": "Design",
+    "design/adapter-api.md": "Adapter API",
     "design/control-validation.md": "Control Validation",
     "design/core-performance.md": "Core Performance",
     "design/caches.md": "Cache Ownership",

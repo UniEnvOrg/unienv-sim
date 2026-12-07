@@ -110,6 +110,61 @@ class Recorder:
                 for name, keys in requests.items()}
 
 
+def test_forwarding_duck_renderer_accepts_render_plan_and_syncs_masked_rows(monkeypatch):
+    import sys
+
+    from unienv_sim import make_world
+    from unienv_sim._reference.backend import ReferenceRenderer
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.plugins import registry
+
+    calls = []
+
+    class Forwarder:
+        def __init__(self, **kwargs):
+            object.__setattr__(self, "_inner", ReferenceRenderer(**kwargs))
+
+        def __getattr__(self, name):
+            if name == "render_synced":
+                raise AttributeError(name)
+            return getattr(self._inner, name)
+
+        def __setattr__(self, name, value):
+            setattr(self._inner, name, value)
+
+        def sync(self, state, mask=None):
+            calls.append("sync")
+            self._inner.sync(state, mask=mask)
+
+        def render(self, requests, mask=None):
+            calls.append("render")
+            return self._inner.render(requests, mask=mask)
+
+    def backends():
+        statuses = original()
+        status = statuses["reference-camera"]
+        statuses["reference-camera"] = replace(status, spec=replace(
+            status.spec, render=replace(status.spec.render, renderer=f"{__name__}:Forwarder")))
+        return statuses
+
+    original = registry.backends
+    monkeypatch.setattr(registry, "backends", backends)
+    monkeypatch.setattr(sys.modules[__name__], "Forwarder", Forwarder, raising=False)
+    scene = projection_scene("reference-camera", ("rgb", "depth", "seg_link"))
+    world = make_world(scene, physics="reference", render="reference-camera", num_envs=3)
+    try:
+        initialize(world)
+        full = world.render_pipeline.render(["camera"])["camera"]
+        masked = world.render_pipeline.render(["camera"], np.array([False, True, True]))["camera"]
+        assert calls == ["sync", "render", "sync", "render"]
+        for key in full:
+            np.testing.assert_array_equal(masked[key], full[key][1:])
+        assert "reference-camera.points" in world.build_report()["lighting"]
+    finally:
+        world.close()
+
+
 def test_render_requests_group_by_backend_and_select_renderer_per_output():
     scene = SceneSpec(.1, cameras=[
         CameraSpec("front", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "first.far", "depth": "second.near"}),
@@ -122,6 +177,9 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert first.calls == [{"front": {"rgb": "far"}, "side": {"depth": "near"}}]
     assert second.calls == [{"front": {"depth": "near"}}]
     assert len(first.syncs) == len(second.syncs) == 1
+    assert pipeline.routed_variants("first") == {"near", "far"}
+    assert pipeline.routed_variants("missing") == set()
+    assert pipeline.renderer_for_route(("second", "near")) is second
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
     assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2], "render_api": None,
                                                          "render_device": None, "render_gpu": None, "fallbacks": []}
@@ -605,7 +663,7 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
             self.state_rows = []
 
         def state(self, mask=None):
-            self.state_rows.append(self._ids(mask).tolist())
+            self.state_rows.append(self.env_ids(mask).tolist())
             return {}
 
     cameras = [CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": route})
@@ -653,7 +711,7 @@ def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
 @pytest.mark.parametrize('independent', [False, True])
 def test_dense_output_adopts_only_independent_owned_results(independent):
     class ResultRenderer(Recorder):
-        _independent_render_outputs = independent
+        independent_render_outputs = independent
         frame = np.zeros((3, 4, 6, 3), np.uint8)
         count = 0
 
@@ -751,7 +809,7 @@ def test_sparse_camera_cache_tracks_lifetime_of_indirect_views(hold):
 
 def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     class ReadOnlyRenderer(Recorder):
-        _independent_render_outputs = True
+        independent_render_outputs = True
 
         def render(self, requests, mask=None):
             frames = super().render(requests, mask)
@@ -769,25 +827,24 @@ def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation
 
 
-def test_replace_can_disable_legacy_splat_support():
+def test_splat_output_declarations_are_authoritative():
     for outputs in (None, frozenset({'rgb'})):
-        original = RenderCapabilities(splats=True, splat_outputs=outputs)
-        assert original.splats and original.draws_splats('rgb')
-        changed = replace(original, splats=False)
-        assert not changed.splats and not changed.draws_splats('rgb')
-        assert changed.splat_outputs == frozenset()
-
-
-def test_replace_can_enable_legacy_splat_support_and_narrow_outputs():
-    enabled = replace(RenderCapabilities(), splats=True)
-    assert enabled.splats and enabled.draws_splats('rgb') and enabled.draws_splats('depth')
+        original = RenderCapabilities(splat_outputs=outputs)
+        assert original.draws_splats('rgb')
+        changed = replace(original, splat_outputs=frozenset())
+        assert not changed.draws_splats('rgb')
+    enabled = replace(RenderCapabilities(), splat_outputs=None)
+    assert enabled.draws_splats('rgb') and enabled.draws_splats('depth')
     narrowed = replace(enabled, outputs=frozenset({'rgb'}))
-    assert narrowed.splats and narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+    assert narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+    with pytest.raises(ValueError, match='subset of outputs'):
+        RenderCapabilities(splat_outputs=frozenset({'normals'}))
 
 
-@pytest.mark.parametrize(('flag', 'kinds'), [('tendons', 'tendon_kinds'), ('loop_closures', 'loop_closure_kinds')])
-def test_replace_can_toggle_legacy_physics_capabilities(flag, kinds):
-    enabled = replace(PhysicsCapabilities(), **{flag: True})
-    assert getattr(enabled, flag) and getattr(enabled, kinds) is None
-    disabled = replace(enabled, **{flag: False})
-    assert not getattr(disabled, flag) and getattr(disabled, kinds) == frozenset()
+@pytest.mark.parametrize('kinds', ['tendon_kinds', 'loop_closure_kinds'])
+def test_physics_kind_declarations_distinguish_unrestricted_and_empty(kinds):
+    enabled = replace(PhysicsCapabilities(), **{kinds: None})
+    assert getattr(enabled, kinds) is None
+    assert getattr(replace(enabled, **{kinds: {'test'}}), kinds) == frozenset({'test'})
+    disabled = replace(enabled, **{kinds: frozenset()})
+    assert getattr(disabled, kinds) == frozenset()

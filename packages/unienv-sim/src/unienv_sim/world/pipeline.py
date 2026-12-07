@@ -9,17 +9,18 @@ import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.parity import FallbackItem
-from ..state._arrays import to_numpy as _numpy
+from ..scene.spec import CameraSpec
+from ..state.arrays import to_numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
-from ._build_report import OUTPUT_RULES, output_id
+from .build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
-from ._plans import configure_render
+from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report
 from ._render_control import RuntimeRenderControl
-from ._routes import _output_spec as _output_spec
 from ._routes import plan_routes
+from .camera_outputs import camera_output_space
 from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
 from .segmentation import (
@@ -74,16 +75,22 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             instances = dict.fromkeys((renderer, *(r for (backend, _), r in self._routed_renderers.items() if backend == name)))
             for instance in instances:
                 plans = {variant: plan for variant, plan in self._lighting.get(name, {}).items()
-                         if self._renderer_for((name, variant)) is instance}
+                         if self.renderer_for_route((name, variant)) is instance}
                 routes = {
                     cam: frozenset((self._native_output(cam, output), route[1])
                                    for output, route in outputs.items()
-                                   if route is not None and route[0] == name and self._renderer_for(route) is instance)
+                                   if route is not None and route[0] == name and self.renderer_for_route(route) is instance)
                     for cam, outputs in self._routes.items()}
-                configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+                _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
         self._configure_runtime_control()
 
-    def _renderer_for(self, route):
+    def routed_variants(self, backend_name: str) -> frozenset[str]:
+        """Return this backend's variants actually selected by camera routes."""
+        return frozenset(route[1] for outputs in self._routes.values() for route in outputs.values()
+                         if route is not None and route[0] == backend_name)
+
+    def renderer_for_route(self, route: tuple[str, str]) -> Renderer:
+        """Return the renderer instance for a (backend name, variant) route."""
         return self._routed_renderers.get(route, self.renderers[route[0]])
 
     def _split_renderers(self):
@@ -104,7 +111,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
     def _routed_visual_assets(self):
         for backend, variants in self._lighting.items():
             for variant in variants:
-                instance = self._renderer_for((backend, variant))
+                instance = self.renderer_for_route((backend, variant))
                 visual = self._asset_variants.get(backend, {}).get(variant)
                 if visual is None:
                     visual = self.world.visual_assets if instance is self.world else self._assets.get(backend, ({}, {}))[1]
@@ -135,7 +142,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         # make_world(device=...) was not specified. Validate the resolved one.
         output_device = device_kind(device) if device is not None else None
         self._routes = plan_routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
-                               fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
+                               fused=fused, split_count=len(self.world.env_ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
     def _depth_normals(self, camera, output):
@@ -183,14 +190,14 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         grouped = {}
         for backend, variants in self._lighting.items():
             for variant in variants:
-                instance = self._renderer_for((backend, variant))
+                instance = self.renderer_for_route((backend, variant))
                 grouped.setdefault(instance, []).append(variant)
         for instance, variants in grouped.items():
             sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
             if len(sample.env_ids):
 
-                trace = getattr(instance, "_parity_render_decisions", None)
-                entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
+                trace = getattr(instance, "render_adapter_decisions", None)
+                entries = (trace(sample, variants) if trace else _lighting_decisions(instance, sample, variants))
                 for metadata in entries:
                     item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
                     ledger.add(item, outputs=metadata.get("outputs", ()))
@@ -244,27 +251,27 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._pending.clear()
         for renderer, (physics, visual) in self._split_renderers():
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
-            self.world._native_report.update(getattr(renderer, "_native_report", {}))
+            self.world.native_inputs.report.update(_renderer_native_report(renderer))
 
     def _update_scene(self, sample, mask):
         for renderer, (physics, visual) in self._split_renderers():
-            if "_lighting" in sample.values and any(p.resamples for p in renderer._lighting_plans.values()):
+            if "_lighting" in sample.values and any(p.resamples for p in _renderer_lighting(renderer).values()):
                 # Masked reload retains the other rows' draws. Rebuild this split
                 # renderer from the retained batch (new HDR textures and a changed
                 # set of lights can require new native resources), not the physics.
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
-                self.world._native_report.update(getattr(renderer, "_native_report", {}))
+                self.world.native_inputs.report.update(_renderer_native_report(renderer))
                 self._runtime_dirty.pop(renderer, None)  # the retained batch already includes pending edits
             else:
                 renderer.update_scene(sample, mask=mask)
 
     def restart_renderer(self, backend: str, variant: str | None = None) -> None:
         """Explicitly replace an owned split renderer; sync current state on the next render."""
-        renderer = self.renderers[backend] if variant is None else self._renderer_for((backend, variant))
+        renderer = self.renderers[backend] if variant is None else self.renderer_for_route((backend, variant))
         for candidate, (physics, visual) in self._split_renderers():
             if candidate is renderer and hasattr(renderer, "restart_from_sample"):
                 renderer.restart_from_sample(self.world.scene, self.world.sampled_scene(), physics, visual)
-                self.world._native_report.update(getattr(renderer, "_native_report", {}))
+                self.world.native_inputs.report.update(_renderer_native_report(renderer))
                 self._runtime_dirty.pop(renderer, None)
                 self._images.clear()
                 return
@@ -274,7 +281,8 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         for renderer, _ in self._split_renderers():
             renderer.close()
 
-    def _camera_poses(self, camera, ids):
+    def camera_world_poses(self, camera: CameraSpec, ids: np.ndarray) -> np.ndarray:
+        """Return sampled, mount-resolved xyz/wxyz camera poses for global row IDs."""
         world = self.world
         pose = world._scene_values[camera.name]["pose"][ids]
         if camera.mount is None:
@@ -282,16 +290,16 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         mask = np.zeros(world.batch_size, dtype=bool)
         mask[ids] = True
         state = world.state(mask=world.backend.asarray(mask, device=world.device))
-        packed = {camera.mount[0]: {k: _numpy(v) for k, v in state[camera.mount[0]].items()}}
-        bodies = _numpy(world.body_poses(camera.mount[0], state))
+        packed = {camera.mount[0]: {k: to_numpy(v) for k, v in state[camera.mount[0]].items()}}
+        bodies = to_numpy(world.body_poses(camera.mount[0], state))
         return mounted_camera_pose(camera.mount, pose, packed, asset_ir=world.asset_ir,
-                                   body_poses=lambda *_: bodies, slots=world._slots_by_name,
+                                   body_poses=lambda *_: bodies, slots=world.slot_specs,
                                    split_slots=world.split_slots)
 
     def _render(self, outputs, mask):
         world = self.world
-        ids = world._ids(mask)
-        split_ids = np.intersect1d(ids, world._ids(self.render_mask), assume_unique=True)
+        ids = world.env_ids(mask)
+        split_ids = np.intersect1d(ids, world.env_ids(self.render_mask), assume_unique=True)
         split_mask = None
         if len(split_ids) != world.batch_size:
             split_np = np.zeros(world.batch_size, dtype=bool)
@@ -324,7 +332,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                 if routes[output] is not None:
                     route = routes[output]
                     backend, variant = route
-                    key = backend, self._renderer_for(route)
+                    key = backend, self.renderer_for_route(route)
                     groups.setdefault(key, {}).setdefault(camera, {})[output] = variant
         return groups, overlays
 
@@ -334,7 +342,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         if not len(rows):
             for camera, keys in requests.items():
                 for output in keys:
-                    shape, dtype = _output_spec(self._cameras[camera], output, world.backend)
+                    shape, dtype = camera_output_space(self._cameras[camera], output, world.backend)
                     result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                     selected[camera, output] = rows
             return
@@ -391,7 +399,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             for output in keys:
                 source = self._native_output(camera, output)
                 frame = frames[camera, source, keys[output]]
-                shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                shape, _ = camera_output_space(self._cameras[camera], output, world.backend)
                 if self._depth_normals(camera, output):
                     from .image_passes import normals_from_depth
 
@@ -413,7 +421,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             rows, rgb_rows, depth_rows = np.intersect1d(rgb_ids, depth_ids, assume_unique=True, return_indices=True)
             rgb = frames["rgb"] if len(rows) == len(rgb_ids) else frames["rgb"][rgb_rows]
             depth = frames["depth"] if len(rows) == len(depth_ids) else frames["depth"][depth_rows]
-            poses = self._camera_poses(self._cameras[name], rows) if primitives and len(rows) else ()
+            poses = self.camera_world_poses(self._cameras[name], rows) if primitives and len(rows) else ()
             frames["rgb_debug"] = composite(self._cameras[name], poses, rgb, depth, primitives, rows)
             selected[name, "rgb_debug"] = rows
             for key in {"rgb", "depth"}.difference(outputs[name]):
@@ -444,7 +452,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
 
     def schedule(self, camera, outputs, mask=None):
         """Queue a camera node's due outputs for the next observation read."""
-        ids = self.world._ids(mask)
+        ids = self.world.env_ids(mask)
         for output in outputs:
             self._pending.setdefault((camera, output), set()).update(ids)
 
@@ -483,10 +491,10 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     if not xp.is_backendarray(value):
                         # xbarray performs device-aware conversion (DLPack when possible).
                         value = xp.from_other_backend(get_backend_from_tensor(value), value)
-                    _, dtype = _output_spec(self._cameras[cam], key, xp)
+                    _, dtype = camera_output_space(self._cameras[cam], key, xp)
                     value = xp.asarray(value, dtype=dtype, device=device)
                     route = self._routes[cam][key] if len(rows) == self.world.batch_size else None
-                    independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)
+                    independent = route is not None and getattr(self.renderer_for_route(route), 'independent_render_outputs', False)
                     self._images.store(item, rows, value, batch_size=self.world.batch_size,
                                        xp=xp, device=device, independent=independent)
             self._pending = {}

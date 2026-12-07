@@ -68,11 +68,11 @@ class TeleportWorld(SimWorld):
         return self._fields                               # what native nodes would receive
 
     def state(self, mask=None):
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         return {name: {key: value[rows] for key, value in fields.items()} for name, fields in self._fields.items()}
 
     def write_state(self, fields, mask=None):
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         for name, values in fields.items():
             for key, value in values.items():
                 if key in self._fields[name]:            # derived fields (body_pose) are recomputed
@@ -83,7 +83,7 @@ class TeleportWorld(SimWorld):
             raise ValueError("teleport: only position targets are supported")
         ir = self._irs[entity]
         ids = [i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else list(actuator_ids)
-        self._fields[entity][f.ACTUATOR_TARGET_POS][np.ix_(self._ids(mask), ids)] = np.asarray(values)
+        self._fields[entity][f.ACTUATOR_TARGET_POS][np.ix_(self.env_ids(mask), ids)] = np.asarray(values)
 
     def step(self):
         for name, ir in self._irs.items():

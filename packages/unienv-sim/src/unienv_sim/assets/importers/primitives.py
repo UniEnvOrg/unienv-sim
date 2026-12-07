@@ -10,7 +10,7 @@ import numpy as np
 
 from ...scene.spec import Pose
 from ..convert import AssetError, Diagnostic, ImportResult, LossEntry, LossReport
-from ..ir import Provenance, SourceLocation, _file_hash
+from ..ir import Provenance, SourceLocation, file_hash
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class Findings:
             raise AssetError(f"Cannot import {self.path.name}", tuple(self.diagnostics))
 
     def provenance(self, fmt, importer, version):
-        return Provenance(str(self.path), fmt, _file_hash(self.path), importer, version)
+        return Provenance(str(self.path), fmt, file_hash(self.path), importer, version)
 
     def result(self, ir):
         self.check()
@@ -115,7 +115,7 @@ def rotation(quat):
                      [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
 
 
-def compose(a, b):
+def compose_pose(a, b):
     return Pose(vec(np.asarray(a.position) + rotation(a.quat) @ b.position), quat_product(a.quat, b.quat))
 
 

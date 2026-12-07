@@ -1,9 +1,8 @@
 """Simulator-free Genesis registration."""
 from dataclasses import replace
 
-from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.assets import OverridePath as P
-from unienv_sim.assets._loss_policy import register_transport_rules
+from unienv_sim.assets.loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
@@ -21,7 +20,7 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
                               particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
                               deformable_self_collision=frozenset({"cloth"}),
                               deformable_attachments=frozenset({"cloth", "volume"}),
-                              loop_closures=True, tendons=True, body_properties_per_env=True,
+                              loop_closure_kinds=None, tendon_kinds=None, body_properties_per_env=True,
                               per_env_overrides=frozenset(p.value for p in (
                                   P.LINK_MASS, P.LINK_COM, P.LINK_INERTIA, P.LINK_FRICTION, P.GEOM_FRICTION,
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
@@ -31,20 +30,19 @@ RASTER = RenderCapabilities(renderers=("raster",), resolve_authored_materials=Tr
     deformable_surfaces=True, particle_surfaces=True,
     graphics=(Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)), Graphics("opengl-osmesa", ("cpu",))),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadow_lights=frozenset({"distant"}),
+    lighting=LightingCapabilities(maps_exposure=True, lights=frozenset({"distant", "point"}), max_lights=4, shadow_lights=frozenset({"distant"}),
                                   shared_shadow_switch=True, uniform_dome_shadows="never"))
 BATCH = RenderCapabilities(renderers=("batch",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=BASE_COLOR_CHANNELS,
     graphics=(Graphics("madrona", ("nvidia:cuda",), ("nvidia:cuda",)),),
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
-    lighting=LightingCapabilities(dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
+    lighting=LightingCapabilities(maps_exposure=True, dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
 NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
-    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True, backdrop_splats=frozenset({".ply", ".spz"}),
+    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always",
                                   uniform_dome_shadows="always", spot_profile="inner_outer"))
 
-register_exposure_mapping("genesis.raster", "genesis.batch")
 BACKEND = BackendSpec(
     "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {
@@ -58,6 +56,7 @@ BACKEND = BackendSpec(
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"),
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),
+    parity_rule_tables=('unienv_sim_genesis._asset_parity:PHYSICS_ADAPTER_RULES',),
     native_options_schema="unienv_sim_genesis:native_options_genesis.json",
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
     verified_with={

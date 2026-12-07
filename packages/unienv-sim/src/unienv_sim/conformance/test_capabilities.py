@@ -13,7 +13,7 @@ from .helpers import CASES
 
 
 def test_tendon_and_coupling(create_world, physics):
-    if not physics.capabilities.tendons:
+    if physics.capabilities.tendon_kinds == frozenset():
         pytest.skip("tendons not claimed")
     finger = asset("finger.xml")
     assert finger.ir.tendons and finger.ir.couplings
@@ -43,7 +43,7 @@ def test_declared_extensions_have_probes(sim_backend):
     if spec.render:
         caps = spec.render.capabilities
         for variant in caps.renderers:
-            variant_caps = caps.variants.get(variant, caps)
+            variant_caps = caps.for_variant(variant)
             if (variant_caps.pbr in {"scalar", "full"} and not variant_caps.resolve_authored_materials
                     and variant != "filament"):
                 pending.append(f"pbr:{variant}:{variant_caps.pbr}")
@@ -55,7 +55,7 @@ def test_declared_extensions_have_probes(sim_backend):
 
 @pytest.mark.parametrize("kind", ["point", "weld"])
 def test_loop_closure(create_world, physics, kind):
-    if not physics.capabilities.loop_closures:
+    if physics.capabilities.loop_closure_kinds == frozenset():
         pytest.skip("loop closures not claimed")
     kinds = physics.capabilities.loop_closure_kinds
     if kind == "weld" and (kinds is None or "weld" not in kinds):

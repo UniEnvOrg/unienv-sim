@@ -182,3 +182,16 @@ def test_physics_constructor_deprecation_is_visible_under_default_filters(tmp_pa
     run = subprocess.run([sys.executable, str(script)], check=True, capture_output=True, text=True)
     assert f'{script}:2: DeprecationWarning:' in run.stderr
     assert run.stderr.count('DeprecationWarning:') == 1 and "['adapter']" in run.stderr
+
+
+def test_effective_native_options_returns_only_published_or_transport_evidence():
+    from types import SimpleNamespace
+
+    from unienv_sim.world.native_options import effective_native_options, publish
+
+    adapter = SimpleNamespace()
+    assert effective_native_options(adapter) == {}
+    publish(adapter, "physics", {"pair": (1, 2)})
+    assert effective_native_options(adapter) == {"physics": {"pair": [1, 2]}}
+    adapter.read_native_options = lambda: {"render": {"gpu": 0}}
+    assert effective_native_options(adapter) == {"render": {"gpu": 0}}

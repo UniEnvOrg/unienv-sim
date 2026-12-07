@@ -5,7 +5,7 @@ from dataclasses import replace
 import torch
 
 from unienv_sim.controllers import EEFPoseController
-from unienv_sim.controllers._ik_model import IKModel, link_paths
+from unienv_sim.controllers.ik_model import IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 
@@ -13,6 +13,7 @@ from ._native.couplings import tendon_couplings
 
 
 class GenesisIK:
+    uses_gripper_command = True
     name = "genesis-native"
 
     def __init__(self, world, controller):
@@ -42,7 +43,7 @@ class GenesisIK:
         if repeated:
             raise ValueError(f"Genesis IK requires distinct native target bodies (repeated: {repeated}); use portable IK")
 
-    def solve(self, target_poses, q_init, mask=None):
+    def solve(self, target_poses, q_init, mask=None, *, gripper_command=None):
         w, node = self.world, self.controller
         rows = w._rows(mask)
         target, seed = w._array(target_poses)[rows], w._array(q_init)[rows]
@@ -54,7 +55,7 @@ class GenesisIK:
         inv[:, 1:] *= -1
         pure_rotation = torch.cat((torch.zeros_like(self.offsets[:, :3]), inv), dim=-1)
         body_quat = compose_pose(target, pure_rotation, w.backend)[..., 3:]
-        grip = node._native_grip
+        grip = gripper_command
         out = torch.empty_like(seed)
         for binding, selected in w._bindings(node.entity, rows):
             envs = rows[selected]
@@ -80,17 +81,7 @@ class GenesisIK:
 class GenesisEEFPoseController(EEFPoseController):
     """Use native Genesis IK; ``solver='portable'`` keeps the portable PyRoki path."""
 
-    def __init__(self, world, *args, solver="native", **kwargs):
-        self._native_grip = None
-        if solver == "native":
-            solver = GenesisIK(world, self)
-        super().__init__(world, *args, solver=solver, **kwargs)
+    native_solver_factory = GenesisIK
 
-    def pre_environment_step(self, dt, *, priority=0):
-        if self._action is not None and self.gripper_joints and isinstance(self.solver, GenesisIK):
-            width = len(self._arm)
-            self._native_grip = self._action[:, self._pose_size:].clamp(self._lo[width:], self._hi[width:])
-        try:
-            super().pre_environment_step(dt, priority=priority)
-        finally:
-            self._native_grip = None
+    def __init__(self, world, *args, solver="native", **kwargs):
+        super().__init__(world, *args, solver=solver, **kwargs)

@@ -7,7 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 from .dist import Choice, Dist, Fixed, Normal, Uniform
-from .sample import DOME_FIELDS, LIGHT_FIELDS, _plain
+from .sample import DOME_FIELDS, LIGHT_FIELDS, pose_components
 from .spec import (
     AnyLight,
     DiskLight,
@@ -92,11 +92,11 @@ def _representative(value):
     if isinstance(value, Choice):
         return value.options[0 if value.p is None else int(np.argmax(value.p))]
     if isinstance(value, Uniform):
-        return (np.asarray(_plain(value.low)) + _plain(value.high)) * .5
+        return (np.asarray(pose_components(value.low)) + pose_components(value.high)) * .5
     if isinstance(value, Normal):
-        low = -np.inf if value.low is None else _plain(value.low)
-        high = np.inf if value.high is None else _plain(value.high)
-        return np.clip(_plain(value.mean), low, high)
+        low = -np.inf if value.low is None else pose_components(value.low)
+        high = np.inf if value.high is None else pose_components(value.high)
+        return np.clip(pose_components(value.mean), low, high)
     if isinstance(value, Dist):
         return value.sample(np.random.default_rng(0), 1)[0]
     return value
@@ -116,7 +116,7 @@ def _concrete(spec, values, row, keys):
         elif k in {"color", "size"}:
             v = tuple(v)
         if k == "pose" and (not isinstance(v, Pose) or isinstance(source, Dist)):
-            pose = np.asarray(_plain(v), dtype=float)
+            pose = np.asarray(pose_components(v), dtype=float)
             q = pose[3:]
             n = np.linalg.norm(q)
             if not np.isfinite(pose).all() or not np.isfinite(n) or n == 0.:

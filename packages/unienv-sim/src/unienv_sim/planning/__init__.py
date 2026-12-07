@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from ..remote.launch import by_backend
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 from ..state.kinematics import relative_pose
 from ._scene import PlanningScene
 

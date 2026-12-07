@@ -25,7 +25,7 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
         pytest.skip("backend has no drawing paths")
     variant, api, device, forced = graphics_path
     caps = render_role.capabilities
-    variant_caps = caps.variants.get(variant, caps)
+    variant_caps = caps.for_variant(variant)
     settings = {"graphics": api, "device": device} if api is not None else {}
     report = {"renderer": f"{sim_backend}.{variant}", "render_api": api, "render_device": device, "render_gpu": None}
     record_property("graphics_path", report)
@@ -123,7 +123,7 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
 
 def test_depth_tested_debug_overlay(sim_backend, render_role):
     caps = render_role.capabilities
-    variants = [variant for variant in caps.renderers if {"rgb", "depth"} <= caps.variants.get(variant, caps).outputs]
+    variants = [variant for variant in caps.renderers if {"rgb", "depth"} <= caps.for_variant(variant).outputs]
     if not variants:
         pytest.skip("overlay probe requires a variant with both RGB and optical-axis depth")
     for variant in variants:
@@ -167,7 +167,7 @@ def test_geometric_normals(sim_backend, render_role):
     k = Intrinsics(145., 113., 47.5, 39.5)
     physics = physics_for_render(sim_backend)
     for variant in caps.renderers:
-        if "normals" not in caps.variants.get(variant, caps).outputs:
+        if "normals" not in caps.for_variant(variant).outputs:
             continue
         scene = SceneSpec(.02, objects=[ObjectSpec("tilted", asset("box.urdf"), fixed=True, pose=Pose((0,0,1), quat))],
                           cameras=[CameraSpec("camera", (96, 80), k, outputs={"normals": f"{sim_backend}.{variant}"})])
@@ -188,8 +188,8 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
     from unienv_sim import DomeLight, Lighting
 
     caps = render_role.capabilities
-    variants = {v: caps.variants.get(v, caps).lighting for v in caps.renderers
-                if "texture" in caps.variants.get(v, caps).lighting.dome}
+    variants = {v: caps.for_variant(v).lighting for v in caps.renderers
+                if "texture" in caps.for_variant(v).lighting.dome}
     if not variants:
         pytest.skip("image-based lighting not advertised")
     physics = physics_for_render(sim_backend)
@@ -225,7 +225,7 @@ def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
     caps = render_role.capabilities
     variants = []
     for variant in caps.renderers:
-        variant_caps = caps.variants.get(variant, caps)
+        variant_caps = caps.for_variant(variant)
         if (pass_kind == "native" and variant_caps.debug_draw_separate_pass or
                 pass_kind == "overlay" and {"rgb", "depth"} <= variant_caps.outputs):
             variants.append(variant)
@@ -331,13 +331,13 @@ def _check_segmentation(world, levels, *, native_singles=False):
 @pytest.mark.parametrize("pairing", ["default", "split"])
 def test_segmentation_native_and_derived(sim_backend, render_role, pairing, record_property):
     caps = render_role.capabilities
-    if not any(caps.variants.get(v, caps).seg_levels for v in caps.renderers):
+    if not any(caps.for_variant(v).seg_levels for v in caps.renderers):
         pytest.skip("renderer declares no segmentation levels")
     render = renderer_for_pairing(sim_backend, split=pairing == "split")
     physics = physics_for_render(sim_backend, split=pairing == "split")
     claims = []
     for variant in caps.renderers:
-        vcaps = caps.variants.get(variant, caps)
+        vcaps = caps.for_variant(variant)
         levels = _seg_levels(vcaps)
         if not levels:
             continue
@@ -383,7 +383,7 @@ def test_segmentation_agrees_across_renderers(pytestconfig):
         if role is None:
             continue
         for variant in role.capabilities.renderers:
-            caps = role.capabilities.variants.get(variant, role.capabilities)
+            caps = role.capabilities.for_variant(variant)
             levels = _seg_levels(caps)
             if not levels:
                 continue
@@ -427,7 +427,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     from unienv_sim.scene import Lighting
 
     caps = render_role.capabilities
-    variants = [name for name in caps.renderers if caps.variants.get(name, caps).splats]
+    variants = [name for name in caps.renderers if caps.for_variant(name).splat_outputs != frozenset()]
     if not variants:
         pytest.skip("Gaussian splats not claimed")
     path = tmp_path / "asymmetric.ply"
@@ -443,7 +443,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     expected = np.c_[96 + 120 * (.10 - y)/(2.5 + z), 72 + 120 * (-.12 + x)/(2.5 + z)]
     evidence = []
     for variant in variants:
-        variant_caps = caps.variants.get(variant, caps)
+        variant_caps = caps.for_variant(variant)
         n = 2 if variant_caps.batched else 1
         cam = CameraSpec("front", (192, 144), Intrinsics(120., 120., 96., 72.),
                          outputs={"rgb": f"{sim_backend}.{variant}"})

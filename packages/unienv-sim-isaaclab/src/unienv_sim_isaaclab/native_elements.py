@@ -4,7 +4,7 @@ from functools import partial
 import numpy as np
 import torch
 
-from unienv_sim.nodes.sensors import _pose
+from unienv_sim.nodes.sensors import normalized_sensor_pose
 from unienv_sim.scene import Pose
 
 
@@ -43,13 +43,13 @@ def _resolve_mount(context, data, kind):
     paths = world.sensor_paths(entity)
     if paths is None:
         raise ValueError(f"Expected an ordinary rigid entity, got {entity!r}")
-    pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
+    pose = normalized_sensor_pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
     if link in paths:
         path = paths[link]
     elif kind in {"imu", "range"}:
         # A completely welded fixed object has a single kinematic body.
         # Its other link frames still define valid rigid sensor offsets.
-        from unienv_sim.assets.importers._common import compose
+        from unienv_sim.assets.importers.primitives import compose_pose
         from unienv_sim.state.kinematics import link_pose_map
 
         ir = world.native_entry(entity).ir
@@ -57,7 +57,7 @@ def _resolve_mount(context, data, kind):
         if link not in frames:
             raise ValueError(f"Unknown link {entity!r}/{link!r}")
         path = paths[ir.root]
-        pose = compose(frames[link], pose)
+        pose = compose_pose(frames[link], pose)
     else:
         raise ValueError(f"No independent native body for {entity!r}/{link!r}")
     return entity, link, path, pose

@@ -30,7 +30,7 @@ class LossEntry:
 
     def __post_init__(self):
         if self.category is None:
-            from ._loss_policy import category
+            from .loss_policy import category
 
             object.__setattr__(self, "category", category(self.feature, self.action))
 

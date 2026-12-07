@@ -1,38 +1,29 @@
-"""Genesis slot/state packing, kept local until the core packing API is shared."""
+"""Genesis slot/state packing and native state binding."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from operator import index as integer_index
 
 import genesis as gs
-import torch
-
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints
-from unienv_sim.state.layout import slot_asset_key, slot_entity
-from unienv_sim.state.spaces import deformable_state_space, entity_state_space
-from unienv_sim.world import EntityIndex
-
 import numpy as np
-from collections.abc import Sequence
+import torch
+from unienv_interface.space import BoxSpace, DictSpace
+from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
+from unienv_sim.state.kinematics import body_poses_from_joints
+from unienv_sim.state.layout import resolve_actuator_ids, slot_asset_key, slot_entity
+from unienv_sim.state.slots import (
+    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
+)
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
+from unienv_sim.world import EntityIndex
 from unienv_sim.world.sim_world import ActuatorTargetKind
 
 from ._park import _PARK_ENVELOPE
-from ._rigid import TARGETS
 from ._soft import read_mpm_native, stage_mpm_native
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
-
-
-def _actuator_ids(ir, entity, kind, actuator_ids):
-    ids = ([integer_index(i) for i in actuator_ids] if actuator_ids is not None
-           else [i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind])
-    if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
-        raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
-    return ids
 
 
 class StatePacking:
@@ -61,8 +52,8 @@ class StatePacking:
             split = name in self.split_slots
             representative = self.asset_ir(slot_asset_key(name, slot.choices[0].name))
             spaces[name] = schema(None if split else representative)
-            spaces[name][f.SLOT_CHOICE] = BoxSpace(xp, low=0, high=len(slot.choices) - 1, shape=(self.batch_size,),
-                dtype=torch.int32, device=self.device, metadata=metadata("slot_choice", choices=[c.name for c in slot.choices]))
+            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size,
+                                                            backend=xp, device=self.device, dtype=torch.int32)
             index[name] = EntityIndex((), (name,), (), ())
             for i, obj in enumerate(slot.choices):
                 key = slot_asset_key(name, obj.name)
@@ -70,7 +61,7 @@ class StatePacking:
                 if split:
                     sub = slot_entity(name, obj.name)
                     spaces[sub] = schema(self.asset_ir(key))
-                    spaces[sub][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), device=self.device, metadata=metadata("active"))
+                    spaces[sub][f.ACTIVE] = slot_active_space(self.batch_size, backend=xp, device=self.device)
                     if bind is not None:
                         index[sub] = bind.index
                     else:
@@ -94,8 +85,8 @@ class StatePacking:
 
     def _bindings(self, entity, rows):
         """Yield physical variants and their packed-row selector in canonical row order."""
-        if entity in self._slots_by_name:
-            for i, obj in enumerate(self._slots_by_name[entity].choices):
+        if entity in self.slot_specs:
+            for i, obj in enumerate(self.slot_specs[entity].choices):
                 bind = self._rigids.get(slot_asset_key(entity, obj.name))
                 if bind is not None:
                     yield bind, self._choices[entity][rows] == i
@@ -110,14 +101,14 @@ class StatePacking:
         if self._cache is None:
             rows = self._rows(None)
             state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
-            for name, slot in self._slots_by_name.items():
+            for name, slot in self.slot_specs.items():
                 self._pack_slot(state, name, slot)
             state.update({name: bind.read(rows) for name, bind in self._soft.items()})
             self._cache = state
         rows = self._rows(mask)
         packed = self._cache if mask is None else {
             entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
-        state = self._with_controller_state(packed, mask)
+        state = self.overlay_controller_state(packed, mask)
         if include_native and self._scene.sim.mpm_solver.is_active:
             return {**state, f.NATIVE: {"genesis": {"mpm": read_mpm_native(self._scene, rows)}}}
         return state
@@ -125,7 +116,7 @@ class StatePacking:
     def _pack_slot(self, state, name, slot):
         """Pack loaded choice rows and synthesize unloaded split-variant leaves."""
         space = self._space[name]
-        alias = {field: self._zeros(space[field].shape) for field in space if field != f.SLOT_CHOICE}
+        alias = empty_slot_alias(space, self._zeros)
         split = name in self.split_slots
         for i, choice in enumerate(slot.choices):
             key = slot_asset_key(name, choice.name)
@@ -133,8 +124,7 @@ class StatePacking:
             bind = self._rigids.get(key)
             if bind is not None:
                 fields = bind.read(None)
-                for field, value in alias.items():
-                    value[active] = fields[field][active]
+                merge_slot_alias(alias, fields, active)
             elif split:
                 sub = slot_entity(name, choice.name)
                 fields = {key: value.clone() for key, value in self._unloaded[sub].items()}
@@ -158,7 +148,7 @@ class StatePacking:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
                 if key == f.ACTIVE and value.dtype != torch.bool:
                     raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | (value < 0) | (value >= len(self._slots_by_name[name].choices))).any():
+                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | slot_choice_out_of_range(value, len(self.slot_specs[name].choices))).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
@@ -176,7 +166,7 @@ class StatePacking:
                 raise ValueError("genesis: expected an MPM _native payload")
             write_native = stage_mpm_native(self._scene, self._rows(mask), native["genesis"]["mpm"])
             fields = {key: value for key, value in fields.items() if key != f.NATIVE}
-        fields, commit_controller = self._stage_controller_write(fields, mask)
+        fields, commit_controller = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
         updates = self._checked(fields, rows)
         for name in self._soft.keys() & updates.keys():
@@ -196,19 +186,16 @@ class StatePacking:
 
     def _resolve_slot_changes(self, updates, rows):
         changes = {}
-        for name, slot in self._slots_by_name.items():
+        for name, slot in self.slot_specs.items():
             if name not in updates and not any(slot_entity(name, o.name) in updates for o in slot.choices):
                 continue
             alias = updates.get(name, {})
             chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
             explicit = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
-            for i, obj in enumerate(slot.choices):
-                active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
-                if active is not None:
-                    if torch.any(active & explicit & (chosen != i)):
-                        raise ValueError(f"Conflicting active choices for {name!r}")
-                    chosen[active] = i
-                    explicit |= active
+            chosen = assign_active_choices(chosen, ((i, updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE))
+                                                     for i, obj in enumerate(slot.choices)),
+                                           assign=assign_choice_in_place, explicit_rows=explicit,
+                                           conflict_message=f"Conflicting active choices for {name!r}")
             for i, obj in enumerate(slot.choices):
                 active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
                 if active is not None and not torch.equal(active, chosen == i):
@@ -227,14 +214,14 @@ class StatePacking:
             twist = data.get(f.ROOT_TWIST)
             if twist is None:
                 continue
-            if name in self._slots_by_name:
-                for i, obj in enumerate(self._slots_by_name[name].choices):
+            if name in self.slot_specs:
+                for i, obj in enumerate(self.slot_specs[name].choices):
                     if obj.fixed:
                         fixed_twists.append((name, twist[changes[name] == i]))
             elif name in self._owner:
                 slot_name, asset_key = self._owner[name]
                 if any(obj.fixed and slot_asset_key(slot_name, obj.name) == asset_key
-                       for obj in self._slots_by_name[slot_name].choices):
+                       for obj in self.slot_specs[slot_name].choices):
                     fixed_twists.append((name, twist))
             elif name in self._rigids and not len(self._rigids[name].root_dofs):
                 fixed_twists.append((name, twist))
@@ -245,7 +232,7 @@ class StatePacking:
                 raise ValueError(f"Genesis: cannot set nonzero twist on fixed root {name!r}")
     def _apply_updates(self, updates, changes, rows, mask):
         for name, data in updates.items():
-            if name not in self._slots_by_name and name not in self._owner:
+            if name not in self.slot_specs and name not in self._owner:
                 if name in self._rigids:
                     self._rigids[name].write(None if mask is None else rows, data)
                 elif name in self._soft:
@@ -256,7 +243,7 @@ class StatePacking:
             self._choices[name][rows] = chosen
             self._parking.invalidate(name)
             alias = updates.get(name, {})
-            for i, obj in enumerate(self._slots_by_name[name].choices):
+            for i, obj in enumerate(self.slot_specs[name].choices):
                 bind = self._rigids.get(slot_asset_key(name, obj.name))
                 sub = slot_entity(name, obj.name)
                 actual = {k: v for k, v in updates.get(sub, {}).items() if k != f.ACTIVE}
@@ -274,10 +261,12 @@ class StatePacking:
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind,
                              values: torch.Tensor | np.ndarray | Sequence[Sequence[float]],
                              actuator_ids: Sequence[int] | None = None, mask: Mask = None) -> None:
-        key = TARGETS[kind]
+        key = f.ACTUATOR_TARGET_FIELDS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)
-        ids = _actuator_ids(ir, entity, kind, actuator_ids)
+        ids = resolve_actuator_ids(
+            ir, entity, kind, None if actuator_ids is None else [integer_index(i) for i in actuator_ids],
+            backend_name="genesis", on_invalid=lambda ids: ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}"))
         values = self._array(values)
         if values.shape != (len(rows), len(ids)):
             raise ValueError(f"Invalid packed actuator target shape: {tuple(values.shape)}")

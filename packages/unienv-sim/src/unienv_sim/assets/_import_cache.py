@@ -3,9 +3,9 @@ from dataclasses import asdict
 import os
 from pathlib import Path
 
-from ._loss_policy import LOSS_POLICY_VERSION
+from .loss_policy import LOSS_POLICY_VERSION
 from . import _stat_cache as cache
-from ._cache_store import entry_lock, lock
+from .cache_store import entry_lock, lock
 from .convert import Diagnostic, ImportResult, LossEntry, LossReport
 from .ir import AssetIR
 

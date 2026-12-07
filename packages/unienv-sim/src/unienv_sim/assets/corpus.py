@@ -331,7 +331,7 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
         raise ValueError("the reimport and native load stages require an export stage")
     if workers < 1 or not (0 < timeout < float("inf")):
         raise ValueError("workers and timeout must be positive, and timeout finite")
-    from ._cache_store import cache_home
+    from .cache_store import cache_home
 
     cache = Path(cache_dir) if cache_dir is not None else cache_home() / "corpus"
     use_scratch = runners.get("export") is run_export

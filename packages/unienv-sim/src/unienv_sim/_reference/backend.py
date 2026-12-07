@@ -5,17 +5,17 @@ from pathlib import Path
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_interface.space import BoxSpace, DictSpace
 
 from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..state import fields as f
-from ..state._arrays import to_numpy
-from ..state.kinematics import _rotate, compose_pose, relative_pose
+from ..state.arrays import to_numpy
+from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
-from ..state.spaces import entity_state_space
+from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
+from ..state.spaces import entity_state_space, slot_active_space, slot_choice_space
 from ..world import EntityIndex, Renderer, SimWorld
 from ..world.segmentation import SEG_OUTPUTS
 from .spec import BACKEND, CAMERA
@@ -145,7 +145,7 @@ class _Points:
                         half = np.asarray(box.geometry.size) / 2
                         for i in np.flatnonzero(active):
                             origin = local[i, :3]
-                            direction = _rotate(local[i, 3:], rays, NumpyComputeBackend)
+                            direction = rotate(local[i, 3:], rays, NumpyComputeBackend)
                             parallel = np.abs(direction) < 1e-12
                             inv = np.divide(1., direction, out=np.zeros_like(direction), where=~parallel)
                             a, b = (-half - origin) * inv, (half - origin) * inv
@@ -183,7 +183,6 @@ class ReferenceRenderer(_Points, Renderer):
     capabilities = CAMERA.render.capabilities
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        self.roles = roles
         self._build_points(scene, sample, visual_assets)
 
     def update_scene(self, sample, mask=None):
@@ -192,10 +191,10 @@ class ReferenceRenderer(_Points, Renderer):
     def sync(self, state, mask=None):
         self.sync_calls += 1
         self.snapshot = {entity: {key: _host(value) for key, value in data.items()} for entity, data in state.items()}
-        self._synced_ids = _mask_ids(_host(mask), self.batch_size)
+        self._synced_ids = mask_ids(_host(mask), self.batch_size)
 
     def render(self, requests, mask=None):
-        ids = _mask_ids(_host(mask), self.batch_size)
+        ids = mask_ids(_host(mask), self.batch_size)
         if not np.array_equal(ids, self._synced_ids):
             raise ValueError("Reference renderer needs a synced snapshot for the requested envs")
         return self._render_points(self.snapshot, requests, ids)
@@ -241,14 +240,12 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                   for entity, ir in rigid.items()}
         self._variant_owner = {}
         for name, slot in self._slots.items():
-            spaces[name][f.SLOT_CHOICE] = BoxSpace(xp, low=0, high=len(slot.choices) - 1,
-                                                   shape=(self.batch_size,), dtype=xp.int32,
-                                                   metadata=metadata("slot_choice", choices=[c.name for c in slot.choices]))
+            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size, backend=xp)
             if name in self.split_slots:
                 for obj in slot.choices:
                     entity = slot_entity(name, obj.name)
                     self._variant_owner[entity] = name
-                    spaces[entity][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), metadata=metadata("active"))
+                    spaces[entity][f.ACTIVE] = slot_active_space(self.batch_size, backend=xp)
             elif len(slot.choices) > 1 and f.JOINT_POS in spaces[name].keys():
                 old = spaces[name][f.JOINT_POS]
                 variants = [entity_state_space(self.asset_ir(slot_asset_key(name, c.name)), self.batch_size,
@@ -279,13 +276,13 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             self._update_points(sample)
 
     def park_slot_choice(self, slot, choice, pose, mask):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         self._variants[slot][ids, choice] = pose
         self._visible[slot][ids, choice] = False
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self):
@@ -297,8 +294,8 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._with_controller_state(self._cached)
-        rows = slice(None) if mask is None else self._ids(mask)
+            return self.overlay_controller_state(self._cached)
+        rows = slice(None) if mask is None else self.env_ids(mask)
         result = {}
         for entity, fields in self._fields.items():
             result[entity] = {k: arr[rows].copy() if mask is None else arr[rows] for k, arr in fields.items()}
@@ -306,11 +303,11 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 value.flags.writeable = False
         if mask is None:
             self._cached = result
-        return self._with_controller_state(result, mask)
+        return self.overlay_controller_state(result, mask)
 
     def write_state(self, fields, mask=None):
-        fields, commit_controller = self._stage_controller_write(fields, mask)
-        ids = self._ids(mask)
+        fields, commit_controller = self.stage_controller_write(fields, mask)
+        ids = self.env_ids(mask)
         writes = {}
         slots = set()
         for entity, values in fields.items():
@@ -326,7 +323,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 if array.shape != (len(ids), *target[key].shape[1:]):
                     raise ValueError(f"Unexpected shape {array.shape} for {entity}.{key}")
                 if key == f.SLOT_CHOICE and (not np.equal(array, value).all() or
-                                            ((array < 0) | (array >= len(self._slots[entity].choices))).any()):
+                                            slot_choice_out_of_range(array, len(self._slots[entity].choices)).any()):
                     raise ValueError(f"Invalid choice for {entity!r}")
                 if key == f.ACTIVE and np.asarray(value).dtype != np.bool_:
                     raise ValueError(f"{entity}.active must be boolean")
@@ -338,13 +335,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             choice = writes.get((name, f.SLOT_CHOICE), old).copy()
             if name in self.split_slots:
                 explicit = np.full(len(ids), (name, f.SLOT_CHOICE) in writes, dtype=bool)
-                for i, obj in enumerate(self._slots[name].choices):
-                    enabled = writes.get((slot_entity(name, obj.name), f.ACTIVE))
-                    if enabled is not None:
-                        if np.any(enabled & explicit & (choice != i)):
-                            raise ValueError(f"Conflicting active choices for {name!r}")
-                        choice[enabled] = i
-                        explicit |= enabled
+                choice = assign_active_choices(choice, ((i, writes.get((slot_entity(name, obj.name), f.ACTIVE)))
+                                                         for i, obj in enumerate(self._slots[name].choices)),
+                                               assign=assign_choice_in_place, explicit_rows=explicit,
+                                               conflict_message=f"Conflicting active choices for {name!r}")
                 for i, obj in enumerate(self._slots[name].choices):
                     enabled = writes.get((slot_entity(name, obj.name), f.ACTIVE))
                     if enabled is not None and not np.array_equal(enabled, choice == i):
@@ -373,14 +367,14 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 self._variants[name][active, i] = root[f.ROOT_POSE][active]
                 if self.slot_modes[name] == "park":
                     inactive = ids[choice != i]
-                    self._variants[name][inactive, i] = self._park_pose(name, i, len(inactive))
+                    self._variants[name][inactive, i] = self.slot_parking_pose(name, i, len(inactive))
         self._cached = None
         commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         ir = self.asset_ir(entity)
-        key = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}[kind]
+        key = f.ACTUATOR_TARGET_FIELDS[kind]
         actuator_ids = ([i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else
                         list(actuator_ids))
         slices = joint_slices(ir)
@@ -462,4 +456,4 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
     def render(self, requests, mask=None):
         state = self.state(mask)
         with_poses = {key: {**values, f.BODY_POSE: self.body_poses(key, state)} for key, values in state.items()}
-        return self._render_points(with_poses, requests, self._ids(mask))
+        return self._render_points(with_poses, requests, self.env_ids(mask))

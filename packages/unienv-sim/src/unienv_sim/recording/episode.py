@@ -10,7 +10,7 @@ from unienv_interface.backends import NumpyComputeBackend as NP
 from unienv_interface.space import DictSpace
 from unienv_interface.space.space_utils import batch_utils as batches
 
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 
 SCHEMA_VERSION = 1
 

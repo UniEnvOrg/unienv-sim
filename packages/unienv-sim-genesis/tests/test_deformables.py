@@ -218,3 +218,20 @@ def test_hash_grid_is_bounded_and_reported(model, options, cells, cell_size, gen
         assert info['hash_grid_cell_size_m'] == pytest.approx(cell_size)
     finally:
         world.close()
+
+
+def test_genesis_ledger_reports_cloth_and_particle_native_rest_geometry(genesis_device):
+    cloth = DeformableSpec("cloth", "cloth", ClothGrid((.28, .28), (4, 4)), pose=Pose((0., 0., 1.)))
+    world = make_world(SceneSpec(.002, deformables=[cloth, _particle("mpm")]),
+                       physics="genesis", device=genesis_device)
+    try:
+        initialize(world)
+        rows = world.build_report()["deformables"]
+        for name, solver in (("cloth", "pbd"), ("soft", "mpm")):
+            row = rows[name]
+            assert row["solver"] == solver and row["topology"] == "exact"
+            assert row["coupler"] == "legacy" and row["coupling"] == "two_way"
+            assert row["rest_geometry"] == world.rest_geometry(name).signature
+            assert ("deformable.material.pbd" in {item["rule_id"] for item in row["fallbacks"]}) == (name == "cloth")
+    finally:
+        world.close()

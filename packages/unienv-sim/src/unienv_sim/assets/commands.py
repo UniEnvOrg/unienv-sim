@@ -7,7 +7,7 @@ import subprocess
 import sys
 import warnings
 
-from ._cache_store import prune
+from .cache_store import prune
 from .manifest import package_manifests
 
 
@@ -49,7 +49,7 @@ def _warm_one(manifest, backend, device, native):
     dt, cameras = .01, []
     if spec.render:
         for i, variant in enumerate(spec.render.capabilities.renderers):
-            caps = spec.render.capabilities.variants.get(variant, spec.render.capabilities)
+            caps = spec.render.capabilities.for_variant(variant)
             if physics == backend and device is not None and device.split(":", 1)[0] not in caps.output_devices:
                 continue
             outputs = {k: f"{backend}.{variant}" for k in ("rgb", "depth") if k in caps.outputs}

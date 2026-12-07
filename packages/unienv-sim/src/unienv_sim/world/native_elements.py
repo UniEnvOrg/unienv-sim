@@ -1,6 +1,6 @@
 """Resolve native contributions without importing a simulator; materialize them per build."""
 
-from ..plugins.registry import _entries, _load, _pick
+from ..plugins.registry import plugin_entries, load_symbol, select_provider
 from ..plugins.spec import NATIVE_ELEMENTS_GROUP
 from ..scene.native import AfterCompile, NativeBuildContext, NativeElement
 
@@ -10,7 +10,7 @@ def plan_native(scene, physics, render_specs, variants, *, fused_variants=None, 
         return [], {}
     handlers = {}
     if any(element.recordable for element in scene.native_elements):
-        for key, dist, load in _entries(NATIVE_ELEMENTS_GROUP):
+        for key, dist, load in plugin_entries(NATIVE_ELEMENTS_GROUP):
             handlers.setdefault(key, []).append((dist, load))
     consumers = [(physics, "physics", None)] if physics is not None else []
     consumers.extend((render_specs[name], "render", variant) for name, variant in sorted(variants))
@@ -42,7 +42,7 @@ def plan_native(scene, physics, render_specs, variants, *, fused_variants=None, 
             raise ValueError(f"{label}: split render builds for {backend!r} have no native builder for {element.kind!r}")
         candidates = list(handlers.get(f"{backend}.{element.kind}", ())) if element.recordable else []
         if path is not None and element.recordable:
-            candidates.append((backend, lambda path=path: _load(path)))
+            candidates.append((backend, lambda path=path: load_symbol(path)))
         check = resolve_handlers or split
         if check and element.callback is None and not candidates:
             raise ValueError(f"{label}: backend {backend!r} has no handler for kind {element.kind!r}")
@@ -57,9 +57,9 @@ def plan_native(scene, physics, render_specs, variants, *, fused_variants=None, 
 
 def apply_native(world):
     result = {}
-    for element, owner, role, variant, candidates in world._native_plan:
+    for element, owner, role, variant, candidates in world.native_inputs.bindings:
         try:
-            handler = element.callback or _pick(f"{world.backend_name}.{element.kind}", candidates, None)
+            handler = element.callback or select_provider(f"{world.backend_name}.{element.kind}", candidates, None)
             context = NativeBuildContext(world.backend_name, role, world.native, world, owner, variant)
             contribution = NativeElement(element.name, element.backend, element.kind, element.data, element.callback)
             result[element.name] = handler(context, contribution)
@@ -74,8 +74,8 @@ def bind_native(world, pending):
         try:
             result[name] = value.bind(world) if isinstance(value, AfterCompile) else value
         except Exception as exc:
-            owner = world._native_report[name]["owner"]
+            owner = world.native_inputs.report[name]["owner"]
             raise ValueError(f"Native element {name!r} (owner {owner!r}): {exc}") from exc
     for name in result:
-        world._native_report[name]["status"] = "built"
+        world.native_inputs.report[name]["status"] = "built"
     return result

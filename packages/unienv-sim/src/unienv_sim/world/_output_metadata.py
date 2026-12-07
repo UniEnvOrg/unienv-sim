@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ._build_report import output_id
+from .build_report import output_id
 from .segmentation import SEG_OUTPUTS
 
 
@@ -22,7 +22,7 @@ class OutputMetadata:
             data["renderer"] = "overlay"
         else:
             backend, variant = route
-            instance = self._renderer_for(route)
+            instance = self.renderer_for_route(route)
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):
@@ -30,7 +30,7 @@ class OutputMetadata:
                 for key in ("fallbacks", "fallback_items"):
                     if key in custom:
                         warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
-                                      "publish typed items through _parity_render_decisions instead",
+                                      "publish typed items through render_adapter_decisions instead",
                                       stacklevel=2)
                         custom.pop(key)
                 data.update(custom)
@@ -79,9 +79,9 @@ class OutputMetadata:
         return data
 
     def _metadata_rows(self, routes, mask):
-        rows = self.world._ids(mask)
+        rows = self.world.env_ids(mask)
         if any(self.renderers[backend] is not self.world for backend, _ in routes):
-            rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
+            rows = np.intersect1d(rows, self.world.env_ids(self.render_mask), assume_unique=True)
         return rows
 
     def _lighting_dispositions(self, plan, rows):

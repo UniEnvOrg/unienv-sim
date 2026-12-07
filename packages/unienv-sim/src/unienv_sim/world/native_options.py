@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from importlib import metadata, resources
 
-from ..assets._source_selection import consumer_keys
+from ..assets.source_selection import consumer_keys
 from ..plugins._metadata import installed_version
 
 
@@ -200,6 +200,12 @@ def publish(obj, role, groups):
     obj._native_effective[role] = json_value(groups)
 
 
+def effective_native_options(obj):
+    """Return the option values published by this local or hosted adapter."""
+    reader = getattr(obj, "read_native_options", None)
+    return reader() if reader is not None else getattr(obj, "_native_effective", {})
+
+
 def set_native(target, values, path, *, convert=None):
     """Recheck against the runtime object (including after a schema-version mismatch)."""
     for key, value in values.items():
@@ -216,16 +222,15 @@ def build_evidence(world):
 
     def effective(obj):
         if id(obj) not in cached:
-            reader = getattr(obj, "_remote_native_options", None)
-            cached[id(obj)] = reader() if reader else getattr(obj, "_native_effective", {})
+            cached[id(obj)] = effective_native_options(obj)
         return cached[id(obj)]
 
     rendered = {f"{backend}.{variant}": {"sections": sections, "effective":
-                effective(world.render_pipeline._renderer_for((backend, variant))).get("render", {}).get(variant, {})}
-                for (backend, variant), sections in getattr(world, "_render_option_sections", {}).items()}
+                effective(world.render_pipeline.renderer_for_route((backend, variant))).get("render", {}).get(variant, {})}
+                for (backend, variant), sections in world.physics_plan.render_sections.items()}
     applied = {key for row in rendered.values() for key, status in row["sections"].items() if status == "applied"}
     return {"physics": {"backend": world.backend_name,
-                        "sections": getattr(world, "_physics_option_sections", {}),
+                        "sections": world.physics_plan.physics_sections,
                         "effective": effective(world).get("physics", {})},
             "render": {"variants": rendered, "sections": {key: "applied" if key in applied else "not applied"
                                                             for key in world.scene.render.backends}}}

@@ -14,17 +14,19 @@ from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim.state.layout import split_slot_assets
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints
+from unienv_sim.state.layout import (
+    quaternion_slices,
+    resolve_actuator_ids,
+    split_slot_assets,
+)
+from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
-    TARGET_FIELD_BY_KIND,
     build_state_spaces,
-    quaternion_slices,
-    resolve_actuator_ids,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
@@ -59,6 +61,7 @@ _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
 class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
+    backend = PyTorchComputeBackend
     family_name = "mjwarp"
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
@@ -66,7 +69,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         if scene is not None:
             validate_scene_scales(scene, "mjwarp")
-        self._init_render_inputs()
         self._render_only = scene is None
         self._spec = self._model = self._data = None
         self._graphs = {}
@@ -80,7 +82,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
             self.world_subtimestep, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
             self.world_timestep = self.world_subtimestep * self._substeps
-        self.backend = PyTorchComputeBackend
         self._init_cuda(device)
         self._all_rows = torch.arange(num_envs, device=self.device)
 
@@ -103,7 +104,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
         self._dispose()
-        self.scene, self.roles = scene, roles
+        self.scene = scene
         self._spec = new_spec()
         if self._render_only:
             self.split_slots = split_slot_assets(scene, physics_assets)
@@ -113,7 +114,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,
-            backdrop_geometry=self._backdrop_geometry)
+            backdrop_geometry=self.render_plan.backdrop_geometry)
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only,
                                      flex_factory=WarpFlex)
         if not self._render_only:
@@ -138,7 +139,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     def _space_for(self, part):
         return entity_state_space(None if part is None else part.ir, self.batch_size, backend=self.backend,
@@ -172,10 +173,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                        else torch.ones(self.batch_size, device=self.device, dtype=torch.bool))
         base = self._space_for(part)
         part.values = {key: torch.zeros(base[key].shape, device=self.device, dtype=base[key].dtype)
-                       for key in base.keys() if key in TARGET_FIELD_BY_KIND.values() or
+                       for key in base.keys() if key in f.ACTUATOR_TARGET_FIELDS.values() or
                        (part.slot and key not in f.OPTIONAL_FIELDS)}
         part.drives = {}
-        for kind in TARGET_FIELD_BY_KIND:
+        for kind in f.ACTUATOR_TARGET_FIELDS:
             ids = [i for i, a in enumerate(part.ir.actuators) if a.kind == kind and part.present]
             part.drives[kind] = (self._tensor(ids, torch.long),
                 self._tensor([part.control[i][0] for i in ids], torch.long),
@@ -191,7 +192,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 raise ValueError(f"mjwarp: explicit contact pairs are unsupported for park-mode slot {part.slot!r}")
             if np.any(m.geom_type[part.gids] == mj.mjtGeom.mjGEOM_PLANE):
                 raise ValueError(f"mjwarp: infinite planes cannot be parked ({part.key!r})")
-            part.parking = self._park_pose(part.slot, part.choice, 1)
+            part.parking = self.slot_parking_pose(part.slot, part.choice, 1)
             q = np.r_[np.arange(part.qroot, part.qroot+7) if not part.fixed else np.empty(0, np.intp), part.q]
             v = np.r_[np.arange(part.vroot, part.vroot+6) if not part.fixed else np.empty(0, np.intp), part.v]
             part.park_q = wp.zeros((self.batch_size, len(q)), dtype=float)
@@ -306,7 +307,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _prepare_sensor_frames(self):
 
-        nodes = [row for row in self._sensor_choices.values()
+        nodes = [row for row in self.sensor_selections.values()
                  if row["computed"] == "derived" and row["kind"] in {"ForceTorque", "Tactile"}]
         mounts = dict.fromkeys(tuple(row["config"]["mount"]) for row in nodes)
         self._sensor_frame_ids = {mount: i for i, mount in enumerate(mounts)}
@@ -341,7 +342,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def sensor_field(self, key: str) -> torch.Tensor:
         return self.tensor(key)
 
-    def _sensor_wrench(self, entity, link):
+    def bind_mount_wrench_reader(self, entity, link):
         model = self.host_model
         bid = self._ordinary[entity].body_id(model, link)
         root = int(model.body_rootid[bid])
@@ -353,7 +354,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
         return read
 
-    _sensor_tactile = tactile
+    bind_tactile_reader = tactile
 
     def step(self):
         if "step" not in self._graphs:
@@ -389,7 +390,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     return p.values[field][rows]
                 return self._poses[rows, p.root, :6].new_zeros((self._poses[rows, p.root].shape[0], 6))
             v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
-            value = torch.cat((v[:, :3], _rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
+            value = torch.cat((v[:, :3], rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
         elif field in (f.JOINT_POS, f.JOINT_VEL):
             idx = p.qidx if field == f.JOINT_POS else p.vidx
             value = self._data_view("qpos" if field == f.JOINT_POS else "qvel")[rows]
@@ -438,7 +439,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
             return self._checkpoint.pack(self.state(mask), copy(self._checkpoint_layout()), packed)
         if mask is None and self._cached is not None:
-            return self._with_controller_state(self._cached)
+            return self.overlay_controller_state(self._cached)
         rows = self._rows(mask)
         out = {}
         for name in self._space.keys():
@@ -453,7 +454,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             # Native reads are views; the public snapshot must survive later steps.
             out = {name: {key: value.clone() for key, value in ent.items()} for name, ent in out.items()}
             self._cached = out
-        return self._with_controller_state(out, mask)
+        return self.overlay_controller_state(out, mask)
 
     def _put(self, target, rows, columns, value):
         if isinstance(rows, slice) or isinstance(columns, (slice, int)):
@@ -475,8 +476,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 quat = previous[:, 3:] if pose is None else pose[:, 3:]
                 if twist is None:
                     v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
-                    twist = torch.cat((v[:, :3], _rotate(previous[:, 3:], v[:, 3:], self.backend)), dim=1)
-                v = torch.cat((twist[:, :3], _rotate(torch.cat((quat[:, :1], -quat[:, 1:]), 1),
+                    twist = torch.cat((v[:, :3], rotate(previous[:, 3:], v[:, 3:], self.backend)), dim=1)
+                v = torch.cat((twist[:, :3], rotate(torch.cat((quat[:, :1], -quat[:, 1:]), 1),
                                                      twist[:, 3:], self.backend)), dim=1)
                 self._data_view("qvel")[rows, p.vroot:p.vroot+6] = v
                 if pose is not None:
@@ -485,7 +486,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if key in values:
                 self._put(self._data_view(array), rows, idx, values[key])
         if p.control:
-            for kind, key in TARGET_FIELD_BY_KIND.items():
+            for kind, key in f.ACTUATOR_TARGET_FIELDS.items():
                 if key in values:
                     idx, aid, scale = p.drives[kind]
                     self._put(self._data_view("ctrl"), rows, aid, values[key][:, idx] * scale)
@@ -499,7 +500,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             active = p.active[rows, None]
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
-            for k in (f.ROOT_TWIST, f.JOINT_VEL, *TARGET_FIELD_BY_KIND.values()):
+            for k in (f.ROOT_TWIST, f.JOINT_VEL, *f.ACTUATOR_TARGET_FIELDS.values()):
                 if k in values:
                     values[k] = torch.where(active, values[k], 0.)
             q = ([values[f.ROOT_POSE]] if not p.fixed else []) + ([values[f.JOINT_POS]] if f.JOINT_POS in values else [])
@@ -520,7 +521,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool
-                         or bool(((arr < 0) | (arr >= len(self._slots[name]))).any())):
+                         or bool(slot_choice_out_of_range(arr, len(self._slots[name])).any())):
                     raise ValueError(f"mjwarp: invalid choice for {name!r}")
                 if key == f.ACTIVE and arr.dtype != torch.bool:
                     raise ValueError(f"mjwarp: {name}.active must be boolean")
@@ -551,7 +552,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         n = self.batch_size if mask is None else len(rows)
         layout = self._checkpoint_layout()
         payload = self._checkpoint.validate(fields, n, layout, self._tensor)
-        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not n:
             return
 
@@ -589,10 +590,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if chosen is None:
                 chosen = previous.clone()
                 if split:
-                    for p in parts:
-                        flag = patches.get(p.entity, {}).get(f.ACTIVE)
-                        if flag is not None:
-                            chosen = torch.where(flag, p.choice, chosen)
+                    chosen = assign_active_choices(
+                        chosen, ((p.choice, patches.get(p.entity, {}).get(f.ACTIVE)) for p in parts),
+                        assign=lambda choice, flag, i: torch.where(flag, i, choice))
             if self.slot_modes[name] == "reload":
                 checks.append((chosen == previous).all())
             saved = {k: self._read_entity(name, k, rows) for k in self._space[name].keys()
@@ -629,7 +629,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             return
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
-        fields, commit = self._stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask)
         patches = self._validate_write(fields, n)
         if not n or not any(patches.values()):
             commit()
@@ -671,9 +671,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     part = self._ordinary[entity]
                     pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
                     q = torch.cat((pose[:, 3:4], -pose[:, 4:]), dim=-1)
-                    eq_data[rows, eq, 3:6] = _rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
+                    eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
-    def _park_pose(self, slot, choice, nrows):
+    def slot_parking_pose(self, slot, choice, nrows):
         # The conventional ground plane faces +Z; park above it.
         i = tuple(self.slot_modes).index(slot)
         return self._tensor([1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0], torch.float32).expand(nrows, 7)
@@ -696,7 +696,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:
-        if kind not in TARGET_FIELD_BY_KIND:
+        if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjwarp: unknown actuator kind {kind!r}")
         ir = self.asset_ir(entity)
         targets = resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
@@ -714,7 +714,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 hit = p.active[rows]
                 subset = self._all_rows[hit] if mask is None else rows[hit]
                 val = value[hit]
-            self._put(p.values[TARGET_FIELD_BY_KIND[kind]], subset, idx, val)
+            self._put(p.values[f.ACTUATOR_TARGET_FIELDS[kind]], subset, idx, val)
             if p.present:
                 aid = self._tensor([p.control[i][0] for i in targets], torch.long)
                 scale = self._tensor([p.control[i][1] for i in targets], torch.float32)

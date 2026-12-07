@@ -16,7 +16,7 @@ from threading import Event, Thread
 from typing import Mapping
 from uuid import uuid4
 
-from ..assets._cache import root as cache_root
+from ..assets.export_cache import root as cache_root
 from ..errors import UnienvSimError
 from ..plugins._config import load_config
 
@@ -169,8 +169,8 @@ class Session:
                 cmd.extend(("-e", "CUDA_VISIBLE_DEVICES"))
             if cfg.gpus is not None:
                 cmd += ["--gpus", cfg.gpus]
-                if spec.name == "blender":
-                    cmd += ["-e", "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics"]
+                for key, value in spec.hosting.docker_gpu_env.items():
+                    cmd += ["-e", f"{key}={value}"]
             cmd += [*cfg.docker_args, "--entrypoint", "python", image, *args]
         else:
             interpreter = cfg.interpreter or (_env_interpreter(cfg.env) if cfg.env else sys.executable)

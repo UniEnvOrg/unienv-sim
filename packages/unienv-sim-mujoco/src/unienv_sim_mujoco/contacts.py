@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
+from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -40,7 +41,7 @@ def restitution_to_ratio(value, xp, *, tiny=None, tensor_pi=False):
         safe = value.clamp(min=tiny) if tensor_pi else xp.maximum(value, tiny)
     log = -xp.log(safe)
     pi = xp.full_like(log, xp.pi) if tensor_pi else xp.pi
-    return xp.where(value == 0, 1., log / xp.hypot(pi, log))
+    return xp.where(value == 0, 1., damping_ratio(log, hypot=xp.hypot, half_period_angle=pi))
 
 
 def ratio_to_restitution(ratio, xp, *, tiny=None):
@@ -52,13 +53,13 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
     if xp is np:
         result = np.zeros_like(ratio)
         under = ratio < 1
-        result[under] = np.exp(-np.pi * ratio[under] / np.sqrt(1 - ratio[under]**2))
+        result[under] = restitution_coefficient(ratio[under], np.sqrt(1 - ratio[under]**2), exp=np.exp)
         return result
     if tiny is None:
         ratio = ratio.clamp(max=1.)
-        return xp.exp(-xp.pi * ratio / (1 - ratio.square()).sqrt())
+        return restitution_coefficient(ratio, (1 - ratio.square()).sqrt(), exp=xp.exp)
     denom = xp.sqrt(xp.maximum(1 - ratio * ratio, tiny))
-    return xp.where(ratio < 1, xp.exp(-xp.pi * ratio / denom), 0.)
+    return xp.where(ratio < 1, restitution_coefficient(ratio, denom, exp=xp.exp), 0.)
 
 
 class FamilyContact(ContactContract):

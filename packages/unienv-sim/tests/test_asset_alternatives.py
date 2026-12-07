@@ -5,7 +5,7 @@ import pytest
 
 from unienv_sim import Alternative, Alternatives, Asset, CameraSpec, HostConfig, Intrinsics, ObjectSpec, SceneSpec, make_world
 from unienv_sim.assets import asset as asset_module
-from unienv_sim.assets._source_selection import AssetSelection, loss_fallbacks
+from unienv_sim.assets.source_selection import AssetSelection, loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.scene.alternatives import Selection, SelectionError
 from unienv_sim.scene.parity import FallbackItem
@@ -180,7 +180,7 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         world.reload_stage2()
         world.after_reload()
         pipe = world.render_pipeline
-        a, b = (pipe._renderer_for(("reference", v)) for v in ("points", "flat"))
+        a, b = (pipe.renderer_for_route(("reference", v)) for v in ("points", "flat"))
         assert a is pipe.world and b is not pipe.world
         assert a.graphics_paths == {"points": ("numpy", "cpu")}
         assert b.graphics_paths == {"flat": ("numpy", "cpu")}

@@ -10,7 +10,7 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
-from ._cache_store import cache_home
+from .cache_store import cache_home
 from ._parity_triage import classify_build
 
 
