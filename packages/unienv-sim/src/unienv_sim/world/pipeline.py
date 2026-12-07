@@ -619,7 +619,9 @@ class RenderPipeline(RuntimeRenderControl):
                     if len(rows) == self.world.batch_size:
                         route = self._routes[cam][key]
                         independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)
-                        cache = value if independent and _owns_render_buffer(value) else xp.asarray(value, copy=True)
+                        # Published NumPy images may later be reused in place.
+                        adopt = independent and _owns_render_buffer(value) and value.flags.writeable
+                        cache = value if adopt else xp.asarray(value, copy=True)
                     elif type(value) is np.ndarray:
                         if cache is None:
                             cache = np.full((self.world.batch_size, *value.shape[1:]), _UNRENDERED[key], dtype=value.dtype)

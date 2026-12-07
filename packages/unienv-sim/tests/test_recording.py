@@ -311,6 +311,8 @@ def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
         assert record["initial"]["physics"]["arm"]["joint_pos"].shape == (2,)
     finally:
         buffer.close()
+
+
 def test_recording_packs_only_selected_rows(tmp_path, monkeypatch):
     pytest.importorskip('h5py')
     world = make_world(scene(), physics='reference', num_envs=4)
