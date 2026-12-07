@@ -458,6 +458,7 @@ def _isaac(world, entity):
                   for n, i in zip(index.body_names, index.native_body_ids)}
     else:
         unavailable['inertia'] = 'fixed body is welded to scene; per-link inertia unavailable'
+        result.setdefault('unavailable_cause', {})['inertia'] = 'native_welded_ownership'
     raw = getattr(data, 'joint_pos_limits', None)
     joints = {}
     if raw is not None:
@@ -495,7 +496,7 @@ def _newton_collisions(world, native, index, *, welded):
         return {'welded_geom_count': len(unique), 'unavailable': {
             'collision_geometry': 'Newton welded assembly has no per-link native collider ownership',
             'collision_filter': 'Newton welded assembly has no internal link collision pairs',
-        }}
+        }, 'unavailable_cause': dict.fromkeys(('collision_geometry', 'collision_filter'), 'native_welded_ownership')}
     geoms = {}
     for name, shapes in ids.items():
         geoms[name] = []

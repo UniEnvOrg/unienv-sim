@@ -114,7 +114,8 @@ def _angle(a, b):
     return 4 * np.arctan2(min(np.linalg.norm(a-b), np.linalg.norm(a+b)), max(np.linalg.norm(a-b), np.linalg.norm(a+b)))
 
 
-def _kinematics(a, world, entity, state, samples, seed, observe, sites):
+def _kinematics(a, world, entity, state, samples, seed, observe, model):
+    sites = model.get('sites')
     ir = a.ir
     for n, config in enumerate(_configs(ir, samples, seed)):
         if config.size:
@@ -124,8 +125,11 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
         if poses is None:
             poses = observe()
             if poses is None:
-                a.item('kinematics', entity, 'unavailable', cause='native_observation_unavailable',
-                       detail='backend does not expose loaded link poses')
+                welded = model.get('unavailable_cause', {}).get('inertia') == 'native_welded_ownership'
+                a.item('kinematics', entity, 'unavailable',
+                       cause='native_welded_ownership' if welded else 'native_observation_unavailable',
+                       detail=('fixed assembly is welded to the scene; no native per-link poses' if welded
+                               else 'backend does not expose loaded link poses'))
                 return
             poses = np.asarray(poses)
         q = actual.get(f.JOINT_POS, config)
@@ -756,7 +760,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
                      'unavailable_cause': {'model': 'unexplained'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
-        for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
+        for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)),
                             ('model', lambda: _static(a, model)),
                             ('collision_geometry', lambda: _collisions(a, model, seed)),
                             ('actuator_response', lambda: _step_response(a, world, 'asset', state,

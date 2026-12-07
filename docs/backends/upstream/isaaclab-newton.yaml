@@ -61,3 +61,10 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: Isaac Lab exposes a native GPU-batched camera extrinsics path that also keeps the portable camera data current.
   probe: test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes
+- feature: asset_parity.welded_link_ownership
+  rung: refused
+  fallback: Inspect the complete articulated model for per-link evidence; separately audit any static welded assembly that needs its own support.
+  reason: Fixed multi-link assemblies map to a single rigid native owner. The native model has a total collider count, not per-link pose, mass, shape or pair ownership; Flexiv's standalone link files reproduce this.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: Static imports retain link ownership or expose original link identities in the native view.
+  probe: null
