@@ -97,9 +97,9 @@ def _couplings(ir, prims, *, newton):
         follower, leader = prims[c.follower], prims[c.leader]
         axis = _joint_axis(follower)
         _joint_axis(leader)
-        if not newton or not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # PhysX reads only PhysX mimic metadata. Newton also recognizes
-            # it when its schema plugin could not register NewtonMimicAPI.
+        if not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
+            # Standalone readers can start before the schema plugin registers
+            # its preferred mimic API; retain the legacy authored fallback.
             prefix = f"physxMimicJoint:{axis}"
             follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
             follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
