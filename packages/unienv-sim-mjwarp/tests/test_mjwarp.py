@@ -152,11 +152,11 @@ def test_skybox_is_visible_in_an_empty_scene(tmp_path):
 @pytest.mark.parametrize("as_backdrop", [False, True])
 def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
     from unienv_sim import Alternative, Alternatives, SplatBackdrop
-    columns = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 f_dc_0 f_dc_1 f_dc_2 opacity".split()
+    columns = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 f_dc_0 f_dc_1 f_dc_2 opacity f_rest_0".split()
     path = tmp_path / "cloud.ply"
     path.write_text("ply\nformat ascii 1.0\nelement vertex 3\n" + "".join(f"property float {c}\n" for c in columns)
                     + "end_header\n" + "".join(
-                        f"0 0 {z} -1.8 -1.8 -3 1 0 0 0 1.77245 -1.77245 -1.77245 8\n"
+                        f"0 0 {z} -1.8 -1.8 -3 1 0 0 0 1.77245 -1.77245 -1.77245 8 0.25\n"
                         for z in (0., .01, .02)))
     cloud = SplatSpec("cloud", str(path), pose=Pose((0, 0, 1.8)))
     scene = SceneSpec(.02, cameras=[camera({"rgb", "depth"})],
@@ -165,6 +165,10 @@ def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
     w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
     try:
         result = w.render_pipeline.render(["camera"], [True, False])["camera"]
+        metadata = w.render_pipeline.output_metadata("camera", "rgb")
+        item, = metadata["fallbacks"]
+        assert item["category"] == "approximated" and item["subject"] == ("_backdrop" if as_backdrop else "cloud")
+        assert w.build_report()["render_fallbacks"]["mjwarp.raytrace"] == [item]
         assert result["rgb"][0, 12, 16, 0].item() > 200
         assert result["rgb"][0, 12, 16, 1].item() < 10
         assert result["depth"][0, 12, 16].item() == pytest.approx(1.8, abs=.16)
@@ -275,15 +279,10 @@ def test_parked_choices_are_frozen_across_substeps():
         w.close()
 
 
-@needs_gpu
 @pytest.mark.parametrize("physics", ["mjwarp", "reference"])
 @pytest.mark.parametrize("output", sorted(SEG_OUTPUTS))
 def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, output):
     scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", output})],
                       splats=[SplatSpec("cloud", "unused.ply")])
-    world = make_world(scene, physics=physics, render="mjwarp")
-    try:
-        with pytest.raises(ValueError, match="mjwarp.*segmentation.*Gaussian splats.*rigid geom IDs"):
-            world.reload()
-    finally:
-        world.close()
+    with pytest.raises(ValueError, match="mjwarp.*segmentation.*Gaussian splats.*cannot label splats"):
+        make_world(scene, physics=physics, render="mjwarp").freeze_scene()

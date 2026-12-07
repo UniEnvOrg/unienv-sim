@@ -1,5 +1,6 @@
 """Generic observation and joint-target nodes for end-to-end JAX rollouts."""
 from types import SimpleNamespace
+from typing import NamedTuple
 
 import jax.numpy as jnp
 
@@ -69,6 +70,12 @@ class FuncRootPoseNode(_Node):
         return {"pose": state[f.ROOT_POSE], "twist": state[f.ROOT_TWIST]}
 
 
+class ActuatorCommand(NamedTuple):
+    """Fixed-shape staged command, with independent validity for each environment."""
+    action: object
+    enabled: object
+
+
 class FuncActuatorTargetNode(_Node):
     """Position, velocity or effort actions, including delta and normalized mapping.
 
@@ -98,8 +105,82 @@ class FuncActuatorTargetNode(_Node):
         target = spec._physical_target(action, read)
         return self.world.set_actuator_targets(world_state, self.entity, spec.kind, target, spec._actuator_ids, mask)
 
+    def initial(self, world_state, **kwargs):
+        action = jnp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.world.device)
+        return world_state, ActuatorCommand(action, jnp.zeros((self.world.batch_size,), dtype=bool, device=self.world.device))
+
+    def reset(self, world_state, node_state, *, mask=None, **kwargs):
+        if node_state is None or mask is None:
+            return self.initial(world_state)
+        return world_state, ActuatorCommand(node_state.action, node_state.enabled & ~self.world._mask(mask))
+
+    def stage(self, world_state, command, action, mask=None):
+        """Stage selected full-batch rows for the next step; ``None`` stages hold/zero."""
+        command = self.initial(world_state)[1] if command is None else command
+        mask = jnp.ones_like(command.enabled) if mask is None else self.world._mask(mask)
+        if action is None:
+            return ActuatorCommand(command.action, command.enabled & ~mask)
+        value = jnp.asarray(action, dtype=self.action_space.dtype)
+        if value.shape != self.action_space.shape:
+            raise ValueError(f"mjx: expected {self.name!r} action shape {self.action_space.shape}, got {value.shape}")
+        return ActuatorCommand(jnp.where(mask[:, None], value, command.action), command.enabled | mask)
+
     def set_next_action(self, world_state, node_state, action):
-        return world_state, action
+        return world_state, self.stage(world_state, node_state, action)
 
     def pre_environment_step(self, world_state, node_state, dt, *, priority=0):
-        return self.apply(world_state, node_state), None
+        command = self.initial(world_state)[1] if node_state is None else node_state
+        # Compute hold/zero on unstaged rows and apply the staged command only on
+        # enabled rows, without changing the pytree structure through scan/reset.
+        held = self.apply(world_state, None, ~command.enabled)
+        applied = self.apply(held, command.action, command.enabled)
+        return applied, ActuatorCommand(command.action, jnp.zeros_like(command.enabled))
+
+
+class FuncSensorNode(FuncWorldNode):
+    """Jittable readout of a native sensor contributed before the MJX build.
+
+    Bind from a built stateful native sensor once on the host. The reader only
+    retains static channel addresses and output spaces, never the adapter's
+    current world state or host-side observation buffers.
+    """
+
+    def __init__(self, sensor):
+        from unienv_sim_mujoco import sensors as native
+
+        world = sensor.world
+        if world.backend_name != "mjx" or not world._compiled or sensor.computed != "native":
+            raise ValueError("FuncSensorNode requires a built native MJX sensor")
+        self.world, self.name = world.func_world, sensor.name
+        self.observation_space = sensor.observation_space
+        self.action_space = None
+        self._limit = None
+        if isinstance(sensor, (native.IMU, native.ForceTorque)):
+            columns = tuple(world.native_element(name).slice for name in sensor._elements)
+            if isinstance(sensor, native.IMU):
+                self._channels = {key: (col,) for key, col in zip(
+                    ("specific_force", "angular_velocity", "orientation"), columns)}
+            else:
+                self._channels = {"wrench": columns}
+        elif isinstance(sensor, native.JointTorque):
+            self._channels = {"effort": (jnp.asarray(world.native_element(sensor._element), dtype=jnp.int32),)}
+        elif isinstance(sensor, native.Range):
+            self._limit = float(sensor.max_range)
+            self._channels = {"range": (jnp.asarray(world.native_element(sensor._element), dtype=jnp.int32),)}
+        else:
+            raise ValueError(f"Unsupported functional sensor {type(sensor).__name__}")
+
+    def initial(self, world_state, **kwargs):
+        return world_state, None
+
+    def reset(self, world_state, node_state, **kwargs):
+        return world_state, None
+
+    def get_observation(self, world_state, node_state=None):
+        data = world_state.data.sensordata
+        result = {k: jnp.concatenate(tuple(data[:, col] for col in cols), axis=-1).astype(self.observation_space[k].dtype)
+                  for k, cols in self._channels.items()}
+        if self._limit is not None:
+            z = result["range"]
+            result["range"] = jnp.where((z >= 0) & (z <= self._limit), z, jnp.inf)
+        return result

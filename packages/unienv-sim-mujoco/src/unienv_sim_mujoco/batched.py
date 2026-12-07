@@ -70,6 +70,28 @@ class SimulationBatch:
             for row in range(self.rows) if rows is None else rows:
                 mj.mj_forward(self.models[row], self._live[row])
 
+    def integration_state(self, rows):
+        if self.batch is not None:
+            return self.batch.state[rows].copy()
+        result = np.empty((len(rows), mj.mj_stateSize(self.model, _INTEGRATION)))
+        for row, dest in zip(rows, result):
+            mj.mj_getState(self.models[row], self._live[row], dest, _INTEGRATION)
+        return result
+
+    def set_integration_state(self, rows, state):
+        def put():
+            if self.batch is not None:
+                self.batch.state[rows] = state
+            else:
+                for row, src in zip(rows, state):
+                    mj.mj_setState(self.models[row], self._live[row], src, _INTEGRATION)
+
+        put()
+        self.forward(rows)
+        # Forward refreshes derived kinematics/dynamics but may also update warm
+        # starts and other integration fields. Branch from the saved inputs.
+        put()
+
     def reset(self, rows):
         if self.batch is not None:
             self.batch.reset(rows, stage=mj.mjtStage.mjSTAGE_NONE)

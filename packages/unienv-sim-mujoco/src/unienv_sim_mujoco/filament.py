@@ -57,6 +57,8 @@ class Filament:
         self.targets = {}
         self.groups = model.geom_group.copy()
         self._hidden = set()
+        self._material_defaults = {}
+        self._material_overridden = set()
         self._sky = OrderedDict()
         self._ibl = OrderedDict()
         self._active_ibl = None
@@ -192,6 +194,19 @@ class Filament:
                 native.set_cutoff(light.cone_angle)
                 native.set_softness(light.cone_softness)
             native.set_active(True)
+
+    def set_base_colors(self, colors):
+        for gid in self._material_overridden | colors.keys():
+            geom = self.renderables.get_renderable(mj.mjtObj.mjOBJ_GEOM, gid)
+            if gid not in self._material_defaults:
+                self._material_defaults[gid] = geom.get_material()
+            if gid in colors:
+                material = geom.get_material()
+                material.color = colors[gid]
+                geom.set_material(material)
+            else:
+                geom.set_material(self._material_defaults[gid])
+        self._material_overridden = set(colors)
 
     def render(self, data, spec, pose, camera_id, keys, labels, append_debug, row):
         api = self.api

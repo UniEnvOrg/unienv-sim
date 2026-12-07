@@ -15,6 +15,7 @@ from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from . import _native_options
+from ._checkpoint import Checkpoint
 from ._flex import attach_flexes, configure_flex_integrator
 from .batched import SimulationBatch, worker_count
 from .model import mj
@@ -112,9 +113,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             self.compile()
 
     def prepare(self, mask=None):
-        # The model remains uncompiled for native reload-stage2 nodes to edit.
-        # Retain the sampled properties to apply to compiled inertia arrays.
-        self._build_properties = self._sampled_properties(self.sampled_scene())
+        # Full builds leave the spec uncompiled for native reload-stage2 nodes.
+        # Masked builds have already applied the packed row-local values.
+        if mask is None:
+            self._build_properties = self._sampled_properties(self.sampled_scene())
 
     def compile(self):
         from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
@@ -161,7 +163,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         continue
                     if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                         raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-            bind_native_overrides(self, m)
+            fields = bind_native_overrides(self, m)
+            self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
+                                                      "eq_data", "geom_contype", "geom_conaffinity"})
+            self._checkpoint = Checkpoint("mujoco")
             self._build_state_spaces()
             self._apply_properties(getattr(self, "_build_properties", ()))
             apply_native_overrides(self, sample)
@@ -313,7 +318,22 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             self._contact_dirty[row] = False
         return forces
 
-    def state(self, mask=None):
+    def state(self, mask=None, *, include_native=False):
+        if include_native:
+            ids = self._ids(mask)
+            if self._model.nplugin or self._model.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
+                raise ValueError("mujoco: native checkpoints do not support plugins or sleeping")
+            state = self.state(mask)
+            payload = self._checkpoint_layout()
+            payload["integration"] = self._sim.integration_state(ids)
+            payload["parameters"] = {k: np.stack([getattr(self._sim.models[i], k) for i in ids])
+                                     if len(ids) else np.empty((0, *v.shape[1:]), v.dtype)
+                                     for k, v in payload["parameters"].items()}
+            for group in ("choices", "parked"):
+                payload[group] = {k: v[ids] for k, v in payload[group].items()}
+            payload["values"] = {k: {field: v[ids] for field, v in item.items()}
+                                   for k, item in payload["values"].items()}
+            return self._checkpoint.pack(state, payload, len(ids))
         if mask is None and self._cached is not None:
             return self._with_controller_state(self._cached)
         ids = self._ids(mask)
@@ -343,7 +363,50 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             self._cached = state
         return self._with_controller_state(state, mask)
 
+    def _checkpoint_layout(self):
+        size = mj.mj_stateSize(self._model, mj.mjtState.mjSTATE_INTEGRATION)
+        park = [p for name, parts in self._slots.items() if self.slot_modes[name] == "park" for p in parts]
+        return {
+            "integration": np.broadcast_to(0., (self.batch_size, size)),
+            "parameters": {k: np.broadcast_to(v, (self.batch_size, *v.shape))
+                           for k in self._checkpoint_fields for v in (getattr(self._model, k),)},
+            "choices": self._choices,
+            "parked": {p.key: p.parked for p in park},
+            "values": {p.key: p.values for p in self._parts.values()},
+        }
+
+    def _restore_checkpoint(self, fields, mask):
+        ids = self._ids(mask)
+        payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), _numpy)
+        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        if not len(ids):
+            return
+        for k, v in payload["choices"].items():
+            self._choices[k][ids] = v
+        for k, v in payload["parked"].items():
+            part = self._parts[k]
+            part.parked[ids] = v
+        for k, values in payload["values"].items():
+            for field, value in values.items():
+                self._parts[k].values[field][ids] = value
+        for i, row in enumerate(ids):
+            m = self._private_model(row)
+            self._parked[row] = tuple(self._parts[k] for k, parked in payload["parked"].items() if parked[i])
+            for k, v in payload["parameters"].items():
+                getattr(m, k)[:] = v[i]
+            mj.mj_setConst(m, mj.MjData(m))
+        self._sim.rebind_models()
+        self._sim.set_integration_state(ids, payload["integration"])
+        self._dirty[ids] = True
+        self._contact_valid[ids] = False
+        self._contact_dirty[ids] = True
+        self._cached = None
+        commit()
+
     def write_state(self, fields, mask=None):
+        if f.NATIVE in fields:
+            self._restore_checkpoint(fields, mask)
+            return
         fields, commit_controller = self._stage_controller_write(fields, mask)
         if not fields:
             commit_controller()
@@ -610,6 +673,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         from .components import object_property
         for part, prop, values, rows in properties:
             object_property(self, part, prop, values, rows)
+
+    def reload_envs(self, sample, mask):
+        # The masked sampler retains reload-mode slot choices and compiled scales.
+        # Reset selected solver state, then apply newly sampled row-local values.
+        self.reset_envs(mask)
+        self.apply_reset_sample(sample, mask)
 
     def apply_reset_sample(self, sample, mask=None):
         from ._overrides import apply_native_overrides
