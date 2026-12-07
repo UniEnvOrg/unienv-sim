@@ -24,3 +24,6 @@ where = ["src"]
 "mjwarp.sensor" = "unienv_sim_mujoco.native_elements:sensor"
 "mjwarp.joint_effort" = "unienv_sim_mujoco.native_elements:joint_effort"
 "mjwarp.collision_range" = "unienv_sim_mujoco.native_elements:collision_range"
+
+[tool.setuptools.package-data]
+unienv_sim_mjwarp = ["native_options_*.json"]

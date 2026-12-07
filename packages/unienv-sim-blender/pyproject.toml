@@ -19,3 +19,6 @@ blender = "unienv_sim_blender.spec:BACKEND"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+unienv_sim_blender = ["native_options_*.json"]

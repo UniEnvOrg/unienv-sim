@@ -43,6 +43,7 @@ def _backend(name, world, extra, renderer, pbr, lighting):
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
+        native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
         prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
     )
 

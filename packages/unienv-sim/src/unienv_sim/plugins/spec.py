@@ -86,3 +86,5 @@ class BackendSpec:
     #: Upstream distribution -> version used for capability verification. Advisory,
     #: not dependency constraints; optional packages may be absent in some scenes.
     verified_with: Mapping[str, str] = field(default_factory=dict)
+    #: Static generated option schema, as ``package:resource.json``.
+    native_options_schema: Optional[str] = None
