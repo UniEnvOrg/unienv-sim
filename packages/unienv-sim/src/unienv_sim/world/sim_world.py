@@ -245,6 +245,24 @@ class SimWorld(World, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
+    def recorded_scene(self, *, build_report=None):
+        """Snapshot of the authored scene plus native settings observed at build."""
+        from dataclasses import replace
+
+        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
+        report = self.build_report() if build_report is None else build_report
+        physics = scene.physics
+        if options := getattr(self, "_recorded_option_overrides", None):
+            # A driven replay has no original make_world(options=...) call.
+            # Record only the explicit overrides, not the observed defaults.
+            key = f"{self.backend_name}:physics"
+            section = dict(physics.backends.get(key, {}))
+            for group, value in options.items():
+                base = section.get(group, {})
+                section[group] = ({**base, **value} if isinstance(base, Mapping) and isinstance(value, Mapping) else value)
+            physics = replace(physics, backends={**physics.backends, key: section})
+        return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
+
     def _deformable_report(self):
         rows = {}
         consumer = f"{self.backend_name}:physics"
@@ -299,13 +317,15 @@ class SimWorld(World, ABC):
 
     def build_report(self):
         """Versioned applied decisions and provenance for the most recent build attempt."""
+        from .native_options import build_evidence
+
         if self._parity.status == "failed":
             self._record_asset_decisions()
         pipeline = self.render_pipeline
         assets = self.asset_report()
         materials = assets.pop("materials", {})
         return self._parity.snapshot(
-            native_elements=self._native_report, sensors=self._sensor_choices,
+            native_elements=self._native_report, sensors=self._sensor_choices, native_options=build_evidence(self),
             native_nodes=getattr(self, "_native_node_report", {}),
             deformables=self._deformable_report(), slots=self.slot_modes,
             lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
