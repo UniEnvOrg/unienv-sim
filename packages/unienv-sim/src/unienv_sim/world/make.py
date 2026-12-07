@@ -85,87 +85,98 @@ class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
     def __init__(self, scene, spec, num_envs, device, compose):
-        self._scene = SceneContributions(scene)
-        self._spec, self._compose, self._world = spec, compose, None
-        self._num_envs, self._device = num_envs, device
-        self._viz = Viz(num_envs)
-        self._sensor_choices = {}
-        self._scene_checks = []
+        # Names private to the proxy must not shadow plugin fields (e.g. Genesis
+        # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
+        # write and read the same backend fields whether using the proxy or the
+        # concrete world supplied to a native handler.
+        self._composed_scene = SceneContributions(scene)
+        self._composed_spec, self._composed_build, self._composed_world = spec, compose, None
+        self._composed_nenv, self._composed_device = num_envs, device
+        self._composed_viz = Viz(num_envs)
+        self._composed_sensor_choices = {}
+        self._composed_scene_checks = []
 
     @property
     def __class__(self):
-        return type(self._world) if self._world is not None else SimWorld
+        world = self._composed_world
+        return type(world) if world is not None else SimWorld
 
     @property
     def scene(self):
-        return self._scene
+        return self._composed_scene
 
     @property
     def backend_name(self):
-        return self._spec.name
+        return self._composed_spec.name
 
     @property
     def capabilities(self):
-        return self._spec.physics.capabilities
+        return self._composed_spec.physics.capabilities
 
     @property
     def batch_size(self):
-        return self._num_envs
+        return self._composed_nenv
 
     @property
     def device(self):
-        return self._device if self._world is None else self._world.device
+        world = self._composed_world
+        return self._composed_device if world is None else world.device
 
     @property
     def viz(self):
-        return self._viz
+        return self._composed_viz
 
     @property
     def scene_frozen(self):
         return self.scene.frozen
 
     def freeze_scene(self):
-        if self._world is None:
-            world = self._compose(self.scene.snapshot(), self._scene_checks)
-            self._viz._camera_debug = world.viz._camera_debug
-            self._viz._enabled |= self._viz._camera_debug
-            world.viz = self._viz
-            world._sensor_choices = self._sensor_choices
+        if self._composed_world is None:
+            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks)
+            self.viz._camera_debug = world.viz._camera_debug
+            self.viz._enabled |= self.viz._camera_debug
+            world.viz = self.viz
+            world._sensor_choices = self._composed_sensor_choices
             self.scene._freeze(world.scene)
-            self._world = world
-            self._compose = None
-            self._scene_checks.clear()
+            self._composed_world = world
+            self._composed_build = None
+            self._composed_scene_checks.clear()
 
     def reload(self, **kwargs):
         self.freeze_scene()
-        return self._world.reload(**kwargs)
+        return self._composed_world.reload(**kwargs)
 
     def close(self):
-        if self._world is not None:
-            return self._world.close()
+        if self._composed_world is not None:
+            return self._composed_world.close()
 
     def __getattr__(self, name):
-        if name.startswith("__"):
+        if name.startswith(("__", "_composed_")):
             raise AttributeError(name)
-        if self._world is None:
-            raise SceneOpenError(f"Cannot read world.{name}: the scene is still open; "
-                                 "spaces and runtime properties depend on the complete scene. "
-                                 "Call freeze_scene() or make_env() first.")
-        return getattr(self._world, name)
+        world = self._composed_world
+        if world is not None:
+            return getattr(world, name)
+        if name == "_sensor_choices":
+            return self._composed_sensor_choices
+        if name == "_scene_checks":
+            return self._composed_scene_checks
+        raise SceneOpenError(f"Cannot read world.{name}: the scene is still open; "
+                             "spaces and runtime properties depend on the complete scene. "
+                             "Call freeze_scene() or make_env() first.")
 
     def __setattr__(self, name, value):
-        if name.startswith("_"):
+        if name.startswith("_composed_"):
             object.__setattr__(self, name, value)
-        elif self._world is None or name in {"scene", "scene_frozen"}:
+        elif self._composed_world is None or isinstance(getattr(type(self), name, None), property):
             raise AttributeError(f"Cannot assign world.{name}; use the scene contribution methods for structural edits")
         else:
-            setattr(self._world, name, value)
+            setattr(self._composed_world, name, value)
 
     def __delattr__(self, name):
-        if name.startswith("_") or self._world is None:
+        if name.startswith("_composed_") or self._composed_world is None:
             object.__delattr__(self, name)
         else:
-            delattr(self._world, name)
+            delattr(self._composed_world, name)
 
 
 def make_world(

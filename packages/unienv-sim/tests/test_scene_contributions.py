@@ -100,3 +100,17 @@ def test_restore_recreates_owned_sensor_elements_without_leaving_foreign_ones():
     assert isinstance(node, RangeNode)
     assert [element.name for element in world.scene.native_elements] == ["_sensor_726179_other"]
     world.close()
+
+
+def test_component_runtime_fields_are_shared_with_the_backend():
+    world = initialize(make_world(SceneSpec(.02), physics="reference"))
+    try:
+        native = world.native  # the reference backend exposes the implementation itself
+        world._component_enabled = True
+        assert native._component_enabled
+        native._component_enabled = False
+        assert world._component_enabled is False
+        del world._component_enabled
+        assert not hasattr(native, "_component_enabled")
+    finally:
+        world.close()
