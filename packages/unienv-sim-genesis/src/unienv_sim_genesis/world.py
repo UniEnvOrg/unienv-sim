@@ -55,6 +55,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
+        self._soft_scene = None
         self._index = {}
         supported = {"timestep", "substeps", "rigid", "nyx_spp", "nyx_denoise", "logging_level", "pbd", "fem", "mpm", "sph"}
         if self.options.keys() - supported:
@@ -115,6 +116,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._rigids.clear()
         self._visuals.clear()
         self._soft.clear()
+        self._soft_scene = None
         self._cameras = None
         self._cache = None
         self._contact_snapshot = None

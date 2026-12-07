@@ -217,6 +217,7 @@ class SoftScene:
             self.bindings[spec.name] = SoftBinding(spec, rest, model, entity)
             if cameras:
                 cameras.segmentation.bind_soft(entity, spec.name, fem=model == "fem")
+        self.entries.clear()  # the build sample is not live state
 
     def finish(self, scene):
         # Native PBD filters neighbours using a rest-distance threshold. Give
