@@ -1,15 +1,19 @@
 """Static option validation uses first-party spec files, never simulator imports."""
 import importlib
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
 from unienv_sim import PhysicsSpec, RenderSpec, SceneSpec, make_world
 from unienv_sim.plugins import BackendSpec
-from unienv_sim.world.native_options import check_versions, read_schema, render_groups, resolve
+from unienv_sim.world.native_options import (
+    check_versions,
+    read_schema,
+    render_groups,
+    resolve,
+)
 
 
 @pytest.fixture
@@ -29,7 +33,7 @@ def declared(monkeypatch):
 def test_family_merge_and_matching_field_rejection(declared):
     sections = {'mujoco': {'option': {'iterations': 20, 'noslip_iterations': 3}},
                 'mjwarp': {'option': {'iterations': 11}}, 'other': {'irrelevant': 8}}
-    groups, _, status = resolve(declared['mjwarp'], 'physics', sections)
+    groups, status = resolve(declared['mjwarp'], 'physics', sections)
     assert groups == {'option': {'iterations': 11, 'noslip_iterations': 3}}
     assert status == {'mujoco': 'applied', 'mjwarp': 'applied', 'other': 'not applied'}
     with pytest.raises(ValueError, match=r'mjx: native option option.noslip_iterations.*does not consume'):
@@ -45,9 +49,14 @@ def test_validation(declared, value, match):
         resolve(declared['mujoco'], 'physics', {'mujoco': {'option': value}})
 
 
-def test_unknown_legacy_adapter_key_fails_at_resolution(declared):
-    with pytest.raises(ValueError, match=r'mujoco.*unknown top-level.*misprint'):
-        resolve(declared['mujoco'], 'physics', {'mujoco': {'misprint': 3}})
+def test_adapter_group_is_explicit_and_validated(declared):
+    spec = declared['mujoco']
+    with pytest.raises(ValueError, match=r'mujoco.*misprint.*unknown or unsupported group'):
+        resolve(spec, 'physics', {'mujoco': {'misprint': 3}})
+    with pytest.raises(ValueError, match=r'mujoco.*unknown adapter.*misprint'):
+        resolve(spec, 'physics', {'mujoco': {'adapter': {'misprint': 3}}})
+    with pytest.raises(ValueError, match=r'mujoco.*substeps.*unknown or unsupported group'):
+        resolve(spec, 'physics', {'mujoco': {'substeps': 2}})
 
 
 def test_default_and_variant_settings_are_recordable(declared):
@@ -58,8 +67,9 @@ def test_default_and_variant_settings_are_recordable(declared):
     cfgs, _ = render_groups(declared['blender'], restored.render.backends, ('cycles', 'eevee'))
     assert cfgs == {'cycles': {'cycles': {'samples': 3}, 'view': {'exposure': 0.5}},
                     'eevee': {'eevee': {'taa_render_samples': 32}, 'view': {'exposure': 0.5}}}
-    groups, legacy, _ = resolve(declared['isaaclab'], 'physics', {'isaaclab': {'physx': {'solver_type': 'PGS'}, 'timestep': .002}})
-    assert groups == {'physx': {'solver_type': 0}} and legacy == {'timestep': .002}
+    groups, _ = resolve(declared['isaaclab'], 'physics',
+                        {'isaaclab': {'physx': {'solver_type': 'PGS'}, 'adapter': {'timestep': .002}}})
+    assert groups == {'physx': {'solver_type': 0}, 'adapter': {'timestep': .002}}
 
 
 def test_schema_version_warning_is_process_local(declared, monkeypatch):
@@ -105,5 +115,24 @@ def test_build_provenance_marks_sections_for_another_backend():
         build = world.build_report()['native_options']
         assert build['physics']['sections'] == build['render']['sections'] == {'uninstalled': 'not applied'}
         assert world.recorded_scene().metadata['native_options'] == build
+    finally:
+        world.close()
+
+
+def test_constructor_options_record_as_grouped_scene_options():
+    pytest.importorskip('mujoco')
+    from unienv_sim.conformance.scenes import initialize
+
+    world = make_world(SceneSpec(.02), physics='mujoco', options={'timestep': .002})
+    try:
+        initialize(world)
+        scene = world.recorded_scene()
+        assert scene.physics.backends['mujoco:physics'] == {'adapter': {'timestep': .002}}
+        replay = make_world(scene, physics='mujoco')
+        try:
+            initialize(replay)
+            assert replay.world_timestep == world.world_timestep
+        finally:
+            replay.close()
     finally:
         world.close()

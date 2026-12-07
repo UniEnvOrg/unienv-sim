@@ -12,7 +12,6 @@ from .registry import (
                    get_backend,
                    register,
                    resolve_component,
-                   resolve_entry_point,
                    resolve_override,
 )
 from .spec import (
@@ -20,7 +19,6 @@ from .spec import (
                    COMPONENTS_GROUP,
                    EXPORTERS_GROUP,
                    IMPORTERS_GROUP,
-                   SOLVERS_GROUP,
                    BackendSpec,
                    Hosting,
                    PhysicsRole,

@@ -228,7 +228,7 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
     rigid = RenderCapabilities(renderers=("rigid",), outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                                seg_levels=frozenset({"entity", "link", "visual"}))
     color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb", "depth"}),
-                               splats=True, splat_outputs=frozenset({"rgb"}))
+                               splat_outputs=frozenset({"rgb"}))
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid",
                                                            **dict.fromkeys(SEG_OUTPUTS, "render.rigid")})
     scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
@@ -269,7 +269,7 @@ def test_splat_variants_can_route_rigid_segmentation_unless_explicitly_unsupport
     from unienv_sim import SplatSpec
 
     cloud = RenderCapabilities(renderers=("cloud", "geometry"), outputs=frozenset({"rgb", "seg_link"}),
-                               seg_levels=frozenset({"link"}), splats=True, splat_outputs=frozenset({"rgb"}))
+                               seg_levels=frozenset({"link"}), splat_outputs=frozenset({"rgb"}))
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2),
                         outputs={"rgb": "render.cloud", "seg_link": "render.geometry"})
 

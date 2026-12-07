@@ -30,10 +30,13 @@ active member does not consume is an error; for example, `mjx` rejects
 `mujoco.option.noslip_iterations`. Sections for other backends do not apply.
 
 Gravity belongs in `PhysicsSpec.gravity` and the control period in
-`SceneSpec.control_dt`. Keep using legacy top-level `timestep`, `substeps`,
-`nyx_spp` and similar adapter options where the backend accepts them. The
-`make_world(options=...)` physics override wins over the scene; grouped native
-values win over the corresponding legacy flattened solver keys. Drawing path,
+`SceneSpec.control_dt`. Put adapter settings such as `timestep`, `substeps`, or
+`nyx_spp` in an `adapter` group under the active physics backend. For example,
+`PhysicsSpec(backends={"mujoco": {"adapter": {"timestep": 0.002}}})` sets MuJoCo's
+adapter timestep. Adapter settings do not apply by family or wildcard.
+`make_world(options=...)` is a constructor shorthand with highest precedence:
+native group objects stay grouped and flat adapter options are normalized to
+`adapter`. Recorded scenes always use groups. Drawing path,
 graphics hardware and device selection still use `make_world(render_options=...)`,
 not the native `RenderSpec`. Blender's `view` changes the display transform of
 RGB (not depth or other data passes), and uses Blender's own OpenColorIO path.

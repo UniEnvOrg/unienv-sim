@@ -14,7 +14,6 @@ Each is a Python entry-point group. A package may provide any subset.
 | `unienv_sim.components` | `"<backend>:<Kind>"` → a component, or an override of a generic node, for a backend the package doesn't own | none |
 | `unienv_sim.asset_importers` | format → importer | `urdf`, `mjcf`, `usd`, `gltf` |
 | `unienv_sim.asset_exporters` | target → exporter returning files and a loss report | `mjcf`, `urdf-glb`, `usd`, `gltf`, `ir-json` |
-| `unienv_sim.solvers` | name → IK solver for the controller nodes | `portable`, `pyroki`, `numpy-dls` |
 
 ## The backend spec
 

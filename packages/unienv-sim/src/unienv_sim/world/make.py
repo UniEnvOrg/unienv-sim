@@ -40,9 +40,8 @@ from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
 from .capabilities import resolve_slot_modes
 from .graphics import device_kind
 from .lighting import resolve
+from .native_options import physics_options, validate_sections
 from .native_options import render_groups as resolve_native_render
-from .native_options import resolve as resolve_native_options
-from .native_options import validate_sections
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -504,8 +503,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         raise ValueError("render_options must map backend names to renderer options")
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
-    native_physics, legacy_physics, physics_sections = resolve_native_options(
-        spec, "physics", scene.physics.backends, overrides=options)
+    merged, option_overrides, physics_sections = physics_options(spec, scene.physics.backends, options)
     validate_sections("render", scene.render.backends)
     native_render, render_sections = {}, {}
     for name, rs in render_specs.items():
@@ -598,11 +596,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             ("tendon", "tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
         ):
             if have is not None and (missing_kinds := wanted - have):
+                if not have and feature != "actuator":
+                    refuse_asset(feature, entity, f"Backend {physics!r}: {feature}s needed by {entity!r}")
                 refuse_asset(feature, entity,
                              f"Backend {physics!r}: unsupported {label} kinds {sorted(missing_kinds)} in {entity!r}")
-        for feature in ("loop_closure", "tendon"):
-            if getattr(ir, feature + "s") and not getattr(caps, feature + "s"):
-                refuse_asset(feature, entity, f"Backend {physics!r}: {feature}s needed by {entity!r}")
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if playback_modes is None else {}
     split = split_slot_assets(scene, handles[physics][0])
@@ -662,7 +659,6 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
     report_providers = tuple(_load(provider) for provider in dict.fromkeys(
         backend.report_sections for backend in (spec, *render_specs.values())) if provider is not None)
-    merged = {**legacy_physics, **native_physics}
     roles = frozenset() if playback_modes is not None else frozenset(
         {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
@@ -684,7 +680,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
-        world._recorded_option_overrides = options
+        world._recorded_option_overrides = option_overrides
         world._physics_option_sections = physics_sections
         world._render_option_sections = render_sections
         if getattr(world, "capabilities", None) != spec.physics.capabilities:
