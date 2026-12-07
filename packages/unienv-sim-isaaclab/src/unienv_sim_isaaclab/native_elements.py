@@ -13,22 +13,19 @@ def _ray_pattern(directions, cfg, device):
     return torch.zeros_like(rays), rays
 
 
-def sensor(context, element):
-    from isaaclab.sensors import ContactSensorCfg, ImuCfg, JointWrenchSensorCfg, RayCasterCfg
-    from isaaclab.utils import instantiate
+def _joint_effort(context, data):
+    world = context.world
+    if context.role != "physics" or world.uses_kit or set(data) != {"type", "entity"}:
+        raise ValueError("Joint effort element requires the Newton physics role and an entity")
+    entry = world._entries.get(data["entity"])
+    if entry is None or not entry[4]:
+        raise ValueError("Joint effort needs a native articulation")
+    world.native.physics_manager.request_extended_state_attribute("mujoco:qfrc_actuator")
+    return {"entity": data["entity"], "attribute": "mujoco:qfrc_actuator"}
 
-    world, data = context.world, element.data
-    kind = data.get("type")
-    if kind == "contact_group":
-        return _contact_group(context, data)
-    if kind == "joint_effort":
-        if context.role != "physics" or world.uses_kit or set(data) != {"type", "entity"}:
-            raise ValueError("Joint effort element requires the Newton physics role and an entity")
-        entry = world._entries.get(data["entity"])
-        if entry is None or not entry[4]:
-            raise ValueError("Joint effort needs a native articulation")
-        world.native.physics_manager.request_extended_state_attribute("mujoco:qfrc_actuator")
-        return {"entity": data["entity"], "attribute": "mujoco:qfrc_actuator"}
+
+def _resolve_mount(context, data, kind):
+    world = context.world
     required = {"type", "mount"}
     optional = set()
     if kind in {"imu", "range"}:
@@ -37,8 +34,6 @@ def sensor(context, element):
         required |= {"directions", "max_range"}
         if world.uses_kit:
             required.add("mesh_prim_path")
-    if kind not in {"imu", "range", "contact_force", "joint_wrench"}:
-        raise ValueError(f"Unsupported Isaac Lab sensor type {kind!r}")
     if context.role != "physics" or not required <= data.keys() <= required | optional:
         raise ValueError(f"Expected physics role, fields {sorted(required)}, and optional {sorted(optional)}")
     mount = data["mount"]
@@ -65,47 +60,82 @@ def sensor(context, element):
         pose = compose(frames[link], pose)
     else:
         raise ValueError(f"No independent native body for {entity!r}/{link!r}")
+    return entity, link, path, pose
+
+
+def _imu(world, data, entity, link, path, pose):
+    from isaaclab.sensors import ImuCfg
+
     w, x, y, z = pose.quat
-    if kind == "imu":
-        cfg = ImuCfg(prim_path=path, offset=ImuCfg.OffsetCfg(pos=pose.position, rot=(x, y, z, w)))
-    elif kind == "contact_force":
-        if world.uses_kit:
-            world._activate_contact(path)
-        cfg = ContactSensorCfg(prim_path=path)
-    elif kind == "joint_wrench":
-        cfg_asset, ir, _, _, joints, _ = world._entries[entity]
-        if not joints or link == ir.root:
-            raise ValueError("Joint wrench requires a child link of a native articulation")
-        cfg = JointWrenchSensorCfg(prim_path=cfg_asset.prim_path)
+    return ImuCfg(prim_path=path, offset=ImuCfg.OffsetCfg(pos=pose.position, rot=(x, y, z, w)))
+
+
+def _contact_force(world, data, entity, link, path, pose):
+    from isaaclab.sensors import ContactSensorCfg
+
+    if world.uses_kit:
+        world._activate_contact(path)
+    return ContactSensorCfg(prim_path=path)
+
+
+def _joint_wrench(world, data, entity, link, path, pose):
+    from isaaclab.sensors import JointWrenchSensorCfg
+
+    cfg_asset, ir, _, _, joints, _ = world._entries[entity]
+    if not joints or link == ir.root:
+        raise ValueError("Joint wrench requires a child link of a native articulation")
+    return JointWrenchSensorCfg(prim_path=cfg_asset.prim_path)
+
+
+def _range(world, data, entity, link, path, pose):
+    from isaaclab.sensors import RayCasterCfg
+    from isaaclab.sensors.ray_caster.patterns.patterns_cfg import PatternBaseCfg
+    from pxr import UsdGeom
+    from ._usd import set_pose
+
+    directions = np.asarray(data["directions"], dtype=float)
+    far = data["max_range"]
+    if (directions.ndim != 2 or directions.shape[1] != 3 or not len(directions)
+            or not np.allclose(np.linalg.norm(directions, axis=-1), 1)
+            or not isinstance(far, (float, int)) or not 0 < far <= np.finfo(np.float32).max):
+        raise ValueError("Expected unit directions with shape (R,3) and positive float32 max_range")
+    # Native raycasters track an Xform, not a rigid body. The group name is
+    # independent of the scene-facing sensor name and safe as a USD token.
+    frame = path + f"/UniEnvRay{len(world._native_sensors)}"
+    for i in range(world.batch_size):
+        prim = UsdGeom.Xform.Define(world.native.stage, world._numbered_path(frame, i)).GetPrim()
+        set_pose(prim, (*pose.position, *pose.quat))
+    args = dict(prim_path=frame, spawn=None, max_distance=far,
+                pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
+    if world.uses_kit:
+        target = data["mesh_prim_path"]
+        if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
+            raise ValueError("Kit RayCaster needs an explicit static USD Mesh path")
+        cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
     else:
-        from isaaclab.sensors.ray_caster.patterns.patterns_cfg import PatternBaseCfg
-        from pxr import UsdGeom
-        from ._usd import set_pose
+        from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor_cfg import NewtonRaycastSensorCfg
 
-        directions = np.asarray(data["directions"], dtype=float)
-        far = data["max_range"]
-        if (directions.ndim != 2 or directions.shape[1] != 3 or not len(directions)
-                or not np.allclose(np.linalg.norm(directions, axis=-1), 1)
-                or not isinstance(far, (float, int)) or not 0 < far <= np.finfo(np.float32).max):
-            raise ValueError("Expected unit directions with shape (R,3) and positive float32 max_range")
-        # Native raycasters track an Xform, not a rigid body. The group name is
-        # independent of the scene-facing sensor name and safe as a USD token.
-        frame = path + f"/UniEnvRay{len(world._native_sensors)}"
-        for i in range(world.batch_size):
-            prim = UsdGeom.Xform.Define(world.native.stage, world._numbered_path(frame, i)).GetPrim()
-            set_pose(prim, (*pose.position, *pose.quat))
-        args = dict(prim_path=frame, spawn=None, max_distance=far,
-                    pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
-        if world.uses_kit:
-            target = data["mesh_prim_path"]
-            if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
-                raise ValueError("Kit RayCaster needs an explicit static USD Mesh path")
-            cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
-        else:
-            from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor_cfg import NewtonRaycastSensorCfg
+        cfg = NewtonRaycastSensorCfg(**args)
+    return cfg
 
-            cfg = NewtonRaycastSensorCfg(**args)
-    return world._track_native_sensor(instantiate(cfg))
+
+_BUILDERS = {"imu": _imu, "range": _range, "contact_force": _contact_force, "joint_wrench": _joint_wrench}
+
+
+def sensor(context, element):
+    from isaaclab.utils import instantiate
+
+    data = element.data
+    kind = data.get("type")
+    if kind == "contact_group":
+        return _contact_group(context, data)
+    if kind == "joint_effort":
+        return _joint_effort(context, data)
+    if kind not in _BUILDERS:
+        raise ValueError(f"Unsupported Isaac Lab sensor type {kind!r}")
+    mount = _resolve_mount(context, data, kind)
+    cfg = _BUILDERS[kind](context.world, data, *mount)
+    return context.world._track_native_sensor(instantiate(cfg))
 
 
 def _contact_group(context, data):

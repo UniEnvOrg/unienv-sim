@@ -312,7 +312,7 @@ def validate_newton_usd(source, asset):
                 refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
-def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
+def _prepare_asset_prim(stage, base, handle, pose, newton):
     source, asset = open_asset(handle)
     if newton and handle.supplied:
         validate_newton_usd(source, asset)
@@ -321,89 +321,102 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
     root = stage.DefinePrim(base + "/Asset", "Xform")
     root.GetReferences().AddReference(source)
     links = find_links(stage, root, handle)
-    canonical_root = links[handle.ir.root]
-    articulated = bool(handle.ir.movable_joints)
-    prims = list(Usd.PrimRange(root))
+    return source, root, links
+
+
+def _is_authored(handle, source):
     selection = getattr(handle, "selection", None) or {}
     authored = getattr(getattr(handle, "provenance", None), "native", False) or selection.get("native", False)
     source_path = getattr(handle, "source_path", None)
     authored |= source_path is not None and str(source_path) == source
-    if newton and not authored:
-        _newton_collision_groups(stage, links, prims, handle.ir)
-        for p in prims:
-            api = UsdPhysics.MeshCollisionAPI(p)
-            if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
-                continue
-            # The portable source did not request simplification. Preserve the
-            # complete convex hull rather than accepting Newton's default cap.
-            points = UsdGeom.Mesh(p).GetPointsAttr().Get()
-            if points is not None and len(points) > 64:
-                # Newton forwards the same ceiling to its MuJoCo bridge;
-                # zero means unlimited in the cooker but fails in MuJoCo.
-                p.AddAppliedSchema("NewtonMeshCollisionAPI")
-                p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
-    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    return authored
+
+
+def _tune_newton_colliders(stage, links, prims, ir):
+    _newton_collision_groups(stage, links, prims, ir)
+    for p in prims:
+        api = UsdPhysics.MeshCollisionAPI(p)
+        if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
+            continue
+        # The portable source did not request simplification. Preserve the
+        # complete convex hull rather than accepting Newton's default cap.
+        points = UsdGeom.Mesh(p).GetPointsAttr().Get()
+        if points is not None and len(points) > 64:
+            # Newton forwards the same ceiling to its MuJoCo bridge;
+            # zero means unlimited in the cooker but fails in MuJoCo.
+            p.AddAppliedSchema("NewtonMeshCollisionAPI")
+            p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
+
+
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
-    if articulated:
-        for p in roots:
-            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
-        spare = base + "/BaseJoint"
-        for native in fixed_joints:
-            native.GetPrim().SetActive(False)
-        if fixed:
-            anchor = UsdPhysics.FixedJoint.Define(stage, spare)
-            set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
-            UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
-        else:
-            UsdPhysics.ArticulationRootAPI.Apply(root)
-        joints, joint_prims = {}, {}
-        servos = drive_plan(handle.ir, overrides)
-        drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
-        for p in prims:
-            if not p.IsA(UsdPhysics.Joint):
-                continue
-            name = p.GetDisplayName() or p.GetName()
-            for j in handle.ir.movable_joints:
-                if name in _source_names(handle.joint_map, j.name):
-                    joints[j.name] = p.GetName()
-                    joint_prims[j.name] = p
-                    _joint_dynamics(p, j, newton=newton)
-                    if newton and j.type == "planar":
-                        _newton_planar(p, j)
-            # The plugin owns drive dispatch, including multiple actuators per joint.
-            # Remove authored drives so they cannot apply an extra/pseudo target.
-            for axis in ("angular", "linear"):
-                if p.HasAPI(UsdPhysics.DriveAPI, axis):
-                    p.RemoveAPI(UsdPhysics.DriveAPI, axis)
-            j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
-            if j is not None and j.type in ("revolute", "continuous", "prismatic"):
-                a = servos.get(j.name)
-                angular = j.type != "prismatic"
-                factor = math.pi / 180 if angular else 1.
-                drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
-                drive.CreateTypeAttr("force")
-                drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
-                damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
-                drive.CreateDampingAttr(damping * factor)
-                drive.CreateTargetPositionAttr(0.)
-                drive.CreateTargetVelocityAttr(0.)
-                drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
-        if set(joints) != {j.name for j in handle.ir.movable_joints}:
-            raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-        _couplings(handle.ir, joint_prims)
-        if handle.ir.tendons:
-            author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
+    for p in roots:
+        p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+    spare = base + "/BaseJoint"
+    for native in fixed_joints:
+        native.GetPrim().SetActive(False)
+    if fixed:
+        anchor = UsdPhysics.FixedJoint.Define(stage, spare)
+        set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
+        UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
     else:
-        joints = {}
-        if len(links) != 1 and not fixed:
-            raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
-        for p in roots:
-            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
-        for p in links.values():
-            if p != canonical_root and p.HasAPI(UsdPhysics.RigidBodyAPI):
-                p.RemoveAPI(UsdPhysics.RigidBodyAPI)
-        UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(fixed)
+        UsdPhysics.ArticulationRootAPI.Apply(root)
+
+
+def _author_drives(stage, root, prims, handle, newton, overrides):
+    joints, joint_prims = {}, {}
+    servos = drive_plan(handle.ir, overrides)
+    drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
+    for p in prims:
+        if not p.IsA(UsdPhysics.Joint):
+            continue
+        name = p.GetDisplayName() or p.GetName()
+        for j in handle.ir.movable_joints:
+            if name in _source_names(handle.joint_map, j.name):
+                joints[j.name] = p.GetName()
+                joint_prims[j.name] = p
+                _joint_dynamics(p, j, newton=newton)
+                if newton and j.type == "planar":
+                    _newton_planar(p, j)
+        # The plugin owns drive dispatch, including multiple actuators per joint.
+        # Remove authored drives so they cannot apply an extra/pseudo target.
+        for axis in ("angular", "linear"):
+            if p.HasAPI(UsdPhysics.DriveAPI, axis):
+                p.RemoveAPI(UsdPhysics.DriveAPI, axis)
+        j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
+        if j is not None and j.type in ("revolute", "continuous", "prismatic"):
+            a = servos.get(j.name)
+            angular = j.type != "prismatic"
+            factor = math.pi / 180 if angular else 1.
+            drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
+            drive.CreateTypeAttr("force")
+            drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
+            damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
+            drive.CreateDampingAttr(damping * factor)
+            drive.CreateTargetPositionAttr(0.)
+            drive.CreateTargetVelocityAttr(0.)
+            drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
+    if set(joints) != {j.name for j in handle.ir.movable_joints}:
+        raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
+    _couplings(handle.ir, joint_prims)
+    if handle.ir.tendons:
+        author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
+    return joints
+
+
+def _finalize_rigid(canonical_root, links, roots, fixed):
+    if len(links) != 1 and not fixed:
+        raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
+    for p in roots:
+        p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+    for p in links.values():
+        if p != canonical_root and p.HasAPI(UsdPhysics.RigidBodyAPI):
+            p.RemoveAPI(UsdPhysics.RigidBodyAPI)
+    UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(fixed)
+
+
+def _restore_plane_geometry(stage, links, handle):
     # The portable exporter represents planes as meshes for non-physics readers.
     for link in handle.ir.links:
         for i, g in enumerate(link.collisions):
@@ -418,14 +431,35 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
                 plane.CreateWidthAttr(float(w))
                 plane.CreateLengthAttr(float(h))
                 collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
-    if fixed and not articulated:
-        _weld_colliders(stage, canonical_root, links, prims)
-        if newton:
-            _kinematic_planes(canonical_root)
+
+
+def _hide_physics_visuals(prims):
     # Trust the render role for visuals, never duplicate physics-source visuals.
     for p in prims:
         if p.IsA(UsdGeom.Gprim) and not p.HasAPI(UsdPhysics.CollisionAPI):
             UsdGeom.Imageable(p).MakeInvisible()
+
+
+def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
+    source, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
+    canonical_root = links[handle.ir.root]
+    articulated = bool(handle.ir.movable_joints)
+    prims = list(Usd.PrimRange(root))
+    if newton and not _is_authored(handle, source):
+        _tune_newton_colliders(stage, links, prims, handle.ir)
+    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    if articulated:
+        _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)
+        joints = _author_drives(stage, root, prims, handle, newton, overrides)
+    else:
+        _finalize_rigid(canonical_root, links, roots, fixed)
+        joints = {}
+    _restore_plane_geometry(stage, links, handle)
+    if fixed and not articulated:
+        _weld_colliders(stage, canonical_root, links, prims)
+        if newton:
+            _kinematic_planes(canonical_root)
+    _hide_physics_visuals(prims)
     return root, links, joints
 
 

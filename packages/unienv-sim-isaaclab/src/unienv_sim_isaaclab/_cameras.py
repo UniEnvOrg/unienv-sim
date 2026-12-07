@@ -280,6 +280,21 @@ class Cameras:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
+        rotations = self._draw(chosen, select, rows)
+        gaussian_shapes = None
+        if self.splats and len(rows):
+            from newton import GeoType
+            import warp as wp
+
+            model = w.native.physics_manager.get_model()
+            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
+        result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name), gaussian_shapes)
+                  for name, spec in chosen.items()}
+        self._frame_cache = (requests, rows, result)
+        return result
+
+    def _draw(self, chosen, select, rows):
+        w = self.world
         rotations = {}
         if len(rows):
             for name, spec in chosen.items():
@@ -298,56 +313,50 @@ class Cameras:
             if w.uses_kit:
                 w._sim.forward()
             w._sim.render()
-        result = {}
-        if self.splats and len(rows):
-            from newton import GeoType
+        return rotations
+
+    def _gather(self, name, spec, outputs, rows, select, rotation, gaussian_shapes):
+        w, camera = self.world, self.cameras[name]
+        cam = {}
+        if not len(rows):
+            width, height = spec.resolution
+            for key in outputs:
+                shape = (0, height, width, 3) if key in ("rgb", "normals") else (0, height, width)
+                dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
+                cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
+            return cam
+        camera.update(w._sim.get_physics_dt(), force_recompute=True)
+        data = camera.data
+        gaussian_hit = None
+        if self.splats and "rgb" in outputs:
             import warp as wp
 
-            model = w.native.physics_manager.get_model()
-            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
-        for name, spec in chosen.items():
-            camera = self.cameras[name]
-            cam = result[name] = {}
-            if not len(rows):
-                width, height = spec.resolution
-                for key in requests[name]:
-                    shape = (0, height, width, 3) if key in ("rgb", "normals") else (0, height, width)
-                    dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
-                    cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
-                continue
-            camera.update(w._sim.get_physics_dt(), force_recompute=True)
-            data = camera.data
-            gaussian_hit = None
-            if self.splats and "rgb" in requests[name]:
-                import warp as wp
-
-                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
-                gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
-                gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
-            valid = depth = None
-            if {"rgb", "depth", "normals"}.intersection(requests[name]):
-                depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
-                valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
-            for key in requests[name]:
-                native = _OUTPUTS[key]
-                if key == "rgb":
-                    image = self._color(data, rows, valid)
-                    if gaussian_hit is not None:
-                        native_rgb = data.output["rgb"].torch[select, ..., :3]
-                        image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
-                else:
-                    image = data.output[native].torch[rows]
-                if key.startswith("seg_"):
-                    image = self._seg(name, key[4:], image, data.info[native] or {})
-                if key == "normals" and not w.uses_kit:
-                    inverse = rotations[name].clone()
-                    inverse[:, 1:] *= -1
-                    image = _rotate(inverse[:, None, None], image, w.backend)
-                if key in {"depth", "normals"}:
-                    image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
-                cam[key] = image
-        self._frame_cache = (requests, rows, result)
-        return result
+            index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
+            gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
+            gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
+        valid = depth = None
+        if {"rgb", "depth", "normals"}.intersection(outputs):
+            depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
+            valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
+        for key in outputs:
+            native = _OUTPUTS[key]
+            if key == "rgb":
+                image = self._color(data, rows, valid)
+                if gaussian_hit is not None:
+                    native_rgb = data.output["rgb"].torch[select, ..., :3]
+                    image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
+            else:
+                image = data.output[native].torch[rows]
+            if key.startswith("seg_"):
+                image = self._seg(name, key[4:], image, data.info[native] or {})
+            if key == "normals" and not w.uses_kit:
+                inverse = rotation.clone()
+                inverse[:, 1:] *= -1
+                image = _rotate(inverse[:, None, None], image, w.backend)
+            if key in {"depth", "normals"}:
+                image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
+            cam[key] = image
+        return cam
 
     def _color(self, data, rows, valid):
         w, rig = self.world, self._rig
