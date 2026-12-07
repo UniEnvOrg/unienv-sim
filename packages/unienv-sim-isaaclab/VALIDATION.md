@@ -40,10 +40,10 @@ for backend in isaaclab isaaclab-newton; do
     run_isaac "$backend" -m pytest -p unienv_sim.conformance.pytest_plugin \
         --pyargs unienv_sim.conformance --backend "$backend" \
         --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
-        --report "build/isaaclab-verified-final-$backend.json"
+        --report "build/isaaclab-release-$backend.json"
     # Kit's fast shutdown can replace pytest's process status. Check the report.
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["counts"]); sys.exit(r["exit_code"])' \
-        "build/isaaclab-verified-final-$backend.json"
+        "build/isaaclab-release-$backend.json"
     UNIENV_ISAAC_BACKEND="$backend" run_isaac "$backend" -m pytest "$pkg/tests" -q
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --benchmark
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --trace "build/$backend-trace.json"
@@ -57,7 +57,12 @@ done
 | `isaaclab` | 48 | 0 | 13 | 11 pass, 2 capability skips |
 | `isaaclab-newton` | 48 | 0 | 13 | 13 pass |
 
-The JSON reports contain each test's result and skip reason. The package's own
+The table includes the full capability suite plus the focused ranked-source
+and graphics-path checks on current `main`. The graphics-path interface groups
+its fused and split projection checks into one pytest item. Those projection
+checks are verified on `isaaclab.rtx/rtx/nvidia:rtx` and
+`isaaclab-newton.warp/warp/nvidia:cuda`. The JSON reports contain each test's
+result and skip reason. The package's own
 regressions additionally check native fixed-plane/weld collision after masked
 teleport, segmentation and depth immediately after a masked slot switch,
 cloned-environment collision isolation, camera mounts and native Newton planar
