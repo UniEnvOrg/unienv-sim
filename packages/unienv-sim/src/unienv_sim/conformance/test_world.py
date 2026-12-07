@@ -143,6 +143,8 @@ def test_state_mapping_is_not_the_world_cache(create_world):
     assert_close(world.state()["arm"][f.JOINT_POS], host(joint_pos), atol=0)
     arm_again = world.state()["arm"]
     arm_again.clear()
+    arm_again["not_a_state_field"] = joint_pos
+    assert "not_a_state_field" not in world.state()["arm"]
     assert_close(world.state()["arm"][f.JOINT_POS], host(joint_pos), atol=0)
 
 
