@@ -12,10 +12,17 @@ from .importers._common import rotation
 from .ir import Plane
 
 
+# Thin articulated silhouettes at 96px were dominated by one-pixel edge
+# sampling. Keep the same FoV and threshold but double the image resolution.
+_SIZE = 192
+_FOCAL = _SIZE * 66 / 96
+_CENTER = _SIZE / 2
+
+
 def camera(outputs):
     # Runtime pose is selected using canonical bounds after initialization.
-    return CameraSpec('audit', (96, 96), Intrinsics(66, 66, 48, 48), pose=Pose((0, 0, -3)),
-                      outputs=outputs, runtime_control=True)
+    return CameraSpec('audit', (_SIZE, _SIZE), Intrinsics(_FOCAL, _FOCAL, _CENTER, _CENTER),
+                      pose=Pose((0, 0, -3)), outputs=outputs, runtime_control=True)
 
 
 def silhouette(ir, state):
@@ -39,7 +46,7 @@ def silhouette(ir, state):
                     raise ValueError('reference silhouette does not model an embedded alpha material')
                 meshes.append((np.asarray(m.vertices) @ rm.T + p, np.asarray(m.faces)))
     if not meshes:
-        return Pose((0, 0, -3)), np.zeros((96, 96), dtype=bool)
+        return Pose((0, 0, -3)), np.zeros((_SIZE, _SIZE), dtype=bool)
     if sum(len(faces) for _, faces in meshes) > 1_000_000:
         raise ValueError('reference silhouette is limited to one million triangles')
     # Camera at a diagonal to the asset, with world Z approximately up.
@@ -57,14 +64,14 @@ def silhouette(ir, state):
     # Supersample the binary raster; don't include a one-pixel outward bias
     # from integer-rounded polygon coordinates in the native comparison.
     scale = 4
-    image = Image.new('L', (96 * scale, 96 * scale))
+    image = Image.new('L', (_SIZE * scale, _SIZE * scale))
     draw = ImageDraw.Draw(image)
     for vertices, faces in view:
         v = vertices - camera_xyz
-        pixels = (66 * v[:, :2] / v[:, 2, None] + 48) * scale
+        pixels = (_FOCAL * v[:, :2] / v[:, 2, None] + _CENTER) * scale
         for tri in pixels[faces].reshape(-1, 6):
             draw.polygon(list(tri), fill=255)
-    mask = np.asarray(image.resize((96, 96), Image.Resampling.BOX)) >= 128
+    mask = np.asarray(image.resize((_SIZE, _SIZE), Image.Resampling.BOX)) >= 128
     return Pose(tuple(axes @ camera_xyz), tuple(quat)), mask
 
 
@@ -79,7 +86,8 @@ def collect(a, world, state):
     a.compare('visual.silhouette', a.ir.name, 0., error, atol=a.tol.silhouette_error,
               detail='1 - intersection over union; independent opaque IR triangle projection at authored state')
     rgb = array(frame['rgb'])[0]
-    a.evidence['visual'] = {'foreground_pixels': int(mask.sum()), 'reference_pixels': int(reference.sum()),
+    a.evidence['visual'] = {'resolution': [_SIZE, _SIZE], 'silhouette_iou': 1. - error,
+                            'foreground_pixels': int(mask.sum()), 'reference_pixels': int(reference.sum()),
                             'mean_rgb': rgb[mask].mean(0).tolist() if mask.any() else None}
     # A color threshold needs calibrated illumination and tone mapping; preserve
     # observations grouped by native visual ID without claiming color parity.
