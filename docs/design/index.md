@@ -435,6 +435,30 @@ A backend receives a lazy `Assets` handle per role rather than finished files. A
 
 A physics-only backend that wants visuals for its own debug viewer asks for `proxy()`: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.
 
+### Versioned asset packages (our asset library's standard)
+
+This is a publishing standard for **our own** hosted asset library (ported from `unienv-genesis`, published on Hugging Face), not a feature of unienv-sim: it lives in the asset library's repository and tooling. unienv-sim provides only the generic pieces it uses: loading a package from a path or manifest, and the consistency checks that compare two versions of an asset. The library's packages carry a `major.minor.revision` version, like a software package, with fixed rules for what each level may change. The rules protect what users depend on: kinematics (state layout, replay), collision geometry (behavior) and element structure (segmentation labels, collision identities).
+
+| Bump | Kinematics | Collision | Visual | Dynamics parameters |
+| --- | --- | --- | --- | --- |
+| **revision** `x.y.Z` | identical | same elements per link (count, names, order); each element the same shape within tolerance (e.g. a tuned or simplified collision mesh) | same elements per link; each element the same shape within tolerance (more or less detailed meshes, smaller files); textures and materials free | each within 5% of the previous value (mass, inertia, joint damping / friction / armature, actuator gains, contact parameters) |
+| **minor** `x.Y.0` | identical | elements may be added, removed or split (e.g. a different convex decomposition), as long as each link's collision union keeps its shape within tolerance | anything | anything |
+| **major** `X.0.0` | anything | anything | anything | anything |
+
+- **Kinematics identical** means the same joint and link names, tree, joint types, axes and limits, and forward kinematics at random configurations equal within floating-point tolerance.
+- **Dynamics parameters within 5%** means every scalar (and each component of vectors and matrices such as inertia) differs by at most 5% relative to the previous version's value; a parameter that was zero must stay zero, and a larger change requires a minor bump.
+- **Same shape within tolerance** means a two-sided Hausdorff distance of at most **max(1 cm, 2% of the link's size)** and a volume within **5%** of the previous version's. A package may tighten these in its manifest, never loosen them.
+- **Publishing checks the bump.** The library's publish script and CI on the asset repository diff the new version against the latest published one with the consistency checks, compute the smallest bump the changes require, and refuse to publish a version that is too small. The diff and parity results go into the package's changelog. Per-backend variants inside a package follow the same rules.
+- **Consequences for users:** a revision keeps every segmentation label at every level and every collision identity; a minor bump keeps entity and link labels but may change collision identities and visual-level labels; L1 state replay needs the same major version (kinematics), and a different minor or revision is allowed and reported (with a warning when the recording uses `seg_visual`).
+
+```python
+Asset.load("hf://unienv/robots/franka_robotiq@1.2")     # latest 1.2.x
+Asset.load("hf://unienv/robots/franka_robotiq@^1.2")    # latest 1.x at or above 1.2
+Asset.load("hf://unienv/robots/franka_robotiq@1.2.4")   # exact
+```
+
+The `hf://…@spec` references are resolved by a small resolver plugin shipped with the asset library, not by the core. Each published version is an immutable tag on the Hugging Face repository. The resolved exact version and content hash go into the build report and every recording, and the local cache keys everything by exact version and hash.
+
 ### Loose meshes as assets
 
 A single mesh file is an asset too: `Asset.load("mug.obj")` builds a one-link rigid object from it.
@@ -1233,6 +1257,7 @@ unienv-sim/
 | Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
 | Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
 | Feature parity | Per-feature ad hoc fallbacks, or one policy | Decided: one ladder (native → exact → mapped → baked → approximated → dropped → refused) with a rule table per domain; every rung below native is a reported `FallbackItem` with its category; meaning-changing rules are opt-in; derived artifacts are cached; conformance checks exact and mapped claims and measures approximations. |
+| Asset versions (our library) | Unversioned, or semantic versions with checked rules | Decided, as our asset library's own standard (its repository and tooling, not unienv-sim): `major.minor.revision`; a revision keeps kinematics, element structure and shapes (within max(1 cm, 2% of link size) Hausdorff and 5% volume) and may change textures, mesh detail and dynamics parameters within 5%; a minor may change visual geometry freely and collision elements as long as each link's collision union keeps its shape; a major is anything. Publishing computes the required bump and refuses a smaller one. |
 
 ---
 

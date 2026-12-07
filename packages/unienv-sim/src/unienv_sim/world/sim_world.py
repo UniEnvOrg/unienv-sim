@@ -231,11 +231,13 @@ class SimWorld(World, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
-    def recorded_scene(self):
+    def recorded_scene(self, *, build_report=None):
         """Snapshot of the authored scene plus native settings observed at build."""
         from dataclasses import replace
 
-        return replace(self.scene, metadata={**self.scene.metadata, "native_options": self.build_report()["native_options"]})
+        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
+        report = self.build_report() if build_report is None else build_report
+        return replace(scene, metadata={**scene.metadata, "native_options": report["native_options"]})
 
     def build_report(self):
         """JSON-compatible native element, sensor and deformable dispositions."""
@@ -245,6 +247,8 @@ class SimWorld(World, ABC):
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
                   "native_options": build_evidence(self)}
+        if native_nodes := getattr(self, "_native_node_report", None):
+            report["native_nodes"] = native_nodes
         if self.scene.deformables:
             from dataclasses import asdict
             from ..scene.alternatives import FallbackItem
@@ -320,8 +324,10 @@ class SimWorld(World, ABC):
         if "render" in snapshot:
             if self.render_pipeline is None:
                 raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
         self.write_state(snapshot["physics"], mask=mask)
+        if "render" in snapshot:
+            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""

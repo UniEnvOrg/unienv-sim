@@ -60,6 +60,7 @@ class SceneContributions:
         self._spec = _detach(scene)
         self._frozen = False
         self._locations = {}
+        self._edited_by = set()
         self._owners = {name: _owner(scene.owners.get(name, "base")) for name in ("_lighting", "_physics", "_render")}
         for group in _GROUPS:
             setattr(self._spec, group, tuple(getattr(self._spec, group)))
@@ -106,6 +107,7 @@ class SceneContributions:
         if self.frozen:
             raise RuntimeError(f"Scene is frozen: {owner!r} cannot edit {name!r} "
                                f"(owner {self._owners.get(name, '<none>')!r})")
+        self._edited_by.add(owner)
         return owner
 
     def _register(self, group, name, owner):
