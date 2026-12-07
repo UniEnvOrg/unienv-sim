@@ -1,7 +1,7 @@
 """World contracts; discovery need not load the UniEnv runtime."""
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 
-from .._lazy import resolve as _resolve
+from .._lazy import install as _install
 
 if _TYPE_CHECKING:
     from .capabilities import (
@@ -36,9 +36,4 @@ _exports = {
 __all__ = tuple(_exports)
 
 
-def __getattr__(name):
-    return _resolve(globals(), _exports, name)
-
-
-def __dir__():
-    return sorted(set(globals()) | _exports.keys())
+_install(globals(), _exports)

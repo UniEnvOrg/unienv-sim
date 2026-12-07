@@ -7,3 +7,5 @@ from .contracts import (
     Particles,
     VisualMaterials,
 )
+
+__all__ = ("Component", "IMU", "BodyProperties", "Contact", "Deformables", "Particles", "VisualMaterials")

@@ -5,7 +5,7 @@ See docs/design/index.md in the repository for the design.
 
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 
-from ._lazy import resolve as _resolve
+from ._lazy import install as _install
 
 __version__ = "0.0.1"
 
@@ -66,10 +66,4 @@ _exports.update({name: f".{name}" for name in "scene state assets viz plugins re
 _exports.update({name: f".scene.{name}" for name in "dist alternatives native spec sample intrinsics contributions".split()})
 __all__ = tuple(_exports)
 
-
-def __getattr__(name):
-    return _resolve(globals(), _exports, name)
-
-
-def __dir__():
-    return sorted(set(globals()) | _exports.keys())
+_install(globals(), _exports)
