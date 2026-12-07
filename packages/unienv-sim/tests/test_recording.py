@@ -209,3 +209,51 @@ def test_invalid_render_packet_does_not_write_physics(demo):
         np.testing.assert_array_equal(before, env.world.state()["arm"]["joint_pos"])
     finally:
         env.close()
+
+
+def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
+    pytest.importorskip("h5py")
+    env, recorder = task_env(scene(), num_envs=3, record=tmp_path)
+    recorder.mask = [True, False, True]
+    values = np.zeros((3, 2))
+    try:
+        env.reset()
+        # Force byte-based spills independently of the frame-count limit.
+        staged = recorder._active[2]["blocks"]
+        staged._byte_limit = 3_000
+        for i in range(70):
+            values[2, 1] = .1 * i / 70
+            env.step(values)
+        assert staged._blocks > 2
+        spool = staged._spool
+        values.fill(-.3)
+        env.reset(mask=[False, False, True])
+        assert not spool.exists()
+        with Episode(recorder.episodes[0]) as episode:
+            assert episode.metadata["env_index"] == 2
+            assert episode.metadata["outcome"]["reason"] == "reset"
+            assert len(episode) == 70
+            np.testing.assert_allclose([episode.frame(i)["action"][1] for i in range(70)],
+                                       .1 * np.arange(70) / 70, atol=1e-8)
+    finally:
+        env.close()
+
+
+def test_recording_schema_uses_no_physics_snapshot(monkeypatch):
+    env, _ = task_env(scene(), num_envs=3)
+    try:
+        env.reset()
+        w = env.world
+        packet = w.record_state(level="L0", include_render=True)
+
+        def must_not_read(*args, **kwargs):
+            raise AssertionError("record_state_space should not read native state")
+
+        monkeypatch.setattr(w, "state", must_not_read)
+        space = w.record_state_space(level="L0", include_render=True)
+        assert set(space["physics"]["arm"].keys()) == packet["physics"]["arm"].keys()
+        for key, value in packet["physics"]["arm"].items():
+            assert space["physics"]["arm"][key].shape == value.shape
+        assert set(space["render"].keys()) == packet["render"].keys()
+    finally:
+        env.close()

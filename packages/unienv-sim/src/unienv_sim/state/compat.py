@@ -79,13 +79,16 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
     return CompatibilityReport(not mismatches, tuple(mismatches))
 
 
+_LEVEL_FIELDS = {"L0": frozenset(L0_FIELDS), "L1": frozenset(L1_FIELDS)}
+
+
 def select(state: StateDict, level: Level = "L1", *, include_native: bool = False) -> StateDict:
     """The part of ``state`` at ``level`` (L0 or L1), optionally with ``_native``.
 
     Returns a new mapping, sharing the selected arrays with the input.
     """
     try:
-        names = {"L0": L0_FIELDS, "L1": L1_FIELDS}[level]
+        names = _LEVEL_FIELDS[level]
     except KeyError:
         raise ValueError(f"Unknown state level {level!r}") from None
     result = {}
