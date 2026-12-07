@@ -213,3 +213,149 @@ def test_class_requires_link_or_finer_capability():
     with pytest.raises(ValueError, match="seg_class needs link or finer"):
         RenderPipeline(EmptyWorld(SceneSpec(.1, cameras=[camera])), {"render": Recorder()},
                        capabilities={"render": caps})
+
+
+def test_runtime_camera_routes_and_depth_tested_overlay():
+    class PosedRenderer(Recorder):
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.pose = sample.values["cam"]["pose"].copy()
+
+        def update_scene(self, sample, mask=None):
+            self.pose[mask if mask is not None else slice(None)] = sample.values["cam"]["pose"]
+
+        def render(self, requests, mask=None):
+            data = super().render(requests, mask)
+            if "depth" in data["cam"]:
+                # Middle row's foreground occludes the point; others see it.
+                data["cam"]["depth"][:] = np.inf
+                data["cam"]["depth"][1] = .5
+            return data
+
+    spec = CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2),
+                      outputs={"rgb": "rgb.far", "depth": "depth.near", "rgb_debug": "overlay"})
+    world = EmptyWorld(SceneSpec(.1, cameras=[spec]))
+    world.viz.subscribe()
+    rgb, depth = PosedRenderer(), PosedRenderer()
+    world.render_pipeline = pipe = RenderPipeline(world, {"rgb": rgb, "depth": depth},
+                                                  assets={name: ({}, {}) for name in ("rgb", "depth")})
+    world.reload()
+    world.after_reload()
+    world.viz.points([[0, 0, 2]], size=.6, persistent=True)
+    before = pipe.render(["cam"])["cam"]["rgb_debug"]
+    assert before[0, 2, 3, 1] and not before[1].any() and before[2, 2, 3, 1]
+    pipe.set_camera_pose("cam", (1., 0, 0, 1, 0, 0, 0), [True, False, False])
+    after = pipe.render(["cam"])["cam"]["rgb_debug"]
+    assert after[0, 2, 1, 1] and not after[0, 2, 3, 1] and not after[1].any()
+    np.testing.assert_array_equal(after[2], before[2])
+    for renderer in (rgb, depth):
+        np.testing.assert_array_equal(renderer.pose[:, 0], [1, 0, 0])
+    world.reset(mask=[True, False, False])
+    np.testing.assert_array_equal(pipe.camera_pose("cam")[:, 0], 0)
+    np.testing.assert_array_equal(pipe.render(["cam"])["cam"]["rgb_debug"], before)
+
+
+def test_runtime_render_sources_seeded_and_recorded(tmp_path):
+    from unienv_sim import DomeLight, Lighting, RectLight, SpotLight, Uniform
+    from unienv_sim.world.capabilities import LightingCapabilities
+    from unienv_sim.world.lighting import direction
+
+    texture = tmp_path / "dome.npy"
+    image = np.zeros((8, 16, 3), dtype=np.float32)
+    image[3, 8] = 30
+    np.save(texture, image)
+    scene = SceneSpec(.1, cameras=[CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": None})],
+                      lighting=Lighting(dome=DomeLight(texture=str(texture), visible=False),
+                                        lights=[RectLight("panel", power=100., runtime_control=True)]))
+
+    class LightRenderer(Recorder):
+        capabilities = replace(Recorder.capabilities, lighting=LightingCapabilities(
+            lights=frozenset({"distant", "spot"}), per_env=frozenset({"lights", "dome"})))
+
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.update_render_lighting(sample)
+
+        def update_render_lighting(self, sample):
+            self.rigs = self._lighting_plans["near"].batch(sample)
+
+        def update_scene(self, sample, mask=None):
+            pass
+
+    def make():
+        world, renderer = EmptyWorld(scene), LightRenderer()
+        world.render_pipeline = RenderPipeline(world, {"draw": renderer}, assets={"draw": ({}, {})})
+        world.reload()
+        world.after_reload()
+        return world, renderer
+
+    w, renderer = make()
+    p = w.render_pipeline
+    other, _ = make()
+    q = other.render_pipeline
+    initial_key = renderer.rigs[0].lights[1]
+    p.set_light("panel", power=Uniform(50, 500), mask=[True, False, True])
+    p.set_light("panel", power=Uniform(50, 500), mask=[False, True, False])
+    q.set_light("panel", power=Uniform(50, 500))
+    np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
+    with pytest.raises(ValueError, match="No renderer draws light"):
+        p.set_light("unknown", power=10.)
+    with pytest.raises(ValueError, match="has no field"):
+        p.set_light("panel", illuminance=100.)
+    p.set_dome(rotation=np.pi/2, intensity=2., color=(.5, 1., 1.))
+    p.render(["cam"])
+    for rig, power in zip(renderer.rigs, p.light("panel")["power"]):
+        panel, key = rig.lights
+        assert isinstance(panel, SpotLight) and panel.power == power
+        assert panel.cone_angle == 90
+        x, y, z = direction(initial_key.pose)
+        np.testing.assert_allclose(direction(key.pose), [-y, x, z], atol=1e-12)
+        np.testing.assert_allclose(np.array(key.color)*key.illuminance,
+                                   np.array(initial_key.color)*initial_key.illuminance*[1, 2, 2])
+    snapshot = w.record_state()
+    w.reload()
+    w.after_reload()
+    assert p.render_state()["options"]["0"]["dome"]["rotation"][0] == 0.
+    np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
+    w.write_record_state(snapshot, mask=[False, True, False])
+    np.testing.assert_allclose(p.render_state()["options"]["0"]["dome"]["rotation"], [0., np.pi/2, 0.])
+    p.set_dome(intensity=3.)
+    p.render(["cam"])
+    mask = [False, True, False]
+    w.reload(mask=mask)
+    w.after_reload(mask=mask)
+    p.render(["cam"])
+    np.testing.assert_allclose([rig.dome.intensity for rig in renderer.rigs], [3., 1., 3.])
+    np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
+
+
+def test_runtime_light_addressed_in_every_selected_option():
+    from unienv_sim import Alternative, Alternatives, DistantLight, Lighting
+    from unienv_sim.world.capabilities import LightingCapabilities
+
+    class RigRenderer(Recorder):
+        capabilities = replace(Recorder.capabilities, lighting=LightingCapabilities(per_env=frozenset({"lights"})))
+
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.update_render_lighting(sample)
+
+        def update_render_lighting(self, sample):
+            self.rigs = self._lighting_plans["near"].batch(sample)
+
+    scene = SceneSpec(.1, cameras=[
+        CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": f"{name}.near"}) for name in ("a", "b")],
+        lighting=Alternatives(Alternative(10, Lighting(dome=None, lights=[DistantLight("sun", illuminance=100.)])),
+                              Alternative(0, Lighting(dome=None, lights=[DistantLight("sun", illuminance=200.)])),
+                              overrides={"b.near": 0}))
+    world = EmptyWorld(scene)
+    a, b = RigRenderer(), RigRenderer()
+    world.render_pipeline = pipe = RenderPipeline(world, {"a": a, "b": b},
+                                                  assets={name: ({}, {}) for name in ("a", "b")})
+    world.reload()
+    world.after_reload()
+    assert pipe.light("sun")["0"]["illuminance"][0] == 100.
+    assert pipe.light("sun")["1"]["illuminance"][0] == 200.
+    pipe.set_light("sun", illuminance=300.)
+    pipe.render(["a"])
+    assert b.rigs[0].lights[0].illuminance == 200.  # no render yet
+    pipe.render(["b"])
+    assert a.rigs[0].lights[0].illuminance == b.rigs[0].lights[0].illuminance == 300.
+    np.testing.assert_array_equal(pipe.light("sun")["illuminance"], 300.)

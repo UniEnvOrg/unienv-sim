@@ -10,7 +10,8 @@ import warp as wp
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
-from unienv_sim.world.lighting import direction
+from unienv_sim.scene.spec import SpotLight
+from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim_mujoco.model import mj, native_id
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, compose_pose
@@ -19,7 +20,7 @@ from .kernels import offset_ray_origins, pack_camera
 from .visual_assets import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir")
-_BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active")
+_BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active", "light_cutoff", "light_exponent")
 _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 
@@ -100,7 +101,7 @@ class RayRenderer:
         self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
         self._light_ids = {key: native_id(m, "light", value) for key, value in self._light_names.items()}
         self._ambient_light_id = native_id(m, "light", "__unienv_ambient")
-        sky = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TEXTURE, "__scene_skybox")
+        sky = self._skybox_id = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TEXTURE, "__scene_skybox")
         m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != sky)] = (
             mj.mjtTexture.mjTEXTURE_CUBE)
         # Normalize groups for the ray tracer: Menagerie uses 0-2 for display, 3+
@@ -192,10 +193,19 @@ class RayRenderer:
         self._synced_rows = np.zeros(self.batch_size, bool)
         sample = self._render_sample
         self._camera_pose_samples = {name: self._tensor(sample.values[name]["pose"], torch.float32) for name in self._cameras}
+        self._bind_light_values()
+        self._axes = self._tensor([1., -1., -1.], torch.float32)
+        self._camera_matrices = {name: _matrix(pose[:, 3:]) * self._axes
+                                 for name, pose in self._camera_pose_samples.items() if name not in self._mounts}
+
+    def _bind_light_values(self):
+        m = self._host
         n, count = self.batch_size, m.nlight
         vals = {key: np.zeros((n, count, 3), np.float32)
                 for key in ("light_xpos", "light_xdir", "light_diffuse", "light_ambient")}
         vals["light_active"] = np.zeros((n, count), bool)
+        vals["light_cutoff"] = np.zeros((n, count), np.float32)
+        vals["light_exponent"] = np.zeros((n, count), np.float32)
         if self._rigs:
             # Share scalar work for static rigs and issue one upload per field,
             # rather than one small Torch copy per light per environment.
@@ -208,15 +218,14 @@ class RayRenderer:
                     vals["light_xpos"][row, lid] = light.pose.position
                     vals["light_xdir"][row, lid] = direction(light.pose)
                     vals["light_diffuse"][row, lid] = unitless_rgb(light, rig.exposure_ev100)
+                    if isinstance(light, SpotLight):
+                        vals["light_cutoff"][row, lid] = light.cone_angle
+                        vals["light_exponent"][row, lid] = spot_exponent(light.cone_angle, light.cone_softness)
                 if rig.dome is not None:
                     lid = self._ambient_light_id
                     vals["light_active"][row, lid] = True
                     vals["light_ambient"][row, lid] = ambient_rgb(rig.dome, rig.exposure_ev100)
         self._light_values = {key: self._tensor(value) for key, value in vals.items()}
-        self._axes = self._tensor([1., -1., -1.], torch.float32)
-        self._camera_matrices = {name: _matrix(pose[:, 3:]) * self._axes
-                                 for name, pose in self._camera_pose_samples.items() if name not in self._mounts}
-
     def _set_visibility(self, p, rows):
         if "render" not in self.roles or not p.slot:
             return
@@ -237,6 +246,24 @@ class RayRenderer:
                 tensor[rows] = value
                 if name in self._camera_matrices:
                     self._camera_matrices[name][rows] = _matrix(value[:, 3:]) * self._axes
+
+    def update_render_lighting(self, sample):
+        rigs = self.lighting("raytrace").batch(sample)
+        first = rigs[0]
+        if first.background != self._rigs[0].background:
+            # The sky is a shared texture embedded in captured ray contexts.
+            # Retire those contexts, not the physics model/graphs.
+            idx = self._skybox_id
+            if idx < 0:
+                raise RuntimeError("mjwarp: a runtime edit cannot add a skybox")
+            texture = skybox_pixels(first.background, first.exposure_ev100, size=256, classic_axes=True)
+            start = self._host.tex_adr[idx]
+            self._host.tex_data[start:start+texture.size] = texture.ravel()
+            torch.cuda.current_stream(self.device).synchronize()
+            self._contexts.clear()
+        self._rigs = rigs
+        self._bind_light_values()
+
     def sync(self, state, mask=None):
         if not self._render_only:
             return

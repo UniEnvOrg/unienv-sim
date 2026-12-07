@@ -158,42 +158,60 @@ class Cameras:
         self._native = {}
         self.metadata = {}
 
+    @staticmethod
+    def _raster_options(rig):
+        vis = dict(lights=[], ambient_light=(0., 0., 0.), background_color=(0., 0., 0.))
+        if rig is None:
+            return vis
+        ev = rig.exposure_ev100
+        for light in rig.lights:
+            spec = _light_dict(light)
+            # pyrender's BRDF supplies 1/pi and inverse-square attenuation.
+            lux_cd = light.illuminance if isinstance(light, DistantLight) else candela(light)
+            # Genesis validates chromaticity in [0,1], so fold HDR tint into intensity.
+            factor = max(1., *spec["color"])
+            color = tuple(np.asarray(spec["color"]) / factor)
+            vis["lights"].append(dict(type=spec["type"], color=color, intensity=radiance_gain(factor*lux_cd, ev),
+                                      **({"dir": spec["dir"]} if isinstance(light, DistantLight) else {"pos": spec["pos"]})))
+        if rig.dome is not None:
+            vis["ambient_light"] = tuple(np.clip(np.asarray(rig.dome.color) * radiance_gain(rig.dome.intensity, ev), 0., 1.))
+        if rig.background is not None:
+            linear = np.asarray(rig.background.color) * radiance_gain(rig.background.intensity, ev)
+            vis["background_color"] = tuple(np.minimum(linear_to_srgb(linear), 1.))
+        return vis
+
+    @staticmethod
+    def _batch_lights(rig):
+        for light in rig.lights:
+            directional = isinstance(light, DistantLight)
+            # Native attenuation is 1/(1+a*r²), approximating inverse square outside
+            # a 1 cm source singularity.
+            a = 1.e4
+            gain = diffuse_gain(light.illuminance if directional else a*candela(light), rig.exposure_ev100)
+            yield dict(pos=light.pose.position, dir=direction(light.pose), color=light.color, intensity=gain,
+                       directional=directional, castshadow=light.cast_shadows,
+                       cutoff=light.cone_angle if isinstance(light, SpotLight) else 180., attenuation=0. if directional else a)
+
+    @staticmethod
+    def _nyx_lights(rig):
+        settings = [_light_dict(light) for light in rig.lights]
+        for light, native in zip(rig.lights, settings):
+            if isinstance(light, SpotLight):
+                native.update(inner_angle=light.cone_angle*(1-light.cone_softness), outer_angle=light.cone_angle)
+            if not isinstance(light, DistantLight):
+                native.update(range=1.e6, axis_cd=candela(light))
+        return settings
+
     def scene_kwargs(self):
-        vis = dict(split_envs=True, segmentation_level=self.segmentation.native_level, lights=[], shadow=False,
-                   ambient_light=(0., 0., 0.), background_color=(0., 0., 0.))
-        rig = self.rigs.get("raster")
-        if rig is not None:
-            ev = rig.exposure_ev100
-            for light in rig.lights:
-                spec = _light_dict(light)
-                # pyrender's BRDF supplies 1/pi and inverse-square attenuation.
-                lux_cd = light.illuminance if isinstance(light, DistantLight) else candela(light)
-                vis["lights"].append(dict(type=spec["type"], color=spec["color"], intensity=radiance_gain(lux_cd, ev),
-                                          **({"dir": spec["dir"]} if isinstance(light, DistantLight) else {"pos": spec["pos"]})))
-            if rig.dome is not None:
-                vis["ambient_light"] = tuple(np.clip(np.asarray(rig.dome.color) * radiance_gain(rig.dome.intensity, ev), 0., 1.))
-            if rig.background is not None:
-                linear = np.asarray(rig.background.color) * radiance_gain(rig.background.intensity, ev)
-                vis["background_color"] = tuple(np.minimum(linear_to_srgb(linear), 1.))
-        if "batch" in self.variants:
-            renderer = gs.renderers.BatchRenderer(use_rasterizer=True)
-        else:
-            renderer = gs.renderers.Rasterizer()
-        return dict(vis_options=gs.options.VisOptions(**vis), renderer=renderer)
+        vis = gs.options.VisOptions(split_envs=True, segmentation_level=self.segmentation.native_level, shadow=False,
+                                    **self._raster_options(self.rigs.get("raster")))
+        renderer = gs.renderers.BatchRenderer(use_rasterizer=True) if "batch" in self.variants else gs.renderers.Rasterizer()
+        return dict(vis_options=vis, renderer=renderer)
 
     def add(self, scene):
-        rig = self.rigs.get("batch")
-        if rig is not None:
-            for light in rig.lights:
-                directional = isinstance(light, DistantLight)
-                pos, ray = light.pose.position, direction(light.pose)
-                # Native attenuation is 1/(1+a*r²). Match inverse square outside
-                # the 1 cm source singularity with a=10^4 m^-2 and multiply flux by a.
-                a = 1.e4
-                gain = diffuse_gain(light.illuminance if directional else a*candela(light), rig.exposure_ev100)
-                scene.add_light(pos=pos, dir=ray, color=light.color, intensity=gain, directional=directional,
-                                castshadow=light.cast_shadows, cutoff=light.cone_angle if isinstance(light, SpotLight) else 180.,
-                                attenuation=0. if directional else a)
+        if "batch" in self.rigs:
+            for light in self._batch_lights(self.rigs["batch"]):
+                scene.add_light(**light)
         camera_opts = {}
         for name, spec in self.cameras.items():
             intr = spec.intrinsics
@@ -235,12 +253,7 @@ class Cameras:
                 rig = self.rigs["nyx"]
                 opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
                 if not nyx_lighting_set:
-                    opts["lights"] = [_light_dict(light) for light in rig.lights]
-                    for light, native in zip(rig.lights, opts["lights"]):
-                        if isinstance(light, SpotLight):
-                            native.update(inner_angle=light.cone_angle*(1-light.cone_softness), outer_angle=light.cone_angle)
-                        if not isinstance(light, DistantLight):
-                            native.update(range=1.e6, axis_cd=candela(light))
+                    opts["lights"] = self._nyx_lights(rig)
                     if rig.dome is not None:
                         opts["env_maps"] = (_nyx_environment(rig.dome),)
                     if self.splat_placements:
@@ -315,10 +328,69 @@ class Cameras:
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
-        if self.rigs and "_lighting" in sample.values:
-            for variant, rig in self.rigs.items():
-                if any(self.world.lighting(variant).at(sample, row) != rig for row in range(len(sample.env_ids))):
-                    raise ValueError("Genesis light settings cannot be changed without a full reload")
+
+    def update_lighting(self, scene, sample):
+        for variant, old in self.rigs.items():
+            rig = self.world.lighting(variant).at(sample)
+            if rig == old:
+                continue
+            if variant == "raster":
+                self._update_raster(scene, rig)
+            elif variant == "batch":
+                self._update_batch(scene, rig)
+            else:
+                self._update_nyx(rig)
+            self.rigs[variant] = rig
+
+    def _update_raster(self, scene, rig):
+        context = scene.visualizer.context
+        graph = context._scene
+        opts = gs.options.VisOptions(**self._raster_options(rig))
+        for node in tuple(graph.light_nodes):
+            graph.remove_node(node)
+        for light in opts.lights:
+            context.add_light(light)
+        graph.ambient_light = opts.ambient_light
+        graph.bg_color = opts.background_color
+        graph.bump_revision()
+
+    def _update_batch(self, scene, rig):
+        # Madrona 0.0.10 takes lights only at initialization. Rebuild the
+        # renderer's native buffers while keeping Genesis physics and cameras.
+        renderer = scene.visualizer.batch_renderer
+        renderer.destroy()
+        for light in self._batch_lights(rig):
+            renderer.add_light(**light)
+        renderer.build()
+        renderer.reset()
+
+    def _update_nyx(self, rig):
+        # gs-nyx 0.1.9 has no setter for a live light or environment asset.
+        # Reuse the exporter and geometry, and reload only the renderer's scene.
+        camera = next(cam for (_, variant), cam in self._native.items() if variant == "nyx")
+        meta = camera._shared_metadata
+        exporter, renderer = meta.scene_exporter, meta.renderer
+        lights = [camera._convert_light_dict_to_asset(light) for light in self._nyx_lights(rig)]
+        envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
+        asset = exporter._scene_asset
+        asset.light_resize(len(lights))
+        asset.env_map_resize(len(envs))
+        exporter._lights, exporter._env_maps = lights, envs
+        exporter._build_lights()
+        exporter._build_env_maps()
+        path = renderer._scene_file_path
+        exporter.export_to_file(path)
+        # Drop CUDA imports before freeing the scene buffers. Leave the SDK
+        # and its device running, including when raster shares this world.
+        torch.cuda.current_stream(self.world.device).synchronize()
+        meta.image_cache.clear()
+        renderer._release_interop_buffers()
+        renderer.unload_scene()
+        renderer._renderer.load_scene_from_file(path)
+        renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
+        for sensor in meta.sensors:
+            meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
+        meta.last_render_timestep = -1
 
     def _transform(self, name, rows):
         spec = self.cameras[name]
@@ -388,7 +460,9 @@ class Cameras:
             for i, (name, want) in enumerate(group):
                 cam = by_name[name]
                 if variant == "nyx":
-                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
+                    # Never lend CUDA interop storage to callers: a lighting
+                    # edit can release it on the very next render.
+                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows).clone()
                     continue
                 seg = next(iter(want & SEG_OUTPUTS), None)
                 passes = union if variant == "batch" and i == 0 else want
