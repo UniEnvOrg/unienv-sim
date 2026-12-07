@@ -285,7 +285,9 @@ class DomeLight:
     intensity: Value[float] = 1.0                # nits per texel value / color unit
     rotation: Value[float] = 0.0                 # about +Z, rad
     visible: bool = True
-    cast_shadows: bool = True
+    #: Occlusion of the dome's light. ``None`` (default): the renderer's own behaviour, never a
+    #: fallback item; ``True`` / ``False``: required, so a renderer that can't honor it needs a fallback.
+    cast_shadows: Optional[bool] = None
 
 
 def _default_lights() -> Tuple[AnyLight, ...]:

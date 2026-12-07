@@ -328,7 +328,8 @@ def _usd(scene, out, entities, sampler):
                 dome.GetTextureFormatAttr().Clear()
         dome.CreateColorAttr(usd.vector(source.color))
         dome.CreateIntensityAttr(source.intensity)
-        UsdLux.ShadowAPI.Apply(dome.GetPrim()).CreateShadowEnableAttr(source.cast_shadows)
+        if source.cast_shadows is not None:
+            UsdLux.ShadowAPI.Apply(dome.GetPrim()).CreateShadowEnableAttr(source.cast_shadows)
         if not source.visible:
             out.loss("dome.visibility", "scene", "portable UsdLux does not separate dome visibility from lighting")
         theta = source.rotation

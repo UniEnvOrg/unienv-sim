@@ -211,7 +211,7 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
             key = kind == "texture" and "distant" in caps.lights
             action = "+".join(s for keep, s in ((ambient, "ambient"), (key, "key")) if keep) or "drop"
             items.append(FallbackItem(f"dome.{kind}", "dome", action))
-            if key and dome.cast_shadows and not _shadows(caps, "distant"):
+            if key and dome.cast_shadows is True and not _shadows(caps, "distant"):
                 items.append(FallbackItem("light.shadows", "dome key", "off"))
             if per_env:
                 varied = _varying_fields(dome, _image_fields(dome))
@@ -223,7 +223,8 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
             if _dome_background(lighting, caps) and (not dome.visible or lighting.background is not None):
                 items.append(FallbackItem("dome.visibility", "dome", "visible", "native sky cannot be hidden"))
             mode = caps.texture_dome_shadows
-            if kind == "texture" and mode != "toggle" and dome.cast_shadows != (mode == "always"):
+            if (kind == "texture" and mode != "toggle" and dome.cast_shadows is not None
+                    and dome.cast_shadows != (mode == "always")):
                 items.append(FallbackItem("dome.shadows", "dome", "on" if mode == "always" else "off"))
     maximum = caps.max_lights
     if maximum is not None and len(lights) + int(key) > maximum:
@@ -349,7 +350,7 @@ def _apply(lighting, caps):
                     while key in {l.name for l in lighting.lights}:
                         key += "_"
                     lights.append(DistantLight(key, _key_pose((c*x-s*y, s*x+c*y, z)), tuple(rgb/peak),
-                                               cast_shadows=dome.cast_shadows and _shadows(caps, "distant"),
+                                               cast_shadows=dome.cast_shadows is not False and _shadows(caps, "distant"),
                                                illuminance=peak*dome.intensity, angle=0.))
             rgb = np.asarray(reduction.average) * dome.color
             dome = DomeLight(color=tuple(rgb), intensity=dome.intensity, visible=False, cast_shadows=False) if (
@@ -358,7 +359,10 @@ def _apply(lighting, caps):
             dome = None
     if dome is not None:
         mode = caps.texture_dome_shadows
-        shadow = dome.cast_shadows if dome.texture is None or mode == "toggle" else mode == "always"
+        if dome.texture is not None and mode != "toggle":
+            shadow = mode == "always"
+        else:
+            shadow = dome.cast_shadows is not False  # None: occlusion on where the renderer can toggle it
         dome = replace(dome, visible=native_coupled, cast_shadows=shadow)
     if caps.max_lights is not None and len(lights) > caps.max_lights:
         keep = set(sorted(range(len(lights)), key=lambda i: -_brightness(lights[i]))[:caps.max_lights])
