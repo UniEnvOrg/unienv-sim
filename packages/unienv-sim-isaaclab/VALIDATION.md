@@ -68,7 +68,9 @@ CPU fallback under GPU contention. The last attempt included the new
 MuJoCo-family shared tests: 88 passed, 69 skipped, 6 failed. Two failures were
 from a missing `actuator_kinds` declaration (now fixed); the other four were
 card photometry, masked fixed-root writes, native solver options, and a mounted
-camera, all during GPU allocation failures. The earlier
+camera, all during GPU allocation failures. A subsequent
+[focused reconciliation run](../../docs/backends/reports/isaaclab-reconciliation-drift.json)
+passed both new actuator tests and both drift scenes. The earlier
 [focused drift report](../../docs/backends/reports/isaaclab-drift.json) contains
 six passes, including both drift scenes and four damping/joint-dynamics tests.
 
