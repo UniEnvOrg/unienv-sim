@@ -169,6 +169,8 @@ def _set(w, writes):
 
 
 def apply_scene_properties(w, sample, mask):
+    from unienv_sim_mujoco._scale import check_built_scale
+
     rows = w._rows(mask)
     writes = []
     for name, values in sample.values.items():
@@ -179,9 +181,7 @@ def apply_scene_properties(w, sample, mask):
         else:
             continue
         for p, fields in entities:
-            validate = fields.get("scale")
-            if validate is not None and np.any(np.asarray(validate.tolist()) != 1):
-                raise ValueError(f"mjwarp: non-unit scale is unsupported for {p.key!r}")
+            check_built_scale(p, fields, "mjwarp")
             if not p.present:
                 continue
             bids = [bid for bid in p.index.native_body_ids if bid >= 0]

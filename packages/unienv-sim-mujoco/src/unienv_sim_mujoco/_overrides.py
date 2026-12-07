@@ -109,7 +109,7 @@ def native_writes(world, model, sample):
             index = bound[binding]
             if scope == "link":
                 if field == "inertia":
-                    moments, vectors = np.linalg.eigh(inertia_tensor(value))
+                    moments, vectors = np.linalg.eigh(inertia_tensor(value) * part.scale**5)
                     vectors[:, :, -1] *= np.linalg.det(vectors)[:, None]
                     quat = np.empty((len(value), 4))
                     for row, matrix in enumerate(vectors):
@@ -117,7 +117,8 @@ def native_writes(world, model, sample):
                     writes.extend((("body_iquat", (index,), quat), ("body_inertia", (index,), moments)))
                 else:
                     name = ("body_mass" if binding.scale_inertia else "mass_only") if field == "mass" else "body_ipos"
-                    writes.append((name, (index,), value))
+                    factor = part.scale**3 if field == "mass" else part.scale
+                    writes.append((name, (index,), value * factor))
             elif scope == "geom":
                 if field == "restitution":
                     log = -np.log(np.maximum(value, np.finfo(float).tiny))
@@ -136,7 +137,9 @@ def native_writes(world, model, sample):
                         force_limit = value / abs(gear)
                         writes.append(("actuator_forcerange", (aid,), np.column_stack((-force_limit, force_limit))))
                     elif field == "ctrl_range":
-                        writes.append(("actuator_ctrlrange", (aid,), value))
+                        joint = next(j for j in part.ir.movable_joints if j.name == a.joint)
+                        factor = part.scale if joint.type == "prismatic" and a.kind != "effort" else 1.
+                        writes.append(("actuator_ctrlrange", (aid,), value * factor))
                     else:
                         gain = value / gear**2
                         chan = 1 if field == "kp" else 2
