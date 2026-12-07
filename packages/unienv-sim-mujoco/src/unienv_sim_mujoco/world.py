@@ -117,7 +117,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
 
         if not self._render_only:
+            from ._tactile import prepare
+
             prepare_native_drives(self)
+            prepare(self)
         self._model = m = self._spec.compile()
         for flex in self._flexes.values():
             flex.bind(m)
@@ -563,7 +566,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         return wrench(self, entity, link)
 
     def _sensor_tactile(self, entity, link, pose, size, shape, depth):
-        from .sensors import tactile
+        from ._tactile import tactile
 
         return tactile(self, entity, link, pose, size, shape, depth)
 

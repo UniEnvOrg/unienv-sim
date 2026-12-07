@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import import_module, metadata
-import os
 from pathlib import Path
-from typing import Any, Mapping, Optional, Tuple
+from typing import Any
 
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from .spec import (BACKENDS_GROUP, COMPONENTS_GROUP, EXPORTERS_GROUP, IMPORTERS_GROUP,
-                   SOLVERS_GROUP, BackendSpec)
+from .spec import (
+    BACKENDS_GROUP,
+    COMPONENTS_GROUP,
+    EXPORTERS_GROUP,
+    IMPORTERS_GROUP,
+    SOLVERS_GROUP,
+    BackendSpec,
+)
 
 # Current contract versions (there is no previous major version yet).
 _CONTRACTS = dict.fromkeys(("World", "Renderer", "Contact", "IMU", "BodyProperties",
@@ -151,7 +158,7 @@ def _component_providers(status, kind):
             if status.enabled and role and kind in role.components]
 
 
-def resolve_component(backend: str, kind: str, impl: Optional[str] = None) -> Any:
+def resolve_component(backend: str, kind: str, impl: str | None = None) -> Any:
     """Resolve a version-compatible component provider, importing only the selected class."""
     spec = get_backend(backend)
     available = backends()
@@ -183,20 +190,29 @@ def resolve_component(backend: str, kind: str, impl: Optional[str] = None) -> An
     return result
 
 
-def resolve_override(backend: str, kind: str, *, impl: Optional[str] = None) -> Optional[Any]:
+def resolve_override(backend: str, kind: str, *, impl: str | None = None) -> Any | None:
     """Native replacement of generic node ``kind``, or None (also with impl='generic')."""
+    _, cls = _override_provider(backend, kind, impl=impl)
+    return cls
+
+
+def _override_provider(backend, kind, *, impl=None):
     spec = get_backend(backend)
     key = f"{backend}:{kind}"
     impl = impl if impl is not None else _config_impl(key)
     if impl == "generic":
-        return None
+        return "generic", None
     candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
     if spec.physics and kind in spec.physics.overrides:
         candidates.append((backends()[backend].distribution, lambda: _load(spec.physics.overrides[kind])))
-    return _pick(key, candidates, impl)
+    cls = _pick(key, candidates, impl)
+    if cls is None:
+        return "generic", None
+    provider = next(dist for dist, _ in candidates if impl is None or canonicalize_name(dist) == canonicalize_name(impl))
+    return provider, cls
 
 
-def resolve_entry_point(group: str, name: str, *, impl: Optional[str] = None) -> Any:
+def resolve_entry_point(group: str, name: str, *, impl: str | None = None) -> Any:
     """Load a named importer, exporter or solver through its entry-point group."""
     if group not in {IMPORTERS_GROUP, EXPORTERS_GROUP, SOLVERS_GROUP}:
         raise ValueError(f"Not an importer, exporter or solver group: {group!r}")
@@ -207,7 +223,7 @@ def resolve_entry_point(group: str, name: str, *, impl: Optional[str] = None) ->
     return value
 
 
-def families() -> Mapping[str, Tuple[str, ...]]:
+def families() -> Mapping[str, tuple[str, ...]]:
     """Family name -> installed backends whose specs declare it."""
     result: dict[str, list[str]] = {}
     for name, status in backends().items():

@@ -1,11 +1,11 @@
 """Client adapters for the simulator roles; the composer retains scene and task state."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import fields
 from math import prod
 
 import numpy as np
-
 
 from ..scene.sample import _mask_ids
 from ..viz.api import DebugPrimitive, _numpy
@@ -18,7 +18,7 @@ from .launch import Session
 
 
 class _Remote:
-    def _start(self, spec, config, scene, roles, seed=None, options=None, render_options=None, graphics_variants=()):
+    def _start(self, spec, config, scene, roles, seed=None, options=None, render_options=None, graphics_variants=(), sensor_choices=None):
         from .. import __version__
 
         self._spec = spec
@@ -29,7 +29,7 @@ class _Remote:
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
                 "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
                 None if self.device is None else str(self.device), seed, options or {}, render_options or {},
-                list(graphics_variants))
+                list(graphics_variants), sensor_choices or {})
             self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
             self._session.client.timeout = config.call_timeout
             return dt, subdt
@@ -139,16 +139,21 @@ class RemoteRenderer(_Remote, Renderer):
 
 
 class RemoteSimWorld(_Remote, SimWorld):
-    def __init__(self, spec, config, scene, *, roles, num_envs, device, seed, options, render_options=None, graphics_variants=()):
+    def __init__(self, spec, config, scene, *, roles, num_envs, device, seed, options, render_options=None,
+                 graphics_variants=(), sensor_choices=None):
         self.capabilities = spec.physics.capabilities
         super().__init__(scene, num_envs=num_envs, device=None, seed=seed, options=options)
         self.roles = roles
         self.device = device  # host constructor only; client tensors are NumPy/CPU
-        self.world_timestep, self.world_subtimestep = self._start(spec, config, scene, roles, seed, options, render_options, graphics_variants)
+        self.world_timestep, self.world_subtimestep = self._start(
+            spec, config, scene, roles, seed, options, render_options, graphics_variants, sensor_choices)
         self.device = None
         self._state_space = None
         self._index = {}
         self._state_cache = None
+        self._has_host_sensors = bool(sensor_choices)
+        self._host_sensor_spaces, self._sensor_cache = {}, None
+        self._interval = None
 
     def close(self):
         try:
@@ -178,9 +183,40 @@ class RemoteSimWorld(_Remote, SimWorld):
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
+    def after_reload(self, *, mask=None, **kwargs):
+        super().after_reload(mask=mask, **kwargs)
+        if self._has_host_sensors:
+            self._host_sensor_spaces = self._call("sensor_bind", mask)
+            self._sensor_cache = None
+
+    def after_reset(self, *, mask=None, **kwargs):
+        if self._has_host_sensors:
+            self._state_cache, self._sensor_cache = self._call("sensor_reset", mask)
+
+    @contextmanager
+    def _sensor_interval(self, ticks, dt):
+        previous, self._interval = self._interval, (ticks, dt, 0)
+        try:
+            yield
+        finally:
+            self._interval = previous
+
+    def _host_sensor_readings(self):
+        if self._sensor_cache is None:
+            self._state_cache, self._sensor_cache = self._call("sensor_snapshot")
+        return self._sensor_cache
+
     def step(self):
-        self._state_cache = None
-        return self._call("step")
+        self._state_cache = self._sensor_cache = None
+        if not self._has_host_sensors:
+            return self._call("step")
+        ticks, dt, index = self._interval or (1, self.world_timestep, 0)
+        elapsed, snapshot = self._call("step", dt if index == 0 else None, dt if index == ticks - 1 else None)
+        if self._interval is not None:
+            self._interval = ticks, dt, (index + 1) % ticks
+        if snapshot is not None:
+            self._state_cache, self._sensor_cache = snapshot
+        return elapsed
 
     @property
     def index(self):
@@ -208,7 +244,7 @@ class RemoteSimWorld(_Remote, SimWorld):
     def write_state(self, fields, mask=None):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
-            self._state_cache = None
+            self._state_cache = self._sensor_cache = None
             self._call("write_state", native, mask=mask)
         commit()
 
@@ -223,7 +259,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("bind_deformable_attachments", mask=mask)
 
     def reset_envs(self, mask=None):
-        self._state_cache = None
+        self._state_cache = self._sensor_cache = None
         self._call("reset_envs", mask=mask)
 
     def apply_reset_sample(self, sample, mask=None):

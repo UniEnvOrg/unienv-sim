@@ -17,7 +17,12 @@ def host(args):
     from .plugins import get_backend
     from .remote.endpoint import Endpoint, MainThread
 
-    spec = get_backend(args.backend)
+    if args.backend == "curobo":
+        from .planning._remote import SPEC, PlanningEndpoint
+
+        spec, endpoint = SPEC, PlanningEndpoint
+    else:
+        spec, endpoint = get_backend(args.backend), Endpoint
     version = '.'.join(map(str, sys.version_info[:3]))
     if version not in SpecifierSet(spec.hosting.python):
         raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {version}. "
@@ -32,7 +37,7 @@ def host(args):
         Thread(target=watch_parent, daemon=True).start()
     server = RemoteServer()
     try:
-        server.register_factory(spec.name, lambda: Endpoint(spec, executor), release_after=0)
+        server.register_factory(spec.name, lambda: endpoint(spec, executor), release_after=0)
         address = server.listen(args.address)
         if args.ready_file:
             ready = Path(args.ready_file)

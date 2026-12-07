@@ -375,7 +375,7 @@ def test_sources_and_inconsistency(arm, tmp_path):
     # A declared backend may not accept IR JSON as a native input. Explicit
     # export then converts the supplied asset back to canonical names.
     result = handle.file("ir-json")
-    from unienv_sim.plugins import backends
+    from unienv_sim.plugins import backends, families
 
     if "mjx" in backends() and "ir-json" not in backends()["mjx"].spec.physics.asset_targets:
         assert result != native
@@ -386,8 +386,11 @@ def test_sources_and_inconsistency(arm, tmp_path):
         assert result == native
     assert asset.handle("genesis", "render").source_key == "*:render"
     assert not Asset.load(canonical).handle("mjx", "physics").supplied
-    with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
-        Asset.load({"*": canonical, "not-a-backend": native})
+    if "isaac" in families():
+        assert Asset.load({"*": canonical, "isaac": canonical}).handle("isaaclab", "physics").source_key == "isaac"
+    else:
+        with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
+            Asset.load({"*": canonical, "isaac": native})
     with pytest.raises(ValueError, match="Canonical key"):
         Asset.load({"custom": canonical}, known_backends=("custom",))
     with pytest.raises(AssetError, match="name: expected .*got"):

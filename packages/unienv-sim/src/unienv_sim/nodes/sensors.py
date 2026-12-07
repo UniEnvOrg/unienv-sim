@@ -322,13 +322,17 @@ def _native_prefix(name):
     return f"_sensor_{name.encode().hex()}_"
 
 
-def sensor_from_config(world, name, record, *, impl=None):
-    """Recreate a node using a row from ``world.build_report()['sensors']`` on any backend."""
+def _sensor_factory(record):
     factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, RangeNode, TactileNode)}
     config = dict(record["config"])
     if "pose" in config:
         config["pose"] = Pose(**config["pose"])
-    factory = factories[record["kind"]]
+    return factories[record["kind"]], config
+
+
+def sensor_from_config(world, name, record, *, impl=None):
+    """Recreate a node using a row from ``world.build_report()['sensors']`` on any backend."""
+    factory, config = _sensor_factory(record)
     if world.scene_frozen:
         raise RuntimeError(f"Sensor {name!r}: restore sensors before the scene freezes")
     if name in world._sensor_choices:
