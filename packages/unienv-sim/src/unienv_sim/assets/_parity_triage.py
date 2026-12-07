@@ -26,6 +26,14 @@ def empty_mjcf_fragment(ir):
 
 def classify_build(backend, detail, *, imported=True):
     text = detail.lower()
+    if not imported and any(code in text for code in ('[mesh_not_found]', '[texture_not_found]')):
+        return 'asset_defect'
+    if not imported and '[mjcf_compile_error]' in text and 'include fragment' in text and any(
+        token in text for token in ('unrecognized element', 'unknown default class', 'unknown element',
+                                    'not found in actuator', 'not found in bodypair', 'not found in wrap',
+                                    'invalid qpos size, expected 0')
+    ):
+        return 'non_standalone_candidate'
     if backend == 'mjx' and ('collisions not implemented' in text or 'scan across model with zero dofs unsupported' in text):
         return 'upstream'
     if backend == 'mjwarp' and 'notimplementederror: actuator plugins not supported.' in text:
@@ -48,14 +56,6 @@ def classify_build(backend, detail, *, imported=True):
         # The adapter refuses explicitly. That alone does not establish an
         # upstream engine limitation (e.g. the standalone-plane restriction).
         return 'adapter_refusal'
-    if not imported and any(code in text for code in ('[mesh_not_found]', '[texture_not_found]')):
-        return 'asset_defect'
-    if not imported and '[mjcf_compile_error]' in text and 'include fragment' in text and any(
-        token in text for token in ('unrecognized element', 'unknown default class', 'unknown element',
-                                    'not found in actuator', 'not found in bodypair', 'not found in wrap',
-                                    'invalid qpos size, expected 0')
-    ):
-        return 'non_standalone_candidate'
     if backend == 'isaaclab-newton':
         if any(token in text for token in ('planes can only be attached to static bodies',
                                            'mujoco warp does not enforce a physical joint.velocity_limit')):
