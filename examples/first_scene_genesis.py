@@ -32,8 +32,7 @@ class CubeOnFloor(TaskNode):
                            terminated=xp.zeros_like(resting), success=resting)
 
 
-# logging_level="error" hides Genesis warnings (its own asset checks print to stdout).
-world = make_world(scene, physics="genesis", device="cuda", num_envs=2, seed=0, options={"logging_level": "error"})
+world = make_world(scene, physics="genesis", device="cuda", num_envs=2, seed=0)
 env = make_env(world, [
     JointStateNode(world, "fr3_state", entity="fr3"),
     RootPoseNode(world, "cube_pose", entity="cube"),
@@ -42,7 +41,7 @@ env = make_env(world, [
     CubeOnFloor(world, success_terminates=False, max_episode_steps=200),
 ])
 
-context, obs, info = env.reset(seed=0)
+context, obs, info = env.reset()
 xp = world.backend                                        # Genesis returns PyTorch tensors on its device
 print(type(obs["cube_pose"]["pose"]).__name__, obs["cube_pose"]["pose"].device)
 print("cube start:", obs["cube_pose"]["pose"][:, :3].cpu().numpy().round(3))   # same seed, same draws as MuJoCo
