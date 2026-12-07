@@ -37,7 +37,12 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 Backend sections of `PhysicsSpec.backends` are merged with `make_world(..., options=...)` and passed to that backend only. A key the backend does not know is an error, so a typo can't be silently ignored.
 
 !!! note "Declared but not simulated yet"
-    `DeformableSpec`, `SplatSpec`, environment maps and the `"native"` slot mode are part of the scene format, and `make_world` checks them against capabilities. No backend on `main` declares deformables, particles, splats or native slots yet, so a scene that uses them fails at composition with a message naming the missing capability. String intrinsics presets (for example `"zed2i_2.1mm_720p"`) are accepted by `CameraSpec`, but no preset table exists yet: the reference and MuJoCo renderers require explicit `Intrinsics`.
+    `DeformableSpec`, `SplatSpec`, environment maps and the `"native"` slot mode are part of the scene format, and `make_world` checks them against capabilities. No backend on `main` declares deformables, particles, splats or native slots yet, so a scene that uses them fails at composition with a message naming the missing capability.
+
+`CameraSpec.intrinsics` accepts an explicit `Intrinsics` or a name previously registered with
+`register_intrinsics_preset(name, intrinsics, resolution)`. Register your calibration before calling
+`make_world`; presets are process-local and none ship by default. The camera must use the preset's
+exact `(width, height)`; there is no implicit rescaling. Unknown names list the registered presets.
 
 ## Distributions
 
@@ -51,7 +56,7 @@ Each spec says when its distributions are redrawn:
 
 | Value | Redrawn |
 | --- | --- |
-| `"build"` | Once per full build (the first reset, and every full reload) |
+| `"build"` | Once per full build (environment construction, and every full reload) |
 | `"reload"` | At every reload (also at build) |
 | `"reset"` | At every reset of that environment (also at reload and build) |
 

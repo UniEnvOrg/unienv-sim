@@ -60,8 +60,6 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
-            if isinstance(camera.intrinsics, str):
-                raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires explicit Intrinsics")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
                     or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
@@ -81,6 +79,9 @@ def _output_spec(camera, output, xp):
     if output == "seg":
         return (h, w), xp.int32
     raise ValueError(f"No array schema for camera output {output!r}")
+
+
+_UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, "seg": -1}
 
 
 class RenderPipeline:
@@ -106,24 +107,32 @@ class RenderPipeline:
                                fused=fused, split_count=len(self.world._ids(self.render_mask)))
 
     def output_metadata(self, camera: str, output: str):
+        """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
         if route is None:
             data = {"renderer": "overlay"}
-            if self.render_mask is not None and any(
-                self.renderers[self._routes[camera][key][0]] is not self.world for key in ("rgb", "depth")
-            ):
-                data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
-            return data
-        backend, variant = route
-        renderer = self.renderers[backend]
-        metadata = getattr(renderer, "output_metadata", None)
-        data = dict(metadata(camera, output, variant)) if metadata is not None else {}
-        data["renderer"] = f"{backend}.{variant}"
-        if self.render_mask is not None and self.renderers[backend] is not self.world:
-            data["render_env_ids"] = self.world._ids(self.render_mask).tolist()
+        else:
+            backend, variant = route
+            metadata = getattr(self.renderers[backend], "output_metadata", None)
+            data = dict(metadata(camera, output, variant)) if metadata is not None else {}
+            data["renderer"] = f"{backend}.{variant}"
+        routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
+        split = any(self.renderers[backend] is not self.world for backend, _ in routes)
+        data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
         if output == "seg":
-            data["labels"] = {str(key): label for key, label in self.renderers[backend].segmentation_labels().items()}
+            data["labels"] = {str(key): label for key, label in self.segmentation_labels(camera).items()}
         return data
+
+    def segmentation_labels(self, camera: str) -> Mapping[int, str]:
+        """Map a camera's segmentation IDs to entity/link labels after the world is built."""
+        if camera not in self._routes:
+            raise KeyError(f"Unknown camera {camera!r}")
+        if "seg" not in self._routes[camera]:
+            raise ValueError(f"Camera {camera!r} does not request segmentation ('seg')")
+        if not self.world._compiled:
+            raise RuntimeError("Segmentation labels are available after the world is built")
+        backend, _ = self._routes[camera]["seg"]
+        return dict(self.renderers[backend].segmentation_labels())
 
     def _build(self, sample):
         self._cache.clear()
@@ -291,7 +300,9 @@ class RenderPipeline:
                     cache = xp.asarray(value, copy=True)
                 else:
                     if cache is None:
-                        cache = xp.zeros((self.world.batch_size, *value.shape[1:]), dtype=value.dtype, device=device)
+                        fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
+                        shape = (self.world.batch_size, *value.shape[1:])
+                        cache = xp.zeros(shape, dtype=value.dtype, device=device) + fill
                     take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
                     if len(take):
                         dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)

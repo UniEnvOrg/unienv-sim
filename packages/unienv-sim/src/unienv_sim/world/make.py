@@ -10,6 +10,7 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
+from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.spec import SceneSpec
 from ..scene.sample import _mask_ids
 from ..state.layout import slot_entity, split_slot_assets
@@ -83,7 +84,7 @@ def make_world(
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built on the first reset. Remote hosts are not implemented yet.
+    is built by ``make_env`` or an explicit world reload. Remote hosts are not implemented yet.
     """
     from ..plugins.registry import _load, get_backend
 
@@ -97,6 +98,7 @@ def make_world(
         raise ValueError(f"Backend {physics!r} has no physics role")
     _physics_checks(scene, spec, num_envs, device)
 
+    scene = resolve_intrinsics_presets(scene)
     default = render if render is not None else (physics if spec.render else None)
     render_specs = {}
     if default is not None:
@@ -176,14 +178,63 @@ def make_world(
 
 
 class _SimWorldEnv(WorldEnv):
+    def __init__(self, world, node):
+        super().__init__(world, node)
+        self._initializing_spaces = True
+        self._first_observation = True
+        self._initial_observation_mask = None
+        try:
+            self.reload()
+        except Exception:
+            self.close()
+            raise
+        finally:
+            self._initializing_spaces = False
+
+    def _read_reset_result(self, mask=None):
+        if self._initializing_spaces:
+            # Compile and run the node setup hooks, but do not render or read observations.
+            return None, None, {}
+        return super()._read_reset_result(mask if self._initial_observation_mask is None else
+                                          self._initial_observation_mask)
+
+    def reset(self, *, mask=None, seed=None, reload=False, **kwargs):
+        if not self._first_observation:
+            return super().reset(mask=mask, seed=seed, reload=reload, **kwargs)
+        if seed is not None or reload or kwargs:
+            # Preserve first-reset seeding for build/reload fields. As with the first
+            # build before eager setup, every row is built; mask only slices the result.
+            self._initial_observation_mask = mask
+            try:
+                result = self.reload(seed=seed, **kwargs)
+            finally:
+                self._initial_observation_mask = None
+        else:
+            result = self._read_reset_result(mask)
+        self._first_observation = False
+        return result
+
+    def reload(self, **kwargs):
+        result = super().reload(**kwargs)
+        if not self._initializing_spaces:
+            self._first_observation = False
+        return result
+
     def step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         return super().step(action)
 
 
-def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto") -> WorldEnv:
-    """Compose nodes at the scene control rate, promoting the task's success info."""
+def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto",
+             direct_return: bool = True) -> WorldEnv:
+    """Build the world and node spaces at the scene control rate without reading observations.
+
+    Following UniEnvPy, a single observation/action node's space and values are
+    returned directly by default. Set ``direct_return=False`` to keep node names.
+    Pass the initial seed to :func:`make_world` to avoid rebuilding on a seeded first reset.
+    A task's ``success`` info remains promoted in either mode.
+    """
     from ..nodes.task import TaskNode
 
     nodes = list(nodes)
@@ -212,8 +263,9 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Option
         if node.control_timestep is not None and node.control_timestep > world.scene.control_dt:
             raise ValueError(f"Node {node.name!r} would change the scene control rate")
     if accepted:
-        combined = CombinedWorldNode("combined", accepted, render_mode=render_mode, root_node=clock,
+        combined = CombinedWorldNode("combined", accepted, direct_return=direct_return, render_mode=render_mode, root_node=clock,
                                      promote_keys={"info": ["success"]})
     else:
-        combined = CombinedWorldNode("combined", [clock], render_mode=render_mode, promote_keys={"info": ["success"]})
+        combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
+                                     promote_keys={"info": ["success"]})
     return _SimWorldEnv(world, combined)

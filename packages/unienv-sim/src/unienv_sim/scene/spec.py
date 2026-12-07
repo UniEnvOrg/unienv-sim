@@ -167,7 +167,7 @@ class CameraSpec:
     """
     name: str
     resolution: Tuple[int, int]                  # (width, height)
-    intrinsics: Union[Intrinsics, str]           # or a preset name, e.g. "zed2i_2.1mm_720p"
+    intrinsics: Union[Intrinsics, str]           # or a registered preset name
     pose: Value[Pose] = field(default_factory=Pose)
     #: Attach to a link: the pose is then relative to ``(entity, link)``.
     mount: Optional[Tuple[str, str]] = None

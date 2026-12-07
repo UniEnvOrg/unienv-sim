@@ -5,3 +5,4 @@ from .spec import (
     CameraOutput, Intrinsics, CameraSpec, LightSpec, Lighting, SplatSpec, PhysicsSpec, SceneSpec,
 )
 from .sample import SceneSample, SceneSampler
+from .intrinsics import register_intrinsics_preset
