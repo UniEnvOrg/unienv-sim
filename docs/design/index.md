@@ -515,7 +515,7 @@ Each camera output can come from a different renderer. The pipeline renders each
 CameraSpec("front", intrinsics=..., pose=...,
            outputs={"rgb": "genesis.nyx",          # path-traced colour
                     "depth": "genesis.raster",     # cheap, exact depth
-                    "seg": "genesis.raster",
+                    "seg_link": "genesis.raster",
                     "rgb_debug": "overlay"})       # rgb + depth-aware debug drawing
 ```
 
@@ -524,9 +524,27 @@ CameraSpec("front", intrinsics=..., pose=...,
 - **Why mix**: a path tracer gives the best colour but is slow and noisy for depth and segmentation; a rasterizer or MJWarp's ray tracer gives exact depth and labels cheaply. The tianji scene already does this by hand (Nyx RGB, depth and segmentation from a second Genesis camera).
 - **What has to hold**: every renderer contributing to one camera uses the same camera model (intrinsics, extrinsics, resolution) and the same geometry. The render conformance check's projection test is what guarantees the outputs line up pixel for pixel; a mixed pairing is listed only after it passes.
 - **Geometry that only one renderer has**: Gaussian splats, or liquid surfaces rebuilt only for the colour renderer, would be missing from the depth of another. The pipeline flags such a camera at build time; the fix is to take depth from the renderer that has them.
-- **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query the integer-to-entity/link label map with `world.render_pipeline.segmentation_labels(camera_name)` after build; `seg` metadata also carries the map with string keys.
-- **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
+- **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query a segmentation output's label table with `world.render_pipeline.segmentation_labels(camera_name, level)` after build; each `seg_*` output's metadata also carries it (see Segmentation below).
+- **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg_*`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
 - **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
+
+### Segmentation
+
+Segmentation has four levels, each its own camera output, so one camera can produce several at once:
+
+| Output | One ID per | Label |
+| --- | --- | --- |
+| `seg_entity` | robot, object, slot, deformable (actor / instance level) | `"mug"`, `"arm"`, `"target"` |
+| `seg_link` | link of an entity | `"arm/link4"`, `"target.mug/body"` |
+| `seg_visual` | visual geometry element of a link (a mesh or primitive of the asset IR) | `"arm/link4/visual_1"` |
+| `seg_class` | user-assigned semantic class | `"cup"`, `"robot"` |
+
+- **Keys never contain a nesting separator.** Output names use `_` (as `rgb_debug` does), because observations are flattened with `/` or `.` when recorded. The old single `seg` output is renamed `seg_link`; there is no alias. Labels are values, not keys, so they use `/` to read naturally.
+- **The user picks the levels; nothing finer is rendered.** A renderer renders at the finest level among those requested for that camera, never finer, and derives the coarser requested levels from the same ID image with one lookup (a gather on the GPU, NumPy on CPU renderers). Asking only for `seg_entity` uses a renderer's native entity IDs where it has them (Genesis `segmentation_level="entity"`, Isaac instance segmentation); requesting a level finer than a renderer's `RenderCapabilities.seg_levels` is an error at build. `seg_class` is derived from link-level IDs (per-link classes), so it needs `link` or finer.
+- **IDs are assigned by the core, not by backends.** The core numbers everything deterministically from the scene: entities in scene order, links in each asset's canonical order, visuals in IR order, classes alphabetically; `0` is background, `-1` an unrendered row. Every renderer maps its native IDs onto these, so the same pixel gets the same ID on every renderer, in every environment and across rebuilds, and masks compare directly across simulators. Slot choices share the slot's entity ID; at finer levels each choice's links and visuals have their own IDs (`"target.mug/body"`).
+- **Classes**: `RobotSpec.semantic` / `ObjectSpec.semantic` (optional string), overridable per link through `LinkOverride.semantic` (e.g. `"gripper"` on finger links); pixels without a class get `0`.
+- **Labels**: `segmentation_labels(camera, level)` returns `{id: label}`; the output metadata carries the same table.
+- **Conformance**: per declared level, IDs and labels match the core's table, pixels agree with the projected known geometry, and derived levels agree with native ones; the lookup cost is measured per renderer.
 
 ### Any physics with any renderer
 
@@ -761,7 +779,7 @@ BACKEND = BackendSpec(
     render=RenderRole(                                        # omit for a physics-only backend
         renderer="unienv_sim_drake.render:DrakeRenderer",
         asset_targets=("gltf",),                              # visual export: no collision
-        capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg"), batched=False,
+        capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg_link"), batched=False,
                                         pbr="base_color", splats=False),
     ),
     contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
@@ -924,6 +942,7 @@ unienv-sim/
 | Listing third-party backends | Any package, or only ones with a published conformance report | Decided: list any that register. |
 | Backends that support different things (lighting, materials, asset formats) | Per-feature fallback rules, or ranked complete options | Decided: ranked `Alternatives`, chosen per consumer: an explicit per-backend override, else the highest priority needing no fallback, else the fewest fallbacks (or highest priority with `select="priority"`), approximated through a fixed, reported table. Meaning-changing fallbacks (lost per-env variation) are never applied. Lighting first, then asset sources and materials. |
 | Lighting model | One env-map field, or typed lights plus separate background and dome | Decided: UsdLux-style typed classes (`DistantLight`, `PointLight`, `SpotLight`, `RectLight`, `DiskLight`, `Background`, `DomeLight`); lumens for local lights, lux for distant lights, nits for backgrounds and domes, one scene exposure. |
+| Segmentation levels | One `seg` output, or one output per level | Decided: `seg_entity`, `seg_link`, `seg_visual`, `seg_class` (no `/` or `.` in keys); the renderer renders only the finest requested level and derives coarser ones with one lookup; IDs are assigned by the core, identical across renderers; labels like `"arm/link4"`. Slot choice entities stay `"<slot>.<choice>"`, so entity and choice names may not contain `.`. |
 
 ---
 
