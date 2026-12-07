@@ -38,8 +38,8 @@ def _spz_v2(path, positions):
 @pytest.mark.gpu
 @pytest.mark.nyx
 @pytest.mark.parametrize("as_backdrop", [False, True])
-def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop):
-    pytest.importorskip("genesis")
+def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdrop, monkeypatch):
+    gs = pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
     path = tmp_path / "three.spz"
     points = np.array([[.3, .04, .0], [-.1, -.26, .12], [-.17, .26, -.16]])
@@ -58,9 +58,21 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
                                                                   Alternative(0, None, "without")))
     world = make_world(scene, physics="reference", render="genesis", num_envs=2,
                        render_options={"genesis": {"nyx_spp": 1, "nyx_denoise": False}})
+    sensor_options = []
+    add_sensor = gs.Scene.add_sensor
+
+    def record_options(scene, options):
+        sensor_options.append(options)
+        return add_sensor(scene, options)
+
     try:
         env = make_env(world, [CameraNode(world, "images", "mixed")], render_mode=None)
-        env.reset()
+        # Inspect what was passed through the public native sensor API.
+        with monkeypatch.context() as m:
+            m.setattr(gs.Scene, "add_sensor", record_options)
+            env.reset()
+        assert [options.spp for options in sensor_options] == [1, 1]
+        assert [len(options.light_fields) for options in sensor_options] == [1, 0]
         pipeline = world.render_pipeline
         for output in cam.outputs:
             assert env.observation_space[output].metadata["includes_splats"] == (output == "rgb")

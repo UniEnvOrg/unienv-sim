@@ -352,6 +352,8 @@ def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics, genesis_d
         initialize(w)
         assert '_backdrop' not in w.state() and '_backdrop' not in w.physics_assets
         pipe = w.render_pipeline
+        renderer = pipe._renderer_for(('genesis', 'raster'))
+        assert not renderer.native.rigid_solver.geoms
         out = pipe.render(['cam'])['cam']
         assert host(out['depth'])[0, 16, 16] == pytest.approx(.94, abs=.002)
         assert pipe.segmentation_labels('cam', 'visual')[host(out['seg_visual'])[0, 16, 16]] == '_backdrop/wall/surface'
@@ -509,15 +511,20 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
         if pipe.output_metadata('raster', 'rgb')['render_api'] != 'opengl-egl':
             pytest.skip('probe the shared EGL display')
         original = host(pipe.render(['batch'])['batch']['rgb']).copy()
+        original_rig = world._cameras.rig('batch')
         for illuminance in (400., 200., 50.):
             pipe.set_light('key', illuminance=illuminance)
             pipe.render(['raster'])
+        assert world._cameras.rig('batch') == original_rig
+        assert world._cameras.rebuild_count == 0
+
         def raster():
             return host(pipe.render(['raster'])['raster']['rgb']).copy()
 
         before = raster()
         with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
             pipe.render(['batch'])
+        assert world._cameras.rebuild_count == 0
         np.testing.assert_array_equal(raster(), before)
         pipe.set_light('key', illuminance=1200.)
         np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
@@ -548,6 +555,7 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
         baseline = rgb(batch)
         batch.render_pipeline.set_light('key', illuminance=50.)
         assert np.any(rgb(batch) != baseline)
+        assert batch._cameras.rebuild_count == 1
     finally:
         batch.close()
     # An already-live raster context is unsafe; a fresh context works.
