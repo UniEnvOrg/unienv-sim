@@ -184,8 +184,6 @@ class IsaacWorld(SimWorld, Renderer):
         for joint in ir.movable_joints:
             if joint.type in {"planar", "floating"}:
                 raise NotImplementedError(f"Isaac Lab does not bind internal {joint.type} joint {joint.name!r}")
-        if ir.couplings:
-            raise NotImplementedError(f"Isaac Lab plugin has no canonical coupling mapping for {name!r}")
         if "scale" in values and not np.all(values["scale"] == 1):
             raise NotImplementedError("Isaac Lab object scale overrides are not implemented")
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"

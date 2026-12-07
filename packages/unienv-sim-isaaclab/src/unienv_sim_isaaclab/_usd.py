@@ -1,7 +1,7 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
 import math
 
-from pxr import Gf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
 from unienv_sim import Pose
 from unienv_sim.assets.exporters.usd import set_joint, transform
@@ -53,6 +53,35 @@ def set_pose(prim, values):
     xf.SetXformOpOrder([t, q])
 
 
+def _joint_axis(prim):
+    if prim.IsA(UsdPhysics.PrismaticJoint):
+        return "trans" + UsdPhysics.PrismaticJoint(prim).GetAxisAttr().Get()
+    if prim.IsA(UsdPhysics.RevoluteJoint):
+        return "rot" + UsdPhysics.RevoluteJoint(prim).GetAxisAttr().Get()
+    raise NotImplementedError(f"Isaac mimic requires scalar joints: {prim.GetPath()}")
+
+
+def _couplings(ir, prims):
+    # Affine scalar mimic constraints are native. A passive fixed tendon must
+    # not be silently dropped if its IR declares spring, damping or limits.
+    for tendon in ir.tendons:
+        if tendon.stiffness or tendon.damping or tendon.range is not None:
+            raise NotImplementedError(f"Isaac Lab: fixed tendon dynamics are not supported for {tendon.name!r}")
+    for c in ir.couplings:
+        if c.leader is None:
+            raise NotImplementedError(f"Isaac Lab: constant joint coupling for {c.follower!r} is not supported")
+        follower, leader = prims[c.follower], prims[c.leader]
+        axis = _joint_axis(follower)
+        _joint_axis(leader)
+        follower.AddAppliedSchema("NewtonMimicAPI")
+        if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
+            raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
+        follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+        offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
+        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
+        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+
+
 def spawn_physics(stage, base, handle, pose, fixed):
     source, asset = open_asset(handle)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
@@ -78,7 +107,7 @@ def spawn_physics(stage, base, handle, pose, fixed):
             UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
         else:
             UsdPhysics.ArticulationRootAPI.Apply(root)
-        joints = {}
+        joints, joint_prims = {}, {}
         servos = drive_plan(handle.ir)
         for p in prims:
             if not p.IsA(UsdPhysics.Joint):
@@ -87,6 +116,7 @@ def spawn_physics(stage, base, handle, pose, fixed):
             for j in handle.ir.movable_joints:
                 if name in _source_names(handle.joint_map, j.name):
                     joints[j.name] = p.GetName()
+                    joint_prims[j.name] = p
             # The plugin owns drive dispatch, including multiple actuators per joint.
             # Remove authored drives so they cannot apply an extra/pseudo target.
             for axis in ("angular", "linear"):
@@ -106,6 +136,7 @@ def spawn_physics(stage, base, handle, pose, fixed):
                 drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
         if set(joints) != {j.name for j in handle.ir.movable_joints}:
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
+        _couplings(handle.ir, joint_prims)
     else:
         joints = {}
         if len(links) != 1 and not fixed:

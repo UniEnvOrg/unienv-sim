@@ -79,7 +79,8 @@ def benchmark(backend, envs, resolution=None):
 
 def models(backend, folder):
     files = ("franka_fr3/fr3.xml", "franka_emika_panda/panda.xml", "franka_emika_panda/panda_nohand.xml",
-             "universal_robots_ur5e/ur5e.xml", "universal_robots_ur10e/ur10e.xml", "unitree_go2/go2.xml")
+             "universal_robots_ur5e/ur5e.xml", "universal_robots_ur10e/ur10e.xml", "unitree_go2/go2.xml",
+             "robotiq_2f85/2f85.xml", "robotiq_2f85_v4/2f85.xml")
     for file in files:
         world = None
         try:
