@@ -9,7 +9,7 @@ BACKEND = BackendSpec(
         _WORLD,
         PhysicsCapabilities(devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
-                            per_env_collision_toggle=True, per_env_body_properties=True, loop_closures=True, tendons=True),
+                            per_env_collision_toggle=True, body_properties_per_env=True, loop_closures=True, tendons=True),
         ("mjcf",),
         components={kind: f"unienv_sim_mujoco.components:{kind}" for kind in ("Contact", "BodyProperties")},
     ),

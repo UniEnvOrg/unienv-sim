@@ -43,6 +43,13 @@ class SimulationBatch:
             return self._fields[name][row]
         return getattr(self._live[row], name)
 
+    def set_controls(self, rows, controls, values):
+        if self.batch is not None:
+            self._fields["ctrl"][np.ix_(rows, controls)] = values
+        else:
+            for row, values_row in zip(rows, values):
+                self._live[row].ctrl[controls] = values_row
+
     def pack(self, rows, name):
         if self.batch is not None:
             return self._fields[name][rows]

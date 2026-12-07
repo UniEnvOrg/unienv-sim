@@ -42,8 +42,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self.world_subtimestep, self.world_timestep = float(step), float(step) * n
         self._substeps = n
         self._threads = self.options.get("threads", worker_count(num_envs))
-        if not isinstance(self._threads, int) or self._threads < 1:
+        if type(self._threads) is not int or self._threads < 1:
             raise ValueError("mujoco: threads must be a positive integer")
+        self._threads = min(self._threads, num_envs)
         self._choices = {}
 
     def _ids(self, mask):
@@ -441,6 +442,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     q = part.values.get(f.JOINT_POS)
                     part.values[f.BODY_POSE][row] = body_poses_from_joints(
                         part.ir, part.values[f.ROOT_POSE][row:row+1], None if q is None else q[row:row+1])[0]
+        if self._park_models:
+            live = {id(m) for m in self._sim.models}
+            self._park_models = {pattern: m for pattern, m in self._park_models.items() if id(m) in live}
         self._sim.rebind_models()
         self._sim.forward(ids)
         self._dirty[ids] = True
@@ -513,14 +517,16 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         values = np.asarray(values, np.float32)
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
-        if targets:
-            for ri, row in enumerate(ids):
-                part = self._part_at(entity, row)
-                part.values[_TARGET[kind]][row, targets] = values[ri]
-                if part.present and not part.parked[row]:
-                    for i, target in zip(targets, values[ri]):
-                        aid, scale = part.control[i]
-                        self._sim.field(row, "ctrl")[aid] = target * scale
+        if targets and len(ids):
+            parts = self._entity_parts(entity)
+            for part in parts:
+                selected = self._choices[entity][ids] == part.choice if len(parts) > 1 else np.ones(len(ids), bool)
+                rows, packed = ids[selected], values[selected]
+                part.values[_TARGET[kind]][np.ix_(rows, targets)] = packed
+                if part.present:
+                    active = ~part.parked[rows]
+                    native, scales = zip(*(part.control[j] for j in targets))
+                    self._sim.set_controls(rows[active], list(native), packed[active] * np.asarray(scales))
             self._cached = None
 
     def reset_envs(self, mask=None):

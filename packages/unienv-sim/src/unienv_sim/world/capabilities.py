@@ -35,7 +35,7 @@ class PhysicsCapabilities:
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Runtime body-property edits may differ per environment.
-    per_env_body_properties: bool = False
+    body_properties_per_env: bool = False
 
 
 @dataclass(frozen=True)
