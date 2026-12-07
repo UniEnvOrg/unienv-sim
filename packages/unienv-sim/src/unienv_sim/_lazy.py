@@ -12,3 +12,14 @@ def resolve(namespace, exports, name):
         value = getattr(value, attr)
     namespace[name] = value
     return value
+
+
+def install(namespace, exports):
+    """Install deferred attribute access and keep exports visible to introspection."""
+    def get(name):
+        return resolve(namespace, exports, name)
+
+    def names():
+        return sorted(set(namespace) | exports.keys())
+
+    namespace.update(__getattr__=get, __dir__=names)

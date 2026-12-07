@@ -631,7 +631,7 @@ def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
     from pathlib import Path
 
     from unienv_sim import Asset, ObjectSpec
-    from unienv_sim.world.make import _assets, _sources
+    from unienv_sim.world._asset_plan import _assets, _sources
 
     filename = str(Path(__file__).resolve().parents[3] / 'examples/assets/cube.urdf')
     first = Asset.load(filename)

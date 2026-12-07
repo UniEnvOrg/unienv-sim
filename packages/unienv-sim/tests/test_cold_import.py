@@ -15,3 +15,12 @@ assert 'make_world' in dir(unienv_sim)
 assert 'reference' in backends()
 assert not {'torch', 'jax', 'unienv_interface', 'mujoco', 'isaaclab', 'genesis'} & sys.modules.keys()
 """], check=True)
+
+
+def test_root_reexports_the_public_scene_contract():
+    import unienv_sim
+    from unienv_sim import scene
+
+    assert set(scene.__all__) <= set(unienv_sim.__all__)
+    for name in scene.__all__:
+        assert getattr(unienv_sim, name) is getattr(scene, name)

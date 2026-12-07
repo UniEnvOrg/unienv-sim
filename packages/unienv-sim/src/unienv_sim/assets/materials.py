@@ -1,5 +1,5 @@
 """Capability resolution for complete, renderer-specific PBR replacements."""
-from dataclasses import asdict, fields, replace
+from dataclasses import fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -70,7 +70,17 @@ class MaterialResolver:
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
         self.classic, self.alpha_test, self.authored = classic, alpha_test, authored
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
-        self.report = {}
+        self.selections = {}
+
+    @property
+    def report(self):
+        """View of material selection provenance for tools and reports."""
+        return {geom: {**selection.to_metadata(), 'consumer': self.consumer,
+                       'fallback_items': [item.to_metadata() for item in selection.fallbacks if item.is_fallback],
+                       'considered': [{'option': alts.options[index].label() if alts else 0,
+                                       'fallback_items': [item.to_metadata() for item in items if item.is_fallback]}
+                                      for index, items in selection.considered]}
+                for geom, (selection, alts) in self.selections.items()}
 
     def evaluate(self, material, geom, *, equal_texture_dimensions):
         """Pure ladder evaluation with dimensions supplied by the caller."""
@@ -193,9 +203,5 @@ class MaterialResolver:
                 changes['base_color'] = (*map(float, rgb.mean(axis=(0, 1))),
                                          float(alpha.mean()) if 'alpha_mode' in caps else 1.)
         alts = value if isinstance(value, Alternatives) else None
-        self.report[geom] = {**selection.to_metadata(), 'consumer': self.consumer,
-                             'fallback_items': [asdict(item) for item in selection.fallbacks],
-                             'considered': [{'option': alts.options[index].label() if alts else 0,
-                                             'fallback_items': [asdict(item) for item in items]}
-                                            for index, items in selection.considered]}
+        self.selections[geom] = selection, alts
         return replace(material, **changes)

@@ -36,7 +36,10 @@ def _mix(bits):
     return bits
 
 
-@lru_cache(maxsize=4096)
+_MAX_SAMPLED_PATHS = 4096
+
+
+@lru_cache(maxsize=_MAX_SAMPLED_PATHS)
 def _field_id(path):
     # The full structured path, not iteration order or Python's randomized hash.
     return np.uint64(int.from_bytes(blake2b(repr(path).encode(), digest_size=8, person=b"unienv-sim").digest(), "little"))
@@ -130,6 +133,10 @@ class SceneSampler:
         self._runtime_counts = {}
         self._counts = np.zeros((len(_PHASES), num_envs), dtype=np.uint64)
         self._batch_build = 0
+
+    def configure(self, *, slot_modes, asset_overrides):
+        """Supply the resolved slot modes and effective merged asset patches."""
+        self.slot_modes, self.asset_overrides = slot_modes, asset_overrides
 
     @property
     def global_seed(self) -> int:

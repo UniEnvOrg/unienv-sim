@@ -6,13 +6,14 @@ from ctypes.util import find_library
 from functools import lru_cache
 
 from .graphics import GraphicsUnavailable
+_MAX_CONTEXT_PROBES = 8
 
 
 def software_gl(name):
     return any(word in name.lower() for word in ("llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader"))
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=_MAX_CONTEXT_PROBES)
 def _probe(platform, egl_driver, egl_device, probe_command):
     if not sys.platform.startswith("linux"):
         return f"{platform} is implemented only on Linux"

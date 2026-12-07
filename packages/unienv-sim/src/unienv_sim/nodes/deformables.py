@@ -7,7 +7,7 @@ from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from ..assets.deformables import surface_mesh
 from ..state import fields as f
-from ..viz.api import _numpy
+from ..state._arrays import to_numpy as _numpy
 from .generic import _GenericNode
 
 

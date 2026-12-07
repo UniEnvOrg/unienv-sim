@@ -1,51 +1,13 @@
-"""Host-local node factories and task-side facades. The wire carries IDs and JSON only."""
+"""Host-local node factories and placement. The wire carries IDs and JSON only."""
 from __future__ import annotations
 
-import re
 from contextlib import nullcontext
-from dataclasses import dataclass, field
-from typing import Any
 
 from unienv_interface.world import WorldNode
 
-from ..scene.native import _json
+from ..nodes.native import HostNode as HostNode
 
-_ID = re.compile(r"[a-zA-Z][a-zA-Z0-9_-]*\Z", re.ASCII)
 _GROUP = "unienv_sim.host_nodes"
-
-
-@dataclass(frozen=True)
-class HostNode:
-    """A named, installed host provider, configured with plain JSON (not a callable).
-
-    Give ``name`` for a direct declaration, or pass an unnamed declaration as
-    the value of a ``NodeVariants`` entry. Generic IDs belong to the physics
-    host; backend-specific IDs may select either role.
-    """
-    provider: str
-    name: str | None = None
-    config: dict[str, Any] = field(default_factory=dict)
-    role: str = "physics"
-
-    def __post_init__(self):
-        if not isinstance(self.provider, str) or not _ID.fullmatch(self.provider):
-            raise ValueError("HostNode provider must be a registered ID, not a module path")
-        if self.name is not None and (not isinstance(self.name, str) or not _ID.fullmatch(self.name)):
-            raise ValueError("HostNode name must be an identifier without nesting separators")
-        if self.role not in {"physics", "render"}:
-            raise ValueError("HostNode role must be physics or render")
-        if not isinstance(self.config, dict):
-            raise TypeError("HostNode config must be a JSON object")
-        object.__setattr__(self, 'config', _json(self.config))
-
-    def named(self, name, kwargs):
-        from dataclasses import replace
-
-        return replace(self, name=name, config={**kwargs, **self.config})
-
-    def document(self):
-        # Revalidate mutable nested data at the process boundary.
-        return {"name": self.name, "provider": self.provider, "role": self.role, "config": _json(self.config)}
 
 
 def _factory(spec, declaration):
@@ -67,24 +29,6 @@ def _factory(spec, declaration):
     if factory is None:
         raise ValueError(f"No installed host node provider {key!r}")
     return factory, False
-
-
-class _Facade(WorldNode):
-    """UniEnv sees a normal node's batched spaces but dispatches no Python to the host."""
-    after_reload_priorities = {0}
-
-    def __init__(self, world, declaration):
-        self.world, self.name, self.declaration = world, declaration.name, declaration
-
-    def after_reload(self, *, priority=0, mask=None):
-        self.action_space, self.observation_space = self.world._host_node_spaces[self.name]
-
-    def set_next_action(self, action):
-        # CombinedWorldNode splits named actions; route them with the next first tick.
-        self.world._host_node_actions[self.name] = action
-
-    def get_observation(self):
-        return self.world._host_node_readings()[self.name]
 
 
 def place_nodes(world, placements):

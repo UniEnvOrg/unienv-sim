@@ -34,13 +34,13 @@ class CuRoboPlanner:
 
     def __init__(self, world, robot, tool, *, device="cuda:0", host=None, sphere_spacing=.05, cuda_graph=True):
         self._engine = None
-        if not world.scene_frozen or not world._compiled:
+        if not world.scene_frozen or not world.is_built:
             raise ValueError("Build the world before opening a cuRobo planner")
         if not np.isfinite(sphere_spacing) or sphere_spacing <= 0:
             raise ValueError("sphere_spacing must be finite and positive")
         with TemporaryDirectory(prefix="unienv-plan-source-") as folder:
             self._scene = PlanningScene(world, robot, tool, Path(folder), sphere_spacing)
-        self._sample = world._scene_values
+        self._sample = world.scene_sample_token
         self.world = world
         self.joint_names = self._scene.names
         cfg = by_backend("curobo", host)
@@ -61,7 +61,7 @@ class CuRoboPlanner:
 
     def _solve(self, mode, target, frame):
         engine = self._require_open()
-        if not self.world._compiled or self.world._scene_values is not self._sample:
+        if not self.world.is_built or self.world.scene_sample_token is not self._sample:
             raise RuntimeError("Reopen the cuRobo planner after a full world reload")
         scene, n = self._scene, self.world.batch_size
         if frame not in {"world", "base", "joint"}:

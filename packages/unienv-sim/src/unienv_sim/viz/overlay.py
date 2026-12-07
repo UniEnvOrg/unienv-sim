@@ -27,7 +27,10 @@ def _clip(poly, z, near):
     return np.asarray(result)
 
 
-@lru_cache(maxsize=128)
+_MAX_CACHED_GLYPHS = 128
+
+
+@lru_cache(maxsize=_MAX_CACHED_GLYPHS)
 def _glyphs(text):
     """Rasterize to coverage runs; triangulate rectangles with the same coverage."""
     from PIL import Image, ImageDraw, ImageFont

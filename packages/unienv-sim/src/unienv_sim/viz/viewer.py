@@ -99,7 +99,7 @@ class Viewer:
         try:
             self._setup_scene(spacing)
             self._setup_gui(history, uplot)
-            if world._compiled:
+            if world.is_built:
                 self.update()
         except BaseException:
             self.close()
@@ -255,7 +255,7 @@ class Viewer:
             observation = _array_tree(frame.get("observation"), NP, None, batch=True)
             reward = None if not frame else np.asarray([frame["reward"]])
             state = _array_tree(packet["physics"], NP, None, batch=True)
-            splats = {spec.name: self.world._scene_values[spec.name]["pose"] for spec in self.world.scene.splats}
+            splats = self.world.sampled_splat_poses()
             self.update(state, observation=observation, reward=reward, images=images, splat_poses=splats)
             if self._scrubber.value != index:
                 self._scrubber.value = index
@@ -321,7 +321,7 @@ class Viewer:
             observation, reward, _, _, info = result
         if result is not None and "viewer" in info:
             self.update_remote(info["viewer"], observation=observation, reward=reward)
-        elif self.world._compiled:
+        elif self.world.is_built:
             self.update(observation=observation, reward=reward)
         elif result is not None:
             raise ValueError("A remote env must include a captured viewer frame in info['viewer']")
@@ -517,13 +517,13 @@ class Viewer:
             raise RuntimeError("Viewer is closed")
         self._sync_selection()
         if state is None:
-            if not self.world._compiled:
+            if not self.world.is_built:
                 return
             state = self.world.state(mask=self._mask(self.env_ids))
         if primitives is None:
             primitives = self.world.viz.primitives()
-        if splat_poses is None and self._splats and self.world._compiled:
-            splat_poses = {name: self.world._scene_values[name]["pose"][list(self.env_ids)] for name in self._splats}
+        if splat_poses is None and self._splats and self.world.is_built:
+            splat_poses = self.world.sampled_splat_poses(list(self.env_ids))
         with self.server.atomic():
             self._update_links(state)
             self._update_surfaces(state)
@@ -532,10 +532,10 @@ class Viewer:
             self._update_plots(observation, reward)
             if images is not None:
                 self._update_images(images, self._row[self._panel_env])
-        if (images is None and self._images and self.world._compiled and self.world.render_pipeline is not None
+        if (images is None and self._images and self.world.is_built and self.world.render_pipeline is not None
                 and monotonic() - self._last_panel >= self._camera_dt):
             self._last_panel = monotonic()
-            frames, _ = self.world.render_pipeline._render(self._camera_keys, self._mask((self._panel_env,)))
+            frames, _ = self.world.render_pipeline.render_with_rows(self._camera_keys, self._mask((self._panel_env,)))
             self._update_images(frames, 0)
         self.server.flush()
 

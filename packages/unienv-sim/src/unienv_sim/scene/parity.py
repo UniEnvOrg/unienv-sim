@@ -64,6 +64,11 @@ class FallbackItem:
         object.__setattr__(self, "subject_id", self.subject_id or self.subject)
 
     @property
+    def is_fallback(self) -> bool:
+        """Native evidence belongs in decisions, not fallback projections."""
+        return self.category != "native"
+
+    @property
     def counted(self) -> bool:
         """Whether to count this applied item against an otherwise eligible option."""
         return self.category in {"baked", "approximated", "dropped"}

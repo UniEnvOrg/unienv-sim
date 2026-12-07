@@ -17,10 +17,22 @@ import numpy as np
 
 from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
 from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
+from ..scene.lighting_math import (
+    _KINDS,
+    candela,
+    diffuse_gain,
+    direction,
+    light_kind,
+    radiance_gain,
+    sampled_lighting,
+    saturation_luminance,
+    spot_exponent,
+    spot_solid_angle,
+    temperature_rgb,
+)
 from ..scene.parity import ParityRule, ParityRules
-from ..scene.sample import DOME_FIELDS, LIGHT_FIELDS, SceneSample, _plain
+from ..scene.sample import SceneSample
 from ..scene.spec import (
-    AnyLight,
     Background,
     DiskLight,
     DistantLight,
@@ -34,8 +46,7 @@ from ..scene.spec import (
 from .capabilities import LightingCapabilities
 from .light_texture import LUMA, bake_gradient, reduce_texture, tint_texture
 
-_KINDS = {DistantLight: "distant", PointLight: "point", SpotLight: "spot", RectLight: "rect", DiskLight: "disk"}
-
+__all__ = ('candela', 'diffuse_gain', 'direction', 'light_kind', 'radiance_gain', 'sampled_lighting', 'saturation_luminance', 'spot_exponent', 'spot_solid_angle', 'temperature_rgb', 'LIGHTING_RULES', 'ResolvedLighting', 'evaluate', 'register_exposure_mapping', 'resolve')
 
 # Keep rule IDs separate from the descriptive actions (notably the dome combination).
 LIGHTING_RULES = ParityRules("lighting", (
@@ -76,77 +87,11 @@ def _item(rule, subject_id, subject=None, detail=""):
     return LIGHTING_RULES.decide("lighting." + rule, subject_id, subject=subject, detail=detail, role="render")
 
 
-def light_kind(light: AnyLight) -> str:
-    return _KINDS[type(light)]
-
-
-def saturation_luminance(ev100: float) -> float:
-    return 1.2 * math.exp2(ev100) if hasattr(math, "exp2") else 1.2 * 2. ** ev100
-
-
-def diffuse_gain(lux, ev100: float):
-    return lux / (math.pi * saturation_luminance(ev100))
-
-
-def radiance_gain(nits, ev100: float):
-    return nits / saturation_luminance(ev100)
-
-
-def spot_exponent(angle: float, softness: float) -> float:
-    """Cosine-power cone: 0 is flat and 1 reaches a Lambertian hemisphere at 90°."""
-    return float(softness) * 90. / max(float(angle), 1e-6)
-
-
-def spot_solid_angle(angle: float, softness: float) -> float:
-    """Integral of the axis-normalized cosine-power profile over the cone, in sr."""
-    n = spot_exponent(angle, softness) + 1.
-    cos_cutoff = max(0., math.cos(math.radians(angle)))
-    return 2*math.pi * (1. if cos_cutoff == 0 else -math.expm1(n * math.log(cos_cutoff))) / n
-
-
-def candela(light: PointLight | RectLight | DiskLight) -> float:
-    """On-axis luminous intensity (lumens per effective steradian)."""
-    if isinstance(light, SpotLight):
-        omega = spot_solid_angle(light.cone_angle, light.cone_softness)
-    else:
-        omega = math.pi if isinstance(light, (RectLight, DiskLight)) else 4*math.pi
-    return float(light.power) / omega
-
-
-def direction(pose: Pose):
-    """World-space direction along the light's local -Z axis (wxyz quaternion)."""
-    w, x, y, z = pose.quat
-    return np.array((-2*(x*z+w*y), -2*(y*z-w*x), 2*(x*x+y*y)-1))
-
-
 def _key_pose(toward):
     x, y, z = toward
     q = np.asarray((1+z, -y, x, 0.))  # rotate +Z to source; light shines back along -Z
     n = np.linalg.norm(q)
     return Pose(quat=tuple(q/n) if n > 1e-12 else (0., 1., 0., 0.))
-
-
-def temperature_rgb(kelvin: float):
-    """Planckian locus (CIE 1931 xy, Kang et al.) to linear sRGB, peak normalized.
-
-    Kelvin sets chromaticity, not strength. Out-of-gamut components are clipped;
-    the locus approximation is defined from 1667 to 25000 K.
-    """
-    if not math.isfinite(kelvin) or kelvin <= 0:
-        raise ValueError("Light temperature must be a positive finite kelvin value")
-    t = min(25000., max(1667., kelvin))
-    if t < 4000:
-        x = -.2661239e9/t**3 - .2343580e6/t**2 + .8776956e3/t + .179910
-    else:
-        x = -3.0258469e9/t**3 + 2.1070379e6/t**2 + .2226347e3/t + .240390
-    a, b, c, d = ((-1.1063814, -1.34811020, 2.18555832, -.20219683) if t < 2222 else
-                  (-.9549476, -1.37418593, 2.09137015, -.16748867) if t < 4000 else
-                  (3.0817580, -5.87338670, 3.75112997, -.37001483))
-    y = ((a*x + b)*x + c)*x + d
-    matrix = np.array(((3.2404542, -1.5371385, -.4985314), (-.9692660, 1.8760108, .0415560),
-                       (.0556434, -.2040259, 1.0572252)))
-    rgb = np.maximum(0, matrix @ (x/y, 1., (1-x-y)/y))
-    return tuple(rgb / rgb.max())
 
 
 def _varies(value):
@@ -231,14 +176,55 @@ def _convert_light(light, caps, report):
     return light
 
 
+@dataclass(frozen=True)
+class _RigRules:
+    sky: Background | None
+    native_coupled: bool
+    dome_kind: str | None
+    reduce_dome: bool
+    ambient: bool
+    key: bool
+    background_kind: str | None
+    background_action: str
+    bake_gradient: bool
+    tint_background: bool
+
+
+def _rig_rules(lighting, caps):
+    dome = lighting.dome
+    dome_kind = None if dome is None else _dome_kind(dome)
+    reduce_dome = dome_kind is not None and dome_kind not in caps.dome
+    ambient = reduce_dome and dome_kind == "texture" and "uniform" in caps.dome
+    key = reduce_dome and dome_kind == "texture" and "distant" in caps.lights
+    coupled = _dome_background(lighting, caps)
+    sky = _background(lighting, caps)
+    kind = None if sky is None else "color" if sky.color is not None else "texture"
+    if sky is None or coupled:
+        action = "drop"
+    elif kind in caps.background:
+        action = "keep"
+    elif kind == "texture" and "color" in caps.background:
+        action = "average"
+    else:
+        action = "drop"
+    gradient = sky is not None and sky.gradient is not None and bool(caps.background) and not coupled
+    tint = action == "keep" and kind == "texture" and lighting.background is None and tuple(dome.color) != (1., 1., 1.)
+    return _RigRules(sky, coupled, dome_kind, reduce_dome, ambient, key, kind, action, gradient, tint)
+
+
 def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "") -> list[FallbackItem]:
     """Describe required fallbacks without opening textures or sampling distributions."""
+    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env, consumer)
+
+
+def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None):
     items: list[FallbackItem] = []
+
     def block(part, subject_id, fields, subject=None):
         if fields and not any(it.rule_id == f"lighting.per_env.{part}" and it.subject_id == subject_id for it in items):
             items.append(_item(f"per_env.{part}", subject_id, subject, ", ".join(fields)))
 
-    sky = _background(lighting, caps)
+    sky = rules.sky
     if per_env:
         if "lights" not in caps.per_env:
             for light in lighting.lights:
@@ -248,8 +234,12 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
             if part not in caps.per_env:
                 block(part, part, _varying_fields(item, _image_fields(item)))
     lights = []
-    for light in lighting.lights:
-        converted = _convert_light(light, caps, items.append)
+    for i, light in enumerate(lighting.lights):
+        if converted_row is None:
+            converted = _convert_light(light, caps, items.append)
+        else:
+            converted, light_items = converted_row[i]
+            items.extend(light_items)
         if converted is not None:
             lights.append(converted)
             if light.temperature_k is not None:
@@ -263,12 +253,10 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
         items.extend(_item("shadows", f"light/{light.name}", f"light {light.name!r}", "shadow switch is shared by all lights")
                      for light in shadow_group if light.cast_shadows)
     dome = lighting.dome
-    key = False
+    key, ambient = rules.key, rules.ambient
     if dome is not None:
-        kind = _dome_kind(dome)
-        if kind not in caps.dome:
-            ambient = kind == "texture" and "uniform" in caps.dome
-            key = kind == "texture" and "distant" in caps.lights
+        kind = rules.dome_kind
+        if rules.reduce_dome:
             action = "+".join(s for keep, s in ((ambient, "ambient"), (key, "key")) if keep) or "drop"
             items.append(_item(f"dome.{kind}.drop" if action == "drop" else f"dome.{action}", "dome"))
             if key and dome.cast_shadows is True and not _shadows(caps, "distant"):
@@ -280,14 +268,14 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
                 elif not key and "rotation" in varied:
                     block("dome", "dome", ["rotation is lost in ambient reduction"])
         else:
-            if _dome_background(lighting, caps) and (not dome.visible or lighting.background is not None):
+            if rules.native_coupled and (not dome.visible or lighting.background is not None):
                 items.append(_item("dome.visibility", "dome", detail="native sky cannot be hidden"))
             mode = caps.texture_dome_shadows if kind == "texture" else caps.uniform_dome_shadows
             if (mode != "toggle" and dome.cast_shadows is not None
                     and dome.cast_shadows != (mode == "always")):
                 items.append(_item("dome.shadows.on" if mode == "always" else "dome.shadows.off", "dome"))
     maximum = caps.max_lights
-    if maximum is not None and len(lights) + int(key) > maximum:
+    if converted_row is None and maximum is not None and len(lights) + int(key) > maximum:
         concrete = sampled_lighting(lighting, {})
         ranked = [converted for light in concrete.lights if (converted := _convert_light(light, caps, lambda _: None))]
         # Reserve one possible HDR key. Its presence/brightness can only be
@@ -299,17 +287,14 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
             items.append(_item("capacity", "dome", "dome key", f"capacity {maximum}"))
     background = sky
     if background is not None:
-        kind = "color" if background.color is not None else "texture"
-        if background.gradient is not None and caps.background and not _dome_background(lighting, caps):
+        kind = rules.background_kind
+        if rules.bake_gradient:
             items.append(_item("background.gradient", "background"))
-        if (kind == "texture" and kind in caps.background and lighting.background is None
-                and not _dome_background(lighting, caps) and tuple(lighting.dome.color) != (1., 1., 1.)):
+        if rules.tint_background:
             items.append(_item("background.tint", "background"))
-        if kind not in caps.background or _dome_background(lighting, caps):
-            action = "average color" if kind == "texture" and "color" in caps.background else "drop"
-            if _dome_background(lighting, caps):
-                action = "drop"
-            items.append(_item("background.average" if action == "average color" else f"background.{kind}.drop",
+        action = rules.background_action
+        if action != "keep":
+            items.append(_item("background.average" if action == "average" else f"background.{kind}.drop",
                                "background"))
             if per_env:
                 varied = _varying_fields(background, _image_fields(background))
@@ -327,57 +312,6 @@ def _exposure_items(lights, *, key=False):
         yield _item("exposure", f"light/{light.name}", f"light {light.name!r}")
     if key:
         yield _item("exposure", "dome", detail="extracted key illuminance")
-
-
-def _representative(value):
-    if isinstance(value, Fixed):
-        return value.value
-    if isinstance(value, Choice):
-        return value.options[0 if value.p is None else int(np.argmax(value.p))]
-    if isinstance(value, Uniform):
-        return (np.asarray(_plain(value.low)) + _plain(value.high)) * .5
-    if isinstance(value, Normal):
-        low = -np.inf if value.low is None else _plain(value.low)
-        high = np.inf if value.high is None else _plain(value.high)
-        return np.clip(_plain(value.mean), low, high)
-    if isinstance(value, Dist):
-        return value.sample(np.random.default_rng(0), 1)[0]
-    return value
-
-
-def _concrete(spec, values, row, keys):
-    if spec is None:
-        return None
-    fields = {}
-    for k in keys:
-        source = getattr(spec, k, None)
-        if source is None and k not in values:
-            continue
-        v = values[k][row] if k in values else _representative(source)
-        if k == "temperature_k" and v == 0.:
-            v = None
-        elif k in {"color", "size"}:
-            v = tuple(v)
-        if k == "pose" and (not isinstance(v, Pose) or isinstance(source, Dist)):
-            pose = np.asarray(_plain(v), dtype=float)
-            q = pose[3:]
-            n = np.linalg.norm(q)
-            if not np.isfinite(pose).all() or not np.isfinite(n) or n == 0.:
-                raise ValueError(f"Light {spec.name!r} needs a finite pose and nonzero quaternion")
-            v = Pose(tuple(pose[:3]), tuple(q / n))
-        fields[k] = v.item() if isinstance(v, np.generic) else v
-    return replace(spec, **fields)
-
-
-def sampled_lighting(lighting: Lighting, values, row: int = 0):
-    """Read a concrete authored rig from one option's draws (no fallbacks)."""
-    return replace(lighting,
-                   background=_concrete(lighting.background, values.get("background", {}), row,
-                                        ("texture", "rotation", "intensity")),
-                   dome=_concrete(lighting.dome, values.get("dome", {}), row, ("texture", *DOME_FIELDS)),
-                   lights=tuple(_concrete(light, values.get("lights", {}).get(light.name, {}), row,
-                                          LIGHT_FIELDS)
-                                for light in lighting.lights))
 
 
 def _brightness(light):
@@ -398,7 +332,10 @@ def _brightness(light):
     return lux * (np.asarray(light.color) @ LUMA)
 
 
-@lru_cache(maxsize=64)
+_MAX_LIGHTING_PROFILES = 64
+
+
+@lru_cache(maxsize=_MAX_LIGHTING_PROFILES)
 def _cache_profile(caps):
     def normalize(value):
         return tuple(sorted(value)) if isinstance(value, frozenset) else value
@@ -406,35 +343,49 @@ def _cache_profile(caps):
     return tuple((field.name, normalize(getattr(caps, field.name))) for field in fields(caps))
 
 
+def _ignore(item):
+    pass
+
+
 def _apply(lighting, caps, *, report=None, consumer=""):
     profile = _cache_profile(caps)
-    # Estimate capability-only rules in evaluate(); refine data-dependent ones
-    # here from the actual retained row. Do not write to a live world ledger on reads.
-    dynamic = {"lighting.capacity", "lighting.shadows", "lighting.temperature", "lighting.dome.ambient",
-               "lighting.dome.key", "lighting.dome.ambient+key"}
-    if report is not None:
-        report.extend(item for item in evaluate(lighting, caps, per_env=False)
-                      if item.rule_id not in dynamic or (item.rule_id in {"lighting.shadows", "lighting.temperature"}
-                                                        and item.subject_id != "dome"))
+    rules = _rig_rules(lighting, caps)
     lights = []
     extracted_key = None
-    for source in lighting.lights:
-        if source.temperature_k is not None:
-            source = replace(source, color=temperature_rgb(source.temperature_k), temperature_k=None)
-        if (light := _convert_light(source, caps, lambda _: None)) is not None:
-            lights.append(light)
-    background = _background(lighting, caps)
+    if report is None:
+        for source in lighting.lights:
+            if source.temperature_k is not None:
+                source = replace(source, color=temperature_rgb(source.temperature_k), temperature_k=None)
+            if (light := _convert_light(source, caps, _ignore)) is not None:
+                lights.append(light)
+    else:
+        converted = []
+        for source in lighting.lights:
+            items = []
+            light = _convert_light(source, caps, items.append)
+            converted.append((light, items))
+            if source.temperature_k is not None:
+                color = temperature_rgb(source.temperature_k)
+                if light is not None:
+                    light = replace(light, color=color, temperature_k=None)
+            if light is not None:
+                lights.append(light)
+        # Native capacity, shadow and dome decisions are refined after the
+        # texture key and the actual row's relative brightness are known.
+        report.extend(item for item in _rule_items(lighting, caps, rules, False, "", converted_row=converted)
+                      if item.subject_id != "dome" or item.rule_id not in {
+                          "lighting.shadows", "lighting.dome.ambient", "lighting.dome.key", "lighting.dome.ambient+key"})
+    background = rules.sky
     dome = lighting.dome
-    native_coupled = _dome_background(lighting, caps)
+    native_coupled = rules.native_coupled
     if background is not None and not native_coupled:
-        if background.gradient is not None and caps.background:
+        if rules.bake_gradient:
             background = replace(background, gradient=None, texture=bake_gradient(background.gradient, profile=profile), layout="latlong")
-        kind = "color" if background.color is not None else "texture"
-        if kind == "texture" and kind in caps.background and lighting.background is None and tuple(dome.color) != (1., 1., 1.):
+        if rules.tint_background:
             background = replace(background, texture=tint_texture(background.texture, background.layout, dome.color,
                                                                   profile=profile))
-        if kind not in caps.background:
-            if kind == "texture" and "color" in caps.background:
+        if rules.background_action != "keep":
+            if rules.background_action == "average":
                 rgb = np.asarray(reduce_texture(background.texture, background.layout, profile=profile).average)
                 if lighting.background is None:
                     rgb *= dome.color
@@ -443,10 +394,10 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                 background = None
     else:
         background = None
-    if dome is not None and _dome_kind(dome) not in caps.dome:
-        if dome.texture is not None and ("uniform" in caps.dome or "distant" in caps.lights):
+    if rules.reduce_dome:
+        if rules.ambient or rules.key:
             reduction = reduce_texture(dome.texture, dome.layout, profile=profile)
-            if reduction.key_direction is not None and "distant" in caps.lights:
+            if reduction.key_direction is not None and rules.key:
                 x, y, z = reduction.key_direction
                 c, s = math.cos(dome.rotation), math.sin(dome.rotation)
                 rgb = np.asarray(reduction.key_lux) * dome.color
@@ -459,8 +410,8 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                                            cast_shadows=dome.cast_shadows is not False and _shadows(caps, "distant"),
                                            illuminance=peak*dome.intensity, angle=0.))
             rgb = np.asarray(reduction.average) * dome.color
-            dome = DomeLight(color=tuple(rgb), intensity=dome.intensity, visible=False, cast_shadows=False) if (
-                "uniform" in caps.dome) else None
+            dome = (DomeLight(color=tuple(rgb), intensity=dome.intensity, visible=False, cast_shadows=False)
+                    if rules.ambient else None)
         else:
             dome = None
     if dome is not None:
@@ -481,13 +432,12 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                 report[:] = [item for item in report if item.subject_id != subject_id or subject_id == "dome"]
                 report.append(_item("capacity", subject_id, f"light {light.name!r}", f"capacity {caps.max_lights}"))
         lights = [light for i, light in enumerate(lights) if i in keep]
-    if report is not None and lighting.dome is not None and _dome_kind(lighting.dome) not in caps.dome:
-        if lighting.dome.texture is not None and ("uniform" in caps.dome or "distant" in caps.lights):
-            key_applied = any(light.name == extracted_key for light in lights)
-            action = "+".join(s for keep, s in ((dome is not None, "ambient"), (key_applied, "key")) if keep)
-            report.append(_item(f"dome.{action}" if action else "dome.texture.drop", "dome"))
-            if key_applied and lighting.dome.cast_shadows is True and not _shadows(caps, "distant"):
-                report.append(_item("shadows", "dome", "dome key"))
+    if report is not None and (rules.ambient or rules.key):
+        key_applied = any(light.name == extracted_key for light in lights)
+        action = "+".join(s for keep, s in ((dome is not None, "ambient"), (key_applied, "key")) if keep)
+        report.append(_item(f"dome.{action}" if action else "dome.texture.drop", "dome"))
+        if key_applied and lighting.dome.cast_shadows is True and not _shadows(caps, "distant"):
+            report.append(_item("shadows", "dome", "dome key"))
     if report is not None and consumer in _EXPOSURE_MAPPING:
         report.extend(_exposure_items((light for light in lights if light.name != extracted_key),
                                      key=any(light.name == extracted_key for light in lights)))
