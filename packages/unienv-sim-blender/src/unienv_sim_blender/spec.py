@@ -8,7 +8,7 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 _CYCLES = RenderCapabilities(
     renderers=("cycles", "eevee"), output_devices=("cpu",),
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
-                       ("nvidia:cuda", "nvidia:optix")),), batched=True, pbr="full",
+                       ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True, pbr="full",
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
     seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),

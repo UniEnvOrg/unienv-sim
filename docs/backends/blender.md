@@ -4,9 +4,9 @@
 
 ## Drawing hardware and output arrays
 
-Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA and OptiX passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.
+Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA, OptiX and CPU passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.
 
-For example, `make_world(..., render="blender", render_host=HostConfig(env="unienv-sim-blender"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})` selects OptiX on the host. The default is the first available verified path; select `"cpu"` explicitly for CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.
+For example, `make_world(..., render="blender", render_host=HostConfig(env="unienv-sim-blender"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})` selects OptiX on the host. The default is the first available verified path; select `"cpu"` explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.
 
 ## Camera outputs
 
