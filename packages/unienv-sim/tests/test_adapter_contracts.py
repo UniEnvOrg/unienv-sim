@@ -132,3 +132,49 @@ def test_local_and_host_asset_handles_share_the_adapter_contract(tmp_path):
     assert hosted.file(hosted.selected_target) == path
     with pytest.raises(ValueError, match="was not declared"):
         hosted.file("mjcf")
+
+
+@pytest.mark.parametrize("kind", ["numpy", "jax", "pytorch"])
+def test_slot_rows_reject_noninteger_choices_without_coercion(kind):
+    from unienv_interface.backends.serialization import deserialize_backend
+    from unienv_sim.state.slots import validate_slot_rows
+
+    if kind != "numpy":
+        pytest.importorskip("torch" if kind == "pytorch" else "jax")
+    backend = deserialize_backend(kind)
+    for values in ([0., 1.], [False, True], [0 + 0j, 1 + 0j]):
+        with pytest.raises(ValueError, match="choice must use an integer dtype"):
+            validate_slot_rows(backend.asarray(values), (2,), backend=backend, name="s")
+    for values, activity in (([0], False), ([True], True), ([[True], [False]], True)):
+        with pytest.raises(ValueError, match="shape must match selected rows"):
+            validate_slot_rows(backend.asarray(values), (2,), backend=backend, name="s", activity=activity)
+    with pytest.raises(ValueError, match="activity must be boolean"):
+        validate_slot_rows(backend.asarray([0, 1]), (2,), backend=backend, name="s", activity=True)
+    for values, activity in (([0, 1], False), ([True, False], True)):
+        validate_slot_rows(backend.asarray(values), (2,), backend=backend, name="s", activity=activity)
+
+
+def test_bad_slot_mask_does_not_partially_change_mutable_choices():
+    choice = np.array([1, 0, 1])
+    with pytest.raises(ValueError, match="activity shape"):
+        assign_active_choices(choice, ((0, np.ones(3, bool)), (1, np.ones(1, bool))), assign=assign_choice_in_place)
+    np.testing.assert_array_equal(choice, [1, 0, 1])
+
+
+def test_reference_slot_rejects_bad_packed_leaves_and_keeps_state():
+    from unienv_sim import ObjectSlot, ObjectSpec, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    box = asset("box.urdf")
+    slot = ObjectSlot("s", [ObjectSpec("a", box), ObjectSpec("b", box)], mode="reload")
+    world = initialize(make_world(SceneSpec(.02, slots=[slot]), physics="reference", num_envs=2))
+    try:
+        original = world.state()["s"][f.SLOT_CHOICE]
+        for choices, error in ((original.astype(float), "integer dtype"),
+                               (original.astype(bool), "integer dtype"),
+                               ([0], "shape"), ([0, 2], "Invalid choice")):
+            with pytest.raises(ValueError, match=error):
+                world.write_state({"s": {f.SLOT_CHOICE: choices}})
+            np.testing.assert_array_equal(world.state()["s"][f.SLOT_CHOICE], original)
+    finally:
+        world.close()

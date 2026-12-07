@@ -14,7 +14,7 @@ from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import resolve_actuator_ids, slot_asset_key, slot_entity
 from unienv_sim.state.slots import (
-    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
+    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range, validate_slot_rows,
 )
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
 from unienv_sim.world import EntityIndex
@@ -144,11 +144,12 @@ class StatePacking:
                     continue  # derived
                 leaf = space[key]
                 value = self.backend.asarray(value, device=self.device)
-                if tuple(value.shape) != (len(rows), *leaf.shape[1:]):
+                shape = (len(rows), *leaf.shape[1:])
+                if key in (f.SLOT_CHOICE, f.ACTIVE):
+                    validate_slot_rows(value, shape, backend=self.backend, name=name, activity=key == f.ACTIVE)
+                elif value.shape != shape:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
-                if key == f.ACTIVE and value.dtype != torch.bool:
-                    raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((value != value.to(torch.int32)) | slot_choice_out_of_range(value, len(self.slot_specs[name].choices))).any():
+                if key == f.SLOT_CHOICE and slot_choice_out_of_range(value, len(self.slot_specs[name].choices)).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")

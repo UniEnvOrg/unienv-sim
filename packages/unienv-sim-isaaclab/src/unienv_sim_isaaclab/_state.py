@@ -9,7 +9,7 @@ import torch
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import quaternion_slices, slot_asset_key, slot_entity
 from unienv_sim.state.slots import (
-    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
+    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range, validate_slot_rows,
 )
 
 
@@ -44,15 +44,16 @@ def checked_state(world, fields, rows, checks):
             array = torch.as_tensor(value) if host else world.backend.asarray(value, device=world.device)
 
             message = f"Invalid shape or nonfinite state for {name}.{key}"
-            if array.shape != (len(rows), *leaf.shape[1:]):
-                raise ValueError(message)
-            _require(host, checks, ~torch.isfinite(array).all(), message)
-            if key == f.ACTIVE and array.dtype != torch.bool:
-                raise ValueError(f"{name}.active must be boolean")
+            shape = (len(rows), *leaf.shape[1:])
+            if key in (f.SLOT_CHOICE, f.ACTIVE):
+                validate_slot_rows(array, shape, backend=world.backend, name=name, activity=key == f.ACTIVE)
+            else:
+                if array.shape != shape:
+                    raise ValueError(message)
+                _require(host, checks, ~torch.isfinite(array).all(), message)
             if key == f.SLOT_CHOICE:
-                _require(host, checks, ((array != array.to(torch.int32)) |
-                         slot_choice_out_of_range(array, len(world.slot_specs[name].choices))).any(),
-                        f"Invalid slot choice for {name!r}")
+                _require(host, checks, slot_choice_out_of_range(array, len(world.slot_specs[name].choices)).any(),
+                         f"Invalid slot choice for {name!r}")
             if (key == f.ROOT_TWIST and name not in world._choices and name not in world._variant_names
                     and world._rigids[name].fixed):
                 _require(host, checks, array.to(leaf.dtype).any(), f"Cannot set nonzero twist on fixed entity {name!r}")

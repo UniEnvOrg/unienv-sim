@@ -14,7 +14,7 @@ from ..state import fields as f
 from ..state.arrays import to_numpy
 from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
-from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
+from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range, validate_slot_rows
 from ..state.spaces import entity_state_space, slot_active_space, slot_choice_space
 from ..world import EntityIndex, Renderer, SimWorld
 from ..world.segmentation import SEG_OUTPUTS
@@ -319,14 +319,15 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             for key, value in values.items():
                 if key in (f.BODY_POSE, f.BODY_TWIST):
                     continue  # derived
-                array = np.asarray(value, dtype=target[key].dtype)
-                if array.shape != (len(ids), *target[key].shape[1:]):
+                array = np.asarray(value)
+                shape = (len(ids), *target[key].shape[1:])
+                if key in (f.SLOT_CHOICE, f.ACTIVE):
+                    validate_slot_rows(array, shape, backend=NumpyComputeBackend, name=entity, activity=key == f.ACTIVE)
+                elif array.shape != shape:
                     raise ValueError(f"Unexpected shape {array.shape} for {entity}.{key}")
-                if key == f.SLOT_CHOICE and (not np.equal(array, value).all() or
-                                            slot_choice_out_of_range(array, len(self._slots[entity].choices)).any()):
+                if key == f.SLOT_CHOICE and slot_choice_out_of_range(array, len(self._slots[entity].choices)).any():
                     raise ValueError(f"Invalid choice for {entity!r}")
-                if key == f.ACTIVE and np.asarray(value).dtype != np.bool_:
-                    raise ValueError(f"{entity}.active must be boolean")
+                array = array.astype(target[key].dtype, copy=False)
                 writes[entity, key] = array
 
         choices = {}

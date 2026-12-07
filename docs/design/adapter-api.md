@@ -50,8 +50,10 @@ revisions. Do not read another package's underscore-prefixed objects.
   kind-to-state mapping is `state.fields.ACTUATOR_TARGET_FIELDS`.
   `state.layout.split_asset_key(key)` separates a slot from its native choice.
   `state.slots` works on already packed rows; it does not select or reorder
-  environments. Shape, dtype, false-mask and reload-only checks remain in the
-  adapter's existing validation stage, so CUDA validation can share a fence.
+  environments. `validate_slot_rows` checks packed shape and integer/boolean
+  dtype before coercion, without a device sync. Keep range reductions, false-mask
+  checks and reload-only checks in the adapter's validation stage, so CUDA
+  validation can share a fence.
   `world.env_ids(mask)` returns ascending global row indices; `slot_specs`
   and `sensor_selections` expose the selected authored and sensor inputs.
   Builds publish realized geometry and scales with `record_built_assets` or

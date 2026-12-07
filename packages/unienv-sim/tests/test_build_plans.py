@@ -84,3 +84,21 @@ def test_reference_compile_pure_and_adopt_complete_scene_sample():
         assert world.sampled_scene().values == {}
     finally:
         world.close()
+
+
+def test_constructing_world_preserves_adapter_declared_compute_backend():
+    from unienv_interface.backends import NumpyComputeBackend
+    from unienv_sim._reference.backend import ReferenceWorld
+    from unienv_sim.scene.spec import SceneSpec
+
+    class DeclaredBackend(NumpyComputeBackend):
+        pass
+
+    class Adapter(ReferenceWorld):
+        backend = DeclaredBackend
+
+    world = Adapter(SceneSpec(.02), num_envs=1)
+    try:
+        assert world.backend is DeclaredBackend
+    finally:
+        world.close()

@@ -2,8 +2,17 @@
 from .fields import SLOT_CHOICE
 
 
+def validate_slot_rows(value, expected_shape, *, backend, name, activity=False):
+    """Check packed shape and dtype without coercion, reduction, or device sync."""
+    kind, dtype = ("activity", "bool") if activity else ("choice", "integral")
+    if tuple(value.shape) != tuple(expected_shape):
+        raise ValueError(f"Slot {name!r}: {kind} shape must match selected rows {tuple(expected_shape)}; got {tuple(value.shape)}")
+    if not backend.isdtype(value.dtype, dtype):
+        raise ValueError(f"Slot {name!r}: {'activity must be boolean' if activity else 'choice must use an integer dtype'}")
+
+
 def slot_choice_out_of_range(choice, num_choices):
-    """Return the invalid-row mask; callers enforce dtype and choose when to reduce."""
+    """Return the invalid-row mask after ``validate_slot_rows``; no device reduction."""
     return (choice < 0) | (choice >= num_choices)
 
 
@@ -16,9 +25,14 @@ def assign_active_choices(choice, active_rows, *, assign, explicit_rows=None, co
     patches at the point of assignment. False-mask and reload-only validation
     remain separate so an adapter can batch its device checks.
     """
+    active_rows = tuple((i, active) for i, active in active_rows if active is not None)
+    # Validate all shapes before an in-place assignment can change the buffer.
+    for _, active in active_rows:
+        if active.shape != choice.shape:
+            raise ValueError(f"Slot activity shape must match selected choice rows {choice.shape}; got {active.shape}")
+    if explicit_rows is not None and explicit_rows.shape != choice.shape:
+        raise ValueError(f"Explicit slot choice mask must match selected choice rows {choice.shape}; got {explicit_rows.shape}")
     for i, active in active_rows:
-        if active is None:
-            continue
         if explicit_rows is not None:
             if (explicit_rows & active & (choice != i)).any():
                 raise ValueError(conflict_message)
