@@ -49,7 +49,8 @@ RENDER_ROWS = {
     "splats": "Gaussian splats",
     "deformable_surfaces": "Deformable surfaces",
     "debug_draw_separate_pass": "Separate debug pass",
-    "devices": "Devices",
+    "output_devices": "Outputs on",
+    "graphics": "Draws with",
 }
 
 LIGHTING_ROWS = {
@@ -106,6 +107,13 @@ def cell(value):
     if isinstance(value, (list, tuple, set, frozenset)):
         return ", ".join(f"`{v}`" for v in sorted(value)) if value else "none"
     return f"`{value}`"
+
+
+def render_cell(caps, key):
+    if key != "graphics":
+        return cell(getattr(caps, key))
+    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if d in g.verified else "")
+                                               for d in g.devices) for g in caps.graphics) or "—"
 
 
 def lighting_cell(caps, key):
@@ -206,9 +214,10 @@ for n in names:
 w("\n## Render role\n\n")
 w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
   "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
-  "render another backend's physics.\n\n")
+  "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
+  "API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.\n\n")
 header = ["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)]
-rows = [[label] + [cell(getattr(caps, key)) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
+rows = [[label] + [render_cell(caps, key) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
 w(table(header, rows))
 
 w("\n## Lighting by renderer variant\n\n")
@@ -233,7 +242,7 @@ for name in names + testing:
         entries = r.get("render_devices") or ()
         for entry in ([entries] if isinstance(entries, (str, dict)) else entries):
             if isinstance(entry, dict):
-                where = " ".join(str(entry[k]) for k in ("render_api", "render_device") if entry.get(k))
+                where = " ".join(str(entry[k]) for k in ("render_api", "render_device", "render_hardware") if entry.get(k))
                 devices.add(f"`{entry.get('renderer', '?')}`" + (f" ({where})" if where else ""))
             else:
                 devices.add(str(entry))

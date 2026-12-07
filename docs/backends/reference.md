@@ -12,7 +12,7 @@ It registers two backends:
 ## What it does
 
 - **Physics** is a deterministic kinematic integrator, not a simulator. A position target is reached in one control step, a velocity target is integrated, an effort target is integrated twice; joint limits and scalar couplings are applied. There are **no contacts, no gravity and no dynamics**: a dropped box does not fall.
-- **Rendering** draws box visuals with a small ray caster and other links as single points at their origins. Variants: `points` (colored by segmentation id) and `flat` (white silhouettes). It produces RGB, metric depth and `seg_entity`, `seg_link` and `seg_class` with canonical IDs. It does not offer `seg_visual`: non-box visuals are approximated as link-origin points.
+- **Rendering** uses NumPy on CPU and returns host arrays. It draws box visuals with a small ray caster and other links as single points at their origins. Variants: `points` (colored by segmentation id) and `flat` (white silhouettes). It produces RGB, metric depth and `seg_entity`, `seg_link` and `seg_class` with canonical IDs. It does not offer `seg_visual`: non-box visuals are approximated as link-origin points.
 - **Slots** support `park` and `reload` modes; **masked reload** is supported.
 - It does not fill `body_pose`, so link poses come from the core's forward kinematics. It implements the controller L1 state hooks.
 - It accepts one physics option, `timestep` (default: `control_dt`).

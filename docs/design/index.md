@@ -689,10 +689,38 @@ Every physics backend implements the World interface, so every physics backend g
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
 | Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
-| Devices | ✅ any GL / EGL | ❌ n/a | 🟡 CUDA (ROCm lacks textures) | 🟡 CUDA (Nyx, batch) | ❌ NVIDIA RTX | ✅ any |
+| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or CUDA (raster); CUDA (batch, Nyx) | not shipped | not shipped |
+| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA | RTX planned | Cycles, EEVEE planned |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
 **MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and gradients through the simulation. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
+
+### Array placement and graphics paths
+
+`RenderCapabilities.output_devices` describes where native image arrays are returned (`cpu` is host memory,
+`cuda` is device memory). The composer checks it against the device of a **fused** world. Physics keeps its own
+`devices` field. Split renderers choose their own output device if the world's is unsupported; camera observations
+are converted by the pipeline. A renderer returning a NumPy array can still draw on a GPU.
+
+Each renderer variant declares ordered `Graphics(api, devices, verified)` entries. A device family is `cpu`,
+`<vendor>:<compute-api>` (e.g. `nvidia:cuda`, `nvidia:rtx`, `amd:hip`, `intel:oneapi`, `apple:metal`), or
+`gpu:<api>` for vendor-neutral graphics (e.g. `gpu:opengl`, `gpu:vulkan`). `devices` documents supported upstream
+paths; `verified` is the subset exercised here. For example, `Graphics("vulkan", ("gpu:vulkan", "cpu"),
+("gpu:vulkan", "cpu"))` says the same API can draw using a hardware ICD or software Mesa. The [support matrix](../backends/support-matrix.md)
+marks verified paths separately.
+
+`make_world(..., render_options={"mujoco": {"device": {"filament": "cpu"}}})` chooses software Vulkan for Filament.
+The `graphics` and `device` keys optionally pin an API or drawing device family and may be variant-keyed mappings.
+Default selection is the first available verified path. A pinned path is never silently replaced, even when it is
+unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
+`RenderRole.graphics_setup` checks and prepares local loaders before simulator imports; the composer exposes the
+selected `(api, device)` pairs as `Renderer.graphics_paths` and passes options separately from physics options.
+
+Output metadata carries `render_api`, `render_device` (device family), `render_gpu` (local renderer index when known,
+otherwise `None`), and optionally `render_hardware` (driver-reported name) and `render_vendor`. Overlay metadata
+inherits its base RGB renderer's drawing provenance. The conformance projection probe runs both fused and split
+pairings for every verified local path, reporting each separately; `--graphics-path BACKEND.VARIANT/API/DEVICE`
+can force a documented path for verification.
 
 ### Adapters from functional to stateful (to add to UniEnvPy)
 
@@ -1042,6 +1070,7 @@ unienv-sim/
 | Different objects in different envs | Native per-env assets, emulation, or user's choice | Decided: slots with a user-chosen mode, `ObjectSlot("target", choices=[mug, bowl, can], mode=...)`, the choice drawn per env from the core's seeded streams. `"native"`: the backend's own support (Isaac multi-asset spawning, Genesis heterogeneous entities). `"park"`: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart because backends sharing one model across worlds, like MJWarp, can't switch their collisions off per env). `"reload"`: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index. |
 | Collision filtering | Per-backend bitmasks, or explicit pairs and groups in the IR | Decided: explicit exclude pairs and named collision groups in the asset IR, translated by each exporter and checked by the asset parity tests. Importers turn the bitmasks and exclude pairs already in an asset (MJCF `contype` / `conaffinity` / `<exclude>`, URDF / USD filters) into pairs and groups first. |
 | Asset override distributions | Build-only knobs or masked runtime edits | Decided: `per_env_overrides` names paths generated from the override dataclasses, such as `link.mass` and `actuator.kp`. Each declared field can differ per environment and be rewritten for selected rows at the owner’s `resample_on`, without a rebuild. Masked reload events still require `masked_reload`. Build-only parameters are not declared. |
+| Renderer hardware | One ambiguous `devices` field or separate graphics and array placement | Decided: `output_devices` is native array placement; ordered `Graphics` paths declare drawing API, upstream devices and the verified subset. Explicit unavailable selections error. |
 | Seeding | Each backend's own randomness, or the core's | Decided: the core draws all scene randomization (poses, masses, materials, slot choices) from per-env seeded streams, so one seed gives the same sampled scene on every backend. |
 | Timesteps | Identical physics `dt`, or a shared control rate | Decided: the control rate is shared; each backend chooses its physics `dt` and substeps, recorded in metadata. |
 | Real robots as a backend | A plugin with a "real" physics role, or separate | Deferred: how far `unienv-sim`'s components generalize to UniEnv as a whole (and to `RealWorld`) is decided later. |
