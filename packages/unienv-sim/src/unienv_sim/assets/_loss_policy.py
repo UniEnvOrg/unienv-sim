@@ -89,7 +89,7 @@ DIAGNOSTIC_RULES = {
     "URDF_MASSLESS_INERTIAL": ("exact", "canonicalize explicit massless inertial"),
     "MJCF_FREE_BASE": ("exact", "store free base as entity root"),
     "MJCF_MULTI_JOINT_BODY": ("exact", "preserve canonical joint coordinates"),
-    "URDF_EXTENSION_IGNORED": ("refused", "ignore unsupported URDF extension"),
+    "URDF_EXTENSION_IGNORED": ("dropped", "ignore unsupported URDF extension"),
     "INERTIA_REPAIRED": ("approximated", "recompute inertial from collision volumes"),
     "MJCF_COLLISION_MESH_REPAIRED": ("approximated", "repair collision mesh for the solver"),
     "GLTF_RIGID_MESH": ("approximated", "derive default canonical collision and inertia"),

@@ -13,7 +13,7 @@ def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, tmp_path)
       <inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/></inertial>
       <collision><geometry><box size="0.1 0.1 0.1"/></geometry></collision></link>
       <joint name="hinge" type="revolute"><parent link="base"/><child link="tip"/>
-        <limit lower="-1" upper="1" effort="10" velocity="2"/></joint></robot>''')
+        <limit lower="-1" upper="1" effort="10" velocity="2"/></joint><transmission name="drive"/></robot>''')
     if form == "single":
         value = source
     elif form == "map":
@@ -39,8 +39,9 @@ def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, tmp_path)
             category = "dropped"
         report = world.build_report()
         assert report["status"] == ("failed" if category == "refused" else "built")
-        assert any(item["rule_id"] == "asset.joint_velocity_limit.dropped" and item["category"] == category
-                   for item in report["fallbacks"])
+        applied = {item["rule_id"]: item["category"] for item in report["fallbacks"]}
+        assert applied["asset.joint_velocity_limit.dropped"] == category
+        assert applied["asset.diagnostic.urdf_extension_ignored"] == category
     finally:
         world.close()
 

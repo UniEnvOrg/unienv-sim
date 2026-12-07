@@ -48,7 +48,7 @@ def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=(), ranked=Tru
         rule = "asset.diagnostic." + code.lower()
         item = ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,
                                   role=role, consumer=consumer, accepted=accepted)
-        if ranked and code in {"JOINT_LIMIT_INVERTED", "MJCF_COLLISION_MESH_REPAIRED"}:
+        if ranked and code in {"JOINT_LIMIT_INVERTED", "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED"}:
             item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
         yield item
 
