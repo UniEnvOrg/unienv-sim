@@ -3,7 +3,6 @@
 from copy import copy
 
 import numpy as np
-from . import _native_options
 
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
@@ -15,6 +14,7 @@ from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
+from . import _native_options
 from ._flex import attach_flexes, configure_flex_integrator
 from .batched import SimulationBatch, worker_count
 from .model import mj

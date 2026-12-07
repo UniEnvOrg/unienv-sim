@@ -2,13 +2,13 @@
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, json_value, publish, schema_fields, set_native
 
-_ENUMS = {'cone': ('mjtCone', 'mjCONE_', 'ConeType'), 'jacobian': ('mjtJacobian', 'mjJAC_', 'JacobianType'),
+ENUMS = {'cone': ('mjtCone', 'mjCONE_', 'ConeType'), 'jacobian': ('mjtJacobian', 'mjJAC_', 'JacobianType'),
           'integrator': ('mjtIntegrator', 'mjINT_', 'IntegratorType'), 'solver': ('mjtSolver', 'mjSOL_', 'SolverType'),
           'disableflags': ('mjtDisableBit', 'mjDSBL_', 'DisableBit'), 'enableflags': ('mjtEnableBit', 'mjENBL_', 'EnableBit')}
 
 
 def enum_values(mj, field):
-    enum, prefix, _ = _ENUMS[field]
+    enum, prefix, _ = ENUMS[field]
     return {name.removeprefix(prefix).lower(): int(value) for name, value in getattr(mj, enum).__members__.items()
             if name.startswith(prefix)}
 
@@ -26,10 +26,10 @@ def apply(mj, opt, values, backend):
             raise ValueError(f'{backend}: option.{field} is not consumed by the installed simulator')
 
     def convert(field, value):
-        if field not in _ENUMS:
+        if field not in ENUMS:
             return value
         names = enum_values(mj, field)
-        subtype = getattr(native, _ENUMS[field][2], None) if native else None
+        subtype = getattr(native, ENUMS[field][2], None) if native else None
         if field.endswith('flags'):
             bits = [names[v.lower()] for v in value]
             if subtype is not None and set(bits) - {int(x) for x in subtype.__members__.values()}:
@@ -38,7 +38,7 @@ def apply(mj, opt, values, backend):
         code = names[value.lower()]
         if subtype is not None and code not in {int(x) for x in subtype.__members__.values()}:
             raise ValueError('requested choice is not supported by the installed solver')
-        enum, _, _ = _ENUMS[field]
+        enum, _, _ = ENUMS[field]
         return getattr(mj, enum)(code)
 
     try:
@@ -47,14 +47,17 @@ def apply(mj, opt, values, backend):
         raise ValueError(f'{backend}: no native option enum matching {exc}') from exc
 
 
-def observe(world, mj, opt, backend):
+def observe(world, mj, opt, backend, runtime=None):
     _, groups = schema_fields(get_backend(backend), 'physics')
     result = {}
     for field, rule in groups['option'].items():
         if rule.get('unsupported') or not hasattr(opt, field):
             continue
-        value = getattr(opt, field)
-        if field in _ENUMS:
+        if runtime is not None and field == 'impratio' and hasattr(runtime, 'impratio_invsqrt'):
+            value = 1. / float(runtime.impratio_invsqrt)**2
+        else:
+            value = getattr(runtime, field, getattr(opt, field))
+        if field in ENUMS:
             names = enum_values(mj, field)
             value = ([name for name, bit in names.items() if int(value) & bit] if field.endswith('flags') else
                      next((name for name, code in names.items() if code == int(value)), int(value)))

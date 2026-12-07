@@ -7,7 +7,6 @@ import jax.numpy as jnp
 import mujoco as mj
 from mujoco import mjx
 import numpy as np
-from unienv_sim_mujoco import _native_options
 
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
@@ -18,6 +17,7 @@ from unienv_sim.state.layout import joint_slices
 from unienv_sim.state import entity_state_space
 from unienv_sim.world.index import EntityIndex
 from unienv_sim.world.sim_world import SimWorld
+from unienv_sim_mujoco import _native_options
 from unienv_sim_mujoco._overrides import bind_native_overrides, native_writes, prepare_native_drives
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import check_built_scale
@@ -210,7 +210,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
-        _native_options.observe(self, mj, host.opt, "mjx")
+        _native_options.observe(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,

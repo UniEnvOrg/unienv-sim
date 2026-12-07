@@ -5,12 +5,12 @@ import time
 
 import mujoco_warp as mjw
 import numpy as np
-from unienv_sim_mujoco import _native_options
 import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim_mujoco import _native_options
 from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import validate_scene_scales
@@ -256,7 +256,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         with self._cuda():
             self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
             if not self._render_only:
-                _native_options.observe(self, mj, m.opt, "mjwarp")
+                _native_options.observe(self, mj, m.opt, "mjwarp", self._model.opt)
             self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
                                       if not self._render_only else {})

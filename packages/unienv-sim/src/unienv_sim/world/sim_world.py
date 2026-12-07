@@ -237,7 +237,17 @@ class SimWorld(World, ABC):
 
         scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
         report = self.build_report() if build_report is None else build_report
-        return replace(scene, metadata={**scene.metadata, "native_options": report["native_options"]})
+        physics = scene.physics
+        if options := getattr(self, "_recorded_option_overrides", None):
+            # A driven replay has no original make_world(options=...) call.
+            # Record only the explicit overrides, not the observed defaults.
+            key = f"{self.backend_name}:physics"
+            section = dict(physics.backends.get(key, {}))
+            for group, value in options.items():
+                base = section.get(group, {})
+                section[group] = ({**base, **value} if isinstance(base, Mapping) and isinstance(value, Mapping) else value)
+            physics = replace(physics, backends={**physics.backends, key: section})
+        return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
 
     def build_report(self):
         """JSON-compatible native element, sensor and deformable dispositions."""

@@ -524,6 +524,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
+        world._recorded_option_overrides = options
         world._physics_option_sections = physics_sections
         world._render_option_sections = render_sections
         if getattr(world, "capabilities", None) != spec.physics.capabilities:

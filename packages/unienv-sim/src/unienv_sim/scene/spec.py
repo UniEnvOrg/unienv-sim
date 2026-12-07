@@ -415,10 +415,12 @@ Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
 
 @dataclass
 class PhysicsSpec:
-    """Physics settings. ``gravity`` is common to every backend; anything backend-specific goes in
-    ``backends["<name>"]`` (e.g. ``{"mujoco": {"timestep": 0.002, "iterations": 50}}``). A key a
-    backend doesn't know is an error. Each backend picks its own physics timestep and substeps
-    (recorded in metadata); the control period is shared (``SceneSpec.control_dt``)."""
+    """Shared gravity and native backend options.
+
+    Put solver settings in native groups, e.g. ``{"mujoco": {"option": {"iterations": 50}}}``.
+    Top-level adapter settings such as ``timestep`` still work. A field that the matched backend
+    does not understand is an error. The shared control period is ``SceneSpec.control_dt``.
+    """
     gravity: Vec3 = (0.0, 0.0, -9.81)
     backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 

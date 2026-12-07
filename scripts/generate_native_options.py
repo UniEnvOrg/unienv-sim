@@ -18,11 +18,6 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 from unienv_sim.world.native_options import json_value
 
 ROOT = Path(__file__).resolve().parents[1]
-MUJOCO_ENUMS = {
-    'cone': ('mjtCone', 'mjCONE_', 'ConeType'), 'jacobian': ('mjtJacobian', 'mjJAC_', 'JacobianType'),
-    'integrator': ('mjtIntegrator', 'mjINT_', 'IntegratorType'), 'solver': ('mjtSolver', 'mjSOL_', 'SolverType'),
-    'disableflags': ('mjtDisableBit', 'mjDSBL_', 'DisableBit'), 'enableflags': ('mjtEnableBit', 'mjENBL_', 'EnableBit'),
-}
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
                   'pbd': 'PBDOptions', 'fem': 'FEMOptions', 'coupler': 'LegacyCouplerOptions'}
 MANAGED = {'dt': 'Derived from the scene control period and top-level timestep/substeps.',
@@ -47,6 +42,8 @@ def describe(value):
 def mj_options(name):
     import mujoco as mj
 
+    from unienv_sim_mujoco._native_options import ENUMS as MUJOCO_ENUMS, enum_values
+
     native, version_names = None, ['mujoco']
     if name == 'mjwarp':
         from mujoco_warp._src import types as native
@@ -64,11 +61,10 @@ def mj_options(name):
         value = getattr(o, field)
         row = describe(value)
         if field in MUJOCO_ENUMS:
-            enum, prefix, implementation = MUJOCO_ENUMS[field]
+            _, _, implementation = MUJOCO_ENUMS[field]
             native_enum = getattr(native, implementation, None) if native else None
             allowed = {int(v) for v in native_enum.__members__.values()} if native_enum else None
-            choices = {k.removeprefix(prefix).lower(): int(v) for k, v in getattr(mj, enum).__members__.items()
-                       if k.startswith(prefix) and (allowed is None or int(v) in allowed)}
+            choices = {k: v for k, v in enum_values(mj, field).items() if allowed is None or v in allowed}
             if field.endswith('flags'):
                 row = {'type': 'array', 'items': {'type': 'string', 'enum': list(choices)}, 'uniqueItems': True,
                        'default': [k for k, v in choices.items() if int(value) & v]}
@@ -79,6 +75,8 @@ def mj_options(name):
             row['minimum'] = 1 if field == 'iterations' else 0
         if field == 'impratio':
             row['exclusiveMinimum'] = 0
+        if name == 'mjwarp' and field == 'tolerance':
+            row.update(minimum=1e-6, default=1e-6)
         if field in MANAGED:
             row['reserved'] = MANAGED[field]
         elif native and field not in supported:
@@ -87,6 +85,8 @@ def mj_options(name):
             row['default'] = 'implicitfast'
         doc = inspect.getdoc(getattr(type(o), field))
         row['description'] = doc or f'MuJoCo mjOption.{field}; see the MuJoCo XML option reference.'
+        if name == 'mjwarp' and field == 'tolerance':
+            row['description'] += ' The float32 translator clamps solver tolerance to at least 1e-6.'
         rules[field] = row
     return version_names, {'physics': {'option': rules}}
 

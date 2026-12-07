@@ -75,6 +75,7 @@ def test_episode_contract_and_masked_resets(tmp_path):
             assert episode.metadata["assets"]["physics"]["arm"]["content_hash"]
             assert episode.metadata["seed"]["stream_key"] >= 0
             assert episode.metadata["build_report"]["native_elements"] == {}
+            assert episode.scene().metadata["native_options"] == episode.metadata["build_report"]["native_options"]
             assert episode.frame(0)["info"]["reach"]["event"] == "task"
             assert "joint_position" in episode.frame(0)["observation"]
             assert "video" not in episode.frame(0)

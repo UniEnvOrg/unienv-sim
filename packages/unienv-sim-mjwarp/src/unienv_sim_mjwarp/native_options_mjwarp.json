@@ -279,9 +279,9 @@
         "type": "number"
       },
       "tolerance": {
-        "default": 1e-08,
-        "description": "MuJoCo mjOption.tolerance; see the MuJoCo XML option reference.",
-        "minimum": 0,
+        "default": 1e-06,
+        "description": "MuJoCo mjOption.tolerance; see the MuJoCo XML option reference. The float32 translator clamps solver tolerance to at least 1e-6.",
+        "minimum": 1e-06,
         "needs_rebuild": true,
         "type": "number"
       },

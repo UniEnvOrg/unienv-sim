@@ -63,6 +63,8 @@ def validate(value, rule, path):
                     ("exclusiveMinimum", lambda x: value > x), ("exclusiveMaximum", lambda x: value < x)):
         if key in rule and not op(rule[key]):
             raise ValueError(f"{path}: {value!r} violates {key}={rule[key]}")
+    if kind is None and isinstance(value, (float, int)) and type(value) is not bool and not math.isfinite(value):
+        raise ValueError(f"{path}: expected a finite value")
     if kind == "array":
         low, high = rule.get("minItems", 0), rule.get("maxItems", math.inf)
         if not low <= len(value) <= high:
