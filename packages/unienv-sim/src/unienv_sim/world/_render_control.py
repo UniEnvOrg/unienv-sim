@@ -143,8 +143,15 @@ class RuntimeRenderControl:
                                     "dome": {k: v[ids].copy() for k, v in option["dome"].items() if k in DOME_FIELDS}}
                             for index, option in source.items()}}
 
+    def validate_render_state(self, snapshot, mask=None):
+        """Preflight a recorded render snapshot without changing any runtime values."""
+        self._restore_render_state(snapshot, mask, validate_only=True)
+
     def write_render_state(self, snapshot, mask=None):
         """Restore a snapshot, accepting full or packed rows; never change scene structure."""
+        self._restore_render_state(snapshot, mask)
+
+    def _restore_render_state(self, snapshot, mask, *, validate_only=False):
         self._require_runtime_sample()
         if snapshot.keys() - {"cameras", "options"}:
             raise ValueError("Render state keys are cameras and options")
@@ -159,7 +166,7 @@ class RuntimeRenderControl:
                     paths[current] = value
 
         flatten(snapshot.get("options", {}), ("_lighting", "options"))
-        self._write_runtime(paths, self.world._ids(mask), snapshot=True)
+        self._write_runtime(paths, self.world._ids(mask), snapshot=True, validate_only=validate_only)
 
     @property
     def has_runtime_render_state(self):
@@ -168,7 +175,7 @@ class RuntimeRenderControl:
                 or any((rig.dome is not None and rig.dome.runtime_control) or any(l.runtime_control for l in rig.lights)
                        for rig in self._authored_options.values()))
 
-    def _write_runtime(self, paths, ids, *, snapshot=False):
+    def _write_runtime(self, paths, ids, *, snapshot=False, validate_only=False):
         if not paths or not len(ids):
             return
         world = self.world
@@ -196,6 +203,11 @@ class RuntimeRenderControl:
                 if spec is None or not hasattr(spec, field):
                     raise ValueError(f"{label} has no field {field!r} in lighting option index {path[2]}")
                 specs[path] = spec
+            if snapshot:
+                try:
+                    _leaf(tree, path)
+                except KeyError as exc:
+                    raise ValueError(f"Recorded render field {'.'.join(map(str, path))} has no target value") from exc
             targets[path] = label, stream
             if isinstance(value, Dist) and not isinstance(value, Fixed):
                 dist[stream] = value
@@ -210,6 +222,11 @@ class RuntimeRenderControl:
                 edits[path] = a
             return edits
 
+        if validate_only:
+            if dist:
+                raise ValueError("A recorded snapshot must contain concrete render values")
+            validate({})
+            return
         edits = world.sampler.draw_render_values(dist, ids, validate) if dist else validate({})
         for path, value in edits.items():
             owner = _leaf(tree, path[:-1])

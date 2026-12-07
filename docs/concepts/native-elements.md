@@ -24,3 +24,19 @@ MuJoCo, MJWarp, and MJX handlers share an `MjSpec`; a `sensor` contribution can 
 ## Recording and the escape hatch
 
 `data` is a plain JSON object (tuples such as `mount` are normalized to JSON arrays). `world.scene.to_dict()` records the authored elements plus provenance; `world.build_report()["native_elements"]` records which were built or ignored. Deserializing via `SceneSpec.from_dict` preserves the data and lets the new backend decide whether to apply it. For local prototyping, `NativeElement(..., callback=handler)` replaces the entry-point lookup with an in-process callable. Such an element is explicitly non-recordable; serializing a scene containing one raises rather than silently dropping it.
+
+## Lazy native node variants
+
+A node class can declare `backends = {"blender"}`. When composition may skip the node, pass a **factory**, not a constructed object:
+
+```python
+from unienv_sim import NativeNode, NodeVariants
+
+look = NodeVariants(name="look", blender=StudioLook, default=BasicLook)
+extras = NativeNode(OptionalBlenderCompositor, "composite", backends="blender", required=False)
+env = make_env(world, [look, extras])
+```
+
+`NodeVariants` supplies `(world, name, **kwargs)` to the selected factory; a mapping argument handles backend names containing punctuation. If several match, physics wins, then the default renderer, then explicit camera routes already contributed. The chosen constructor can edit the open scene; rejected constructors are never invoked. A declaration without a matching variant and without a default errors unless `required=False`. Eager optional nodes that already contributed under their owner name are rejected rather than having their edits silently frozen.
+
+`world.build_report()["native_nodes"]` records applied/skipped factories and whether any are native-required. A portable default does not make a task non-portable. To include a real task in the generated matrix, report `record_property("task_portability", {"task": task_name, **report})` from its conformance case; the matrix does not infer task portability from the simulator alone.
