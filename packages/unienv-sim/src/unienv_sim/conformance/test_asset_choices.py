@@ -17,7 +17,9 @@ def test_ranked_sources_reach_physics_and_renderer(sim_backend, physics, tmp_pat
     low.write_text(document.format(texture=''))
     asset = Asset.load(Alternatives(Alternative(10, high, "authored"), Alternative(0, low, "portable")))
     camera = CameraSpec("camera", (20, 20), Intrinsics(20, 20, 10, 10), outputs={"rgb": "reference-camera.flat"})
-    world = make_world(SceneSpec(.02, objects=[ObjectSpec("block", asset, pose=Pose((0., 0., 1.)), fixed=True)],
+    # A movable object exercises the selected physics representation and also
+    # keeps this fixture valid on functional solvers that need a nonempty qvel.
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("block", asset, pose=Pose((0., 0., 1.)))],
                                  cameras=[camera]), physics=sim_backend, render="reference-camera")
     try:
         initialize(world)
