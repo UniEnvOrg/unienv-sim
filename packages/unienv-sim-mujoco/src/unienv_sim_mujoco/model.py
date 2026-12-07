@@ -39,7 +39,7 @@ def native_spec(path):
     # Keep canonical bodies and align free-joint coordinates to authored link frames.
     spec.compiler.fusestatic = False
     spec.compiler.alignfree = False
-    for kind, elements in (("body", spec.bodies), ("joint", spec.joints), ("actuator", spec.actuators)):
+    for kind, elements in (("body", spec.bodies), ("joint", spec.joints), ("actuator", spec.actuators), ("geom", spec.geoms)):
         _name_unnamed(elements, kind)
     return spec
 
@@ -72,6 +72,7 @@ class Part:
     body_map: dict = field(default_factory=dict)
     joint_map: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
+    generated_geom_names: bool = False
 
     def body_id(self, model, link):
         return native_id(model, "body", self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link))
@@ -155,6 +156,7 @@ def attach_physics(parent, path, part, pose, handle):
     from ._scale import scale_spec
 
     child = native_spec(path)
+    part.generated_geom_names = path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
     scale_spec(child, part.scale, part.key)

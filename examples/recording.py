@@ -14,7 +14,7 @@ from unienv_sim.state import select
 from _paths import ASSETS
 
 camera = CameraSpec("front", resolution=(96, 64), intrinsics=Intrinsics(80, 80, 48, 32),
-                    pose=Pose((0.2, -1.2, 0.7), (0.7071068, -0.7071068, 0, 0)), outputs={"rgb": None, "seg": None})
+                    pose=Pose((0.2, -1.2, 0.7), (0.7071068, -0.7071068, 0, 0)), outputs={"rgb": None, "seg_link": None})
 scene = SceneSpec(0.02, robots=[RobotSpec("arm", Asset.load(ASSETS / "arm.xml"), base_pose=Pose((0, 0, 0.5)))],
                   cameras=[camera])
 
@@ -45,8 +45,8 @@ cam_env.reset(seed=0)
 frames = []
 for t in range(len(buffer)):
     replay.write_state(buffer[t:t + 1])                       # a batch of one row: env 0
-    replay.render_pipeline.schedule("front", ("rgb", "seg"))  # what CameraNode does after a step
-    frames.append(replay.render_pipeline.observation("front", ("rgb", "seg"))["seg"][0])
+    replay.render_pipeline.schedule("front", ("rgb", "seg_link"))  # what CameraNode does after a step
+    frames.append(replay.render_pipeline.observation("front", ("rgb", "seg_link"))["seg_link"][0])
 recorded = buffer[len(buffer) - 1]["arm"]["joint_pos"]
 print("replayed:", replay.state()["arm"]["joint_pos"][0].round(3), "recorded:", recorded.round(3))
 print("frames:", len(frames), frames[-1].shape)

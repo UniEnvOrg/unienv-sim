@@ -15,6 +15,7 @@ from ..state.kinematics import compose_pose
 from ..state.layout import slot_asset_key
 from ..viz.api import _numpy
 from .renderer import Renderer, RenderOutputs
+from .segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, SegmentationTable, gather_ids
 from .sim_world import SimWorld
 
 
@@ -52,6 +53,13 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.devices:
                 raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
+            if output in SEG_OUTPUTS:
+                level = output[4:]
+                supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
+                             else level in caps.seg_levels)
+                if not supported:
+                    raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}; "
+                                     f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
@@ -68,7 +76,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                     continue
                 # Allow explicit geometry passes alongside an RGB route that
                 # sees the splats. Metadata identifies these as rigid-only.
-                if rgb_has_splats and output in {"depth", "seg", "normals"}:
+                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
                     continue
                 backend, variant = route
                 raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
@@ -93,12 +101,12 @@ def _output_spec(camera, output, xp):
         return (h, w, 3), xp.float32
     if output == "depth":
         return (h, w), xp.float32
-    if output == "seg":
+    if output in SEG_OUTPUTS:
         return (h, w), xp.int32
     raise ValueError(f"No array schema for camera output {output!r}")
 
 
-_UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, "seg": -1}
+_UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
 
 
 class RenderPipeline:
@@ -116,6 +124,9 @@ class RenderPipeline:
         self._pending = {}
         self._cache = {}
         self.check()
+        self._segmentation = (SegmentationTable(world.scene, world.visual_assets)
+                              if any(self._seg_sources.values()) else None)
+        self._seg_lookups = {}
         if lighting is None:
             from .lighting import resolve
 
@@ -131,9 +142,12 @@ class RenderPipeline:
         self._lighting_logged = False
         for name, renderer in self.renderers.items():
             renderer._lighting_plans = self._lighting.get(name, {})
-            renderer._render_routes = {cam: {out: route[1] for out, route in outputs.items()
-                                             if route is not None and route[0] == name}
-                                       for cam, outputs in self._routes.items()}
+            renderer.segmentation = self._segmentation
+            renderer._render_routes = {
+                cam: frozenset((self._seg_sources[cam].get(out, out), route[1])
+                               for out, route in outputs.items() if route is not None and route[0] == name)
+                for cam, outputs in self._routes.items()
+            }
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""
@@ -153,6 +167,24 @@ class RenderPipeline:
         fused = next((name for name, renderer in self.renderers.items() if renderer is self.world), None)
         self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
                                fused=fused, split_count=len(self.world._ids(self.render_mask)))
+        self._seg_sources = self._plan_segmentation()
+
+    def _plan_segmentation(self):
+        # One geometric output per camera AND producing renderer. Different explicitly
+        # selected routes must still run on their own devices and honor their own masks.
+        plans = {}
+        for camera, outputs in self._routes.items():
+            groups = {}
+            for out in outputs.keys() & SEG_OUTPUTS:
+                groups.setdefault(outputs[out], []).append(out)
+            plans[camera] = sources = {}
+            for (backend, variant), keys in groups.items():
+                finest = max(GEOMETRIC_LEVELS.index("link" if k == "seg_class" else k[4:]) for k in keys)
+                caps = self.capabilities[backend]
+                levels = caps.variants.get(variant, caps).seg_levels
+                source = next(level for level in GEOMETRIC_LEVELS[finest:] if level in levels)
+                sources.update(dict.fromkeys(keys, f"seg_{source}"))
+        return plans
 
     def output_metadata(self, camera: str, output: str):
         """Describe the output, including which global rows its route renders."""
@@ -174,20 +206,30 @@ class RenderPipeline:
                 data.setdefault("includes_splats", _variant_caps(self.capabilities, route).splats)
             else:
                 data["includes_splats"] = self.output_metadata(camera, "rgb")["includes_splats"]
-        if output == "seg":
-            data["labels"] = {str(key): label for key, label in self.segmentation_labels(camera).items()}
+        if output in SEG_OUTPUTS:
+            data["segmentation_level"] = output[4:]
+            data["labels"] = self.segmentation_labels(camera, output[4:])
         return data
 
-    def segmentation_labels(self, camera: str) -> Mapping[int, str]:
-        """Map a camera's segmentation IDs to entity/link labels after the world is built."""
+    def segmentation_labels(self, camera: str, level: str) -> Mapping[int, str]:
+        """Return a copy of the core ID-to-label table for a requested level after build."""
         if camera not in self._routes:
             raise KeyError(f"Unknown camera {camera!r}")
-        if "seg" not in self._routes[camera]:
-            raise ValueError(f"Camera {camera!r} does not request segmentation ('seg')")
+        if f"seg_{level}" not in self._seg_sources[camera]:
+            raise ValueError(f"Camera {camera!r} does not request segmentation level {level!r}")
         if not self.world._compiled:
             raise RuntimeError("Segmentation labels are available after the world is built")
-        backend, _ = self._routes[camera]["seg"]
-        return dict(self.renderers[backend].segmentation_labels())
+        return dict(self._segmentation.labels[level])
+
+    def _derive_segmentation(self, source, output, image):
+        xp = get_backend_from_tensor(image)
+        device = None if isinstance(image, np.ndarray) else image.device
+        levels = source[4:], output[4:]
+        key = xp, device, levels
+        table = self._seg_lookups.get(key)
+        if table is None:
+            table = self._seg_lookups[key] = xp.asarray(self._segmentation.lookups[levels], device=device)
+        return gather_ids(table, image)
 
     def _build(self, sample):
         self._cache.clear()
@@ -297,14 +339,34 @@ class RenderPipeline:
             if any("rgb_debug" in keys for keys in requests.values()):
                 # An empty snapshot also clears the native debug pass.
                 renderer.draw_debug(primitives, mask=call_mask)
-            frames = renderer.render(requests, mask=call_mask)
+            # A class route can need the same internal geometric output name as
+            # another variant. Keep the usual single backend call unless the
+            # mapping cannot carry both variants' requests for the same key.
+            batches = [{}]
+            for camera, keys in requests.items():
+                for out, variant in keys.items():
+                    source = self._seg_sources[camera].get(out, out)
+                    for batch in batches:
+                        native = batch.setdefault(camera, {})
+                        if native.get(source, variant) == variant:
+                            native[source] = variant
+                            break
+                    else:
+                        batches.append({camera: {source: variant}})
+            frames = {}
+            for batch in batches:
+                for camera, images in renderer.render(batch, mask=call_mask).items():
+                    frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:
-                    frame = frames[camera][output]
+                    source = self._seg_sources[camera].get(output, output)
+                    frame = frames[camera, source, keys[output]]
                     shape, _ = _output_spec(self._cameras[camera], output, world.backend)
                     if frame.shape != (len(rows), *shape):
                         raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
                                          f"{camera}.{output}; expected {(len(rows), *shape)}")
+                    if source != output:
+                        frame = self._derive_segmentation(source, output, frame)
                     result[camera][output] = frame
                     selected[camera, output] = rows
         if overlays:

@@ -31,7 +31,10 @@
             ],
             "seeding": "none",
             "deterministic": "bitwise",
-            "heterogeneous_slots": false,
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
             "masked_reload": false,
             "body_pose_in_state": true,
             "per_env_collision_toggle": true,
@@ -39,7 +42,24 @@
             "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": true
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "geom.friction",
+              "geom.restitution",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass",
+              "link.restitution"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -63,11 +83,41 @@
               "normals",
               "rgb",
               "rgb_debug",
-              "seg"
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
             ],
             "batched": true,
             "pbr": "base_color",
-            "env_map_lighting": true,
+            "lighting": {
+              "lights": [
+                "distant",
+                "point",
+                "spot"
+              ],
+              "max_lights": 7,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color",
+                "texture"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [
+                "background",
+                "dome",
+                "lights"
+              ],
+              "shadow_lights": [
+                "distant",
+                "spot"
+              ],
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle"
+            },
             "splats": false,
             "deformable_surfaces": false,
             "debug_draw_separate_pass": true,
@@ -84,18 +134,53 @@
                   "normals",
                   "rgb",
                   "rgb_debug",
-                  "seg"
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
                 ],
                 "batched": true,
                 "pbr": "base_color",
-                "env_map_lighting": false,
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 7,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": [
+                    "distant",
+                    "spot"
+                  ],
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle"
+                },
                 "splats": false,
                 "deformable_surfaces": false,
                 "debug_draw_separate_pass": true,
                 "devices": [
                   "cpu"
                 ],
-                "variants": {}
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
               },
               "filament": {
                 "renderers": [
@@ -106,20 +191,58 @@
                   "normals",
                   "rgb",
                   "rgb_debug",
-                  "seg"
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
                 ],
                 "batched": true,
                 "pbr": "base_color",
-                "env_map_lighting": true,
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 4,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "texture",
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "never"
+                },
                 "splats": false,
                 "deformable_surfaces": false,
                 "debug_draw_separate_pass": true,
                 "devices": [
                   "cpu"
                 ],
-                "variants": {}
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
               }
-            }
+            },
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -134,7 +257,8 @@
           "extras": "sim",
           "docker": null
         },
-        "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards"
+        "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+        "purpose": "simulator"
       },
       "counts": {}
     },
@@ -160,7 +284,10 @@
             ],
             "seeding": "global",
             "deterministic": "none",
-            "heterogeneous_slots": false,
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
             "masked_reload": false,
             "body_pose_in_state": true,
             "per_env_collision_toggle": false,
@@ -168,7 +295,22 @@
             "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": true
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "actuator.velocity_limit",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass"
+            ]
           },
           "asset_targets": [
             "urdf+glb"
@@ -193,11 +335,32 @@
             "outputs": [
               "depth",
               "rgb",
-              "seg"
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
             ],
             "batched": true,
             "pbr": "full",
-            "env_map_lighting": true,
+            "lighting": {
+              "lights": [
+                "distant",
+                "point"
+              ],
+              "max_lights": 4,
+              "shadows": false,
+              "soft_shadows": false,
+              "background": [
+                "color"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [],
+              "shadow_lights": null,
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle"
+            },
             "splats": false,
             "deformable_surfaces": false,
             "debug_draw_separate_pass": false,
@@ -213,11 +376,32 @@
                 "outputs": [
                   "depth",
                   "rgb",
-                  "seg"
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
                 ],
                 "batched": true,
                 "pbr": "full",
-                "env_map_lighting": false,
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point"
+                  ],
+                  "max_lights": 4,
+                  "shadows": false,
+                  "soft_shadows": false,
+                  "background": [
+                    "color"
+                  ],
+                  "dome": [
+                    "uniform"
+                  ],
+                  "per_env": [],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle"
+                },
                 "splats": false,
                 "deformable_surfaces": false,
                 "debug_draw_separate_pass": false,
@@ -225,7 +409,12 @@
                   "cuda",
                   "cpu"
                 ],
-                "variants": {}
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
               },
               "batch": {
                 "renderers": [
@@ -234,18 +423,41 @@
                 "outputs": [
                   "depth",
                   "rgb",
-                  "seg"
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
                 ],
                 "batched": true,
                 "pbr": "base_color",
-                "env_map_lighting": false,
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": null,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [],
+                  "dome": [],
+                  "per_env": [],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle"
+                },
                 "splats": false,
                 "deformable_surfaces": false,
                 "debug_draw_separate_pass": false,
                 "devices": [
                   "cuda"
                 ],
-                "variants": {}
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
               },
               "nyx": {
                 "renderers": [
@@ -256,16 +468,40 @@
                 ],
                 "batched": true,
                 "pbr": "scalar",
-                "env_map_lighting": true,
-                "splats": false,
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": null,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [],
+                  "dome": [
+                    "texture",
+                    "uniform"
+                  ],
+                  "per_env": [],
+                  "shadow_lights": null,
+                  "dome_background_coupled": true,
+                  "texture_dome_shadows": "always"
+                },
+                "splats": true,
                 "deformable_surfaces": false,
                 "debug_draw_separate_pass": false,
                 "devices": [
                   "cuda"
                 ],
-                "variants": {}
+                "variants": {},
+                "seg_levels": []
               }
-            }
+            },
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ]
           },
           "asset_targets": [
             "urdf+glb"
@@ -278,7 +514,8 @@
           "extras": "sim",
           "docker": null
         },
-        "native_handle": "genesis.Scene"
+        "native_handle": "genesis.Scene",
+        "purpose": "simulator"
       },
       "counts": {}
     },
@@ -303,7 +540,10 @@
             ],
             "seeding": "none",
             "deterministic": "none",
-            "heterogeneous_slots": false,
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
             "masked_reload": false,
             "body_pose_in_state": true,
             "per_env_collision_toggle": false,
@@ -311,7 +551,24 @@
             "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": true
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "geom.friction",
+              "geom.restitution",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass",
+              "link.restitution"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -335,18 +592,49 @@
             "outputs": [
               "depth",
               "rgb",
-              "seg"
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
             ],
             "batched": true,
             "pbr": "base_color",
-            "env_map_lighting": false,
+            "lighting": {
+              "lights": [
+                "distant",
+                "point",
+                "spot"
+              ],
+              "max_lights": null,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color",
+                "texture"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [
+                "dome",
+                "lights"
+              ],
+              "shadow_lights": null,
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle"
+            },
             "splats": true,
             "deformable_surfaces": false,
             "debug_draw_separate_pass": false,
             "devices": [
               "cuda"
             ],
-            "variants": {}
+            "variants": {},
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -361,7 +649,8 @@
           "extras": "sim",
           "docker": null
         },
-        "native_handle": "MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards"
+        "native_handle": "MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
+        "purpose": "simulator"
       },
       "counts": {}
     }
@@ -373,7 +662,7 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "passed",
-      "seconds": 16.622856221045367,
+      "seconds": 21.19058056198992,
       "drift": [
         {
           "anchor": "mujoco",
@@ -403,11 +692,11 @@
               "max_abs": 0.0
             },
             "arm.joint_position_rad": {
-              "rms": 3.522985581694024e-08,
+              "rms": 3.5227886155776075e-08,
               "max_abs": 1.4901161193847656e-07
             },
             "arm.joint_velocity_rad_s": {
-              "rms": 4.3871695392728737e-07,
+              "rms": 4.394754822262701e-07,
               "max_abs": 1.7285346984863281e-06
             }
           }
@@ -440,12 +729,12 @@
               "max_abs": 0.0
             },
             "arm.joint_position_rad": {
-              "rms": 3.457125032511217e-08,
-              "max_abs": 1.4901161193847656e-07
+              "rms": 3.1901010062059496e-08,
+              "max_abs": 1.1920928955078125e-07
             },
             "arm.joint_velocity_rad_s": {
-              "rms": 4.6965883658540035e-07,
-              "max_abs": 1.8477439880371094e-06
+              "rms": 4.2751520572078277e-07,
+              "max_abs": 1.6987323760986328e-06
             }
           }
         }
@@ -474,7 +763,7 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "passed",
-      "seconds": 2.616539612004999,
+      "seconds": 2.3298767609812785,
       "drift": [
         {
           "anchor": "mujoco",
@@ -504,20 +793,20 @@
               "max_abs": 0.0
             },
             "box.root_translation_m": {
-              "rms": 0.0010358116083529966,
-              "max_abs": 0.003971137106438002
+              "rms": 0.0010358149154112586,
+              "max_abs": 0.003971144557029249
             },
             "box.root_rotation_rad": {
-              "rms": 2.634734531100198e-07,
-              "max_abs": 9.960511577076052e-07
+              "rms": 2.5985116135302344e-07,
+              "max_abs": 9.809826960616821e-07
             },
             "box.root_linear_velocity_m_s": {
-              "rms": 0.051134194490844054,
-              "max_abs": 0.26142656803131104
+              "rms": 0.05113429247007877,
+              "max_abs": 0.2614271640777588
             },
             "box.root_angular_velocity_rad_s": {
-              "rms": 7.810355015434783e-06,
-              "max_abs": 2.7345076887286268e-05
+              "rms": 7.795242319415541e-06,
+              "max_abs": 2.7152504117111675e-05
             }
           }
         },
@@ -549,20 +838,20 @@
               "max_abs": 0.0
             },
             "box.root_translation_m": {
-              "rms": 1.4889081886647355e-07,
-              "max_abs": 1.7820518574460968e-07
+              "rms": 1.4888763532319363e-07,
+              "max_abs": 1.7818821079989173e-07
             },
             "box.root_rotation_rad": {
-              "rms": 2.470908231596916e-07,
-              "max_abs": 9.355701071748323e-07
+              "rms": 2.4708781428027376e-07,
+              "max_abs": 9.355719259778868e-07
             },
             "box.root_linear_velocity_m_s": {
-              "rms": 8.290463686298637e-07,
-              "max_abs": 2.418272970317048e-06
+              "rms": 8.285376271452236e-07,
+              "max_abs": 2.4182768356695306e-06
             },
             "box.root_angular_velocity_rad_s": {
-              "rms": 7.464654216453031e-06,
-              "max_abs": 2.567857336543966e-05
+              "rms": 7.464668113867772e-06,
+              "max_abs": 2.567861884017475e-05
             }
           }
         }
@@ -590,12 +879,6 @@
           "asset": "known_box",
           "role": "render",
           "target": "mjcf",
-          "source_key": null
-        },
-        {
-          "asset": "contact_floor",
-          "role": "physics",
-          "target": "urdf+glb",
           "source_key": null
         },
         {
@@ -636,11 +919,11 @@
           "max_abs": 0.0
         },
         "arm.joint_position_rad": {
-          "rms": 3.522985581694024e-08,
+          "rms": 3.5227886155776075e-08,
           "max_abs": 1.4901161193847656e-07
         },
         "arm.joint_velocity_rad_s": {
-          "rms": 4.3871695392728737e-07,
+          "rms": 4.394754822262701e-07,
           "max_abs": 1.7285346984863281e-06
         }
       }
@@ -673,12 +956,12 @@
           "max_abs": 0.0
         },
         "arm.joint_position_rad": {
-          "rms": 3.457125032511217e-08,
-          "max_abs": 1.4901161193847656e-07
+          "rms": 3.1901010062059496e-08,
+          "max_abs": 1.1920928955078125e-07
         },
         "arm.joint_velocity_rad_s": {
-          "rms": 4.6965883658540035e-07,
-          "max_abs": 1.8477439880371094e-06
+          "rms": 4.2751520572078277e-07,
+          "max_abs": 1.6987323760986328e-06
         }
       }
     },
@@ -710,20 +993,20 @@
           "max_abs": 0.0
         },
         "box.root_translation_m": {
-          "rms": 0.0010358116083529966,
-          "max_abs": 0.003971137106438002
+          "rms": 0.0010358149154112586,
+          "max_abs": 0.003971144557029249
         },
         "box.root_rotation_rad": {
-          "rms": 2.634734531100198e-07,
-          "max_abs": 9.960511577076052e-07
+          "rms": 2.5985116135302344e-07,
+          "max_abs": 9.809826960616821e-07
         },
         "box.root_linear_velocity_m_s": {
-          "rms": 0.051134194490844054,
-          "max_abs": 0.26142656803131104
+          "rms": 0.05113429247007877,
+          "max_abs": 0.2614271640777588
         },
         "box.root_angular_velocity_rad_s": {
-          "rms": 7.810355015434783e-06,
-          "max_abs": 2.7345076887286268e-05
+          "rms": 7.795242319415541e-06,
+          "max_abs": 2.7152504117111675e-05
         }
       }
     },
@@ -755,24 +1038,25 @@
           "max_abs": 0.0
         },
         "box.root_translation_m": {
-          "rms": 1.4889081886647355e-07,
-          "max_abs": 1.7820518574460968e-07
+          "rms": 1.4888763532319363e-07,
+          "max_abs": 1.7818821079989173e-07
         },
         "box.root_rotation_rad": {
-          "rms": 2.470908231596916e-07,
-          "max_abs": 9.355701071748323e-07
+          "rms": 2.4708781428027376e-07,
+          "max_abs": 9.355719259778868e-07
         },
         "box.root_linear_velocity_m_s": {
-          "rms": 8.290463686298637e-07,
-          "max_abs": 2.418272970317048e-06
+          "rms": 8.285376271452236e-07,
+          "max_abs": 2.4182768356695306e-06
         },
         "box.root_angular_velocity_rad_s": {
-          "rms": 7.464654216453031e-06,
-          "max_abs": 2.567857336543966e-05
+          "rms": 7.464668113867772e-06,
+          "max_abs": 2.567861884017475e-05
         }
       }
     }
   ],
   "collection_errors": [],
-  "discovery_error": null
+  "discovery_error": null,
+  "lighting_brightness_ratios": {}
 }

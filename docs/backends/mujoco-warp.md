@@ -44,7 +44,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 
 One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics):
 
-- HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity / link segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.
+- HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity, link, visual or semantic-class segmentation (0 for background). Ray batches compact masked rows for rigid scenes. Pinhole cameras may be mounted on links or sites.
 - Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.
 - **Lighting.** Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture `Background` uses a shared skybox and never illuminates geometry. Textured domes and area lights use [reported fallbacks](../concepts/lighting-and-alternatives.md).
 - **Gaussian splats.** `SplatSpec` accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. A segmentation request in a splat scene raises, because native ids describe rigid geoms, not the visible splats. Splat transforms and skyboxes are fixed at full reload.

@@ -34,11 +34,11 @@ The backend sets `world_timestep` (its physics step times its substeps); `make_w
 | **Paired**: two backends in one process | Before a camera renders, the pipeline calls the renderer's `sync()` with the selected envs' state, including `body_pose` (from forward kinematics if the physics backend doesn't fill it). | `make_world(scene, physics="mujoco", render="reference-camera")` |
 | Remote renderer | The same `sync()` over UniEnv's remote execution | Planned: `make_world` raises `NotImplementedError` for `physics_host` / `render_host` on `main`. |
 
-A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth` and `normals` (rendered background depth is positive infinity), and `-1` for `seg`. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
+A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth` and `normals` (rendered background depth is positive infinity), and `-1` for each `seg_*` output. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
 
 ## The render pipeline
 
-Each camera output can come from a different renderer. `CameraSpec.outputs` maps an output (`"rgb"`, `"depth"`, `"seg"`, `"normals"`, `"rgb_debug"`) to a selector:
+Each camera output can come from a different renderer. `CameraSpec.outputs` maps an output (`"rgb"`, `"depth"`, `"normals"`, `"rgb_debug"` and the four segmentation outputs below) to a selector:
 
 | Selector | Meaning |
 | --- | --- |
@@ -47,16 +47,35 @@ Each camera output can come from a different renderer. `CameraSpec.outputs` maps
 | `"<backend>.<variant>"` | A named variant, e.g. `"mujoco.filament"` |
 | `"overlay"` | Only for `"rgb_debug"`: the core's depth-aware [debug overlay](visualization.md) |
 
-The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know. Segmentation labels are entity and link names (`"arm/upper"`), the same whichever renderer produced them; retrieve the integer-to-label mapping with `world.render_pipeline.segmentation_labels(camera_name)` after the world is built. The `seg` output’s observation metadata also includes `labels`, with JSON-friendly string keys.
+The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know.
 
 Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in metres along the optical axis, `inf` for background. A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
+
+## Segmentation
+
+Select one or more of these outputs in `CameraSpec.outputs`. Each is an `(N, H, W)` **int32** image.
+
+| Output | One ID per | Example label |
+| --- | --- | --- |
+| `seg_entity` | Robot, object, slot or deformable | `target` |
+| `seg_link` | Canonical link | `target.mug/body` |
+| `seg_visual` | Visual mesh or primitive in the asset IR (not a collision shape, triangle or material group) | `arm/upper/shell` |
+| `seg_class` | User-assigned semantic class | `gripper` |
+
+Set `semantic="robot"` on a `RobotSpec` (or on an `ObjectSpec` or `DeformableSpec`), and use `AssetOverrides(links={"left_finger": LinkOverride(semantic="gripper")})` to override individual links. Pixels without a class get `0`, like background. All four outputs use `0` for background and `-1` for rows not rendered by that route.
+
+For each camera and renderer the pipeline asks for the finest geometric level needed, then gathers the other requested IDs from that image. `seg_class` requires at least link IDs. If `seg_entity` is the only requested level, Genesis uses its native entity IDs. MuJoCo and MuJoCo Warp expose native geom hits and map directly to the requested level. A renderer must declare a requested level in `seg_levels`; unsupported requests fail at build time.
+
+The core allocates IDs from scene order, canonical link order, visual IR order, and alphabetical class order. IDs do not change with environment row or rebuild. Each slot has one entity ID; each choice has separate link and visual IDs. After building, query the integer-to-label table with `world.render_pipeline.segmentation_labels("front", "link")`. `output_metadata("front", "seg_link")["labels"]` carries the same table; observation-space metadata stores the IDs as strings, as required by UniEnv's metadata schema.
+
+Entity, slot-choice, camera and output names cannot contain `.` or `/`: those characters separate nested observation keys. Labels are values and may contain both. The former `seg` output has no alias; use `seg_link` for link IDs.
 
 ## Capabilities
 
 Each role declares a frozen dataclass of capabilities that `make_world` checks before importing the simulator:
 
 - `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `slot_modes`, `per_env_overrides`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`, `body_properties_per_env`.
-- `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `batched`, `pbr`, `lighting` (`LightingCapabilities`), `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
+- `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `seg_levels`, `batched`, `pbr`, `lighting` (`LightingCapabilities`), `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
 
 The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, and the device of a fused backend. Each routed variant selects its own [lighting rig](lighting-and-alternatives.md) from the scene and its declared lighting capabilities. `world.render_pipeline.lighting_report()` exposes these choices, and `output_metadata(camera, "rgb")["lighting"]` includes the choice, reason and fallbacks. When a camera uses a splat-capable RGB route, its other geometry passes can explicitly use a rigid-only renderer; `includes_splats` in the output metadata identifies each pass's coverage. A depth-tested overlay requires depth that includes splats.
 
@@ -71,9 +90,9 @@ A scene that needs what a backend lacks fails in `make_world` with the backend a
 Output:
 
 ```text
-fused: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg': 'mujoco.gl'}
-paired: {'rgb': 'reference-camera.points', 'depth': 'reference-camera.points', 'seg': 'reference-camera.points'} (2, 64, 96)
-mixed: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg': 'reference-camera.points'}
+fused: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'mujoco.gl'}
+paired: {'rgb': 'reference-camera.points', 'depth': 'reference-camera.points', 'seg_link': 'reference-camera.points'} (2, 64, 96)
+mixed: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'reference-camera.points'}
 ValueError: Backend 'reference-camera' has no physics role
 ValueError: Backend 'mujoco' timestep 0.003 does not divide 0.02
 ```

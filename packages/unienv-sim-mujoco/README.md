@@ -106,10 +106,28 @@ On a 72-logical-CPU Xeon Gold 6154 with an RTX PRO 6000, FR3 results for
 | 256 | 16 | 3,759 | 962,294 | 1,064 |
 | 1024 | 16 | 823 | 843,164 | 283 |
 
-Warmed 320×240 RGB+depth+seg on GPU 0 took **1.8 ms** on classic GL,
+Warmed 320×240 RGB+depth+link segmentation on GPU 0 took **1.8 ms** on classic GL,
 **12.9 ms** on Filament, or **5.4 ms** with Filament RGB and classic GL
 geometry. Classic combines depth and segmentation in one draw. Filament
-shares a tiled RGB/seg read but MuJoCo 4.0.1 allows only one read per render
+shares a tiled RGB/segmentation read but MuJoCo 4.0.1 allows only one read per render
 submission, so full-precision depth still requires a separate submission.
 These are measurements, not guarantees; throughput changes with scene
 complexity and enabled observations.
+
+## Segmentation lookup cost
+
+Median microseconds for **one** visual-to-link gather on a Xeon Gold 6154 (NumPy, CPU wall time). Each case
+uses the renderer's warmed `int32` frame, 10 warm-ups and 60 samples in a
+separate benchmark process. The measurement excludes native rendering, ID
+packing/readback, transfers and lookup-table creation; it is not frame latency.
+
+| Renderer | 1 env, 320×240 | 1 env, 640×480 | 64 envs, 320×240 | 64 envs, 640×480 |
+| --- | ---: | ---: | ---: | ---: |
+| `mujoco.filament` | 322.9 | 669.0 | 12,513.7 | 63,582.9 |
+| `mujoco.gl` | 185.7 | 669.1 | 12,615.8 | 63,744.7 |
+
+To reproduce from the repository root (in the simulator environment):
+
+```bash
+CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py mujoco.filament
+```

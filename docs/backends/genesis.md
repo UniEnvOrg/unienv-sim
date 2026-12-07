@@ -51,17 +51,20 @@ Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_target
 
 | Variant | Outputs | Materials | Device |
 | --- | --- | --- | --- |
-| `genesis.raster` (default) | RGB, metric optical-axis depth, link segmentation | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU; offscreen OpenGL |
-| `genesis.batch` | RGB, depth, segmentation | Base color and albedo | CUDA; Madrona raster mode |
+| `genesis.raster` (default) | RGB, metric optical-axis depth, entity, link and visual segmentation (plus semantic classes) | GLB base color, metallic / roughness, normal, occlusion and emission maps | CUDA or CPU; offscreen OpenGL |
+| `genesis.batch` | RGB, depth, entity/link/visual/class segmentation | Base color and albedo | CUDA; Madrona raster mode |
 | `genesis.nyx` | RGB, including Gaussian splats | Albedo, scalar roughness / metallic | CUDA; Nyx plugin |
 
 - **Lighting.** Raster has up to four distant or point lights, a uniform dome, and a color background. Madrona batch supports distant, point and spot lights with shadows, but no adjustable dome or background. Nyx supports distant, point and spot lights and uniform or textured domes. Its dome illuminates the scene and is visible as the sky; it cannot be hidden or given an independent background. The Nyx Python SDK does not expose authored area-emitter dimensions. Lighting is shared across Genesis environments; use [ranked alternatives](../concepts/lighting-and-alternatives.md) to choose per variant.
 - **Gaussian splats.** Use `SplatSpec` with standard 3DGS PLY or SPZ (v2 verified). The local asset and world pose use Z-up, with metres and wxyz quaternions. A cloud is shared across environments and Nyx cameras for the life of the build. Differing per-env poses are rejected; splats have no physics state or collisions. Nyx reads opacity logits and log-scales in 3DGS PLY and evaluates authored SH colors (degrees 0, 1 and 3 verified).
+- Raster and batch support entity, link and visual IDs, and semantic classes derived from link or visual IDs. Nyx supplies RGB only.
+  A mixed-level Madrona camera batch maps native geom hits per camera without an extra render.
 - For Nyx RGB with depth or segmentation, route those outputs to `genesis.raster` in `CameraSpec.outputs`. Those passes omit splats (`includes_splats=False` in metadata), and splat-free depth is not valid for the core debug overlay in a scene with splats.
 - For throughput, route all outputs to `genesis.batch` explicitly: the full-PBR raster variant renders environments one by one (its grid mode is one shared viewpoint, not independent cameras), and nothing silently downgrades `genesis.raster` materials. Madrona needs equal native render sizes within a scene and renders the full native batch before masks apply.
 - Camera transforms follow OpenCV; the rasterizer uses the pinhole projection directly. For non-centered or non-square-pixel intrinsics, batch and Nyx render a wider supersampled image and pick the nearest ray per output pixel.
 - The mask selects the returned rows; the native renderer may still render the full camera batch.
 - Segmentation ids are stable within a scene, with names in the output metadata.
+  A supplied render asset with no canonical correspondence for its visual geoms cannot provide `seg_visual`.
 - `rgb_debug` uses the core's depth-tested overlay (with RGB and depth outputs); Genesis has no separate native debug pass.
 - As a separate renderer for another backend's physics, Genesis updates each visual link from the synced canonical link poses; it does not re-simulate. A scene with no Genesis camera requests exports no visuals.
 

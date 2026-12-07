@@ -6,6 +6,7 @@ from unienv_interface.space import DictSpace
 
 from unienv_sim import CameraSpec, Intrinsics, SceneSpec
 from unienv_sim.world import PhysicsCapabilities, RenderCapabilities, RenderPipeline, SimWorld
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 
 class EmptyWorld(SimWorld):
@@ -124,20 +125,19 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])
 def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     class MaskedRenderer(Recorder):
-        capabilities = RenderCapabilities(outputs=frozenset({"rgb", "depth", "normals", "seg"}))
+        capabilities = RenderCapabilities(outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
+                                          seg_levels=frozenset({"entity", "link", "visual"}))
 
         def render(self, requests, mask=None):
             assert mask.any()
+            assert requests["camera"].keys() & SEG_OUTPUTS == {"seg_visual"}
             n = int(mask.sum())
             return {"camera": {"rgb": np.full((n, 4, 6, 3), 42, np.uint8),
                                "depth": np.full((n, 4, 6), np.inf, np.float32),
                                "normals": np.ones((n, 4, 6, 3), np.float32),
-                               "seg": np.full((n, 4, 6), 3, np.int32)}}
+                               "seg_visual": np.zeros((n, 4, 6), np.int32)}}
 
-        def segmentation_labels(self):
-            return {-1: "background", 3: "box/link"}
-
-    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg", "rgb_debug"))
+    outputs = dict.fromkeys(("rgb", "depth", "normals", *sorted(SEG_OUTPUTS), "rgb_debug"))
     outputs["rgb_debug"] = "overlay"
     world = EmptyWorld(SceneSpec(.1, cameras=[CameraSpec("camera", (6, 4), Intrinsics(3, 3, 2, 2), outputs=outputs)]))
     world._compiled = True
@@ -149,28 +149,66 @@ def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     assert np.all(frames["rgb_debug"][mask] == 42) and np.all(frames["rgb_debug"][~mask] == 0)
     assert np.isposinf(frames["depth"][mask]).all() and np.isnan(frames["depth"][~mask]).all()
     assert np.all(frames["normals"][mask] == 1) and np.isnan(frames["normals"][~mask]).all()
-    assert np.all(frames["seg"][mask] == 3) and np.all(frames["seg"][~mask] == -1)
+    for output in SEG_OUTPUTS:
+        assert frames[output].dtype == np.int32
+        assert np.all(frames[output][mask] == 0) and np.all(frames[output][~mask] == -1)
     for output in outputs:
         assert pipeline.output_metadata("camera", output)["render_env_ids"] == np.flatnonzero(mask).tolist()
-    assert pipeline.segmentation_labels("camera")[3] == "box/link"
+    assert pipeline.segmentation_labels("camera", "link") == {0: "background"}
 
 
 def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
     from unienv_sim import SplatSpec
 
-    rigid = RenderCapabilities(renderers=("rigid",))
+    rigid = RenderCapabilities(renderers=("rigid",), outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
+                               seg_levels=frozenset({"entity", "link", "visual"}))
     color = RenderCapabilities(renderers=("cloud",), outputs=frozenset({"rgb"}), splats=True)
-    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid"})
+    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid",
+                                                           **dict.fromkeys(SEG_OUTPUTS, "render.rigid")})
     scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
     caps = {"render": replace(rigid, renderers=("rigid", "cloud"), variants={"rigid": rigid, "cloud": color})}
 
     def build(cam):
-        return RenderPipeline(EmptyWorld(replace(scene, cameras=[cam])), {"render": Recorder()}, capabilities=caps)
+        world = EmptyWorld(replace(scene, cameras=[cam]))
+        world._compiled = True
+        return RenderPipeline(world, {"render": Recorder()}, capabilities=caps)
 
     pipe = build(camera)
     assert pipe.output_metadata("cam", "rgb")["includes_splats"] is True
-    assert pipe.output_metadata("cam", "depth")["includes_splats"] is False
+    for output in {"depth"} | SEG_OUTPUTS:
+        assert pipe.output_metadata("cam", output)["includes_splats"] is False
     with pytest.raises(ValueError, match="splats needed"):
         build(replace(camera, outputs={"rgb": "render.rigid"}))
     with pytest.raises(ValueError, match="overlay needs depth that sees the splats"):
         build(replace(camera, outputs={**camera.outputs, "rgb_debug": "overlay"}))
+
+
+def test_class_route_does_not_steal_link_output_of_another_variant():
+    class SegmentationRecorder(Recorder):
+        capabilities = RenderCapabilities(renderers=("near", "far"), outputs=SEG_OUTPUTS,
+                                          seg_levels=frozenset({"entity", "link", "visual"}))
+
+        def render(self, requests, mask=None):
+            self.calls.append(requests)
+            return {camera: {key: np.zeros((3, 4, 6), np.int32) for key in keys}
+                    for camera, keys in requests.items()}
+
+    scene = SceneSpec(.1, cameras=[CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2),
+                            outputs={"seg_link": "draw.near", "seg_class": "draw.far"})])
+    world = EmptyWorld(scene)
+    world._compiled = True
+    renderer = SegmentationRecorder()
+    pipe = RenderPipeline(world, {"draw": renderer})
+    assert set(pipe.render(["cam"])["cam"]) == {"seg_link", "seg_class"}
+    assert renderer.calls == [{"cam": {"seg_link": "near"}}, {"cam": {"seg_link": "far"}}]
+    assert len(renderer.syncs) == 1
+    assert pipe.output_metadata("cam", "seg_link")["renderer"] == "draw.near"
+    assert pipe.output_metadata("cam", "seg_class")["renderer"] == "draw.far"
+
+
+def test_class_requires_link_or_finer_capability():
+    caps = RenderCapabilities(outputs=SEG_OUTPUTS, seg_levels=frozenset({"entity"}))
+    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"seg_class": None})
+    with pytest.raises(ValueError, match="seg_class needs link or finer"):
+        RenderPipeline(EmptyWorld(SceneSpec(.1, cameras=[camera])), {"render": Recorder()},
+                       capabilities={"render": caps})

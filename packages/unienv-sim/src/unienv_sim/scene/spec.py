@@ -53,6 +53,8 @@ class RobotSpec:
     #: see ``assets.overrides.AssetOverrides``. Serialized with the scene.
     overrides: Optional["AssetOverrides"] = None  # noqa: F821
     resample_on: ResampleOn = "reset"
+    #: Default semantic class for rendered links. None leaves them unclassed.
+    semantic: Optional[str] = None
 
 
 @dataclass
@@ -71,6 +73,8 @@ class ObjectSpec:
     restitution: Optional[Value[float]] = None
     overrides: Optional["AssetOverrides"] = None  # noqa: F821
     resample_on: ResampleOn = "reset"
+    #: Default semantic class for rendered links. None leaves them unclassed.
+    semantic: Optional[str] = None
 
 
 SlotMode = Literal["native", "park", "reload"]
@@ -146,11 +150,13 @@ class DeformableSpec:
     attachments: Sequence[Attachment] = ()
     self_collision: bool = False
     resample_on: ResampleOn = "reset"
+    #: Default semantic class for rendered links. None leaves them unclassed.
+    semantic: Optional[str] = None
 
 
-#: Camera outputs: ``"rgb"``, ``"depth"`` (metres along the optical axis), ``"seg"`` (labels are
-#: entity / link names), ``"normals"``, ``"rgb_debug"`` (rgb with debug drawing, opt-in).
-CameraOutput = Literal["rgb", "depth", "seg", "normals", "rgb_debug"]
+SegmentationLevel = Literal["entity", "link", "visual"]
+#: Depth is in metres along the optical axis. Segmentation outputs are int32 ID images.
+CameraOutput = Literal["rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class", "normals", "rgb_debug"]
 
 
 @dataclass
