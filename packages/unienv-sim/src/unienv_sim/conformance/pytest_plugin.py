@@ -19,6 +19,7 @@ def pytest_addoption(parser):
                      help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
     group.addoption("--anchor-subprocess", action="store_true",
                     help="host the drift anchor in a separate process using the current interpreter")
+    group.addoption("--curobo", action="store_true", help="Run optional CUDA motion-planning conformance")
     group.addoption("--host-sensors", action="store_true", help="run analytic sensor cases with physics in a local RPC host")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
