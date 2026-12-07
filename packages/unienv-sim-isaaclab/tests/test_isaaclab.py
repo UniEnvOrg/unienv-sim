@@ -107,3 +107,53 @@ def test_overlapping_clones_do_not_collide():
         np.testing.assert_allclose(host(world.state()["box"]["root_twist"])[:, :2], 0., atol=1.e-5)
     finally:
         world.close()
+
+
+def test_fixed_box_teleport_moves_collision():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("support", box, fixed=True),
+                                               ObjectSpec("drop", box, pose=Pose((0, 0, .5)))]),
+                       physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        world.write_state({"support": {"root_pose": [[1, 0, 0, 1, 0, 0, 0]]}}, mask=[False, True])
+        with pytest.raises(ValueError, match="fixed"):
+            world.write_state({"support": {"root_twist": [[1, 0, 0, 0, 0, 0]]}}, mask=[False, True])
+        np.testing.assert_allclose(host(world.state()["support"]["root_pose"])[:, :3], [[0, 0, 0], [1, 0, 0]])
+        for _ in range(100):
+            world.step()
+        settled = world.state()
+        np.testing.assert_allclose(host(settled["support"]["root_twist"]), 0.)
+        z = host(settled["drop"]["root_pose"])[:, 2]
+        assert .16 < z[0] < .24 and z[1] < -.5, z
+    finally:
+        world.close()
+
+
+def test_fixed_robot_teleport_survives_step():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("set UNIENV_ISAAC_BACKEND in an installed Isaac Lab environment")
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, host, initialize
+
+    world = make_world(arm_scene(), physics=backend, num_envs=2)
+    try:
+        initialize(world)
+        before = host(world.body_poses("arm")).copy()
+        world.write_state({"arm": {"root_pose": [[.4, 0, .5, 1, 0, 0, 0]]}}, mask=[False, True])
+        after = host(world.body_poses("arm"))
+        np.testing.assert_allclose(after[1, :, :3] - before[1, :, :3],
+                                   np.broadcast_to([.4, 0, 0], after[1, :, :3].shape), atol=1.e-6)
+        for _ in range(12):
+            world.step()
+        np.testing.assert_allclose(host(world.state()["arm"]["root_pose"])[:, :3],
+                                   [[0., 0., .5], [.4, 0., .5]], atol=1.e-5)
+    finally:
+        world.close()
