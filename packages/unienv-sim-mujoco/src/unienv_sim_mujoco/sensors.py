@@ -151,7 +151,7 @@ def wrench(world, entity, link):
     return read
 
 
-def tactile(world, entity, link, pose, size, shape, depth):
+def _ragged_tactile(world, entity, link, pose, size, shape, depth):
     from .model import mj
 
     bid = world._ordinary[entity].body_id(world._model, link)
@@ -162,7 +162,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     mj.mju_quat2Mat(local_rot, np.asarray(pose.quat))
     local_rot = local_rot.reshape(3, 3)
 
-    def read():
+    def read(selected=None, positions=None, quaternions=None):
         out = np.zeros((world.batch_size, ny, nx))
         valid = world._contact_valid
         out[~valid] = np.nan
@@ -171,7 +171,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
         # of the contact arena, much cheaper than materializing each mjContact.
         rows, points, forces, centers, rotations = [], [], [], [], []
         force_buffer = np.empty((0, 6))
-        for row in np.flatnonzero(valid):
+        for row in np.flatnonzero(valid) if selected is None else selected:
             data = world._sim.snapshot(row)
             if not data.ncon:
                 continue
@@ -187,8 +187,13 @@ def tactile(world, entity, link, pose, size, shape, depth):
                 force_buffer = np.empty((len(indices), 6))
             for i, index in enumerate(indices):
                 mj.mj_contactForce(model, data, int(index), force_buffer[i])
-            p = data.xmat[bid].reshape(3, 3)
-            centers.append(data.xpos[bid] + p @ pose.position)
+            if positions is None:
+                p, center = data.xmat[bid].reshape(3, 3), data.xpos[bid]
+            else:
+                matrix = np.empty(9)
+                mj.mju_quat2Mat(matrix, quaternions[row])
+                p, center = matrix.reshape(3, 3), positions[row]
+            centers.append(center + p @ pose.position)
             rotations.append(p @ local_rot)
             rows.append(np.full(len(indices), row, np.intp))
             points.append(contacts.pos[indices])
