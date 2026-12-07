@@ -256,7 +256,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._scene = gs.Scene(show_viewer=False, **args)
         if physics:
             _native_options.observe(self)
-            from ._native import add_plane
+            from ._native.plane import add_plane
 
             for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
                 handle = physics_assets[key]
@@ -328,7 +328,7 @@ class GenesisWorld(SimWorld, Renderer):
         return result
 
     def _create_native(self, morph, name, ir, sampled_friction=()):
-        from ._native import add_rigid
+        from ._native.description import add_rigid
 
         return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
@@ -898,7 +898,7 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.segmentation.bind(entity, BACKDROP, link, source)
 
     def _build_visual_only(self, sample, folder):
-        from ._native import add_plane
+        from ._native.plane import add_plane
 
         # Each visible link is an independent kinematic root; sync consumes canonical link
         # poses instead of trying to run the other simulator's articulation in Genesis.

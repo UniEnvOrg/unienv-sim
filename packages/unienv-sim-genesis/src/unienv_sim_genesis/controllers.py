@@ -8,7 +8,7 @@ from unienv_sim.controllers._ik_model import IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 
-from ._native import tendon_couplings
+from ._native.couplings import tendon_couplings
 
 
 class GenesisIK:
