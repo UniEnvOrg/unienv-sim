@@ -540,6 +540,40 @@ def test_raster_survives_refused_madrona_rebuild():
         world.close()
 
 
+def test_fresh_raster_draws_after_successful_madrona_rebuild():
+    _device('batch')
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+
+    def build(variant):
+        return make_world(SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                                    lighting=Lighting(lights=[DistantLight('key', illuminance=1200.,
+                                                                           pose=Pose(quat=(0., 1., 0., 0.)))]),
+                                    cameras=[CameraSpec('cam', (64, 48), Intrinsics(50., 50., 32., 24.),
+                                                        outputs={'rgb': f'genesis.{variant}'})]),
+                          physics='genesis', num_envs=2)
+
+    def rgb(world):
+        return host(world.render_pipeline.render(['cam'])['cam']['rgb']).copy()
+
+    batch = build('batch')
+    try:
+        initialize(batch)
+        baseline = rgb(batch)
+        batch.render_pipeline.set_light('key', illuminance=50.)
+        assert np.any(rgb(batch) != baseline)
+        assert batch._cameras._batch_rebuilds == 1
+    finally:
+        batch.close()
+    # An already-live raster context is unsafe; a fresh context works.
+    raster = build('raster')
+    try:
+        initialize(raster)
+        assert rgb(raster).shape == (2, 48, 64, 3)
+    finally:
+        raster.close()
+
+
 def test_park_envelope_error_precedes_plane_error():
     from types import SimpleNamespace
 
