@@ -16,9 +16,9 @@ from ..scene.spec import SceneSpec
 from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
 from .capabilities import RenderCapabilities
-from .sim_world import Role
-from .segmentation import SegmentationTable
 from .lighting import ResolvedLighting
+from .segmentation import SegmentationTable
+from .sim_world import Role
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
 RenderRequests = Mapping[str, Mapping[str, str]]
@@ -54,6 +54,7 @@ class Renderer(ABC):
         except (AttributeError, KeyError):
             raise KeyError(f"No built render native element {name!r}") from None
 
+    # Keep in sync with SimWorld.lighting until the render-role API is shared.
     def lighting(self, variant: str) -> ResolvedLighting:
         """The build-time lighting plan for a routed variant (no native API involved)."""
         return self._lighting_plans[variant]

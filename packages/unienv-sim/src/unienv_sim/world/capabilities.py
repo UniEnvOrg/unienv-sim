@@ -3,11 +3,16 @@ before importing the simulator, and the generated support matrix is built from t
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS, SCALAR_CHANNELS, MaterialChannel
+from ..scene.material_channels import (
+    BASE_COLOR_CHANNELS,
+    MATERIAL_CHANNELS,
+    SCALAR_CHANNELS,
+    MaterialChannel,
+)
 from ..scene.spec import ParticleKind, SegmentationLevel, SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
@@ -203,6 +208,10 @@ class RenderCapabilities:
 
     def draws_splats(self, output: str) -> bool:
         return self.splats and (self.splat_outputs is None or output in self.splat_outputs)
+
+    def for_variant(self, variant: str) -> RenderCapabilities:
+        """A variant without a dedicated capability table inherits this one."""
+        return self.variants.get(variant, self)
 
     def __post_init__(self):
         if self.splat_outputs is not None and (not self.splats or not self.splat_outputs <= self.outputs):

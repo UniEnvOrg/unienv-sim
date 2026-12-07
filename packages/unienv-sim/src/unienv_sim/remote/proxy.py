@@ -16,12 +16,15 @@ from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
-from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
+from .documents import (
+    archive_assets,
+    pack_lighting,
+    pack_sample,
+    pack_segmentation,
+    scene_document,
+)
 from .endpoint import _PARITY_OPS, _WIRE
 from .launch import Session
-
-
-_TARGET_FIELD = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
 
 def _parity_result(op, response):
@@ -404,7 +407,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._host_node_cache
 
     @contextmanager
-    def _sensor_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+    def _control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
         previous = self._interval, self._interval_results, self._interval_targets, self._interval_state
         self._interval, self._interval_results = (ticks, dt), None
         self._interval_targets = [] if defer_targets else None
@@ -490,7 +493,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         if self._interval_targets is not None:
             # Validate before queuing so a bad action raises at the setter,
             # not after later hooks or as a remote solver-step error.
-            if (field := _TARGET_FIELD.get(kind)) is None:
+            if (field := f.ACTUATOR_TARGET_FIELDS.get(kind)) is None:
                 raise ValueError(f"Unknown actuator target kind {kind!r}")
             actuators = self.asset_ir(entity).actuators
             matching = tuple(i for i, a in enumerate(actuators) if a.kind == kind)

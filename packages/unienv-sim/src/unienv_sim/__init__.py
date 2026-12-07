@@ -10,13 +10,34 @@ from ._lazy import resolve as _resolve
 __version__ = "0.0.1"
 
 if _TYPE_CHECKING:
-    from .scene import *  # noqa: F401,F403
-    from .world import (SimWorld, Renderer, RenderPipeline, PhysicsCapabilities, RenderCapabilities, Graphics,
-                        LightingCapabilities, EntityIndex, IndexMaps, make_world, make_env)
-    from .assets import (Asset, AssetHandle, Assets, AssetIR, AssetSelection, AssetError, Diagnostic,
-                         MeshImport, RestGeometry, rest_geometry)
-    from .remote import HostConfig
+    from .assets import (
+        Asset,
+        AssetError,
+        AssetHandle,
+        AssetIR,
+        Assets,
+        AssetSelection,
+        Diagnostic,
+        MeshImport,
+        RestGeometry,
+        rest_geometry,
+    )
     from .nodes.native import HostNode, NativeNode, NodeVariants
+    from .remote import HostConfig
+    from .scene import *  # noqa: F401,F403
+    from .world import (
+        EntityIndex,
+        Graphics,
+        IndexMaps,
+        LightingCapabilities,
+        PhysicsCapabilities,
+        RenderCapabilities,
+        Renderer,
+        RenderPipeline,
+        SimWorld,
+        make_env,
+        make_world,
+    )
 
 _exports = {
     name: f"{module}:{name}"

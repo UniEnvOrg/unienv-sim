@@ -1,20 +1,20 @@
 """Host selection and ownership. UniEnv owns the network connection and framing."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Mapping
-from threading import Event, Thread
-from uuid import uuid4
 import logging
-from math import isfinite
 import os
 import signal
 import socket
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
+from math import isfinite
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+from typing import Mapping
+from uuid import uuid4
 
 from ..assets._cache import root as cache_root
 

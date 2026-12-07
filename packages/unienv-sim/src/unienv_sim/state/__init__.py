@@ -1,13 +1,18 @@
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 
 from .._lazy import resolve as _resolve
-
 from .fields import *  # noqa: F401,F403  (field name constants)
-from .fields import StateDict, Level, NATIVE, L0_FIELDS, L1_FIELDS, OPTIONAL_FIELDS
+from .fields import L0_FIELDS, L1_FIELDS, NATIVE, OPTIONAL_FIELDS, Level, StateDict
 from .layout import joint_slices
 
 if _TYPE_CHECKING:
-    from .compat import Mismatch, CompatibilityReport, check_compatible, select, body_poses_from_joints
+    from .compat import (
+        CompatibilityReport,
+        Mismatch,
+        body_poses_from_joints,
+        check_compatible,
+        select,
+    )
     from .spaces import deformable_state_space, entity_state_space
 
 _exports = {

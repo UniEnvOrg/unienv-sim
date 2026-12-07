@@ -7,20 +7,11 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional, Tuple
 
 import numpy as np
-from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.sample import _mask_ids
-from ..scene.spec import Pose
+from ..state._arrays import to_numpy as _numpy
 
 Color = Tuple[float, float, float, float]
-
-
-def _numpy(value):
-    if isinstance(value, Pose):
-        return np.asarray((*value.position, *value.quat))
-    if hasattr(value, "__dlpack__") and not isinstance(value, np.ndarray):
-        return get_backend_from_tensor(value).to_numpy(value)
-    return np.asarray(value)
 
 
 @dataclass(frozen=True, eq=False)

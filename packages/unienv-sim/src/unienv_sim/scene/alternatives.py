@@ -23,8 +23,20 @@ the import/export loss report).
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import (Any, Callable, Collection, Generic, Iterable, Literal, Mapping, Optional, Sequence, Tuple,
-                    TypeVar, Union)
+from typing import (
+    Any,
+    Callable,
+    Collection,
+    Generic,
+    Iterable,
+    Literal,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+    TypeVar,
+    Union,
+)
 
 from .parity import FallbackItem  # re-exported for existing callers
 

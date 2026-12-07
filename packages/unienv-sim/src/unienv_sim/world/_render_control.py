@@ -5,7 +5,13 @@ import numpy as np
 
 from ..scene.alternatives import as_alternatives
 from ..scene.dist import Dist, Fixed
-from ..scene.sample import DOME_FIELDS, LIGHT_FIELDS, SceneSample, _plain, normalize_pose_rows
+from ..scene.sample import (
+    DOME_FIELDS,
+    LIGHT_FIELDS,
+    SceneSample,
+    _plain,
+    normalize_pose_rows,
+)
 from ..viz.api import _numpy
 from .lighting import _background, _convert_light
 
@@ -78,7 +84,7 @@ class RuntimeRenderControl:
     def _has_direct(self, name, plan):
         # A light currently below the row's capacity cut can still be edited;
         # changing its brightness or pose can make it a winner next frame.
-        source = next((l for l in plan.selection.value.lights if l.name == name), None)
+        source = next((light for light in plan.selection.value.lights if light.name == name), None)
         return source is not None and _convert_light(source, plan.capabilities, lambda _item: None) is not None
 
     def _lighting_sample(self):
@@ -88,7 +94,7 @@ class RuntimeRenderControl:
 
     def _light_options(self, name):
         options = [index for index in self._plans_by_option
-                   if any(l.name == name for l in self._authored_options[index].lights)]
+                   if any(light.name == name for light in self._authored_options[index].lights)]
         if not any(self._has_direct(name, plan) for i in options for _, _, plan in self._plans_by_option[i]):
             raise ValueError(f"No renderer draws light {name!r}")
         return options
@@ -122,9 +128,9 @@ class RuntimeRenderControl:
             for _, _, plan in plans:
                 rigs = plan.batch(sample)
                 visible = self._draws_dome_background(plan)
-                authored_names = {l.name for l in plan.selection.value.lights}
+                authored_names = {light.name for light in plan.selection.value.lights}
                 if any(r.dome is not None or (visible and r.background is not None)
-                       or any(l.name not in authored_names for l in r.lights) for r in rigs):
+                       or any(light.name not in authored_names for light in r.lights) for r in rigs):
                     indices.append(index)
                     break
         if not indices:
@@ -172,7 +178,7 @@ class RuntimeRenderControl:
     def has_runtime_render_state(self):
         """Whether state recording should include render state, even before the first edit."""
         return (self._runtime_used or any(c.runtime_control for c in self._cameras.values())
-                or any((rig.dome is not None and rig.dome.runtime_control) or any(l.runtime_control for l in rig.lights)
+                or any((rig.dome is not None and rig.dome.runtime_control) or any(light.runtime_control for light in rig.lights)
                        for rig in self._authored_options.values()))
 
     def _write_runtime(self, paths, ids, *, snapshot=False, validate_only=False):
@@ -193,7 +199,7 @@ class RuntimeRenderControl:
                     raise ValueError(f"Invalid render state path {'.'.join(path)}")
                 rig = self._authored_options[path[2]]
                 if len(path) == 6 and path[3] == "lights" and field in LIGHT_FIELDS:
-                    spec = next((l for l in rig.lights if l.name == path[4]), None)
+                    spec = next((light for light in rig.lights if light.name == path[4]), None)
                     label = f"light {path[4]!r}"
                     stream = ("light", path[4], field)
                 elif len(path) == 5 and path[3] == "dome" and field in DOME_FIELDS:

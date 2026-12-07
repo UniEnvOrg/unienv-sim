@@ -20,8 +20,8 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 from .alternatives import Alternatives
+from .dist import ResampleOn, Value
 from .native import NativeElement
-from .dist import Dist, ResampleOn, Value
 
 Vec3 = Tuple[float, float, float]
 QuatWXYZ = Tuple[float, float, float, float]

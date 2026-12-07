@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..world.sim_world import SimWorld
 from ..world.capabilities import PhysicsCapabilities
+from ..world.sim_world import SimWorld
 from .episode import NP
 from .replay import _array_tree
 
@@ -67,10 +67,11 @@ class EpisodeRenderer:
     """
 
     def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None):
-        from ..plugins import BackendSpec, PhysicsRole, backends
-        from ..assets._resources import fingerprint
-        from ..world.make import _compose
         from unienv_interface.space.space_utils.batch_utils import batch_space
+
+        from ..assets._resources import fingerprint
+        from ..plugins import BackendSpec, PhysicsRole, backends
+        from ..world.make import _compose
 
         self.episode = episode
         scene = episode.scene()

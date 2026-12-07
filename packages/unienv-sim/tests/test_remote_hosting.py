@@ -799,7 +799,7 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
         monkeypatch.setattr(world._composed_world, "_call", call)
         with pytest.raises(ValueError, match="finite actuator values"):
             env.step(np.full((2, 2), np.nan))
-        with world._sensor_interval(4, world.scene.control_dt, defer_targets=True):
+        with world._control_interval(4, world.scene.control_dt, defer_targets=True):
             for values, kwargs, message in (
                 (np.zeros((1, 2)), {}, "finite actuator values"),
                 (np.zeros((2, 2)), {"actuator_ids": [0, 7]}, "Invalid position actuator IDs"),

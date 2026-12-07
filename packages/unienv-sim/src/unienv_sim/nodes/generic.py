@@ -258,11 +258,8 @@ class ActuatorTargetNode(_GenericNode):
                                          if a.kind == self.kind and a.joint in joints)
         if not ids:
             raise ValueError(f"Entity {self.entity!r} has no matching {self.kind} actuators")
-        actuator_space = self.world.state_space[self.entity][{
-            "position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT,
-        }[self.kind]]
-        self._command_field = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL,
-                               "effort": f.ACTUATOR_EFFORT}[self.kind]
+        self._command_field = f.ACTUATOR_TARGET_FIELDS[self.kind]
+        actuator_space = self.world.state_space[self.entity][self._command_field]
         self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[self.kind]
         self._command_ids = self._array(ids, self.backend.default_index_dtype)
         layout = joint_slices(ir)

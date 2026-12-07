@@ -7,7 +7,7 @@ from pathlib import Path, PurePath
 import numpy as np
 
 from ..assets._cache import export_cached
-from ..assets.asset import Assets, _FORMATS, _format
+from ..assets.asset import _FORMATS, Assets, _format
 from ..assets.convert import LossEntry, LossReport, get_exporter
 from ..assets.exporters.ir_json import read
 from ..assets.overrides import AssetOverrides
@@ -182,7 +182,7 @@ def open_lighting(doc, lighting, spec, *, num_envs):
         consumer = f"{spec.name}.{variant}"
         if variant not in caps.renderers or row["consumer"] != consumer:
             raise ValueError(f"Invalid hosted lighting consumer {row['consumer']!r}")
-        native = caps.variants.get(variant, caps).lighting
+        native = caps.for_variant(variant).lighting
         index = row["index"]
         if type(index) is not int or not 0 <= index < len(options):
             raise ValueError(f"{consumer}: invalid hosted lighting option index {index!r}")

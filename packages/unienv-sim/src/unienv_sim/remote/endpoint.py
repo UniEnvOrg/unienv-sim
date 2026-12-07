@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from math import isfinite
 from dataclasses import asdict
+from math import isfinite
 from queue import Queue
 from threading import get_ident
 from uuid import uuid4
@@ -21,8 +21,8 @@ from ..world._native_elements import apply_native, bind_native, plan_native
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
-from .sensors import HostSensors
 from .nodes import HostNodes
+from .sensors import HostSensors
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
@@ -236,7 +236,7 @@ class Endpoint(DataTransformation):
             caps = spec.render.capabilities
             if unknown := set(variants) - set(caps.renderers):
                 raise ValueError(f"Unknown renderer variants: {sorted(unknown)}")
-            active = {v: caps.variants.get(v, caps) for v in variants}
+            active = {v: caps.for_variant(v) for v in variants}
             setup = _load(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
@@ -292,6 +292,7 @@ class Endpoint(DataTransformation):
             obj._scene_values = sample.values
         if "render" in self.roles:
             from dataclasses import replace
+
             from ..scene._codec import decode
             from ..scene.spec import Background, Pose, SplatSpec
 

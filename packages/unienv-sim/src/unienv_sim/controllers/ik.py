@@ -5,7 +5,6 @@ from importlib.util import find_spec
 from tempfile import TemporaryDirectory
 
 import numpy as np
-
 from unienv_interface.backends import NumpyComputeBackend
 
 from ..state.kinematics import _joint_motion, compose_pose

@@ -8,6 +8,10 @@ class GraphicsUnavailable(ValueError):
     """No usable local drawing path matched the request."""
 
 
+def device_kind(device):
+    return getattr(device, "platform", str(device).partition(":")[0])
+
+
 def configure_graphics(backend, variants, options, *, available=None, extra_options=()):
     """Select (API, device) for each routed variant. A backend probe can return a
     reason when a declared path is unavailable, or None when it can be tried.

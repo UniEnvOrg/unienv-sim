@@ -1,12 +1,12 @@
 """Generated option schemas, cold resolution, and native build evidence."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from functools import lru_cache
-from importlib import metadata, resources
 import json
 import math
 import warnings
+from collections.abc import Mapping
+from functools import lru_cache
+from importlib import metadata, resources
 
 from ..assets._source_selection import consumer_keys
 from ..plugins._metadata import installed_version

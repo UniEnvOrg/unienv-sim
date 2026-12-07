@@ -10,7 +10,8 @@ Backend authors implement:
 - ``compile``: compile / start the simulation. Called in after_reload.
 - ``step``, ``state``, ``state_space``, ``write_state``, ``set_actuator_targets``, ``index``, ``native``.
 Optional: ``prepare`` (reload stage 2, e.g. spawn and clone before starting), ``reset_envs``
-(clear transient solver state), ``reload_envs`` (masked reload, with the ``masked_reload`` capability).
+(clear transient solver state), ``reload_envs`` (masked reload, with the ``masked_reload`` capability),
+``seed_rng``, ``apply_reset_sample``, ``bind_deformable_attachments`` and ``park_slot_choice``.
 
 The core does the rest: it samples the scene per environment, writes the sampled initial states
 through ``write_state`` after compile and on every reset, parks inactive slot choices, and checks
@@ -23,21 +24,32 @@ from abc import ABC, abstractmethod
 from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
-
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
-from ..scene.sample import SceneSample, SceneSampler, _mask_ids
 from ..scene.parity import FallbackItem
+from ..scene.sample import SceneSample, SceneSampler, _mask_ids
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, SceneSpec, VolumeGrid
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
-from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
+from ..state.layout import (
+    joint_reference_position,
+    joint_slices,
+    slot_asset_key,
+    slot_entity,
+)
 from ..viz.api import Viz
-from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, deformable_adapter_decisions, sensor_decision, slot_decision
+from ._build_report import (
+    DEFORMABLE_RULES,
+    OVERRIDE_RULES,
+    BuildReport,
+    deformable_adapter_decisions,
+    sensor_decision,
+    slot_decision,
+)
 from ._controller_state import ControllerState
 from ._native_elements import apply_native, bind_native
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
@@ -94,6 +106,7 @@ class SimWorld(World, ABC):
         self._controller_state = ControllerState(self)
         self._parity = BuildReport()
 
+    # Keep in sync with Renderer.lighting until the render-role API is shared.
     def lighting(self, variant: str):
         """The build-time lighting plan for a routed variant of this fused world."""
         return self._lighting_plans[variant]
@@ -343,7 +356,7 @@ class SimWorld(World, ABC):
         planned = self._parity.status in {"frozen", "building"}
         ledger = self._parity.records()
         for name, row in deformables.items():
-            # At freeze the compatibility accessors still describe the plan.
+            # Before compile the deformable table describes the planned fallbacks.
             # Once applied, show exactly the shared ledger's records instead.
             if not planned:
                 row["fallbacks"] = [item for item in ledger if item["role"] == "physics"

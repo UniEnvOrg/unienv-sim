@@ -5,12 +5,10 @@ from __future__ import annotations
 import logging
 import warnings
 from dataclasses import replace
+from typing import Any, Mapping, Optional, Sequence
 from weakref import ref
 
-from typing import Any, Mapping, Optional, Sequence
-
 import numpy as np
-
 from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.alternatives import SelectionError
@@ -20,8 +18,14 @@ from ..state.kinematics import mounted_camera_pose
 from ..viz.api import _numpy
 from ._build_report import OUTPUT_RULES, output_id
 from ._render_control import RuntimeRenderControl
+from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
-from .segmentation import SEG_OUTPUTS, SegmentationTable, gather_ids, segmentation_sources
+from .segmentation import (
+    SEG_OUTPUTS,
+    SegmentationTable,
+    gather_ids,
+    segmentation_sources,
+)
 from .sim_world import SimWorld
 
 
@@ -39,12 +43,6 @@ class _PublishedImage:
     @property
     def __array_interface__(self):
         return self._array.__array_interface__
-
-
-def _variant_caps(capabilities, route):
-    backend, variant = route
-    caps = capabilities[backend]
-    return caps.variants.get(variant, caps)
 
 
 def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
@@ -82,7 +80,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if variant not in caps.renderers:
                 refuse("output.instance.unsupported", camera, output, selector,
                        f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
-            caps = caps.variants.get(variant, caps)
+            caps = caps.for_variant(variant)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} "
@@ -115,9 +113,9 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
-            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).draws_splats("rgb")
+            rgb_has_splats = rgb_route is not None and capabilities[rgb_route[0]].for_variant(rgb_route[1]).draws_splats("rgb")
             for output, route in selected.items():
-                if route is None or _variant_caps(capabilities, route).draws_splats(output):
+                if route is None or capabilities[route[0]].for_variant(route[1]).draws_splats(output):
                     continue
                 # An explicit geometry route can exclude splats even if that
                 # variant could render RGB splats (e.g. Blender). Do not silently
@@ -135,7 +133,8 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if not {"rgb", "depth"} <= selected.keys():
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
-            if scene.splats and not _variant_caps(capabilities, selected["depth"]).draws_splats("depth"):
+            depth_backend, depth_variant = selected["depth"]
+            if scene.splats and not capabilities[depth_backend].for_variant(depth_variant).draws_splats("depth"):
                 refuse("output.splats.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
@@ -144,7 +143,6 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
     return routes
-
 
 
 def _output_spec(camera, output, xp):
@@ -211,7 +209,7 @@ class RenderPipeline(RuntimeRenderControl):
             for name, variant in sorted(variants):
                 caps = self.capabilities[name]
                 lighting.setdefault(name, {})[variant] = resolve(
-                    world.scene.lighting, caps.variants.get(variant, caps).lighting,
+                    world.scene.lighting, caps.for_variant(variant).lighting,
                     consumer=f"{name}.{variant}", override_keys=(f"{name}.{variant}", f"{name}:render", name, "*"),
                     num_envs=world.batch_size)
         self._lighting = lighting
@@ -289,13 +287,16 @@ class RenderPipeline(RuntimeRenderControl):
         device = getattr(self.world, "device", None)
         # Backends may resolve a default device in their constructor even when
         # make_world(device=...) was not specified. Validate the resolved one.
-        output_device = getattr(device, "platform", str(device).partition(":")[0]) if device is not None else None
+        output_device = device_kind(device) if device is not None else None
         self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
                                fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
     def _depth_normals(self, camera, output):
-        return output == "normals" and _variant_caps(self.capabilities, self._routes[camera][output]).depth_normals
+        if output != "normals":
+            return False
+        backend, variant = self._routes[camera][output]
+        return self.capabilities[backend].for_variant(variant).depth_normals
 
     def _native_output(self, camera, output):
         if self._depth_normals(camera, output):
@@ -313,7 +314,7 @@ class RenderPipeline(RuntimeRenderControl):
             plans[camera] = sources = {}
             for (backend, variant), keys in groups.items():
                 caps = self.capabilities[backend]
-                levels = caps.variants.get(variant, caps).seg_levels
+                levels = caps.for_variant(variant).seg_levels
                 sources.update(segmentation_sources(keys, levels))
         return plans
 
@@ -341,7 +342,6 @@ class RenderPipeline(RuntimeRenderControl):
         for instance, variants in grouped.items():
             sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
             if len(sample.env_ids):
-                from .renderer import Renderer
 
                 trace = getattr(instance, "_parity_render_decisions", None)
                 entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
@@ -366,7 +366,7 @@ class RenderPipeline(RuntimeRenderControl):
                     ledger.add(OUTPUT_RULES.decide("output.segmentation.derive", subject, detail=f"{source} → {output}",
                                                    **args), outputs=(subject,))
                 if (route is not None and self.world.scene.splats
-                        and not _variant_caps(self.capabilities, route).draws_splats(output)):
+                        and not self.capabilities[route[0]].for_variant(route[1]).draws_splats(output)):
                     for splat in self.world.scene.splats:
                         item = OUTPUT_RULES.decide("output.splats.rigid_only", f"splat/{splat.name}",
                                                    subject=splat.name, **args)
@@ -403,7 +403,7 @@ class RenderPipeline(RuntimeRenderControl):
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()
                 if data["backdrop"]["kind"] == "splat":
-                    data.setdefault("includes_splats", _variant_caps(self.capabilities, route).draws_splats(output))
+                    data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats(output))
             if output in {"rgb", "rgb_debug"}:
                 plan = self._lighting[backend][variant]
                 data.setdefault("lighting", plan.selection.to_metadata())
@@ -424,7 +424,7 @@ class RenderPipeline(RuntimeRenderControl):
         if route is None and "includes_splats" in rgb:
             data["includes_splats"] = rgb["includes_splats"]
         if self.world.scene.splats and route is not None:
-            data.setdefault("includes_splats", _variant_caps(self.capabilities, route).draws_splats(output))
+            data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats(output))
         if self._backdrops and route is not None:
             data.setdefault("includes_splats", False)
         if output in SEG_OUTPUTS:

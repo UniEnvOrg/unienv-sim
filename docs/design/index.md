@@ -1090,7 +1090,7 @@ BACKEND = BackendSpec(
         renderer="unienv_sim_drake.render:DrakeRenderer",
         asset_targets=("gltf",),                              # visual export: no collision
         capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg_link"), batched=False,
-                                        pbr="base_color", splats=False),
+                                        material_channels=frozenset({"base_color"})),
     ),
     contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
     hosting=Hosting(python=">=3.10", extras="sim", docker="ghcr.io/me/drake-sim:1.2"),

@@ -23,14 +23,26 @@ from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.sample import _mask_ids
 from ..scene.spec import CameraOutput, SceneSpec
+from ..state._arrays import to_numpy
 from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
-from ._build_report import BuildReport, DEFORMABLE_RULES, OUTPUT_RULES, OVERRIDE_RULES, SLOT_RULES, WORLD_RULES, output_id
+from ._build_report import (
+    DEFORMABLE_RULES,
+    OUTPUT_RULES,
+    OVERRIDE_RULES,
+    SLOT_RULES,
+    WORLD_RULES,
+    BuildReport,
+    output_id,
+)
 from ._native_elements import plan_native
-from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
+from .capabilities import resolve_slot_modes
+from .graphics import device_kind
 from .lighting import resolve
-from .native_options import render_groups as resolve_native_render, resolve as resolve_native_options, validate_sections
+from .native_options import render_groups as resolve_native_render
+from .native_options import resolve as resolve_native_options
+from .native_options import validate_sections
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -109,7 +121,7 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
     if default in variants:
         variants = (default, *(v for v in variants if v != default))
     by_variant = {v: _assets(assets, backend, "render", variant=v,
-                             authored_materials=caps.variants.get(v, caps).resolve_authored_materials) for v in variants}
+                             authored_materials=caps.for_variant(v).resolve_authored_materials) for v in variants}
     groups = {}
     for variant, handles in by_variant.items():
         signature = []
@@ -130,10 +142,6 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
     return tuple(tuple(group) for group in groups.values()), by_variant
 
 
-def _device_kind(device):
-    return getattr(device, "platform", str(device).split(":")[0])
-
-
 def _refuse(rules, rule, subject, message, *, consumer, role):
     item = rules.decide(rule, subject, detail=message, consumer=consumer, role=role)
     raise SelectionError(message, items=(item,))
@@ -145,7 +153,7 @@ def _physics_checks(scene, spec, num_envs, device):
         _refuse(WORLD_RULES, "world.batch.unsupported", "world/environments",
                 f"Backend {spec.name!r} supports only one environment", consumer=f"{spec.name}:physics", role="physics")
     if device is not None:
-        kind = _device_kind(device)
+        kind = device_kind(device)
         if kind not in caps.devices:
             _refuse(WORLD_RULES, "world.device.unsupported", "world/device",
                     f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}",
@@ -444,7 +452,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             if r.render.renderer != spec.physics.world:
                 _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
                         f"Backend {name!r} must declare one implementation class for fused roles", consumer=name, role="render")
-            if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
+            if device is not None and device_kind(device) not in r.render.capabilities.output_devices:
                 _refuse(OUTPUT_RULES, "output.device.unsupported", f"renderer/{name}",
                         f"Backend {name!r} cannot return fused output arrays on {device!r}; "
                         f"offers {r.render.capabilities.output_devices}", consumer=name, role="render")
@@ -452,20 +460,20 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     # Until the world exists masks are host data. Device masks are materialized
     # only for this one setup-time capability check.
     if render_mask is not None and hasattr(render_mask, "__dlpack__") and not isinstance(render_mask, np.ndarray):
-        from unienv_interface.backends import get_backend_from_tensor
 
-        rows = get_backend_from_tensor(render_mask).to_numpy(render_mask)
+        rows = to_numpy(render_mask)
     else:
         rows = render_mask
     routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
-                     fused_device=_device_kind(device) if device is not None else None)
+                     fused_device=device_kind(device) if device is not None else None)
+    override_keys = installed_keys({name: status.spec for name, status in discovered.items()})
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
-        check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in discovered.items()}),
+        check_override_keys(scene.lighting, override_keys,
                             what="lighting")
     if scene.backdrop is not None:
         if not isinstance(scene.backdrop, Alternatives):
             raise TypeError("SceneSpec.backdrop must be Alternatives or None")
-        check_override_keys(scene.backdrop, installed_keys({name: status.spec for name, status in discovered.items()}),
+        check_override_keys(scene.backdrop, override_keys,
                             what="backdrop")
     plans = {}
     # Build the recipe for each routed variant before importing either simulator role.
@@ -475,7 +483,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         consumer = f"{name}.{variant}"
         families = tuple(f for f in render_specs[name].families if f != name)
         keys = consumer_keys(name, "render", families, variant)
-        plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
+        plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.for_variant(variant).lighting,
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
     p_host = by_backend(physics, physics_host)
     if render_host is not None and default is None:
@@ -519,7 +527,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         for selector, material in replacements(asset.overrides):
             what = f"{entity}: material override {selector}"
             validate_replacement(material, what)
-            check_override_keys(material, installed_keys({name: status.spec for name, status in discovered.items()}), what=what)
+            check_override_keys(material, override_keys, what=what)
         if playback_modes is None:
             try:
                 validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
@@ -555,7 +563,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         for (name, variant), outputs in sorted(outputs_by_route.items()):
             spec_for = render_specs[name]
             caps = capabilities[name]
-            plan = resolve_backdrop(scene.backdrop, caps.variants.get(variant, caps), plans[name][variant],
+            plan = resolve_backdrop(scene.backdrop, caps.for_variant(variant), plans[name][variant],
                                     backend=name, variant=variant, keys=consumer_keys(name, "render", spec_for.families, variant),
                                     outputs=outputs, asset_for=backdrop_asset)
             backdrop_plans.setdefault(name, {})[variant] = plan
@@ -635,7 +643,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     paths, instance_options, group_variants = {}, {}, {}
     for name, rs in render_specs.items():
         caps = rs.render.capabilities
-        active = {v: caps.variants.get(v, caps) for b, v in sorted(variants) if b == name}
+        active = {v: caps.for_variant(v) for b, v in sorted(variants) if b == name}
         settings = dict(render_options.get(name, {}))
         for key in ("graphics", "device"):
             if isinstance(value := settings.get(key), Mapping) and (unknown := value.keys() - active.keys()):
@@ -692,8 +700,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             for i, group in enumerate(groups):
                 active = group_variants[name, i]
                 rc = r.render.capabilities
-                output_devices = set.intersection(*(set(rc.variants.get(v, rc).output_devices) for v in active)) if active else rc.output_devices
-                output_device = device if device is None or _device_kind(device) in output_devices else None
+                output_devices = set.intersection(*(set(rc.for_variant(v).output_devices) for v in active)) if active else rc.output_devices
+                output_device = device if device is None or device_kind(device) in output_devices else None
                 if name == physics and not i:
                     renderer = world
                 elif host is None:
@@ -805,7 +813,7 @@ class _SimWorldEnv(WorldEnv):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         copies = [recorder._before_step(self, action) for recorder in self._recorders]
-        interval = getattr(self.world, "_sensor_interval", None)
+        interval = getattr(self.world, "_control_interval", None)
         if interval is None:
             result = super().step(action)
         else:
@@ -833,9 +841,8 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     Pass the initial seed to :func:`make_world` to avoid rebuilding on a seeded first reset.
     A task's ``success`` info remains promoted in either mode.
     """
-    from ..nodes.task import TaskNode
-
     from ..nodes.native import compose_nodes
+    from ..nodes.task import TaskNode
 
     if isinstance(world, _ComposedWorld):
         matching = world._composed_backends()
@@ -881,9 +888,13 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     else:
         combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
                                      promote_keys={"info": ["success"]})
+    from ..nodes.generic import (
+        ActuatorTargetNode,
+        JointStateNode,
+        LinkPoseNode,
+        RootPoseNode,
+    )
     from ..nodes.recording import RecordingNode
-
-    from ..nodes.generic import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode
 
     recorders = tuple(combined.get_nodes_by_type(RecordingNode))
     # Only defer a known action writer, without custom lifecycle hooks that
