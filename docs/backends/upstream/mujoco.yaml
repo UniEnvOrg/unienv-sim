@@ -82,3 +82,10 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The attachment compiler preserves the equivalent source-local primitive fits with mixed fitting flags.
   probe: null
+- feature: asset.mjcf.embedded_mocap
+  rung: refused
+  fallback: Author the target as a separate scene object or native world-level node rather than embedding it inside an entity's MJCF tree.
+  reason: A native mocap body has to be a fixed direct child of the world. Entity placement adds a parent; stripping the mocap flag to make that model compile would change its kinematic role. Reproduced with the Menagerie Panda MJX single-cube scene.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Top-level mocap bodies can be mapped to separate scene nodes with equivalent placement and state.
+  probe: null
