@@ -24,9 +24,6 @@ _MANIFEST = 'UniEnv Recording'
 _FALLBACK_CAMERA = 'unienv_overview'
 
 
-def _grid_center(placed):
-    offsets = np.asarray([row.offset for row in placed])
-    return (offsets.min(axis=0) + offsets.max(axis=0)) / 2
 
 
 @dataclass(frozen=True)
@@ -92,24 +89,23 @@ def _open_playback(rows, variant, frame_packet=None):
 def _place_frame(playback, renderer, placed, sink, variant, index):
     playback.prepare(index)
     playback.sync(renderer)
+    fallback = getattr(playback, 'fallback_view', None)
     for env, row in enumerate(placed):
         sink.row = row
         renderer._place(env, env, sink)
         renderer._place_splats(env, True, sink)
         for name, camera in renderer._cameras.items():
             pose = renderer._camera_pose(camera, env, env)
-            if renderer._cameras[name].name == _FALLBACK_CAMERA:
+            if fallback is not None and name == _FALLBACK_CAMERA:
                 pose = pose.copy()
-                pose[:3] -= row.offset
-                pose[:3] += _grid_center(placed)
-                pose[2] += np.linalg.norm(np.ptp([item.offset for item in placed], axis=0))
+                pose[:3] += fallback - row.offset
             renderer._set_camera(camera, pose, obj=row.cameras[name], sink=sink)
         rig = renderer._apply_rig(variant, env, sink=sink, world=False, light_objects=row.lights)
         if env == 0:
             sink.world_lighting(renderer, rig)
 
 
-def _build_rows(renderer, ids, offsets):
+def _build_rows(playback, renderer, ids, offsets):
     bpy, scene = renderer._bpy, renderer.native
     template_camera = scene.camera
     sim = bpy.data.collections.new('sim')
@@ -117,6 +113,11 @@ def _build_rows(renderer, ids, offsets):
     scene['unienv_recording'] = True
     scene.collection.children.link(sim)
     placed = [PlacedRow(renderer, i, offsets[i], sim) for i in ids]
+    if not playback.episode.scene().cameras:
+        xyz = np.asarray(list(offsets.values()))
+        low, high = xyz.min(axis=0), xyz.max(axis=0)
+        playback.fallback_view = (low + high) / 2
+        playback.fallback_view[2] += np.linalg.norm(high - low)
     for row in placed:
         row.bindings()
         for name in renderer._cameras:
@@ -145,6 +146,9 @@ def _set_range(scene, frames, dt):
 
 def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2., variant='cycles', frame_packet=None):
     """Bake an episode or aligned batch to `.blend` without running physics.
+
+    ``envs`` selects global IDs; the source can be a single episode, a sequence,
+    or a mapping from IDs to one aligned episode per row.
 
     ``frame_packet(source, frame_index)`` may supply L0 ``physics`` and optional
     ``render`` snapshots from another replay implementation; ``None`` denotes
@@ -182,7 +186,7 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
         with ExitStack() as cleanup:
             cleanup.callback(sink.close)
             cleanup.enter_context(renderer.native_changes())
-            placed = _build_rows(renderer, ids, offsets)
+            placed = _build_rows(playback, renderer, ids, offsets)
             camera = scene.camera
             for n in range(frames):
                 sink.frame = n + 1
@@ -441,7 +445,7 @@ def verify_blend(path, episode, *, frame_packet=None):
         with _open_playback(rows, variant, frame_packet) as playback:
             renderer = playback.world.render_pipeline.renderer_for_route(('blender', variant))
             with renderer.native_changes():
-                placed = _build_rows(renderer, ids, offsets)
+                placed = _build_rows(playback, renderer, ids, offsets)
                 sink = _VerifySink(path, scene, objects)
                 for n in range(frames):
                     sink.frame = n + 1

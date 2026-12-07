@@ -301,3 +301,22 @@ def test_slot_visibility_and_replay_callback_are_baked(bpy, tmp_path):
         data = obj.animation_data
         curve = action_get_channelbag_for_slot(data.action, data.action_slot).fcurves.find('hide_render')
         assert [curve.evaluate(frame) for frame in (1, 2, 3)] == expected
+
+
+def test_camera_free_episode_creates_a_grid_preview(bpy, tmp_path):
+    from unienv_sim_blender.export import verify_blend
+
+    sources = _record(num_envs=2, steps=1)
+    scene = sources[0].scene()
+    scene.cameras = []
+    for source in sources:
+        source.metadata['scene'] = scene.to_dict()
+        source.metadata['sampled_scene'].pop('main')
+    path = tmp_path / 'camera-free.blend'
+    export_blend(sources, path, layout='row', spacing=3.)
+    assert verify_blend(path, sources)
+    with bpy.data.libraries.load(str(path)) as (src, dst):
+        dst.scenes = src.scenes
+    scene, = dst.scenes
+    assert scene.camera['unienv_path'] == 'cameras/unienv_overview'
+    assert tuple(scene.camera.location) == pytest.approx((1.5, 0., 8.))
