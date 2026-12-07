@@ -45,14 +45,14 @@ class Audit:
                                    detail=detail, expected=expected, actual=actual, tolerance=tolerance,
                                    source=self.source.get(subject)))
 
-    def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None):
+    def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None):
         if expected is None or actual is None or (isinstance(expected, str) or isinstance(actual, str)):
             close = expected == actual
         else:
             a, b = np.asarray(expected), np.asarray(actual)
             close = a.shape == b.shape and np.isfinite(a).all() and np.isfinite(b).all() and np.allclose(a, b, atol=atol, rtol=rtol)
         self.item(check, subject, 'passed' if close else 'failed', detail=detail, expected=expected, actual=actual,
-                  tolerance={'absolute': atol, 'relative': rtol})
+                  tolerance={'absolute': atol, 'relative': rtol}, category=category, cause=cause)
 
     def result(self):
         summary = {name: {status: n for (check, status), n in self.counts.items() if check == name}
@@ -176,6 +176,23 @@ def _static(a, model):
 def _cloud(shape, out):
     from .exporters._mesh import collision_mesh
 
+    from ._resources import resolve
+    from .ir import Mesh
+
+    # MuJoCo's OBJ cooker includes position records that are not referenced by
+    # any triangle; trimesh's OBJ loader drops them. For MJCF-origin colliders
+    # compare the same authored point cloud, without changing portable meshes.
+    ir = getattr(out, 'ir', None)
+    if (isinstance(shape, Mesh) and ir is not None and ir.provenance is not None
+            and ir.provenance.source_format == 'mjcf' and getattr(out, 'backend', None) in {'mujoco', 'mjwarp', 'mjx'}):
+        path = resolve(out.ir, shape.path)
+        if path.suffix.lower() == '.obj':
+            with path.open(encoding='utf-8', errors='replace') as stream:
+                rows = [line.split()[1:4] for line in stream if line.lstrip().startswith(('v ', 'v\t'))]
+            if rows:
+                vertices = np.asarray(rows, dtype=float)
+                ref = shape.reference
+                return ((vertices - ref.position) @ rotation(ref.quat)) * shape.scale
     return np.asarray(collision_mesh(out, shape).vertices)
 
 
@@ -222,7 +239,7 @@ def _collisions(a, model, seed):
 
     if 'geoms' not in model:
         return
-    out = SimpleNamespace(ir=a.ir, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
+    out = SimpleNamespace(ir=a.ir, backend=a.backend, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
     for link in a.ir.links:
         native = model['geoms'].get(link.name, [])
         expected = link.collisions
@@ -379,6 +396,13 @@ def _step_response(a, world, entity, initial):
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
     friction = np.asarray([j.friction for j in joints], dtype=float)
+    if a.backend == 'isaaclab':
+        for j in joints:
+            if j.friction:
+                a.item('joint.dry_friction', j.name, 'failed', category='dropped', cause='upstream',
+                       expected=j.friction, actual=None,
+                       detail='PhysX uses load-dependent joint friction; the IR specifies absolute force or torque')
+        friction = np.zeros_like(friction)
     by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
     baseline = {}
     for kind, entries in by_kind.items():
@@ -398,6 +422,9 @@ def _step_response(a, world, entity, initial):
         elapsed = world.step()
         return _host_state(world, entity)[f.JOINT_VEL][0], elapsed
 
+    # Determine the baseline once. Keep the response local: if the command
+    # cannot overcome a dry-friction bound within this perturbation, the
+    # probe has inadequate signal rather than evidence of a changed drive.
     rest, dt = step()
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
@@ -418,8 +445,6 @@ def _step_response(a, world, entity, initial):
                     'effort': 1.}[kind]
             if kind == 'effort':
                 span = max(span, 2.5 * friction[i])
-            elif gain:
-                span = max(span, 2.5 * friction[i] / abs(gain))
             sign = 1. if hi-x >= x-lo else -1.
             room = hi-x if sign > 0 else x-lo
             caps = (d.effort_limit, joint.limits.effort if joint.limits else None)
@@ -428,11 +453,17 @@ def _step_response(a, world, entity, initial):
             if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
                 a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
                 continue
-            observed, elapsed = step(kind, column, delta)
             # First-order step with implicit linear damping on *all* DOFs;
             # preserve dynamic coupling and affine mimic constraints.
-            effective = reduced + elapsed * (projection.T @ np.diag(damping) @ projection)
-            dv = _impulse_response(effective, projection, projection[i] * gain * delta * elapsed, friction, elapsed)
+            effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
+            dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
+            if abs(dv[i]) <= a.tol.response_velocity and np.any(friction):
+                a.item('actuator_response', d.name, 'unavailable', detail='predicted response is below the probe resolution with dry friction')
+                continue
+            observed, elapsed = step(kind, column, delta)
+            if not np.isclose(dt, elapsed, rtol=1e-6):
+                a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
+                continue
             a.compare('actuator_response', d.name, float(dv[i]), float(observed[i]-rest[i]),
                       atol=a.tol.response_velocity, rtol=a.tol.response_rtol,
                       detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction')
