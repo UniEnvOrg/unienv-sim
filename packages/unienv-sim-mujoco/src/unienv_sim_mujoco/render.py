@@ -8,6 +8,8 @@ import numpy as np
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 
+from .gpu import make_classic, validate_gpu
+from .image_passes import classic_geometry, normals_from_depth
 from .model import mj, native_id, native_spec
 
 
@@ -52,6 +54,9 @@ def attach_visual(parent, path, part, handle):
 class ClassicGL:
     def _add_cameras_lights(self, scene, sample):
         self._gl = {}
+        self._render_metadata = {}
+        options = scene.physics.backends.get("mujoco", {}) if self._render_only else self.options
+        self._gpu = validate_gpu(options.get("render_gpu"))
         self._filament = None
         self._vis_option = mj.MjvOption()
         self._vis_option.sitegroup[:] = 0
@@ -61,8 +66,10 @@ class ClassicGL:
         self._render_sample = dict(sample.values)
         if "render" not in self.roles:
             return
-        if scene.lighting.env_map is not None:
-            raise ValueError("mujoco.gl: scene environment maps are not supported")
+        self._environments, self._env_rows = [], [(None, 0.)] * self.batch_size
+        if scene.cameras and scene.lighting.env_map is not None:
+            from .ibl import add_environment
+            self._environments, self._env_rows = add_environment(self._spec, sample)
         for i, c in enumerate(scene.cameras):
             k = c.intrinsics
             if isinstance(k, str) or not np.all(np.isfinite((k.fx, k.fy, k.cx, k.cy, c.near, c.far))) or not (
@@ -89,6 +96,7 @@ class ClassicGL:
         m = self._model
         self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
         self._light_ids = [native_id(m, "light", f"__light{i}") for i in range(len(self._lights))]
+        self._env_ids = {name: native_id(m, "light", name) for name in self._environments}
         self._geom_labels = np.zeros(m.ngeom, np.int32)
         self._labels = {0: "background"}
         labels = {}
@@ -189,8 +197,32 @@ class ClassicGL:
             pose = compose_pose(parent if offset is None else compose_pose(parent, offset), pose)
         return pose
 
+    def _renderer(self, variant, camera):
+        if variant == "filament":
+            if self._filament is None:
+                from .filament import Filament
+                self._filament = Filament(self._model, self._vis_option, self._gpu)
+                self._render_metadata[variant] = self._filament.metadata
+            return self._filament
+        w, h = camera.resolution
+        if (w, h) not in self._gl:
+            m = self._model
+            self._gl[w, h], self._render_metadata[variant] = make_classic(
+                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu)
+            self._gl[w, h]._unienv_geoms = self._gl[w, h].scene.geoms
+        return self._gl[w, h]
+
+    def output_metadata(self, camera, output, renderer):
+        self._renderer(renderer, self._cameras[camera])
+        metadata = dict(self._render_metadata[renderer])
+        if output == "normals":
+            metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
+        return metadata
+
     def render(self, requests, mask=None):
         rows = self._ids(mask)
+        if not self._render_only:
+            self._refresh(rows)
         if self._render_only and not self._synced_rows[rows].all():
             raise ValueError("mujoco.gl: sync selected environments before rendering")
         m = self._model
@@ -207,21 +239,20 @@ class ClassicGL:
                 for key, variant in outputs.items():
                     if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
                         raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
-                    channels, dtype = {"depth": ((), np.float32), "seg": ((), np.int32)}.get(key, ((3,), np.uint8))
+                    channels, dtype = {"depth": ((), np.float32), "seg": ((), np.int32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8))
                     frames[key] = np.empty((len(rows), h, w, *channels), dtype)
                 if not len(rows) or not outputs:
                     continue
                 classic = {key for key, variant in outputs.items() if variant == "gl"}
                 filament = {key for key, variant in outputs.items() if variant == "filament"}
-                if classic and (w, h) not in self._gl:
-                    self._gl[w, h] = mj.Renderer(m, height=h, width=w, max_geom=max(10000, m.ngeom * 2 + 512))
-                if filament and self._filament is None:
-                    from .filament import Filament
-                    self._filament = Filament(m, self._vis_option)
-                renderer = self._gl.get((w, h))
+                if self._env_ids and classic & {"rgb", "rgb_debug"}:
+                    raise ValueError("mujoco.gl: environment lighting requires mujoco.filament RGB")
+                renderer = self._renderer("gl", c) if classic else None
+                if filament:
+                    self._renderer("filament", c)
                 m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
                 for i, row in enumerate(rows):
-                    d = self._data[row]
+                    d = self._render_data(row)
                     m.geom_group[:] = groups
                     for part in self._parts.values():
                         if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
@@ -242,35 +273,29 @@ class ClassicGL:
                     if "rgb_debug" in outputs:
                         debug_rows.add(row)
                     if filament:
-                        self._filament.prepare(m, d, self._light_ids, m.light_diffuse[self._light_ids])
-                        # Debug last, so even a failed debug draw cannot taint clean outputs.
-                        for key in sorted(filament, key=lambda k: k == "rgb_debug"):
-                            frames[key][i] = self._filament.render(d, c, pose, cid, key, self._geom_labels,
-                                                                  self._append_debug, row)
+                        native = filament - {"normals"}
+                        if "normals" in filament:
+                            native |= {"depth", "seg"}
+                        env_name, intensity = self._env_rows[row]
+                        self._filament.prepare(m, d, self._light_ids, m.light_diffuse[self._light_ids],
+                                               self._env_ids.values(), self._env_ids.get(env_name), intensity)
+                        results = self._filament.render(d, c, pose, cid, native, self._geom_labels, self._append_debug, row)
+                        for key in filament:
+                            frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
+                                              if key == "normals" else results[key])
                     if not classic:
                         continue
                     renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
-                    # Clean outputs must be rendered before the optional debug geometry is added.
                     if "rgb" in classic:
                         renderer.render(out=frames["rgb"][i])
-                    if "depth" in classic:
-                        renderer.enable_depth_rendering()
-                        renderer.render(out=frames["depth"][i])
-                        renderer.disable_depth_rendering()
-                        depth = frames["depth"][i]
-                        n, z = np.float32(m.vis.map.znear * m.stat.extent), np.float32(m.vis.map.zfar * m.stat.extent)
-                        # Match the classic renderer's float32 reconstruction at reverse-Z=0.
-                        c0 = np.float32(.5) * ((z+n)/(z-n)) - np.float32(.5)
-                        d0 = z*n / (z-n)
-                        far_pixel = np.float32(np.float64(d0) / c0)
-                        depth[depth >= far_pixel] = np.inf
-                    if "seg" in classic:
-                        renderer.enable_segmentation_rendering()
-                        native = renderer.render()
-                        renderer.disable_segmentation_rendering()
-                        geom = native[..., 1] == mj.mjtObj.mjOBJ_GEOM
-                        frames["seg"][i].fill(0)
-                        frames["seg"][i][geom] = self._geom_labels[native[..., 0][geom]]
+                    native = classic & {"depth", "seg"}
+                    if "normals" in classic:
+                        native |= {"depth", "seg"}
+                    if native:
+                        results = classic_geometry(renderer, native, m, self._geom_labels)
+                        for key in classic & {"depth", "seg", "normals"}:
+                            frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
+                                              if key == "normals" else results[key])
                     if "rgb_debug" in classic:
                         self._append_debug(renderer.scene, row)
                         renderer.render(out=frames["rgb_debug"][i])
