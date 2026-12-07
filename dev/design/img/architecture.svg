@@ -1,0 +1,83 @@
+<svg viewBox="0 0 1040 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered architecture" width="1040" height="600">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a8492"/></marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .bx { stroke: #9aa3ad; stroke-width: 1; rx: 9; }
+    .t { font-size: 14px; font-weight: 650; fill: #1f2328; }
+    .s { font-size: 12px; fill: #1f2328; opacity: .78; }
+    .lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; fill: #1f2328; opacity: .55; }
+  </style>
+  <rect width="1040" height="600" fill="#ffffff"/>
+  <g style="color: #1f2328">
+  <!-- Tasks -->
+  <text x="14" y="26" class="lbl">TASKS AND APPS</text>
+  <rect x="14" y="34" width="1012" height="58" class="bx" fill="#f1e1e1"/>
+  <text x="34" y="58" class="t">Task nodes</text><text x="34" y="78" class="s">reward / success / termination over standard nodes</text>
+  <text x="380" y="58" class="t">Policies and benchmarks</text><text x="380" y="78" class="s">UniEnv Policy, eval protocol, MCP</text>
+  <text x="680" y="58" class="t">Data</text><text x="680" y="78" class="s">replay buffers, LeRobot export, re-render</text>
+
+  <!-- Generic nodes + components -->
+  <text x="14" y="118" class="lbl">GENERIC NODES (written once, every backend)</text>
+  <rect x="14" y="126" width="560" height="104" class="bx" fill="#ece3f3"/>
+  <rect x="28" y="140" width="128" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="40" y="163" class="t">JointState</text><text x="40" y="183" class="s">q, q̇, targets</text><text x="40" y="199" class="s">canonical order</text>
+  <rect x="164" y="140" width="128" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="176" y="163" class="t">Link / EEF pose</text><text x="176" y="183" class="s">from body poses</text><text x="176" y="199" class="s">in the snapshot</text>
+  <rect x="300" y="140" width="128" height="76" rx="8" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.6"/>
+  <text x="312" y="163" class="t">Controllers</text><text x="312" y="183" class="s">EEF / delta / twist</text><text x="312" y="199" class="s">PyRoki · cuRobo</text>
+  <rect x="436" y="140" width="126" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="448" y="163" class="t">Record / viz</text><text x="448" y="183" class="s">L0 state stream,</text><text x="448" y="199" class="s">web viewer</text>
+
+  <text x="590" y="118" class="lbl">COMPONENTS (per backend role, if capable)</text>
+  <rect x="586" y="126" width="440" height="104" class="bx" fill="#ece3f3"/>
+  <rect x="600" y="140" width="96" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="610" y="163" class="t">Camera</text><text x="610" y="183" class="s">rgb / depth</text><text x="610" y="199" class="s">render role</text>
+  <rect x="704" y="140" width="96" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="714" y="163" class="t">Contact</text><text x="714" y="183" class="s">IMU, tactile</text><text x="714" y="199" class="s">physics role</text>
+  <rect x="808" y="140" width="96" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="818" y="163" class="t">Body props</text><text x="818" y="183" class="s">mass, friction</text><text x="818" y="199" class="s">physics role</text>
+  <rect x="912" y="140" width="100" height="76" rx="8" fill="#ffffff" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <text x="922" y="163" class="t">Native</text><text x="922" y="183" class="s">backend-only,</text><text x="922" y="199" class="s">declared</text>
+
+  <!-- World handler -->
+  <text x="14" y="256" class="lbl">BACKENDS (PHYSICS AND / OR RENDER ROLE)</text>
+  <rect x="14" y="264" width="1012" height="150" class="bx" fill="#e3efe2"/>
+  <text x="34" y="290" class="t">Physics World: build(scene, physics assets) · lifecycle · state() · write_state() · set_actuator_targets() · index maps</text>
+  <text x="34" y="310" class="t">Renderer: build(scene, visual assets) · sync(state) · render(cameras) → rgb / depth / seg · fused if one backend has both</text>
+  <g>
+    <rect x="34"  y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="46" y="352" class="t">MuJoCo (CPU)</text><text x="46" y="372" class="s">physics + render</text><text x="46" y="388" class="s">reference · Filament</text>
+    <rect x="198" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="210" y="352" class="t">MJX</text><text x="210" y="372" class="s">physics only</text><text x="210" y="388" class="s">FuncWorld (JAX)</text>
+    <rect x="362" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="374" y="352" class="t">MuJoCo Warp</text><text x="374" y="372" class="s">physics + render</text><text x="374" y="388" class="s">GPU · ray-traced cams</text>
+    <rect x="526" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="538" y="352" class="t">Genesis</text><text x="538" y="372" class="s">physics + render</text><text x="538" y="388" class="s">multi-physics · Nyx</text>
+    <rect x="690" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="702" y="352" class="t">Isaac Sim / Lab</text><text x="702" y="372" class="s">physics + render</text><text x="702" y="388" class="s">PhysX / Newton · RTX</text>
+    <rect x="854" y="328" width="156" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="866" y="352" class="t">Blender</text><text x="866" y="372" class="s">render only</text><text x="866" y="388" class="s">Cycles / EEVEE</text>
+  </g>
+
+  <!-- Foundations -->
+  <text x="14" y="440" class="lbl">SCENE AND ASSETS (simulator-independent)</text>
+  <rect x="14" y="448" width="500" height="134" class="bx" fill="#f4ead9"/>
+  <text x="34" y="474" class="t">SceneSpec</text>
+  <text x="34" y="494" class="s">robots · objects · cameras · lights · env maps · splats</text>
+  <text x="34" y="510" class="s">SI units · Z-up · wxyz · canonical joint order</text>
+  <text x="34" y="538" class="t">Asset IR + converters</text>
+  <text x="34" y="558" class="s">URDF · MJCF · USD · glTF → IR → per-backend export</text>
+  <text x="34" y="574" class="s">loss report · content-addressed cache · parity checks</text>
+  <text x="540" y="440" class="lbl">UNIENV CORE (exists today)</text>
+  <rect x="526" y="448" width="500" height="134" class="bx" fill="#dbe8f4"/>
+  <text x="546" y="474" class="t">World / WorldNode / FuncWorld</text>
+  <text x="546" y="494" class="s">priority lifecycle, reload_stage2, composer, wrappers</text>
+  <text x="546" y="522" class="t">Spaces + metadata · XBArray backends</text>
+  <text x="546" y="542" class="s">kind, units, frame, rotation · numpy / torch / JAX</text>
+  <text x="546" y="566" class="t">Remote execution</text>
+  <text x="790" y="566" class="s">worlds and nodes in other envs</text>
+
+  <!-- arrows -->
+  <line x1="520" y1="92" x2="520" y2="124" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="540" y1="230" x2="540" y2="262" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="806" y1="230" x2="806" y2="262" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="420" y1="414" x2="420" y2="446" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="776" y1="414" x2="776" y2="446" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar)"/>
+  </g>
+</svg>

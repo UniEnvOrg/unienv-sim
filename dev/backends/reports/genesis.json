@@ -1,0 +1,5759 @@
+{
+  "schema_version": 1,
+  "core_version": "0.0.1",
+  "exit_code": 0,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "numpy": "2.3.5",
+    "unienv": "0.0.1b16",
+    "mujoco": "4.0.1"
+  },
+  "backends": {
+    "genesis": {
+      "distribution": "unienv-sim-genesis",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "genesis",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2",
+          "Deformables": ">=1,<2",
+          "Particles": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_genesis.world:GenesisWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cuda",
+              "cpu"
+            ],
+            "seeding": "global",
+            "deterministic": "per_process",
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
+            "masked_reload": false,
+            "body_pose_in_state": true,
+            "per_env_collision_toggle": false,
+            "loop_closures": true,
+            "tendons": true,
+            "deformables": [
+              "cloth",
+              "volume"
+            ],
+            "particles": [
+              "elastoplastic",
+              "granular",
+              "liquid",
+              "snow"
+            ],
+            "deformable_attachments": [
+              "cloth",
+              "volume"
+            ],
+            "deformable_self_collision": [
+              "cloth"
+            ],
+            "deformable_one_way": [],
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "actuator.velocity_limit",
+              "geom.friction",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass"
+            ],
+            "worlds_per_process": null,
+            "unsupported_internal_joints": [],
+            "derived_sensors": [
+              "ForceTorque",
+              "IMU",
+              "JointTorque",
+              "Range",
+              "Tactile"
+            ]
+          },
+          "asset_targets": [
+            "urdf+glb"
+          ],
+          "components": {
+            "Deformables": "unienv_sim.components.contracts:Deformables",
+            "Particles": "unienv_sim.components.contracts:Particles",
+            "Contact": "unienv_sim_genesis.components:Contact",
+            "BodyProperties": "unienv_sim_genesis.components:BodyProperties"
+          },
+          "overrides": {
+            "EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
+            "IMU": "unienv_sim_genesis.sensors:IMU",
+            "Range": "unienv_sim_genesis.sensors:Range"
+          },
+          "world_type": "world",
+          "hosted_components": [],
+          "host_nodes": {}
+        },
+        "render": {
+          "renderer": "unienv_sim_genesis.world:GenesisWorld",
+          "capabilities": {
+            "renderers": [
+              "raster",
+              "batch",
+              "nyx"
+            ],
+            "outputs": [
+              "depth",
+              "normals",
+              "rgb",
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
+            ],
+            "batched": true,
+            "pbr": "scalar",
+            "lighting": {
+              "lights": [
+                "distant",
+                "point"
+              ],
+              "max_lights": 4,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [],
+              "shadow_lights": [
+                "distant"
+              ],
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle",
+              "uniform_dome_shadows": "never",
+              "spot_profile": "cosine_power",
+              "shared_shadow_switch": true
+            },
+            "splats": false,
+            "deformable_surfaces": true,
+            "particle_surfaces": true,
+            "debug_draw_separate_pass": false,
+            "output_devices": [
+              "cuda",
+              "cpu"
+            ],
+            "graphics": [
+              {
+                "api": "opengl-egl",
+                "devices": [
+                  "gpu:opengl"
+                ],
+                "verified": [
+                  "gpu:opengl"
+                ]
+              },
+              {
+                "api": "opengl-osmesa",
+                "devices": [
+                  "cpu"
+                ],
+                "verified": []
+              }
+            ],
+            "variants": {
+              "raster": {
+                "renderers": [
+                  "raster"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "scalar",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point"
+                  ],
+                  "max_lights": 4,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color"
+                  ],
+                  "dome": [
+                    "uniform"
+                  ],
+                  "per_env": [],
+                  "shadow_lights": [
+                    "distant"
+                  ],
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle",
+                  "uniform_dome_shadows": "never",
+                  "spot_profile": "cosine_power",
+                  "shared_shadow_switch": true
+                },
+                "splats": false,
+                "deformable_surfaces": true,
+                "particle_surfaces": true,
+                "debug_draw_separate_pass": false,
+                "output_devices": [
+                  "cuda",
+                  "cpu"
+                ],
+                "graphics": [
+                  {
+                    "api": "opengl-egl",
+                    "devices": [
+                      "gpu:opengl"
+                    ],
+                    "verified": [
+                      "gpu:opengl"
+                    ]
+                  },
+                  {
+                    "api": "opengl-osmesa",
+                    "devices": [
+                      "cpu"
+                    ],
+                    "verified": []
+                  }
+                ],
+                "variants": {},
+                "material_channels": [
+                  "base_color",
+                  "base_color_texture",
+                  "emissive",
+                  "emissive_texture",
+                  "metallic",
+                  "metallic_roughness_texture",
+                  "normal_texture",
+                  "occlusion_texture",
+                  "roughness"
+                ],
+                "splat_outputs": null,
+                "classic_material": false,
+                "resolve_authored_materials": true,
+                "material_alpha_test": false,
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ],
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false
+              },
+              "batch": {
+                "renderers": [
+                  "batch"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "base_color",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": null,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [],
+                  "dome": [],
+                  "per_env": [],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle",
+                  "uniform_dome_shadows": "toggle",
+                  "spot_profile": "cutoff",
+                  "shared_shadow_switch": false
+                },
+                "splats": false,
+                "deformable_surfaces": false,
+                "particle_surfaces": false,
+                "debug_draw_separate_pass": false,
+                "output_devices": [
+                  "cuda"
+                ],
+                "graphics": [
+                  {
+                    "api": "madrona",
+                    "devices": [
+                      "nvidia:cuda"
+                    ],
+                    "verified": [
+                      "nvidia:cuda"
+                    ]
+                  }
+                ],
+                "variants": {},
+                "material_channels": [
+                  "base_color",
+                  "base_color_texture"
+                ],
+                "splat_outputs": null,
+                "classic_material": false,
+                "resolve_authored_materials": true,
+                "material_alpha_test": false,
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ],
+                "backdrop_mesh": true,
+                "backdrop_splats": [],
+                "splat_segmentation": false
+              },
+              "nyx": {
+                "renderers": [
+                  "nyx"
+                ],
+                "outputs": [
+                  "rgb"
+                ],
+                "batched": true,
+                "pbr": "scalar",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": null,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [],
+                  "dome": [
+                    "texture",
+                    "uniform"
+                  ],
+                  "per_env": [],
+                  "shadow_lights": null,
+                  "dome_background_coupled": true,
+                  "texture_dome_shadows": "always",
+                  "uniform_dome_shadows": "always",
+                  "spot_profile": "inner_outer",
+                  "shared_shadow_switch": false
+                },
+                "splats": true,
+                "deformable_surfaces": true,
+                "particle_surfaces": true,
+                "debug_draw_separate_pass": false,
+                "output_devices": [
+                  "cuda"
+                ],
+                "graphics": [
+                  {
+                    "api": "nyx",
+                    "devices": [
+                      "nvidia:cuda"
+                    ],
+                    "verified": [
+                      "nvidia:cuda"
+                    ]
+                  }
+                ],
+                "variants": {},
+                "material_channels": [
+                  "base_color",
+                  "base_color_texture",
+                  "metallic",
+                  "roughness"
+                ],
+                "splat_outputs": null,
+                "classic_material": false,
+                "resolve_authored_materials": true,
+                "material_alpha_test": false,
+                "seg_levels": [],
+                "backdrop_mesh": true,
+                "backdrop_splats": [
+                  ".ply",
+                  ".spz"
+                ],
+                "splat_segmentation": false
+              }
+            },
+            "material_channels": [
+              "base_color",
+              "base_color_texture",
+              "emissive",
+              "emissive_texture",
+              "metallic",
+              "metallic_roughness_texture",
+              "normal_texture",
+              "occlusion_texture",
+              "roughness"
+            ],
+            "splat_outputs": null,
+            "classic_material": false,
+            "resolve_authored_materials": true,
+            "material_alpha_test": false,
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ],
+            "backdrop_mesh": true,
+            "backdrop_splats": [],
+            "splat_segmentation": false
+          },
+          "asset_targets": [
+            "urdf+glb"
+          ],
+          "components": {},
+          "graphics_setup": "unienv_sim_genesis._graphics:setup",
+          "standalone_renderer": null,
+          "native_asset_features": [],
+          "native_elements": {},
+          "host_nodes": {}
+        },
+        "families": [],
+        "hosting": {
+          "python": ">=3.12",
+          "extras": "sim",
+          "docker": null
+        },
+        "native_handle": "genesis.Scene",
+        "purpose": "simulator",
+        "prepare_assets": null,
+        "verified_with": {
+          "genesis-world": "1.4.6",
+          "quadrants": "1.4.0",
+          "gs-madrona": "0.0.10",
+          "gs-nyx-plugin": "0.1.10",
+          "gs-nyx": "0.1.9"
+        },
+        "native_options_schema": "unienv_sim_genesis:native_options_genesis.json"
+      },
+      "counts": {
+        "passed": 71,
+        "skipped": 11
+      }
+    }
+  },
+  "counts": {
+    "passed": 82,
+    "skipped": 13
+  },
+  "results": [
+    {
+      "id": "test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[genesis]",
+      "outcome": "passed",
+      "seconds": 16.827825769025367,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": "*",
+          "selection": {
+            "option": "authored",
+            "priority": 10,
+            "reason": "highest priority without fallback",
+            "fallbacks": [],
+            "consumer": "genesis:physics",
+            "role": "physics",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_sources_reach_phys0/authored.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": [
+              {
+                "option": "authored",
+                "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_sources_reach_phys0/authored.urdf",
+                "fallback_items": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_asset_choices.py::test_ranked_material_reaches_the_render_role[genesis]",
+      "outcome": "passed",
+      "seconds": 15.418669948034221,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "card",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[refused] robot[@name='card']/link[@name='base']: asset.inertia -> approximated (no <inertial>; computed from collision volumes at 1000 kg/m\u00b3)"
+            ],
+            "consumer": "genesis:physics",
+            "role": "physics",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [
+              {
+                "feature": "asset.inertia",
+                "subject": "robot[@name='card']/link[@name='base']",
+                "action": "approximated",
+                "detail": "no <inertial>; computed from collision volumes at 1000 kg/m\u00b3",
+                "changes_meaning": true,
+                "category": "refused"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "card",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "card",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[genesis]",
+      "outcome": "passed",
+      "seconds": 7.339517991000321,
+      "backend": "genesis",
+      "material_channels": {
+        "raster": {
+          "rgb": [
+            [
+              99.86666666666666,
+              99.86666666666666,
+              99.86666666666666
+            ],
+            [
+              99.9,
+              33.6,
+              33.6
+            ],
+            [
+              42.03333333333333,
+              42.03333333333333,
+              42.03333333333333
+            ],
+            [
+              100.0,
+              100.0,
+              233.93333333333334
+            ],
+            [
+              69.03333333333333,
+              69.03333333333333,
+              69.03333333333333
+            ],
+            [
+              73.0,
+              73.0,
+              73.0
+            ]
+          ],
+          "fallbacks": {
+            "base": {},
+            "paint": {},
+            "occlusion": {},
+            "emission": {},
+            "normal": {},
+            "orm": {
+              "material.metallic_texture": "exact",
+              "material.roughness_texture": "exact"
+            }
+          }
+        },
+        "batch": {
+          "rgb": [
+            [
+              93.83333333333333,
+              93.83333333333333,
+              93.83333333333333
+            ],
+            [
+              93.8,
+              2.466666666666667,
+              2.466666666666667
+            ],
+            [
+              34.43333333333333,
+              34.43333333333333,
+              34.43333333333333
+            ],
+            [
+              93.9,
+              93.9,
+              179.2
+            ],
+            [
+              93.73333333333333,
+              93.73333333333333,
+              93.73333333333333
+            ],
+            [
+              93.8,
+              93.8,
+              93.8
+            ]
+          ],
+          "fallbacks": {
+            "base": {
+              "material.roughness": "dropped"
+            },
+            "paint": {
+              "material.roughness": "dropped"
+            },
+            "occlusion": {
+              "material.occlusion_texture": "baked",
+              "material.roughness": "dropped"
+            },
+            "emission": {
+              "material.emissive": "baked",
+              "material.emissive_texture": "baked",
+              "material.roughness": "dropped"
+            },
+            "normal": {
+              "material.normal_texture": "dropped",
+              "material.roughness": "dropped"
+            },
+            "orm": {
+              "material.metallic": "dropped",
+              "material.metallic_texture": "dropped",
+              "material.roughness": "dropped",
+              "material.roughness_texture": "dropped"
+            }
+          }
+        },
+        "nyx": {
+          "rgb": [
+            [
+              96.23333333333333,
+              96.13333333333334,
+              95.5
+            ],
+            [
+              95.96666666666667,
+              23.6,
+              23.566666666666666
+            ],
+            [
+              41.86666666666667,
+              41.6,
+              41.36666666666667
+            ],
+            [
+              96.76666666666667,
+              96.7,
+              177.3
+            ],
+            [
+              95.43333333333334,
+              95.4,
+              94.63333333333334
+            ],
+            [
+              68.36666666666666,
+              68.1,
+              67.66666666666667
+            ]
+          ],
+          "fallbacks": {
+            "base": {},
+            "paint": {},
+            "occlusion": {
+              "material.occlusion_texture": "baked"
+            },
+            "emission": {
+              "material.emissive": "baked",
+              "material.emissive_texture": "baked"
+            },
+            "normal": {
+              "material.normal_texture": "dropped"
+            },
+            "orm": {
+              "material.metallic_texture": "approximated",
+              "material.roughness_texture": "approximated"
+            }
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "base",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "base",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/base/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "paint",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "paint",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/paint/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "occlusion",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "occlusion",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/occlusion/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "emission",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "emission",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/emission/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "normal",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "normal",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/normal/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "orm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "orm",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/orm/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "base",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/base/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "paint",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/paint/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "occlusion",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/occlusion/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "emission",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/emission/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "normal",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/normal/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "orm",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/orm/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "base",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/base/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "paint",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/paint/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "occlusion",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/occlusion/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "emission",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[approximated] panel: asset.texture_coordinates -> approximated (generated planar UVs for geometry without UVs)"
+            ],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/emission/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [
+              {
+                "feature": "asset.texture_coordinates",
+                "subject": "panel",
+                "action": "approximated",
+                "detail": "generated planar UVs for geometry without UVs",
+                "changes_meaning": false,
+                "category": "approximated"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "normal",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/normal/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "orm",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_imported_material_channel0/orm/asset.ir.json",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_capabilities.py::test_tendon_and_coupling[genesis]",
+      "outcome": "passed",
+      "seconds": 10.368784063030034,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "coupled_finger",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_capabilities.py::test_declared_extensions_have_probes[genesis]",
+      "outcome": "passed",
+      "seconds": 0.018024196004262194,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_capabilities.py::test_loop_closure[genesis]",
+      "outcome": "passed",
+      "seconds": 6.212324543041177,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "linked_sliders",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
+      "outcome": "passed",
+      "seconds": 1.5180158549628686,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_components.py::test_body_properties[genesis]",
+      "outcome": "passed",
+      "seconds": 1.1176695819885936,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_controllers.py::test_eef_action_contract[genesis]",
+      "outcome": "passed",
+      "seconds": 9.640142474003369,
+      "backend": "genesis",
+      "controller": {
+        "action_contract": [
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.4114082232142423e-08,
+            "max_rotation_rad": 7.908009387293438e-05
+          },
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.4114082232142423e-08,
+            "max_rotation_rad": 7.918141791497984e-05
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 6.56584261810243e-05
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 6.565987438166657e-05
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.4114082236745326e-08,
+            "max_rotation_rad": 1.7013358423083455e-06
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.4114082236745326e-08,
+            "max_rotation_rad": 1.7311840135043738e-06
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 5.7890048099800365e-06
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 5.9760768283115485e-06
+          }
+        ]
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_controllers.py::test_eef_tracks_reference_paths[genesis]",
+      "outcome": "passed",
+      "seconds": 15.851891546975821,
+      "backend": "genesis",
+      "controller": {
+        "tracks_reference_paths": {
+          "circle": {
+            "rms_position_m": 0.001290466170758009,
+            "max_position_m": 0.0020232221577316523,
+            "rms_rotation_rad": 2.497602658024789e-08,
+            "max_rotation_rad": 6.940632601981633e-08,
+            "mean_step_ms": 26.321562275006727
+          },
+          "line": {
+            "rms_position_m": 0.00030689130653627217,
+            "max_position_m": 0.0003926685021724552,
+            "rms_rotation_rad": 1.74525904839129e-09,
+            "max_rotation_rad": 2.706393997797818e-09,
+            "mean_step_ms": 28.041084074720857
+          },
+          "orientation_sweep": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 7.977792847668752e-05,
+            "max_rotation_rad": 8.469820022583008e-05,
+            "mean_step_ms": 26.80399092459993
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_controllers.py::test_eef_optional_l1_replay[genesis]",
+      "outcome": "passed",
+      "seconds": 3.3237348109541927,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-rod]",
+      "outcome": "skipped",
+      "seconds": 0.01778297798591666,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: rod not declared')",
+      "skip_reason": "rod not declared"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-cloth]",
+      "outcome": "passed",
+      "seconds": 2.4840711310098413,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-volume]",
+      "outcome": "passed",
+      "seconds": 2.075027988961665,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-liquid]",
+      "outcome": "passed",
+      "seconds": 1.816686523030512,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-granular]",
+      "outcome": "passed",
+      "seconds": 3.3232123060151935,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-snow]",
+      "outcome": "passed",
+      "seconds": 3.3400619519816246,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_l0_round_trip[genesis-elastoplastic]",
+      "outcome": "passed",
+      "seconds": 3.3330391779891215,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[genesis-rod]",
+      "outcome": "skipped",
+      "seconds": 0.01903334495727904,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: rod attachments not declared')",
+      "skip_reason": "rod attachments not declared"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[genesis-cloth]",
+      "outcome": "passed",
+      "seconds": 4.852224491012748,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[genesis-volume]",
+      "outcome": "passed",
+      "seconds": 2.707423841988202,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[genesis]",
+      "outcome": "passed",
+      "seconds": 3.174238985986449,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_cloth_collides_with_rigid_support[genesis]",
+      "outcome": "passed",
+      "seconds": 4.3397887149767485,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.02116903499700129,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 159, 'Skipped: rod attachments not declared')",
+      "skip_reason": "rod attachments not declared"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[genesis]",
+      "outcome": "passed",
+      "seconds": 5.289062920986908,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_deformables.py::test_deformable_volume_relaxes_after_compression[genesis]",
+      "outcome": "passed",
+      "seconds": 2.002810795995174,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "outcome": "skipped",
+      "seconds": 0.022600873024202883,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
+    },
+    {
+      "id": "test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "outcome": "skipped",
+      "seconds": 0.022369773010723293,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
+    },
+    {
+      "id": "test_lighting.py::test_card_photometry[genesis]",
+      "outcome": "passed",
+      "seconds": 13.000755614979425,
+      "backend": "genesis",
+      "brightness": {
+        "genesis.raster": {
+          "distant": {
+            "pixel": 134.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9625622008008242,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 134.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9625622008008242,
+            "tolerance": 12.0
+          }
+        },
+        "genesis.batch": {
+          "distant": {
+            "pixel": 145.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 1.0415785008665635,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 144.25,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 1.0361910258620812,
+            "tolerance": 12.0
+          }
+        },
+        "genesis.nyx": {
+          "distant": {
+            "pixel": 135.60416666666666,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9740854112270778,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 134.60416666666666,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9669021112211015,
+            "tolerance": 12.0
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_card_photometry_genesis_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_lighting.py::test_spot_axis_and_cone[genesis]",
+      "outcome": "passed",
+      "seconds": 10.057462120981654,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_lighting.py::test_ranked_rigs_variants_and_pins[genesis]",
+      "outcome": "passed",
+      "seconds": 7.332841171999462,
+      "backend": "genesis",
+      "lighting": {
+        "genesis.raster": {
+          "standard": {
+            "option": 0,
+            "priority": 0,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": "hdri",
+            "priority": 100,
+            "reason": "override 'genesis.raster'",
+            "fallbacks": [
+              "dome: dome.texture -> ambient+key",
+              "background: background.texture -> average color"
+            ]
+          }
+        },
+        "genesis.batch": {
+          "standard": {
+            "option": 0,
+            "priority": 0,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": 0,
+            "priority": 0,
+            "reason": "override 'genesis:render'",
+            "fallbacks": []
+          }
+        },
+        "genesis.nyx": {
+          "standard": {
+            "option": "hdri",
+            "priority": 100,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": 0,
+            "priority": 0,
+            "reason": "override 'genesis:render'",
+            "fallbacks": []
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_rigs_variants_and_0/card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_lighting.py::test_per_env_blocking_item[genesis]",
+      "outcome": "passed",
+      "seconds": 0.07620489501277916,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_lighting.py::test_per_env_sampled_light_reaches_native_rows[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.02332467000815086,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 196, 'Skipped: renderer lights are shared or absent')",
+      "skip_reason": "renderer lights are shared or absent"
+    },
+    {
+      "id": "test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[genesis]",
+      "outcome": "passed",
+      "seconds": 1.359674830979202,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_sampled_drive_and_joint_dynamics[genesis]",
+      "outcome": "passed",
+      "seconds": 8.201164132973645,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[genesis]",
+      "outcome": "passed",
+      "seconds": 2.1546710779657587,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[genesis]",
+      "outcome": "passed",
+      "seconds": 3.3370084390044212,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[genesis]",
+      "outcome": "passed",
+      "seconds": 1.426356344978558,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[genesis]",
+      "outcome": "passed",
+      "seconds": 1.1911003759887535,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_planning.py::test_curobo_plan_executes_without_contacts[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.0008328619587700814,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
+      "skip_reason": "opt in to CUDA planning with --curobo",
+      "backend": "genesis"
+    },
+    {
+      "id": "test_planning.py::test_curobo_mpc_receding_horizon[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.0007072029984556139,
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
+      "skip_reason": "opt in to CUDA planning with --curobo",
+      "backend": "genesis"
+    },
+    {
+      "id": "test_recording.py::test_record_and_replay_task[genesis]",
+      "outcome": "passed",
+      "seconds": 8.256973689014558,
+      "backend": "genesis",
+      "task_portability": {
+        "task": "recording/reach",
+        "portable": true,
+        "nodes": []
+      },
+      "replay_gate": {
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 0.8
+      },
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_recording.py::test_native_node_task_is_marked_nonportable[genesis]",
+      "outcome": "passed",
+      "seconds": 0.843483391974587,
+      "backend": "genesis",
+      "task_portability": {
+        "task": "recording/native-fixture",
+        "portable": false,
+        "nodes": [
+          {
+            "name": "native-fixture",
+            "status": "applied",
+            "backends": [
+              "genesis"
+            ],
+            "backend": "genesis",
+            "implementation": "test_native_node_task_is_marked_nonportable.<locals>.RequiresNative",
+            "native_required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.raster/opengl-egl/gpu:opengl]",
+      "outcome": "passed",
+      "seconds": 2.4631790870334953,
+      "backend": "genesis",
+      "render_devices": [
+        {
+          "render_api": "opengl-egl",
+          "render_device": "gpu:opengl",
+          "render_gpu": null,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+          "render_vendor": "NVIDIA Corporation",
+          "renderer": "genesis.raster",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "opengl-egl",
+          "render_device": "gpu:opengl",
+          "render_gpu": null,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+          "render_vendor": "NVIDIA Corporation",
+          "renderer": "genesis.raster",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "genesis.raster",
+        "render_api": "opengl-egl",
+        "render_device": "gpu:opengl",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.batch/madrona/nvidia:cuda]",
+      "outcome": "passed",
+      "seconds": 5.33165833199746,
+      "backend": "genesis",
+      "render_devices": [
+        {
+          "render_api": "madrona",
+          "render_device": "nvidia:cuda",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "genesis.batch",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "madrona",
+          "render_device": "nvidia:cuda",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "genesis.batch",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "genesis.batch",
+        "render_api": "madrona",
+        "render_device": "nvidia:cuda",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_projection_metric_depth_and_labels[genesis.nyx/nyx/nvidia:cuda]",
+      "outcome": "passed",
+      "seconds": 4.590156349004246,
+      "backend": "genesis",
+      "render_devices": [
+        {
+          "render_api": "nyx",
+          "render_device": "nvidia:cuda",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "genesis.nyx",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "nyx",
+          "render_device": "nvidia:cuda",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "genesis.nyx",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "genesis.nyx",
+        "render_api": "nyx",
+        "render_device": "nvidia:cuda",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.0181475059944205,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
+      "skip_reason": "separate debug pass not declared"
+    },
+    {
+      "id": "test_render.py::test_depth_tested_debug_overlay[genesis]",
+      "outcome": "passed",
+      "seconds": 4.5804228069901,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_geometric_normals[genesis]",
+      "outcome": "passed",
+      "seconds": 3.868939370033331,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_env_map_illuminates_geometry[genesis]",
+      "outcome": "passed",
+      "seconds": 2.314035966002848,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.nyx",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_env_map_illuminates_geome0/env-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_debug_arrow_projection[genesis-native]",
+      "outcome": "skipped",
+      "seconds": 0.019041583000216633,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 289, 'Skipped: no renderer supports the native debug pass')",
+      "skip_reason": "no renderer supports the native debug pass"
+    },
+    {
+      "id": "test_render.py::test_debug_arrow_projection[genesis-overlay]",
+      "outcome": "passed",
+      "seconds": 4.052445724024437,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_segmentation_native_and_derived[genesis-default]",
+      "outcome": "passed",
+      "seconds": 8.23385491402587,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_segmentation_native_and_derived[genesis-split]",
+      "outcome": "passed",
+      "seconds": 8.025697070988826,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_segmentation_agrees_across_renderers",
+      "outcome": "passed",
+      "seconds": 4.273481619980885,
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.020761804014910012
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.02051068001310341
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.020646549965022132
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.021620859013637528
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.020494876021984965
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.02172969200182706
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.02023719300632365
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.020600744988769293
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.020239092031260952
+    },
+    {
+      "id": "test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0200314880348742
+    },
+    {
+      "id": "test_render.py::test_gaussian_splats[genesis]",
+      "outcome": "passed",
+      "seconds": 2.077178715990158,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_camera_projection[genesis-fused]",
+      "outcome": "passed",
+      "seconds": 8.860177846974693,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_camera_projection[genesis-split]",
+      "outcome": "passed",
+      "seconds": 7.085701598000014,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_light_photometry[genesis-fused]",
+      "outcome": "passed",
+      "seconds": 10.902651238982799,
+      "backend": "genesis",
+      "runtime_brightness": {
+        "raster": {
+          "before_srgb8": [
+            94.0,
+            94.0
+          ],
+          "after_srgb8": [
+            128.0,
+            128.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.928489395659541,
+            1.928489395659541
+          ]
+        },
+        "batch": {
+          "before_srgb8": [
+            105.0,
+            105.0
+          ],
+          "after_srgb8": [
+            138.0,
+            138.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.7991375698479144,
+            1.7991375698479144
+          ]
+        },
+        "nyx": {
+          "before_srgb8": [
+            91.80555555555556,
+            91.80555555555556
+          ],
+          "after_srgb8": [
+            127.33333333333333,
+            127.33333333333333
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            2.0031100790648275,
+            2.0031100790648275
+          ]
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_0/runtime-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_light_photometry[genesis-split]",
+      "outcome": "passed",
+      "seconds": 11.645357779983897,
+      "backend": "genesis",
+      "runtime_brightness": {
+        "raster": {
+          "before_srgb8": [
+            94.0,
+            94.0
+          ],
+          "after_srgb8": [
+            128.0,
+            128.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.928489395659541,
+            1.928489395659541
+          ]
+        },
+        "batch": {
+          "before_srgb8": [
+            105.0,
+            105.0
+          ],
+          "after_srgb8": [
+            138.0,
+            138.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.7991375698479144,
+            1.7991375698479144
+          ]
+        },
+        "nyx": {
+          "before_srgb8": [
+            91.80555555555556,
+            91.80555555555556
+          ],
+          "after_srgb8": [
+            127.33333333333333,
+            127.33333333333333
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            2.0031100790648275,
+            2.0031100790648275
+          ]
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_1/runtime-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_dome_tint[genesis]",
+      "outcome": "passed",
+      "seconds": 5.111142854962964,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_dome_tint_genesis0/dome-card.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-886/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_format": "urdf",
+              "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_scale.py::test_uniform_object_scale_collision_and_mass[genesis]",
+      "outcome": "passed",
+      "seconds": 2.095010282966541,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_scale.py::test_scaled_object_rendered_size[genesis]",
+      "outcome": "passed",
+      "seconds": 4.321854090987472,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.batch",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "None",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": null,
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-native-IMU]",
+      "outcome": "passed",
+      "seconds": 1.4953482809942216,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {
+          "_sensor_73656e736f72_imu": {
+            "backend": "genesis:physics",
+            "kind": "sensor",
+            "owner": "sensor",
+            "recordable": true,
+            "status": "built",
+            "consumer": "genesis:physics"
+          }
+        },
+        "sensors": {
+          "sensor": {
+            "kind": "IMU",
+            "computed": "native",
+            "implementation": "unienv_sim_genesis.sensors:IMU",
+            "config": {
+              "mount": [
+                "rig",
+                "load"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "provider": "unienv-sim-genesis"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "specific_force": 4.196166987213701e-07,
+        "orientation": 0.0,
+        "angular_velocity": 0.0
+      },
+      "assets": [
+        {
+          "asset": "rig",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-native-ForceTorque]",
+      "outcome": "skipped",
+      "seconds": 0.01939814499928616,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 87, 'Skipped: no native contract implementation declared')",
+      "skip_reason": "no native contract implementation declared"
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-native-JointTorque]",
+      "outcome": "skipped",
+      "seconds": 0.01848777200211771,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 87, 'Skipped: no native contract implementation declared')",
+      "skip_reason": "no native contract implementation declared"
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-native-Range]",
+      "outcome": "passed",
+      "seconds": 1.81977557297796,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {
+          "_sensor_73656e736f72_range": {
+            "backend": "genesis:physics",
+            "kind": "sensor",
+            "owner": "sensor",
+            "recordable": true,
+            "status": "built",
+            "consumer": "genesis:physics"
+          }
+        },
+        "sensors": {
+          "sensor": {
+            "kind": "Range",
+            "computed": "native",
+            "implementation": "unienv_sim_genesis.sensors:Range",
+            "config": {
+              "mount": [
+                "eye",
+                "eye"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "directions": [
+                [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  -1.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              "max_range": 100.0
+            },
+            "provider": "unienv-sim-genesis"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "range": 1.1920928955078125e-07
+      },
+      "assets": [
+        {
+          "asset": "eye",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "wall",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": "*"
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-native-Tactile]",
+      "outcome": "skipped",
+      "seconds": 0.020791324001038447,
+      "backend": "genesis",
+      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 87, 'Skipped: no native contract implementation declared')",
+      "skip_reason": "no native contract implementation declared"
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-derived-IMU]",
+      "outcome": "passed",
+      "seconds": 1.199260923982365,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {},
+        "sensors": {
+          "sensor": {
+            "kind": "IMU",
+            "computed": "derived",
+            "implementation": "unienv_sim.nodes.sensors:IMUNode",
+            "config": {
+              "mount": [
+                "rig",
+                "load"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "provider": "generic"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "specific_force": 4.196166987213701e-07,
+        "orientation": 0.0,
+        "angular_velocity": 0.0
+      },
+      "assets": [
+        {
+          "asset": "rig",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-derived-ForceTorque]",
+      "outcome": "passed",
+      "seconds": 1.277636687969789,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {},
+        "sensors": {
+          "sensor": {
+            "kind": "ForceTorque",
+            "computed": "derived",
+            "implementation": "unienv_sim.nodes.sensors:ForceTorqueNode",
+            "config": {
+              "mount": [
+                "rig",
+                "load"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "provider": "generic"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": [],
+        "genesis_physics_fallbacks": [
+          {
+            "feature": "sensor.ForceTorque",
+            "subject": "rig/load",
+            "action": "balance the rigid subtree using accelerations and contact forces",
+            "category": "approximated",
+            "detail": "post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling"
+          }
+        ]
+      },
+      "sensor_errors": {
+        "wrench": 8.392333974427402e-07
+      },
+      "assets": [
+        {
+          "asset": "rig",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-derived-JointTorque]",
+      "outcome": "passed",
+      "seconds": 1.5618902359856293,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {},
+        "sensors": {
+          "sensor": {
+            "kind": "JointTorque",
+            "computed": "derived",
+            "implementation": "unienv_sim.nodes.sensors:JointTorqueNode",
+            "config": {
+              "entity": "rig",
+              "joints": [
+                "pivot"
+              ]
+            },
+            "provider": "generic"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "effort": 3.12805175806119e-06
+      },
+      "assets": [
+        {
+          "asset": "rig",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-derived-Range]",
+      "outcome": "passed",
+      "seconds": 1.426195400999859,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {},
+        "sensors": {
+          "sensor": {
+            "kind": "Range",
+            "computed": "derived",
+            "implementation": "unienv_sim.nodes.sensors:RangeNode",
+            "config": {
+              "mount": [
+                "eye",
+                "eye"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "directions": [
+                [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  -1.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              "max_range": 100.0
+            },
+            "provider": "generic"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "range": 1.1920928955078125e-07
+      },
+      "assets": [
+        {
+          "asset": "eye",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "wall",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": "*"
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_sensor_analytics[genesis-derived-Tactile]",
+      "outcome": "passed",
+      "seconds": 2.088954784994712,
+      "backend": "genesis",
+      "sensor_build": {
+        "native_elements": {},
+        "sensors": {
+          "sensor": {
+            "kind": "Tactile",
+            "computed": "derived",
+            "implementation": "unienv_sim.nodes.sensors:TactileNode",
+            "config": {
+              "mount": [
+                "pad",
+                "pad"
+              ],
+              "pose": {
+                "position": [
+                  0.0,
+                  0.0,
+                  0.05
+                ],
+                "quat": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "size": [
+                0.8,
+                0.8
+              ],
+              "shape": [
+                2,
+                2
+              ],
+              "depth": 0.03
+            },
+            "provider": "generic"
+          }
+        },
+        "native_options": {
+          "physics": {
+            "backend": "genesis",
+            "sections": {},
+            "effective": {
+              "sim": {
+                "dt": 0.002,
+                "substeps": 1,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "requires_grad": false
+              },
+              "rigid": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "enable_collision": true,
+                "enable_joint_limit": true,
+                "enable_self_collision": true,
+                "enable_neutral_collision": true,
+                "enable_adjacent_collision": true,
+                "disable_constraint": false,
+                "max_collision_pairs": 150,
+                "max_contacts": null,
+                "multiplier_collision_broad_phase": 8,
+                "integrator": "approximate_implicitfast",
+                "IK_max_targets": 6,
+                "batch_links_info": true,
+                "batch_joints_info": false,
+                "batch_dofs_info": false,
+                "constraint_solver": "Newton",
+                "iterations": 25,
+                "tolerance": null,
+                "ls_iterations": 50,
+                "ls_tolerance": 0.01,
+                "noslip_iterations": 0,
+                "noslip_tolerance": 1e-06,
+                "friction_cone": "pyramidal",
+                "contact_resolution": "convex",
+                "enable_torsional_friction": false,
+                "enable_rolling_friction": false,
+                "impratio": 1.0,
+                "contact_pruning_tolerance": 0.02,
+                "sparse_solve": null,
+                "constraint_timeconst": 0.01,
+                "box_box_detection": false,
+                "use_hibernation": false,
+                "hibernation_thresh_vel": null,
+                "max_dynamic_constraints": 8,
+                "enable_multi_contact": true,
+                "enable_mujoco_compatibility": false,
+                "use_gjk_collision": false,
+                "enable_contact_patch": null,
+                "broadphase_traversal": null
+              },
+              "mpm": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.01,
+                "grid_density": 64.0,
+                "enable_CPIC": false,
+                "lower_bound": [
+                  -1.0,
+                  -1.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "sph": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "particle_size": 0.02,
+                "pressure_solver": "WCSPH",
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ],
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.04,
+                "max_divergence_error": 0.1,
+                "max_density_error_percent": 0.05,
+                "max_divergence_solver_iterations": 100,
+                "max_density_solver_iterations": 100
+              },
+              "pbd": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "max_stretch_solver_iterations": 4,
+                "max_bending_solver_iterations": 1,
+                "max_volume_solver_iterations": 1,
+                "max_density_solver_iterations": 1,
+                "max_viscosity_solver_iterations": 1,
+                "particle_size": 0.01,
+                "hash_grid_res": null,
+                "hash_grid_cell_size": 0.0125,
+                "lower_bound": [
+                  -100.0,
+                  -100.0,
+                  0.0
+                ],
+                "upper_bound": [
+                  100.0,
+                  100.0,
+                  100.0
+                ]
+              },
+              "fem": {
+                "dt": 0.002,
+                "gravity": [
+                  0.0,
+                  0.0,
+                  -9.81
+                ],
+                "damping": 0.0,
+                "use_implicit_solver": false,
+                "n_newton_iterations": 1,
+                "n_pcg_iterations": 500,
+                "n_linesearch_iterations": 0,
+                "newton_dx_threshold": 1e-06,
+                "pcg_threshold": 1e-06,
+                "linesearch_c": 0.0001,
+                "linesearch_tau": 0.5,
+                "damping_alpha": 0.5,
+                "damping_beta": 0.0005,
+                "enable_vertex_constraints": false
+              },
+              "coupler": {
+                "rigid_mpm": true,
+                "rigid_sph": true,
+                "rigid_pbd": true,
+                "rigid_fem": true,
+                "mpm_sph": true,
+                "mpm_pbd": true,
+                "fem_mpm": true,
+                "fem_sph": true
+              }
+            }
+          },
+          "render": {
+            "variants": {},
+            "sections": {}
+          }
+        },
+        "upstream_versions": {
+          "genesis": {
+            "verified_with": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            },
+            "installed": {
+              "genesis-world": "1.4.6",
+              "quadrants": "1.4.0",
+              "gs-madrona": "0.0.10",
+              "gs-nyx-plugin": "0.1.10",
+              "gs-nyx": "0.1.9"
+            }
+          }
+        },
+        "warnings": []
+      },
+      "sensor_errors": {
+        "pressure": 0.00018310546875
+      },
+      "assets": [
+        {
+          "asset": "pad",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_sensors.py::test_native_sensor_scene_recording[genesis]",
+      "outcome": "passed",
+      "seconds": 2.6847712919989135,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "wall",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
+      "outcome": "passed",
+      "seconds": 0.039811228023609146,
+      "backend": "genesis"
+    },
+    {
+      "id": "test_world.py::test_generic_nodes_and_slots[genesis-fused]",
+      "outcome": "passed",
+      "seconds": 6.030375622038264,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "ball_and_slide",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [
+              "[refused] ball: asset.joint_type -> approximated (spherical represented by floating, adding translation DOFs)",
+              "[refused] ball: asset.joint_layout -> approximated (floating representation adds three position/velocity coordinates)",
+              "[refused] slide: asset.joint_layout -> approximated (joint slices shifted after spherical joints encoded as floating: ball)"
+            ],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
+              "source_format": "mjcf",
+              "source_hash": "b26461638360a3c6bf3dc292fb11a58b8a00dc6dc025c3c4229e03febd0c668f",
+              "importer": "mjcf+mujoco-4.0.1",
+              "importer_version": "4",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
+              "source_format": "mjcf",
+              "source_hash": "b26461638360a3c6bf3dc292fb11a58b8a00dc6dc025c3c4229e03febd0c668f",
+              "importer": "mjcf+mujoco-4.0.1",
+              "importer_version": "4",
+              "mesh": null
+            },
+            "fallback_items": [
+              {
+                "feature": "asset.joint_type",
+                "subject": "ball",
+                "action": "approximated",
+                "detail": "spherical represented by floating, adding translation DOFs",
+                "changes_meaning": true,
+                "category": "refused"
+              },
+              {
+                "feature": "asset.joint_layout",
+                "subject": "ball",
+                "action": "approximated",
+                "detail": "floating representation adds three position/velocity coordinates",
+                "changes_meaning": true,
+                "category": "refused"
+              },
+              {
+                "feature": "asset.joint_layout",
+                "subject": "slide",
+                "action": "approximated",
+                "detail": "joint slices shifted after spherical joints encoded as floating: ball",
+                "changes_meaning": true,
+                "category": "refused"
+              }
+            ],
+            "considered": []
+          }
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "genesis.raster",
+            "role": "render",
+            "source_key": "*",
+            "target": "urdf+glb",
+            "path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-genesis-parity/packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "2",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_generic_nodes_and_slots[genesis-split]",
+      "outcome": "passed",
+      "seconds": 5.283261363016209,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
+      "outcome": "passed",
+      "seconds": 1.162445334950462,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_state_transfer_and_reload_stages[genesis]",
+      "outcome": "passed",
+      "seconds": 3.298398915998405,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_masked_seed_and_determinism[genesis]",
+      "outcome": "passed",
+      "seconds": 2.847076278994791,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_planar_initial_coordinates[genesis]",
+      "outcome": "passed",
+      "seconds": 1.3824607509886846,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "planar",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_floating_root_coordinates[genesis]",
+      "outcome": "passed",
+      "seconds": 1.55026475401246,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "free_base",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_floating_internal_coordinates[genesis]",
+      "outcome": "passed",
+      "seconds": 1.3827856249699835,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "relative_free_part",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
+      "outcome": "passed",
+      "seconds": 3.7039081020338926,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[genesis]",
+      "outcome": "passed",
+      "seconds": 2.1217140660155565,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    }
+  ],
+  "drift": [],
+  "collection_errors": [],
+  "discovery_error": null,
+  "graphics_paths": [
+    {
+      "render_api": "opengl-egl",
+      "render_device": "gpu:opengl",
+      "render_gpu": null,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+      "render_vendor": "NVIDIA Corporation",
+      "renderer": "genesis.raster",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "madrona",
+      "render_device": "nvidia:cuda",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_vendor": "NVIDIA",
+      "renderer": "genesis.batch",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "nyx",
+      "render_device": "nvidia:cuda",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_vendor": "NVIDIA",
+      "renderer": "genesis.nyx",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    }
+  ],
+  "lighting_brightness_ratios": {
+    "genesis.batch/genesis.nyx": {
+      "distant": 1.0692886772161623,
+      "point": 1.0716607336325648
+    },
+    "genesis.batch/genesis.raster": {
+      "distant": 1.0820895522388059,
+      "point": 1.0764925373134329
+    },
+    "genesis.nyx/genesis.raster": {
+      "distant": 1.0119713930348258,
+      "point": 1.0045087064676617
+    }
+  }
+}

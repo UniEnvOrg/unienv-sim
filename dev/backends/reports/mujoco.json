@@ -1,0 +1,1727 @@
+{
+  "schema_version": 1,
+  "core_version": "0.0.1",
+  "exit_code": 0,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "numpy": "2.3.5",
+    "unienv": "0.0.1b16",
+    "mujoco": "4.0.1"
+  },
+  "backends": {
+    "mujoco": {
+      "distribution": "unienv-sim-mujoco",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "mujoco",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cpu"
+            ],
+            "seeding": "none",
+            "deterministic": "bitwise",
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
+            "masked_reload": false,
+            "body_pose_in_state": true,
+            "per_env_collision_toggle": true,
+            "loop_closures": true,
+            "tendons": true,
+            "deformables": [],
+            "particles": [],
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "geom.friction",
+              "geom.restitution",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass",
+              "link.restitution"
+            ]
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {
+            "Contact": "unienv_sim_mujoco.components:Contact",
+            "BodyProperties": "unienv_sim_mujoco.components:BodyProperties"
+          },
+          "overrides": {},
+          "world_type": "world"
+        },
+        "render": {
+          "renderer": "unienv_sim_mujoco.world:MujocoWorld",
+          "capabilities": {
+            "renderers": [
+              "gl",
+              "filament"
+            ],
+            "outputs": [
+              "depth",
+              "normals",
+              "rgb",
+              "rgb_debug",
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
+            ],
+            "batched": true,
+            "pbr": "base_color",
+            "lighting": {
+              "lights": [
+                "distant",
+                "point",
+                "spot"
+              ],
+              "max_lights": 7,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color",
+                "texture"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [
+                "background",
+                "dome",
+                "lights"
+              ],
+              "shadow_lights": [
+                "distant",
+                "spot"
+              ],
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle"
+            },
+            "splats": false,
+            "deformable_surfaces": false,
+            "debug_draw_separate_pass": true,
+            "output_devices": [
+              "cpu"
+            ],
+            "graphics": [],
+            "variants": {
+              "gl": {
+                "renderers": [
+                  "gl"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "rgb_debug",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "base_color",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 7,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": [
+                    "distant",
+                    "spot"
+                  ],
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "toggle"
+                },
+                "splats": false,
+                "deformable_surfaces": false,
+                "debug_draw_separate_pass": true,
+                "output_devices": [
+                  "cpu"
+                ],
+                "graphics": [
+                  {
+                    "api": "opengl-egl",
+                    "devices": [
+                      "gpu:opengl"
+                    ],
+                    "verified": [
+                      "gpu:opengl"
+                    ]
+                  },
+                  {
+                    "api": "opengl-osmesa",
+                    "devices": [
+                      "cpu"
+                    ],
+                    "verified": []
+                  }
+                ],
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
+              },
+              "filament": {
+                "renderers": [
+                  "filament"
+                ],
+                "outputs": [
+                  "depth",
+                  "normals",
+                  "rgb",
+                  "rgb_debug",
+                  "seg_class",
+                  "seg_entity",
+                  "seg_link",
+                  "seg_visual"
+                ],
+                "batched": true,
+                "pbr": "base_color",
+                "lighting": {
+                  "lights": [
+                    "distant",
+                    "point",
+                    "spot"
+                  ],
+                  "max_lights": 4,
+                  "shadows": true,
+                  "soft_shadows": false,
+                  "background": [
+                    "color",
+                    "texture"
+                  ],
+                  "dome": [
+                    "texture",
+                    "uniform"
+                  ],
+                  "per_env": [
+                    "background",
+                    "dome",
+                    "lights"
+                  ],
+                  "shadow_lights": null,
+                  "dome_background_coupled": false,
+                  "texture_dome_shadows": "never"
+                },
+                "splats": false,
+                "deformable_surfaces": false,
+                "debug_draw_separate_pass": true,
+                "output_devices": [
+                  "cpu"
+                ],
+                "graphics": [
+                  {
+                    "api": "vulkan",
+                    "devices": [
+                      "gpu:vulkan",
+                      "cpu"
+                    ],
+                    "verified": [
+                      "gpu:vulkan",
+                      "cpu"
+                    ]
+                  }
+                ],
+                "variants": {},
+                "seg_levels": [
+                  "entity",
+                  "link",
+                  "visual"
+                ]
+              }
+            },
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ]
+          },
+          "asset_targets": [
+            "mjcf"
+          ],
+          "components": {},
+          "graphics_setup": "unienv_sim_mujoco._graphics:setup",
+          "standalone_renderer": null,
+          "native_asset_features": []
+        },
+        "families": [
+          "mujoco"
+        ],
+        "hosting": {
+          "python": ">=3.10",
+          "extras": "sim",
+          "docker": null
+        },
+        "native_handle": "MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+        "purpose": "simulator"
+      },
+      "counts": {
+        "passed": 46,
+        "skipped": 3
+      }
+    }
+  },
+  "counts": {
+    "passed": 57,
+    "skipped": 5
+  },
+  "results": [
+    {
+      "id": "unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.3079352700151503,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": "*",
+          "selection": {
+            "option": "authored",
+            "priority": 10,
+            "reason": "highest priority without fallback",
+            "fallbacks": [],
+            "consumer": "mujoco:physics",
+            "role": "physics",
+            "source_key": "*",
+            "target": "mjcf",
+            "path": "<test asset>/authored.urdf",
+            "native": false,
+            "canonical": {
+              "source_path": "<test asset>/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2"
+            },
+            "source": {
+              "source_path": "<test asset>/authored.urdf",
+              "source_format": "urdf",
+              "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
+              "importer": "urdf",
+              "importer_version": "2"
+            },
+            "fallback_items": [],
+            "considered": [
+              {
+                "option": "authored",
+                "path": "<test asset>/authored.urdf",
+                "fallback_items": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.12628416300867684,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "coupled_finger",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "coupled_finger",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.02429800500976853,
+      "backend": "mujoco"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.13500989999738522,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "linked_sliders",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "linked_sliders",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.23376144299982116,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_body_properties[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.16688314999919385,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.9689006179978605,
+      "backend": "mujoco",
+      "controller": {
+        "action_contract": [
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 2.6611587342679975e-08
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 3.572576608480307e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 7.249879645796127e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 6.933080770957938e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 1.7538797592912724e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 2.3970729155055846e-08
+          }
+        ]
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
+      "outcome": "passed",
+      "seconds": 3.6364040460030083,
+      "backend": "mujoco",
+      "controller": {
+        "tracks_reference_paths": {
+          "circle": {
+            "rms_position_m": 0.0012926692143082619,
+            "max_position_m": 0.0020268892403692007,
+            "rms_rotation_rad": 2.5017008908889693e-08,
+            "max_rotation_rad": 6.941518648773126e-08,
+            "mean_step_ms": 6.172712425177451
+          },
+          "line": {
+            "rms_position_m": 0.0003073374682571739,
+            "max_position_m": 0.0003932953404728323,
+            "rms_rotation_rad": 1.746085498410821e-09,
+            "max_rotation_rad": 2.7080955256053585e-09,
+            "mean_step_ms": 6.423747893495602
+          },
+          "orientation_sweep": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 8.692344621863413e-09,
+            "max_rotation_rad": 1.4901161193847656e-08,
+            "mean_step_ms": 6.814261249746778
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.1287172149750404,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "controller_contract_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "outcome": "skipped",
+      "seconds": 0.017932585964445025,
+      "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "outcome": "skipped",
+      "seconds": 0.018230690009659156,
+      "message": "('unienv_sim/conformance/test_drift.py', 86, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_card_photometry[mujoco]",
+      "outcome": "passed",
+      "seconds": 2.9098848369903862,
+      "backend": "mujoco",
+      "brightness": {
+        "mujoco.gl": {
+          "distant": {
+            "pixel": 139.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9984787008307057,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 138.1875,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.99264226957585,
+            "tolerance": 12.0
+          }
+        },
+        "mujoco.filament": {
+          "distant": {
+            "pixel": 137.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9841121008187531,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 137.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9841121008187531,
+            "tolerance": 12.0
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.8169436090101954,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.8504606279893778,
+      "backend": "mujoco",
+      "lighting": {
+        "mujoco.gl": {
+          "standard": {
+            "option": 50,
+            "priority": 50,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": "hdri",
+            "priority": 100,
+            "reason": "override 'mujoco.gl'",
+            "fallbacks": [
+              "dome: dome.texture -> ambient+key"
+            ]
+          }
+        },
+        "mujoco.filament": {
+          "standard": {
+            "option": "hdri",
+            "priority": 100,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": 0,
+            "priority": 0,
+            "reason": "override 'mujoco:render'",
+            "fallbacks": []
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[mujoco]",
+      "outcome": "skipped",
+      "seconds": 0.017124374979175627,
+      "backend": "mujoco",
+      "message": "('unienv_sim/conformance/test_lighting.py', 170, 'Skipped: all lighting fields can vary per environment on every variant')",
+      "skip_reason": "all lighting fields can vary per environment on every variant"
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.4956355130125303,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.15720266697462648,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.11406051000813022,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.13800323000759818,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.12387623600079678,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.21210410102503374,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "block",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mujoco]",
+      "outcome": "skipped",
+      "seconds": 0.01727124597528018,
+      "backend": "mujoco",
+      "message": "('unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
+      "skip_reason": "actuator.velocity_limit override not declared"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-egl/gpu:opengl]",
+      "outcome": "passed",
+      "seconds": 0.6231820119719487,
+      "backend": "mujoco",
+      "render_devices": [
+        {
+          "render_api": "opengl-egl",
+          "render_device": "gpu:opengl",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+          "render_vendor": "NVIDIA Corporation",
+          "renderer": "mujoco.gl",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "opengl-egl",
+          "render_device": "gpu:opengl",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+          "render_vendor": "NVIDIA Corporation",
+          "renderer": "mujoco.gl",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "mujoco.gl",
+        "render_api": "opengl-egl",
+        "render_device": "gpu:opengl",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/gpu:vulkan]",
+      "outcome": "passed",
+      "seconds": 0.37927290101652034,
+      "backend": "mujoco",
+      "render_devices": [
+        {
+          "render_api": "vulkan",
+          "render_device": "gpu:vulkan",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "mujoco.filament",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "vulkan",
+          "render_device": "gpu:vulkan",
+          "render_gpu": 0,
+          "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "render_vendor": "NVIDIA",
+          "renderer": "mujoco.filament",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "mujoco.filament",
+        "render_api": "vulkan",
+        "render_device": "gpu:vulkan",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/cpu]",
+      "outcome": "passed",
+      "seconds": 0.7523510930186603,
+      "backend": "mujoco",
+      "render_devices": [
+        {
+          "render_api": "vulkan",
+          "render_device": "cpu",
+          "render_gpu": null,
+          "render_hardware": "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "renderer": "mujoco.filament",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        },
+        {
+          "render_api": "vulkan",
+          "render_device": "cpu",
+          "render_gpu": null,
+          "render_hardware": "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "renderer": "mujoco.filament",
+          "render_env_ids": [
+            0,
+            1
+          ]
+        }
+      ],
+      "graphics_path": {
+        "renderer": "mujoco.filament",
+        "render_api": "vulkan",
+        "render_device": "cpu",
+        "render_gpu": null
+      },
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.5523833240149543,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.494500536005944,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.38563209600397386,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.4044607630057726,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mujoco-native]",
+      "outcome": "passed",
+      "seconds": 0.4346591229841579,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mujoco-overlay]",
+      "outcome": "passed",
+      "seconds": 0.508317010011524,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mujoco-default]",
+      "outcome": "passed",
+      "seconds": 0.9145100500027183,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 1.0247026040160563,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
+      "outcome": "passed",
+      "seconds": 0.4203430630150251,
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0016817919968161732
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0011676140129566193
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.001004945021122694
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0010018259927164763
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0009869629866443574
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0009791040210984647
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0012940990272909403
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0009880589786916971
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0009900669974740595
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.000988052022876218
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_gaussian_splats[mujoco]",
+      "outcome": "skipped",
+      "seconds": 0.01868609304074198,
+      "backend": "mujoco",
+      "message": "('unienv_sim/conformance/test_render.py', 475, 'Skipped: Gaussian splats not claimed')",
+      "skip_reason": "Gaussian splats not claimed"
+    },
+    {
+      "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mujoco-fused]",
+      "outcome": "passed",
+      "seconds": 0.7081533870077692,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 0.5818227420095354,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mujoco-fused]",
+      "outcome": "passed",
+      "seconds": 0.7613503350294195,
+      "backend": "mujoco",
+      "runtime_brightness": {
+        "gl": {
+          "before_srgb8": [
+            96.0,
+            96.0
+          ],
+          "after_srgb8": [
+            132.0,
+            132.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.972631711402369,
+            1.972631711402369
+          ]
+        },
+        "filament": {
+          "before_srgb8": [
+            99.0,
+            99.0
+          ],
+          "after_srgb8": [
+            129.0,
+            129.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.7594213502743248,
+            1.7594213502743248
+          ]
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 0.541515063989209,
+      "backend": "mujoco",
+      "runtime_brightness": {
+        "gl": {
+          "before_srgb8": [
+            96.0,
+            96.0
+          ],
+          "after_srgb8": [
+            132.0,
+            132.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.972631711402369,
+            1.972631711402369
+          ]
+        },
+        "filament": {
+          "before_srgb8": [
+            99.0,
+            99.0
+          ],
+          "after_srgb8": [
+            129.0,
+            129.0
+          ],
+          "expected_after_srgb8": 132.63017897953395,
+          "linear_ratio": [
+            1.7594213502743248,
+            1.7594213502743248
+          ]
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.7657048350083642,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.325027257000329,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.520236506999936,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.05003682803362608,
+      "backend": "mujoco"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-fused]",
+      "outcome": "passed",
+      "seconds": 0.9649282750324346,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "ball_and_slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-split]",
+      "outcome": "passed",
+      "seconds": 0.39883610798278823,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.12559152202447876,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.2537514380237553,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.28465125599177554,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.2612984720035456,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "planar",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "planar",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.19070064998231828,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "free_base",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "free_base",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "relative_free_part",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "relative_free_part",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.1317699660139624,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[mujoco]",
+      "outcome": "passed",
+      "seconds": 0.1876246600295417,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "ball_and_slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    }
+  ],
+  "drift": [],
+  "collection_errors": [],
+  "discovery_error": null,
+  "graphics_paths": [
+    {
+      "render_api": "opengl-egl",
+      "render_device": "gpu:opengl",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2",
+      "render_vendor": "NVIDIA Corporation",
+      "renderer": "mujoco.gl",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "vulkan",
+      "render_device": "gpu:vulkan",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_vendor": "NVIDIA",
+      "renderer": "mujoco.filament",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "vulkan",
+      "render_device": "cpu",
+      "render_gpu": null,
+      "render_hardware": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "renderer": "mujoco.filament",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    }
+  ],
+  "lighting_brightness_ratios": {
+    "mujoco.filament/mujoco.gl": {
+      "distant": 0.9856115107913669,
+      "point": 0.9914066033469019
+    }
+  }
+}
