@@ -10,7 +10,7 @@ from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec
 @lru_cache
 def asset(name):
     source = Asset.load(Path(__file__).with_name("fixtures") / name)
-    if name not in {"arm.xml", "ball.xml", "finger.xml", "floor.xml", "free_base.xml", "loop.xml", "sensor-wall.xml"}:
+    if name not in {"arm.xml", "ball.xml", "drift-floor.xml", "finger.xml", "floor.xml", "free_base.xml", "loop.xml", "sensor-wall.xml"}:
         return source
     # These fixtures exercise portable joint, contact and state contracts, not
     # a MuJoCo-specific contact solver profile. The MJCF reader deliberately
@@ -34,9 +34,18 @@ def arm_scene():
     return SceneSpec(.02, robots=[RobotSpec("arm", asset("arm.xml"), base_pose=Pose((0, 0, .5)))])
 
 
-def contact_scene():
-    return SceneSpec(.02, objects=[ObjectSpec("floor", asset("floor.xml"), fixed=True),
+def _box_drop(floor):
+    return SceneSpec(.02, objects=[ObjectSpec("floor", asset(floor), fixed=True),
                                    ObjectSpec("box", asset("box.urdf"), pose=Pose((0, 0, .13)))])
+
+
+def contact_scene():
+    return _box_drop("floor.xml")
+
+
+def drift_box_drop_scene():
+    # Drift geometry is part of the baseline contract: version the scene and remeasure if it changes.
+    return _box_drop("drift-floor.xml")
 
 
 def grey_card(path):

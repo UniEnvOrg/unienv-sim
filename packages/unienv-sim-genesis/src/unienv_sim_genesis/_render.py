@@ -1,9 +1,11 @@
 """Camera and light bindings shared by the fused and stand-alone Genesis render roles."""
+import logging
 import math
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import MethodType
+from weakref import WeakSet
 
 import genesis as gs
 import numpy as np
@@ -11,6 +13,7 @@ import torch
 
 from genesis.utils.geom import quat_to_R
 from unienv_sim.scene.spec import DistantLight, SpotLight
+from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.light_texture import generated_texture, linear_texture, linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.state import fields as f
@@ -18,8 +21,15 @@ from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._segmentation import Segmentation
-
 from .spec import BACKEND
+
+
+_LOG = logging.getLogger(__name__)
+# Madrona and offscreen raster share the EGL display in this process. A
+# different SimWorld alone does not isolate them; a separate host process does.
+_LIVE_EGL_RASTERS = WeakSet()
+_MADRONA_REBUILD_WARN_AFTER = 8
+_MADRONA_RETENTION_MIB = 96  # observed with gs-madrona 0.0.10 on an RTX 3080
 
 
 def _light_dict(light):
@@ -187,6 +197,8 @@ class Cameras:
     def __init__(self, world, scene, sample):
         self.world = world
         self._nyx_transforms = {}
+        self._geometry_dirty = True
+        self._uploaded_poses = set()
         self._pixel_maps = {}
         self._normal_rays = {}
         cap = BACKEND.render.capabilities
@@ -198,6 +210,8 @@ class Cameras:
         if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
+        self._pending_rigs = {}
+        self._batch_rebuilds = 0
         self.splat_placements = (_splat_placements(scene, sample, getattr(world, "_backdrop_geometry", {}).get("splat"))
                                  if "nyx" in self.variants else ())
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
@@ -418,23 +432,43 @@ class Cameras:
             renderer._unienv_recon_warned = set()
             renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
         self.segmentation.finalize(scene.visualizer)
+        if self.metadata.get("raster", {}).get("render_api") == "opengl-egl":
+            _LIVE_EGL_RASTERS.add(self)
+
+    def release(self):
+        _LIVE_EGL_RASTERS.discard(self)
+
+    def geometry_changed(self):
+        self._geometry_dirty = True
 
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
+            self._uploaded_poses.difference_update((name, variant) for variant in self.variants)
 
-    def update_lighting(self, scene, sample):
-        for variant, old in self.rigs.items():
+    def update_lighting(self, sample):
+        # A renderer instance can serve multiple variants. Defer applying a
+        # rig until that variant is actually requested; a raster read should
+        # not pay for rebuilding idle Madrona or Nyx buffers.
+        for variant, current in self.rigs.items():
             rig = self.world.lighting(variant).at(sample)
-            if rig == old:
-                continue
-            if variant == "raster":
-                self._update_raster(scene, rig)
-            elif variant == "batch":
-                self._update_batch(scene, rig)
+            if rig == current:
+                self._pending_rigs.pop(variant, None)
             else:
-                self._update_nyx(rig)
-            self.rigs[variant] = rig
+                self._pending_rigs[variant] = rig
+
+    def _apply_lighting(self, variant):
+        if variant not in self._pending_rigs:
+            return
+        rig = self._pending_rigs[variant]
+        if variant == "raster":
+            self._update_raster(self.world.native, rig)
+        elif variant == "batch":
+            self._update_batch(self.world.native, rig)
+        else:
+            self._update_nyx(rig)
+        self.rigs[variant] = rig
+        del self._pending_rigs[variant]
 
     def _update_raster(self, scene, rig):
         context = scene.visualizer.context
@@ -450,14 +484,26 @@ class Cameras:
         graph.bump_revision()
 
     def _update_batch(self, scene, rig):
+        if _LIVE_EGL_RASTERS:
+            raise GraphicsUnavailable("Genesis Madrona (batch) runtime lighting cannot rebuild while a Genesis EGL raster "
+                                      "renderer is open in the same process (EGL_BAD_CONTEXT). Use static batch lighting "
+                                      "or put Madrona and raster in separate simulator host processes.")
         # Madrona 0.0.10 takes lights only at initialization. Rebuild the
         # renderer's native buffers while keeping Genesis physics and cameras.
         renderer = scene.visualizer.batch_renderer
         renderer.destroy()
         for light in self._batch_lights(rig):
             renderer.add_light(**light)
-        renderer.build()
+        from ._madrona_cache import madrona_kernel_cache
+
+        with madrona_kernel_cache(self.world.device):
+            renderer.build()
         renderer.reset()
+        self._batch_rebuilds += 1
+        if self._batch_rebuilds == _MADRONA_REBUILD_WARN_AFTER:
+            _LOG.warning("Genesis Madrona: %d runtime lighting rebuilds. gs-madrona 0.0.10 retained about %d MiB "
+                         "of GPU memory per rebuild in our RTX 3080 probe; monitor process VRAM and restart the "
+                         "renderer host before memory runs low.", self._batch_rebuilds, _MADRONA_RETENTION_MIB)
 
     def _update_nyx(self, rig):
         # gs-nyx 0.1.9 has no setter for a live light or environment asset.
@@ -499,14 +545,22 @@ class Cameras:
         matrix[:, 3, 3] = 1
         return matrix
 
-    def _pack(self, name, key, variant, image, rows, *, mixed=False):
+    def _pack(self, name, key, variant, image, rows, *, host_rows=None, mixed=False):
         shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+        packed_on_host = False
         if isinstance(image, np.ndarray):
+            if image.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+                image = image[None]
+            if host_rows is not None:
+                # EGL already read back the batch. Do not upload unrelated
+                # rows, including a potentially large decoded ID image.
+                image = image[host_rows]
+                packed_on_host = True
             image = np.ascontiguousarray(image)
         value = torch.as_tensor(image, device=self.world.device)
-        if value.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+        if value.ndim == len(shape):
             value = value[None]
-        if len(rows) != self.world.batch_size:
+        if not packed_on_host and len(rows) != self.world.batch_size:
             value = value[rows]
         pixels = self._pixel_maps.get((name, variant))
         if pixels is not None:
@@ -534,20 +588,35 @@ class Cameras:
                 for variant in set(keys.values()):
                     pending[variant].append((name, {key for key, val in keys.items() if val == variant}))
         for variant, group in pending.items():
+            if not group:
+                continue
+            self._apply_lighting(variant)
+            host_rows = rows.cpu().numpy() if variant == "raster" and len(rows) != self.world.batch_size else None
             by_name = {name: self._native[name, variant] for name, _ in group}
             for name, camera in by_name.items():
-                transform = self._transform(name, rows)
+                static = variant != "nyx" and self.cameras[name].mount is None
+                if static and (name, variant) in self._uploaded_poses:
+                    continue
+                # Stage every row once, even on the first sparse request:
+                # native sensors can render all rows/cameras in a single pass.
+                upload_rows = self.world._rows(None) if static else rows
+                transform = self._transform(name, upload_rows)
                 if variant == "nyx":
                     if name not in self._nyx_transforms:
                         self._nyx_transforms[name] = torch.eye(4, dtype=transform.dtype, device=transform.device).repeat(
                             self.world.batch_size, 1, 1)
                     current = self._nyx_transforms[name]
-                    current[rows] = transform
+                    current[upload_rows] = transform
                     camera._apply_camera_transform(current)
                 else:
-                    camera.set_pose(transform=transform.cpu().numpy(), envs_idx=rows.cpu().numpy())
-            if not group:
-                continue
+                    camera.set_pose(transform=transform.cpu().numpy(), envs_idx=None if static else rows.cpu().numpy())
+                if static:
+                    self._uploaded_poses.add((name, variant))
+            if variant == "nyx" and self._geometry_dirty:
+                # Portable writes may change poses without advancing the
+                # simulation tick. Refresh the visual buffers before read().
+                self.world.native.visualizer.update_visual_states(force_render=True)
+                self._geometry_dirty = False
             # Madrona renders the whole camera batch once. Reuse the cached
             # passes, with per-camera palette mapping when levels differ.
             union = set().union(*(want for _, want in group)) if variant == "batch" else set()
@@ -572,10 +641,10 @@ class Cameras:
                                                    force_render=i == 0 or variant != "batch")
                 for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
                     if key in want:
-                        data[name][key] = self._pack(name, key, variant, image, rows, mixed=mixed)
+                        data[name][key] = self._pack(name, key, variant, image, rows, host_rows=host_rows, mixed=mixed)
                 if "normals" in want:
                     packed = data[name].get("depth")
                     if packed is None:
-                        packed = self._pack(name, "depth", variant, depth, rows)
+                        packed = self._pack(name, "depth", variant, depth, rows, host_rows=host_rows)
                     data[name]["normals"] = _geometric_normals(packed, self._normal_rays[name, variant])
         return data

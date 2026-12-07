@@ -38,3 +38,37 @@ def test_madrona_cache_scopes_native_root_and_restores_it_on_error(tmp_path, mon
             assert (path / "build.lock").is_file()
             raise RuntimeError("native build")
     assert os.environ.get(cache._CACHE_ENV) == old
+
+
+def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypatch, caplog):
+    torch = pytest.importorskip('torch')
+    pytest.importorskip('genesis')
+    from unienv_sim_genesis._render import Cameras, _MADRONA_REBUILD_WARN_AFTER
+    from unienv_sim_genesis.world import GenesisWorld
+
+    props = SimpleNamespace(major=8, minor=6, multi_processor_count=68)
+    monkeypatch.setattr(torch.cuda, 'get_device_properties', lambda device: props if device == 'cuda:0' else None)
+    monkeypatch.setattr(torch.version, 'cuda', '13.0')
+    monkeypatch.setitem(sys.modules, 'gs_madrona', SimpleNamespace(renderer_gs=object()))
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path))
+    monkeypatch.setenv(cache._CACHE_ENV, '/legacy')
+    monkeypatch.setattr(cache, 'version', lambda _: '0.0.10')
+    built = []
+    path = cache._cache_dir(props, '0.0.10', '13.0')
+
+    def build(**kwargs):
+        assert os.environ[cache._CACHE_ENV] == str(path)
+        assert (path / 'build.lock').is_file()
+        built.append(kwargs)
+
+    renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build)
+    scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build)
+    world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2)
+    cameras = SimpleNamespace(world=world, _batch_lights=lambda _: (), _batch_rebuilds=0)
+    GenesisWorld._build_native_scene(world)
+    for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
+        Cameras._update_batch(cameras, scene, None)
+        assert os.environ[cache._CACHE_ENV] == '/legacy'
+    assert built == [{'n_envs': 2}] + [{}] * (_MADRONA_REBUILD_WARN_AFTER + 2)
+    warnings = [r.message for r in caplog.records if 'runtime lighting rebuilds' in r.message]
+    assert len(warnings) == 1 and '96 MiB' in warnings[0]
