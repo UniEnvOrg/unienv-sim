@@ -14,7 +14,7 @@ from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
-from ._flex import attach_flexes
+from ._flex import attach_flexes, configure_flex_integrator
 from .batched import SimulationBatch, worker_count
 from .model import mj
 from .render import ClassicGL, rotation
@@ -101,12 +101,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco")
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if self._flexes and not self._render_only:
-            integrator = str(self.options.get("integrator", "discrete")).lower()
-            if integrator not in {"discrete", "euler"}:
-                raise ValueError("Elastic flexes require the discrete integrator or Euler with small timesteps")
-            self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + integrator.upper()]
-            if integrator == "discrete" and any(flex.anchors for flex in self._flexes.values()):
-                self._spec.option.solver = mj.mjtSolver.mjSOL_CG
+            configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if self._render_only:

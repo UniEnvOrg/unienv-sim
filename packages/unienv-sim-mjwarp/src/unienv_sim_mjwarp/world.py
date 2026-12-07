@@ -10,7 +10,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim_mujoco._flex import attach_flexes
+from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import validate_scene_scales
 from unienv_sim_mujoco.model import mj
@@ -104,12 +104,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
         if self._flexes and not self._render_only:
-            integrator = str(self.options.get("integrator", "discrete")).lower()
-            if integrator not in {"discrete", "euler"}:
-                raise ValueError("Elastic flexes require the discrete integrator or Euler with small timesteps")
-            self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + integrator.upper()]
-            if integrator == "discrete" and any(flex.anchors for flex in self._flexes.values()):
-                self._spec.option.solver = mj.mjtSolver.mjSOL_CG
+            configure_flex_integrator(self._spec, self._flexes, self.options.get("integrator", "discrete"))
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if "render" in roles:

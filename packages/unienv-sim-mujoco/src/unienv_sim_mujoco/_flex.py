@@ -38,14 +38,26 @@ def _material(d, rest, backend):
     poisson = m.poisson_ratio if m.poisson_ratio is not None else .25
     if kind == 'cloth' and m.stretch_stiffness is not None:
         young = m.stretch_stiffness / thickness
-    # Cloth membrane and shear are integrated through the sheet thickness.
-    shear = 0. if m.shear_stiffness is None else m.shear_stiffness / thickness
-    options = dict(radius=radius, young=young, poisson=poisson, shear=shear, thickness=thickness,
-                   damping=m.damping, edgestiffness=0., edgedamping=0.)
+    if kind == "cloth" and m.shear_stiffness is not None:
+        # For an isotropic membrane, the integrated shear G*t determines nu.
+        if m.shear_stiffness <= 0:
+            raise ValueError(f"{backend}: {d.name!r} needs positive membrane shear stiffness")
+        derived = young * thickness / (2 * m.shear_stiffness) - 1
+        if not -1. < derived < .5 or (m.poisson_ratio is not None and not math.isclose(poisson, derived)):
+            raise ValueError(f"{backend}: {d.name!r} cloth shear is inconsistent with isotropic elasticity")
+        poisson = derived
+    options = dict(radius=radius, young=young, poisson=poisson, shear=0., thickness=thickness, damping=m.damping)
     override = {**m.overrides.get("mujoco", {}), **m.overrides.get(backend, {})}
     if bad := override.keys() - options.keys():
         raise ValueError(f"{backend}: {d.name!r} unknown flex material overrides {sorted(bad)}")
     options.update(override)
+    for key, value in options.items():
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"{backend}: {d.name!r} flex material option {key} must be finite")
+    if not all(options[key] > 0 for key in ("radius", "young", "thickness")) or options["damping"] < 0 or options["shear"] < 0:
+        raise ValueError(f"{backend}: {d.name!r} flex dimensions and Young's modulus must be positive; damping and shear must be nonnegative")
+    if not -1 < options["poisson"] < .5:
+        raise ValueError(f"{backend}: {d.name!r} flex Poisson ratio must be in (-1, .5)")
     radius, thickness = options['radius'], options['thickness']
     if kind == "cloth" and m.bend_stiffness is not None:
         if any(key in override for key in ("thickness", "young")):
@@ -53,9 +65,8 @@ def _material(d, rest, backend):
         if m.bend_stiffness <= 0 or young <= 0:
             raise ValueError(f"{backend}: {d.name!r} needs positive bending and membrane stiffness for elastic cloth")
         # E*t is held constant while E*t^3/(12*(1-nu^2)) fits bending.
-        elastic_thickness = math.sqrt(12 * (1-poisson**2) * m.bend_stiffness/(young*thickness))
+        elastic_thickness = math.sqrt(12 * (1-options["poisson"]**2) * m.bend_stiffness/(young*thickness))
         options["young"] *= thickness / elastic_thickness
-        options["shear"] *= thickness / elastic_thickness
         options["thickness"] = elastic_thickness
     e = rest.elements
     v = rest.vertices[e]
@@ -98,6 +109,12 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
                      **options)
         anchors = []
         if not render_only:
+            if d.representation == "rod":
+                if d.material.stretch_stiffness is not None:
+                    raise ValueError(f"{backend}: {d.name!r} flex rods are inextensible; explicit axial stiffness is unsupported")
+                mjs.add_equality(name=f"{name}:length", type=mj.mjtEq.mjEQ_FLEX,
+                                 objtype=mj.mjtObj.mjOBJ_FLEX, name1=name, data=np.zeros(12),
+                                 solref=(.006, 1.), solimp=(.99, .999, .0001, .5, 2.))
             for attachment in d.attachments:
                 p = parts[attachment.entity]
                 target = p.wrapper if attachment.link == p.root_name else p.prefix + p.body_map.get(attachment.link, attachment.link)
@@ -109,3 +126,11 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only):
                     anchors.append((j, attachment.entity, attachment.link, key))
         result[d.name] = Flex(d, rest, name, origin, tuple(anchors))
     return result
+
+
+def configure_flex_integrator(spec, flexes, requested):
+    if str(requested).lower() != "discrete":
+        raise ValueError("Native elastic flexes require the discrete integrator")
+    spec.option.integrator = mj.mjtIntegrator.mjINT_DISCRETE
+    if any(flex.anchors or flex.spec.representation == "rod" for flex in flexes.values()):
+        spec.option.solver = mj.mjtSolver.mjSOL_CG

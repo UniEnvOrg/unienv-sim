@@ -235,7 +235,21 @@ class SimWorld(World, ABC):
         """JSON-compatible native contribution dispositions and sensor selections."""
         from copy import deepcopy
 
-        return deepcopy({"native_elements": self._native_report, "sensors": self._sensor_choices})
+        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if self.scene.deformables:
+            from dataclasses import asdict
+            from ..scene.alternatives import FallbackItem
+
+            report["deformables"] = {}
+            for spec in self.scene.deformables:
+                row = {"representation": spec.representation, "fallbacks": []}
+                if result := spec.material.calibration.get(self.backend_name):
+                    row["calibration"] = result
+                    row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,
+                        "approximate native parameters", f"{result.get('reference')} reference; relative RMSE: "
+                        f"{result.get('relative_rmse')}")), "category": "approximated"})
+                report["deformables"][spec.name] = row
+        return deepcopy(report)
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
         """A concrete snapshot of the current scene, including values retained from earlier phases.

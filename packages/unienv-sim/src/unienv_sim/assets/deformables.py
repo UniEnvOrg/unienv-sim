@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
-from ._cache import _lock, root
+from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 from ._resources import _resource_hashes, bind, fingerprint, resolve
 
 
@@ -174,7 +174,7 @@ def _surface_ir(ir):
             v = v * geom.scale
         else:
             raise ValueError("Deformable surface visuals must be triangle meshes")
-        m = matrix(visual.pose)
+        m = matrix(visual.origin)
         vertices.append(v @ m[:3, :3].T + m[:3, 3])
         faces.append(f + offset)
         offset += len(v)
@@ -242,7 +242,9 @@ def prepare_deformable_asset(spec):
 
     source, kind = spec.asset, spec.representation
     validate_deformable_spec(spec)
-    base = root().parent / "deformables"
+    home = cache_home()
+    start_expiry(home)
+    base = home / "deformables"
     base.mkdir(parents=True, exist_ok=True)
     count = spec.initial_particles if spec.initial_particles is not None else spec.max_particles
     ir, path = None, None
@@ -259,25 +261,25 @@ def prepare_deformable_asset(spec):
         descriptor = fingerprint(ir, resource_cache=base / ".resources")
     sig = sha256(json.dumps([1, kind, descriptor, spec.topology_seed, count], sort_keys=True).encode()).hexdigest()
     target = base / f"{sig}.npz"
-    if not target.is_file():
-        with _lock(base / f"{sig}.lock"):
-            if not target.is_file():
-                if path is not None and path.suffix.lower() == ".npz":
-                    geometry = _read(path, kind)
-                elif ir is not None or path is not None:
-                    v, f = _surface(path) if path is not None else _surface_ir(ir)
-                    geometry = _mesh_rest(kind, v, f, spec.topology_seed, max(1, count) if kind == "particles" else None)
-                else:
-                    geometry = _procedural(source, kind, spec.topology_seed, max(1, count) if kind == "particles" else None)
-                with NamedTemporaryFile(dir=base, suffix=".npz", delete=False) as temp:
-                    staged = Path(temp.name)
-                    try:
-                        np.savez(temp, version=1, representation=kind, vertices=geometry.vertices,
-                                 elements=geometry.elements, faces=geometry.faces)
-                        temp.flush()
-                        staged.replace(target)
-                    finally:
-                        staged.unlink(missing_ok=True)
+    with lock(entry_lock(target)):
+        if not target.is_file():
+            if path is not None and path.suffix.lower() == ".npz":
+                geometry = _read(path, kind)
+            elif ir is not None or path is not None:
+                v, f = _surface(path) if path is not None else _surface_ir(ir)
+                geometry = _mesh_rest(kind, v, f, spec.topology_seed, max(1, count) if kind == "particles" else None)
+            else:
+                geometry = _procedural(source, kind, spec.topology_seed, max(1, count) if kind == "particles" else None)
+            with NamedTemporaryFile(dir=base, suffix=".npz", delete=False) as temp:
+                staged = Path(temp.name)
+                try:
+                    np.savez(temp, version=1, representation=kind, vertices=geometry.vertices,
+                             elements=geometry.elements, faces=geometry.faces)
+                    temp.flush()
+                    staged.replace(target)
+                finally:
+                    staged.unlink(missing_ok=True)
+        mark_used(target)
     # A single synthetic link/visual identity is reserved for segmentation;
     # no rigid collision or visual geometry is emitted for this asset.
     prepared = AssetIR("deformable", "surface", (Link("surface"),), deformable_rest=target.name)

@@ -158,6 +158,8 @@ class DeformableMaterial:
     friction_angle: Optional[float] = None       # granular (rad)
     cohesion: Optional[float] = None             # granular (Pa)
     overrides: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Reference cases, native fitted values and measured residuals, keyed by backend.
+    calibration: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
 @dataclass
