@@ -40,7 +40,8 @@ def main():
     camera_cfg = CameraCfg(prim_path="/World/Env[^/]+/Cam", width=64, height=48, renderer_cfg=renderer,
                            data_types=["rgb", "distance_to_image_plane", "semantic_segmentation", "normals"], spawn=None)
     rtx = args.renderer == "rtx"
-    launch_args = dict(headless=True, require_kit=rtx, enable_cameras=rtx, device="cuda:0", multi_gpu=False)
+    launch_args = dict(headless=True, require_kit=rtx, enable_cameras=rtx, device="cuda:0",
+                       kit_args="--/renderer/multiGpu/enabled=false" if rtx else "")
     with launch_simulation(cfg, launch_args):
         print("LAUNCH", perf_counter() - start, flush=True)
         import numpy as np

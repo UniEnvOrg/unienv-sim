@@ -84,8 +84,10 @@ and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Supported options
 are `timestep` (seconds) and `env_spacing` (metres; default 4). Calibrated
 camera depth is along the optical axis; misses are `+inf`. Camera output and
-state are PyTorch CUDA tensors. Segmentation IDs are canonical, independent
-of native annotator IDs; label 0 is background/unlabelled.
+state are PyTorch CUDA tensors. Both renderers expose `rgb`, `depth` and the
+current link-level `seg` output, with stable scene labels independent of native
+annotator IDs. Only Warp advertises `normals`: RTX returns shading normals,
+not the geometric camera-space normals required by the contract.
 
 The adapter uses the role-specific core USD export or a supplied Z-up,
 metre-scale USD asset. It keeps separate mapping tables for canonical and
@@ -102,8 +104,9 @@ iterations. Set `solver="portable"` to opt out of the override.
   processes. Core remote hosting is not implemented in the composer. Newton
   physics + Kit RTX was probed upstream, but is not exposed as a UniEnv backend.
 - `reload` slots are supported for choices sharing one canonical state layout.
-  Native/parked slots, partial topology reload, internal free/planar joints,
-  coupled tendons, loop closures, deformables and particles are not supported.
+  Native/parked slots, slots with a separate renderer, partial topology reload,
+  internal free/planar joints, coupled tendons, loop closures, deformables and
+  particles are not supported.
   L2 native snapshots and simulator-internal seeding are not advertised.
 - `Contact` reports net world-frame forces; `BodyProperties` operates on
   native rigid bodies. Mass edits scale inertia, except where a separate
