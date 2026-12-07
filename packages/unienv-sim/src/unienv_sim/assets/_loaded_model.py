@@ -78,6 +78,8 @@ def contact_evidence(world, entity):
         return result
     if world.backend_name == 'isaaclab-newton':
         return _newton_contact_evidence(world, entity)
+    if world.backend_name == 'isaaclab':
+        return _physx_drive_inputs(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
     if world.batch_size != 1 or tuple(world.scene.entity_names()) != ('asset',) or entity != 'asset':
@@ -236,6 +238,22 @@ def neutralize_unprobed_drives(world, entity):
             world.world_state = state._replace(data=state.data.replace(ctrl=state.data.ctrl.at[0, np.asarray(ids)].set(values)))
         world._cached = None
     return {'neutralized': neutralized, 'unresolved': unresolved, 'native_tendon_damping': damping}
+
+
+def _physx_drive_inputs(world, entity):
+    """Drive readback independent of the resulting step; no contact certification."""
+    binding = world._rigids[entity]
+    if not binding.fixed or not binding.scalar or not binding.ir.actuators:
+        return None
+    data = binding.native.data
+    ids = array(binding.dofs)
+    props = ('joint_stiffness', 'joint_damping', 'joint_armature', 'joint_viscous_friction_coeff')
+    if not all(getattr(data, field, None) is not None for field in props):
+        return None
+    values = {field: array(getattr(data, field))[0, ids].astype(float).tolist() for field in props}
+    return {'engine': 'physx', 'penetrating_pairs': None,
+            'drive_inputs': dict(zip(binding.index.joint_names, map(list, zip(*values.values(), strict=True)), strict=True)),
+            'drive_input_fields': list(values)}
 
 
 def _newton_contact_evidence(world, entity):

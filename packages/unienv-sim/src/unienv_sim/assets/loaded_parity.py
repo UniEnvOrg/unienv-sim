@@ -529,14 +529,14 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         regularization = evidence.pop('regularization', None)
         trials.append({'attempt': attempt, **evidence})
         if not evidence['penetrating_pairs']:
-            break
+            break  # A None value explicitly records that contact wasn't observed.
+    a.evidence['actuator_probe_q'] = q[0].tolist()
     if trials:
         a.evidence['actuator_probe_contacts'] = trials
         if trials[-1]['penetrating_pairs']:
             a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
                    detail='native collision probe found contact at every sampled interior pose; the linear oracle has no contact Jacobian')
             return
-        a.evidence['actuator_probe_q'] = q[0].tolist()
     native_drives = neutralize()
     if native_drives:
         a.evidence['actuator_probe_native_baseline'] = native_drives
