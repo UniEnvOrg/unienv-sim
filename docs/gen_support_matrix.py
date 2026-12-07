@@ -4,7 +4,7 @@ Columns come from the BackendSpecs this repository's packages register (the
 ``unienv_sim.backends`` entry points in packages/*/pyproject.toml), loaded through the
 same light spec modules ``python -m unienv_sim backends`` reads; no simulator is imported.
 Conformance columns come from the reports committed in docs/backends/reports/, written by
-scripts/refresh_conformance_reports.sh. Nothing in the matrix is written by hand.
+scripts/nightly.py. Nothing in the matrix is written by hand.
 """
 
 from __future__ import annotations
@@ -99,21 +99,33 @@ def registered_specs():
 
 def load_reports():
     """Backend conformance reports and per-scene drift from all report files."""
-    single, pairs = {}, {}
+    single, pairs, paired = {}, {}, []
     for path in sorted(REPORTS.glob("*.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
+        if path.name == "nightly-pairings.json":
+            paired = [row for row in report["pairs"] if row["status"] == "passed"]
+            continue
         report["file"] = path.name
         backends = report.get("backends", {})
         # A --drift-anchor appears in the metadata without executing that
         # backend's tests. Don't let it hide the candidate's conformance result.
         names = [name for name, entry in backends.items() if entry.get("counts")] or list(backends)
-        if len(names) == 1:
-            single[names[0]] = report
+        if night := report.get("nightly"):
+            single[night["backend"]] = report
+        elif len(names) == 1:
+            # A legacy report can describe past results, but must not overwrite
+            # a nightly disposition even if its filename sorts later.
+            single.setdefault(names[0], report)
         for raw in report.get("drift", ()):
             pair = {("anchor" if k == "reference" else k): v for k, v in raw.items()}
             key = (pair.get("anchor"), pair.get("candidate"), pair.get("scene"))
-            pairs[key] = dict(pair, file=path.name)
-    return single, list(pairs.values())
+            previous = pairs.get(key)
+            if not previous or report.get("nightly") or not previous[1]:
+                pairs[key] = dict(pair, file=path.name), bool(report.get("nightly"))
+    # A failed nightly may have no usable drift. Do not show a historical
+    # trajectory for that candidate as if it were from the new suite.
+    return single, [p for p, from_nightly in pairs.values()
+                    if from_nightly or not single.get(p.get("candidate"), {}).get("nightly")], paired
 
 
 def cell(value):
@@ -153,12 +165,10 @@ def table(header, rows):
 
 
 def status(name, spec, report):
-    if report is None:
-        return "declared"
-    counts = report["counts"]
-    if report.get("exit_code") == 0 and not counts.get("failed") and counts.get("passed"):
-        return "conformant"
-    return "failing"
+    if spec.purpose == "testing":
+        return "conformant" if report and report.get("exit_code") == 0 and report["counts"].get("passed") else "not verified"
+    evidence = (report or {}).get("nightly") or {}
+    return evidence.get("tier", "experimental")
 
 
 def outcome_rows(report, name):
@@ -177,7 +187,7 @@ def outcome_rows(report, name):
 
 
 specs = registered_specs()
-reports, drift = load_reports()
+reports, drift, pairings = load_reports()
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
 testing = [n for n in specs if specs[n][1].purpose == "testing"]
@@ -192,17 +202,18 @@ w("!!! info \"Generated at build time\"\n"
   "this repository registers (its declared capabilities) and from the conformance reports committed in "
   "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
-w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
-  "a spec but no report, and **failing** otherwise. Backends without a registered spec "
-  "are not listed; see [Backends](index.md). "
-  "Testing backends are listed separately at the end, not as simulators.\n\n")
+w("Tiers are computed by the latest full nightly: **verified** requires passing conformance, applicable "
+  "drift within a covered baseline, and passing scheduled asset and pairing checks; **best effort** "
+  "has documented skips or pending baseline coverage; **experimental** has no qualifying result or a "
+  "failure. Historical conformance reports do not set a tier. Testing backends are listed separately.\n\n")
 
 w("## Overview\n\n")
 rows = []
 for label, get in (
     ("Package", lambda n, s: f"`{specs[n][0]}`"),
     ("Roles", lambda n, s: " + ".join(r for r in ("physics", "render") if getattr(s, r))),
-    ("Status", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
+    ("Support tier", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
+    ("Nightly (UTC)", lambda n, s: reports.get(n, {}).get("nightly", {}).get("timestamp", "—")),
     ("Conformance", lambda n, s: ", ".join(f"{v} {k}" for k, v in sorted(reports[n]["counts"].items()))
      if n in reports else "no report"),
     ("Components", lambda n, s: cell(tuple(c for r in (s.physics, s.render) if r for c in r.components))),
@@ -253,10 +264,10 @@ for name in names + testing:
     report = reports.get(name)
     if report is None:
         continue
-    info = report["backends"][name]
-    env = report["environment"]
+    info = report.get("backends", {}).get(name) or {}
+    env = report.get("environment", {})
     w(f"### {name}\n\n")
-    w(f"[`{report['file']}`](reports/{report['file']}): `{info['distribution']}` {info.get('version') or ''}, "
+    w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
       f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
       f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
     devices = set()
@@ -279,7 +290,7 @@ if drift:
     w("## Drift between backends\n\n")
     sources = ", ".join(f"[`{name}`](reports/{name})" for name in sorted({p["file"] for p in drift}))
     w(f"From {sources}: the same L1 start and the same actuator commands at matching control ticks "
-      "on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
+      "on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.\n\n")
     rows = []
     for pair in drift:
         if pair.get("anchor") in testing or pair.get("candidate") in testing:
@@ -292,6 +303,13 @@ if drift:
             rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
     w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
+
+if pairings:
+    w("\n## Verified split pairings\n\n")
+    w("Passing rigid-link checks from the last full nightly. Where both roles advertise cloth support, "
+      "the check also projects stepped and masked cloth vertices. Other geometry and graphics paths are not inferred.\n\n")
+    w(table(["Physics", "Hosted renderer", "Cloth"], [[f"`{p['physics']}`", f"`{p['renderer']}`",
+                                                     "passed" if p.get("deformable") == "passed" else "—"] for p in pairings]))
 
 if testing:
     w("\n## Testing backends\n\n")
