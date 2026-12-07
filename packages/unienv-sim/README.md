@@ -12,10 +12,9 @@ to exercise fused or split roles with authored IR (`MemoryAsset` in
 `unienv_sim._reference.backend`). Run `python -m unienv_sim backends` to inspect
 installed plugin declarations without importing their simulator implementations.
 
-Run `python -m pytest packages/unienv-sim/tests --backend reference` from the
-repository root with the package installed. The backend-parameterized contract
-cases run alongside the core unit tests; they use authored IR in memory while
-file-backed asset loading is under development.
+Run `python -m pytest packages/unienv-sim/tests` from the repository root for
+core unit tests. For the backend-parameterized contract checks, see
+[Backend conformance](#backend-conformance) below.
 
 See [`docs/design/index.md`](../../docs/design/index.md) for the design and
 planned simulator adapters.
@@ -151,7 +150,7 @@ wrap the backend's state space with `_with_controller_space`, overlay state
 with `_with_controller_state(native_state, mask)` **outside** the native cache,
 and use `_stage_controller_write(fields, mask)` to get the remaining native
 fields and a commit callback. Invoke the callback after the native write
-succeeds. The reference backend implements these three helpers; backends
+succeeds. The reference and MuJoCo backends implement these helpers; backends
 without them can run the controller but cannot record/restore its warm start.
 
 Backend authors can use `check_controller_contract` and
@@ -188,4 +187,8 @@ download a CC0 mug model with its full maps from
 [Poly Haven's model library](https://polyhaven.com/models). No third-party
 meshes are required for the kit. The kit distinguishes unclaimed capabilities
 from advertised extensions that have no bundled probe; the latter are reported
-as unverified skips, not passing results.
+as unverified skips, not passing results. Physics backends also run the EEF
+mode/frame/rotation/gripper contract and a short tracking probe. A native
+override is tested if present; otherwise the kit uses portable NumPy IK
+without requiring the PyRoki extra. Controller measurements are included in
+`controller` entries in the JSON report.

@@ -51,6 +51,69 @@ three Wuji fingertips missed the 0.30 rad sweep by up to 7.79 mm and 9.22 mrad
 not a proof of how much of the workspace is feasible. The Marvin/Wuji source
 was read locally and is not included in the repository.
 
+## MuJoCo CPU tracking with PD, gravity and contacts
+
+The same FR3 paths ran with the asset's authored PD gains, 2 ms physics steps
+and 20 ms control steps. Each scene included a falling box and a floor; both
+environments had four contact points at the end of every run. The arm TCP
+tracked in free space rather than making contact with the box. The 1-tick
+column streams a 36-point trajectory at 50 Hz; others hold each target longer.
+Each cell gives **maximum mm / mrad** measured from simulation state, not
+error at the instantaneous IK solution.
+
+| FR3 path | 1 tick | 10 ticks | 25 ticks |
+| --- | ---: | ---: | ---: |
+| Circle | 17.67 / 11.09 | 5.30 / 10.79 | 5.22 / 10.84 |
+| Line | 2.77 / 10.68 | 4.90 / 10.78 | 5.03 / 10.67 |
+| Orientation sweep | 4.89 / 26.45 | 4.84 / 9.30 | 4.79 / 10.52 |
+
+Longer settling reduces circle lag but does not remove the roughly 5 mm
+residual with the authored gains and uncompensated gravity. No gain tuning,
+gravity compensation, or arm/obstacle contact controller was added.
+
+A broader MuJoCo sweep used 18 targets per path and 10 ticks per target,
+with the same floor/box and default gravity. Unlike the in-memory probe,
+MuJoCo ran the unmodified Panda and xArm7 assets with their tendon and loop
+constraints. These are descriptive maxima, not suite pass thresholds:
+
+| Asset / TCPs | Maximum position (mm) | Maximum angle (mrad) |
+| --- | ---: | ---: |
+| Panda | 7.57 | 15.0 |
+| UR5e | 11.70 | 21.1 |
+| UR10e | 12.37 | 39.3 |
+| Kinova Gen3 | 3.51 | 10.2 |
+| xArm7 | 13.46 | 29.1 |
+| Unitree Z1 | 72.32 | 906 |
+| ALOHA, both arms | 19.57 | 65.5 |
+| Unitree G1, both wrists | 1.57 | 10.0 |
+| Marvin + Wuji, both wrists | 183.31 | 313 |
+| Marvin + Wuji, three fingertips | 239.46 | 352 |
+
+Z1's line and rotation sweep were within 1.73 mm / 5.24 mrad, but its
+circle required large joint excursions and the simulated joints lagged their
+targets. At each circle sample end, commanded-pose residual stayed at about
+1 µm / 1 µrad or less. A 0.5 ms physics step reduced the circle miss to
+11.56 mm / 230 mrad in a diagnostic run, but did not eliminate it.
+
+On the first pass the G1 and Marvin links intersected the plane at reset.
+The table uses their elevated starts (0.80 m and 1.20 m, respectively) and
+G1's 5 mm circle/line. It checks wrist tracking with a stationary base, not
+locomotion. Marvin/Wuji remained a dynamic failure after removing the ground
+intersection: even a fixed home-pose hold with contacts disabled drifted by
+about 180 mm with sub-micron commanded-pose error. The benchmark did not tune
+its authored drives or diagnose their saturation further.
+
+Run the installed backend kit (which also probes the portable warm-start
+round-trip through MuJoCo) and reproduce the dynamic FR3 report:
+
+```sh
+export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src"
+MUJOCO_GL=egl JAX_PLATFORMS=cpu python -m pytest --pyargs unienv_sim.conformance \
+  --backend reference,mujoco --report backend-report.json
+JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py \
+  --tracking-backend mujoco --settle-steps 1 10 25
+```
+
 ## Solve throughput and warm start
 
 Mean ms per **batch** for 48 FR3 circle targets of radius 65 mm, all rows
