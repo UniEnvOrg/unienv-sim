@@ -346,8 +346,18 @@ measured 3.80 → 2.15 ms without the redundant static pose upload, with identic
 pixels and depth changing correctly as geometry moved. Split RTX stages all
 link transforms in one transfer and reuses USD ops: USD still authors each
 transform because Fabric's frame view does not propagate root writes into
-referenced geometry. The upstream-only USD view candidate is independent of
-this repository.
+referenced geometry. A 16-row split RTX edit-to-image probe (64×64, RGB,
+depth and visual IDs) measured 28.36 → 19.37 ms. Its sampled center depth was
+identical before/after; the masked mounted-camera test separately verifies
+that edits reach the expected pixels. The upstream-only USD view candidate
+is independent of this repository.
+
+With a planning-only `JointLimits.planning_velocity` of 2 m/s, Newton built
+without a physical cap and the hosted cuRobo 0.9 planner returned valid
+38-point trajectories for both rows (19.77 ms warmed end-to-end median).
+If both kinds of limit are present, planning uses the smaller; a Newton
+physical cap still refuses at freeze. The simulator IR is unchanged by
+building the planner-specific URDF.
 
 ### Memory
 
@@ -382,7 +392,8 @@ An ablation of the public PhysX capacities lowered 64-row memory to
 that its 65,536-entry found/lost pair table could drop interactions and needed
 at least 131,072 entries. Do not use that configuration at 256 rows. The
 [`examples/memory_probe.py`](examples/memory_probe.py) profile keeps additional
-pair capacity headroom. These are **not** library defaults: too-small contact
+pair capacity headroom: 7,488,404 KiB / 3,862 MiB at 256 rows, with no
+capacity warning in the short probe. These are **not** library defaults: too-small contact
 or pair buffers can drop contacts in denser worlds. Recheck pile/contact behavior and native logs
 for each workload. Isaac Lab 3.0 reserves pinned host memory for contact/patch
 streams and the collision stack, GPU global memory for found/lost pairs and
