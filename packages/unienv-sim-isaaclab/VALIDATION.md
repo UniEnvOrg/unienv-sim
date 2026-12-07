@@ -322,14 +322,12 @@ None of the measurements include segmentation conversion. `images/s = batch fps 
 
 ## Bounded performance pass
 
-The performance pass passed 96 Kit / 104 Newton tests in the full suites
-(69 / 62 skipped); the last rendering and IMU changes were also checked in
-focused suites (10 Kit / 12 Newton passes). Both full reports cleared the
-nightly drift gate with no unbaselined metrics. The core had 326 passes, six
-skips and ten deselections; strict MkDocs build passed with the shared theme.
-The combined full-suite peak was 10,243,484 KiB / 6,779 MiB for Kit and
-2,690,632 KiB / 412 MiB for Newton. The historical reports linked above
-remain distinct from this pass.
+After review fixes the full suites passed 99 Kit / 106 Newton tests
+(69 / 62 skipped). Both reports cleared the nightly drift gate with no
+unbaselined metrics. The core had 330 passes, six skips and ten deselections;
+strict MkDocs build passed with the shared theme. Full-suite peak RSS / sampled
+GPU memory were 10,392,944 KiB / 7,092 MiB for Kit and 2,701,716 KiB / 412 MiB
+for Newton. The historical reports linked above remain distinct from this pass.
 
 The comparison is against `eb2e9e6` (main before the performance commits).
 Ranges below are warm synchronized per-process medians in an A/B/B/A run; the
@@ -370,8 +368,9 @@ pixels and depth changing correctly as geometry moved. Split RTX stages all
 link transforms in one transfer and reuses USD ops: USD still authors each
 transform because Fabric's frame view does not propagate root writes into
 referenced geometry. A 16-row split RTX edit-to-image probe (64×64, RGB,
-depth and visual IDs) measured 28.36 → 19.37 ms. Its sampled center depth was
-identical before/after; the masked mounted-camera test separately verifies
+depth and visual IDs) measured 28.22 → 17.92 ms on rerun (previously
+28.36 → 19.37 ms). Its sampled center depth was identical before/after;
+the masked mounted-camera test separately verifies
 that edits reach the expected pixels. The split writer caches at most 8,192
 USD op pairs. USD object-change notices invalidate external op-order edits
 and re-composed prims; tests compare authored roots and child world transforms.
