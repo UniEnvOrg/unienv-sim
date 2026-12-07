@@ -102,6 +102,8 @@ class JointStateNode(_GenericNode):
     """Canonical joint position and velocity observations; names or regexes select joints."""
 
     _override_kind = "JointState"
+    interval_fusable = True
+    reads_state_after_step = True
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None):
         super().__init__(world, name)
@@ -159,6 +161,8 @@ class LinkPoseNode(_GenericNode):
     """Position and wxyz orientation of requested links or IR frames, in world or base coordinates."""
 
     _override_kind = "LinkPose"
+    interval_fusable = True
+    reads_state_after_step = True
 
     def __init__(self, world: SimWorld, name: str, entity: str, links: Sequence[str],
                  frame: Literal["world", "base"] = "world"):
@@ -211,6 +215,8 @@ class RootPoseNode(_GenericNode):
     """Observation: pose (N, 7) and twist (N, 6) of the entity's root, in the world frame."""
 
     _override_kind = "RootPose"
+    interval_fusable = True
+    reads_state_after_step = True
 
     def __init__(self, world: SimWorld, name: str, entity: str):
         super().__init__(world, name)
@@ -236,6 +242,7 @@ class ActuatorTargetNode(_GenericNode):
     """
 
     _override_kind = "ActuatorTarget"
+    interval_fusable = True
     pre_environment_step_priorities = {0}
     reset_priorities = {0}
 
@@ -249,6 +256,10 @@ class ActuatorTargetNode(_GenericNode):
         self.kind, self.mode, self.normalized = kind, mode, normalized
         self.control_timestep = world.scene.control_dt
         self._action = None
+
+    @property
+    def reads_state_after_step(self):
+        return self.mode == "delta"
 
     def after_reload(self, *, priority=0, mask=None):
         ir = self.world.asset_ir(self.entity)

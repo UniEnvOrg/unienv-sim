@@ -92,6 +92,8 @@ class RecordingNode(WorldNode):
     staged in bounded blocks and the episode becomes readable only at completion.
     """
 
+    interval_fusable = True
+
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
                  video=(), include_render=None, task=""):
         if level not in {"L0", "L1"}:
@@ -179,12 +181,14 @@ class RecordingNode(WorldNode):
                                    manifest=manifest, initial=row(packet, i, copy=True),
                                    step_space=step_space, success=False, reward=0., render=include)
 
-    def _before_step(self, env, action):
+    def before_step(self, env, action):
+        """Open due episodes and capture action before the solver runs."""
         ids = [int(i) for i in self.world._ids(self.mask) if i not in self._active and i not in self._finished]
         self._begin(env, ids)
         return numpy_tree(action, self.world.backend) if self._active else None
 
-    def _reset(self, env, mask, *, rebuilt=False, seed=None):
+    def on_reset(self, env, mask, *, rebuilt=False, seed=None):
+        """Publish affected episodes and start the next ones."""
         if rebuilt:
             self._metadata = None
         ids = sorted(set(self.world._ids(self.mask)) & set(self.world._ids(mask)))
@@ -193,7 +197,8 @@ class RecordingNode(WorldNode):
             self._finished.discard(i)
         self._begin(env, list(map(int, ids)), reset_seed=seed)
 
-    def _step(self, action, result):
+    def after_step(self, action, result):
+        """Record the completed step for all active rows."""
         if not self._active:
             return
         w = self.world
@@ -277,7 +282,8 @@ class RecordingNode(WorldNode):
                     export_lerobot([episode], active["path"] / "video", features={f"observation.images.{name}": ("video", name)
                                                                                   for name in self.video})
 
-    def _close_episodes(self):
+    def close_recordings(self):
+        """Publish active episodes and release their staging storage."""
         failure = None
         try:
             for i in list(self._active):

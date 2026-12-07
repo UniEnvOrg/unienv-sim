@@ -55,7 +55,7 @@ class _SimWorldEnv(WorldEnv):
         finally:
             self._inside_reset = False
         for recorder in self._recorders:
-            recorder._reset(self, None if rebuilt else mask, rebuilt=rebuilt, seed=seed)
+            recorder.on_reset(self, None if rebuilt else mask, rebuilt=rebuilt, seed=seed)
         return result
 
     def reload(self, **kwargs):
@@ -72,24 +72,24 @@ class _SimWorldEnv(WorldEnv):
             if not self._inside_reset:
                 mask = kwargs.get("mask")
                 for recorder in self._recorders:
-                    recorder._reset(self, mask, rebuilt=mask is None, seed=kwargs.get("seed"))
+                    recorder.on_reset(self, mask, rebuilt=mask is None, seed=kwargs.get("seed"))
         return result
 
     def step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
-        copies = [recorder._before_step(self, action) for recorder in self._recorders]
+        copies = [recorder.before_step(self, action) for recorder in self._recorders]
         with self.world.control_interval(self._n_world_substeps, self._update_dt,
                                          defer_targets=self._defer_targets, return_state=self._return_state):
             result = super().step(action)
         for recorder, recorded_action in zip(self._recorders, copies):
-            recorder._step(recorded_action, result)
+            recorder.after_step(recorded_action, result)
         return result
 
     def close(self):
         try:
             for recorder in self._recorders:
-                recorder._close_episodes()
+                recorder.close_recordings()
         finally:
             super().close()
 
@@ -152,19 +152,12 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     else:
         combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
                                      promote_keys={"info": ["success"]})
-    from ..nodes.generic import (
-        ActuatorTargetNode,
-        JointStateNode,
-        LinkPoseNode,
-        RootPoseNode,
-    )
     from ..nodes.recording import RecordingNode
 
     recorders = tuple(combined.get_nodes_by_type(RecordingNode))
-    # Only defer a known action writer, without custom lifecycle hooks that
-    # could observe or modify a queued target before the first solver tick.
-    simple = {ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode, RecordingNode}
-    defer = all(type(node) in simple for node in accepted)
-    snapshot = bool(recorders) or any(type(node) in {JointStateNode, LinkPoseNode, RootPoseNode}
-                                      or (type(node) is ActuatorTargetNode and node.mode == "delta") for node in accepted)
+    # A subclass must explicitly opt in: inherited hooks may change which
+    # target/state transfers can safely cross a lifecycle boundary.
+    defer = all(type(node).__dict__.get("interval_fusable", False) for node in accepted)
+    snapshot = bool(recorders) or any(
+        "reads_state_after_step" in type(node).__dict__ and node.reads_state_after_step for node in accepted)
     return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot)
