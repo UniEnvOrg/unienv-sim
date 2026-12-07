@@ -24,8 +24,11 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         }, overrides={
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
         }),
+        # RTX's Replicator annotator exposes shading normals, not the
+        # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), pbr=pbr, lighting=lighting,
-                          outputs=frozenset({"rgb", "depth", "seg", "normals"})), ("usd",)),
+                          outputs=frozenset({"rgb", "depth", "seg"} | ({"normals"} if renderer == "warp" else set()))),
+                          ("usd",)),
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
     )
 

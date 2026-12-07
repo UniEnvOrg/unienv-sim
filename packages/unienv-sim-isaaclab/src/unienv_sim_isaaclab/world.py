@@ -139,6 +139,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._contact_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._fixed_visual_paths = {}
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
@@ -169,9 +170,9 @@ class IsaacWorld(SimWorld, Renderer):
     def _spawn_physics(self, index, name, spec, values, handle, visual):
         from isaaclab.actuators import ImplicitActuatorCfg
         from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
-        from pxr import UsdPhysics
+        from pxr import UsdGeom, UsdPhysics
         from unienv_sim.assets.ir import Plane
-        from ._usd import spawn_physics, attach_visuals
+        from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
         for joint in ir.movable_joints:
@@ -185,9 +186,6 @@ class IsaacWorld(SimWorld, Renderer):
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
         _, links, joints = spawn_physics(self._sim.stage, path, handle, poses[0], fixed)
-        if visual is not None and self._cameras.configs:
-            owner = name.split("/", 1)[0]
-            attach_visuals(self._sim.stage, visual, links, self._cameras.labels_for(owner, ir))
         articulated = bool(joints)
         # Static planes and welded statics stay USD colliders. Single rigid boxes
         # get a movable fixed frame for resets; the renderer follows the native body.
@@ -197,6 +195,20 @@ class IsaacWorld(SimWorld, Renderer):
             body = links[ir.root]
             api = UsdPhysics.RigidBodyAPI.Apply(body)
             api.CreateKinematicEnabledAttr(True)
+        if visual is not None and self._cameras.configs:
+            owner = name.split("/", 1)[0]
+            destinations = links
+            if self.kit and fixed and not static and not articulated:
+                # PhysX's kinematic actor updates the physics transform without
+                # publishing it to Kit's render partition until a physics tick.
+                # A fixed visual only moves on an explicit write, so author its
+                # Xform then, independently of the next PhysX step.
+                suffix = f"/FixedVisual{index}"
+                prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
+                set_pose(prim, poses[0])
+                destinations = {ir.root: prim}
+                self._fixed_visual_paths[owner] = suffix
+            attach_visuals(self._sim.stage, visual, destinations, self._cameras.labels_for(owner, ir))
         defaults = {}
         for j in ir.movable_joints:
             if j.type not in {"revolute", "prismatic", "continuous"} or j.limits is None:
@@ -223,7 +235,7 @@ class IsaacWorld(SimWorld, Renderer):
     def _spawn_visuals(self, scene, assets):
         from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
         from pxr import UsdGeom, UsdPhysics
-        from ._usd import attach_visuals
+        from ._usd import attach_visuals, set_pose
 
         if scene.slots:
             raise NotImplementedError("Isaac Lab split rendering does not support object slots yet")
@@ -233,8 +245,6 @@ class IsaacWorld(SimWorld, Renderer):
             for j, link in enumerate(handle.ir.links):
                 suffix = f"/VisualEntity{i}_{j}"
                 prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
-                from ._usd import set_pose
-
                 set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
                 if not self.kit:
                     UsdPhysics.RigidBodyAPI.Apply(prim)
@@ -349,6 +359,9 @@ class IsaacWorld(SimWorld, Renderer):
                 self._valid_contacts[rows] = False
             for name, patch in updates.items():
                 self._rigids[name].write(rows, patch)
+                suffix = self._fixed_visual_paths.get(name)
+                if suffix is not None and f.ROOT_POSE in patch:
+                    self._write_visual_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
         commit()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
@@ -397,25 +410,26 @@ class IsaacWorld(SimWorld, Renderer):
         self._synced = state
         self._cameras.invalidate()
         if self.kit:
-            from pxr import Sdf
-            from ._usd import set_pose
-
-            indices = rows.tolist()
-            # USD-only split scene: moving visual prims must not depend on an
-            # unrelated PhysX kinematic target or physics tick.
-            updates = [(suffix, self._array(state[name][f.BODY_POSE])[:, i].cpu().numpy())
-                       for (name, i), suffix in self._visual_paths.items()]
-            with Sdf.ChangeBlock():
-                for suffix, poses in updates:
-                    for env, pose in zip(indices, poses, strict=True):
-                        prim = self._sim.stage.GetPrimAtPath(_ENV.format(env) + suffix)
-                        set_pose(prim, pose)
+            self._write_visual_xforms(rows, [(suffix, self._array(state[name][f.BODY_POSE])[:, i])
+                                             for (name, i), suffix in self._visual_paths.items()])
         else:
             for (name, i), obj in self._visuals.items():
                 pose = self._array(state[name][f.BODY_POSE])[:, i]
                 physical = torch.cat((pose[:, :3] + self._origins[rows], xyzw(pose[:, 3:])), dim=1)
                 obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
         self._sim.forward()
+
+    def _write_visual_xforms(self, rows, updates):
+        from pxr import Sdf
+        from ._usd import set_pose
+
+        indices = rows.tolist()
+        host = [(suffix, poses.cpu().numpy()) for suffix, poses in updates]
+        with Sdf.ChangeBlock():
+            for suffix, poses in host:
+                for env, pose in zip(indices, poses, strict=True):
+                    prim = self._sim.stage.GetPrimAtPath(_ENV.format(env) + suffix)
+                    set_pose(prim, pose)
 
     def _mount_pose(self, entity, link, rows):
         if "physics" in self.roles:

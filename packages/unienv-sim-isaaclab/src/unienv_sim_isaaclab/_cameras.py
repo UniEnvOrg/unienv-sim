@@ -48,11 +48,12 @@ def author_lights(stage, rig):
             intensity = candela(spec) / (math.pi * spec.radius ** 2)
         elif isinstance(spec, PointLight):
             light = UsdLux.SphereLight.Define(stage, path)
+            # A small finite emitter works in RTX's tiled camera pipeline with
+            # both shaped and unshaped lights; TreatAsPoint uses a different
+            # normalization and does not light the calibration card correctly.
             radius = max(.01, spec.radius)
             light.CreateRadiusAttr(radius)
-            light.CreateTreatAsPointAttr(not spec.radius and not isinstance(spec, SpotLight))
-            intensity = (candela(spec) / (math.pi * radius ** 2)
-                         if spec.radius or isinstance(spec, SpotLight) else 2.25 * candela(spec))
+            intensity = candela(spec) / (math.pi * radius ** 2)
             if isinstance(spec, SpotLight):
                 shaping = UsdLux.ShapingAPI.Apply(light.GetPrim())
                 shaping.CreateShapingConeAngleAttr(spec.cone_angle)
@@ -80,8 +81,10 @@ def camera_config(spec, path, outputs, kit):
 
     if kit:
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
+        from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
-        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=True)
+        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=True,
+                                       global_settings=IsaacRtxRendererGlobalSettingsCfg(ambient_light_intensity=0.))
     else:
         from isaaclab_newton.renderers import NewtonWarpRendererCfg
 

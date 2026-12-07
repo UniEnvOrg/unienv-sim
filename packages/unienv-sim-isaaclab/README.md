@@ -78,7 +78,7 @@ finally:
 ```
 
 Use `physics="isaaclab"` in the Kit environment for PhysX and RTX. Omit the
-cameras (or use `render=False`) for physics-only worlds. Native access is
+cameras for physics-only worlds. Native access is
 `world.native` (`SimulationContext`, including `.stage` and `.physics_manager`)
 and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Supported options
