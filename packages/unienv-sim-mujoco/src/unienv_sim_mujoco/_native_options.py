@@ -47,6 +47,16 @@ def apply(mj, opt, values, backend):
         raise ValueError(f'{backend}: no native option enum matching {exc}') from exc
 
 
+def _observed(value):
+    # Warp stores several world-wide options in a one-row wp.array. JAX
+    # arrays have tolist(), whereas Warp arrays expose a host numpy() copy.
+    if not hasattr(type(value), 'tolist') and hasattr(type(value), 'numpy'):
+        value = value.numpy()
+        if value.shape and value.shape[0] == 1:
+            value = value[0]
+    return json_value(value)
+
+
 def observe(world, mj, opt, backend, runtime=None):
     _, groups = schema_fields(get_backend(backend), 'physics')
     result = {}
@@ -54,9 +64,9 @@ def observe(world, mj, opt, backend, runtime=None):
         if rule.get('unsupported') or not hasattr(opt, field):
             continue
         if runtime is not None and field == 'impratio' and hasattr(runtime, 'impratio_invsqrt'):
-            value = 1. / float(runtime.impratio_invsqrt)**2
+            value = 1. / float(_observed(runtime.impratio_invsqrt))**2
         else:
-            value = getattr(runtime, field, getattr(opt, field))
+            value = _observed(getattr(runtime, field, getattr(opt, field)))
         if field in ENUMS:
             names = enum_values(mj, field)
             value = ([name for name, bit in names.items() if int(value) & bit] if field.endswith('flags') else
