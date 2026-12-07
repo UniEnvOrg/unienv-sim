@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from ._cache_store import cache_home
 from ._parity_triage import classify_build
@@ -30,6 +30,28 @@ def _files(args):
     for root in args.source:
         items += [str(path) for _,_,path in _assets((CorpusSource(root.name, str(root), tuple(args.pattern)),), cache_home() / 'corpus')]
     return sorted(set(items))
+
+
+def _publish(out, reports):
+    # The last completed backend is always usable, even if a later simulator
+    # gets stuck in a native compile or the nightly deadline interrupts it.
+    from collections import Counter
+
+    failed = sum(r['status'] == 'failed' for r in reports)
+    incomplete = sum(r['status'] == 'incomplete' for r in reports)
+    causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
+    payload = {'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
+               'failure_causes': dict(causes)}
+    with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
+        stage = Path(f.name)
+        try:
+            json.dump(payload, f, indent=2, allow_nan=False)
+        except BaseException:
+            f.close()
+            stage.unlink(missing_ok=True)
+            raise
+    stage.replace(out)
+    return failed, incomplete
 
 
 def run(args):
@@ -59,6 +81,7 @@ def run(args):
             if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
                 detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
                 reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
+                _publish(args.out, reports)
                 continue
             config = {'paths': paths, 'backend': backend, 'device': devices.get(backend, args.device),
                       'host_env': host_envs.get(backend), 'timeout': args.timeout, 'visual': args.visuals,
@@ -86,13 +109,8 @@ def run(args):
                         continue
                     completed[report['source']] = report
             reports.extend(completed[p] if p in completed else _error(p,backend,error_log or 'worker did not return a report') for p in paths)
-    failed = sum(r['status']=='failed' for r in reports)
-    incomplete = sum(r['status']=='incomplete' for r in reports)
-    from collections import Counter
-
-    causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
-    args.out.write_text(json.dumps({'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
-                                    'failure_causes': dict(causes)}, indent=2, allow_nan=False))
+            _publish(args.out, reports)
+    failed, incomplete = _publish(args.out, reports)
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
     return int(bool(failed or (args.require_coverage and incomplete)))
 
