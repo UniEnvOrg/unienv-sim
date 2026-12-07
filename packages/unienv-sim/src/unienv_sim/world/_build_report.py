@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
 
-REPORT_VERSION = 2
+REPORT_VERSION = 3
 
 SENSOR_RULES = ParityRules("sensor", (
     ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),
@@ -36,6 +36,11 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
+    ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),
+    ParityRule("world.adapter.unsupported", "physics.adapter", "refused", "reject unavailable physics adapter"),
+    ParityRule("world.timestep.unsupported", "physics.timestep", "refused", "reject incompatible timestep"),
+    ParityRule("world.component.local_only", "component.placement", "refused", "require a hosted component provider"),
     ParityRule("world.batch.unsupported", "physics.batch", "refused", "reject unsupported physics batch"),
     ParityRule("world.device.unsupported", "physics.device", "refused", "reject unsupported physics device"),
     ParityRule("world.host.non_recordable", "native_element.hosting", "refused", "reject non-recordable native element"),
@@ -96,6 +101,8 @@ class BuildReport:
         self.status = "open"
         self.failure = None
         self._items = {}
+        self._deformable_plan = {}
+        self._section_providers = {}
 
     def begin(self):
         self.status = "building"
@@ -123,8 +130,32 @@ class BuildReport:
             if isinstance(item, FallbackItem):
                 self.add(item)
 
-    def records(self):
-        return [{**item.to_metadata(), "outputs": sorted(outputs)} for item, outputs in self._items.values()]
+    def plan_deformable(self, item):
+        self._deformable_plan.setdefault(item.subject_id, []).append(item)
+
+    def deformable_plan(self, subject_id=None):
+        if subject_id is not None:
+            return tuple(self._deformable_plan.get(subject_id, ()))
+        return tuple(item for items in self._deformable_plan.values() for item in items)
+
+    def add_section_provider(self, provider):
+        self._section_providers[provider] = None
+
+    def records(self, *, role=None, subject_id=None, fallbacks_only=False):
+        return [{**item.to_metadata(), "outputs": sorted(outputs)}
+                for item, outputs in self._items.values()
+                if (role is None or item.role == role)
+                and (subject_id is None or item.subject_id == subject_id)
+                and (not fallbacks_only or item.category != "native")]
+
+    def counted_fallbacks(self):
+        return tuple(item for item, _ in self._items.values() if item.counted)
+
+    def fallbacks_by_consumer(self, role):
+        grouped = {}
+        for row in self.records(role=role, fallbacks_only=True):
+            grouped.setdefault(row["consumer"], []).append(row)
+        return grouped
 
     def output_fallbacks(self, subject, *, consumers=(), appearance=True, physics_subject=None):
         data = []
@@ -141,9 +172,15 @@ class BuildReport:
 
     def snapshot(self, **reports):
         decisions = self.records()
-        return deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
-                         "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
-                         **reports})
+        report = deepcopy({"version": REPORT_VERSION, "status": self.status, "failure": self.failure,
+                           "decisions": decisions, "fallbacks": [p for p in decisions if p["category"] != "native"],
+                           **reports})
+        for provider in self._section_providers:
+            sections = provider(report)
+            if overlap := report.keys() & sections.keys():
+                raise ValueError(f"Build report section names already in use: {sorted(overlap)}")
+            report.update(deepcopy(sections))
+        return report
 
 
 

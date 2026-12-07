@@ -3,12 +3,12 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 from time import sleep
 
 import numpy as np
 
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, make_world
+from unienv_sim.conformance.resources import process_gpu_mib
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.state import fields as f
 
@@ -29,10 +29,7 @@ def memory(phase):
     import torch
 
     torch.cuda.synchronize()
-    rows = subprocess.check_output(["nvidia-smi", "--query-compute-apps=pid,used_gpu_memory",
-                                    "--format=csv,noheader,nounits"], text=True)
-    vram = sum(int(mib) for line in rows.splitlines() for pid, mib in [line.split(",")]
-               if pid.strip() == str(os.getpid()) and mib.strip().isdigit())
+    vram = process_gpu_mib() or 0
     stats = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
     print("RESULT", json.dumps(dict(phase=phase, pid=os.getpid(), rss_kib=int(stats["VmRSS"].split()[0]),
                                     peak_rss_kib=int(stats["VmHWM"].split()[0]), gpu_mib=vram,
@@ -44,7 +41,7 @@ def split_rtx(rows):
     scene = arm_scene()
     scene.objects = [ObjectSpec("box", asset("box.urdf"), Pose((0, 0, 1)), fixed=True)]
     scene.cameras = [CameraSpec("cam", (16, 16), Intrinsics(12, 12, 8, 8),
-                                outputs={key: "isaaclab.rtx" for key in ("rgb", "depth", "seg_visual")})]
+                                outputs=dict.fromkeys(("rgb", "depth", "seg_visual"), "isaaclab.rtx"))]
     memory("start")
     world = make_world(scene, physics="reference", render="isaaclab", num_envs=rows)
     try:
@@ -84,7 +81,7 @@ def main():
     scene.objects = contact_scene().objects
     if args.camera:
         scene.cameras = [CameraSpec("cam", (64, 64), Intrinsics(62, 62, 32, 32), pose=Pose((0, 0, -.5)),
-                                    outputs={key: None for key in ("rgb", "depth", "seg_visual")})]
+                                    outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))]
     options = {"physx": SMALL_CONTACT_SCENE} if args.small_contact_scene else None
     memory("start")
     world = make_world(scene, physics=args.backend, num_envs=args.rows, options=options)

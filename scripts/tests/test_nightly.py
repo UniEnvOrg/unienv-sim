@@ -18,36 +18,55 @@ with pytest.MonkeyPatch.context() as setup:
     spec.loader.exec_module(nightly)
 
 
+@pytest.fixture(autouse=True)
+def interpreter_config(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    config = tmp_path / "unienv-sim/nightly.toml"
+    config.parent.mkdir()
+    config.write_text("[python]\n" + "".join(f"{name} = {json.dumps(sys.executable)}\n" for name in nightly.BACKENDS))
+
+
+def test_requires_config_or_explicit_interpreter(tmp_path, capsys):
+    missing = ["--config", str(tmp_path / "missing.toml"), "--backend", "mujoco", "--plan"]
+    with pytest.raises(SystemExit, match="2"):
+        nightly.main(missing)
+    assert "Missing Python interpreters for mujoco" in capsys.readouterr().err
+    assert nightly.main([*missing, "--python", f"mujoco={sys.executable}"]) == 0
+    assert json.loads(capsys.readouterr().out)["interpreters"] == {"mujoco": sys.executable}
+
+
+FLOORS = nightly.load_json(nightly.ROOT / "baselines/drift.json")["floors"]
+
 def rows(values, candidate="mjx", metric="box.root_translation_m"):
     return [{"anchor": "mujoco", "candidate": candidate, "scene": scene,
              "metrics": {metric: {"rms": values[0], "max_abs": values[1]}}} for scene in sorted(nightly.DRIFT_SCENES)]
 
 
 def test_drift_at_exactly_ten_percent_is_regression():
-    baseline = nightly.drift_index(rows((.2, .3)), nightly.FLOORS)
-    checks = nightly.check_drift("mjx", rows((.21999, .33)), baseline, nightly.FLOORS)
+    baseline = nightly.drift_index(rows((.2, .3)), FLOORS)
+    checks = nightly.check_drift("mjx", rows((.21999, .33)), baseline, FLOORS)
     assert checks["status"] == "regressed"
     assert len(checks["regressions"]) == 2
     assert all(entry["metric"].endswith("/max_abs") for entry in checks["regressions"])
 
 
 def test_sub_floor_noise_is_ignored_but_above_floor_is_not():
-    baseline = nightly.drift_index(rows((0., 0.)), nightly.FLOORS)
-    assert nightly.check_drift("mjx", rows((1e-15, .99e-6)), baseline, nightly.FLOORS)["status"] == "passed"
-    assert nightly.check_drift("mjx", rows((1e-6, 1.01e-6)), baseline, nightly.FLOORS)["status"] == "regressed"
+    baseline = nightly.drift_index(rows((0., 0.)), FLOORS)
+    assert nightly.check_drift("mjx", rows((1e-15, .99e-6)), baseline, FLOORS)["status"] == "passed"
+    assert nightly.check_drift("mjx", rows((1e-6, 1.01e-6)), baseline, FLOORS)["status"] == "regressed"
 
 
 def test_missing_new_metric_is_pending_but_lost_metrics_fail():
-    assert nightly.check_drift("mjx", rows((.1, .1)), {}, nightly.FLOORS)["status"] == "pending"
-    baseline = nightly.drift_index(rows((.1, .1)), nightly.FLOORS)
+    assert nightly.check_drift("mjx", rows((.1, .1)), {}, FLOORS)["status"] == "pending"
+    baseline = nightly.drift_index(rows((.1, .1)), FLOORS)
     with pytest.raises(ValueError, match="baseline metrics missing"):
-        nightly.check_drift("mjx", rows((.1, .1), metric="arm.joint_position_rad"), baseline, nightly.FLOORS)
+        nightly.check_drift("mjx", rows((.1, .1), metric="arm.joint_position_rad"), baseline, FLOORS)
     with pytest.raises(ValueError, match="expected"):
-        nightly.check_drift("mjx", rows((.1, .1))[:1], baseline, nightly.FLOORS)
+        nightly.check_drift("mjx", rows((.1, .1))[:1], baseline, FLOORS)
     with pytest.raises(ValueError, match="Duplicate drift result"):
-        nightly.drift_index(rows((.1, .1)) * 2, nightly.FLOORS)
+        nightly.drift_index(rows((.1, .1)) * 2, FLOORS)
     with pytest.raises(ValueError, match="invalid metric"):
-        nightly.drift_index(rows((float("inf"), .1)), nightly.FLOORS)
+        nightly.drift_index(rows((float("inf"), .1)), FLOORS)
 
 
 def test_tiers_depend_on_evidence():
@@ -123,7 +142,7 @@ def test_native_abort_keeps_diagnostics_in_pytest_job_log(tmp_path):
 def test_plan_starts_no_simulator(tmp_path, capsys):
     assert nightly.main(["--plan", "--output-dir", str(tmp_path / "absent")]) == 0
     plan = json.loads(capsys.readouterr().out)
-    assert set(plan["interpreters"]) == set(nightly.DEFAULT_ENVS)
+    assert set(plan["interpreters"]) == set(nightly.BACKENDS)
     assert set(plan["gpu"]["pinned_to_gpu0"]) == {"isaaclab", "genesis"}
     assert plan["gpu"]["pairing_roles_pinned_to_gpu0"] == ["isaaclab"]
     assert not (tmp_path / "absent").exists()
@@ -208,7 +227,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     snapshot = args.reports_dir / "isaaclab.json"
     snapshot.write_text("previous evidence")
     specs = {name: {"physics": name != "blender", "renderers": [], "verified_with": {name: "1"}}
-             for name in nightly.DEFAULT_ENVS}
+             for name in nightly.BACKENDS}
     for physics, selection in args.pairs:
         renderer, variant = selection.split(".")
         specs[renderer]["renderers"].append(variant)
@@ -224,7 +243,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
 
     monkeypatch.setattr(nightly, "upstream_advisories", check_upstream)
 
-    def defer(name, command, cwd, env, args, *, gpu):
+    def defer(name, command, cwd, env, args, *, gpu=None):
         return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
                 "seconds": 0., "wait_seconds": 60.}
 
@@ -256,15 +275,15 @@ def test_release_check_receives_spec_versions_and_timeout_is_advisory(tmp_path, 
     assert len(lines) == 1 and "Upstream release check unavailable" in lines[0] and "timed out" in lines[0]
 
 
-def test_loaded_parity_is_strict_and_uses_named_host_and_gpu(tmp_path, monkeypatch):
-    args = nightly.parse_args(["--python", "mjx=alternate-mjx", "--corpus-source", str(tmp_path / "corpus")])
+def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, monkeypatch):
+    args = nightly.parse_args(["--python", f"mjx={sys.executable}", "--corpus-source", str(tmp_path / "corpus")])
     package = nightly.make_hosted_fixture(tmp_path)
 
     def execute(label, command, cwd, env, args, *, gpu):
         assert label == "asset-loaded-mjx" and cwd == tmp_path and gpu == nightly.need("mjx")
-        assert command[:5] == [args.interpreters["mujoco"], "-m", "unienv_sim", "assets", "parity"]
+        assert command[:5] == [Path(sys.executable), "-m", "unienv_sim", "assets", "parity"]
         assert package in command
-        assert command[command.index("--host-env") + 1] == "mjx=alternate-mjx"
+        assert "--host-env" not in command
         assert command[command.index("--backends") + 1] == "mjx"
         assert "--require-coverage" in command and command[command.index("--device") + 1] == "cuda:0"
         assert env["JAX_PLATFORMS"] == "cuda"
@@ -278,7 +297,7 @@ def test_loaded_parity_is_strict_and_uses_named_host_and_gpu(tmp_path, monkeypat
         return {"status": "passed"}  # refuse incomplete evidence even on a zero exit
 
     monkeypatch.setattr(nightly, "execute", execute)
-    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mjx",
+    row = nightly.loaded_asset_job(tmp_path, {}, args, "mjx",
                                    {"physics_devices": ["cpu", "cuda"]}, [package])
     assert row["backend"] == "mjx" and row["status"] == "failed" and row["assets"] == 4
     assert "1 incomplete" in row["reason"]
@@ -297,6 +316,17 @@ def test_loaded_parity_uses_an_explicit_interpreter_and_rejects_empty_reports(tm
         return {"status": "passed"}
 
     monkeypatch.setattr(nightly, "execute", execute)
-    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mujoco",
+    row = nightly.loaded_asset_job(tmp_path, {}, args, "mujoco",
                                    {"physics_devices": ["cpu"]}, [package])
     assert row["status"] == "failed" and "missing or inconsistent" in row["reason"]
+
+
+@pytest.mark.parametrize("code, status", [(0, "passed"), (1, "failed"), (5, "failed")])
+def test_hosting_tier_is_harmless_until_marker_exists(tmp_path, monkeypatch, code, status):
+    def execute(name, command, *_):
+        assert name == "core-hosting" and command[command.index("-m", 3) + 1] == "hosting"
+        return {"name": name, "status": status, "returncode": code}
+
+    monkeypatch.setattr(nightly, "execute", execute)
+    checks = nightly.run_hosting(tmp_path, sys.executable, {}, nightly.parse_args([]))
+    assert checks == ([] if code == 5 else [{"name": "core-hosting", "status": status, "returncode": code}])

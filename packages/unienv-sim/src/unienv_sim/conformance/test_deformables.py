@@ -7,6 +7,7 @@ from unienv_sim import (Attachment, ClothGrid, DeformableMaterial, DeformableSpe
 from unienv_sim.assets import initial_deformable_state
 from unienv_sim.state import fields as f
 
+from .render_probes import check_cloth_pixel, offset_cloth
 from .scenes import asset, assert_close, assert_equal, host, initialize
 
 
@@ -98,7 +99,9 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     from unienv_sim import CameraSpec, Intrinsics, make_world
     from unienv_sim.plugins import get_backend
 
-    if pairing == "split" and sim_backend != "mjwarp":
+    spec = get_backend(sim_backend)
+    if pairing == "split" and not ("mujoco" in spec.families and spec.render
+                                   and "raytrace" in spec.render.capabilities.renderers):
         pytest.skip("split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer")
     role = get_backend(sim_backend).render
     if role is None or not role.capabilities.deformable_surfaces and not any(
@@ -122,9 +125,7 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     try:
         initialize(world)
         mask = np.array([False, True])
-        positions = host(world.state(mask)["soft"][f.VERTEX_POS]).copy()
-        positions[..., 0] += .40
-        world.write_state({"soft": {f.VERTEX_POS: positions}}, mask=mask)
+        offset_cloth(world, "soft", mask, .40)
         frames = world.render_pipeline.render([c.name for c in cams])
         for name, im in frames.items():
             for level, label in (("visual", "soft/surface/surface"), ("entity", "soft"), ("class", "cloth")):
@@ -132,7 +133,8 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
                 labels = world.render_pipeline.segmentation_labels(name, level)
                 assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
                 assert seg[1, 30, 32] == 0
-            assert 0.97 < host(im["depth"])[1, 30, 55] < 1.03
+            check_cloth_pixel(world.render_pipeline, name, im, "soft", row=1, pixel=(55, 30),
+                              depth=1., atol=.03, background=(32, 30))
             camera = next(c for c in cams if c.name == name)
             assert host(im["depth"])[1, 30, 32] >= camera.far
         masked = world.render_pipeline.render([c.name for c in cams], mask=mask)
@@ -150,17 +152,14 @@ def test_deformable_cloth_collides_with_rigid_support(create_world, physics):
     sheet = DeformableSpec("sheet", "cloth", ClothGrid((.20, .20), (3, 3)), pose=Pose((0., 0., .75)),
                            material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
     world = create_world(SceneSpec(.004, objects=[mount], deformables=[sheet]), num_envs=2)
-    try:
-        initialize(world)
-        world.write_state({"support": {f.ROOT_POSE: [[.7, 0., .4, 1., 0., 0., 0.]]}}, mask=np.array([True, False]))
-        for _ in range(round(.38 / world.world_timestep)):
-            world.step()
-        height = host(world.state()["sheet"][f.VERTEX_POS])[..., 2]
-        assert np.isfinite(height).all()
-        assert height[0].max() < .35
-        assert height[1].min() > .54
-    finally:
-        world.close()
+    initialize(world)
+    world.write_state({"support": {f.ROOT_POSE: [[.7, 0., .4, 1., 0., 0., 0.]]}}, mask=np.array([True, False]))
+    for _ in range(round(.38 / world.world_timestep)):
+        world.step()
+    height = host(world.state()["sheet"][f.VERTEX_POS])[..., 2]
+    assert np.isfinite(height).all()
+    assert height[0].max() < .35
+    assert height[1].min() > .54
 
 
 def test_deformable_rod_cantilever_bends_without_stretching(create_world, physics):
@@ -170,21 +169,18 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
 
     scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
     world = create_world(scene)
-    try:
-        initialize(world)
-        rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
-        for _ in range(round(.2/world.world_timestep)):
-            world.step()
-        bent = host(world.state()["sample"][f.VERTEX_POS])
-        assert np.isfinite(bent).all()
-        np.testing.assert_array_less(bent[:, -1, 2], rest[:, -1, 2] - .005)
-        rest_length = np.linalg.norm(np.diff(rest, axis=1), axis=-1)
-        length = np.linalg.norm(np.diff(bent, axis=1), axis=-1)
-        # The cantilever has axial constraints in flex and should not grow into
-        # a falling chain even on a solver with compliant pin constraints.
-        assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
-    finally:
-        world.close()
+    initialize(world)
+    rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
+    for _ in range(round(.2/world.world_timestep)):
+        world.step()
+    bent = host(world.state()["sample"][f.VERTEX_POS])
+    assert np.isfinite(bent).all()
+    np.testing.assert_array_less(bent[:, -1, 2], rest[:, -1, 2] - .005)
+    rest_length = np.linalg.norm(np.diff(rest, axis=1), axis=-1)
+    length = np.linalg.norm(np.diff(bent, axis=1), axis=-1)
+    # The cantilever has axial constraints in flex and should not grow into
+    # a falling chain even on a solver with compliant pin constraints.
+    assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
 
 
 def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path):
@@ -217,15 +213,12 @@ def test_deformable_volume_relaxes_after_compression(create_world, physics):
                            material=DeformableMaterial(youngs_modulus=1e4, damping=.003))
     scene = SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[block])
     world = create_world(scene)
-    try:
-        initialize(world)
-        compressed = host(world.state()["block"][f.VERTEX_POS]).copy()
-        compressed[..., 2] *= .85
-        world.write_state({"block": {f.VERTEX_POS: compressed}})
-        for _ in range(round(.02/world.world_timestep)):
-            world.step()
-        points = host(world.state()["block"][f.VERTEX_POS])
-        assert np.isfinite(points).all()
-        assert np.all(np.ptp(points[..., 2], axis=1) > np.ptp(compressed[..., 2], axis=1) + .004)
-    finally:
-        world.close()
+    initialize(world)
+    compressed = host(world.state()["block"][f.VERTEX_POS]).copy()
+    compressed[..., 2] *= .85
+    world.write_state({"block": {f.VERTEX_POS: compressed}})
+    for _ in range(round(.02/world.world_timestep)):
+        world.step()
+    points = host(world.state()["block"][f.VERTEX_POS])
+    assert np.isfinite(points).all()
+    assert np.all(np.ptp(points[..., 2], axis=1) > np.ptp(compressed[..., 2], axis=1) + .004)

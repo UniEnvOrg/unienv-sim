@@ -21,7 +21,7 @@ FIXTURES = {
 }
 
 
-def benchmark(batch, steps, repetitions, backend="mjwarp", fixture="cloth"):
+def benchmark(batch, steps, repetitions, backend="mjwarp", fixture="cloth", device="cuda"):
     opts = {}
     mat = DeformableMaterial(radius=.003, thickness=.004, youngs_modulus=2e4)
     pose = Pose((0, 0, 1))
@@ -36,7 +36,7 @@ def benchmark(batch, steps, repetitions, backend="mjwarp", fixture="cloth"):
         if fixture == "granular":
             opts["mpm"] = {"grid_density": 10, "lower_bound": (-.5, -.5, .5), "upper_bound": (.5, .5, 1.5)}
     scene = SceneSpec(.002, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[soft])
-    world = make_world(scene, physics=backend, options=opts, device="cuda", num_envs=batch, seed=0)
+    world = make_world(scene, physics=backend, options=opts, device=device, num_envs=batch, seed=0)
     try:
         initialize(world)
         for _ in range(10):
@@ -74,6 +74,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("genesis", "mjwarp"), default="mjwarp")
     parser.add_argument("--fixture", choices=FIXTURES, default="cloth")
+    parser.add_argument("--device", default="cuda", help="CUDA device for this probe")
     parser.add_argument("--batch", type=int, nargs="+", default=[1, 64, 1024])
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--repetitions", type=int, default=5)
@@ -85,7 +86,7 @@ def main():
         parser.error("MJWarp does not simulate particles")
     rows = []
     for batch in args.batch:
-        row = benchmark(batch, args.steps, args.repetitions, args.backend, args.fixture)
+        row = benchmark(batch, args.steps, args.repetitions, args.backend, args.fixture, args.device)
         print(row, flush=True)
         rows.append(row)
     args.report.parent.mkdir(parents=True, exist_ok=True)

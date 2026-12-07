@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Measure warm cuRobo requests with results materialized on the client."""
 import argparse
-import json
 from statistics import median
 from time import perf_counter
 
 import numpy as np
+from _timing import emit_json_line
+
 from unienv_sim import HostConfig, make_env, make_world
 from unienv_sim.conformance.planning_case import planning_case
 from unienv_sim.planning import CuRoboPlanner
@@ -40,8 +41,8 @@ def main():
                         out = solve(goal, frame="joint")
                         times.append((perf_counter() - start) * 1000)
                         successes.append(float(out.success.mean()))
-                    print(json.dumps({"envs": count, "method": mode, "hosted": bool(config),
-                                      "median_ms": median(times), "success_fraction": min(successes)}), flush=True)
+                    emit_json_line({"envs": count, "method": mode, "hosted": bool(config),
+                                      "median_ms": median(times), "success_fraction": min(successes)})
         finally:
             env.close()
 

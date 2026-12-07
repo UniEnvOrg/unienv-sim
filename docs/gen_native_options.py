@@ -1,8 +1,15 @@
 """Render the committed schema snapshots; building docs never imports simulators."""
 import json
 from pathlib import Path
+import sys
 
 import mkdocs_gen_files
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+try:
+    from _repo import ROOT, native_option_snapshots
+finally:
+    sys.path.pop(0)
 
 
 def cell(value):
@@ -24,7 +31,7 @@ def describe(row):
     return row.get('type', '—')
 
 
-for source in sorted(Path('packages').glob('*/src/*/native_options_*.json')):
+for source in native_option_snapshots():
     schema = json.loads(source.read_text(encoding='utf-8'))
     name = schema['backend']
     dest = f'backends/native-options/{name}.md'
@@ -49,4 +56,4 @@ for source in sorted(Path('packages').glob('*/src/*/native_options_*.json')):
                     default = value(row['default']) if 'default' in row else '—'
                     print(f'| `{key}` | {describe(row)} | {default} | {", ".join(ranges) or "—"} | '
                           f'{"yes" if row["needs_rebuild"] else "no"} | {detail} |', file=out)
-    mkdocs_gen_files.set_edit_path(dest, source)
+    mkdocs_gen_files.set_edit_path(dest, source.relative_to(ROOT))

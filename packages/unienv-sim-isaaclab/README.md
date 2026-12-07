@@ -21,27 +21,23 @@ do not upgrade those dependencies independently.
 From the unienv-sim checkout root:
 
 ```sh
-micromamba create -y -n unienv-sim-newton -c conda-forge python=3.12 pip
-micromamba create -y -n unienv-sim-isaac -c conda-forge python=3.12 pip
-micromamba run -n unienv-sim-newton python -m pip install uv==0.13.13
-micromamba run -n unienv-sim-isaac python -m pip install uv==0.13.13
+# Paths to the dedicated Python 3.12 interpreters you created.
+: "${NEWTON_PYTHON:?Absolute path to Newton Python}"
+: "${KIT_PYTHON:?Absolute path to Kit Python}"
+for python in "$NEWTON_PYTHON" "$KIT_PYTHON"; do
+  "$python" -m pip install uv==0.13.13
+  "$python" -m pip install -e 'packages/unienv-sim[mesh]' pytest
+  "$python" -m pip install --no-deps -e packages/unienv-sim-isaaclab
+done
 
-micromamba run -n unienv-sim-newton uv pip install 'isaaclab==3.0.0' \
+"$NEWTON_PYTHON" -m uv pip install --python "$NEWTON_PYTHON" 'isaaclab==3.0.0' \
   --index https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
 
-# Set this only if you accept the NVIDIA Isaac Sim EULA. No EULA is needed for Newton + Warp.
+# Set this only if you accept the NVIDIA Isaac Sim EULA. Newton + Warp does not need it.
 export OMNI_KIT_ACCEPT_EULA=YES
-micromamba run -n unienv-sim-isaac uv pip install 'isaaclab[isaacsim]==3.0.0' \
+"$KIT_PYTHON" -m uv pip install --python "$KIT_PYTHON" 'isaaclab[isaacsim]==3.0.0' \
   --overrides https://raw.githubusercontent.com/isaac-sim/IsaacLab/v3.0.0/tools/wheel_builder/uv-overrides.txt \
   --extra-index-url https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
-
-for env in unienv-sim-newton unienv-sim-isaac; do
-  micromamba run -n "$env" python -m pip install -e 'packages/unienv-sim[mesh]' pytest
-  micromamba run -n "$env" python -m pip install --no-deps -e packages/unienv-sim-isaaclab
-  # Use UniEnv 8750d09 or newer (CombinedWorldNode.promote_keys). If needed,
-  # point PYTHONPATH at that UniEnv checkout; the released 1.0.2 wheel predates it.
-done
-export CUDA_VISIBLE_DEVICES=0
 ```
 
 Validated package versions: Python 3.12.16, Isaac Lab 3.0.0, Isaac Sim
@@ -165,7 +161,7 @@ without its simulator extra. Run Kit in its dedicated environment:
 from unienv_sim import HostConfig, make_world
 
 world = make_world(scene, physics="mujoco", render="isaaclab",
-                   render_host=HostConfig(env="unienv-sim-isaac", startup_timeout=450),
+                   render_host=HostConfig(interpreter="/path/to/kit/bin/python", startup_timeout=450),
                    num_envs=2)
 ```
 
@@ -176,59 +172,13 @@ runtime render-state controls work across the process boundary; native handles
 stay in the host. This also works with kit-less Newton (`physics="isaaclab-newton"`).
 See the project's remote hosting guide for transport and asset-sharing requirements.
 
-## Limits
+## Capabilities and validation
 
-- One live Isaac Lab scene per process; close it before creating another. Use
-  different processes for Kit versus kit-less and for two live Isaac worlds.
-  A non-Isaac physics backend can pair locally with a split Isaac renderer if
-  their dependencies are compatible; a single Kit process is not a way to
-  compose two independent Isaac backends. The in-process Newton+Kit probe
-  did not pass fused RTX lighting conformance and is not registered. To pair
-  Newton physics and RTX today, run the Kit renderer in a separate host.
-- Object slots support `park` (masked switching; all choices instantiated) and
-  `reload` (one choice per batch, selected at rebuild), including heterogeneous
-  canonical layouts. Parked geometry is moved outside the working area and
-  retains its portable state; native collision deactivation is not advertised.
-  Isaac's heterogeneous cloning builds a fixed clone plan and has no verified
-  masked prototype swap. Partial topology reload is not supported.
-- Teleportable fixed supports include planes and welded links. Newton uses a
-  finite 10 cm slab with its top face at the authored plane and the extent from
-  `Plane.size`; per-link body properties and forces of a collapsed weld are
-  not separable. Contact sensing on slots is not available. Positive uniform
-  scale on core-exported objects preserves density (mass ×s³, inertia ×s⁵),
-  and changing it requires rebuild. Anisotropic / per-env and verbatim USD
-  scaling are rejected.
-- PhysX cannot expose the translational axes of internal D6 joints in reduced
-  coordinates. Newton binds internal planar joints; it does not expose
-  internal floating joints with the portable quaternion and child-frame
-  angular velocity. Both stacks map scalar armature and absolute joint friction,
-  support affine scalar mimic and point/weld loop closures, and implement fixed
-  tendon springs and damping. Newton additionally supports fixed-tendon limits
-  and rest intervals. PhysX refuses those tendon forms and requires connected
-  tendon axes. Newton/MJWarp refuses nonzero restitution and physical joint
-  speed caps before build (actuator target clamps are separate). Deformables,
-  particles, L2 native snapshots and solver seeding are not advertised.
-- `Contact` reports net world-frame forces; `BodyProperties` operates on
-  native rigid bodies. Mass edits scale inertia, except where a separate
-  inertia override explicitly takes precedence. Sampled overrides include
-  `link.mass`, `link.com`, `link.inertia`, `joint.default_position`, `joint.armature`,
-  `joint.friction`, `joint.damping`, `actuator.kp`, `actuator.kd`, `actuator.effort_limit`,
-  and `actuator.ctrl_range`. Sampled gains use explicit portable servo efforts
-  rather than rebuilding gain-dependent native drive topology. Body-level coefficient reads
-  average the bound shapes when the authored values differ.
-- Cameras support masked runtime pose writes. Warp supports row-local lights,
-  dome and background; RTX lights are shared and reject row-local edits. RTX
-  maps to UsdLux using a photographic calibration, not a radiometric guarantee.
-  RTX preserves native USD material bindings, including inherited MDL, and
-  supports preview-surface base color, scalar metallic/roughness and emissive. Warp
-  uses native albedo, depth and normal rays with a calibrated Lambertian RGB
-  pass; it does not claim cast shadows, local lights, or environment-texture
-  illumination. The core reports substitutions when selecting a lighting rig.
-- Newton Warp renders degree-zero Gaussian splats from a 3DGS PLY or a
-  metres/Z-up USD Gaussian field, with build-time per-row placement. High-order
-  harmonics are refused rather than silently discarded. Only RGB is exposed for
-  that render path: route depth, normals, or segmentation to a separate
-  rigid-only renderer. The PLY conversion is stored in the shared asset cache.
-  RTX/NuRec is not exposed.
-- See [VALIDATION.md](VALIDATION.md) for known conformance failures. The tested
-  outputs and rates are not a claim that every Isaac Lab asset or feature works.
+The [generated support matrix](https://unienvorg.github.io/unienv-sim/dev/backends/support-matrix/)
+is the capability and conformance reference. See [VALIDATION.md](VALIDATION.md)
+for reproducing the suite, drift method, and memory probes.
+
+Both runtimes have one live context per process. Use a separate Kit host to
+pair Newton physics with RTX; the in-process hybrid remains an unregistered
+probe. For Newton, keep solver state synchronized at each step, and leave
+solver sensors enabled for native IMU and joint-wrench observations.

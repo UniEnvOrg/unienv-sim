@@ -3,10 +3,12 @@
 import json
 import platform
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+
+from .drift_contract import DRIFT_ANCHOR
 
 
 def pytest_addoption(parser):
@@ -14,7 +16,7 @@ def pytest_addoption(parser):
     group.addoption("--backend", action="append", default=None, help="installed backend(s) to check; repeat or separate by commas")
     group.addoption("--drift-anchor", default=None,
                      help="simulator backend the others are compared against in the report-only drift test "
-                          "(default: mujoco when requested); testing backends are never compared")
+                          f"(default: {DRIFT_ANCHOR} when requested); testing backends are never compared")
     group.addoption("--graphics-path", action="append", default=None,
                      help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
     group.addoption("--anchor-subprocess", action="store_true",
@@ -30,6 +32,40 @@ def requested_backends(config):
     return tuple(dict.fromkeys(b.strip() for group in config.getoption("--backend") or ["reference"]
                                for b in group.split(",") if b.strip()))
 
+
+
+def graphics_cases(metafunc):
+    import pytest
+
+    from unienv_sim.plugins import get_backend
+
+    cases = []
+    force = set(metafunc.config.getoption("--graphics-path") or ())
+    for backend in requested_backends(metafunc.config):
+        role = get_backend(backend).render
+        if role is None:
+            if not force:
+                cases.append(pytest.param(backend, None, id=backend))
+            continue
+        caps = role.capabilities
+        for variant in caps.renderers:
+            paths = caps.variants.get(variant, caps).graphics
+            for g in paths:
+                for device in g.devices:
+                    path = f"{backend}.{variant}/{g.api}/{device}"
+                    if (path in force if force else device in g.verified):
+                        cases.append(pytest.param(backend, (variant, g.api, device, path in force), id=path))
+            if not force:
+                if not paths:
+                    cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
+                elif not any(g.verified for g in paths):
+                    cases.append(pytest.param(backend, None, id=f"{backend}.{variant}/unverified",
+                                              marks=pytest.mark.skip(reason="no verified graphics path; use --graphics-path")))
+    if force:
+        unknown = force - {p.id for p in cases}
+        if unknown:
+            raise pytest.UsageError(f"Unknown --graphics-path: {sorted(unknown)} (check --backend and declarations)")
+    metafunc.parametrize(("sim_backend", "graphics_path"), cases)
 
 def _version(dist):
     try:
@@ -62,13 +98,21 @@ class _Results:
                 row["message"] = report.longreprtext
                 if report.skipped and isinstance(report.longrepr, tuple):
                     row["skip_reason"] = report.longrepr[2].removeprefix("Skipped: ")
-        props = dict(report.user_properties)
-        row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
-                                               "graphics_path", "lighting", "brightness", "runtime_brightness",
-                                               "area_flux_srgb8", "spot_profiles_srgb8", "eevee_shadow_profiles_srgb8",
-                                               "pbr_pixel_deltas", "material_channels",
-                                               "sensor_build", "sensor_errors", "restitution", "joint_goal_error_m",
-                                               "mpc_goal_error_m", "task_portability", "replay_gate", "parity") if key in props})
+        props = defaultdict(list)
+        for key, value in report.user_properties:
+            props[key].append(value)
+        for key, values in props.items():
+            value = values[-1]
+            if len(values) > 1:
+                row.setdefault("repeated_properties", {})[key] = values
+            namespace, _, qualified = key.partition(".")
+            backend, _, field = qualified.partition(".")
+            if namespace == "backend" and backend and field:
+                row.setdefault("backend_extensions", {}).setdefault(backend, {})[field] = value
+            elif key in {"id", "outcome", "seconds", "message", "skip_reason", "properties", "backend_extensions", "repeated_properties"}:
+                row.setdefault("properties", {})[key] = value
+            else:
+                row[key] = value
 
 
 def _register(config):
@@ -115,9 +159,11 @@ def pytest_sessionfinish(session, exitstatus):
             backends[name] = {"distribution": status.distribution, "version": _version(status.distribution),
                               "enabled": status.enabled, "spec": asdict(status.spec),
                               "counts": dict(Counter(r["outcome"] for r in rows if r.get("backend") == name))}
+    runtime_dependencies = {dep for name in backends for dep in installed[name].spec.verified_with}
     report = {"schema_version": 1, "core_version": _version("unienv-sim"), "exit_code": int(exitstatus),
               "environment": {"python": platform.python_version(), "platform": platform.platform(),
-                              "numpy": _version("numpy"), "unienv": _version("unienv"), "mujoco": _version("mujoco")},
+                              "numpy": _version("numpy"), "unienv": _version("unienv"),
+                              "dependencies": {dep: _version(dep) for dep in sorted(runtime_dependencies)}},
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
               "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}

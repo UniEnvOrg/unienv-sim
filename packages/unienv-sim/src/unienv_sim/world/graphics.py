@@ -3,9 +3,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from ..errors import UnienvSimError
 
-class GraphicsUnavailable(ValueError):
+
+class GraphicsUnavailable(UnienvSimError, ValueError):
     """No usable local drawing path matched the request."""
+
+
+def device_kind(device):
+    return getattr(device, "platform", str(device).partition(":")[0])
 
 
 def configure_graphics(backend, variants, options, *, available=None, extra_options=()):

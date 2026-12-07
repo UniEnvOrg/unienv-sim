@@ -45,6 +45,7 @@ def test_build_report_includes_active_local_physics_and_split_render_specs(monke
         world.close()
 
 
+@pytest.mark.hosting
 def test_hosted_world_uses_host_distribution_metadata(monkeypatch):
     pytest.importorskip("mujoco")
     host_version = version("mujoco")

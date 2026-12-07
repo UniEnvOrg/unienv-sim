@@ -2,14 +2,12 @@ import pytest
 
 from unienv_sim.plugins import get_backend
 
-from .pytest_plugin import requested_backends
+from .pytest_plugin import graphics_cases, requested_backends
 
 
 def pytest_generate_tests(metafunc):
     if "graphics_path" in metafunc.fixturenames:
-        from .test_render import _graphics_cases
-
-        _graphics_cases(metafunc)
+        graphics_cases(metafunc)
         return
     if "sim_backend" in metafunc.fixturenames:
         names = requested_backends(metafunc.config)
@@ -41,6 +39,14 @@ def create_world(sim_backend):
     yield create
     for world in worlds:
         world.close()
+
+
+@pytest.fixture
+def render_role(sim_backend):
+    role = get_backend(sim_backend).render
+    if role is None:
+        pytest.skip("backend has no renderer")
+    return role
 
 
 @pytest.fixture

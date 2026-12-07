@@ -310,7 +310,7 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog, genes
 
 
 def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_device, world_factory):
-    from unienv_sim.conformance.test_sensors import G, MASS, sensor_case
+    from unienv_sim.conformance.helpers import G, MASS, sensor_case
     from unienv_sim.nodes import TactileNode
 
     pytest.importorskip("genesis")

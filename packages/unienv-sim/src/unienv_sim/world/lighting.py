@@ -9,8 +9,8 @@ Physical PBR APIs which already apply the Lambertian 1/pi must not apply it agai
 from __future__ import annotations
 
 import math
-from functools import cached_property, lru_cache
 from dataclasses import asdict, dataclass, fields, replace
+from functools import cached_property, lru_cache
 from typing import Sequence
 
 import numpy as np
@@ -19,8 +19,18 @@ from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
 from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
 from ..scene.parity import ParityRule, ParityRules
 from ..scene.sample import DOME_FIELDS, LIGHT_FIELDS, SceneSample, _plain
-from ..scene.spec import (AnyLight, Background, DiskLight, DistantLight, DomeLight, Lighting, PointLight, Pose,
-                          RectLight, SpotLight)
+from ..scene.spec import (
+    AnyLight,
+    Background,
+    DiskLight,
+    DistantLight,
+    DomeLight,
+    Lighting,
+    PointLight,
+    Pose,
+    RectLight,
+    SpotLight,
+)
 from .capabilities import LightingCapabilities
 from .light_texture import LUMA, bake_gradient, reduce_texture, tint_texture
 
@@ -247,11 +257,11 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
         elif per_env:
             block("lights", f"light/{light.name}", _varying_fields(light, ("pose", "power", "illuminance")),
                   f"light {light.name!r}")
-    shadow_group = [l for l in lights if _shadows(caps, light_kind(l))]
-    if (caps.shared_shadow_switch and any(l.cast_shadows for l in shadow_group)
-            and (len(shadow_group) != len(lights) or any(not l.cast_shadows for l in shadow_group))):
-        items.extend(_item("shadows", f"light/{l.name}", f"light {l.name!r}", "shadow switch is shared by all lights")
-                     for l in shadow_group if l.cast_shadows)
+    shadow_group = [light for light in lights if _shadows(caps, light_kind(light))]
+    if (caps.shared_shadow_switch and any(light.cast_shadows for light in shadow_group)
+            and (len(shadow_group) != len(lights) or any(not light.cast_shadows for light in shadow_group))):
+        items.extend(_item("shadows", f"light/{light.name}", f"light {light.name!r}", "shadow switch is shared by all lights")
+                     for light in shadow_group if light.cast_shadows)
     dome = lighting.dome
     key = False
     if dome is not None:
@@ -365,9 +375,9 @@ def sampled_lighting(lighting: Lighting, values, row: int = 0):
                    background=_concrete(lighting.background, values.get("background", {}), row,
                                         ("texture", "rotation", "intensity")),
                    dome=_concrete(lighting.dome, values.get("dome", {}), row, ("texture", *DOME_FIELDS)),
-                   lights=tuple(_concrete(l, values.get("lights", {}).get(l.name, {}), row,
+                   lights=tuple(_concrete(light, values.get("lights", {}).get(light.name, {}), row,
                                           LIGHT_FIELDS)
-                                for l in lighting.lights))
+                                for light in lighting.lights))
 
 
 def _brightness(light):
@@ -442,7 +452,7 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                 rgb = np.asarray(reduction.key_lux) * dome.color
                 peak = float(rgb.max())
                 key = "__dome_key"
-                while key in {l.name for l in lighting.lights}:
+                while key in {light.name for light in lighting.lights}:
                     key += "_"
                 extracted_key = key
                 lights.append(DistantLight(key, _key_pose((c*x-s*y, s*x+c*y, z)), tuple(rgb/peak) if peak else (1., 1., 1.),
@@ -465,12 +475,12 @@ def _apply(lighting, caps, *, report=None, consumer=""):
     if caps.max_lights is not None and len(lights) > caps.max_lights:
         keep = set(sorted(range(len(lights)), key=lambda i: -_brightness(lights[i]))[:caps.max_lights])
         if report is not None:
-            omitted = [l for i, l in enumerate(lights) if i not in keep]
+            omitted = [light for i, light in enumerate(lights) if i not in keep]
             for light in omitted:
                 subject_id = "dome" if light.name == extracted_key else f"light/{light.name}"
                 report[:] = [item for item in report if item.subject_id != subject_id or subject_id == "dome"]
                 report.append(_item("capacity", subject_id, f"light {light.name!r}", f"capacity {caps.max_lights}"))
-        lights = [l for i, l in enumerate(lights) if i in keep]
+        lights = [light for i, light in enumerate(lights) if i in keep]
     if report is not None and lighting.dome is not None and _dome_kind(lighting.dome) not in caps.dome:
         if lighting.dome.texture is not None and ("uniform" in caps.dome or "distant" in caps.lights):
             key_applied = any(light.name == extracted_key for light in lights)
@@ -510,7 +520,7 @@ class ResolvedLighting:
     def resamples(self) -> bool:
         """Whether any authored field in this option can change across reloads."""
         value = self.selection.value
-        return (any(_varying_fields(l, ("pose", "power", "illuminance")) for l in value.lights)
+        return (any(_varying_fields(light, ("pose", "power", "illuminance")) for light in value.lights)
                 or bool(_varying_fields(value.background, _image_fields(value.background)))
                 or bool(_varying_fields(value.dome, _image_fields(value.dome))))
 
@@ -519,7 +529,6 @@ class ResolvedLighting:
         values = sample.values["_lighting"]["options"][str(self.selection.index)]
         caps = replace(self.capabilities, max_lights=None) if uncapped else self.capabilities
         return self._materialize(values, row, caps)
-
 
     def applied(self, sample: SceneSample) -> tuple[FallbackItem, ...]:
         """Distinct rules realized by at least one row in the given build sample."""
@@ -574,6 +583,8 @@ def _materialization_rows(values, n):
         return any(varies(v) if isinstance(v, dict) else np.any(v != v[0]) for v in tree.values())
 
     return range(n if n > 1 and varies(values) else min(1, n))
+
+
 def _leaves(tree):
     for value in tree.values():
         if isinstance(value, dict):

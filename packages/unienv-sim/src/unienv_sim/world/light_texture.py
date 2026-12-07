@@ -1,10 +1,10 @@
 """Linear-light environment textures. World +Z is north, +X is the central meridian."""
 from __future__ import annotations
 
+import json
 from collections import OrderedDict
 from dataclasses import dataclass
 from functools import lru_cache
-import json
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock

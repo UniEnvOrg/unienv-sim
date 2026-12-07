@@ -53,7 +53,7 @@ def measure(path, envs, frames, spp):
     splats = [SplatSpec("cloud", str(path), Pose((0., 0., 2.5)))] if path else []
     scene = SceneSpec(.02, cameras=[camera], splats=splats, lighting=Lighting(lights=(), dome=DomeLight(intensity=.01), exposure_ev100=5.))
     world = make_world(scene, physics="genesis", device="cuda", num_envs=envs,
-                       options={"nyx_spp": spp, "nyx_denoise": False})
+                       render_options={"genesis": {"nyx_spp": spp, "nyx_denoise": False}})
     try:
         t = perf_counter()
         env = make_env(world, [], render_mode=None)

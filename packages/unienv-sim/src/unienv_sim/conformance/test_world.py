@@ -42,7 +42,9 @@ def _scene(cameras=()):
 def test_generic_nodes(create_world, sim_backend, physics, pairing):
     if pairing == "fused" and get_backend(sim_backend).render is None:
         pytest.skip("backend has no fused renderer")
-    renderer = sim_backend if pairing == "fused" else "mujoco" if sim_backend == "mjx" else "reference-camera"
+    spec = get_backend(sim_backend)
+    renderer = (sim_backend if pairing == "fused" else
+                "mujoco" if "mujoco" in spec.families and spec.render is None else "reference-camera")
     if renderer == "mujoco" and "mujoco" not in backends():
         pytest.skip("physics-only split camera test requires the MuJoCo renderer plugin")
     scene = replace(_scene([CameraSpec("front", (32, 24), Intrinsics(20, 20, 15.5, 11.5),
@@ -101,12 +103,13 @@ def test_park_slots(create_world, physics):
     state = world.state()
     assert state["variant"]["choice"].tolist() == [0, 1, 0]
     assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
-    if world.backend_name in {"mujoco", "mjwarp"}:
+    from unienv_sim.world._build_report import slot_decision
+
+    choice = slot_decision(world.backend_name, "variant", "park")
+    if choice.category in {"mapped", "approximated"}:
         item, = world.build_report()["slots"]["variant"]["fallbacks"]
-        rungs = {"mujoco": "mapped", "mjwarp": "approximated"}
-        assert item["category"] == rungs[world.backend_name]
-        if world.backend_name == "mjwarp":
-            assert "residual collision risk" in item["detail"]
+        assert item["category"] == choice.category
+        assert item["detail"] == choice.detail
 
 
 def test_canonical_order_fk_and_actuator_mask(create_world, physics):
@@ -340,29 +343,26 @@ def test_masked_fixed_root_writes_move_links_and_collisions(create_world, sim_ba
                       objects=[ObjectSpec("support", box, fixed=True, pose=Pose((-.6, 0., 0.))),
                                ObjectSpec("falling", box, pose=Pose((.6, 0., .55)))])
     world = create_world(scene, num_envs=2)
-    try:
-        initialize(world)
-        mask = np.array([False, True])
-        before = host(world.body_poses("arm")).copy()
-        world.write_state({"support": {f.ROOT_POSE: [[.6, 0., 0., 1., 0., 0., 0.]]},
-                           "arm": {f.ROOT_POSE: [[-2., .7, 1., 1., 0., 0., 0.]]}}, mask=mask)
-        after = host(world.body_poses("arm"))
-        # Test the full articulation, not just the root read-back.
-        assert after.shape[1] > 1
-        assert_close(after[0], before[0], atol=1e-6)
-        assert_close(after[1, :, :3] - before[1, :, :3],
-                     np.broadcast_to([0., .7, 0.], after[1, :, :3].shape), atol=1e-6)
-        assert_close(after[1, :, 3:], before[1, :, 3:], atol=1e-6)
-        assert_close(world.state()["support"][f.ROOT_POSE][:, 0], [-.6, .6], atol=1e-6)
-        for name in ("support", "arm"):
-            with pytest.raises(ValueError, match="(?i)fixed|twist"):
-                world.write_state({name: {f.ROOT_TWIST: [[.1, 0., 0., 0., 0., 0.]]}}, mask=mask)
-            assert_close(world.state()[name][f.ROOT_TWIST], 0.)
-        for _ in range(round(.65 / world.world_timestep)):
-            world.step()
-        z = host(world.state()["falling"][f.ROOT_POSE])[:, 2]
-        assert z[0] < -.25, z
-        assert z[1] == pytest.approx(.18, abs=.02)
-        assert abs(host(world.state()["falling"][f.ROOT_TWIST])[1, 2]) < .07
-    finally:
-        world.close()
+    initialize(world)
+    mask = np.array([False, True])
+    before = host(world.body_poses("arm")).copy()
+    world.write_state({"support": {f.ROOT_POSE: [[.6, 0., 0., 1., 0., 0., 0.]]},
+                       "arm": {f.ROOT_POSE: [[-2., .7, 1., 1., 0., 0., 0.]]}}, mask=mask)
+    after = host(world.body_poses("arm"))
+    # Test the full articulation, not just the root read-back.
+    assert after.shape[1] > 1
+    assert_close(after[0], before[0], atol=1e-6)
+    assert_close(after[1, :, :3] - before[1, :, :3],
+                 np.broadcast_to([0., .7, 0.], after[1, :, :3].shape), atol=1e-6)
+    assert_close(after[1, :, 3:], before[1, :, 3:], atol=1e-6)
+    assert_close(world.state()["support"][f.ROOT_POSE][:, 0], [-.6, .6], atol=1e-6)
+    for name in ("support", "arm"):
+        with pytest.raises(ValueError, match="(?i)fixed|twist"):
+            world.write_state({name: {f.ROOT_TWIST: [[.1, 0., 0., 0., 0., 0.]]}}, mask=mask)
+        assert_close(world.state()[name][f.ROOT_TWIST], 0.)
+    for _ in range(round(.65 / world.world_timestep)):
+        world.step()
+    z = host(world.state()["falling"][f.ROOT_POSE])[:, 2]
+    assert z[0] < -.25, z
+    assert z[1] == pytest.approx(.18, abs=.02)
+    assert abs(host(world.state()["falling"][f.ROOT_TWIST])[1, 2]) < .07

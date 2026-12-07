@@ -7,16 +7,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from math import ceil, sqrt
 from queue import Empty, SimpleQueue
-from time import monotonic
 from threading import RLock
+from time import monotonic
 from urllib.parse import quote
 
 import numpy as np
 
+from ..assets.deformables import rest_geometry, surface_mesh
 from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
-from ..assets.deformables import rest_geometry, surface_mesh
 from ._viewer_assets import gaussian_splats, link_glbs, viewer_glb
 from .api import _numpy
 
@@ -208,7 +208,6 @@ class Viewer:
 
         world = _VisualScene(episode.scene(), 1)
         world.physics_assets = world.visual_assets
-        world._built_asset_irs = world._effective_irs
 
         def batch(value):
             if isinstance(value, Mapping):

@@ -34,7 +34,7 @@ class _VisualScene:
         self.split_slots = split_slot_assets(scene, self.visual_assets)
         self.slot_modes = {slot.name: slot.mode for slot in scene.slots}
         self._slots_by_name = {slot.name: slot for slot in scene.slots}
-        self._effective_irs = {}
+        self._built_asset_irs = {}
         self.viz = Viz(num_envs)
 
     def _ids(self, mask):
@@ -48,8 +48,8 @@ class _VisualScene:
     def asset_ir(self, entity):
         if entity in self._slots_by_name:
             entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
-        if entity in self._effective_irs:
-            return self._effective_irs[entity]
+        if entity in self._built_asset_irs:
+            return self._built_asset_irs[entity]
         if entity in self.visual_assets:
             return self.visual_assets[entity].ir
         slot, sep, choice = entity.partition(".")

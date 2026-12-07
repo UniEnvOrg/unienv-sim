@@ -8,6 +8,7 @@ def check_cloth(make, renderer, rows):
     """Project a deformable surface after stepping and masked vertex motion."""
     import numpy as np
     from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec
+    from unienv_sim.conformance.render_probes import check_cloth_pixel, offset_cloth
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim.state import fields as f
 
@@ -22,18 +23,15 @@ def check_cloth(make, renderer, rows):
         mask = np.arange(rows) == rows - 1
         poses = host(world.state(mask=mask)["sheet"][f.VERTEX_POS]).copy()
         assert 0.85 < poses[..., 2].mean() < .99, "cloth physics did not move the surface"
-        poses[..., 0] += .5
-        world.write_state({"sheet": {f.VERTEX_POS: poses}}, mask=mask)
+        offset_cloth(world, "sheet", mask, .5)
         expected = host(world.state(mask=mask)["sheet"][f.VERTEX_POS]).mean(axis=(0, 1))
         px = round(k.cx + k.fx * expected[0] / expected[2])
         pipe = world.render_pipeline
         frame = pipe.render([cam.name], mask=mask)[cam.name]
         ids = host(frame["seg_visual"])
         assert ids.shape[0] == 1
-        assert ids[0, 30, 32] == 0, "renderer retained the pre-sync surface"
-        assert pipe.segmentation_labels(cam.name, "visual")[ids[0, 30, px]] == "sheet/surface/surface"
-        depth = float(host(frame["depth"])[0, 30, px])
-        np.testing.assert_allclose(depth, expected[2], atol=.01, rtol=0.)
+        depth = check_cloth_pixel(pipe, cam.name, frame, "sheet", row=0, pixel=(px, 30),
+                                  depth=expected[2], atol=.01, background=(32, 30))
         if rows == 2:
             untouched = pipe.render([cam.name], mask=~mask)[cam.name]
             assert host(untouched["seg_visual"])[0, 30, 32] != 0, "masked write moved the other cloth"
@@ -44,9 +42,10 @@ def check_cloth(make, renderer, rows):
 
 def main():
     import numpy as np
-    from unienv_sim import HostConfig, ObjectSpec, Pose, make_world
+    from unienv_sim import HostConfig, ObjectSpec, make_world
     from unienv_sim.conformance.scenes import asset, host, initialize
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.render_probes import check_box_projection
     from unienv_sim.plugins import get_backend
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -64,7 +63,7 @@ def main():
         if variant not in role.capabilities.renderers or "depth" not in caps.outputs:
             raise ValueError(f"{args.renderer} does not expose metric depth")
         kind = "seg_link" if "seg_link" in caps.outputs else None
-        scene = _projection_scene(args.renderer, ("depth", kind) if kind else ("depth",))
+        scene = projection_scene(args.renderer, ("depth", kind) if kind else ("depth",))
         marker = scene.objects[0]
         # One rigid collision link; gravity alone produces the motion. Keep
         # its orientation fixed and leave the projection fixture unobstructed.
@@ -85,31 +84,15 @@ def main():
 
         def compare():
             camera = scene.cameras[0]
-            k = camera.intrinsics
             x, y, z = host(world.body_poses("marker"))[rows - 1, 0, :3]
             dx, dy, dz = np.array((x, y, z)) - camera.pose.position
-            front = dz - .09  # camera and box have the same +90° Z rotation
-            px, py = round(k.cx + k.fx * dy / front), round(k.cy - k.fy * dx / front)
             pipe = world.render_pipeline
-            frame = pipe.render(["camera"], mask=mask)["camera"]
-            depth = host(frame["depth"])
-            assert depth.shape == (1, 80, 112), depth.shape
-            observed = float(depth[0, py, px])
-            np.testing.assert_allclose(observed, front, rtol=0., atol=.001)
-            if kind:
-                image = host(frame[kind])
-                labels = pipe.segmentation_labels("camera", "link")
-                label = image[0, py, px]
-                assert labels[label] == "marker/box", (px, py, label)
-                yy, xx = np.nonzero(image[0] == label)
-                corners = [(k.cx + k.fx * (dy + sx) / (dz + sz),
-                            k.cy + k.fy * (-dx + sy) / (dz + sz))
-                           for sx in (-.04, .04) for sy in (-.07, .07) for sz in (-.09, .09)]
-                np.testing.assert_allclose((xx.min(), yy.min()), np.min(corners, axis=0), atol=2.)
-                np.testing.assert_allclose((xx.max(), yy.max()), np.max(corners, axis=0), atol=2.)
+            frame = {key: host(value) for key, value in pipe.render(["camera"], mask=mask)["camera"].items()}
+            labels = pipe.segmentation_labels("camera", "link") if kind else {}
+            evidence = check_box_projection(camera, frame, labels, "marker", (dy, -dx, dz),
+                                            bounds_atol=2., depth_atol=.001)
             metadata = pipe.output_metadata("camera", "depth")
-            return {"expected_depth_m": float(front), "depth_m": observed, "pixel": [px, py],
-                    **{k: metadata[k] for k in ("render_api", "render_device", "render_gpu") if k in metadata}}
+            return {**evidence, **{k: metadata[k] for k in ("render_api", "render_device", "render_gpu") if k in metadata}}
 
         before = compare()
         for _ in range(round(.15 / world.world_timestep)):

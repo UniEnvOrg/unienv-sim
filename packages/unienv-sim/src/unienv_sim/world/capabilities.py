@@ -3,11 +3,16 @@ before importing the simulator, and the generated support matrix is built from t
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS, SCALAR_CHANNELS, MaterialChannel
+from ..errors import UnsupportedError
+from ..scene.material_channels import (
+    BASE_COLOR_CHANNELS,
+    MATERIAL_CHANNELS,
+    MaterialChannel,
+)
 from ..scene.spec import ParticleKind, SegmentationLevel, SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
@@ -38,10 +43,12 @@ class PhysicsCapabilities:
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
     per_env_collision_toggle: bool = False
-    loop_closures: bool = False
-    tendons: bool = False
-    #: Optional precise portable subsets; None retains an older plugin's declarations.
+    # Transitional constructor spellings for spec packages not yet migrated.
+    loop_closures: Optional[bool] = None
+    tendons: Optional[bool] = None
+    #: ``None`` permits any actuator kind. An empty set permits none.
     actuator_kinds: Optional[FrozenSet[str]] = None
+    #: Portable kinds: empty disables the feature; None on an enabled backend is unrestricted.
     loop_closure_kinds: Optional[FrozenSet[str]] = None
     tendon_kinds: Optional[FrozenSet[str]] = None
     deformables: FrozenSet[DeformableKind] = frozenset()
@@ -52,7 +59,6 @@ class PhysicsCapabilities:
     deformable_one_way: FrozenSet[str] = frozenset()
     #: Runtime body-property edits may differ per environment.
     body_properties_per_env: bool = False
-
 
     #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
     per_env_overrides: FrozenSet[str] = frozenset()
@@ -65,7 +71,7 @@ class PhysicsCapabilities:
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()
-    #: Detailed forms where a provider distinguishes them from the legacy tendons flag.
+    #: Detailed fixed-tendon features where a provider declares them.
     fixed_tendon_features: FrozenSet[Literal["spring", "damping", "limits", "rest_point", "rest_interval"]] = frozenset()
     #: Supported equality couplings. Does not imply support for passive tendons.
     mimic_forms: FrozenSet[Literal["affine_scalar", "constant"]] = frozenset()
@@ -75,6 +81,17 @@ class PhysicsCapabilities:
 
         if (self.deformables - set(get_args(DeformableKind)) or self.particles - set(get_args(ParticleKind))):
             raise ValueError("Unknown deformable representation or particle material family")
+        for field_name, shorthand in (("loop_closure_kinds", "loop_closures"), ("tendon_kinds", "tendons")):
+            kinds = getattr(self, field_name)
+            enabled = getattr(self, shorthand)
+            if enabled is False:
+                kinds = frozenset()
+            elif enabled is True and not kinds:
+                kinds = None  # The legacy switch declares support without restricting kinds.
+            else:
+                kinds = frozenset(kinds or ())
+            object.__setattr__(self, field_name, kinds)
+            object.__setattr__(self, shorthand, kinds is None or bool(kinds))
         claimed = self.deformables | ({"particles"} if self.particles else set())
         for name in ("deformable_attachments", "deformable_self_collision", "deformable_one_way"):
             if unknown := getattr(self, name) - claimed:
@@ -95,7 +112,10 @@ class PhysicsCapabilities:
 
 def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[str, SlotMode]:
     """Resolve the effective mode without changing the authored (editable) slot specs."""
+    from ._build_report import SLOT_RULES
+
     result = {}
+    refusals = []
     default = next((mode for mode in _SLOT_PRIORITY if mode in caps.slot_modes), None)
     for slot in scene.slots:
         if slot.mode is not None and slot.mode not in _SLOT_PRIORITY:
@@ -103,9 +123,14 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
         mode = slot.mode if slot.mode is not None else default
         if mode is None or mode not in caps.slot_modes:
             requested = "object slots" if mode is None else f"slot mode {mode!r}"
-            raise ValueError(f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
-                             f"declared slot_modes: {sorted(caps.slot_modes)}")
-        result[slot.name] = mode
+            message = (f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
+                       f"declared slot_modes: {sorted(caps.slot_modes)}")
+            refusals.append(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", detail=message,
+                                             subject=slot.name, consumer=f"{backend}:physics", role="physics"))
+        else:
+            result[slot.name] = mode
+    if refusals:
+        raise UnsupportedError(refusals[0].detail, items=refusals)
     return result
 
 
@@ -165,9 +190,10 @@ class RenderCapabilities:
     renderers: Tuple[str, ...] = ("default",)
     outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
-    pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
     lighting: LightingCapabilities = LightingCapabilities()
-    splats: bool = False
+    # Transitional constructor spelling. Explicit False disables splats even
+    # when dataclasses.replace carries over the old pass set; None infers support.
+    splats: Optional[bool] = None
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
@@ -180,9 +206,8 @@ class RenderCapabilities:
     graphics: Tuple[Graphics, ...] = ()
     #: Optional per-variant capability tables. Omitted variants inherit the backend table.
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
-    #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
-    material_channels: Optional[FrozenSet[MaterialChannel]] = None
-    #: Exact set of passes that include splats; None retains the legacy splats flag.
+    #: Exact channels and passes this variant can draw.
+    material_channels: FrozenSet[MaterialChannel] = BASE_COLOR_CHANNELS
     splat_outputs: Optional[FrozenSet[str]] = None
     #: Legacy specular/shininess/reflectance shading instead of PBR factors.
     classic_material: bool = False
@@ -202,22 +227,34 @@ class RenderCapabilities:
     rigid_segmentation_with_splats: bool = field(default=True, kw_only=True)
 
     def draws_splats(self, output: str) -> bool:
-        return self.splats and (self.splat_outputs is None or output in self.splat_outputs)
+        return output in (self.outputs if self.splat_outputs is None else self.splat_outputs)
+
+    def for_variant(self, variant: str) -> RenderCapabilities:
+        """A variant without a dedicated capability table inherits this one."""
+        return self.variants.get(variant, self)
 
     def __post_init__(self):
-        if self.splat_outputs is not None and (not self.splats or not self.splat_outputs <= self.outputs):
-            raise ValueError("splat_outputs requires splats and must be a subset of outputs")
+        splats = self.splat_outputs
+        if self.splats is False:
+            splats = frozenset()
+        elif self.splats is True and not splats:
+            splats = None  # All declared outputs, including after replace(outputs=...).
+        else:
+            splats = frozenset(splats or ())
+        if splats is not None and not splats.issubset(self.outputs):
+            raise ValueError("splat_outputs must be a subset of outputs")
+        object.__setattr__(self, "splat_outputs", splats)
+        object.__setattr__(self, "splats", splats is None or bool(splats))
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
-
-        channels = self.material_channels
-        if channels is None:
-            channels = {"none": frozenset(), "base_color": BASE_COLOR_CHANNELS,
-                        "scalar": SCALAR_CHANNELS, "full": MATERIAL_CHANNELS}[self.pbr]
-        else:
-            channels = frozenset(channels)
-            if unknown := channels - MATERIAL_CHANNELS:
-                raise ValueError(f"Unknown material channels: {sorted(unknown)}")
+        channels = frozenset(self.material_channels)
+        if unknown := channels - MATERIAL_CHANNELS:
+            raise ValueError(f"Unknown material channels: {sorted(unknown)}")
         object.__setattr__(self, "material_channels", channels)
-        object.__setattr__(self, "pbr", "full" if channels == MATERIAL_CHANNELS else
-                           "scalar" if channels & {"metallic", "roughness"} else "base_color" if channels else "none")
+
+    @property
+    def pbr(self) -> Literal["none", "base_color", "scalar", "full"]:
+        """Summary for display; capability checks use individual material channels."""
+        channels = self.material_channels
+        return ("full" if channels == MATERIAL_CHANNELS else "scalar" if channels & {"metallic", "roughness"}
+                else "base_color" if channels else "none")

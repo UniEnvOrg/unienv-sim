@@ -21,9 +21,9 @@ _link = partial(box_link, size=(.12, .12, .12), mass=1., visual_name='surface', 
 
 @pytest.mark.parametrize('variant', ['raster', pytest.param('batch', marks=[pytest.mark.gpu, pytest.mark.madrona])])
 def test_depth_miss_and_sparse_mask_with_overlay(variant, genesis_device):
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    scene = _projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
+    scene = projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
     camera, = scene.cameras
     camera = replace(camera, outputs={**camera.outputs, 'rgb_debug': 'overlay'})
     mask = np.array([False, True, False])
@@ -266,7 +266,7 @@ def test_raster_distant_shadows_can_be_enabled(genesis_device):
 
 def test_named_range_with_mount_collision_automatically_uses_derived(genesis_device, world_factory):
     from unienv_sim.nodes import RangeNode
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim import make_env
 
     scene, config = sensor_case('Range')
@@ -427,6 +427,7 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts(gene
 
 
 def test_combined_drives_hold_clipped_transmission_force_across_substeps(genesis_device):
+    from unienv_sim import PhysicsSpec
     from unienv_sim.assets import Actuator
 
     slider = Joint('slide', 'prismatic', 'root', 'slider', axis=(1., 0., 0.), limits=JointLimits(-1., 1., effort=6.))
@@ -434,8 +435,9 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps(genesis
               Actuator('push', 'slide', 'effort', effort_limit=3., gear=2., ctrl_range=(-1., 1.)))
     ir = AssetIR('drives', 'root', (_link('root', collision=False), _link('slider', collision=False)),
                  (slider,), actuators=drives)
-    w = make_world(SceneSpec(.02, objects=[ObjectSpec('rig', Asset(ir), fixed=True)]),
-                   physics='genesis', num_envs=2, device=genesis_device, options={'substeps': 2})
+    scene = SceneSpec(.02, objects=[ObjectSpec('rig', Asset(ir), fixed=True)],
+                      physics=PhysicsSpec(backends={'genesis': {'adapter': {'substeps': 2}}}))
+    w = make_world(scene, physics='genesis', num_envs=2, device=genesis_device)
     try:
         initialize(w)
         w.set_actuator_targets('rig', 'position', [[.4], [.4]])

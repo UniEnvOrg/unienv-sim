@@ -1,8 +1,14 @@
 """Reference role declarations; listing them does not import the implementations."""
 
 from ..assets import OverridePath
-from ..plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
-
+from ..plugins import (
+                             BackendSpec,
+                             Hosting,
+                             PhysicsCapabilities,
+                             PhysicsRole,
+                             RenderCapabilities,
+                             RenderRole,
+)
 from ..world.capabilities import Graphics, LightingCapabilities
 
 _WORLD = "unienv_sim._reference.backend:ReferenceWorld"

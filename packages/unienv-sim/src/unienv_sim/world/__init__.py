@@ -4,12 +4,20 @@ from typing import TYPE_CHECKING as _TYPE_CHECKING
 from .._lazy import resolve as _resolve
 
 if _TYPE_CHECKING:
-    from .capabilities import PhysicsCapabilities, RenderCapabilities, Graphics, LightingCapabilities, LightKind, DeformableKind, ParticleKind
+    from .capabilities import (
+        DeformableKind,
+        Graphics,
+        LightingCapabilities,
+        LightKind,
+        ParticleKind,
+        PhysicsCapabilities,
+        RenderCapabilities,
+    )
     from .index import EntityIndex, IndexMaps
-    from .sim_world import SimWorld, Role, ActuatorTargetKind
-    from .renderer import Renderer, RenderRequests, RenderOutputs
+    from .make import make_env, make_world
     from .pipeline import RenderPipeline
-    from .make import make_world, make_env
+    from .renderer import Renderer, RenderOutputs, RenderRequests
+    from .sim_world import ActuatorTargetKind, Role, SimWorld
 
 _exports = {
     name: f"{module}:{name}"

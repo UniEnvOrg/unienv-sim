@@ -6,12 +6,23 @@ from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
-from unienv_interface.backends import get_backend_from_tensor
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
 from unienv_interface.world import WorldNode
 
-from ..recording.episode import (NP, SCHEMA_VERSION, Episode, json_text, numpy_tree, plain, row, row_info,
-                                 singleton_space, storage_packet, storage_space)
+from ..recording.episode import (
+    NP,
+    SCHEMA_VERSION,
+    Episode,
+    json_text,
+    numpy_tree,
+    plain,
+    row,
+    row_info,
+    singleton_space,
+    storage_packet,
+    storage_space,
+)
+from ..state._arrays import to_numpy
 
 
 def _asset_record(handle):
@@ -215,7 +226,7 @@ class RecordingNode(WorldNode):
             # Split cameras can return arrays owned by another compute backend.
             for name in self.video:
                 value = frames[name]["rgb"]
-                rgb[name] = get_backend_from_tensor(value).to_numpy(value)
+                rgb[name] = to_numpy(value)
         obs, reward, terminated, truncated, info, packets = numpy_tree(
             (obs, reward, terminated, truncated, info, packets), w.backend)
         video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}

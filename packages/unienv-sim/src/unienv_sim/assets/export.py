@@ -1,6 +1,7 @@
 """Export a single sampled environment, or store the editable scene as IR JSON."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import fields, replace
 import json
 import math
@@ -172,6 +173,17 @@ def _color(light):
     return light.color if light.temperature_k is None else temperature_rgb(light.temperature_k)
 
 
+def _physics_export_options(scene):
+    """Read adapter settings from scene groups, keeping their original loss names."""
+    for backend, options in scene.physics.backends.items():
+        for key, value in options.items():
+            if key == "adapter" and isinstance(value, Mapping):
+                for field, setting in value.items():
+                    yield backend, field, setting
+            else:
+                yield backend, key, value
+
+
 def _mjcf(scene, out, entities, sampler):
     import mujoco as mj
 
@@ -179,12 +191,11 @@ def _mjcf(scene, out, entities, sampler):
 
     spec = mjcf.new_spec(out)
     spec.option.gravity = scene.physics.gravity
-    for backend, props in scene.physics.backends.items():
-        for key, value in props.items():
-            if backend == "mujoco" and key in ("timestep", "iterations", "tolerance", "ls_iterations", "impratio"):
-                setattr(spec.option, key, value)
-            else:
-                out.loss("physics_option", f"{backend}.{key}", "not mapped to MJCF scene options")
+    for backend, key, value in _physics_export_options(scene):
+        if backend == "mujoco" and key in ("timestep", "iterations", "tolerance", "ls_iterations", "impratio"):
+            setattr(spec.option, key, value)
+        else:
+            out.loss("physics_option", f"{backend}.{key}", "not mapped to MJCF scene options")
     # Allocate masks for all entities together. Group names are asset-local;
     # cross-entity geom pairs therefore collide unless native MuJoCo weld rules apply.
     from ._rename import rename_ir
@@ -269,9 +280,8 @@ def _usd(scene, out, entities, sampler):
     norm = float(np.linalg.norm(g))
     physics.CreateGravityMagnitudeAttr(norm)
     physics.CreateGravityDirectionAttr(usd.vector(g/norm if norm else (0, 0, -1)))
-    for backend, options in scene.physics.backends.items():
-        for key in options:
-            out.loss("physics_option", f"{backend}.{key}", "not mapped to standard UsdPhysics")
+    for backend, key, _ in _physics_export_options(scene):
+        out.loss("physics_option", f"{backend}.{key}", "not mapped to standard UsdPhysics")
     mounted = {}
     for index, (name, ir, pose, fixed, q, _, _) in enumerate(entities):
         base = f"/World/E{index}_{token(name)}"

@@ -27,10 +27,9 @@ from ..plugins import resolve_override
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
+from ..world.sim_world import SimWorld
 from ._ik_model import SCALAR, link_paths, position_limits
 from .ik import NumpyDampedLeastSquaresIK, PortableIK, PyRokiIK
-
-from ..world.sim_world import SimWorld
 
 
 @runtime_checkable

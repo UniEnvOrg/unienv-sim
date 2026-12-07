@@ -7,20 +7,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import import_module, metadata
-from pathlib import Path
 from typing import Any
 
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from ._config import load_config
 from ._metadata import installed_entries
 from .spec import (
     BACKENDS_GROUP,
     COMPONENTS_GROUP,
-    EXPORTERS_GROUP,
-    IMPORTERS_GROUP,
-    SOLVERS_GROUP,
     BackendSpec,
 )
 
@@ -129,15 +126,7 @@ def register(spec: BackendSpec) -> None:
 
 
 def _config_impl(key):
-    path = Path("unienv_sim.toml")
-    if not path.is_file():
-        return None
-    try:
-        import tomllib
-    except ImportError:  # Python 3.10
-        import tomli as tomllib
-    with path.open("rb") as file:
-        return tomllib.load(file).get("components", {}).get(key)
+    return load_config().get("components", {}).get(key)
 
 
 def _pick(key, candidates, impl):
@@ -234,17 +223,6 @@ def _override_provider(backend, kind, *, impl=None):
         return "generic", None
     provider = next(dist for dist, _ in candidates if impl is None or canonicalize_name(dist) == canonicalize_name(impl))
     return provider, cls
-
-
-def resolve_entry_point(group: str, name: str, *, impl: str | None = None) -> Any:
-    """Load a named importer, exporter or solver through its entry-point group."""
-    if group not in {IMPORTERS_GROUP, EXPORTERS_GROUP, SOLVERS_GROUP}:
-        raise ValueError(f"Not an importer, exporter or solver group: {group!r}")
-    candidates = [(dist, load) for _, dist, load in _entries(group, name)]
-    value = _pick(f"{group}:{name}", candidates, impl)
-    if value is None:
-        raise ValueError(f"No enabled provider of {group}:{name}")
-    return value
 
 
 def families() -> Mapping[str, tuple[str, ...]]:

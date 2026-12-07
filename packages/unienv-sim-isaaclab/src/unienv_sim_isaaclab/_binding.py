@@ -1,12 +1,15 @@
 """Canonical coordinates and actuation for one cloned USD entity."""
-from collections import Counter
 import math
+from typing import NamedTuple
 
 import torch
 
+from unienv_sim.assets import AssetIR
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world.index import EntityIndex
+
+from ._drives import bound, drive_plan, physx_drive_damping
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
@@ -32,33 +35,6 @@ def quaternion(v):
     return torch.cat((torch.cos(angle / 2), (.5 * torch.sinc(angle / (2 * math.pi))) * v), dim=-1)
 
 
-def drive_plan(ir, overrides=()):
-    """Use implicit drives for ordinary servo joints; keep independent limits for compound drives."""
-    count = Counter(a.joint for a in ir.actuators)
-    # Newton chooses gain-dependent target topology at model compile. An
-    # explicit portable servo allows draws to cross zero without a rebuild.
-    explicit = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field in {"kp", "kd"}}
-    return {a.joint: a for a in ir.actuators if a.joint not in explicit and count[a.joint] == 1 and a.kind != "effort"
-            and (a.kind != "velocity" or not a.kp) and not a.effort_bias}
-
-
-def bound(*limits):
-    return min((x for x in limits if x is not None), default=float("inf"))
-
-
-def physx_drive_damping(ir, servos, overrides):
-    """Passive damping can share an unlimited zero-velocity position drive.
-
-    ``kp*(target-q) - kd*qdot - damping*qdot`` has the same force law as
-    the summed drive. With a force cap or a nonzero velocity target it does
-    not: clipping must not clip passive damping or add it to target feed-in.
-    """
-    capped = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field == "effort_limit"}
-    return {j.name for j in ir.movable_joints if (a := servos.get(j.name)) is not None
-            and j.type in {"prismatic", "revolute", "continuous"} and a.kind == "position"
-            and j.name not in capped and bound(a.effort_limit, getattr(j.limits, "effort", None)) == math.inf}
-
-
 def command(a, value, joint, ctrl_range):
     if a.kind == "velocity":
         limit = bound(a.velocity_limit, getattr(joint.limits, "velocity", None))
@@ -69,9 +45,19 @@ def command(a, value, joint, ctrl_range):
     return (value / ratio).clamp(*ctrl_range) * ratio if ctrl_range is not None else value
 
 
+class NativeEntry(NamedTuple):
+    cfg: object
+    ir: AssetIR
+    fixed: bool
+    poses: object
+    joints: dict[str, str]
+    bodies: dict[str, str]
+
+
 class Binding:
-    def __init__(self, world, ir, native, fixed, pose, joints, bodies, *, overrides=()):
-        self.w, self.ir, self.native, self.fixed = world, ir, native, fixed
+    def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
+        _, ir, fixed, pose, joints, bodies = entry
+        self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
         names = tuple(j.name for j in ir.movable_joints)
@@ -94,7 +80,7 @@ class Binding:
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         self.servo = drive_plan(ir, overrides)
-        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.physx else set()
+        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.uses_kit else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
@@ -110,7 +96,7 @@ class Binding:
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
 
     def positions(self, rows):
-        full = rows is self.w._all_rows
+        full = rows is self.world._all_rows
         q = self.native.data.joint_pos.torch if full else self.native.data.joint_pos.torch[rows]
         q = q[:, self.dof_read]
         if self.scalar:
@@ -122,14 +108,14 @@ class Binding:
         if not len(rows):
             return
         if self.saved is None:
-            self.saved = self.read(self.w._rows(None))
-            self.parked = torch.zeros(self.w.batch_size, dtype=torch.bool, device=self.w.device)
+            self.saved = self.read(self.world._rows(None))
+            self.parked = torch.zeros(self.world.batch_size, dtype=torch.bool, device=self.world.device)
         fresh = ~self.parked[rows]
         if fresh.any():
             for field, value in self.read(rows[fresh]).items():
                 self.saved[field][rows[fresh]] = value
         self.parked[rows] = True
-        self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.w._zeros(len(rows), 6)})
+        self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.world._zeros(len(rows), 6)})
 
     def thaw(self, rows):
         if self.parked is not None:
@@ -139,14 +125,11 @@ class Binding:
                 self.write(rows, {field: value[rows] for field, value in self.saved.items()})
 
     def read(self, rows):
-        full = rows is self.w._all_rows
+        full = rows is self.world._all_rows
         selected = slice(None) if full else rows
-        if self.native is None:
-            pose = self.pose.clone() if full else self.pose[rows]
-        else:
-            physical = self.native.data.root_link_pose_w.torch[selected]
-            pose = torch.cat((physical[:, :3] - self.w._origins[selected], wxyz(physical[:, 3:])), dim=1)
-        velocity = self.w._zeros(len(rows), 6) if self.fixed or self.native is None else (
+        physical = self.native.data.root_link_pose_w.torch[selected]
+        pose = torch.cat((physical[:, :3] - self.world._origins[selected], wxyz(physical[:, 3:])), dim=1)
+        velocity = self.world._zeros(len(rows), 6) if self.fixed else (
             self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
         out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
                **{k: a.clone() if full else a[rows] for k, a in self.targets.items()}}
@@ -167,9 +150,8 @@ class Binding:
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
-            if self.native is not None:
-                native = torch.cat((pose[:, :3] + self.w._origins[rows], xyzw(pose[:, 3:])), dim=1)
-                self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
+            native = torch.cat((pose[:, :3] + self.world._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)
         if f.JOINT_POS in patch:
@@ -191,14 +173,14 @@ class Binding:
             if field == "effort_limit" and name in self.servo:
                 self.native.write_joint_effort_limit_to_sim_index(
                     limits=values.clamp_max(bound(getattr(j.limits, "effort", None)))[:, None],
-                    joint_ids=self.w._ids_tensor((dof,)), env_ids=rows)
+                    joint_ids=self.world._ids_tensor((dof,)), env_ids=rows)
                 continue
             key = (i, field)
             if key not in self._actuator_draws:
                 default = getattr(a, field)
                 if default is None:
                     default = (-float("inf"), float("inf")) if field == "ctrl_range" else float("inf")
-                self._actuator_draws[key] = self.w._array(default).expand(self.w.batch_size, *values.shape[1:]).clone()
+                self._actuator_draws[key] = self.world._array(default).expand(self.world.batch_size, *values.shape[1:]).clone()
             self._actuator_draws[key][rows] = values
 
     def _ctrl_range(self, i, a, rows):
@@ -211,7 +193,7 @@ class Binding:
         return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
 
     def update_targets(self, rows):
-        selected = slice(None) if rows is self.w._all_rows else rows
+        selected = slice(None) if rows is self.world._all_rows else rows
         for kind, (batch, dofs) in self._servo_groups.items():
             value = torch.stack([command(a, self.targets[TARGET[kind]][selected, i], j, self._ctrl_range(i, a, selected))
                                  for i, a, _, j in batch], -1)
@@ -219,8 +201,6 @@ class Binding:
                 value=value, joint_ids=dofs, env_ids=rows)
 
     def step(self):
-        if self.native is None:
-            return
         if self.explicit:
             q, v = self.native.data.joint_pos.torch, self.native.data.joint_vel.torch
             efforts = torch.zeros_like(v)

@@ -1,7 +1,6 @@
 """Canonical entity state schemas derived from asset IRs."""
 
 import numpy as np
-
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata

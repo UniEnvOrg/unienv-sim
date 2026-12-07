@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from copy import copy, deepcopy
 from dataclasses import fields, is_dataclass
 
+from ..errors import UnienvSimError
 from .native import NativeElement
 from .spec import (
     CameraSpec,
@@ -20,7 +21,7 @@ _GROUPS = {"robots": RobotSpec, "objects": ObjectSpec, "slots": ObjectSlot, "def
            "cameras": CameraSpec, "splats": SplatSpec, "native_elements": NativeElement}
 
 
-class SceneOpenError(RuntimeError):
+class SceneOpenError(UnienvSimError, RuntimeError):
     """An operation depends on the complete, frozen scene."""
 
 

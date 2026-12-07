@@ -1,0 +1,25 @@
+# Free-memory admission floors (MiB), not process caps. Maintained in run order.
+[mujoco]
+free_mib = 4096
+
+[mjwarp]
+free_mib = 8192
+
+[mjx]
+free_mib = 6144
+
+[genesis]
+free_mib = 12288
+# The full suite can exhaust the smaller card under contention; lighter split
+# pairings remain eligible there.
+suite_primary_only = true
+
+[isaaclab]
+free_mib = 24576
+primary_only = true
+
+[isaaclab-newton]
+free_mib = 10240
+
+[blender]
+free_mib = 8192

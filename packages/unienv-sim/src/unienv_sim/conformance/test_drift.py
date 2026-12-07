@@ -9,7 +9,9 @@ from unienv_sim.state import check_compatible, select
 from unienv_sim.state import fields as f
 
 from .pytest_plugin import requested_backends
-from .scenes import arm_scene, drift_box_drop_scene, host, initialize
+from . import scenes
+from .drift_contract import DRIFT_ANCHOR, DRIFT_CASES
+from .scenes import host, initialize
 
 
 def _drift(reference, candidate, scene, duration, *, anchor_subprocess=False, anchor_python=None):
@@ -70,7 +72,7 @@ def _drift(reference, candidate, scene, duration, *, anchor_subprocess=False, an
             b.close()
 
 
-@pytest.mark.parametrize("scene_name, factory, duration", [("two_link_arm", arm_scene, 1.), ("box_drop", drift_box_drop_scene, .6)])
+@pytest.mark.parametrize("scene_name, factory, duration", [(name, getattr(scenes, factory), duration) for name, factory, duration in DRIFT_CASES])
 def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_property):
     # Drift is only meaningful between simulators: testing backends (the kinematic reference
     # double) are never compared, neither as the anchor nor as a candidate.
@@ -81,7 +83,7 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     if baseline and get_backend(baseline).purpose != "simulator":
         pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
     if not baseline:
-        baseline = "mujoco" if "mujoco" in names else (names[0] if names else None)
+        baseline = DRIFT_ANCHOR if DRIFT_ANCHOR in names else (names[0] if names else None)
     pairs = [(baseline, name) for name in names if name != baseline]
     if not pairs:
         pytest.skip("drift requires two simulator backends (testing backends are not compared)")
