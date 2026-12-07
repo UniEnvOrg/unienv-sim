@@ -21,11 +21,29 @@ def _rollout(device, seed):
 
     scene = arm_scene()
     scene.robots = [replace(scene.robots[0], initial_joint_positions={"elbow": Uniform(-.5, .5)})]
+    def draws():
+        return [random.random(), np.random.rand(), torch.rand(()).item(), torch.rand((), device=device).item()]
+
+    def reset_host_seed():
+        random.seed(1234)
+        np.random.seed(1234)
+        torch.manual_seed(1234)
+
+    reset_host_seed()
+    expected = draws()
+    for _ in range(2):
+        # Cover both the cold init and the already-initialized path.
+        reset_host_seed()
+        probe = make_world(scene, physics="genesis", num_envs=3, device=device, seed=seed)
+        try:
+            initialize(probe)
+            assert draws() == expected
+        finally:
+            probe.close()
     world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=seed)
     try:
         initialize(world)
         config = qd.lang.impl.get_runtime().prog.config()
-        host_draws = [random.random(), np.random.rand(), torch.rand((), device=device).item()]
         initial = host(world.state()["arm"]["joint_pos"]).tolist()
         world.set_actuator_targets("arm", "position", np.repeat([[.2, .45]], 3, axis=0))
         trajectory = []
@@ -33,7 +51,7 @@ def _rollout(device, seed):
             world.step()
             state = world.state()["arm"]
             trajectory.append(np.concatenate((host(state["joint_pos"]), host(state["joint_vel"])), axis=1).tolist())
-        return dict(initial=initial, trajectory=trajectory, compiler_seed=config.random_seed, host_draws=host_draws)
+        return dict(initial=initial, trajectory=trajectory, compiler_seed=config.random_seed)
     finally:
         world.close()
 
@@ -55,8 +73,6 @@ def test_global_seed_replays_in_fresh_processes():
 
     a, b, c = [run(seed) for seed in (11, 11, 29)]
     assert a["compiler_seed"] == b["compiler_seed"] == c["compiler_seed"] == 0
-    np.testing.assert_array_equal(a["host_draws"], b["host_draws"])
-    assert np.all(np.asarray(a["host_draws"]) != np.asarray(c["host_draws"]))
     np.testing.assert_array_equal(a["initial"], b["initial"])
     np.testing.assert_allclose(a["trajectory"], b["trajectory"], atol=1e-6, rtol=0)
     assert not np.allclose(a["initial"], c["initial"])

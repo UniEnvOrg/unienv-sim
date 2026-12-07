@@ -29,6 +29,7 @@ from ._assets import physics_file, restore_glb_materials, visual_files
 from ._segmentation import source_visuals
 from ._logging import initialize
 from ._render import Cameras
+from ._rng import preserve_rng, snapshot_rng
 from ._rigid import Rigid, TARGETS, rotate
 from .spec import BACKEND, PHYSICS
 
@@ -92,6 +93,7 @@ class GenesisWorld(SimWorld, Renderer):
             self.device = torch.device("cuda", torch.cuda.current_device())
         self._scene = None
         self._files = None
+        self._build_rng = None
         self._rng_seed = None
         self._cache = None
         self._all_rows = None
@@ -162,8 +164,6 @@ class GenesisWorld(SimWorld, Renderer):
         if mask is not None:
             raise ValueError("Genesis RNG is process-global and cannot be seeded with a mask")
         self._rng_seed = int(seeds) % (2**31)
-        if gs._initialized:
-            gs.set_random_seed(self._rng_seed)
 
     def _drop_scene(self):
         if self._scene is not None:
@@ -196,6 +196,15 @@ class GenesisWorld(SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        self._build_rng = None
+        with preserve_rng():
+            self._build(scene, sample, physics_assets, visual_assets, roles)
+            if "physics" in roles:
+                # Core calls build and compile separately; resume the seeded stream
+                # in compile without exposing it to intervening application code.
+                self._build_rng = snapshot_rng()
+
+    def _build(self, scene, sample, physics_assets, visual_assets, roles):
         _validate_structural_properties(scene)
         if "physics" in roles:
             if "park" in self.slot_modes.values() and scene.deformables:
@@ -337,6 +346,11 @@ class GenesisWorld(SimWorld, Renderer):
             self._scene.build(n_envs=self.batch_size)
 
     def compile(self):
+        rng, self._build_rng = self._build_rng, None
+        with preserve_rng(rng):
+            self._compile()
+
+    def _compile(self):
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)

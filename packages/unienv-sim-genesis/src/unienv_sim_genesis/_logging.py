@@ -16,6 +16,7 @@ def _route(logger):
 def initialize(*, seed=None, **options):
     if gs._initialized:
         _route(gs.logger)
+        _seed_scene(seed)
         return
     remove_stale_kernel_cache_lock()
     original = gs.Logger
@@ -35,6 +36,10 @@ def initialize(*, seed=None, **options):
         gs.init(theme="raw", **options)
     finally:
         gs.Logger = original
+    _seed_scene(seed)
+
+
+def _seed_scene(seed):
     if seed is not None:
         # The supported rigid/contact paths do not use qd.random(); native
         # force fields and noisy probe sensors are outside this contract.
