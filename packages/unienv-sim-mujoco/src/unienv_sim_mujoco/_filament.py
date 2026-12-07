@@ -1,6 +1,7 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
 import struct
+from math import radians, tan
 from collections import OrderedDict
 
 import numpy as np
@@ -44,6 +45,8 @@ class Filament:
         self.context, self.metadata = filament_context(self, gpu, device)
         self.resources = mjrf.ModelResources(self.context, model)
         self.scene = self.context.create_scene(mjrf.SceneParams())
+        self._ao_option = model.numeric("filament.ao.enabled").data
+        self._ao = bool(self._ao_option[0])
         self.scene.configure_from_model(model)
         self.lights = mjrf.ModelLights(self.scene, self.resources)
         self.renderables = mjrf.ModelRenderables(self.scene, self.resources)
@@ -150,6 +153,11 @@ class Filament:
             if native is not None:
                 native.set_active(False)
         dome = rig.dome if rig.dome is not None and rig.dome.intensity else None
+        occlusion = bool(dome is not None and dome.cast_shadows)
+        if occlusion != self._ao:
+            self._ao_option[0] = occlusion
+            self.scene.configure_from_model(model)
+            self._ao = occlusion
         ibl = self._image_light(dome, rig.exposure_ev100)
         self.has_background = rig.background is not None
         if self.has_background:
@@ -187,6 +195,11 @@ class Filament:
             native.set_color(light.color)
             strength = light.illuminance if isinstance(light, DistantLight) else candela(light)
             native.set_intensity(radiance_gain(strength, rig.exposure_ev100) * _FILAMENT_DIRECT)
+            native.set_cast_shadow(light.cast_shadows)
+            if isinstance(light, DistantLight):
+                # PCSS accepts a bulb radius, not an angular diameter. Use
+                # the angular half-width projected onto a unit-distance plane.
+                native.set_bulb_radius(tan(radians(light.angle) / 2))
             if isinstance(light, SpotLight):
                 native.set_cutoff(light.cone_angle)
                 native.set_softness(light.cone_softness)

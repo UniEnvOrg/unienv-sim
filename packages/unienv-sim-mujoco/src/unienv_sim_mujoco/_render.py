@@ -69,6 +69,18 @@ class ClassicGL:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
+        if "filament" in self.render_plan.lighting:
+            # Public Filament model flags; the AO value can change per draw.
+            ao = self._spec.numeric("filament.ao.enabled")
+            if ao is None:
+                self._spec.add_numeric(name="filament.ao.enabled", data=[0.])
+            else:
+                ao.data = [0.]
+            shadows = self._spec.text("filament.shadows.type")
+            if shadows is None:
+                self._spec.add_text(name="filament.shadows.type", data="pcss")
+            else:
+                shadows.data = "pcss"
         for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}

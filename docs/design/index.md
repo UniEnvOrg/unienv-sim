@@ -302,7 +302,7 @@ Each renderer variant declares `LightingCapabilities`. The table records the ada
 | Isaac Lab Newton Warp | distant | no fixed limit | no cast shadows | uniform | solid color | lights, dome, background |
 | Blender | distant → Sun; point, spot, rect/disk → Area | Cycles; EEVEE direct lights | yes | uniform, texture (World) | independent composited background | yes (serial rows) |
 
-Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
+Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately. It approximates dome occlusion with screen-space ambient occlusion, not traced environment visibility. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
 
 Fallback table, applied only to the option step 3 chose (every row is a reported fallback item):
 

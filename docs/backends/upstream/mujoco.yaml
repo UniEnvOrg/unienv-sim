@@ -13,12 +13,26 @@
   recheck_when: Classic GL supports environment-map illumination on geometry.
   probe: test_render.py::test_env_map_illuminates_geometry
 - feature: lighting.filament.environment_occlusion
-  rung: dropped
-  fallback: Filament gives unoccluded IBL; it cannot satisfy a demand for textured-dome shadows.
-  reason: The upstream Filament integration uses an indirect environment light without environment-ray visibility.
+  rung: approximated
+  fallback: Toggle screen-space ambient occlusion for the image light; unseen geometry does not occlude it.
+  reason: >-
+    MuJoCo 4.0.1 documents [Filament AO flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags)
+    and lists their naming in the [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    Installed `mjrf.Scene.configure_from_model` consumes `filament.ao.enabled`; pixels verified on NVIDIA Vulkan.
   checked_with: {mujoco: '4.0.1'}
-  recheck_when: Filament lights geometry with HDRI while accounting for scene occluders.
-  probe: null
+  recheck_when: Filament accounts for environment occluders outside the current screen.
+  probe: test_filament_lighting.py::test_filament_screen_space_dome_occlusion_vulkan
+- feature: lighting.filament.soft_shadows
+  rung: approximated
+  fallback: Map the distant light angle to a Filament PCSS bulb radius; local light radii remain unsupported.
+  reason: >-
+    [MJCF light bulbradius](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#body-light-bulbradius)
+    and the [4.0.1 changelog's PCSS migration](https://mujoco.readthedocs.io/en/4.0.1/changelog.html)
+    describe the control. Installed `mjrf.Light.set_bulb_radius` softens directional shadows; the audit found no
+    local-light penumbra. The directional conversion preserves control of softness, not a calibrated penumbra width.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Filament's MuJoCo integration verifies emitter radius for point and spot shadow maps.
+  probe: test_filament_lighting.py::test_filament_directional_bulb_softens_shadow_vulkan
 - feature: contact.rigid_restitution
   rung: approximated
   fallback: Parameterize positive-format solref via damping ratio; do not promise the requested rebound ratio.

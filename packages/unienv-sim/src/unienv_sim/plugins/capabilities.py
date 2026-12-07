@@ -145,6 +145,10 @@ class LightingCapabilities:
     spot_profile: Literal["cosine_power", "cutoff", "inner_outer"] = "cosine_power"
     #: A single shared shadow switch for all lights of the supported types.
     shared_shadow_switch: bool = False
+    #: Optional restriction on which native light types honor emitter size.
+    soft_shadow_lights: Optional[FrozenSet[LightKind]] = None
+    #: Environment occlusion uses screen-space geometry, not traced visibility.
+    screen_space_dome_shadows: FrozenSet[Literal["uniform", "texture"]] = frozenset()
 
 
 @dataclass(frozen=True)

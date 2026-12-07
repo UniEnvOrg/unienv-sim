@@ -92,6 +92,8 @@ LIGHTING_ROWS = {
     "shadows": "Direct-light shadows",
     "shadow_lights": "Direct light types with shadows",
     "soft_shadows": "Light size for soft shadows",
+    "soft_shadow_lights": "Emitter types with soft shadows",
+    "screen_space_dome_shadows": "Screen-space dome occlusion",
     "dome": "Dome lighting",
     "texture_dome_shadows": "Textured-dome occlusion",
     "dome_background_coupled": "Dome coupled to visible sky",
