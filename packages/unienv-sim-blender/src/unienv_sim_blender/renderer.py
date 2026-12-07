@@ -286,7 +286,10 @@ class BlenderRenderer(Renderer):
             for part in parts:
                 obj = bpy.data.objects.new('UniEnv Mesh', meshes[part.mesh])
                 scene.collection.objects.link(obj)
-                result.append((obj, self._Matrix(part.matrix), part.link, part.visual))
+                obj['unienv_link'], obj['unienv_visual'] = part.link, part.visual
+                original = self._Matrix(part.matrix)
+                obj.matrix_world = original
+                result.append((obj, original, part.link, part.visual))
             return result
         before = {o.as_pointer() for o in scene.objects}
         usd = target == 'usd'
