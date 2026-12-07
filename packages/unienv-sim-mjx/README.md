@@ -68,12 +68,13 @@ separate renderer plugin and its native dependencies.
 
 ## Performance and limits
 
-On first loading JAX, MJX sets `XLA_PYTHON_CLIENT_PREALLOCATE=false` unless an
-`XLA_PYTHON_CLIENT_*` option or `XLA_CLIENT_MEM_FRACTION` was supplied. To restore
-preallocation, set `XLA_PYTHON_CLIENT_PREALLOCATE=true` before Python starts.
-If JAX was already imported, MJX leaves the configuration alone and warns once
-if preallocation is enabled or left at the default. For applications that
-import JAX first, set the environment variable before that import.
+On runtime load, MJX sets `XLA_PYTHON_CLIENT_PREALLOCATE=false` unless an
+`XLA_PYTHON_CLIENT_*` option or `XLA_CLIENT_MEM_FRACTION` was supplied. This
+process-wide default is inherited by child processes. JAX reads it when it
+creates a GPU client; importing JAX first is fine. If JAX has already created
+its GPU client, MJX warns once because the default cannot affect that client.
+Set `XLA_PYTHON_CLIENT_PREALLOCATE=false` before the first JAX GPU operation
+or set it to `true` before Python starts to restore preallocation.
 
 Set `JAX_COMPILATION_CACHE_DIR` or call
 `unienv_sim_mjx.cache.configure_compilation_cache()` before the first

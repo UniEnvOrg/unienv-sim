@@ -8,17 +8,26 @@ import sys
 _log = logging.getLogger(__name__)
 _preallocate = "XLA_PYTHON_CLIENT_PREALLOCATE"
 
-if "jax" in sys.modules:
-    # We can't know when the application initialized its client. Do not
-    # mutate the environment after JAX is loaded (even if still CPU-only).
-    if os.environ.get(_preallocate) not in {"false", "False", "0"} and os.environ.get(
-        "XLA_PYTHON_CLIENT_ALLOCATOR", "default"
-    ).lower() in {"default", "bfc"}:
-        _log.warning("MJX found JAX already imported with GPU memory preallocation enabled or left at its default; "
-                     "set XLA_PYTHON_CLIENT_PREALLOCATE=false before importing JAX to disable it.")
-elif not (any(key.startswith("XLA_PYTHON_CLIENT_") for key in os.environ) or "XLA_CLIENT_MEM_FRACTION" in os.environ):
+def _has_initialized_gpu_client() -> bool:
+    # JAX provides no public non-initializing query. Guard the public
+    # `backends()` call with JAX's own read-only initialization predicate:
+    # calling `backends()` unconditionally could start CUDA just to log a warning.
+    from jax._src.xla_bridge import backends_are_initialized
+    from jax.extend.backend import backends
+
+    return backends_are_initialized() and any(
+        client.platform in {"gpu", "cuda", "rocm"} for client in backends().values()
+    )
+
+
+if not (any(key.startswith("XLA_PYTHON_CLIENT_") for key in os.environ) or "XLA_CLIENT_MEM_FRACTION" in os.environ):
+    # XLA reads the environment when it creates a GPU client, not at import.
     os.environ[_preallocate] = "false"
-    _log.debug("MJX defaulted XLA_PYTHON_CLIENT_PREALLOCATE=false before importing JAX.")
+    if "jax" in sys.modules and _has_initialized_gpu_client():
+        _log.warning("MJX defaulted XLA_PYTHON_CLIENT_PREALLOCATE=false, but JAX already initialized its GPU client; "
+                     "set the variable before the first JAX GPU operation to affect that client.")
+    else:
+        _log.debug("MJX defaulted XLA_PYTHON_CLIENT_PREALLOCATE=false for the next JAX GPU client.")
 
 # Runtime modules import through here so the policy runs before the first JAX load.
 import jax as jax  # noqa: E402

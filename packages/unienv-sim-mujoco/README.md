@@ -43,7 +43,10 @@ divide the control period.
   model (detached in Batch mode). Accessing legacy `world.native` exposes mutable
   data and warns before switching to per-row stepping until full reload. Use
   `world.native_model(row)` with the corresponding live `MjData` in that mode.
-  Native handles must not be mutated concurrently with simulation.
+  With caller-owned models installed through `native_batch.set_models(...)`,
+  Batch rejects row edits that require expansion. Legacy mode retains the
+  models: row edits mutate an unshared caller model in place, or copy it first
+  if it is shared. Native handles must not be mutated concurrently with simulation.
 - Same-binary, same-CPU replay from a clean reset is bitwise for the supported
   features; there is no native RNG to seed. Portable L0/L1 checkpoints do not
   promise a bitwise solver restart. Fixed roots cannot take nonzero twist.
