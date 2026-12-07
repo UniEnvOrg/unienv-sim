@@ -449,10 +449,14 @@ class SceneSpec:
         """Plain JSON-serializable form (distributions and assets included by reference)."""
         from ._codec import encode
 
-        return encode(self)
+        return {"schema_version": 1, **encode(self)}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
         from ._codec import decode
 
-        return decode(data, cls)
+        body = dict(data)
+        version = body.pop("schema_version", 1)  # legacy documents had no version field
+        if type(version) is not int or version != 1:
+            raise ValueError(f"Unsupported SceneSpec schema version {version!r}")
+        return decode(body, cls)

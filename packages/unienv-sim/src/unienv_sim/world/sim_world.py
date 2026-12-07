@@ -236,6 +236,8 @@ class SimWorld(World, ABC):
         from copy import deepcopy
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if native_nodes := getattr(self, "_native_node_report", None):
+            report["native_nodes"] = native_nodes
         if self.scene.deformables:
             from dataclasses import asdict
             from ..scene.alternatives import FallbackItem
@@ -311,8 +313,10 @@ class SimWorld(World, ABC):
         if "render" in snapshot:
             if self.render_pipeline is None:
                 raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
         self.write_state(snapshot["physics"], mask=mask)
+        if "render" in snapshot:
+            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
