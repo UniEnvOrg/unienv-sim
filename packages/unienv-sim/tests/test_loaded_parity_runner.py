@@ -13,8 +13,8 @@ def test_asset_interruption_does_not_leak_previous_result_or_stop_sweep(tmp_path
     monkeypatch.setattr(runner, '_files', lambda args: paths)
     requests = []
 
-    def fake_process(command, *, stdout, stderr, check, timeout):
-        assert timeout == 2 and check
+    def fake_process(command, log, timeout):
+        assert timeout == 2
         from pathlib import Path
 
         request, result = map(Path, command[-2:])
@@ -26,7 +26,7 @@ def test_asset_interruption_does_not_leak_previous_result_or_stop_sweep(tmp_path
         status = 'incomplete' if cfg['path'] == 'last.xml' else 'passed'
         result.write_text(json.dumps({'source': cfg['path'], 'backend': cfg['backend'], 'status': status, 'items': []}))
 
-    monkeypatch.setattr(runner.subprocess, 'run', fake_process)
+    monkeypatch.setattr(runner, '_run_process', fake_process)
     out = tmp_path / 'results.json'
     args = SimpleNamespace(samples=1, timeout=2, backends=['reference'], out=out, host_env=[], backend_device=[],
                            device='cpu', visuals=False, seed=0, require_coverage=True)

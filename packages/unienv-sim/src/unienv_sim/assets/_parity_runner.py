@@ -4,6 +4,7 @@ import json
 from math import isfinite
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -59,7 +60,24 @@ def _publish(out, reports):
     return failed, incomplete
 
 
+def _interrupt(signum, frame):
+    # Unwind owned subprocesses/host leases on a supervisor's SIGTERM.
+    raise SystemExit(128 + signum)
+
+
 def run(args):
+    from threading import current_thread, main_thread
+
+    if current_thread() is not main_thread():
+        return _run(args)
+    previous = signal.signal(signal.SIGTERM, _interrupt)
+    try:
+        return _run(args)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def _run(args):
     if args.samples < 1 or not isfinite(args.timeout) or args.timeout <= 0:
         raise ValueError('Loaded parity requires positive --samples and finite positive --timeout')
     paths = _files(args)
@@ -126,7 +144,7 @@ def _run_asset(tmp, config, host_env):
             command = [sys.executable, '-m', 'unienv_sim.assets._parity_runner', str(request), str(result)]
             with (tmp / 'worker.log').open('w+b') as log:
                 try:
-                    subprocess.run(command, stdout=log, stderr=log, check=True, timeout=timeout)
+                    _run_process(command, log, timeout)
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                     log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
                     return _not_run(path, backend, f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace'))
@@ -136,6 +154,25 @@ def _run_asset(tmp, config, host_env):
             return report
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         return _not_run(path, backend, f'{type(exc).__name__}: {exc}')
+
+
+def _run_process(command, log, timeout):
+    # The worker may start a compiler/converter. On timeout close the whole
+    # worker process group before the next asset, not just the Python parent.
+    with subprocess.Popen(command, stdout=log, stderr=log, start_new_session=os.name == 'posix') as proc:
+        try:
+            code = proc.wait(timeout=timeout)
+        except BaseException:
+            try:
+                if os.name == 'posix':
+                    os.killpg(proc.pid, signal.SIGKILL)
+                else:
+                    proc.kill()
+            except ProcessLookupError:
+                pass
+            raise
+        if code:
+            raise subprocess.CalledProcessError(code, command)
 
 
 def _worker(config, result):
