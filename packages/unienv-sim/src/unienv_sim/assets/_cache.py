@@ -25,10 +25,10 @@ _NATIVE = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp", "warp-lang
 _TARGET = {"mjcf": "mujoco", "urdf+glb": "genesis", "usd": "usd"}
 
 
-def simulator_versions(backend):
+def simulator_versions(backend, *, extra_packages=()):
     """Package versions only; never import a simulator to look up an export."""
     values = []
-    for name in (f"unienv-sim-{backend}", *_NATIVE.get(backend, ())):
+    for name in dict.fromkeys((f"unienv-sim-{backend}", *_NATIVE.get(backend, ()), *extra_packages)):
         try:
             values.append(f"{name}=={version(name)}")
         except PackageNotFoundError:

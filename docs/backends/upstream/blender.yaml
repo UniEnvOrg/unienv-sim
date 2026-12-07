@@ -1,0 +1,21 @@
+- feature: assets.gltf.occlusion
+  rung: dropped
+  fallback: Use a baked material alternative when rendered AO is required; do not rely on the imported occlusion input.
+  reason: Blender's glTF importer preserves ambient occlusion for export in a settings node group, but does not connect it to the EEVEE or Cycles shader output.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: The glTF importer wires the texture into shading, and it measurably affects rendered pixels.
+  probe: null
+- feature: camera.horizontal_fov
+  rung: refused
+  fallback: Use intrinsics that fit Blender's supported focal-length range; do not treat a clamped lens as exact.
+  reason: Blender's perspective camera lens property is bounded; extreme focal lengths clamp rather than preserving the requested projection.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: The camera API extends the lens range or accepts an explicit calibrated projection without clamping.
+  probe: null
+- feature: lighting.eevee.textured_dome_occlusion
+  rung: dropped
+  fallback: Use Cycles when occluded HDR environment illumination is required.
+  reason: EEVEE's World illumination does not trace environment visibility like Cycles.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: EEVEE supports a World lighting path with scene-occluded environment illumination.
+  probe: null

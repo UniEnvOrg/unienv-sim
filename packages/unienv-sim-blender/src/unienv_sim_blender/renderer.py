@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import current_thread, main_thread
@@ -27,6 +28,7 @@ from unienv_sim.world.lighting import light_kind, radiance_gain
 from . import _native_options
 from .cryptomatte import object_hash
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
+from .particles import make_particle_surface
 from .spec import BACKEND
 
 _BLENDER_LIGHTING_RULES = ParityRules("lighting", (
@@ -36,6 +38,11 @@ _BLENDER_LIGHTING_RULES = ParityRules("lighting", (
 ))
 _BLENDER_MATERIAL_RULES = ParityRules("material", (
     ParityRule("material.blender.ao", "material.occlusion_texture", "dropped", "omit unshaded AO map"),
+))
+
+_BLENDER_SURFACE_RULES = ParityRules("output", (
+    ParityRule("output.blender.particles.liquid", "render.particle_surface", "approximated", "voxel isosurface"),
+    ParityRule("output.blender.particles.discrete", "render.particle_surface", "approximated", "icospheres at active slots"),
 ))
 
 _ENGINE = {'cycles': 'CYCLES', 'eevee': 'BLENDER_EEVEE'}
@@ -53,7 +60,8 @@ def _positive_int(name, default):
 
 class BlenderRenderer(Renderer):
     capabilities = BACKEND.render.capabilities
-    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS)
+    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
+                           f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 
     def __init__(self, *, num_envs, device=None):
         super().__init__(num_envs=num_envs, device=device)
@@ -85,6 +93,15 @@ class BlenderRenderer(Renderer):
 
     def _snapshot(self):
         return {name: {block.as_pointer() for block in getattr(self._bpy.data, name)} for name in _DATA}
+
+    @contextmanager
+    def _own_native_changes(self):
+        before = self._snapshot()
+        try:
+            yield
+        finally:
+            self._owned.extend(block for name, ids in before.items() for block in getattr(self._bpy.data, name)
+                               if block.as_pointer() not in ids)
 
     def close(self):
         if self._owned:
@@ -170,6 +187,8 @@ class BlenderRenderer(Renderer):
         self._poses = {}
         self._assets = {}
         self._deformables = {}
+        self._particles = {}
+        self._particle_fallbacks = []
         self._splats = {}
         self._ids_by_object = {}
         self._luts = {}
@@ -186,10 +205,12 @@ class BlenderRenderer(Renderer):
         for spec in scene.deformables:
             rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
             radius = spec.material.radius or .005
-            vertices, faces = surface_mesh(rest, rest.vertices, radius)
             mesh = bpy.data.meshes.new('UniEnv Deformable')
-            mesh.from_pydata(vertices.tolist(), [], faces.tolist())
-            mesh.update()
+            particle = spec.representation == 'particles'
+            if not particle:
+                vertices, faces = surface_mesh(rest, rest.vertices, radius)
+                mesh.from_pydata(vertices.tolist(), [], faces.tolist())
+                mesh.update()
             obj = bpy.data.objects.new(f'UniEnvVisual{len(self._ids_by_object):08d}', mesh)
             s.collection.objects.link(obj)
             material = bpy.data.materials.new('UniEnv Deformable Material')
@@ -199,7 +220,12 @@ class BlenderRenderer(Renderer):
             mesh.materials.append(material)
             self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, spec.name, 'surface', 'surface')
                                             if self.segmentation is not None else 0 for level in ('entity', 'link', 'visual')}
-            self._deformables[spec.name] = mesh, rest, radius
+            if particle:
+                liquid = spec.particle_kind == 'liquid'
+                self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid)
+                self._particle_fallbacks.append((spec.name, liquid, radius))
+            else:
+                self._deformables[spec.name] = mesh, rest, radius
         for key, h in visual_assets.items():
             if key == BACKDROP:
                 self._ir[key] = h.ir
@@ -398,6 +424,9 @@ class BlenderRenderer(Renderer):
         return self._fk[key][row]
 
     def _place(self, env, row):
+        for name, surface in self._particles.items():
+            values = self._poses[name]
+            surface.place(values[f.PARTICLE_POS][row], values[f.PARTICLE_ACTIVE][row])
         for name, (mesh, rest, radius) in self._deformables.items():
             vertices, _ = surface_mesh(rest, self._poses[name][f.VERTEX_POS][row], radius)
             mesh.vertices.foreach_set('co', np.ascontiguousarray(vertices, dtype=np.float32).ravel())
@@ -697,6 +726,10 @@ class BlenderRenderer(Renderer):
         rows = super()._parity_render_decisions(sample, variants)
         for variant in variants:
             args = dict(consumer=f"blender.{variant}", role="render")
+            for name, liquid, radius in self._particle_fallbacks:
+                rule = "output.blender.particles.liquid" if liquid else "output.blender.particles.discrete"
+                rows.append(_BLENDER_SURFACE_RULES.decide(rule, f"deformable/{name}", subject=name,
+                    detail=f"Geometry Nodes; particle radius {radius:g} m; not a solver surface", **args).to_metadata())
             for subject in self._material_fallbacks:
                 rows.append(_BLENDER_MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
             plan = self.lighting(variant)

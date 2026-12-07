@@ -44,6 +44,7 @@ BACKEND = BackendSpec(
                     "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
         hosted_components=frozenset({"Contact", "BodyProperties"}),
+        host_nodes={"solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"},
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
     ),
     render=RenderRole(
@@ -56,4 +57,5 @@ BACKEND = BackendSpec(
     ),
     native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+    verified_with={"mujoco": "4.0.1"},
 )

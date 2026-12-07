@@ -1,0 +1,11 @@
+**
+!packages/
+!packages/unienv-sim/
+!packages/unienv-sim/**
+!packages/unienv-sim-blender/
+!packages/unienv-sim-blender/**
+!packages/unienv-sim-mujoco/
+!packages/unienv-sim-mujoco/**
+**/__pycache__/
+**/.pytest_cache/
+**/*.egg-info/

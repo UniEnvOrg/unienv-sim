@@ -84,6 +84,7 @@ class SimWorld(World, ABC):
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
+        self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
@@ -315,6 +316,7 @@ class SimWorld(World, ABC):
 
     def build_report(self):
         """Versioned applied decisions and provenance for the most recent build attempt."""
+        from ..plugins.upstream import version_warnings
         from .native_options import build_evidence
 
         if self._parity.status == "failed":
@@ -324,7 +326,8 @@ class SimWorld(World, ABC):
         materials = assets.pop("materials", {})
         return self._parity.snapshot(
             native_elements=self._native_report, sensors=self._sensor_choices, native_options=build_evidence(self),
-            native_nodes=getattr(self, "_native_node_report", {}),
+            native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
+            upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
             deformables=self._deformable_report(), slots=self.slot_modes,
             lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
             if pipeline is not None else {},

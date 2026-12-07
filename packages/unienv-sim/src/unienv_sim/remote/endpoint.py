@@ -20,14 +20,15 @@ from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
 from .sensors import HostSensors
+from .nodes import HostNodes
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Hosts support native option evidence alongside authoritative lighting and backdrop plans.
-_WIRE = 12
+# Builds include installed host node declarations; step carries their actions and readings.
+_WIRE = 13
 
 
 class MainThread:
@@ -59,7 +60,7 @@ class Endpoint(DataTransformation):
         self.spec, self.executor = spec, executor
         self.obj = self.lease = None
         self.roles = frozenset()
-        self.sensors = self.components = None
+        self.sensors = self.components = self.nodes = None
         self.sensor_choices = {}
 
     def get_target_space_from_source(self, source_space):
@@ -89,7 +90,7 @@ class Endpoint(DataTransformation):
     def _close(self):
         obj, self.obj = self.obj, None
         self.lease = None
-        self.sensors = self.components = None
+        self.sensors = self.components = self.nodes = None
         self.sensor_choices = {}
         if obj is not None:
             obj.close()
@@ -120,15 +121,34 @@ class Endpoint(DataTransformation):
                 return self.sensors.snapshot()
             if op == "sensor_snapshot":
                 return self.sensors.snapshot()
-            if op == "step":
-                pre, post = args
-                if pre is not None:
+        if self.nodes is not None and "physics" in self.roles:
+            if op == "node_phase":
+                stage, *rest = args
+                if stage not in {"reload", "reload_stage2", "after_reload", "reset", "after_reset"} or rest:
+                    raise ValueError("Invalid hosted node lifecycle phase")
+                self.nodes.phase(stage, **kw)
+                return self.nodes.spaces() if stage == "after_reload" else None
+            if op == "node_snapshot":
+                return self.nodes.observations()
+        if op == "step" and "physics" in self.roles and (self.sensors is not None or self.nodes is not None):
+            pre, post, actions = args
+            if pre is not None:
+                if self.nodes is not None:
+                    self.nodes.actions(actions)
+                    self.nodes.phase("pre_environment_step", dt=pre)
+                if self.sensors is not None:
                     self.sensors.phase("pre", pre)
-                dt = self.obj.step()
-                if post is None:
-                    return dt, None
+            dt = self.obj.step()
+            if post is None:
+                return dt, None, None
+            if self.nodes is not None:
+                self.nodes.phase("post_environment_step", dt=post)
+            if self.sensors is not None:
                 self.sensors.phase("post", post)
-                return dt, self.sensors.snapshot()
+            return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
+                self.nodes.observations() if self.nodes is not None else None)
+        if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
+            self.nodes.before_render(*args, **kw)
         if op == "render_parity" and "render" in self.roles:
             sample, variants = args
             return self.obj._parity_render_decisions(open_sample(sample), variants)
@@ -205,9 +225,9 @@ class Endpoint(DataTransformation):
         from ..assets._cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
+                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
-    def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None):
+    def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
         obj, spec = self.obj, self.spec
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
@@ -246,4 +266,7 @@ class Endpoint(DataTransformation):
                 plan = obj._lighting_plans[variant]
                 obj._lighting_plans[variant] = replace(plan, backdrop_background=decode(background, Background))
         obj.build(self.scene, sample, physics, visual, self.roles)
+        self.nodes = HostNodes(spec, obj, nodes, self.roles) if nodes else None
+        if self.nodes is not None and self.roles == {"render"}:
+            self.nodes.build_render()
         return getattr(obj, "_native_report", {}) if self.roles == {"render"} else None
