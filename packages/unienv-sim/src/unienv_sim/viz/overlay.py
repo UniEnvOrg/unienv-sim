@@ -146,18 +146,20 @@ def _cpu(rgb, depth, projected):
     tris, colors, bounds, rows = projected
     total = np.zeros(rgb.shape, dtype=np.uint16)
     prepared = []
-    # Prepare each triangle's pixel grid and constant terms once, then reuse
-    # them for the four samples. Keep the same operation order and float32
-    # precision along edges as the per-sample implementation.
+    _, height, width, _ = rgb.shape
+    grid_x = np.arange(width, dtype=np.float32)[None, :]
+    grid_y = np.arange(height, dtype=np.float32)[:, None]
+    # Keep one set of pixel axes rather than allocating a grid per triangle.
+    # Prepare constant terms once, but keep the same operation order and
+    # float32 precision along edges as the per-sample implementation.
     for (a, b, c), color, (x0, y0, x1, y1), env in zip(tris, colors, bounds, rows):
         ab, ac = b - a, c - a
         det = ab[0] * ac[1] - ab[1] * ac[0]
         if det == 0:
             continue
-        px = np.arange(x0, x1 + 1, dtype=np.float32)[None, :]
-        py = np.arange(y0, y1 + 1, dtype=np.float32)[:, None]
         region = np.s_[env, y0:y1 + 1, x0:x1 + 1]
-        prepared.append((a, ab, ac, det, px, py, region, 1 - color[3], color[:3] * (255 * color[3])))
+        _, ys, xs = region
+        prepared.append((a, ab, ac, det, grid_x[:, xs], grid_y[ys], region, 1 - color[3], color[:3] * (255 * color[3])))
     with np.errstate(divide="ignore", invalid="ignore"):
         for dx, dy in ((-.25, -.25), (.25, -.25), (-.25, .25), (.25, .25)):
             image = rgb.copy()
