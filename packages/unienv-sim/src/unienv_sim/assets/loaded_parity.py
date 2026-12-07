@@ -220,16 +220,28 @@ def _signed_hull_distance(points, vertices, hull):
     from trimesh import Trimesh
     from trimesh.proximity import closest_point, closest_point_naive
 
-    signed = np.max(points @ hull.equations[:, :3].T + hull.equations[:, 3], axis=1)
+    equations = hull.equations
+    signed = np.full(len(points), -np.inf)
+    # An imported CAD hull can have millions of facets. Bound the dense
+    # point × plane product, and the candidate triangle working set below.
+    plane_batch = max(1, 262_144 // max(1, len(points)))
+    for offset in range(0, len(equations), plane_batch):
+        planes = equations[offset:offset + plane_batch]
+        distance = points @ planes[:, :3].T
+        distance += planes[:, 3]
+        np.maximum(signed, np.max(distance, axis=1), out=signed)
     outside = np.flatnonzero(signed > 1e-10)
     if len(outside):
         mesh = Trimesh(vertices=vertices, faces=hull.simplices, process=False)
-        try:
-            signed[outside] = closest_point(mesh, points[outside])[1]
-        except ImportError:
-            batch = max(1, min(32, 100_000 // len(hull.simplices)))
-            for subset in np.array_split(outside, (len(outside) + batch - 1) // batch):
-                signed[subset] = closest_point_naive(mesh, points[subset])[1]
+        batch = max(1, min(32, 100_000 // len(hull.simplices)))
+        proximity = closest_point
+        for offset in range(0, len(outside), batch):
+            subset = outside[offset:offset + batch]
+            try:
+                signed[subset] = proximity(mesh, points[subset])[1]
+            except ImportError:
+                proximity = closest_point_naive
+                signed[subset] = proximity(mesh, points[subset])[1]
     return signed
 
 
@@ -246,12 +258,15 @@ def _collisions(a, model, seed):
         a.compare('collision_geometry.count', link.name, len(expected), len(native))
         if not native or not expected:
             continue
-        want = [_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat)
-                if not isinstance(g.geometry, Plane) else None for g in expected]
-        got = [_native_cloud(r) if r['type'] != 'plane' else None for r in native]
-        if max(len(want), len(got)) > 256:
+        if max(len(native), len(expected)) > 256:
             a.item('collision_geometry', link.name, 'unavailable', detail='too many shapes for unambiguous correspondence')
             continue
+        want = [_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat)
+                if not isinstance(g.geometry, Plane) else None for g in expected]
+        # Reuse decoded meshes within a link, then release them. The hull
+        # probes below retain only positions, not scene meshes and materials.
+        out.memo.clear()
+        got = [_native_cloud(r) if r['type'] != 'plane' else None for r in native]
         def center_distance(u, v):
             if u is None or v is None:
                 return 0. if u is None and v is None else 1e9

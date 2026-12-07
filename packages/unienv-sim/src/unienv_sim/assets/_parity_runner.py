@@ -39,8 +39,7 @@ def _files(args):
 
 
 def _publish(out, reports):
-    # The last completed backend is always usable, even if a later simulator
-    # gets stuck in a native compile or the nightly deadline interrupts it.
+    # Completed pairs survive later worker interruptions or a nightly deadline.
     from collections import Counter
 
     failed = sum(r['status'] == 'failed' for r in reports)
@@ -90,85 +89,79 @@ def run(args):
                 reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
                 _publish(args.out, reports)
                 continue
-            config = {'paths': paths, 'backend': backend, 'device': devices.get(backend, args.device),
-                      'host_env': host_envs.get(backend), 'timeout': args.timeout, 'visual': args.visuals,
+            config = {'backend': backend, 'device': devices.get(backend, args.device),
+                      'timeout': args.timeout, 'visual': args.visuals,
                       'samples': args.samples, 'seed': args.seed}
-            request, journal = tmp/'request.json', tmp/f'{backend}.jsonl'
-            request.write_text(json.dumps(config))
-            command = [sys.executable,'-m','unienv_sim.assets._parity_runner',str(request),str(journal)]
-            error_log = ''
-            # A single backend worker and, if selected, a single long-lived
-            # hosted simulator per backend. Its stdin pipe tears down on exit.
-            try:
-                with (tmp/'worker.log').open('w+b') as log:
-                    subprocess.run(command, stdout=log, stderr=log, check=True,
-                                   timeout=args.timeout * (1 + len(paths)))
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-                with (tmp/'worker.log').open('rb') as log:
-                    log.seek(max(0, log.seek(0, os.SEEK_END)-4096))
-                    error_log = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
-            completed = {}
-            if journal.is_file():
-                for row in journal.read_text().splitlines():
-                    try:
-                        report = json.loads(row)
-                    except ValueError:
-                        continue
-                    completed[report['source']] = report
-            missing = [p for p in paths if p not in completed]
-            interrupted |= bool(missing)
-            # The first missing input may have triggered a native crash; its
-            # successors were never reached. Neither is an observed mismatch.
-            first_missing = missing[0] if missing else None
             for path in paths:
-                if path in completed:
-                    reports.append(completed[path])
-                else:
-                    detail = ((error_log or 'worker did not return a report') if path == first_missing else
-                              f'Not checked after worker interruption at {first_missing}')
-                    reports.append(_not_run(path, backend, detail))
-            _publish(args.out, reports)
+                report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
+                interrupted |= report['status'] == 'incomplete'
+                reports.append(report)
+                # A completed pair survives a later timeout, crash or overall
+                # nightly deadline. No simulator heap is shared between pairs.
+                _publish(args.out, reports)
     failed, incomplete = _publish(args.out, reports)
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
     return int(bool(failed or interrupted or (args.require_coverage and incomplete)))
 
 
-def _worker(config, journal):
-    from ..plugins import get_backend
-    from ..remote import HostConfig
-    from ..remote.launch import HostCallUncertain, Session
-    from .asset import Asset
-    from .loaded_parity import run_loaded
+def _run_asset(tmp, config, host_env):
+    from contextlib import ExitStack
 
-    backend, timeout = config['backend'], config['timeout']
-    launcher = None
-    spec = get_backend(backend)
-    if config['host_env']:
-        launcher = Session(spec, HostConfig(env=config['host_env'], startup_timeout=timeout, call_timeout=timeout))
+    path, backend, timeout = config['path'], config['backend'], config['timeout']
+    request, result = tmp / 'request.json', tmp / 'result.json'
+    result.unlink(missing_ok=True)
     try:
-        host = HostConfig(address=launcher.address, startup_timeout=timeout, call_timeout=timeout) if launcher else None
-        with journal.open('a') as log:
-            for path in config['paths']:
+        with ExitStack() as stack:
+            if host_env:
+                # Own the host outside the timed worker. A dead or wedged asset
+                # worker cannot strand a native process and its GPU allocations.
+                from ..plugins import get_backend
+                from ..remote import HostConfig
+                from ..remote.launch import Session
+
+                host = Session(get_backend(backend), HostConfig(env=host_env, startup_timeout=timeout, call_timeout=timeout))
+                stack.callback(host.close)
+                config = {**config, 'address': host.address}
+            request.write_text(json.dumps(config))
+            command = [sys.executable, '-m', 'unienv_sim.assets._parity_runner', str(request), str(result)]
+            with (tmp / 'worker.log').open('w+b') as log:
                 try:
-                    asset = Asset.load(path)
-                except Exception as exc:
-                    r = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import')
-                else:
-                    try:
-                        r = run_loaded(asset, backend, device=config['device'], host=host,
-                                       samples=config['samples'], seed=config['seed'], visual=config['visual'])
-                        r['source'] = path
-                    except HostCallUncertain as exc:
-                        # An attached client cannot safely continue on a lease
-                        # whose previous build/step may still be running.
-                        raise RuntimeError(f'Parity host interrupted while auditing {path}') from exc
-                    except Exception as exc:
-                        r = _error(path, backend, f'{type(exc).__name__}: {exc}')
-                log.write(json.dumps(_finite(r), allow_nan=False) + '\n')
-                log.flush()
-    finally:
-        if launcher:
-            launcher.close()
+                    subprocess.run(command, stdout=log, stderr=log, check=True, timeout=timeout)
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                    log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
+                    return _not_run(path, backend, f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace'))
+            report = json.loads(result.read_text())
+            if report['source'] != path or report['backend'] != backend:
+                raise ValueError('worker returned a result for a different asset/backend pair')
+            return report
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        return _not_run(path, backend, f'{type(exc).__name__}: {exc}')
+
+
+def _worker(config, result):
+    from .asset import Asset
+
+    path, backend, timeout = config['path'], config['backend'], config['timeout']
+    try:
+        asset = Asset.load(path)
+    except Exception as exc:
+        report = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import')
+    else:
+        from ..remote import HostConfig
+        from ..remote.launch import HostCallUncertain
+        from .loaded_parity import run_loaded
+
+        address = config.get('address')
+        host = HostConfig(address=address, startup_timeout=timeout, call_timeout=timeout) if address else None
+        try:
+            report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
+                                seed=config['seed'], visual=config['visual'])
+            report['source'] = path
+        except HostCallUncertain as exc:
+            raise RuntimeError(f'Parity host interrupted while auditing {path}') from exc
+        except Exception as exc:
+            report = _error(path, backend, f'{type(exc).__name__}: {exc}')
+    result.write_text(json.dumps(_finite(report), allow_nan=False))
 
 
 def _finite(value):
@@ -184,6 +177,6 @@ def _finite(value):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('request', type=Path)
-    p.add_argument('journal', type=Path)
+    p.add_argument('result', type=Path)
     args = p.parse_args()
-    _worker(json.loads(args.request.read_text()), args.journal)
+    _worker(json.loads(args.request.read_text()), args.result)
