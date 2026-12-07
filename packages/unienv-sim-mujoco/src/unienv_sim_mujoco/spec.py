@@ -14,7 +14,7 @@ _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"dist
 _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, texture_dome_shadows="never", dome=frozenset({"uniform", "texture"}))
 
 _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
-_RENDER = RenderCapabilities(renderers=("gl", "filament"), devices=("cpu",), batched=True, pbr="base_color",
+_RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, pbr="base_color",
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, lighting=_GL_LIGHTING)

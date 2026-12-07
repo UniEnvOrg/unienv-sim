@@ -89,7 +89,7 @@ def test_native_seeding_only_at_declared_granularity(mode):
 
 
 class Recorder:
-    capabilities = RenderCapabilities(renderers=("near", "far"), devices=("cpu",))
+    capabilities = RenderCapabilities(renderers=("near", "far"), output_devices=("cpu",))
 
     def __init__(self):
         self.calls = []
@@ -119,7 +119,8 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert second.calls == [{"front": {"depth": "near"}}]
     assert len(first.syncs) == len(second.syncs) == 1
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
-    assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2]}
+    assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2], "render_api": None,
+                                                         "render_device": None, "render_gpu": None}
 
 
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])

@@ -51,7 +51,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if variant not in caps.renderers:
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.variants.get(variant, caps)
-            if backend == fused and fused_device is not None and fused_device not in caps.devices:
+            if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
             if output in SEG_OUTPUTS:
                 level = output[4:]
@@ -111,7 +111,8 @@ _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **d
 
 class RenderPipeline:
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
-                 default: Optional[str] = None, capabilities=None, assets=None, lighting=None):
+                 default: Optional[str] = None, capabilities=None, assets=None, lighting=None,
+                 graphics=None, render_options=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
@@ -138,10 +139,13 @@ class RenderPipeline:
                     world.scene.lighting, caps.variants.get(variant, caps).lighting,
                     consumer=f"{name}.{variant}", override_keys=(f"{name}.{variant}", f"{name}:render", name, "*"),
                     num_envs=world.batch_size)
+        self._graphics = graphics or {}
         self._lighting = lighting
         self._lighting_logged = False
         for name, renderer in self.renderers.items():
             renderer._lighting_plans = self._lighting.get(name, {})
+            renderer.graphics_paths = self._graphics.get(name, {})
+            renderer.render_options = dict((render_options or {}).get(name, {}))
             renderer.segmentation = self._segmentation
             renderer._render_routes = {
                 cam: frozenset((self._seg_sources[cam].get(out, out), route[1])
@@ -190,11 +194,16 @@ class RenderPipeline:
         """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
         if route is None:
-            data = {"renderer": "overlay", "lighting": self.output_metadata(camera, "rgb")["lighting"]}
+            rgb = self.output_metadata(camera, "rgb")
+            data = {k: rgb[k] for k in ("lighting", "render_api", "render_device", "render_gpu")}
+            data["renderer"] = "overlay"
         else:
             backend, variant = route
             metadata = getattr(self.renderers[backend], "output_metadata", None)
-            data = dict(metadata(camera, output, variant)) if metadata is not None else {}
+            api, device = self._graphics.get(backend, {}).get(variant, (None, None))
+            data = {"render_api": api, "render_device": device, "render_gpu": None}
+            if metadata is not None:
+                data.update(metadata(camera, output, variant))
             data["renderer"] = f"{backend}.{variant}"
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()

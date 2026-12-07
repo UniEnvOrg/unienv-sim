@@ -15,13 +15,13 @@ PHYSICS = PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
                                   P.ACTUATOR_KP, P.ACTUATOR_KD, P.ACTUATOR_EFFORT_LIMIT, P.ACTUATOR_VELOCITY_LIMIT,
                                   P.ACTUATOR_CTRL_RANGE)))
-RASTER = RenderCapabilities(renderers=("raster",), devices=("cuda", "cpu"), pbr="full",
+RASTER = RenderCapabilities(renderers=("raster",), output_devices=("cuda", "cpu"), pbr="full",
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point"}), max_lights=4, shadows=False))
-BATCH = RenderCapabilities(renderers=("batch",), devices=("cuda",), pbr="base_color",
+BATCH = RenderCapabilities(renderers=("batch",), output_devices=("cuda",), pbr="base_color",
     outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset()))
-NYX = RenderCapabilities(renderers=("nyx",), devices=("cuda",), pbr="scalar", outputs=frozenset({"rgb"}), splats=True,
+NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), pbr="scalar", outputs=frozenset({"rgb"}), splats=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
 BACKEND = BackendSpec(

@@ -39,6 +39,8 @@ class RenderRole:
     capabilities: RenderCapabilities
     asset_targets: Tuple[str, ...]
     components: Mapping[str, str] = field(default_factory=dict)
+    #: Optional lazy "module:callable" for pre-import graphics availability and loader setup.
+    graphics_setup: Optional[str] = None
 
 
 @dataclass(frozen=True)

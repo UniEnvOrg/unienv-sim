@@ -19,7 +19,7 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        RenderCapabilities(renderers=("raytrace",), devices=("cuda",), batched=True,
+        RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
                            pbr="base_color", outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),

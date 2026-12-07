@@ -89,6 +89,7 @@ def make_world(
     render_host: Optional[str] = None,
     render_mask: Any = None,
     options: Optional[Mapping[str, Any]] = None,
+    render_options: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> SimWorld:
     """Compose declared roles without importing simulator implementations until the checks pass.
 
@@ -141,7 +142,7 @@ def make_world(
         if name == physics:
             if r.render.renderer != spec.physics.world:
                 raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
-            if device is not None and _device_kind(device) not in r.render.capabilities.devices:
+            if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
                 raise ValueError(f"Backend {name!r} render role does not support device {device!r}")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
     # Until the world exists masks are host data. Device masks are materialized
@@ -196,6 +197,19 @@ def make_world(
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
 
+    from .graphics import configure_graphics
+
+    render_options = {} if render_options is None else render_options
+    if unknown := render_options.keys() - render_specs.keys():
+        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    graphics = {}
+    for name, rs in render_specs.items():
+        caps = rs.render.capabilities
+        active = {v: caps.variants.get(v, caps) for b, v in sorted(variants) if b == name}
+        settings = dict(render_options.get(name, {}))
+        setup = _load(rs.render.graphics_setup) if active and rs.render.graphics_setup else configure_graphics
+        graphics[name] = setup(name, active, settings)
+
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
@@ -218,10 +232,11 @@ def make_world(
     if physics in render_specs:
         world.roles = frozenset({"physics", "render"})
     for name, r in render_specs.items():
-        render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
+        render_device = device if device is None or _device_kind(device) in r.render.capabilities.output_devices else None
         renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
     world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                           default=default, capabilities=capabilities, assets=handles, lighting=plans)
+                                           default=default, capabilities=capabilities, assets=handles, lighting=plans,
+                                           graphics=graphics, render_options=render_options)
     return world
 
 

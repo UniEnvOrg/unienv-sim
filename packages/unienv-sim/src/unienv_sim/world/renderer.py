@@ -29,6 +29,10 @@ RenderOutputs = Mapping[str, Mapping[str, Any]]
 class Renderer(ABC):
     capabilities: RenderCapabilities
     roles: FrozenSet[Role]
+    #: Routed variant -> (drawing API, graphics device family), selected by the composer.
+    graphics_paths: Mapping[str, tuple[str, str]]
+    #: Backend-local renderer configuration (never passed to the physics constructor).
+    render_options: Mapping[str, Any]
     #: Core IDs for the canonical assets, available before build.
     segmentation: Optional[SegmentationTable]
 
