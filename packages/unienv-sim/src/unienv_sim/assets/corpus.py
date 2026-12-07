@@ -463,8 +463,11 @@ def main(argv=None):
     try:
         previous = CorpusReport.from_json(args.compare) if args.compare else None
         if args.start_method == "forkserver":
-            # CLI only: no simulator is loaded in the forkserver, just shared Python imports.
-            set_forkserver_preload(["unienv_sim.assets"])
+            # Preload only when the package lives in ordinary files. With wheel /
+            # zip imports, inherited archive readers can race on the shared file
+            # offset in different children (BadZipFile / zlib data errors).
+            preload = ["unienv_sim.assets"] if Path(__file__).is_file() else []
+            set_forkserver_preload(preload)
         stages = tuple(stage for stage in _STAGE_ORDER[:_STAGE_ORDER.index(args.through)+1]
                        if stage != "ir-json" or args.ir_json or args.through == "ir-json")
         report = run_corpus(sources, stages=stages, workers=args.workers, timeout=args.timeout,
