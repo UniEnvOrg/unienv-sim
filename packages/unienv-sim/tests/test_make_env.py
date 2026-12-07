@@ -50,6 +50,7 @@ def test_intrinsics_presets_resolve_before_routing_and_retain_authored_name():
     intrinsics.fx = 99.
     world = make_world(scene, physics="reference")
     assert scene.cameras[0].intrinsics == name
+    world.freeze_scene()
     assert world.scene.cameras[0].intrinsics == Intrinsics(9., 8., 4., 3.)
     env = make_env(world, [CameraNode(world, "vision", "cam")])
     try:

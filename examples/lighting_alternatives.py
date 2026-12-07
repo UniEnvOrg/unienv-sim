@@ -35,6 +35,7 @@ with TemporaryDirectory() as folder:
     world = make_world(scene, physics="mujoco")
     try:
         # The plan is available before reset, without a graphics context.
+        world.freeze_scene()
         for renderer, selection in sorted(world.render_pipeline.lighting_report().items()):
             choice = selection.to_metadata()
             assert not choice["fallbacks"]

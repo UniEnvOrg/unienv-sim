@@ -123,6 +123,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
                                                 **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
         world = make_world(replace(scene, lighting=lighting), physics=sim_backend)
         try:
+            world.freeze_scene()
             by_consumer = world.render_pipeline.lighting_report()
             assert set(by_consumer) == {f"{sim_backend}.{v}" for v in variants}
             for i, (v, cap) in enumerate(variants.items()):

@@ -31,6 +31,9 @@ def plan_native(scene, physics, render_specs, variants):
                       _entries(NATIVE_ELEMENTS_GROUP, f"{backend}.{element.kind}")] if element.callback is None else []
         if element.callback is None and not candidates:
             raise ValueError(f"{label}: backend {backend!r} has no handler for kind {element.kind!r}")
+        if len(candidates) > 1:
+            raise ValueError(f"{label}: conflicting handlers for {element.kind!r} on {backend!r}: "
+                             + ", ".join(dist for dist, _ in candidates))
         row.update(status="pending", consumer=f"{backend}.{variant}" if variant is not None else f"{backend}:{role}")
         plan.append((element, owner, role, variant, candidates))
     return plan, report

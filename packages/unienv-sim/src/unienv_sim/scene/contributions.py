@@ -19,6 +19,8 @@ def _detach(value):
     from ..assets.asset import Asset
 
     # Assets are reusable resources with cached handles; only the scene graph is copied.
+    if isinstance(value, NativeElement):
+        return NativeElement(value.name, value.backend, value.kind, value.data, value.callback)
     if isinstance(value, Asset):
         return value
     if is_dataclass(value):
@@ -131,14 +133,13 @@ class SceneContributions:
         new = next((g for g, cls in _GROUPS.items() if isinstance(element, cls)), None)
         if new is None:
             raise TypeError(f"Cannot replace {name!r} with {type(element).__name__}")
+        element = _detach(element)
         if old == new:
-            element = _detach(element)
             setattr(self._spec, old, tuple(element if e.name == name else e for e in getattr(self._spec, old)))
-            self._owners[name] = owner
         else:
-            element = _detach(element)
-            self.remove(name, owner=owner)
-            self._add(element, owner, new)
+            setattr(self._spec, old, tuple(e for e in getattr(self._spec, old) if e.name != name))
+            setattr(self._spec, new, (*getattr(self._spec, new), element))
+        self._owners[name], self._locations[name] = owner, new
 
     def set_lighting(self, lighting, *, owner="base"):
         owner = self._check("_lighting", owner)

@@ -117,7 +117,7 @@ def test_native_override_dispatch_through_registry(monkeypatch):
     assert type(EEFPoseController(world, "eef", "arm", "tcp", solver="native")) is Native
     portable = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")
     assert type(portable) is EEFPoseController and isinstance(portable.solver, PortableIK)
-    world.backend_name = "reference"
+    world = make_world(SceneSpec(.01), physics="reference")
     with pytest.raises(ValueError, match="No native"):
         EEFPoseController(world, "eef", "arm", "tcp", solver="native")
 

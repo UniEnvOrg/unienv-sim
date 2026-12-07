@@ -134,6 +134,7 @@ class _ComposedWorld:
             self.scene._freeze(world.scene)
             self._world = world
             self._compose = None
+            self._scene_checks.clear()
 
     def reload(self, **kwargs):
         self.freeze_scene()
@@ -160,6 +161,13 @@ class _ComposedWorld:
         else:
             setattr(self._world, name, value)
 
+    def __delattr__(self, name):
+        if name.startswith("_") or self._world is None:
+            object.__delattr__(self, name)
+        else:
+            delattr(self._world, name)
+
+
 def make_world(
     scene: SceneSpec,
     *,
@@ -173,11 +181,12 @@ def make_world(
     render_mask: Any = None,
     options: Optional[Mapping[str, Any]] = None,
 ) -> SimWorld:
-    """Compose declared roles without importing simulator implementations until the checks pass.
+    """Open a scene for contributions without importing a simulator implementation.
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built by ``make_env`` or an explicit world reload. Remote hosts are not implemented yet.
+    freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
+    Remote hosts are not implemented yet.
     """
     from ..plugins.registry import get_backend
 
@@ -187,10 +196,12 @@ def make_world(
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
+
     def compose(snapshot, checks):
         return _compose(snapshot, spec=spec, render=render, num_envs=num_envs, device=device, seed=seed,
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
                         options=options, checks=checks)
+
     return _ComposedWorld(scene, spec, num_envs, device, compose)
 
 

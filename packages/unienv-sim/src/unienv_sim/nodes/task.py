@@ -41,12 +41,12 @@ class TaskNode(WorldNode):
         self.control_timestep = world.scene.control_dt
         self.success_terminates = success_terminates
         self.max_episode_steps = max_episode_steps
-        self._steps = self.backend.zeros((world.batch_size,), dtype=self.backend.int32, device=self.device)
+        self._steps = None
         self._signals = None
 
     def after_reset(self, *, priority=0, mask=None):
-        if mask is None:
-            self._steps = self.backend.zeros_like(self._steps)
+        if mask is None or self._steps is None:
+            self._steps = self.backend.zeros((self.world.batch_size,), dtype=self.backend.int32, device=self.device)
         else:
             self._steps = self.backend.where(self.backend.asarray(mask, device=self.device), 0, self._steps)
         self._signals = None
