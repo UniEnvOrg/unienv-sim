@@ -36,6 +36,7 @@ from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
+from ._controller_state import ControllerState
 from .capabilities import PhysicsCapabilities
 from .index import IndexMaps
 
@@ -81,6 +82,7 @@ class SimWorld(World, ABC):
         self._scene_values = {}
         self._compiled = False
         self._pending = None
+        self._controller_state = ControllerState(self)
 
     def _ids(self, mask):
         if mask is not None and self.backend.is_backendarray(mask):
@@ -131,6 +133,7 @@ class SimWorld(World, ABC):
         if full:
             self._compiled = False
             self._scene_values = {}
+            self._controller_state = ControllerState(self)
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
             sample = self._sample("build", seed, self._ids(None))
             self._pending = (True, sample, None)
@@ -395,6 +398,23 @@ class SimWorld(World, ABC):
         """Advance every environment by ``world_timestep``; returns the elapsed time."""
 
     # ------------------------------------------------------------ state and actuation
+    def _with_controller_space(self, space: DictSpace) -> DictSpace:
+        """Backend helper: overlay registered controller L1 spaces on the native state space."""
+        return self._controller_state.space(space)
+
+    def _with_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
+        """Backend helper: overlay controller L1 state (outside the backend's native state cache)."""
+        return self._controller_state.state(state, mask)
+
+    def _stage_controller_write(self, fields: StateDict, mask: Any = None):
+        """Backend helper: split off validated controller writes, returning (native_fields, commit).
+
+        Call ``commit()`` only after successfully writing the native fields. These three helpers
+        let backends expose generic controller replay state without allocating controller buffers.
+        """
+        native, updates = self._controller_state.stage(fields, mask)
+        return native, lambda: self._controller_state.commit(updates)
+
     @property
     @abstractmethod
     def state_space(self) -> DictSpace:

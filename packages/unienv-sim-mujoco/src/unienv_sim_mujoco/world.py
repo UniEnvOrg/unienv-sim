@@ -203,7 +203,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -249,7 +249,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._cached
+            return self._with_controller_state(self._cached)
         ids = self._ids(mask)
         state = {name: {k: arr[ids] for k, arr in part.values.items()} for name, part in self._ordinary.items()}
         for name, parts in self._slots.items():
@@ -268,9 +268,13 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 arr.flags.writeable = False
         if mask is None:
             self._cached = state
-        return state
+        return self._with_controller_state(state, mask)
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
+        if not fields:
+            commit_controller()
+            return
         ids = self._ids(mask)
         patches = {}
         for name, update in fields.items():
@@ -367,6 +371,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         part.ir, part.values[f.ROOT_POSE][row:row+1], None if q is None else q[row:row+1])[0]
             self._contacts[row] = np.nan
         self._cached = None
+        commit_controller()
 
     def _write_part(self, part, row, values, park=False):
         state = part.values

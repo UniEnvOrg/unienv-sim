@@ -277,7 +277,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -289,7 +289,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._cached
+            return self._with_controller_state(self._cached)
         rows = slice(None) if mask is None else self._ids(mask)
         result = {}
         for entity, fields in self._fields.items():
@@ -298,9 +298,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 value.flags.writeable = False
         if mask is None:
             self._cached = result
-        return result
+        return self._with_controller_state(result, mask)
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
         ids = self._ids(mask)
         writes = {}
         slots = set()
@@ -366,6 +367,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                     inactive = ids[choice != i]
                     self._variants[name][inactive, i] = self._park_pose(name, i, len(inactive))
         self._cached = None
+        commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)
@@ -407,11 +409,26 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 j, width, _, _ = slices[joint.name]
                 if width == 1 and joint.limits:
                     target[:, j] = np.clip(target[:, j], joint.limits.lower, joint.limits.upper)
+            position_servos = {a.joint for a in ir.actuators if a.kind == "position"}
+            limits = {joint.name: joint.limits for joint in ir.movable_joints if joint.limits is not None}
             for coupling in ir.couplings:
                 follower, n, _, _ = slices[coupling.follower]
+                if n != 1:
+                    continue
+                if coupling.leader is None:
+                    target[:, follower] = coupling.offset
+                    continue
                 leader, m, _, _ = slices[coupling.leader]
-                if n == m == 1:
-                    target[:, follower] = coupling.multiplier * target[:, leader] + coupling.offset
+                if m != 1:
+                    continue
+                # An affine equality does not tell us which side is actuated (e.g. ALOHA).
+                # When only the follower has a position servo, drive the passive side from it.
+                if (coupling.multiplier != 0 and coupling.follower in position_servos
+                        and coupling.leader not in position_servos):
+                    passive = (target[:, follower] - coupling.offset) / coupling.multiplier
+                    bound = limits.get(coupling.leader)
+                    target[:, leader] = np.clip(passive, bound.lower, bound.upper) if bound else passive
+                target[:, follower] = coupling.multiplier * target[:, leader] + coupling.offset
             for j, width, k, _ in slices.values():
                 if width == 1:
                     v[:, k] = (target[:, j] - q[:, j]) / dt
