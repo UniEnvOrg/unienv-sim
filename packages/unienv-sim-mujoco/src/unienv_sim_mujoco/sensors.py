@@ -10,8 +10,12 @@ from ._model import mj
 class _Native:
     computed = "native"
 
-    def _read(self, names):
-        slices = tuple(self.world.native_element(name).slice for name in names)
+    @property
+    def channels(self) -> dict:
+        """Observation names and compiled sensordata columns for the built world."""
+        return {}
+
+    def _read(self, slices):
         world = self.world
         def read():
             values = world.sensor_field("sensordata")
@@ -27,9 +31,14 @@ class IMU(_Native, IMUNode):
         super().__init__(*args, **kwargs)
         self._elements = tuple(self._mounted_channel(channel) for channel in ("accelerometer", "gyro", "framequat"))
 
+    @property
+    def channels(self) -> dict:
+        return {key: (self.world.native_element(name).slice,) for key, name in zip(
+            ("specific_force", "angular_velocity", "orientation"), self._elements)}
+
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
-        self._read_imu = self._read(self._elements)
+        self._read_imu = self._read(tuple(col for (col,) in self.channels.values()))
 
     def get_observation(self):
         return self._values(*self._read_imu())
@@ -40,9 +49,13 @@ class ForceTorque(_Native, ForceTorqueNode):
         super().__init__(*args, **kwargs)
         self._elements = tuple(self._mounted_channel(channel) for channel in ("force", "torque"))
 
+    @property
+    def channels(self) -> dict:
+        return {"wrench": tuple(self.world.native_element(name).slice for name in self._elements)}
+
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
-        self._read_ft = self._read(self._elements)
+        self._read_ft = self._read(self.channels["wrench"])
 
     def get_observation(self):
         return {"wrench": self._as_value("wrench", self.backend.concat(self._read_ft(), axis=-1))}
@@ -54,9 +67,13 @@ class JointTorque(_Native, JointTorqueNode):
         config = self.world._sensor_choices[self.name]["config"]
         self._element = self._add_native("effort", {"entity": self.entity, "joints": config["joints"]}, kind="joint_effort")
 
+    @property
+    def channels(self) -> dict:
+        return {"effort": (self.world.native_element(self._element),)}
+
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
-        indices = self.world.native_element(self._element)
+        indices, = self.channels["effort"]
         self._read_effort = lambda: self.world.sensor_field("sensordata")[:, indices]
 
 
@@ -83,9 +100,13 @@ class Range(_Native, RangeNode):
         self._element = self._add_native("range", {"mount": self.mount, "position": self.pose.position, "quats": quats},
                                          kind="collision_range")
 
+    @property
+    def channels(self) -> dict:
+        return {"range": (self.world.native_element(self._element),)}
+
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
-        self._indices = self.world.native_element(self._element)
+        self._indices, = self.channels["range"]
 
     def get_observation(self):
         values = self.world.sensor_field("sensordata")[:, self._indices]
