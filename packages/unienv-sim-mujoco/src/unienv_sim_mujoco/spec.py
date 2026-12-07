@@ -18,15 +18,18 @@ _RENDER = RenderCapabilities(renderers=("gl", "filament"), devices=("cpu",), bat
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, lighting=_GL_LIGHTING)
+_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
 BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
+        PhysicsCapabilities(derived_sensors=frozenset(_SENSORS), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
                             per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
         ("mjcf",),
         components={kind: f"unienv_sim_mujoco.components:{kind}" for kind in ("Contact", "BodyProperties")},
+        overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
     ),
     render=RenderRole(
         _WORLD,

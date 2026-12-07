@@ -293,6 +293,21 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
 
+    def _sensor_motion(self, entity, link):
+        from unienv_sim_mujoco.sensors import motion
+
+        return motion(self, entity, link)
+
+    def _sensor_joint_effort(self, entity, names):
+        from unienv_sim_mujoco.sensors import joint_effort
+
+        return joint_effort(self, entity, names)
+
+    def _sensor_wrench(self, entity, link):
+        from unienv_sim_mujoco.sensors import wrench
+
+        return wrench(self, entity, link)
+
     def step(self):
         self._launch(self._graphs["step"])
         self._cached = None

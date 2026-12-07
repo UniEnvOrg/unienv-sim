@@ -46,6 +46,9 @@ class PhysicsCapabilities:
     #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
     per_env_overrides: FrozenSet[str] = frozenset()
 
+    #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
+    derived_sensors: FrozenSet[str] = frozenset()
+
     def __post_init__(self):
         if self.per_env_overrides:
             from ..assets.runtime_overrides import OVERRIDE_PATHS
