@@ -1,9 +1,9 @@
 """Local and hosted Blender test requirements."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -75,7 +75,8 @@ def blender_gpu(bpy):
     ):
         _gpu_absent('Only software Vulkan ICDs are selected')
     try:
-        result = _probe('''import bpy
+        result = _probe('''
+import bpy
 import gpu
 scene = bpy.context.scene
 scene.render.engine = 'BLENDER_EEVEE'
