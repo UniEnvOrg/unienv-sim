@@ -917,7 +917,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 
 ## 11. Processes and environments
 
-These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's `bpy` wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse's answer is one conda env per simulator and never mixing them. UniEnv already has **remote execution**, so mixing is the design:
+These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's `bpy` wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse uses isolated Python environments and avoids mixing simulators. UniEnv already has **remote execution**, so mixing is the design:
 
 - Each backend package runs in its own env, or Docker image, and can be hosted by a `RemoteServer`.
 - The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.

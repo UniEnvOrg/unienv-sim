@@ -1,6 +1,4 @@
 """Stage-only contracts for the split RTX pose writer; no Kit or GPU needed."""
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
 
@@ -11,7 +9,7 @@ def test_split_visual_pose_writes_match_cpu_reference_and_repair_order(monkeypat
     from pxr import Gf, UsdGeom
 
     from unienv_sim_isaaclab._usd import VisualPoseWriter
-    from unienv_sim_isaaclab.world import IsaacWorld, _ENV
+    from unienv_sim_isaaclab._visual_mirror import ENV
 
     def set_pose(prim, values):
         xf = UsdGeom.Xformable(prim)
@@ -25,27 +23,27 @@ def test_split_visual_pose_writes_match_cpu_reference_and_repair_order(monkeypat
         s = Usd.Stage.CreateInMemory()
         for i in range(5):
             for suffix in ("/First", "/Second"):
-                path = _ENV.format(i) + suffix
+                path = ENV.format(i) + suffix
                 set_pose(UsdGeom.Xform.Define(s, path).GetPrim(), (0., 0., 0., 1., 0., 0., 0.))
                 UsdGeom.Xform.Define(s, path + "/child").AddTranslateOp().Set(Gf.Vec3d(.5, .25, 0.))
         return s
 
     expected, actual = stage(), stage()
-    world = SimpleNamespace(device="cpu", _sim=SimpleNamespace(stage=actual), _visual_pose_writer=None)
     monkeypatch.setattr(VisualPoseWriter, "max_cached", 3)
+    writer = VisualPoseWriter(actual)
     rng = np.random.default_rng(125)
     try:
         for rows in ([0, 2], [1, 4], [], [0, 2, 3, 4], [0]):
             if rows == [1, 4]:
                 # Warm cached row 0. The next write to it must re-enable its ops.
-                root = actual.GetPrimAtPath(_ENV.format(0) + "/First")
+                root = actual.GetPrimAtPath(ENV.format(0) + "/First")
                 path = root.GetPath()
-                assert path in world._visual_pose_writer.ops
+                assert path in writer.ops
                 UsdGeom.Xformable(root).ClearXformOpOrder()
-                assert path not in world._visual_pose_writer.ops
+                assert path not in writer.ops
                 rows = [0, 1, 4]
             if rows == [0]:
-                root = actual.GetPrimAtPath(_ENV.format(0) + "/First")
+                root = actual.GetPrimAtPath(ENV.format(0) + "/First")
                 assert root.RemoveProperty("xformOp:orient")
             updates = []
             for suffix in ("/First", "/Second"):
@@ -53,17 +51,16 @@ def test_split_visual_pose_writes_match_cpu_reference_and_repair_order(monkeypat
                 pose[:, 3:] /= np.linalg.norm(pose[:, 3:], axis=1, keepdims=True)
                 updates.append((suffix, torch.from_numpy(pose)))
                 for i, p in zip(rows, pose, strict=True):
-                    set_pose(expected.GetPrimAtPath(_ENV.format(i) + suffix), p)
-            IsaacWorld._write_visual_xforms(world, torch.tensor(rows, dtype=torch.long), updates)
-            assert len(world._visual_pose_writer.ops) <= 3
+                    set_pose(expected.GetPrimAtPath(ENV.format(i) + suffix), p)
+            writer.write_rows(ENV, torch.tensor(rows, dtype=torch.long), updates)
+            assert len(writer.ops) <= 3
             before, after = UsdGeom.XformCache(), UsdGeom.XformCache()
             for i in range(5):
                 for suffix in ("/First", "/Second", "/First/child", "/Second/child"):
-                    path = _ENV.format(i) + suffix
+                    path = ENV.format(i) + suffix
                     np.testing.assert_allclose(
                         after.GetLocalToWorldTransform(actual.GetPrimAtPath(path)),
                         before.GetLocalToWorldTransform(expected.GetPrimAtPath(path)), atol=1e-7,
                     )
     finally:
-        if world._visual_pose_writer is not None:
-            world._visual_pose_writer.close()
+        writer.close()

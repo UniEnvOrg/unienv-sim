@@ -5,7 +5,7 @@ import numpy as np
 
 from unienv_sim import HostConfig, make_world
 from unienv_sim.conformance.scenes import host, initialize
-from unienv_sim.conformance.test_render import _projection_scene
+from unienv_sim.conformance.helpers import projection_scene
 
 
 def main():
@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--kit-python", required=True, help="Python in the Isaac Sim / Kit environment")
     parser.add_argument("--physics", default="mujoco", choices=("mujoco", "isaaclab-newton"))
     args = parser.parse_args()
-    scene = _projection_scene("isaaclab.rtx", ["depth", "seg_visual"])
+    scene = projection_scene("isaaclab.rtx", ["depth", "seg_visual"])
     world = make_world(scene, physics=args.physics, render="isaaclab", num_envs=2,
                        render_host=HostConfig(interpreter=args.kit_python, startup_timeout=450.))
     try:

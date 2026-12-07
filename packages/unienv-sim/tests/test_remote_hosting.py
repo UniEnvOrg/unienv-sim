@@ -3,7 +3,7 @@ import pytest
 from unienv_interface.remote import RemoteError
 from unienv_sim import HostConfig, ObjectSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, initialize
-from unienv_sim.conformance.test_render import _projection_scene
+from unienv_sim.conformance.helpers import projection_scene
 
 
 @pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
@@ -37,7 +37,7 @@ def test_remote_world_state_and_masked_writes(backend):
 
 @pytest.mark.hosting
 def test_split_remote_render_mask_and_labels(monkeypatch):
-    scene = _projection_scene("reference-camera", ("depth", "seg_link"))
+    scene = projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
                        render_mask=np.array([False, True, False]), render_host=HostConfig(),
                        render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
@@ -242,7 +242,7 @@ def test_remote_freeze_rejects_in_process_callback():
 @pytest.mark.hosting
 def test_hosted_derived_range_uses_client_collision_snapshot():
     from unienv_sim import make_env
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim.nodes import RangeNode
 
     pytest.importorskip("mujoco")
@@ -261,7 +261,7 @@ def test_hosted_derived_range_uses_client_collision_snapshot():
 
 @pytest.mark.hosting
 def test_remote_rejects_unavailable_drawing_device_on_host():
-    scene = _projection_scene("reference-camera", ("rgb",))
+    scene = projection_scene("reference-camera", ("rgb",))
     with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
         make_world(scene, physics="reference", render="reference-camera", render_host=HostConfig(),
                    render_options={"reference-camera": {"device": "gpu:vulkan"}}).freeze_scene()
@@ -322,7 +322,7 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
 @pytest.mark.hosting
 def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
     from unienv_sim import make_env
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim.nodes import IMUNode
 
     pytest.importorskip("mujoco")
@@ -415,7 +415,7 @@ def test_hosted_mujoco_family_render_roles(renderer, role):
         if not torch.cuda.is_available():
             pytest.skip("MJWarp requires CUDA")
     config = HostConfig(call_timeout=240.)
-    scene = _projection_scene(renderer, ("rgb", "depth", "seg_link"))
+    scene = projection_scene(renderer, ("rgb", "depth", "seg_link"))
     mask = np.array([False, True])
     world = make_world(scene, physics=backend if role == "fused" else "reference", render=backend, num_envs=2,
         physics_host=config if role == "fused" else None, render_host=config if role == "split" else None,
@@ -629,7 +629,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
 
 @pytest.mark.hosting
 def test_split_renderer_restart_rebuilds_current_scene():
-    scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+    scene = projection_scene('reference-camera', ('depth', 'seg_link'))
     world = make_world(scene, physics='reference', render='reference-camera', render_host=HostConfig())
     try:
         initialize(world)
@@ -650,7 +650,7 @@ def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
 
     from unienv_sim import Pose
 
-    scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+    scene = projection_scene('reference-camera', ('depth', 'seg_link'))
     scene = replace(scene, cameras=[replace(scene.cameras[0], runtime_control=True)])
     mask = np.array([False, True, False])
     world = make_world(scene, physics='reference', render='reference-camera', num_envs=3,
@@ -696,7 +696,7 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
             assert proc.poll() is None and monotonic() < deadline, 'WebSocket test host failed to start'
             sleep(.02)
         cfg = HostConfig(address=ready.read_text().strip(), call_timeout=10.)
-        scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+        scene = projection_scene('reference-camera', ('depth', 'seg_link'))
         world = make_world(scene, physics='reference', render='reference-camera', render_host=cfg, num_envs=3)
         try:
             initialize(world)

@@ -35,5 +35,6 @@ for _ in range(100):                       # two seconds at 50 Hz
 
 error = np.linalg.norm(obs["position"][:, 0] - target[:, :3], axis=1)
 print("tracking error (mm):", (1000 * error).round(1))   # the PD servos sag a few mm under gravity
-print("IK residual (m):", info["eef"]["position_error"].max(), "unreachable:", info["eef"]["unreachable"])
+residual = info["eef"]["position_error"].max()
+print(f"IK residual (m): {residual:.0e}", "unreachable:", info["eef"]["unreachable"])
 env.close()

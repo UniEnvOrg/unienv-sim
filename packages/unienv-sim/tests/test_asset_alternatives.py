@@ -5,9 +5,10 @@ import pytest
 
 from unienv_sim import Alternative, Alternatives, Asset, CameraSpec, HostConfig, Intrinsics, ObjectSpec, SceneSpec, make_world
 from unienv_sim.assets import asset as asset_module
-from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets._source_selection import AssetSelection, loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
-from unienv_sim.scene.alternatives import SelectionError
+from unienv_sim.scene.alternatives import Selection, SelectionError
+from unienv_sim.scene.parity import FallbackItem
 
 
 def urdf(tmp, name, *, colors=("1 0 0 1",), texture=False, size=1):
@@ -67,6 +68,17 @@ def test_fallback_selection_and_report(tmp_path, select, expected):
     assert info['option'] == expected
     assert {item['feature'] for item in info['fallback_items']} == {'asset.texture'}
     assert len(info['considered']) == 2 and info['canonical']['source_path'] == str(small)
+
+
+def test_retained_native_feature_is_not_an_asset_fallback(tmp_path):
+    path = tmp_path / "native.usd"
+    native = FallbackItem("asset.mdl_material", "shader", "retain", category="native")
+    mapped = FallbackItem("asset.material", "texture", "convert", category="mapped")
+    selection = Selection("isaaclab.rtx", 0, Alternative(10, path, "mdl"), (native, mapped), "test")
+    info = AssetSelection("isaaclab:render", "render", "usd", selection, None, None, path, True).to_metadata()
+    assert info["fallbacks"] == [str(mapped)]
+    assert info["fallback_items"] == [mapped.to_metadata()]
+    assert info["decisions"] == [native.to_metadata(), mapped.to_metadata()]
 
 
 def test_pinned_strict_fallback_rejected_but_portable_render_wins(tmp_path):

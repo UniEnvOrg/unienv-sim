@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from unienv_sim.conformance.parity_evidence import checkout_fingerprints, current_report, verified_claims
+from unienv_sim.conformance.parity_evidence import checkout_fingerprints, complete_report, current_report, verified_claims
 
 
 def test_only_complete_current_reports_verify_claims(tmp_path):
@@ -35,3 +35,5 @@ def test_only_complete_current_reports_verify_claims(tmp_path):
     assert not current_report(partial, "reference", "unienv-sim", fingerprints)
     fixture.write_text("modified fixture")
     assert not current_report(report, "reference", "unienv-sim", checkout_fingerprints(tmp_path, ()))
+    assert complete_report(report, "reference")  # A valid archive, not current verification.
+    assert not complete_report(partial, "reference")

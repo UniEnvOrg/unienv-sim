@@ -30,9 +30,9 @@ def _link(name, *, visible=True, collision=True):
 
 @pytest.mark.parametrize('variant', ['raster', 'batch'])
 def test_depth_miss_and_sparse_mask_with_overlay(variant):
-    from unienv_sim.conformance.test_render import _projection_scene
+    from unienv_sim.conformance.helpers import projection_scene
 
-    scene = _projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
+    scene = projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
     camera, = scene.cameras
     camera = replace(camera, outputs={**camera.outputs, 'rgb_debug': 'overlay'})
     mask = np.array([False, True, False])
@@ -276,7 +276,7 @@ def test_raster_distant_shadows_can_be_enabled():
 
 def test_named_range_with_mount_collision_automatically_uses_derived():
     from unienv_sim.nodes import RangeNode
-    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim import make_env
 
     scene, config = sensor_case('Range')
@@ -419,7 +419,8 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
     tree = Asset(AssetIR('sensor_plate', 'base', (base, plate), (Joint('fix', 'fixed', 'base', 'plate'),)))
     ball = Asset(AssetIR('load', 'load', (replace(_link('load'), inertial=Inertial(mass, inertia=(.01, .01, .01, 0., 0., 0.))),)))
     scene = SceneSpec(.02, objects=[ObjectSpec('stand', tree, fixed=True), ObjectSpec('load', ball, pose=Pose((.1, 0., .3)))])
-    w = make_world(scene, physics='genesis', device=_device(), num_envs=2)
+    n_envs = 3  # deliberately different from the number of links in stand
+    w = make_world(scene, physics='genesis', device=_device(), num_envs=n_envs)
     sensors = [ForceTorqueNode(w, name, mount=('stand', 'plate'), impl='generic') for name in ('one', 'two')]
     env = make_env(w, sensors)
     try:
@@ -430,7 +431,7 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
             env.step(None)
         expected = [0., 0., (1. + mass) * gravity, 0., -mass * gravity * .1, 0.]
         for sensor in sensors:
-            np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * 2, atol=.16)
+            np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * n_envs, atol=.16)
         assert any(r['feature'] == 'sensor.ForceTorque' and r['category'] == 'approximated'
                    for r in w.build_report()['fallbacks'])
     finally:
@@ -462,6 +463,135 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps():
     finally:
         w.close()
 
+
+@pytest.mark.parametrize('variant', ['raster', 'batch', 'nyx'])
+@pytest.mark.parametrize('pairing', ['fused', 'split'])
+def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
+    if variant == 'nyx':
+        pytest.importorskip('gs_nyx_plugin')
+        if not pytest.importorskip('torch').cuda.is_available() or _device() == 'cpu':
+            pytest.skip('Nyx requires CUDA')
+    else:
+        _device(variant)
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+
+    scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose((0., 0., 0.), (0., 1., 0., 0.)))]),
+                      cameras=[CameraSpec('camera', (64, 48), Intrinsics(50., 50., 32., 24.),
+                                          outputs={'rgb': f'genesis.{variant}'})])
+    options = {'genesis': {'nyx_spp': 1, 'nyx_denoise': False}} if variant == 'nyx' else None
+    world = make_world(scene, physics='genesis' if pairing == 'fused' else 'reference', render='genesis',
+                       num_envs=2, render_options=options)
+    mask = np.array([False, True])
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        frame = lambda selection=None: host(pipe.render(['camera'], selection)['camera']['rgb']).copy()
+        initial = frame()
+        world.write_state({'marker': {'root_pose': [[.32, 0., 1., 1., 0., 0., 0.]]}}, mask=mask)
+        moved = frame(mask)
+        assert np.mean(initial[1] != moved[0]) > .005
+        # Nyx can dither by one 8-bit unit between valid frames.
+        np.testing.assert_allclose(frame()[0], initial[0], atol=1, rtol=0)
+        world.reset(mask=mask)
+        np.testing.assert_allclose(frame(mask), initial[1:], atol=1, rtol=0)
+        # Runtime edits must still be visible after the camera and geometry
+        # uploads are cached. For batch this also exercises the CUDA rebuild.
+        pipe.set_light('key', illuminance=50.)
+        assert np.mean(frame(mask) != initial[1:]) > .001
+    finally:
+        world.close()
+
+
+def test_raster_survives_refused_madrona_rebuild():
+    _device('batch')
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose(quat=(0., 1., 0., 0.)))]),
+                      cameras=[CameraSpec(variant, (64, 48), Intrinsics(50., 50., 32., 24.),
+                                          outputs={'rgb': f'genesis.{variant}'}) for variant in ('raster', 'batch')])
+    world = make_world(scene, physics='genesis', num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        if pipe.output_metadata('raster', 'rgb')['render_api'] != 'opengl-egl':
+            pytest.skip('probe the shared EGL display')
+        original = host(pipe.render(['batch'])['batch']['rgb']).copy()
+        initial_rig = world._cameras.rigs['batch']
+        for illuminance in (400., 200., 50.):
+            pipe.set_light('key', illuminance=illuminance)
+            pipe.render(['raster'])
+            assert world._cameras.rigs['batch'] == initial_rig
+        def raster():
+            return host(pipe.render(['raster'])['raster']['rgb']).copy()
+
+        before = raster()
+        with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
+            pipe.render(['batch'])
+        np.testing.assert_array_equal(raster(), before)
+        assert world._cameras._batch_rebuilds == 0
+        pipe.set_light('key', illuminance=1200.)
+        np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
+    finally:
+        world.close()
+
+
+def test_fresh_raster_draws_after_successful_madrona_rebuild():
+    _device('batch')
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+
+    def build(variant):
+        return make_world(SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                                    lighting=Lighting(lights=[DistantLight('key', illuminance=1200.,
+                                                                           pose=Pose(quat=(0., 1., 0., 0.)))]),
+                                    cameras=[CameraSpec('cam', (64, 48), Intrinsics(50., 50., 32., 24.),
+                                                        outputs={'rgb': f'genesis.{variant}'})]),
+                          physics='genesis', num_envs=2)
+
+    def rgb(world):
+        return host(world.render_pipeline.render(['cam'])['cam']['rgb']).copy()
+
+    batch = build('batch')
+    try:
+        initialize(batch)
+        baseline = rgb(batch)
+        batch.render_pipeline.set_light('key', illuminance=50.)
+        assert np.any(rgb(batch) != baseline)
+        assert batch._cameras._batch_rebuilds == 1
+    finally:
+        batch.close()
+    # An already-live raster context is unsafe; a fresh context works.
+    raster = build('raster')
+    try:
+        initialize(raster)
+        assert rgb(raster).shape == (2, 48, 64, 3)
+    finally:
+        raster.close()
+
+
+def test_park_envelope_error_precedes_plane_error():
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip('torch')
+    pytest.importorskip('genesis')
+    from unienv_sim_genesis.world import GenesisWorld
+
+    pos = torch.tensor([[[1.e8, 0., 0.]]])
+    solver = SimpleNamespace(get_links_pos=lambda _: pos,
+                             get_geoms_quat=lambda _: torch.tensor([[[0., 1., 0., 0.]]]),
+                             get_geoms_pos=lambda _: torch.zeros((1, 1, 3)))
+    world = SimpleNamespace(_scene=SimpleNamespace(rigid_solver=solver), _park_target=torch.zeros_like(pos),
+                            _park_bounds=([0], torch.ones(1), None, [0]), _prepare_park_plan=lambda: None)
+    with pytest.raises(ValueError, match='park safety envelope exceeded'):
+        GenesisWorld._check_park_bounds(world)
+    pos.zero_()
+    with pytest.raises(ValueError, match='upward-facing infinite planes'):
+        GenesisWorld._check_park_bounds(world)
 
 
 def test_transport_restores_known_contact_and_refuses_unknown_native_settings():

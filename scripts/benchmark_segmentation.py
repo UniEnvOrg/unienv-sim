@@ -6,11 +6,12 @@ output allocation, excluding renderer readback, state sync and LUT creation).
 Run each renderer in a fresh process with CUDA_VISIBLE_DEVICES and MUJOCO_GL set.
 """
 import argparse
-import json
 from statistics import median
 from time import perf_counter_ns
 
 import numpy as np
+
+from _timing import emit_json_line
 
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import asset, initialize
@@ -62,8 +63,8 @@ def main():
                 image = world.render_pipeline.render(["camera"])["camera"]["seg_visual"]
                 lut = world.segmentation.lookups["visual", "link"]
                 elapsed, device = time_gather(image, lut, args.samples)
-                print(json.dumps(dict(renderer=args.renderer, device=device, envs=n, width=w, height=h,
-                                      median_us=round(elapsed, 2), samples=args.samples)), flush=True)
+                emit_json_line(dict(renderer=args.renderer, device=device, envs=n, width=w, height=h,
+                                      median_us=round(elapsed, 2), samples=args.samples))
             finally:
                 world.close()
 

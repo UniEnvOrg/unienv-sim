@@ -6,6 +6,8 @@ from unienv_sim import NativeElement
 from unienv_sim.nodes.sensors import _native_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
+from ._refusals import NEWTON_RESTITUTION
+
 
 class Contact(ContactContract):
     after_reload_priorities = {0}
@@ -42,9 +44,7 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
-        if prop == "restitution" and not self.world.physx:
-            from ._validate import NEWTON_RESTITUTION
-
+        if prop == "restitution" and not self.world.uses_kit:
             raise NotImplementedError(NEWTON_RESTITUTION)
         key = self.world._variant_names.get(entity, entity)
         bind = self.world._rigids.get(key)
@@ -58,7 +58,7 @@ class BodyProperties(BodyPropertiesContract):
         import warp as wp
 
         view = native.root_view
-        if self.world.physx:
+        if self.world.uses_kit:
             if hasattr(view, "link_paths"):
                 counts = [self.world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
                           for path in view.link_paths[0]]
@@ -103,9 +103,7 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        if prop == "restitution" and not w.physx:
-            from ._validate import NEWTON_RESTITUTION
-
+        if prop == "restitution" and not w.uses_kit:
             raise NotImplementedError(NEWTON_RESTITUTION)
         rows = w._rows(mask)
         values = w._array(values).contiguous()
@@ -142,13 +140,13 @@ class BodyProperties(BodyPropertiesContract):
                 raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
             indices = rows.to(data.device)
             values = values.to(data.device)
-            if w.physx and prop == "restitution" and (data[indices, :, 2] < 0).any():
+            if w.uses_kit and prop == "restitution" and (data[indices, :, 2] < 0).any():
                 raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
             for column, group in enumerate(groups):
                 idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
                 for channel in channels:
                     data[indices[:, None], idx, channel] = values[:, column, None]
-            if w.physx:
+            if w.uses_kit:
                 native.root_view.set_material_properties(wp.from_torch(data.contiguous()),
                                                          wp.from_torch(indices.int().contiguous()))
             else:
@@ -156,9 +154,9 @@ class BodyProperties(BodyPropertiesContract):
 
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
-        self._set_mass(native, cols, rows, values)
+        self.set_mass(native, cols, rows, values)
 
-    def _set_mass(self, native, cols, rows, values, *, scale_inertia=True):
+    def set_mass(self, native, cols, rows, values, *, scale_inertia=True):
         if (values <= 0).any():
             raise ValueError("Mass must be strictly positive")
         old_mass = native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]

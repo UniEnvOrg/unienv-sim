@@ -9,26 +9,43 @@ scripts/nightly.py. Upstream limitation tables come from docs/backends/upstream/
 
 from __future__ import annotations
 
+import ast
+from functools import partial
 from importlib import import_module
-import json
 from pathlib import Path
 import sys
-
-try:
-    import tomllib
-except ImportError:  # Python 3.10
-    import tomli as tomllib
 
 import mkdocs_gen_files
 import yaml
 from packaging.version import Version
 
+from unienv_sim.assets._loss_policy import transport_rules, verbatim_asset
+from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.convert import LossEntry, LossReport
+from unienv_sim.assets.ir import AssetIR, Link, PBRMaterial
+from unienv_sim.assets.materials import MaterialResolver
+from unienv_sim.conformance.published_reports import load_published_reports
+from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, complete_report, current_report, verified_claims
+from unienv_sim.scene.spec import (Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting,
+                                   ObjectSlot, PointLight, RectLight, SceneSpec, SpotLight)
+from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
+from unienv_sim.world.capabilities import resolve_slot_modes
+from unienv_sim.world.lighting import evaluate
+from unienv_sim.world.segmentation import segmentation_sources
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+try:
+    from _repo import backend_entries
+finally:
+    sys.path.pop(0)
+
 REPORTS = Path("docs/backends/reports")
 UPSTREAM = Path("docs/backends/upstream")
 OUT = Path("backends/support-matrix.md")
-PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md", "blender": "blender.md",
-         "isaaclab": "isaac-lab.md", "isaaclab-newton": "isaac-lab.md"}
+PAGE_NAMES = {"reference-camera": "reference", "mjwarp": "mujoco-warp",
+              "isaaclab": "isaac-lab", "isaaclab-newton": "isaac-lab"}
+PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
+SENSOR_KINDS = {"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -78,58 +95,26 @@ LIGHTING_ROWS = {
 }
 
 
+def page_for(name):
+    return PAGE_NAMES.get(name, name) + ".md"
+
+
 def registered_specs():
-    """name -> (distribution, BackendSpec) from the repository's own entry points."""
+    """Load light specs from the checkout's backend entry-point declarations."""
     specs = {}
-    pyprojects = sorted(Path("packages").glob("*/pyproject.toml"))
-    # Spec modules import only unienv_sim, so a package's own sources suffice: a backend
-    # package that the docs environment didn't install still appears in the matrix.
-    for pyproject in pyprojects:
-        src = str((pyproject.parent / "src").resolve())
-        if src not in sys.path:
-            sys.path.append(src)
-    for pyproject in pyprojects:
-        project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
-        for name, target in project.get("entry-points", {}).get("unienv_sim.backends", {}).items():
-            module, _, attr = target.partition(":")
-            spec = getattr(import_module(module), attr)
-            if spec.name != name:
-                raise ValueError(f"{pyproject}: entry point {name!r} exports spec {spec.name!r}")
-            specs[name] = (project["name"], spec)
+    entries = list(backend_entries())
+    for source in dict.fromkeys(str(package / "src") for _, _, package, _ in entries):
+        if source not in sys.path:
+            sys.path.append(source)
+    for name, target, package, distribution in entries:
+        module, _, attr = target.partition(":")
+        spec = getattr(import_module(module), attr)
+        if spec.name != name:
+            raise ValueError(f"{package / 'pyproject.toml'}: entry point {name!r} exports spec {spec.name!r}")
+        specs[name] = (distribution, spec)
     if not specs:
         raise RuntimeError("No backend specs found: is unienv-sim importable?")
     return specs
-
-
-def load_reports():
-    """Backend conformance reports and per-scene drift from all report files."""
-    single, pairs, paired = {}, {}, []
-    for path in sorted(REPORTS.glob("*.json")):
-        report = json.loads(path.read_text(encoding="utf-8"))
-        if path.name == "nightly-pairings.json":
-            paired = [row for row in report["pairs"] if row["status"] == "passed"]
-            continue
-        report["file"] = path.name
-        backends = report.get("backends", {})
-        # A --drift-anchor appears in the metadata without executing that
-        # backend's tests. Don't let it hide the candidate's conformance result.
-        names = [name for name, entry in backends.items() if entry.get("counts")] or list(backends)
-        if night := report.get("nightly"):
-            single[night["backend"]] = report
-        elif len(names) == 1:
-            # A legacy report can describe past results, but must not overwrite
-            # a nightly disposition even if its filename sorts later.
-            single.setdefault(names[0], report)
-        for raw in report.get("drift", ()):
-            pair = {("anchor" if k == "reference" else k): v for k, v in raw.items()}
-            key = (pair.get("anchor"), pair.get("candidate"), pair.get("scene"))
-            previous = pairs.get(key)
-            if not previous or report.get("nightly") or not previous[1]:
-                pairs[key] = dict(pair, file=path.name), bool(report.get("nightly"))
-    # A failed nightly may have no usable drift. Do not show a historical
-    # trajectory for that candidate as if it were from the new suite.
-    return single, [p for p, from_nightly in pairs.values()
-                    if from_nightly or not single.get(p.get("candidate"), {}).get("nightly")], paired
 
 
 def cell(value):
@@ -144,10 +129,10 @@ def cell(value):
     return f"`{value}`"
 
 
-def render_cell(caps, key, consumer):
+def render_cell(caps, key, consumer, graphics_evidence):
     if key != "graphics":
         return cell(getattr(caps, key))
-    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if (consumer, g.api, d) in graphics_evidence else "")
+    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + graphics_evidence.get((consumer, g.api, d), "")
                                                for d in g.devices) for g in caps.graphics) or "—"
 
 
@@ -173,10 +158,23 @@ _FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
 _CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
 
 
+def validate_probe(probe, where):
+    """Resolve a registry test node ID without importing or collecting tests."""
+    if probe is not None:
+        if not isinstance(probe, str):
+            raise ValueError(f"{where}: probe must be a test node id or null")
+        file, _, test = probe.partition("::")
+        # Shared conformance tests first, then backend package tests (backend-specific limitations).
+        candidates = [_CONFORMANCE / file, *sorted(Path("packages").glob(f"*/tests/{file}"))]
+        if Path(file).name != file or not file.startswith("test_") or not any(
+                fixture.is_file() and any(isinstance(node, ast.FunctionDef) and node.name == test
+                                          for node in ast.parse(fixture.read_text(encoding="utf-8")).body)
+                for fixture in candidates):
+            raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+
+
 def limitation_rows(path, spec):
     """Check registry structure, tracked packages and concrete probe references at docs build time."""
-    import ast
-
     entries = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(entries, list):
         raise ValueError(f"{path}: expected a list of upstream limitations")
@@ -200,17 +198,7 @@ def limitation_rows(path, spec):
         for value in versions.values():
             Version(value)
         probe = row["probe"]
-        if probe is not None:
-            if not isinstance(probe, str):
-                raise ValueError(f"{where}: probe must be a test node id or null")
-            file, _, test = probe.partition("::")
-            # Shared conformance tests first, then backend package tests (backend-specific limitations).
-            candidates = [_CONFORMANCE / file, *sorted(Path("packages").glob(f"*/tests/{file}"))]
-            if Path(file).name != file or not file.startswith("test_") or not any(
-                    fixture.is_file() and any(isinstance(node, ast.FunctionDef) and node.name == test
-                                              for node in ast.parse(fixture.read_text(encoding="utf-8")).body)
-                    for fixture in candidates):
-                raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+        validate_probe(probe, where)
         cells = (f"`{feature}`", f"**{row['rung']}**: {row['fallback']}", row["reason"],
                  ", ".join(f"`{name} {v}`" for name, v in versions.items()), row["recheck_when"],
                  f"`{probe}`" if probe else "—")
@@ -221,13 +209,12 @@ def limitation_rows(path, spec):
 def write_upstream_tables(specs):
     expected = {name for name, (_, spec) in specs.items()}
     existing = {path.stem for path in UPSTREAM.glob("*.yaml")}
-    if expected != existing or expected != PAGES.keys():
-        raise ValueError(f"Backend registry/page mismatch: YAML {sorted(expected ^ existing)}, "
-                         f"pages {sorted(expected ^ PAGES.keys())}")
+    if expected != existing:
+        raise ValueError(f"Backend registry/YAML mismatch: {sorted(expected ^ existing)}")
     by_page = {}
     for name, (_, spec) in specs.items():
         rows = limitation_rows(UPSTREAM / f"{name}.yaml", spec)
-        by_page.setdefault(PAGES[name], []).append((name, rows))
+        by_page.setdefault(page_for(name), []).append((name, rows))
     for page, sections in by_page.items():
         with mkdocs_gen_files.open(f"backends/{page}", "r") as original:
             content = original.read()
@@ -249,7 +236,7 @@ def write_upstream_tables(specs):
         mkdocs_gen_files.set_edit_path(f"backends/{page}", f"docs/backends/{page}")
 
 
-def status(name, spec, report):
+def status(name, spec, report, current):
     if spec.purpose == "testing":
         return "conformant" if name in current else "not verified"
     evidence = (report or {}).get("nightly") or {}
@@ -271,306 +258,344 @@ def outcome_rows(report, name):
     return rows
 
 
-specs = registered_specs()
-write_upstream_tables(specs)
-reports, drift, pairings = load_reports()
-from unienv_sim.conformance.parity_evidence import checkout_fingerprints, current_report, verified_claims
-
-fingerprints = checkout_fingerprints(Path.cwd(), (dist for dist, _ in specs.values()))
-current = {name for name, report in reports.items() if name in specs and current_report(report, name, specs[name][0], fingerprints)}
-evidence = set().union(*(verified_claims(reports[name], name) for name in current))
-graphics_evidence = {(row.get("renderer"), row.get("render_api"), row.get("render_device"))
-                     for name in current for row in reports[name].get("graphics_paths", ())
-                     if row.get("outcome") == "passed"}
-
-# Testing backends (the kinematic reference double) are not simulators: they get their own short
-# section below instead of columns in the matrix, and are left out of the drift table.
-testing = [n for n in specs if specs[n][1].purpose == "testing"]
-names = [n for n in specs if n not in testing]
-link = {n: f"[{n}]({PAGES[n]})" if n in PAGES else f"`{n}`" for n in names}
-
-out = []
-w = out.append
-w("# Support Matrix\n\n")
-w("!!! info \"Generated at build time\"\n"
-  "    This page is generated by `docs/gen_support_matrix.py` from the `BackendSpec` each package in "
-  "this repository registers (its declared capabilities) and from the conformance reports committed in "
-  "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
-  "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
-w("Tiers are computed by the latest full nightly: **verified** requires passing conformance, applicable "
-  "drift within a covered baseline, and passing scheduled asset and pairing checks; **best effort** "
-  "has documented skips or pending baseline coverage; **experimental** has no qualifying result or a "
-  "failure. Historical conformance reports do not set a tier. Testing backends are listed separately.\n\n")
-
-w("## Overview\n\n")
-rows = []
-for label, get in (
-    ("Package", lambda n, s: f"`{specs[n][0]}`"),
-    ("Verified with", lambda n, s: "<br>".join(f"`{p} {v}`" for p, v in sorted(s.verified_with.items())) or "—"),
-    ("Roles", lambda n, s: " + ".join(r for r in ("physics", "render") if getattr(s, r))),
-    ("Support tier", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
-    ("Nightly (UTC)", lambda n, s: reports.get(n, {}).get("nightly", {}).get("timestamp", "—")),
-    ("Conformance", lambda n, s: ", ".join(f"{v} {k}" for k, v in sorted(reports[n]["counts"].items()))
-     if n in reports else "no report"),
-    ("Components", lambda n, s: cell(tuple(c for r in (s.physics, s.render) if r for c in r.components))),
-    ("Asset targets", lambda n, s: cell(tuple(dict.fromkeys(t for r in (s.physics, s.render) if r
-                                                           for t in r.asset_targets)))),
-    ("Families", lambda n, s: cell(s.families)),
-    ("Contracts", lambda n, s: ", ".join(f"{k} `{v}`" for k, v in s.contracts.items()) or "—"),
-    ("Simulator extra", lambda n, s: cell(s.hosting.extras)),
-):
-    rows.append([label] + [get(n, specs[n][1]) for n in names])
-w(table(["", *(link[n] for n in names)], rows))
-
-present = [n for n in names if specs[n][1].physics]
-w("\n## Physics role\n\n")
-rows = [[label] + [cell(getattr(specs[n][1].physics.capabilities, key)) for n in present]
-        for key, label in PHYSICS_ROWS.items()]
-sensor_kinds = {"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}
-rows.append(["Native sensor nodes"] + [cell(sensor_kinds & specs[n][1].physics.overrides.keys()) for n in present])
-w(table(["Capability", *(link[n] for n in present)], rows))
-w("Sensor shape and geometry restrictions are listed in [Sensor Nodes](../concepts/sensors.md).\n")
-
-# One column per renderer variant, addressed as "<backend>.<variant>" in CameraSpec.outputs.
-# A variant without its own table inherits the backend's (RenderCapabilities.variants).
-columns = []
-for n in names:
-    role = specs[n][1].render
-    if role is not None:
-        caps = role.capabilities
-        for variant in caps.renderers:
-            columns.append((n, variant, caps.variants.get(variant, caps)))
-w("\n## Render role\n\n")
-w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
-  "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
-  "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
-  "API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.\n\n")
-header = ["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)]
-rows = [[label] + [render_cell(caps, key, f"{backend}.{variant}") for backend, variant, caps in columns] for key, label in RENDER_ROWS.items()]
-w(table(header, rows))
-
-w("\n## Lighting by renderer variant\n\n")
-w("These are native capabilities. See [Lighting and Alternatives](../concepts/lighting-and-alternatives.md) "
-  "for selection, fallback, and reporting. An independent background does not provide illumination.\n\n")
-rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
-w(table(header, rows))
-
-w("\n## Feature parity ladder\n\n")
-w("Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report "
-  "with current source fingerprints; unmarked cells are declarations, not test evidence. "
-  "A refused feature cannot be supplied by the evaluated route.\n\n")
+def escape_cell(text):
+    return str(text).replace("|", "\\|").replace("\n", " ")
 
 
-def rung(consumer, feature, category):
-    return f"`{category}`" + (" ✓" if (consumer, feature, category) in evidence else "")
+def section_overview(w, specs, reports, names, link, current):
+    w("# Support Matrix\n\n")
+    w("!!! info \"Generated at build time\"\n"
+      "    This page is generated by `docs/gen_support_matrix.py` from the `BackendSpec` each package in "
+      "this repository registers (its declared capabilities) and from the conformance reports committed in "
+      "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
+      "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
+    w("Tiers are computed by the latest full nightly: **verified** requires passing conformance, applicable "
+      "drift within a covered baseline, and passing scheduled asset and pairing checks; **best effort** "
+      "has documented skips or pending baseline coverage; **experimental** has no qualifying result or a "
+      "failure. Historical conformance reports do not set a tier. Testing backends are listed separately.\n\n")
+
+    w("## Overview\n\n")
+    rows = []
+    for label, get in (
+        ("Package", lambda n, s: f"`{specs[n][0]}`"),
+        ("Verified with", lambda n, s: "<br>".join(f"`{p} {v}`" for p, v in sorted(s.verified_with.items())) or "—"),
+        ("Roles", lambda n, s: " + ".join(r for r in ("physics", "render") if getattr(s, r))),
+        ("Support tier", lambda n, s: f"**{status(n, s, reports.get(n), current)}**"),
+        ("Nightly (UTC)", lambda n, s: reports.get(n, {}).get("nightly", {}).get("timestamp", "—")),
+        ("Conformance", lambda n, s: ", ".join(f"{v} {k}" for k, v in sorted(reports[n]["counts"].items()))
+         if n in reports else "no report"),
+        ("Components", lambda n, s: cell(tuple(c for r in (s.physics, s.render) if r for c in r.components))),
+        ("Asset targets", lambda n, s: cell(tuple(dict.fromkeys(t for r in (s.physics, s.render) if r
+                                                               for t in r.asset_targets)))),
+        ("Families", lambda n, s: cell(s.families)),
+        ("Contracts", lambda n, s: ", ".join(f"{k} `{v}`" for k, v in s.contracts.items()) or "—"),
+        ("Simulator extra", lambda n, s: cell(s.hosting.extras)),
+    ):
+        rows.append([label] + [get(n, specs[n][1]) for n in names])
+    w(table(["", *(link[n] for n in names)], rows))
 
 
-from unienv_sim.scene.spec import Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting, PointLight, RectLight, SpotLight
-from unienv_sim.assets.materials import MaterialResolver
-from unienv_sim.assets.ir import PBRMaterial
-from unienv_sim.world.lighting import evaluate
-from unienv_sim.world.segmentation import segmentation_sources
-from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
-from unienv_sim.world.capabilities import resolve_slot_modes
-from unienv_sim.scene.spec import ObjectSlot, SceneSpec
-
-def light_rung(rig, caps, name, variant, feature):
-    items = evaluate(rig, caps, per_env=False, consumer=f"{name}.{variant}")
-    category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
-    return rung(f"{name}.{variant}", feature, category)
+def section_physics(w, specs, present, link):
+    w("\n## Physics role\n\n")
+    rows = [[label] + [cell(getattr(specs[n][1].physics.capabilities, key)) for n in present]
+            for key, label in PHYSICS_ROWS.items()]
+    rows.append(["Native sensor nodes"] + [cell(SENSOR_KINDS & specs[n][1].physics.overrides.keys()) for n in present])
+    w(table(["Capability", *(link[n] for n in present)], rows))
+    w("Sensor shape and geometry restrictions are listed in [Sensor Nodes](../concepts/sensors.md).\n")
 
 
-PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
-lights = {"distant": DistantLight, "point": PointLight, "spot": SpotLight, "rect": RectLight, "disk": DiskLight}
-rows = []
-for label, light in lights.items():
-    light = light(label, cast_shadows=False, **({"angle": 0.} if label == "distant" else {}))
-    rig = Lighting(lights=[light], dome=None)
-    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
-for label, rig in (("gradient", Lighting(background=Background(gradient=Gradient()), lights=(), dome=None)),
-                   ("HDR dome", Lighting(dome=DomeLight(texture="fixture.hdr", visible=False), lights=()))):
-    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
-for label in ("entity", "link", "visual", "class"):
-    cells = []
-    for backend, variant, caps in columns:
-        output = f"seg_{label}"
-        plan = segmentation_sources((output,), caps.seg_levels) if output in caps.outputs else None
-        category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
-        cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
-    rows.append([f"Segmentation (standalone): {label}", *cells])
-for output in ("rgb", "depth"):
-    rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
-                 "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
-                 for n, v, caps in columns)])
-for label, fixture in (
-    ("roughness", PBRMaterial(roughness=.4)),
-    ("normal map", PBRMaterial(normal_texture="normal.png")),
-    ("occlusion map", PBRMaterial(occlusion_texture="ao.png")),
-    ("separate ORM", PBRMaterial(roughness_texture="r.png", metallic_texture="m.png")),
-    ("emission (opt-in)", PBRMaterial(emissive=(.3, 0., 0.), bake={"emissive": True})),
-):
-    cells = []
-    for backend, variant, caps in columns:
-        consumer = f"{backend}.{variant}"
-        resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
-                                    classic=caps.classic_material, alpha_test=caps.material_alpha_test)
-        items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
+def render_columns(specs, names):
+    # One column per renderer variant, addressed as "<backend>.<variant>" in CameraSpec.outputs.
+    # A variant without its own table inherits the backend's (RenderCapabilities.variants).
+    columns = []
+    for n in names:
+        role = specs[n][1].render
+        if role is not None:
+            caps = role.capabilities
+            for variant in caps.renderers:
+                columns.append((n, variant, caps.variants.get(variant, caps)))
+    return columns
+
+
+def section_render(w, columns, header, graphics_evidence):
+    w("\n## Render role\n\n")
+    w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
+      "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
+      "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
+      "API and hardware. ✓ marks a path exercised successfully on the verification host (✓† for an archived run).\n\n")
+    rows = [[label] + [render_cell(caps, key, f"{backend}.{variant}", graphics_evidence) for backend, variant, caps in columns] for key, label in RENDER_ROWS.items()]
+    w(table(header, rows))
+
+    w("\n## Lighting by renderer variant\n\n")
+    w("These are native capabilities. See [Lighting and Alternatives](../concepts/lighting-and-alternatives.md) "
+      "for selection, fallback, and reporting. An independent background does not provide illumination.\n\n")
+    rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
+    w(table(header, rows))
+
+
+def section_render_parity(w, columns, header, evidence):
+    w("\n## Feature parity ladder\n\n")
+    w("Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report "
+      "with current source fingerprints. ✓† is a match in an archived full report, not verification of this checkout. "
+      "Unmarked cells are declarations, not test evidence. "
+      "A refused feature cannot be supplied by the evaluated route.\n\n")
+
+
+    rung = partial(parity_cell, evidence)
+
+
+    def light_rung(rig, caps, name, variant, feature):
+        items = evaluate(rig, caps, per_env=False, consumer=f"{name}.{variant}")
         category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
-        cells.append(rung(consumer, f"material.{label}", category))
-    rows.append([f"Materials: {label}", *cells])
-w(table(header, rows))
+        return rung(f"{name}.{variant}", feature, category)
 
-rows = []
-for kind in sorted(sensor_kinds):
-    for implementation in ("native", "derived"):
+
+    lights = {"distant": DistantLight, "point": PointLight, "spot": SpotLight, "rect": RectLight, "disk": DiskLight}
+    rows = []
+    for label, light in lights.items():
+        light = light(label, cast_shadows=False, **({"angle": 0.} if label == "distant" else {}))
+        rig = Lighting(lights=[light], dome=None)
+        rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+    for label, rig in (("gradient", Lighting(background=Background(gradient=Gradient()), lights=(), dome=None)),
+                       ("HDR dome", Lighting(dome=DomeLight(texture="fixture.hdr", visible=False), lights=()))):
+        rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+    for label in ("entity", "link", "visual", "class"):
+        cells = []
+        for backend, variant, caps in columns:
+            output = f"seg_{label}"
+            plan = segmentation_sources((output,), caps.seg_levels) if output in caps.outputs else None
+            category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
+            cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
+        rows.append([f"Segmentation (standalone): {label}", *cells])
+    for output in ("rgb", "depth"):
+        rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
+                     "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
+                     for n, v, caps in columns)])
+    for label, fixture in (
+        ("roughness", PBRMaterial(roughness=.4)),
+        ("normal map", PBRMaterial(normal_texture="normal.png")),
+        ("occlusion map", PBRMaterial(occlusion_texture="ao.png")),
+        ("separate ORM", PBRMaterial(roughness_texture="r.png", metallic_texture="m.png")),
+        ("emission (opt-in)", PBRMaterial(emissive=(.3, 0., 0.), bake={"emissive": True})),
+    ):
+        cells = []
+        for backend, variant, caps in columns:
+            consumer = f"{backend}.{variant}"
+            resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
+                                        classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+            items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
+            category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+            cells.append(rung(consumer, f"material.{label}", category))
+        rows.append([f"Materials: {label}", *cells])
+    w(table(header, rows))
+
+
+def section_physics_parity(w, specs, present, link, evidence):
+    rung = partial(parity_cell, evidence)
+
+
+    rows = []
+    for kind in sorted(SENSOR_KINDS):
+        for implementation in ("native", "derived"):
+            cells = []
+            for name in present:
+                physics = specs[name][1].physics
+                offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
+                consumer = f"{name}:physics"
+                item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
+                cells.append(rung(consumer, f"sensor.{kind}", item.category))
+            rows.append([f"{kind} ({implementation})", *cells])
+    w("\n### Physics sensors\n\n")
+    w(table(["Capability", *(link[n] for n in present)], rows))
+
+    rows = []
+    for representation in ("rod", "cloth", "volume"):
         cells = []
         for name in present:
-            physics = specs[name][1].physics
-            offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
+            caps = specs[name][1].physics.capabilities
             consumer = f"{name}:physics"
-            item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
-            cells.append(rung(consumer, f"sensor.{kind}", item.category))
-        rows.append([f"{kind} ({implementation})", *cells])
-w("\n### Physics sensors\n\n")
-w(table(["Capability", *(link[n] for n in present)], rows))
-
-rows = []
-for representation in ("rod", "cloth", "volume"):
-    cells = []
-    for name in present:
-        caps = specs[name][1].physics.capabilities
-        consumer = f"{name}:physics"
-        items = tuple(deformable_adapter_decisions(name, representation, "sample", consumer=consumer, role="physics"))
-        category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
-        if representation not in caps.deformables:
-            category = "refused"
-        cells.append(rung(consumer, f"deformable.{representation}", category))
-    rows.append([f"Deformable: {representation}", *cells])
-for mode in ("native", "reload", "park"):
-    cells = []
-    fixture = SceneSpec(.02, slots=[ObjectSlot("sample", (), mode=mode)])
-    for name in present:
-        try:
-            resolve_slot_modes(fixture, specs[name][1].physics.capabilities, name)
-        except ValueError:
-            category = "refused"
-        else:
-            category = slot_decision(name, "sample", mode).category
-        cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
-    rows.append([f"Slot: {mode}", *cells])
-w("\n### Deformable and slot policies\n\n")
-w(table(["Capability", *(link[n] for n in present)], rows))
-
-from unienv_sim.assets._loss_policy import transport_rules, verbatim_asset
-from unienv_sim.assets._source_selection import loss_fallbacks
-from unienv_sim.assets.convert import LossEntry, LossReport
-from unienv_sim.assets.ir import AssetIR, Link
-
-rows = []
-for label, target, loss, native_source in (
-    ("Imported MJCF inline mesh", "mjcf", LossEntry("inline_mesh", "shape", "dropped"), True),
-    ("Passive velocity limit on MJCF export", "mjcf", LossEntry("joint_velocity_limit", "hinge", "dropped"), False),
-    ("Joint dynamics omitted by URDF transport", "urdf+glb", LossEntry("joint_dynamics", "hinge", "dropped"), False),
-):
-    cells = []
-    for name in present:
-        role = specs[name][1].physics
-        consumer = f"{name}:physics"
-        if target not in role.asset_targets:
-            cells.append("—")
-            continue
-        fixture = AssetIR("sample", "base", (Link("base"),))
-        native = (loss.feature,) if native_source and verbatim_asset(name, "physics", target) else ()
-        restored = None if native_source else transport_rules(name, "physics", target, fixture)
-        item, = loss_fallbacks(LossReport((loss,)), "physics", consumer=consumer, native_features=native, restored=restored)
-        cells.append(rung(consumer, item.feature, item.category))
-    rows.append([label, *cells])
-w("\n### Asset transport policies\n\n")
-w("These inputs are representative parser/exporter losses. A dash means the role does not declare the target; "
-  "it does not mean that the feature is unavailable through another format.\n\n")
-w(table(["Capability", *(link[n] for n in present)], rows))
-
-w("\n## Task replay and portability\n\n")
-w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")
-tasks = []
-for name, report in sorted(reports.items()):
-    for result in report.get("results", ()):
-        if result.get("backend") not in (None, name):
-            continue
-        disposition = result.get("task_portability")
-        if not disposition:
-            continue
-        gate = result.get("replay_gate")
-        outcome = "not run" if gate is None else ("passed" if gate["passed"] else "failed")
-        required = ", ".join(row["name"] for row in disposition.get("nodes", ()) if row["native_required"]) or "—"
-        clean = lambda text: str(text).replace("|", "\\|").replace("\n", " ")
-        tasks.append([clean(disposition["task"]), f"`{name}`", "portable" if disposition["portable"] else "**non-portable**",
-                      clean(required), outcome])
-if tasks:
-    w(table(["Task", "Backend", "Portability", "Required native nodes", "Replay gate"], tasks))
-else:
-    w("No committed reports contain task portability results yet.\n")
-w("\n## Conformance reports\n\n")
-for name in names + testing:
-    report = reports.get(name)
-    if report is None:
-        continue
-    info = report.get("backends", {}).get(name) or {}
-    env = report.get("environment", {})
-    w(f"### {name}\n\n")
-    w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
-      f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
-      f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
-    devices = set()
-    for r in report["results"]:
-        entries = r.get("render_devices") or ()
-        for entry in ([entries] if isinstance(entries, (str, dict)) else entries):
-            if isinstance(entry, dict):
-                where = " ".join(str(entry[k]) for k in ("render_api", "render_device", "render_hardware") if entry.get(k))
-                devices.add(f"`{entry.get('renderer', '?')}`" + (f" ({where})" if where else ""))
+            items = tuple(deformable_adapter_decisions(name, representation, "sample", consumer=consumer, role="physics"))
+            category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+            if representation not in caps.deformables:
+                category = "refused"
+            cells.append(rung(consumer, f"deformable.{representation}", category))
+        rows.append([f"Deformable: {representation}", *cells])
+    for mode in ("native", "reload", "park"):
+        cells = []
+        fixture = SceneSpec(.02, slots=[ObjectSlot("sample", (), mode=mode)])
+        for name in present:
+            try:
+                resolve_slot_modes(fixture, specs[name][1].physics.capabilities, name)
+            except ValueError:
+                category = "refused"
             else:
-                devices.add(str(entry))
-    if devices:
-        w(f"Renderers exercised: {', '.join(sorted(devices))}.\n\n")
-    w(f'??? note "{sum(report["counts"].values())} tests: '
-      + ", ".join(f"{v} {k}" for k, v in sorted(report["counts"].items())) + '"\n\n')
-    body = table(["Test", "Outcome", "Reason"], outcome_rows(report, name))
-    w("".join(f"    {line}\n" for line in body.splitlines()) + "\n")
+                category = slot_decision(name, "sample", mode).category
+            cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
+        rows.append([f"Slot: {mode}", *cells])
+    w("\n### Deformable and slot policies\n\n")
+    w(table(["Capability", *(link[n] for n in present)], rows))
 
-if drift:
-    w("## Drift between backends\n\n")
-    sources = ", ".join(f"[`{name}`](reports/{name})" for name in sorted({p["file"] for p in drift}))
-    w(f"From {sources}: the same L1 start and the same actuator commands at matching control ticks "
-      "on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.\n\n")
     rows = []
-    for pair in drift:
-        if pair.get("anchor") in testing or pair.get("candidate") in testing:
+    for label, target, loss, native_source in (
+        ("Imported MJCF inline mesh", "mjcf", LossEntry("inline_mesh", "shape", "dropped"), True),
+        ("Passive velocity limit on MJCF export", "mjcf", LossEntry("joint_velocity_limit", "hinge", "dropped"), False),
+        ("Joint dynamics omitted by URDF transport", "urdf+glb", LossEntry("joint_dynamics", "hinge", "dropped"), False),
+    ):
+        cells = []
+        for name in present:
+            role = specs[name][1].physics
+            consumer = f"{name}:physics"
+            if target not in role.asset_targets:
+                cells.append("—")
+                continue
+            fixture = AssetIR("sample", "base", (Link("base"),))
+            native = (loss.feature,) if native_source and verbatim_asset(name, "physics", target) else ()
+            restored = None if native_source else transport_rules(name, "physics", target, fixture)
+            item, = loss_fallbacks(LossReport((loss,)), "physics", consumer=consumer, native_features=native, restored=restored)
+            cells.append(rung(consumer, item.feature, item.category))
+        rows.append([label, *cells])
+    w("\n### Asset transport policies\n\n")
+    w("These inputs are representative parser/exporter losses. A dash means the role does not declare the target; "
+      "it does not mean that the feature is unavailable through another format.\n\n")
+    w(table(["Capability", *(link[n] for n in present)], rows))
+
+
+def parity_cell(evidence, consumer, feature, category):
+    return f"`{category}`" + evidence.get((consumer, feature, category), "")
+
+
+def section_reports(w, specs, reports, names, testing):
+    w("\n## Task replay and portability\n\n")
+    w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")
+    tasks = []
+    for name, report in sorted(reports.items()):
+        for result in report.get("results", ()):
+            if result.get("backend") not in (None, name):
+                continue
+            disposition = result.get("task_portability")
+            if not disposition:
+                continue
+            gate = result.get("replay_gate")
+            outcome = "not run" if gate is None else ("passed" if gate["passed"] else "failed")
+            required = ", ".join(row["name"] for row in disposition.get("nodes", ()) if row["native_required"]) or "—"
+            tasks.append([escape_cell(disposition["task"]), f"`{name}`", "portable" if disposition["portable"] else "**non-portable**",
+                          escape_cell(required), outcome])
+    if tasks:
+        w(table(["Task", "Backend", "Portability", "Required native nodes", "Replay gate"], tasks))
+    else:
+        w("No committed reports contain task portability results yet.\n")
+    w("\n## Conformance reports\n\n")
+    for name in names + testing:
+        report = reports.get(name)
+        if report is None:
             continue
-        steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
-        if "error" in pair:
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", "",
-                         "not compared", pair["error"].replace("|", "\\|"), ""])
-        for field, values in pair.get("metrics", {}).items():
-            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
-                         f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
-    w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
+        info = report.get("backends", {}).get(name) or {}
+        env = report.get("environment", {})
+        dependencies = env.get("dependencies")
+        versions = (", ".join(f"`{dep}` {version}" for dep, version in dependencies.items() if version)
+                    if dependencies is not None else f"MuJoCo {env['mujoco']}" if env.get("mujoco") else "")
+        w(f"### {name}\n\n")
+        w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
+          f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
+          f"{versions + ', ' if versions else ''}on {env.get('platform')}.\n\n")
+        if revision := report.get("source_revision") or (report.get("nightly") or {}).get("source_commit"):
+            w(f"Measured at source revision `{revision[:12]}`.\n\n")
+        devices = set()
+        for r in report["results"]:
+            entries = r.get("render_devices") or ()
+            for entry in ([entries] if isinstance(entries, (str, dict)) else entries):
+                if isinstance(entry, dict):
+                    where = " ".join(str(entry[k]) for k in ("render_api", "render_device", "render_hardware") if entry.get(k))
+                    devices.add(f"`{entry.get('renderer', '?')}`" + (f" ({where})" if where else ""))
+                else:
+                    devices.add(str(entry))
+        if devices:
+            w(f"Renderers exercised: {', '.join(sorted(devices))}.\n\n")
+        w(f'??? note "{sum(report["counts"].values())} tests: '
+          + ", ".join(f"{v} {k}" for k, v in sorted(report["counts"].items())) + '"\n\n')
+        body = table(["Test", "Outcome", "Reason"], outcome_rows(report, name))
+        w("".join(f"    {line}\n" for line in body.splitlines()) + "\n")
 
-if pairings:
-    w("\n## Verified split pairings\n\n")
-    w("Passing rigid-link checks from the last full nightly. Where both roles advertise cloth support, "
-      "the check also projects stepped and masked cloth vertices. Other geometry and graphics paths are not inferred.\n\n")
-    w(table(["Physics", "Hosted renderer", "Cloth"], [[f"`{p['physics']}`", f"`{p['renderer']}`",
-                                                     "passed" if p.get("deformable") == "passed" else "—"] for p in pairings]))
 
-if testing:
-    w("\n## Testing backends\n\n")
-    w("Contract test doubles, not simulators: they have no dynamics, so they are not in the matrix above "
-      "and are never compared for drift. They run the conformance kit (reports above) to check the kit "
-      "itself, and back the core's tests and the [plugin guide](../guides/writing-a-backend.md).\n\n")
-    w(table(["Backend", "Roles", "Status"],
-            [[link[n] if n in link else f"[{n}]({PAGES[n]})" if n in PAGES else f"`{n}`",
-              " + ".join(r for r in ("physics", "render") if getattr(specs[n][1], r)),
-              f"**{status(n, specs[n][1], reports.get(n))}**"] for n in testing]))
+def section_drift(w, drift, pairings, testing):
+    if drift:
+        w("## Drift between backends\n\n")
+        sources = ", ".join(f"[`{name}`](reports/{name})" for name in sorted({p["file"] for p in drift}))
+        w(f"From {sources}: the same L1 start and the same actuator commands at matching control ticks "
+          "on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.\n\n")
+        rows = []
+        for pair in drift:
+            if pair.get("anchor") in testing or pair.get("candidate") in testing:
+                continue
+            steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
+            if "error" in pair:
+                rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", "",
+                             "not compared", pair["error"].replace("|", "\\|"), ""])
+            for field, values in pair.get("metrics", {}).items():
+                rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
+                             f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
+        w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
 
-with mkdocs_gen_files.open(OUT, "w") as fd:
-    fd.write("".join(out))
+    if pairings:
+        w("\n## Verified split pairings\n\n")
+        w("Passing rigid-link checks from the last full nightly. Where both roles advertise cloth support, "
+          "the check also projects stepped and masked cloth vertices. Other geometry and graphics paths are not inferred.\n\n")
+        w(table(["Physics", "Hosted renderer", "Cloth"], [[f"`{p['physics']}`", f"`{p['renderer']}`",
+                                                         "passed" if p.get("deformable") == "passed" else "—"] for p in pairings]))
+
+
+def section_testing(w, specs, reports, testing, current):
+    if testing:
+        w("\n## Testing backends\n\n")
+        w("Contract test doubles, not simulators: they have no dynamics, so they are not in the matrix above "
+          "and are never compared for drift. They run the conformance kit (reports above) to check the kit "
+          "itself, and back the core's tests and the [plugin guide](../guides/writing-a-backend.md).\n\n")
+        w(table(["Backend", "Roles", "Status"],
+                [[f"[{n}]({page_for(n)})",
+                  " + ".join(r for r in ("physics", "render") if getattr(specs[n][1], r)),
+                  f"**{status(n, specs[n][1], reports.get(n), current)}**"] for n in testing]))
+
+
+def build_page(specs, reports, drift, pairings, *, checkout=None):
+    """Build Markdown from declared capability and published report inputs."""
+    checkout = Path.cwd() if checkout is None else checkout
+    fingerprints = checkout_fingerprints(checkout, (dist for dist, _ in specs.values()))
+    current = {name for name, report in reports.items() if name in specs and current_report(
+        report, name, specs[name][0], fingerprints, dependencies=checkout_dependencies(checkout, (specs[name][0],)))}
+    # Keep historical evidence visible without claiming that its fingerprints match.
+    archived = {name for name, report in reports.items() if name in specs and complete_report(report, name)} - current
+    evidence, graphics_evidence = {}, {}
+    for names_with_evidence, marker in ((archived, " ✓†"), (current, " ✓")):
+        for name in names_with_evidence:
+            report = reports[name]
+            evidence.update(dict.fromkeys(verified_claims(report, name), marker))
+            graphics_evidence.update({(row.get("renderer"), row.get("render_api"), row.get("render_device")): marker
+                                      for row in report.get("graphics_paths", ()) if row.get("outcome") == "passed"})
+    testing = [n for n in specs if specs[n][1].purpose == "testing"]
+    names = [n for n in specs if n not in testing]
+    link = {n: f"[{n}]({page_for(n)})" for n in names}
+    present = [n for n in names if specs[n][1].physics]
+    columns = render_columns(specs, names)
+    header = ["Capability", *(f"[`{n}.{v}`]({page_for(n)})" for n, v, _ in columns)]
+    out = []
+    w = out.append
+    section_overview(w, specs, reports, names, link, current)
+    section_physics(w, specs, present, link)
+    section_render(w, columns, header, graphics_evidence)
+    section_render_parity(w, columns, header, evidence)
+    section_physics_parity(w, specs, present, link, evidence)
+    section_reports(w, specs, reports, names, testing)
+    section_drift(w, drift, pairings, testing)
+    section_testing(w, specs, reports, testing, current)
+    return "".join(out)
+
+
+def main():
+    specs = registered_specs()
+    write_upstream_tables(specs)
+    with mkdocs_gen_files.open(OUT, "w") as fd:
+        fd.write(build_page(specs, *load_published_reports(REPORTS)))
+
+
+if __name__ in {"__main__", "<run_path>"}:
+    main()

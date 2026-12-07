@@ -4,7 +4,7 @@ The conformance kit turns the core's verification into something any backend aut
 
 ```bash
 pip install -e "packages/unienv-sim[conformance]"
-pytest --pyargs unienv_sim.conformance --backend <name> --report <name>.json
+pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend <name> --report <name>.json
 ```
 
 ## What it checks

@@ -11,7 +11,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.compat import select
 
 from .scenes import assert_close, assert_equal, initialize
-from .test_overrides import mechanism
+from .helpers import mechanism
 
 
 def _slide(drives):

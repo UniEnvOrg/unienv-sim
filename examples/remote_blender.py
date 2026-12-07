@@ -1,4 +1,4 @@
-"""Render one selected row using MuJoCo locally and Blender in Python 3.13."""
+"""Render one selected row using MuJoCo locally and Blender in Python 3.13. Set BLENDER_PYTHON to its executable."""
 import os
 from pathlib import Path
 

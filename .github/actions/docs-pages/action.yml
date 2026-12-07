@@ -1,0 +1,26 @@
+name: Publish gh-pages to GitHub Pages
+description: Publish gh-pages to GitHub Pages
+outputs:
+  page_url:
+    description: Published GitHub Pages URL
+    value: ${{ steps.pages.outputs.page_url }}
+runs:
+  using: composite
+  steps:
+    # A GITHUB_TOKEN branch push does not trigger GitHub Pages. Deploy the
+    # exact gh-pages tree explicitly; configure Pages with source GitHub Actions.
+    - name: Export the versioned site
+      shell: bash
+      run: |
+        git fetch origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages"
+        mkdir "$RUNNER_TEMP/pages-site"
+        git archive origin/gh-pages | tar -x -C "$RUNNER_TEMP/pages-site"
+
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: ${{ runner.temp }}/pages-site
+
+    - name: Publish to GitHub Pages
+      id: pages
+      uses: actions/deploy-pages@v4

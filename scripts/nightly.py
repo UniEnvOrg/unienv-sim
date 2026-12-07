@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 import fcntl
 import json
@@ -13,21 +13,27 @@ import math
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import signal
 import subprocess
 import sys
 import time
-import tomllib
 
+from _repo import ROOT, projects
+from _interpreters import config_path, python_path, read_config
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ENVS = {
-    "mujoco": "unienv-sim-mujoco", "mjwarp": "unienv-sim-mjwarp", "mjx": "unienv-sim-mjx",
-    "genesis": "unienv-sim-genesis", "isaaclab": "unienv-sim-isaac",
-    "isaaclab-newton": "unienv-sim-newton", "blender": "unienv-sim-blender",
-}
+BACKENDS = tuple(NEEDS)
+
+
+def cache_dir():
+    # The cache implementation is stdlib-only, but importing its package would
+    # load NumPy in a scheduler meant to run under system Python.
+    cache = runpy.run_path(str(ROOT / "packages/unienv-sim/src/unienv_sim/assets/_cache_store.py"))
+    return cache["cache_home"]()
+
+
 # Pairings actually in use. Fused and reference-split paths are covered by the
 # renderer's own kit. Each entry here involves a different real physics engine.
 DEFAULT_PAIRS = (
@@ -35,10 +41,12 @@ DEFAULT_PAIRS = (
     ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
     ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
 )
-DRIFT_CANDIDATES = set(DEFAULT_ENVS) - {"mujoco", "blender"}
-DRIFT_SCENES = {"two_link_arm", "box_drop"}
-FLOORS = {"m": 1e-6, "rad": 1e-6, "m_s": 1e-5, "rad_s": 1e-5}
-SMOKE_TESTS = "test_ranked_sources or test_projection_metric_depth_and_labels or test_report_only_drift"
+sys.path.insert(0, str(ROOT / "packages/unienv-sim/src"))
+try:
+    from unienv_sim.conformance.drift_contract import DRIFT_ANCHOR, DRIFT_SCENES, DRIFT_TEST, METRIC_UNITS
+finally:
+    sys.path.pop(0)
+SMOKE_TESTS = f"test_ranked_sources or test_projection_metric_depth_and_labels or {DRIFT_TEST}"
 CORPUS_FIXTURE = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
 CORPUS_SUBSET = ("box.urdf", "arm.xml", "free_base.xml")
 
@@ -54,7 +62,7 @@ def write_json(path, value):
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def metric_floor(metric, floors):
@@ -91,14 +99,14 @@ def read_baseline(path):
     if data.get("schema_version") != 1 or not isinstance(data.get("reference"), str) or not data["reference"]:
         raise ValueError(f"{path}: expected baseline version 1 and a reference label")
     floors = data["floors"]
-    if floors.keys() != FLOORS.keys() or not all(finite_nonnegative(v) and v > 0 for v in floors.values()):
-        raise ValueError(f"{path}: expected positive numerical floors for {', '.join(FLOORS)}")
+    if floors.keys() != METRIC_UNITS or not all(finite_nonnegative(v) and v > 0 for v in floors.values()):
+        raise ValueError(f"{path}: expected positive numerical floors for {', '.join(sorted(METRIC_UNITS))}")
     return data, drift_index(data["drift"], floors)
 
 
 def check_drift(candidate, rows, baseline, floors):
     observed = drift_index(rows, floors)
-    expected = {("mujoco", candidate, scene) for scene in DRIFT_SCENES}
+    expected = {(DRIFT_ANCHOR, candidate, scene) for scene in DRIFT_SCENES}
     if observed.keys() != expected:
         raise ValueError(f"expected {sorted(expected)}; got {sorted(observed)}")
     regressions, pending = [], []
@@ -134,7 +142,7 @@ def classify(suite, drift, followups):
         return "experimental"
     # Role-inapplicable drift is bookkeeping; the separate drift job decides
     # physics coverage. Every other documented skip keeps the tier best effort.
-    skips = [r for r in suite["skips"] if "test_report_only_drift[" not in r["test"]]
+    skips = [r for r in suite["skips"] if f"{DRIFT_TEST}[" not in r["test"]]
     if skips or drift["status"] not in {"passed", "not_applicable"} or not followups or any(
             job["status"] != "passed" for job in followups):
         return "best effort"
@@ -228,8 +236,7 @@ def source_overlay(directory):
     """
     directory.mkdir()
     sources = []
-    for manifest in sorted((ROOT / "packages").glob("*/pyproject.toml")):
-        project = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]
+    for package, project in projects():
         name, version = project["name"], project["version"]
         dist = directory / f"{name.replace('-', '_')}-{version}.dist-info"
         dist.mkdir()
@@ -237,7 +244,7 @@ def source_overlay(directory):
         (dist / "entry_points.txt").write_text("\n".join(
             f"[{group}]\n" + "\n".join(f"{k} = {v}" for k, v in entries.items()) + "\n"
             for group, entries in project.get("entry-points", {}).items()), encoding="utf-8")
-        sources.append(manifest.parent / "src")
+        sources.append(package / "src")
     return [directory, *sources]
 
 
@@ -322,6 +329,7 @@ def archived_report(report, backend, job):
     text = json.dumps(report, allow_nan=False).replace(str(ROOT) + "/", "")
     text = re.sub(r"/home/[^/\s\"']+", "~", text)
     clean = json.loads(text)
+    clean.update(kind="conformance-suite", backend=backend)
     clean["nightly"] = {"backend": backend, "timestamp": job["timestamp"], "source_commit": job["source_commit"],
                         "status": job["status"], "tier": job["tier"], "drift": job["drift"]["status"],
                         "checks": job["checks"]}
@@ -362,24 +370,17 @@ def markdown(summary):
     return "\n".join(lines)
 
 
-def interpreter(value, prefix):
-    path = Path(value).expanduser()
-    if path.is_absolute() or "/" in value:
-        return path.absolute()  # Do not resolve a virtualenv's Python symlink.
-    return prefix / "envs" / value / "bin" / "python"
-
-
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build/nightly")
     parser.add_argument("--reports-dir", type=Path, default=ROOT / "docs/backends/reports")
     parser.add_argument("--baseline", type=Path, default=ROOT / "baselines/drift.json")
-    parser.add_argument("--uni-env-source", type=Path, default=ROOT.parent / "UniEnvPy",
+    parser.add_argument("--uni-env-source", type=Path,
                         help="compatible UniEnv source checkout, if present (otherwise use installed UniEnv)")
-    parser.add_argument("--mamba-root", type=Path, default=Path(os.environ.get("MAMBA_ROOT_PREFIX", Path.home() / "micromamba")))
-    parser.add_argument("--python", action="append", default=[], metavar="BACKEND=PATH_OR_ENV",
+    parser.add_argument("--config", type=Path, default=config_path(), help="TOML file with a [python] executable map")
+    parser.add_argument("--python", action="append", default=[], metavar="BACKEND=/ABS/PYTHON",
                         help="override a simulator interpreter (repeatable)")
-    parser.add_argument("--backend", action="append", choices=DEFAULT_ENVS, help="run only these backends; no publication")
+    parser.add_argument("--backend", action="append", choices=BACKENDS, help="run only these backends; no publication")
     parser.add_argument("--pair", action="append", metavar="PHYSICS=RENDERER.VARIANT",
                         help="additional in-use pairing to validate (repeatable)")
     parser.add_argument("--asset-package", action="append", type=Path, default=[], help="extra hosted manifest or tree")
@@ -395,29 +396,38 @@ def parse_args(argv=None):
     parser.add_argument("--gpu-poll", type=float, default=5., help="admission poll interval (seconds)")
     parser.add_argument("--max-gpu-utilization", type=int, default=50, help="maximum admitted utilization percent")
     parser.add_argument("--job-timeout", type=float, default=2400., help="per-command cap (seconds)")
-    parser.add_argument("--lock", type=Path, default=Path.home() / ".cache/unienv_sim/nightly-gpu0.lock")
+    parser.add_argument("--lock", type=Path, default=cache_dir() / "nightly-gpu0.lock")
     args = parser.parse_args(argv)
     fallbacks = () if args.no_gpu_fallback else args.fallback_gpu if args.fallback_gpu is not None else (1,)
     args.fallback_gpu = tuple(i for i in dict.fromkeys(fallbacks) if i != args.preferred_gpu)
     if not (0 < args.gpu_wait < math.inf and 0 < args.gpu_poll < math.inf and 0 <= args.max_gpu_utilization <= 100
             and 0 < args.job_timeout < math.inf and min(args.preferred_gpu, *args.fallback_gpu, 0) >= 0):
         parser.error("invalid GPU admission/job timeout configuration")
-    sources = dict(DEFAULT_ENVS)
-    for spec in args.python:
-        backend, sep, value = spec.partition("=")
-        if not sep or backend not in sources or not value:
-            parser.error(f"invalid --python {spec!r}; expected BACKEND=PATH_OR_ENV")
-        sources[backend] = value
-    args.mamba_root = args.mamba_root.expanduser().absolute()
-    args.interpreters = {k: interpreter(v, args.mamba_root) for k, v in sources.items()}
-    # The parity CLI accepts Micromamba names. An explicit interpreter path
-    # still works, using the selected interpreter as the per-backend CLI worker.
-    args.host_envs = {k: v for k, v in sources.items() if not Path(v).is_absolute() and "/" not in v}
+    try:
+        sources, source_checkout = read_config(args.config)
+        if args.uni_env_source is None and source_checkout is not None:
+            args.uni_env_source = Path(source_checkout).expanduser()
+        if args.uni_env_source is not None and not (args.uni_env_source / "unienv_interface").is_dir():
+            raise ValueError(f"Not a UniEnv source checkout: {args.uni_env_source}")
+        for spec in args.python:
+            backend, sep, value = spec.partition("=")
+            if not sep or not value:
+                raise ValueError(f"invalid --python {spec!r}; expected BACKEND=/ABS/PYTHON")
+            sources[backend] = value
+        if unknown := sources.keys() - set(BACKENDS):
+            raise ValueError(f"Unknown backends in interpreter map: {', '.join(sorted(unknown))}")
+        required = set(args.backend or BACKENDS) | {"mujoco"}
+        if missing := required - sources.keys():
+            raise ValueError(f"Missing Python interpreters for {', '.join(sorted(missing))}; "
+                             f"set [python] in {args.config} or pass --python BACKEND=/ABS/PYTHON")
+        args.interpreters = {name: python_path(sources[name]) for name in BACKENDS if name in required}
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     pairs = list(DEFAULT_PAIRS)
     for spec in args.pair or ():
         physics, sep, renderer = spec.partition("=")
         match = re.fullmatch(r"([a-z][a-z0-9-]*)\.([a-z][a-z0-9_-]*)", renderer)
-        if not sep or physics not in DEFAULT_ENVS or not match or match[1] not in DEFAULT_ENVS or physics == match[1]:
+        if not sep or physics not in BACKENDS or not match or match[1] not in BACKENDS or physics == match[1]:
             parser.error(f"invalid --pair {spec!r}")
         pairs.append((physics, renderer))
     args.pairs = tuple(dict.fromkeys(pairs))
@@ -426,15 +436,14 @@ def parse_args(argv=None):
 
 def job_environment(directory, args):
     paths = source_overlay(directory / "checkout-metadata")
-    if (args.uni_env_source / "unienv_interface").is_dir():
-        paths.insert(0, args.uni_env_source.absolute())
+    if args.uni_env_source is not None:
+        paths.append(args.uni_env_source.absolute())
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
-               MAMBA_ROOT_PREFIX=str(args.mamba_root),
                PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
                PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
                UNIENV_BLENDER_THREADS="2",
-               WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(Path.home() / ".cache/unienv_sim/nightly-warp")))
+               WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(cache_dir() / "nightly-warp")))
     env.pop("PYTEST_ADDOPTS", None)
     env.pop("UNIENV_SIM_DISABLE", None)
     return env
@@ -490,24 +499,21 @@ def run_assets(directory, python, env, args, selected, specs):
             job.update(status="failed", reason=str(exc))
     for backend in selected:
         if specs[backend]["physics"]:
-            jobs.append(loaded_asset_job(directory, python, env, args, backend, specs[backend], packages))
+            jobs.append(loaded_asset_job(directory, env, args, backend, specs[backend], packages))
     return jobs
 
 
-def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
+def loaded_asset_job(directory, env, args, backend, spec, packages):
     """Run one native audit per physics backend with its own admission and report."""
     label = f"asset-loaded-{backend}"
     path = directory / f"{label}.json"
-    hosted = args.host_envs.get(backend)
-    python = cpu_python if hosted else args.interpreters[backend]
+    python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
                "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
     # Exact fixture inputs keep unrelated files (including geometry under a
     # corpus root) out of the default gate; explicit extra roots are opt-in.
     for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
         command.extend(("--source", source.absolute()))
-    if hosted:
-        command.extend(("--host-env", f"{backend}={hosted}"))
     gpu = "cuda" in spec["physics_devices"]
     command.extend(("--device", "cuda:0" if gpu else "cpu"))
     runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if backend == "mjx" and gpu else env
@@ -537,37 +543,22 @@ def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
     return job
 
 
-def run(args, directory):
-    started = now()
-    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
-    config, baseline = read_baseline(args.baseline)
-    env = job_environment(directory, args)
-    interpreters = args.interpreters
-    cpu_python = interpreters["mujoco"]
-    selected = tuple(dict.fromkeys(args.backend or DEFAULT_ENVS))
-    full = not args.backend and not args.dry_run
-    specs = full_specs(directory, cpu_python, env)
-    if full and specs.keys() != interpreters.keys():
-        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
-    outside = specs.keys() - interpreters.keys()
-    if outside:
-        raise ValueError(f"Nightly has no interpreter mapping for {sorted(outside)}")
-
-    (directory / "unienv_sim.toml").write_text(f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
-                                               "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+def run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline):
     # Blender's conformance driver uses the CPU interpreter and starts the 3.13
     # renderer via RPC. Both parent and host see the same checkout overlay.
     suites, raw = {}, {}
+    interpreters = args.interpreters
     # Pytest's default FD capture hides native stderr (and faulthandler) if
     # a simulator aborts before the test can return its captured output.
+    drift_candidates = {name for name, spec in specs.items() if spec["physics"] and name != DRIFT_ANCHOR}
     for name in selected:
         report = directory / f"{name}.json"
         python = cpu_python if name == "blender" else interpreters[name]
-        command = [python, "-m", "pytest", "-p", "unienv_sim.conformance.pytest_plugin", "--pyargs",
+        command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
                    "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
                    "-p", "no:cacheprovider"]
-        if name in DRIFT_CANDIDATES:
-            command += ["--drift-anchor", "mujoco", "--anchor-subprocess", "--anchor-python", cpu_python]
+        if name in drift_candidates:
+            command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", cpu_python]
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
         runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
@@ -577,17 +568,31 @@ def run(args, directory):
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
         if job["status"] == "deferred":
             job["skips"] = []
-            drift["status"] = "deferred" if name in DRIFT_CANDIDATES else "not_applicable"
-        elif name in DRIFT_CANDIDATES:
+            drift["status"] = "deferred" if name in drift_candidates else "not_applicable"
+        elif name in drift_candidates:
             try:
                 drift = check_drift(name, (raw[name] or {}).get("drift", []), baseline, config["floors"])
             except (KeyError, TypeError, ValueError) as exc:
                 drift.update(status="failed", reason=str(exc))
         job["drift"] = drift
         suites[name] = job
+    return suites, raw
 
-    assets = run_assets(directory, cpu_python, env, args, selected, specs)
+
+def run_hosting(directory, cpu_python, env, args):
+    """Gate full tiers on the core tests that start real simulator hosts."""
+    job = execute("core-hosting", [cpu_python, "-m", "pytest", "-q", "-o", "addopts=", "-m", "hosting",
+                                   ROOT / "packages/unienv-sim/tests", "-p", "no:cacheprovider"],
+                  directory, env, args)
+    # Pytest exits 5 for an empty selection until the core marker lands.
+    if job.get("returncode") == 5:
+        return []
+    return [job]
+
+
+def run_pairings(directory, args, env, selected, specs):
     pairings = []
+    interpreters = args.interpreters
     for physics, renderer in args.pairs:
         backend, _, variant = renderer.partition(".")
         if physics not in selected or backend not in selected:
@@ -609,7 +614,10 @@ def run(args, directory):
             except (KeyError, OSError, TypeError, ValueError) as exc:
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
+    return pairings
 
+
+def classify_all(suites, assets, pairings, *, full):
     failures, regressions, deferred = [], [], []
     for name, job in suites.items():
         relationships = [p for p in pairings if p["physics"] == name or p["renderer"].partition(".")[0] == name]
@@ -636,7 +644,11 @@ def run(args, directory):
             deferred.append(f"{job['name']}: {job['reason']}")
         elif job["status"] != "passed":
             failures.append(f"{job['name']}: {job.get('reason', job['status'])}")
-    advisories = upstream_advisories(directory, cpu_python, env, specs)
+    return failures, regressions, deferred
+
+
+def write_summary(directory, args, started, source, config, suites, assets, pairings,
+                  failures, regressions, deferred, advisories, *, full):
     summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
                "status": "failed" if failures or regressions else "deferred" if deferred else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
                "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
@@ -644,19 +656,51 @@ def run(args, directory):
                "upstream_advisories": advisories}
     write_json(directory / "summary.json", summary)
     (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
-    # Publish a complete snapshot, or leave all the existing evidence alone.
-    if full and not args.no_publish and not deferred:
-        args.reports_dir.mkdir(parents=True, exist_ok=True)
-        for name, job in suites.items():
-            write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
-        write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "timestamp": started, "pairs": [
-            {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]
     waiting = ", ".join(job["name"] for job in (*suites.values(), *pairings) if job["status"] == "deferred")
     print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
           f"{len(pairings)} pairings; regressions: {', '.join(labels) or 'none'}; failures: {'; '.join(problems) or 'none'}; "
           f"deferred: {waiting or 'none'}; {directory / 'summary.md'}")
+    return summary
+
+
+def publish(reports_dir, suites, raw, pairings, started):
+    # Publish a complete snapshot, or leave all the existing evidence alone.
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    for name, job in suites.items():
+        write_json(reports_dir / f"{name}.json", archived_report(raw[name], name, job))
+    write_json(reports_dir / "nightly-pairings.json", {"schema_version": 1, "kind": "nightly-pairings", "timestamp": started, "pairs": [
+        {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
+
+
+def run(args, directory):
+    started = now()
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+    config, baseline = read_baseline(args.baseline)
+    env = job_environment(directory, args)
+    interpreters = args.interpreters
+    cpu_python = interpreters["mujoco"]
+    selected = tuple(dict.fromkeys(args.backend or BACKENDS))
+    full = not args.backend and not args.dry_run
+    specs = full_specs(directory, cpu_python, env)
+    if full and specs.keys() != interpreters.keys():
+        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
+    if "blender" in selected:
+        (directory / "unienv_sim.toml").write_text(
+            f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
+            "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+    suites, raw = run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline)
+    assets = run_assets(directory, cpu_python, env, args, selected, specs)
+    if full:
+        assets.extend(run_hosting(directory, cpu_python, env, args))
+    pairings = run_pairings(directory, args, env, selected, specs)
+    failures, regressions, deferred = classify_all(suites, assets, pairings, full=full)
+    advisories = upstream_advisories(directory, cpu_python, env, specs)
+    summary = write_summary(directory, args, started, source, config, suites, assets, pairings,
+                            failures, regressions, deferred, advisories, full=full)
+    if full and not args.no_publish and not deferred:
+        publish(args.reports_dir, suites, raw, pairings, started)
     return int(summary["status"] == "failed")
 
 
@@ -668,7 +712,7 @@ def main(argv=None):
     args = parse_args(argv)
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
-                          "backends": args.backend or list(DEFAULT_ENVS), "pairings": args.pairs,
+                          "backends": args.backend or list(BACKENDS), "pairings": args.pairs,
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},
@@ -678,7 +722,7 @@ def main(argv=None):
     directory = None
     try:
         with exclusive_run(args.lock):
-            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%S.%fZ")
+            stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%S.%fZ")
             directory = (args.output_dir / stamp).absolute()
             directory.mkdir(parents=True)
             return run(args, directory)

@@ -3,9 +3,20 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from pathlib import Path
 import subprocess
+import sys
 import time
+import tomllib
+
+from _repo import ROOT
+
+
+# The scheduler runs under system Python. gpu.py's selector helpers are stdlib-only.
+sys.path.insert(0, str(ROOT / "packages/unienv-sim-mujoco/src"))
+try:
+    from unienv_sim_mujoco.gpu import nvidia_pci_selector, nvidia_vulkan_available, nvidia_vulkan_environment
+finally:
+    sys.path.pop(0)
 
 
 @dataclass(frozen=True)
@@ -14,24 +25,17 @@ class Need:
     primary_only: bool = False
 
 
-# Budget includes context/cache overhead and headroom; these are admission
-# floors, not hard limits. A split job reserves memory for both processes.
-NEEDS = {
-    "mujoco": Need(4096), "mjwarp": Need(8192), "mjx": Need(6144),
-    "genesis": Need(12288), "blender": Need(8192),
-    "isaaclab-newton": Need(10240), "isaaclab": Need(24576, primary_only=True),
-}
+# Budgets include context/cache overhead; split jobs reserve both processes.
+with (ROOT / "baselines/gpu.toml").open("rb") as _file:
+    _budgets = tomllib.load(_file)
+NEEDS = {name: Need(cfg["free_mib"], cfg.get("primary_only", False)) for name, cfg in _budgets.items()}
+SUITE_NEEDS = {name: Need(need.free_mib, _budgets[name].get("suite_primary_only", need.primary_only))
+               for name, need in NEEDS.items()}
 
 
 def need(*backends):
     return Need(sum(NEEDS[name].free_mib for name in backends),
                 any(NEEDS[name].primary_only for name in backends))
-
-
-# The complete Genesis suite mixes deformable solvers and all three renderers.
-# On this shared verifier the 3080 lost enough headroom during that workload to
-# OOM and then abort in Madrona. Keep the lighter split pairings eligible there.
-SUITE_NEEDS = {**NEEDS, "genesis": Need(NEEDS["genesis"].free_mib, primary_only=True)}
 
 
 @dataclass(frozen=True)
@@ -48,13 +52,8 @@ class GPU:
         # devices, which match NVML indices on the verification host.
         env = {"CUDA_VISIBLE_DEVICES": self.uuid, "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
                "MUJOCO_EGL_DEVICE_ID": "0", "EGL_DEVICE_ID": str(self.index)}
-        driver = Path("/usr/share/vulkan/icd.d/nvidia_icd.json")
-        if driver.is_file():
-            code = int(self.pci_id, 16)
-            vendor, device = code & 0xFFFF, code >> 16
-            env.update(VK_DRIVER_FILES=str(driver), VK_ICD_FILENAMES=str(driver),
-                       VK_LOADER_DEVICE_SELECT=f"0x{vendor:04x}:0x{device:04x}",
-                       MESA_VK_DEVICE_SELECT=f"{vendor:04x}:{device:04x}!")
+        if nvidia_vulkan_available():
+            env.update(nvidia_vulkan_environment(nvidia_pci_selector(self.pci_id)))
         return env
 
 

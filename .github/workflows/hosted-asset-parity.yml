@@ -13,6 +13,9 @@ on:
         default: assets
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   parity:
     runs-on: ubuntu-latest

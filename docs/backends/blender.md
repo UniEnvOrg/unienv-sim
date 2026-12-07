@@ -42,6 +42,8 @@ The explicit `output="rgb"` opts the route into the effect. The subgroup survive
 
 ## Example
 
+Set `BLENDER_PYTHON` to the absolute path to the Blender host interpreter.
+
 ```python
 --8<-- "examples/remote_blender.py"
 ```

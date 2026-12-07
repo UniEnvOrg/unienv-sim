@@ -14,7 +14,7 @@ Output:
 (2, 7)
 {'control': 'eef_pose', 'mode': 'absolute', 'frame': 'base', 'rotation': 'quat_wxyz', 'solver': 'numpy_dls'}
 tracking error (mm): [3.7 3. ]
-IK residual (m): 2.8115454e-07 unreachable: [False False]
+IK residual (m): 3e-07 unreachable: [False False]
 ```
 
 The IK residual is the error of the commanded joint solution, essentially zero. The remaining few millimetres of tracking error are physics: the Menagerie FR3's position servos hold the arm against gravity with finite gains, so the arm sags slightly below the commanded pose. Use `LinkPoseNode` to observe the achieved pose, as here, and the controller's `info` to see what it commanded.

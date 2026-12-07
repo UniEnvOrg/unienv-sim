@@ -77,7 +77,7 @@ systemd-run --user --scope -p MemoryMax=24G -p MemorySwapMax=0 \
 Run the cases separately (`--help` lists them); use the same script with the
 baseline package sources first on `PYTHONPATH` for comparisons. The overlay case
 requires optional Warp for the new tiled path; the viewer needs Viser; the
-recorder needs HDF5. For the hosted parity isolation smoke, run
-`python -m unienv_sim assets parity --backends mujoco --host-env mujoco=ENV --device cpu
+recorder needs HDF5. For the parity worker isolation smoke, run
+`python -m unienv_sim assets parity --backends mujoco --device cpu
 --samples 1 --source ABSOLUTE_ARM_PATH --source ABSOLUTE_BOX_PATH --out build/parity.json
---require-coverage` with the same checkout on the host's import path.
+--require-coverage` in the Python environment where you installed MuJoCo.

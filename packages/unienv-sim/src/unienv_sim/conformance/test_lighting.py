@@ -5,12 +5,12 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from unienv_sim import (Alternative, Alternatives, Background, CameraSpec, DistantLight, DomeLight, Intrinsics,
-                        Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
+from unienv_sim import (Alternative, Alternatives, Background, DistantLight, DomeLight, Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
+from .helpers import physics_for_render, lighting_camera
 from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
@@ -25,13 +25,8 @@ def variants(sim_backend):
 
 
 def _make_world(scene, backend, **kwargs):
-    physics = backend if get_backend(backend).physics else "reference"
+    physics = physics_for_render(backend)
     return make_world(scene, physics=physics, render=backend, **kwargs)
-
-
-def _camera(consumer, name="camera"):
-    return CameraSpec(name, (64, 64), Intrinsics(64, 64, 32, 32), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
-                      outputs={"rgb": consumer})
 
 
 def test_card_photometry(sim_backend, variants, tmp_path, record_property):
@@ -53,7 +48,7 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
             if kind not in caps.lights:
                 continue
             lighting = Lighting(lights=[light], dome=None, exposure_ev100=ev)
-            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[_camera(consumer)], lighting=lighting)
+            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[lighting_camera(consumer)], lighting=lighting)
             world = _make_world(scene, sim_backend)
             try:
                 initialize(world)
@@ -88,7 +83,7 @@ def test_spot_axis_and_cone(sim_backend, variants, tmp_path):
         for quat in ((1., 0., 0., 0.), (0., 1., 0., 0.)):
             light = SpotLight("spot", pose=Pose((0, 0, 1.01), quat), cone_angle=angle,
                               power=lux*spot_solid_angle(angle, 0.), cast_shadows=False)
-            scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+            scene = SceneSpec(.02, objects=[card], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                               lighting=Lighting(lights=[light], dome=None))
             world = _make_world(scene, sim_backend)
             try:
@@ -124,14 +119,14 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
     lighting = _ranked(path)
     opts = lighting.options
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], lighting=lighting,
-                      cameras=[_camera(f"{sim_backend}.{v}", v) for v in variants])
+                      cameras=[lighting_camera(f"{sim_backend}.{v}", v) for v in variants])
     record = {}
     record_property("lighting", record)
     for pinned in (False, True):
         # Consumer variant beats role-wide pin, which beats wildcard.
         if pinned:
             lighting = _ranked(path, overrides={"*": 50, f"{sim_backend}:render": 0,
-                                                **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
+                                                f"{sim_backend}.{next(iter(variants))}": "hdri"})
         world = _make_world(replace(scene, lighting=lighting), sim_backend)
         try:
             world.freeze_scene()
@@ -143,7 +138,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
                 want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len({f.subject_id for f in items[j] if f.counted}), j))
                 assert by_consumer[consumer].index == want
                 assert list(by_consumer[consumer].fallbacks) == [replace(f, consumer=consumer) for f in items[want]]
-                if not pinned and consumer == "mujoco.filament":
+                if not pinned and v == "filament":
                     # Native IBL can map its authored intensity but must not bake or reduce the HDRI.
                     assert by_consumer[consumer].option.name == "hdri"
                     assert all(f.category in {"exact", "mapped"} for f in by_consumer[consumer].fallbacks)
@@ -170,7 +165,7 @@ def test_per_env_blocking_item(sim_backend, variants):
                 "dome": dict(dome=DomeLight(intensity=Uniform(1., 4.), visible=False)),
                 "background": dict(background=Background(color=(1., 1., 1.), intensity=Uniform(8., 16.)))}
         alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
-        c = _camera(f"{sim_backend}.{variant}")
+        c = lighting_camera(f"{sim_backend}.{variant}")
         with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
             _make_world(SceneSpec(.02, cameras=[c], lighting=alt), sim_backend, num_envs=2).freeze_scene()
         return
@@ -186,7 +181,7 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
             continue
         tested = True
         light = DistantLight("sun", illuminance=Uniform(500., 1300.), angle=0., cast_shadows=False)
-        scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+        scene = SceneSpec(.02, objects=[card], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                           lighting=Lighting(dome=None, lights=[light], exposure_ev100=ev))
         world = _make_world(scene, sim_backend, num_envs=4, seed=28)
         try:
@@ -203,7 +198,7 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
 
 
 def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family shadow paths")
     card = grey_card(tmp_path / "shadow-card.urdf")
     from .scenes import asset
@@ -216,7 +211,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
         for enabled in (False, True):
             sun = DistantLight("sun", pose=Pose((.8, 0., .8), (np.cos(np.pi/8), 0., np.sin(np.pi/8), 0.)),
                                illuminance=2000., angle=0., cast_shadows=enabled)
-            scene = SceneSpec(.02, objects=[card, block], cameras=[_camera(f"{sim_backend}.{variant}")],
+            scene = SceneSpec(.02, objects=[card, block], cameras=[lighting_camera(f"{sim_backend}.{variant}")],
                               lighting=Lighting(dome=None, lights=[sun]))
             world = initialize(_make_world(scene, sim_backend))
             try:
@@ -231,7 +226,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
 
 
 def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family HDR fallback")
     from unienv_sim.world.light_texture import generated_texture
     from unienv_sim.world.lighting import direction
@@ -249,7 +244,7 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
         if "texture" in caps.dome:
             continue
         dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
-        scene = SceneSpec(.02, cameras=[_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
+        scene = SceneSpec(.02, cameras=[lighting_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
         world = initialize(_make_world(scene, sim_backend, num_envs=2))
         try:
             pipe = world.render_pipeline

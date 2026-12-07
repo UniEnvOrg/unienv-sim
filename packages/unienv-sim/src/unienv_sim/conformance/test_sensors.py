@@ -1,86 +1,22 @@
 """Analytic checks for every declared sensor implementation and backend."""
 
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, AssetIR, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env
-from unienv_sim.assets.ir import Actuator, Box, CollisionGeom, Inertial, Joint, Link
-from unienv_sim.nodes import (
-    ForceTorqueNode,
-    IMUNode,
-    JointTorqueNode,
-    RangeNode,
-    TactileNode,
-)
-from unienv_sim.plugins import backends
+from unienv_sim import ObjectSpec, Pose, SceneSpec, make_env
+from unienv_sim.nodes import IMUNode
+from unienv_sim.plugins import backends, get_backend
 from unienv_sim.state import fields as f
 
+from .helpers import ARM, CASES, G, MASS, requires_dynamic_sensor_fixture, sensor_case
 from .parity_evidence import claim
 from .scenes import asset, host
 
-MASS, G, ARM = 2., 9.81, .25
-CASES = {"IMU": IMUNode, "ForceTorque": ForceTorqueNode, "JointTorque": JointTorqueNode,
-         "Range": RangeNode, "Tactile": TactileNode}
 
-
-def _inertia(mass=MASS, com=(0., 0., 0.)):
-    return Inertial(mass, com, (.03, .03, .03, 0., 0., 0.))
-
-
-def _block(name, size=None):
-    shapes = () if size is None else (CollisionGeom("collision", Box(size)),)
-    return Asset(AssetIR(name, name, (Link(name, _inertia(), collisions=shapes),)))
-
-
-def _tree(kind):
-    joint = Joint("pivot", kind, "base", "load", axis=(0., 1., 0.) if kind == "revolute" else (0., 0., 1.))
-    com = (ARM, 0., 0.) if kind != "continuous" else (0., 0., 0.)
-    links = (Link("base", _inertia()), Link("load", _inertia(com=com)))
-    actuators = (Actuator("drive", "pivot", "position", kp=4000., kd=20.),) if kind == "revolute" else ()
-    return Asset(AssetIR("rig", "base", links, (joint,), actuators=actuators))
-
-
-def sensor_case(kind, backend=None):
-    scene, params = _sensor_case(kind)
-    if backend in {"isaaclab", "isaaclab-newton"} and kind == "ForceTorque":
-        # Isaac binds an incoming joint wrench only at uncollapsed cuts. A
-        # free horizontal axis keeps this fixture articulated without changing
-        # its analytic gravity force or torque.
-        robot = scene.robots[0]
-        ir = robot.asset.ir
-        joint = replace(ir.joints[0], type="prismatic", axis=(1., 0., 0.))
-        scene = replace(scene, robots=(replace(robot, asset=Asset(replace(ir, joints=(joint,)))),))
-        params["pose"] = Pose((.1, .2, 0.), (2**-.5, 0., 0., 2**-.5))
-    if kind == "Range" and backend not in {"isaaclab", "isaaclab-newton"}:
-        # MuJoCo-family native rangefinding requires verbatim MJCF collision
-        # geoms rather than regenerated, invisible collision proxies.
-        path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
-        eye, wall = scene.objects
-        scene = replace(scene, objects=(eye, replace(wall, asset=Asset.load({"*": path, "mujoco": path}))))
-    if backend == "mjx" and kind in {"ForceTorque", "Range"}:
-        # The JAX MJX solver requires a nonempty generalized state. A free,
-        # collision-free body makes these otherwise static fixtures step-able.
-        scene = replace(scene, objects=(*scene.objects, ObjectSpec("free", _block("free"))))
-    return scene, params
-
-
-def _sensor_case(kind):
-    if kind == "Range":
-        wall = asset("sensor-wall.xml")
-        return SceneSpec(.01, objects=(ObjectSpec("eye", _block("eye"), fixed=True),
-                                      ObjectSpec("wall", wall, Pose((2.1, 0., 0.)), fixed=True))), {
-                                          "mount": ("eye", "eye"), "directions": [(1, 0, 0), (-1, 0, 0)]}
-    if kind == "Tactile":
-        return SceneSpec(.01, objects=(ObjectSpec("pad", _block("pad", (.8, .8, .1)), fixed=True),
-                                      ObjectSpec("box", _block("box", (.14, .14, .14)), Pose((.18, .18, .122))))), {
-                                          "mount": ("pad", "pad"), "pose": Pose((0., 0., .05)),
-                                          "size": (.8, .8), "shape": (2, 2), "depth": .03}
-    joint = {"IMU": "continuous", "ForceTorque": "fixed", "JointTorque": "revolute"}[kind]
-    params = {"entity": "rig", "joints": ["pivot"]} if kind == "JointTorque" else {"mount": ("rig", "load")}
-    return SceneSpec(.01, robots=(RobotSpec("rig", _tree(joint)),)), params
+# Adapter-specific rules are an independent oracle, not read from the build report.
+_DERIVED_RULES = {("genesis", "ForceTorque"): ("physics.genesis.wrench",)}
 
 
 @pytest.fixture
@@ -124,10 +60,9 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         actual_items = actual_metadata.to_dict()["fallbacks"]
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
-        rules = ["sensor.derived"] if implementation == "derived" else []
-        if sim_backend == "genesis" and kind == "ForceTorque" and implementation == "derived":
-            rules.append("physics.genesis.wrench")
-        assert [item["rule_id"] for item in actual_items] == rules
+        rules = (("sensor.derived", *_DERIVED_RULES.get((sim_backend, kind), ()))
+                 if implementation == "derived" else ())
+        assert tuple(item["rule_id"] for item in actual_items) == rules
         record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
                                          "approximated" if implementation == "derived" else "native")])
 
@@ -146,7 +81,7 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
             check(obs, "angular_velocity", [0., 0., 1.75], .001)
             check(obs, "specific_force", [0., 0., G], .02)
         elif kind == "ForceTorque":
-            rotated_mount = sim_backend in {"isaaclab", "isaaclab-newton"}
+            rotated_mount = "pose" in params
             target = ([0., 0., MASS * G, (.1 - ARM) * MASS * G, .2 * MASS * G, 0.] if rotated_mount
                       else [0., 0., MASS * G, 0., -MASS * G * ARM, 0.])
             check(env.step(None)[0], "wrench", target, .03)
@@ -181,7 +116,7 @@ def test_native_sensor_scene_recording(sensor_world, physics, sim_backend):
     scene = SceneSpec(.01)
     world = sensor_world(scene)
     world.scene.add_object(ObjectSpec("wall", asset(path.name), fixed=True), owner="task")
-    if sim_backend == "mjx":
+    if requires_dynamic_sensor_fixture(get_backend(sim_backend)):
         world.scene.add_object(ObjectSpec("free", str(path.with_name("box.urdf")), Pose((4., 0., 0.))), owner="task")
     world.scene.add(NativeElement("foreign", "foreign-backend", "opaque", {"_tuple": [1]}), owner="other")
     node = IMUNode(world, "imu", mount=("wall", "wall"))

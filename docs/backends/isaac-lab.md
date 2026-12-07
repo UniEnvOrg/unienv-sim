@@ -14,27 +14,9 @@ Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
 its dependency resolver options differ from the kit-less install; see the
 package's README for commands, NVIDIA's EULA setting and pinned versions.
 
-### Physics and rendering
+The [support matrix](support-matrix.md) is the source for capability and
+verification status. Use [remote hosting](../guides/remote-hosting.md) when
+pairing RTX with a physics runtime that cannot share the Kit process.
 
-- Physics and render assets use role-specific USD. The core can export USD
-  from canonical URDF, MJCF and other supported sources. Fixed supports and
-  fixed-base robots can be moved per environment; collisions and attached
-  links follow. Uniform object scaling is baked into the USD export.
-- The backends support `Contact`, `BodyProperties`, native joint-cut F/T, and
-  the Isaac Lab differential IK override for `EEFPoseController`. Newton adds
-  solver-reported torque for implicit servos. Newton refuses nonzero rigid-body
-  restitution and physical joint speed caps. Object slots use `park` or
-  `reload`; native masked topology switching is not advertised.
-- Rigid scenes support RGB, optical-axis depth and all four core segmentation
-  levels; Warp also supplies geometric camera-space normals. Warp supports
-  degree-zero Gaussian splats in RGB only. RTX preserves native MDL bindings
-  and uses shared native UsdLux lights. Warp supports distant lights, uniform
-  domes and backgrounds with per-row edits. Both allow masked camera poses.
-- Only one Isaac Lab world can be live per process. Split rendering works
-  with local compatible physics or with [remote hosting](../guides/remote-hosting.md)
-  to separate the Isaac and CPU MuJoCo runtimes. PhysX does not bind internal
-  planar joints; Newton does. None of these
-  variants binds internal free joints; floating entity roots are supported.
-
-The package's `VALIDATION.md` records startup times, robot and contract
-checks, drift against CPU MuJoCo, and measured rollout and camera rates.
+The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md)
+shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
