@@ -55,12 +55,19 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
                 if va != vb and (va is None or vb is None or not close(va, vb)):
                     problems.append(f"joint {j.name}: {field} limits differ")
     if physics:
+        def close_tensor(lhs, rhs):
+            # MJCF writes the inertial quaternion and principal moments with
+            # limited decimal precision. Converting back couples the entries.
+            scale = max(max(map(abs, lhs)), max(map(abs, rhs))) if (
+                actual.provenance and actual.provenance.source_format == "mjcf") else 0.
+            return close(lhs, rhs, atol=1e-9 + 4e-6 * scale)
+
         for link in expected.links:
             if link.name not in links:
                 continue
             a, b = link.inertial, links[link.name].inertial
             if (a is None) != (b is None) or (a and b and not (
-                close(a.mass, b.mass, 1e-9) and close(a.com, b.com) and close(a.inertia, b.inertia, 1e-9)
+                close(a.mass, b.mass, 1e-9) and close(a.com, b.com) and close_tensor(a.inertia, b.inertia)
             )):
                 problems.append(f"body {link.name}: inertia differs")
     if comparable:
@@ -212,25 +219,68 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
         vis = {(body_map.get(l.name, l.name), geom_name(g.name, "visual", actual)): g
                for l in actual.links for g in l.visuals}
 
+        def pixel_digest(payload):
+            from io import BytesIO
+
+            from PIL import Image
+
+            try:
+                with Image.open(BytesIO(payload)) as image:
+                    rgba = image.convert("RGBA")
+                    return sha256(str(rgba.size).encode() + rgba.tobytes()).hexdigest()
+            except (OSError, ValueError):
+                return None
+
         @lru_cache(maxsize=128)
         def embedded(path):
             if path.suffix.lower() not in (".gltf", ".glb"):
                 return None
             try:
+                from base64 import b64decode
+                from urllib.parse import unquote, unquote_to_bytes, urlsplit
+
                 from pygltflib import GLTF2
                 from .importers.gltf import _material
 
                 gltf = GLTF2().load(str(path))
-                imgs = [None if not image.uri or ":" in image.uri else str(path.parent / image.uri) for image in gltf.images]
-                return _material(gltf, [p for mesh in gltf.meshes for p in mesh.primitives], imgs)
+
+                def uri_bytes(uri):
+                    if uri.startswith("data:"):
+                        header, _, content = uri.partition(",")
+                        content = unquote_to_bytes(content)
+                        return b64decode(content) if header.endswith(";base64") else content
+                    parts = urlsplit(uri)
+                    if not parts.scheme and not parts.netloc:
+                        return (path.parent / unquote(parts.path)).read_bytes()
+                    raise ValueError("non-local glTF resource")
+
+                @lru_cache(maxsize=4)
+                def buffer_bytes(index):
+                    uri = gltf.buffers[index].uri
+                    return uri_bytes(uri) if uri else gltf.binary_blob()
+
+                def image_ref(image):
+                    if image.uri:
+                        payload = uri_bytes(image.uri)
+                    elif image.bufferView is not None:
+                        view = gltf.bufferViews[image.bufferView]
+                        offset = view.byteOffset or 0
+                        payload = buffer_bytes(view.buffer)[offset:offset + view.byteLength]
+                    else:
+                        return None
+                    digest = pixel_digest(payload)
+                    return f"@gltf-pixels:{digest}" if digest is not None else None
+
+                return _material(gltf, [p for mesh in gltf.meshes for p in mesh.primitives],
+                                 [image_ref(image) for image in gltf.images])
             except (ImportError, ValueError, OSError, TypeError, AttributeError, IndexError):
                 return None
 
         @lru_cache(maxsize=256)
         def digest(path):
             try:
-                return sha256(path.read_bytes()).digest()
-            except OSError:
+                return pixel_digest(path.read_bytes())
+            except (OSError, ImportError):
                 return None
 
         for link in expected.links:
@@ -240,7 +290,8 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                     continue
                 b = vis.get((link.name, a.name))
                 other_material = b.material if b else None
-                if other_material is None and b and isinstance(b.geometry, Mesh):
+                is_embedded = other_material is None and b is not None and isinstance(b.geometry, Mesh)
+                if is_embedded:
                     other_material = embedded(resolve(actual, b.geometry.path))
                 if other_material is None:
                     yield "material", a.name, f"explicit material on {link.name}/{a.name} has no verifiable PBR binding"
@@ -250,8 +301,11 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                     if f.name == "name":
                         continue
                     if f.name.endswith("_texture"):
-                        identical = (x is None and y is None) or (
-                            x and y and (d := digest(resolve(expected, x))) is not None and d == digest(resolve(actual, y)))
+                        if x and y:
+                            other_digest = y.removeprefix("@gltf-pixels:") if is_embedded else digest(resolve(actual, y))
+                            identical = (d := digest(resolve(expected, x))) is not None and d == other_digest
+                        else:
+                            identical = x is None and y is None
                     elif isinstance(x, (int, float, tuple)) and isinstance(y, (int, float, tuple)):
                         identical = close(x, y)
                     else:

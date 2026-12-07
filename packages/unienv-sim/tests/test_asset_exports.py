@@ -232,6 +232,22 @@ def test_textured_glb(target, textured_box, tmp_path):
         assert mat.emissiveTexture is not None
 
 
+def test_urdf_audit_compares_embedded_glb_texture_pixels(textured_box, tmp_path):
+    pytest.importorskip("pygltflib")
+    from PIL import Image
+
+    from unienv_sim.assets._consistency import compare_features
+    from unienv_sim.assets.convert import get_importer
+
+    result = get_exporter("urdf+glb").export(textured_box, tmp_path / "urdf")
+    reloaded = get_importer("urdf").load(result.path).ir
+    issues = tuple(compare_features(textured_box, reloaded, {}, {}, physics=False, render=True))
+    assert not issues
+    Image.new("RGB", (2, 2), (0, 0, 0)).save(tmp_path / "rgb.png")
+    issues = tuple(compare_features(textured_box, reloaded, {}, {}, physics=False, render=True))
+    assert len(issues) == 1 and "base_color_texture" in issues[0][-1]
+
+
 def test_bundle_is_equal_and_relocatable(textured_box, tmp_path):
     result = Asset(textured_box).export("ir-json", tmp_path / "out", role="physics")
     assert not result.loss
