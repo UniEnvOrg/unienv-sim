@@ -7,7 +7,8 @@
 docs pages (the ```text block after "Output" that follows the example's include) and fails on a
 difference; temporary and absolute asset paths are ignored. Needs unienv-sim with the mjcf, mesh,
 usd and viz extras, unienv-sim-mujoco[sim], and a clone of MuJoCo Menagerie; the Genesis and
-MuJoCo Warp examples also need those backends and a CUDA GPU. Exits non-zero if any example fails.
+MuJoCo Warp examples also need those backends and a CUDA GPU; the MJX example needs
+unienv-sim-mjx[sim] and a working JAX device. Exits non-zero if any example fails.
 """
 
 import difflib

@@ -79,6 +79,18 @@ def _physics_checks(scene, spec, num_envs, device):
             raise ValueError(f"Backend {spec.name!r}: {entity.representation} deformables needed by {entity.name!r}")
 
 
+def _check_world_class(world_class, spec, modes):
+    if not issubclass(world_class, SimWorld):
+        raise TypeError(f"{spec.physics.world} must implement SimWorld")
+    if spec.physics.world_type == "funcworld":
+        from unienv_interface.world import FuncWorldBasedWorld
+
+        if not issubclass(world_class, FuncWorldBasedWorld):
+            raise TypeError(f"{spec.physics.world} must expose its FuncWorld through FuncWorldBasedWorld")
+    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
+        raise ValueError(f"Backend {spec.name!r} declares but does not implement park-mode slots")
+
+
 def make_world(
     scene: SceneSpec,
     *,
@@ -187,7 +199,7 @@ def make_world(
         if p_host is not None and r_hosts[physics] != p_host:
             raise ValueError("Fused physics and render roles must use the same host")
         p_host = r_hosts[physics]
-    if spec.physics.world_type != "world":
+    if spec.physics.world_type not in {"world", "funcworld"}:
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
@@ -210,10 +222,7 @@ def make_world(
     roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
         world_class = _load(spec.physics.world)
-        if not issubclass(world_class, SimWorld):
-            raise TypeError(f"{spec.physics.world} must implement SimWorld")
-        if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
-            raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
+        _check_world_class(world_class, spec, modes)
         world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     else:
         from ..remote.proxy import RemoteSimWorld

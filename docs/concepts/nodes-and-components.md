@@ -76,7 +76,7 @@ after reset: [[nan nan nan]]
 resting:     [[0.   0.   1.96]]
 mass: [0.2 0.2]
 mass: [0.2 0.5]
-ValueError: Backend 'reference' does not provide component 'Contact'; installed providers: genesis, mjwarp, mujoco
+ValueError: Backend 'reference' does not provide component 'Contact'; installed providers: genesis, mjwarp, mjx, mujoco
 ```
 
 A third party can provide a component for a backend it doesn't own, under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. When two packages provide the same key, resolution is an error until the user picks one with `impl=` or in `unienv_sim.toml`; see [Plugins](plugins.md).

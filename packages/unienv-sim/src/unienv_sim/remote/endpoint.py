@@ -18,7 +18,6 @@ from ..viz.api import DebugPrimitive
 from ..world.capabilities import resolve_slot_modes
 from ..world.lighting import resolve
 from ..world.segmentation import SegmentationTable
-from ..world.sim_world import SimWorld
 from .documents import open_assets, open_sample
 
 # Do not expose generic method dispatch or native handles over the network.
@@ -130,13 +129,12 @@ class Endpoint(DataTransformation):
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
             cls = _load(spec.physics.world)
-            if not issubclass(cls, SimWorld):
-                raise TypeError(f"{spec.physics.world} must implement SimWorld")
             if "render" in roles and spec.render.renderer != spec.physics.world:
                 raise ValueError("Fused roles must use one implementation")
+            from ..world.make import _check_world_class
+
             modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
-            if "park" in modes.values() and cls.park_slot_choice is SimWorld.park_slot_choice:
-                raise ValueError(f"Backend {spec.name!r} declares but does not implement park-mode slots")
+            _check_world_class(cls, spec, modes)
             factory = partial(cls, scene, seed=seed, options=options)
         else:
             cls = _load(spec.render.renderer)
