@@ -1,6 +1,6 @@
 """Bounded staging for one completed HDF5 replay segment."""
-from collections.abc import Mapping
 import pickle
+from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
 

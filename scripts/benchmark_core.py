@@ -7,12 +7,13 @@ FR3 cases use the default local MuJoCo Menagerie cache; no downloads are started
 """
 
 import argparse
-import sys, tempfile
-from dataclasses import replace
-from pathlib import Path
 import gc
 import statistics
+import sys
+import tempfile
 import time
+from dataclasses import replace
+from pathlib import Path
 
 
 def measure(name, f, loops, blocks=5):
@@ -58,25 +59,26 @@ args = parser.parse_args()
 kind = args.case
 if kind.startswith("cold"):
     ts = time.perf_counter()
-    import unienv_sim
+    import unienv_sim as sim
 
     if kind != "cold":
-        from unienv_sim import SceneSpec, Asset
         from unienv_sim.plugins import backends
 
-        backends()
+        assert sim.SceneSpec and sim.Asset and backends()
+    assert sim.__version__
     print(
         f"{kind}: {(time.perf_counter() - ts) * 1000:.3f} ms; loaded {sorted({'torch', 'jax', 'numpy'} & sys.modules.keys())}"
     )
     raise SystemExit
 
 import numpy as np
-from unienv_sim import Asset, make_world, make_env
+from unienv_sim import Asset, make_env, make_world
 from unienv_sim.conformance.scenes import arm_scene, initialize
 
 if kind == "metadata":
-    from unienv_sim.plugins import backends
     from importlib.resources import files
+
+    from unienv_sim.plugins import backends
 
     src = files("unienv_sim.conformance").joinpath("fixtures", "arm.xml")
     fr3 = Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
@@ -94,7 +96,7 @@ if kind == "metadata":
     for n in (1, 1024):
         w = initialize(make_world(s, physics="mujoco", num_envs=n))
 
-        def reload():
+        def reload(w=w):
             w.reload()
             w.reload_stage2()
             w.after_reload()
@@ -102,7 +104,7 @@ if kind == "metadata":
         measure(f"reload / {n}", reload, 3)
         measure(
             f"record_state_space after step / {n}",
-            lambda: (w.step(), w.record_state_space()),
+            lambda w=w: (w.step(), w.record_state_space()),
             12,
         )
         measure(f"cached state / {n}", w.state, 1000)
@@ -137,8 +139,8 @@ elif kind.startswith("camera"):
     measure(kind, sparse, 6)
     w.close()
 elif kind.startswith("record"):
-    from unienv_sim.nodes import RecordingNode, ActuatorTargetNode
     from unienv_sim.conformance.test_recording import _Reach
+    from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
     from unienv_sim.recording import Episode
 
     n = int(kind.split("-")[-1])
@@ -157,7 +159,7 @@ elif kind.startswith("record"):
                 dtype=env.action_space.dtype,
                 device=w.device,
             )
-            measure(f"{physics}/{n}/recording={rec}", lambda: env.step(u), 12)
+            measure(f"{physics}/{n}/recording={rec}", lambda env=env, u=u: env.step(u), 12)
             t = time.perf_counter()
             env.close()
             print(
@@ -228,7 +230,7 @@ elif kind == "ik":
         )[:, None]
         solver = NumpyDampedLeastSquaresIK()
         solver.setup(ir, ["attachment_site"], names)
-        measure(f"FR3 IK / {n}", lambda: solver.solve(target, init), 5)
+        measure(f"FR3 IK / {n}", lambda solver=solver, target=target, init=init: solver.solve(target, init), 5)
 elif kind == "usd":
     from unienv_sim.assets import get_exporter
     from unienv_sim.assets._cache import export_cached

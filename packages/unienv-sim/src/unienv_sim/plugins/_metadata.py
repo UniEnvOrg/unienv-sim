@@ -1,9 +1,9 @@
 """Cache installed metadata, never provider instances or live plugin selection."""
 
-from functools import lru_cache
-from importlib import metadata
 import os
 import sys
+from functools import lru_cache
+from importlib import metadata
 
 
 def _search_path():
