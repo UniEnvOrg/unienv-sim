@@ -180,14 +180,16 @@ def apply_sampled_overrides(world, sample, rows):
             ids = (link.idx,)
             if link.desc.mass <= 0:
                 raise ValueError(f"Genesis sampled link.{field} on {key!r}/{target} requires an inertial link")
+            scale = world._build_scales[key]
             if field == "mass":
-                solver.set_links_mass(world._array(value[:, None]), bind.ids(ids), rows, scale_inertia=binding.scale_inertia)
+                solver.set_links_mass(world._array(value[:, None] * scale**3), bind.ids(ids), rows,
+                                      scale_inertia=binding.scale_inertia)
             elif field == "com":
-                solver.set_links_COM(world._array(value[:, None] * world._build_scales[key]), ids, rows)
+                solver.set_links_COM(world._array(value[:, None] * scale), ids, rows)
             else:
                 frame = Rotation.from_quat(np.asarray(link.desc.inertial_quat)[[1, 2, 3, 0]]).as_matrix()
                 tensor = frame.T @ inertia_tensor(value) @ frame
-                solver.set_links_inertia(world._array(tensor[:, None] * world._build_scales[key]**2), ids, rows)
+                solver.set_links_inertia(world._array(tensor[:, None] * scale**5), ids, rows)
         elif scope == "geom":
             link = bind.native.get_link(target.rsplit("/", 1)[0])
             ids = bind.ids([g.idx for g in link.geoms])

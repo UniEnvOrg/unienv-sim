@@ -17,7 +17,8 @@ from unienv_sim.world import EntityIndex, Renderer, SimWorld
 from .batched import SimulationBatch, worker_count
 from .model import mj
 from .render import ClassicGL, rotation
-from ._scene import attach_entities, validate_scale
+from ._scene import attach_entities
+from ._scale import check_built_scale, validate_scene_scales
 from .spec import BACKEND
 
 _TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -28,6 +29,8 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
     render_capabilities = BACKEND.render.capabilities
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
+        if scene is not None:
+            validate_scene_scales(scene, "mujoco")
         self._render_only = scene is None
         self._sim = None
         if self._render_only:
@@ -94,7 +97,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     raise ValueError(f"mujoco: unknown integrator {self.options['integrator']!r}") from exc
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes)
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco")
+        self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
+        self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if self._render_only:
             self.compile()
 
@@ -528,7 +533,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 continue
             values = (sample.values.get(part.slot, {}).get("choices", {}).get(self._slots_by_name[part.slot].choices[part.choice].name, {})
                       if part.slot else sample.values.get(key, {}))
-            validate_scale(key, values)
+            check_built_scale(part, values, "mujoco")
             for prop in ("mass", "friction", "restitution"):
                 if prop in values and values[prop][0] is not None:
                     result.append((part, prop, values[prop], sample.env_ids))
