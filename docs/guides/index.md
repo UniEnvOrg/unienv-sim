@@ -5,6 +5,7 @@ Task-oriented pages. Each one is built around an example from the repository's `
 | Guide | Use it to |
 | --- | --- |
 | [Importing Assets](importing-assets.md) | Load URDF and MJCF files and read their diagnostics |
+| [Hosted Asset Packages](hosted-assets.md) | Load manifests, warm simulator caches, and run parity |
 | [Asset Overrides](asset-overrides.md) | Patch masses, gains, materials and frames without editing files |
 | [Exporting Assets and Scenes](exporting.md) | Write MJCF, URDF + GLB, USD, glTF or IR JSON, and whole scenes |
 | [Running the Asset Corpus](asset-corpus.md) | Regression-test importers and exporters on published assets |

@@ -1,40 +1,45 @@
 """Process-safe content-addressed exports; only complete directories are published."""
 from __future__ import annotations
 
-from contextlib import contextmanager
 from dataclasses import asdict
 import hashlib
 import json
-import os
 from pathlib import Path
+import shutil
+from importlib.metadata import PackageNotFoundError, version
 import re
 from tempfile import TemporaryDirectory
 
 from ._resources import fingerprint
+from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 
 
 def root():
-    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "unienv_sim" / "exports"
+    return cache_home() / "exports"
+
+
+_NATIVE = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp", "warp-lang"), "mjx": ("mujoco", "mujoco-mjx"),
+           "genesis": ("genesis-world", "quadrants"), "blender": ("bpy",), "isaaclab": ("isaaclab", "isaacsim"),
+           "usd": ("usd-core",)}
+_TARGET = {"mjcf": "mujoco", "urdf+glb": "genesis", "usd": "usd"}
+
+
+def simulator_versions(backend):
+    """Package versions only; never import a simulator to look up an export."""
+    values = []
+    for name in (f"unienv-sim-{backend}", *_NATIVE.get(backend, ())):
+        try:
+            values.append(f"{name}=={version(name)}")
+        except PackageNotFoundError:
+            values.append(f"{name}=absent")
+    return tuple(values)
 
 
 def _component(text):
     if re.fullmatch(r"[A-Za-z0-9+_.-]{1,80}", text) and text not in (".", ".."):
         return text
     return hashlib.sha256(text.encode()).hexdigest()
-
-
-@contextmanager
-def _lock(path):
-    try:
-        import fcntl
-    except ImportError:  # Windows still gets atomic publication, but may do duplicate work.
-        yield
-        return
-    # Never unlink a lock inode: another process may already be waiting on it.
-    with path.open("ab") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
-        yield
 
 
 def _read(directory):
@@ -45,21 +50,36 @@ def _read(directory):
                         tuple(Diagnostic(**d) for d in data["diagnostics"]))
 
 
-def export_cached(ir, exporter, role, proxy, cache_dir=None):
+def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None):
     if role not in (None, "physics", "render"):
         raise ValueError(f"invalid export role: {role!r}")
+    if cache_dir is None:
+        start_expiry(cache_home())
     base = (Path(cache_dir) if cache_dir is not None else root()).absolute()
     directory = base / fingerprint(ir, resource_cache=base / ".resources")
     directory.mkdir(parents=True, exist_ok=True)
     key = f"{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"
     if proxy:
         key += "-proxy"
+    backend = backend or _TARGET.get(exporter.target)
+    if backend:
+        key += "-" + hashlib.sha256(repr((backend, simulator_versions(backend))).encode()).hexdigest()[:16]
     final = directory / key
-    if final.is_dir():
-        return _read(final)
-    with _lock(directory / f".{key}.lock"):
+    with lock(entry_lock(final)):
         if final.is_dir():
-            return _read(final)
+            try:
+                result = _read(final)
+                if not all(p.is_file() for p in result.files):
+                    raise FileNotFoundError("cached output is incomplete")
+            except (OSError, ValueError, TypeError, KeyError):
+                shutil.rmtree(final)
+            else:
+                mark_used(final)
+                return result
+        # A killed publisher may leave a private staging directory. Ownership of
+        # this entry's kernel lock proves no writer can still be using it.
+        for orphan in directory.glob(f".{key}-*"):
+            shutil.rmtree(orphan, ignore_errors=True)
         with TemporaryDirectory(prefix=f".{key}-", dir=directory) as temp:
             staging = Path(temp) / "output"
             staging.mkdir()
@@ -78,4 +98,5 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None):
             except OSError:
                 if not final.is_dir():
                     raise
+        mark_used(final)
         return _read(final)
