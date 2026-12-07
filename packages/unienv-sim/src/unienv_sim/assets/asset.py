@@ -376,7 +376,7 @@ class AssetHandle:
                           joints=canonical.joints, frames=canonical.frames, root=canonical.root)
 
     def _record_explicit(self, target, path, result, native):
-        if not self._asset.has_alternatives:
+        if not self._asset.needs_variant_resolution:
             return
         source = self._asset._imports.get(self._key if self._key is not None else self._asset._canonical)
         path = path or self._asset._canonical_path
@@ -511,7 +511,7 @@ class AssetHandle:
         target = targets[0] if targets else None
         if self.ranked:
             self._result(target, False)
-        elif self._asset.has_alternatives:
+        elif self._asset.needs_variant_resolution:
             path = self.source_path
             if target:
                 native = _format(path) if path is not None else None

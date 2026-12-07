@@ -203,3 +203,17 @@ def test_native_mdl_declaration_only_applies_to_verbatim_render_input(tmp_path, 
     assert handle.file('urdf+glb') == preferred and not handle.provenance.selection.fallbacks
     handle.file('ir-json')
     assert handle.source_path == portable  # A material the exporter cannot see is still lost on conversion.
+
+
+def test_explicit_variant_without_ranked_list_prepares_render_ir(tmp_path):
+    canonical = urdf(tmp_path, "canonical", colors=("0 0 1 1",))
+    explicit = urdf(tmp_path, "explicit", colors=("0 1 0 1",))
+    source = Asset.load({"*": canonical, "reference-camera.flat": explicit})
+    plain = source.handle("reference-camera", "render", variant="points")
+    selected = source.handle("reference-camera", "render", variant="flat")
+    plain.prepare()
+    selected.prepare()
+    assert plain.ir.links[0].visuals[0].material.base_color == (0., 0., 1., 1.)
+    assert selected.ir.links[0].visuals[0].material.base_color == (0., 1., 0., 1.)
+    report = selected.provenance.to_metadata()
+    assert report["consumer"] == "reference-camera.flat" and report["path"] == str(explicit)
