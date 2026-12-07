@@ -125,3 +125,103 @@ download a CC0 mug model with its full maps from
 meshes are required for the kit. The kit distinguishes unclaimed capabilities
 from advertised extensions that have no bundled probe; the latter are reported
 as unverified skips, not passing results.
+
+## Browser viewer and debug drawing
+
+Install `unienv-sim[viz]` for Viser and GLB visualization, and
+`unienv-sim[overlay]` to composite debug camera images on CUDA. CPU overlays
+use NumPy. Both rasterizers draw arrows, frames, points, lines, spheres,
+triangle meshes and text, with 2×2 coverage sampling. Debug RGB is independent
+of clean RGB; only the nearest debug surface at each coverage sample blends
+with the scene image. Camera depth is in metres along the OpenCV optical axis
+(with `+inf` for background).
+
+```python
+from unienv_sim.viz import Viewer
+
+env.reset()
+with Viewer(world, env, layout="grid", cameras=["front"],
+            plots={"joint 0": ("joint_position", 0)}) as viewer:
+    print(viewer.url)
+    while running:
+        viewer.tick(policy_action())  # handles reset, pause, and single-step on this thread
+```
+
+Use `Viewer(world)` and `viewer.update(observation=obs, reward=reward)` to attach
+read-only to an existing loop. With an env attached, `viewer.poll_controls()`
+and `viewer.paused` let an existing loop handle the buttons itself. An explicit
+`images` argument to `update` can reuse images that a loop has already rendered.
+Panels show RGB outputs for the selected env. Select which envs to send with a
+boolean `mask`; the default cap is 32. Use `layout="single"` to show one at a time,
+or `layout="grid", instanced=True, max_envs=64` to share GLBs across a large grid.
+Observation plot paths index mappings first and then scalar components within a
+selected env. Viser binds to `127.0.0.1` by default; use an SSH port forward to
+view a server running on a remote host without opening a public port.
+
+```python
+# In a node's pre/post step hook or in your own world loop:
+world.viz.arrow(start, end, color=(1, 0, 0, 1), mask=env_mask,
+                persistent=True, name="goal")
+world.viz.clear("goal")
+```
+
+`world.viz` does not touch any drawing arguments unless a viewer, an
+`rgb_debug` camera output, or another subscribed consumer is active. Native
+windows can use `unsubscribe = world.viz.subscribe()` and read
+`world.viz.primitives()` until they close. Coordinates are in world metres
+(poses are xyz+wxyz); geometry is shared, fully batched or packed in mask
+order. Nonpersistent drawings are valid for one control frame. `make_env`
+expires the previous frame's drawings before the next step/reset; to include
+transient drawing in a `CameraNode` observation, issue it from within the
+control step. When driving a world directly, call `world.viz.end_frame()`
+after all the frame's renderers/viewers have read it.
+
+Configure `CameraSpec.outputs={"rgb": "backend.color", "depth": "backend.depth",
+"rgb_debug": "overlay"}` to composite by depth. The overlay needs explicit
+pinhole intrinsics and can use depth from another conformant renderer. A named
+separate-pass renderer can provide `rgb_debug` natively instead; `None` tries
+the default renderer's separate pass before falling back to the overlay. Native
+renderers can have primitive-specific limits (for example, MuJoCo's meshes are
+wireframes in the native pass, and native text is only supported by its GL
+variant).
+
+The viewer updates rigid links with body poses or FK, shows only active slot
+choices, and updates `vertex_pos` meshes in canonical vertex order. Rest
+surfaces are loaded from the asset's `deformable_rest` file (a triangle mesh,
+or an NPZ containing `faces`, `triangles` or `tets`). Without surface topology,
+deformables and particle systems are shown as points; active particle masks
+are respected. Viser reads the DC color of standard 3DGS `.ply` splats. Runtime
+material/scale randomization, USD ParticleField splats and a recording scrubber
+are not part of this viewer.
+
+### Remote frame streaming
+
+Use UniEnv's normal `RemoteServer` and `RemoteClient` result subscriptions. A
+render-free viewer process loads the same `SceneSpec` and assets using
+`Viewer.from_scene(scene, num_envs=...)`. The simulator can attach a snapshot to
+`info["viewer"]` returned by a remotely stepped env. If the simulator runs its
+own loop, use `RemoteServer.publish` to send ordinary step results:
+
+```python
+# Simulator process (server.register("sim", env, publish_results=False))
+from unienv_sim.viz.remote import capture_frame
+
+result = env.step(action)
+result[-1]["viewer"] = capture_frame(world, mask=env_mask, cameras=["front"])
+server.publish("sim", "step", result)
+
+# Viewer process (client = RemoteClient.connect(address))
+with Viewer.from_scene(scene, num_envs=num_envs, mask=env_mask) as viewer:
+    with client.subscribe("sim") as subscription:
+        for event in subscription:
+            if event.kind == "step":
+                obs, reward, _, _, info = event.value
+                viewer.update_remote(info["viewer"], observation=obs, reward=reward)
+```
+
+Match the viewer's env selection to the streamed mask. Camera streams are
+explicit to avoid extra rendering on training hosts. Keep a `world.viz`
+subscription open on the simulator if the remote viewer is the only debug
+drawing consumer. Clients following a running training loop should stay
+read-only; if the env is stepped by the viewer instead, pass a `RemoteEnv` that
+returns `info["viewer"]` to `Viewer.from_scene` and use `viewer.tick(action)`.

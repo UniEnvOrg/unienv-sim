@@ -14,7 +14,6 @@ from unienv_sim.state.layout import joint_slices, slot_asset_key, slot_entity, s
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
-from .debug import DebugViz
 from .model import Part, attach_physics, mj
 from .render import ClassicGL, attach_visual, rotation
 from .spec import BACKEND
@@ -46,15 +45,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             raise ValueError("mujoco: threads must be a positive integer")
         self._pool = None
         self._choices = {}
-        self.viz = DebugViz(self)
 
     def _ids(self, mask):
         return _mask_ids(mask, self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._close_gl()
-        if not self._render_only:
-            self.viz.clear()
         self._model = None
         self.roles = roles
         self.scene = scene
