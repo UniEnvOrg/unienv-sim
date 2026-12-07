@@ -9,7 +9,7 @@ import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
 from unienv_interface.world import WorldNode
 
-from ..recording.episode import (NP, SCHEMA_VERSION, Episode, json_text, numpy_tree, plain, row, row_info,
+from ..recording.episode import (NP, SCHEMA_VERSION, Episode, json_text, numpy_tree, plain, recording_snapshot, row, row_info,
                                  singleton_space, storage_packet, storage_space)
 
 
@@ -174,21 +174,34 @@ class RecordingNode(WorldNode):
         if not self._active:
             return
         w = self.world
-        obs, reward, terminated, truncated, info = numpy_tree(result, w.backend)
-        packets = {include: storage_packet(numpy_tree(w.record_state(level=self.level, include_render=include), w.backend))
-                   for include in {a["render"] for a in self._active.values()}}
-        rgb = {}
-        if self.video:
-            valid = np.zeros(w.batch_size, dtype=bool)
-            valid[list(self._active)] = True
-            frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
-            rgb = {i: {name: numpy_tree(frames[name]["rgb"][j], w.backend) for name in self.video}
-                   for j, i in enumerate(np.flatnonzero(valid))}
+        obs, reward, terminated, truncated, info = result
 
         def selected(space, value):
             if isinstance(space, DictSpace):
                 return {key: selected(space[key], value[key]) for key in space.keys()}
             return value
+
+        observation = next(iter(self._active.values()))["step_space"]
+        obs = selected(observation["observation"], obs) if "observation" in observation.keys() else None
+        ids = np.array(sorted(self._active), dtype=np.intp)
+        valid = np.zeros(w.batch_size, dtype=bool)
+        valid[ids] = True
+        packets, positions = {}, {}
+        for include in {a["render"] for a in self._active.values()}:
+            selected_ids = [i for i in ids if self._active[i]["render"] == include]
+            positions.update((i, j) for j, i in enumerate(selected_ids))
+            mask = None
+            if len(selected_ids) != w.batch_size:
+                mask = np.zeros(w.batch_size, dtype=bool)
+                mask[selected_ids] = True
+            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, include_render=include))
+        rgb = {}
+        if self.video:
+            frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
+            rgb = {name: frames[name]["rgb"] for name in self.video}
+        obs, reward, terminated, truncated, info, packets, rgb = recording_snapshot(
+            (obs, reward, terminated, truncated, info, packets, rgb), w.backend)
+        video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
 
         for i, active in list(self._active.items()):
             if active["buffer"] is None:
@@ -201,15 +214,15 @@ class RecordingNode(WorldNode):
             text = json_text(event)
             if len(text) > 16384:
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
-            frame = {"state": row(packets[active["render"]], i), "info": text, "success": success,
+            frame = {"state": row(packets[active["render"]], positions[i]), "info": text, "success": success,
                      "reward": r, "terminated": end, "truncated": timeout}
             fields = buffer.single_space.keys()
             if "action" in fields:
                 frame["action"] = row(action, i)
             if "observation" in fields:
-                frame["observation"] = selected(buffer.single_space["observation"], row(obs, i))
+                frame["observation"] = row(obs, i)
             if self.video:
-                frame["video"] = rgb[i]
+                frame["video"] = row(rgb, video_rows[i])
             buffer.append(frame)
             active["success"] |= success
             active["reward"] += r
