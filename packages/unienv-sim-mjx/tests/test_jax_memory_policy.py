@@ -36,6 +36,7 @@ from unienv_sim import SceneSpec, make_world
 import jax  # Also cover core/third-party imports that load JAX before MJX.
 world = make_world(SceneSpec(.02), physics='mjx', device='cpu')
 try:
+    world.freeze_scene()
     assert os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] == 'false'
 finally:
     world.close()
