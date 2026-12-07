@@ -132,12 +132,12 @@ cooked-hull and per-pair filter readback limits remain `unavailable` items with
 make the asset incomplete. `documented_unavailable` counts such observations
 separately; it does not declare their parity a measured pass.
 
-Reproduce this upstream limitation on a box (with a configured Isaac Lab host):
+Reproduce this upstream limitation on a box with the Isaac Lab interpreter:
 
 ```bash
-OMNI_KIT_ACCEPT_EULA=YES python -m unienv_sim assets parity \
+OMNI_KIT_ACCEPT_EULA=YES "$ISAAC_PYTHON" -m unienv_sim assets parity \
   --source packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf \
-  --backends isaaclab --host-env isaaclab=unienv-sim-isaac --device cuda:0 \
+  --backends isaaclab --device cuda:0 \
   --require-coverage --out /tmp/physx-cooked-box.json
 ```
 
