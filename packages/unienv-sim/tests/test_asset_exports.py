@@ -21,7 +21,7 @@ from unienv_sim.assets.convert import ExportResult, available_exporters
 from unienv_sim.assets.corpus import CorpusSource, run_corpus
 from unienv_sim.scene.dist import Fixed, Uniform
 from unienv_sim.scene.spec import (
-    CameraSpec, Intrinsics, Lighting, LightSpec, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec,
+    CameraSpec, Intrinsics, Lighting, DistantLight, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec,
 )
 
 
@@ -436,7 +436,7 @@ def test_export_scene(target, arm, textured_box, tmp_path):
                                             initial_joint_positions={"swivel": Uniform(.2, .21)}),),
                       slots=(ObjectSlot("slot", (ObjectSpec("box", Asset(textured_box)),), pose=Pose((4., 0., 0.))),),
                       cameras=(CameraSpec("camera", (64, 48), Intrinsics(30, 30, 32, 24), mount=("robot", "tip")),),
-                      lighting=Lighting(lights=(LightSpec("directional"),)))
+                      lighting=Lighting(lights=(DistantLight("key"),)))
     if target == "mjcf":
         mj = pytest.importorskip("mujoco")
         result = export_scene(scene, target, tmp_path, env_id=2, seed=3)

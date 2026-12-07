@@ -4,9 +4,14 @@ before importing the simulator, and the generated support matrix is built from t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import FrozenSet, Literal, Mapping, Tuple
+from typing import FrozenSet, Literal, Mapping, Optional, Tuple
+
+from ..scene.spec import SlotMode
+
+_SLOT_PRIORITY = ("native", "park", "reload")
 
 DeformableKind = Literal["rod", "cloth", "volume"]
+LightKind = Literal["distant", "point", "spot", "rect", "disk"]
 ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
 
 
@@ -22,8 +27,8 @@ class PhysicsCapabilities:
     #: Best-effort determinism the backend offers (tests never rely on more):
     #: "none", "per_process" (same results in one process for the same seed), "bitwise".
     deterministic: Literal["none", "per_process", "bitwise"] = "none"
-    #: Native per-environment assets for object slots (mode "native").
-    heterogeneous_slots: bool = False
+    #: Supported object-slot implementations. Empty means no object slots.
+    slot_modes: FrozenSet[SlotMode] = frozenset()
     #: Whether reload(mask=...) can rebuild only some environments.
     masked_reload: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
@@ -38,6 +43,62 @@ class PhysicsCapabilities:
     body_properties_per_env: bool = False
 
 
+    #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
+    per_env_overrides: FrozenSet[str] = frozenset()
+
+    def __post_init__(self):
+        if self.per_env_overrides:
+            from ..assets.runtime_overrides import OVERRIDE_PATHS
+
+            if unknown := self.per_env_overrides - OVERRIDE_PATHS:
+                raise ValueError(f"Unknown per_env_overrides: {sorted(unknown)}")
+        unknown = self.slot_modes - set(_SLOT_PRIORITY)
+        if unknown:
+            raise ValueError(f"Unknown slot_modes: {sorted(unknown)}")
+
+
+def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[str, SlotMode]:
+    """Resolve the effective mode without changing the authored (editable) slot specs."""
+    result = {}
+    default = next((mode for mode in _SLOT_PRIORITY if mode in caps.slot_modes), None)
+    for slot in scene.slots:
+        if slot.mode is not None and slot.mode not in _SLOT_PRIORITY:
+            raise ValueError(f"Unknown slot mode {slot.mode!r} on {slot.name!r}")
+        mode = slot.mode if slot.mode is not None else default
+        if mode is None or mode not in caps.slot_modes:
+            requested = "object slots" if mode is None else f"slot mode {mode!r}"
+            raise ValueError(f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
+                             f"declared slot_modes: {sorted(caps.slot_modes)}")
+        result[slot.name] = mode
+    return result
+
+
+@dataclass(frozen=True)
+class LightingCapabilities:
+    """What a renderer variant draws natively. Anything else in a ``Lighting`` option is a
+    fallback item (see ``scene.alternatives``), resolved through the core's fixed table."""
+    #: Light types drawn natively.
+    lights: FrozenSet[LightKind] = frozenset({"distant", "point", "spot"})
+    #: Most lights drawn at once (``None``: no limit). Extra lights are a fallback (dimmest dropped).
+    max_lights: Optional[int] = None
+    shadows: bool = True
+    #: Honors a light's size (``PointLight.radius``, ``DistantLight.angle``) for soft shadows.
+    soft_shadows: bool = False
+    #: Background kinds drawn natively; a gradient is baked into a texture by the core (exact).
+    background: FrozenSet[Literal["color", "texture"]] = frozenset({"color"})
+    #: Dome lighting: "uniform" (an ambient term, no texture) and/or "texture" (image-based lighting).
+    dome: FrozenSet[Literal["uniform", "texture"]] = frozenset({"uniform"})
+    #: Which lighting parts may differ between environments. Per-environment variation the
+    #: renderer can't express changes meaning, so an option that needs it is never chosen.
+    per_env: FrozenSet[Literal["lights", "background", "dome"]] = frozenset()
+    #: Optional restriction when only some native types cast shadows.
+    shadow_lights: Optional[FrozenSet[LightKind]] = None
+    #: The native environment map is also visible to camera rays and cannot be hidden.
+    dome_background_coupled: bool = False
+    #: Whether occlusion of image-based lighting can be controlled.
+    texture_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
+
+
 @dataclass(frozen=True)
 class RenderCapabilities:
     #: Renderers this backend offers, addressed as "<backend>.<renderer>" in CameraSpec.outputs
@@ -46,7 +107,7 @@ class RenderCapabilities:
     outputs: FrozenSet[str] = frozenset({"rgb", "depth", "seg"})
     batched: bool = True
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
-    env_map_lighting: bool = False
+    lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
     deformable_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".

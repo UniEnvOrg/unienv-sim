@@ -20,6 +20,15 @@ def contact_scene():
                                    ObjectSpec("box", asset("box.urdf"), pose=Pose((0, 0, .13)))])
 
 
+def grey_card(path):
+    path.write_text('''<robot name="grey"><link name="card">
+      <visual><geometry><box size="0.45 0.45 0.02"/></geometry>
+        <material name="grey"><color rgba="0.5 0.5 0.5 1"/></material></visual>
+      <collision><geometry><box size="0.45 0.45 0.02"/></geometry></collision>
+    </link></robot>''')
+    return ObjectSpec("card", str(path), fixed=True)
+
+
 def initialize(world, *, seed=None):
     world.reload(seed=seed)
     world.reload_stage2()

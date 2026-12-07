@@ -237,3 +237,30 @@ def test_transmission_limits_preserve_physical_targets():
     a = Actuator("motor", "joint", "effort", gear=2., effort_gain=4., ctrl_range=(-1., 1.))
     x = Rigid.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
     torch.testing.assert_close(x, torch.tensor([-8., 2.5, 8.]))
+
+
+def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog):
+    gs = pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    from unienv_sim.assets.ir import Plane
+
+    floor = Asset(AssetIR("floor", "ground", (Link("ground", collisions=(
+        CollisionGeom("plane", Plane(), origin=Pose((0., 0., .10))),)),)))
+    box = Asset(AssetIR("box", "cube", (_link("cube"),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec("floor", floor, fixed=True, pose=Pose((0., 0., .15))),
+                                    ObjectSpec("box", box, pose=Pose((200., 0., .65)))])
+    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    world = make_world(scene, physics="genesis", device=device)
+    try:
+        env = make_env(world, [])
+        env.reset()
+        assert world._rigids["floor"].native.get_link("ground").geoms[0].type == gs.GEOM_TYPE.PLANE
+        for _ in range(240):
+            world.step()
+        np.testing.assert_allclose(as_np(world.state()["box"]["root_pose"])[0, 2], .35, atol=.015)
+        assert not any("Falling back to legacy URDF parser" in record.message for record in caplog.records)
+        gs.logger.warning("test: Genesis logging routes through Python")
+        assert any(record.name == "genesis" and "routes through Python" in record.message for record in caplog.records)
+        assert capfd.readouterr().out == ""
+    finally:
+        world.close()

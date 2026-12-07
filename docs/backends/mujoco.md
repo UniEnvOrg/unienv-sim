@@ -25,12 +25,12 @@ Components: `Contact` (per-body net contact force, NaN until the first step) and
 | Variant | API | Outputs | Notes |
 | --- | --- | --- | --- |
 | `mujoco.gl` (default) | Classic OpenGL; set `MUJOCO_GL=egl` before importing MuJoCo on a headless host | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
-| `mujoco.filament` | Headless Vulkan | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from `Lighting.env_map` |
+| `mujoco.filament` | Headless Vulkan | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from a textured `DomeLight` |
 
 - `render_gpu` selects the graphics device: a Linux NVIDIA device index such as `0`, `"auto"` (the default; prefers NVIDIA GPU 0 when its manifests are available and no EGL or Vulkan override is set) or `"system"` (respect the installed loader selection). Explicit selection fails rather than silently falling back to software or another GPU. EGL device selection is process-wide. Output metadata reports the graphics API and device.
 - Both variants produce RGB, metric optical-axis depth and semantic segmentation. `normals` are **geometric** normals reconstructed from depth, in OpenCV camera axes, facing the camera, NaN for background; they are not shading or normal-map normals.
-- Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Known issue: arrows and frame axes are drawn at half their length in this pass; use `"rgb_debug": "overlay"` when that matters (see [Debug Drawing and the Viewer](../guides/debug-drawing-and-viewer.md#debug-drawing-in-camera-images)).
-- Filament uses `Lighting.env_map` as image-based lighting: a 2:1 latitude-longitude LDR PNG, JPEG or WebP, with `env_map_rotation` about +Z and `env_map_intensity` as a relative multiplier. HDR and EXR input is not supported. Route RGB to `mujoco.filament`; depth, normals and segmentation can come from either variant.
+- Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.
+- **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes without dome occlusion and has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
 - PBR: base color. Material appearance differs between the variants; the geometric camera contract is the same.
 
 ## Measurements

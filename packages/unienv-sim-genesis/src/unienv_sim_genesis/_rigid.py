@@ -22,7 +22,7 @@ def limit(*bounds):
 
 
 class Rigid:
-    def __init__(self, native, ir, world, *, joint_names=None):
+    def __init__(self, native, ir, world, *, joint_names=None, asset_key=None):
         self.native, self.ir, self.world = native, ir, world
         self.links = [native.get_link(link.name) for link in ir.links]
         self.body_ids = self.ids([link.idx_local for link in self.links])
@@ -53,6 +53,10 @@ class Rigid:
         self.index = EntityIndex(tuple(starts), tuple(link.name for link in ir.links), tuple(joint_ids),
                                  tuple(link.idx for link in self.links))
         self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}
+        self.joint_dofs = {name: tuple(dofs) for name, (_, dofs) in starts.items()}
+        self.drive_overrides = {}
+        sampled_kp = {b.target for b in world._override_plans.get(asset_key, ())
+                      if b.scope == "actuator" and b.field == "kp"}
         self._q_offset = self.world._zeros((native.n_dofs,))
         scalar = [(native.get_joint(joint.name).qs_idx_local[0], dofs[0])
                   for joint, dofs in starts.values() if len(dofs) == 1]
@@ -70,7 +74,7 @@ class Rigid:
             limits = joint.limits
             effort = limit(a.effort_limit, getattr(limits, "effort", None))
             vel = limit(a.velocity_limit, getattr(limits, "velocity", None))
-            simple = counts[a.joint] == 1 and a.effort_bias == 0 and (a.kind != "velocity" or a.kp == 0)
+            simple = counts[a.joint] == 1 and a.effort_bias == 0 and (a.kind != "velocity" or (a.kp == 0 and a.joint not in sampled_kp))
             if simple:
                 kp, kd = (a.kp, a.kd) if a.kind != "effort" else (0., 0.)
                 native.set_dofs_kp([kp], (dof,))
@@ -89,7 +93,7 @@ class Rigid:
         return torch.as_tensor(ids, dtype=torch.long, device=self.world.device)
 
     @staticmethod
-    def command(a, value, velocity_limit):
+    def command(a, value, velocity_limit, ctrl_range=None):
         # The contract commands physical position, velocity or effort, not the
         # MJCF input signal. Apply limits in transmission coordinates, then
         # convert back; a non-unit affine gain must not rescale the command.
@@ -98,15 +102,43 @@ class Rigid:
         ratio = a.gear * a.effort_gain if a.kind == "effort" else (a.control_scale / a.gear if a.gear else 0.)
         if ratio == 0:
             return torch.zeros_like(value)
-        if a.ctrl_range is not None:
-            value = (value / ratio).clamp(*a.ctrl_range) * ratio
+        bounds = a.ctrl_range if ctrl_range is None else ctrl_range.unbind(-1)
+        if bounds is not None:
+            value = (value / ratio).clamp(*bounds) * ratio
         return value
+
+    def drive_value(self, index, field, nominal, rows):
+        array = self.drive_overrides.get((index, field))
+        return nominal if array is None else array[rows]
+
+    def set_sampled_drive(self, index, field, value, rows):
+        a = self.ir.actuators[index]
+        joint = next(j for j in self.ir.movable_joints if j.name == a.joint)
+        dof, = self.joint_dofs[a.joint]
+        if field == "velocity_limit":
+            value = value.clamp(max=limit(getattr(joint.limits, "velocity", None)))
+        if field == "effort_limit":
+            value = value.clamp(max=limit(getattr(joint.limits, "effort", None)))
+        if dof not in self.force_drives and field in {"kp", "kd", "effort_limit"}:
+            value = value[:, None]
+            if field == "effort_limit":
+                self.native.set_dofs_force_range(-value, value, (dof,), rows)
+            else:
+                setter = self.native.set_dofs_kp if field == "kp" else self.native.set_dofs_kv
+                setter(value, (dof,), rows)
+        else:
+            # All rows are initialized at build; later writes affect just the mask.
+            if (index, field) not in self.drive_overrides:
+                self.drive_overrides[index, field] = self.world._zeros((self.world.batch_size, *value.shape[1:]))
+            self.drive_overrides[index, field][rows] = value
 
     def apply_targets(self, rows):
         for kind, drivers in self.native_drives.items():
             if not drivers:
                 continue
-            values = torch.stack([self.command(self.ir.actuators[i], self.targets[TARGETS[kind]][rows, i], vel)
+            values = torch.stack([self.command(self.ir.actuators[i], self.targets[TARGETS[kind]][rows, i],
+                                               self.drive_value(i, "velocity_limit", vel, rows),
+                                               self.drive_value(i, "ctrl_range", None, rows))
                                   for i, _, vel in drivers], dim=1)
             if kind == "position":
                 values -= self._q_offset[[dof for _, dof, _ in drivers]]
@@ -124,11 +156,17 @@ class Rigid:
         for col, drivers in enumerate(self.force_drives.values()):
             for i, bound, vel_limit in drivers:
                 a = self.ir.actuators[i]
-                u = self.command(a, self.targets[TARGETS[a.kind]][:, i], vel_limit)
+                rows = slice(None)
+                u = self.command(a, self.targets[TARGETS[a.kind]][:, i],
+                                 self.drive_value(i, "velocity_limit", vel_limit, rows),
+                                 self.drive_value(i, "ctrl_range", None, rows))
+                kp = self.drive_value(i, "kp", a.kp, rows)
+                kd = self.drive_value(i, "kd", a.kd, rows)
                 if a.kind == "position":
-                    u = a.kp * (u - pos[:, col]) - a.kd * vel[:, col]
+                    u = kp * (u - pos[:, col]) - kd * vel[:, col]
                 elif a.kind == "velocity":
-                    u = a.kd * (u - vel[:, col]) - a.kp * pos[:, col]
+                    u = kd * (u - vel[:, col]) - kp * pos[:, col]
+                bound = self.drive_value(i, "effort_limit", bound, rows)
                 net[:, col] += (u + a.effort_bias).clamp(-bound, bound)
         self.native.control_dofs_force(net, ids)
 

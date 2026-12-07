@@ -119,3 +119,37 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert len(first.syncs) == len(second.syncs) == 1
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
     assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2]}
+
+
+@pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])
+def test_dense_render_mask_rows_have_distinct_sentinels(mask):
+    class MaskedRenderer(Recorder):
+        capabilities = RenderCapabilities(outputs=frozenset({"rgb", "depth", "normals", "seg"}))
+
+        def render(self, requests, mask=None):
+            assert mask.any()
+            n = int(mask.sum())
+            return {"camera": {"rgb": np.full((n, 4, 6, 3), 42, np.uint8),
+                               "depth": np.full((n, 4, 6), np.inf, np.float32),
+                               "normals": np.ones((n, 4, 6, 3), np.float32),
+                               "seg": np.full((n, 4, 6), 3, np.int32)}}
+
+        def segmentation_labels(self):
+            return {-1: "background", 3: "box/link"}
+
+    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg", "rgb_debug"))
+    outputs["rgb_debug"] = "overlay"
+    world = EmptyWorld(SceneSpec(.1, cameras=[CameraSpec("camera", (6, 4), Intrinsics(3, 3, 2, 2), outputs=outputs)]))
+    world._compiled = True
+    pipeline = RenderPipeline(world, {"split": MaskedRenderer()}, render_mask=mask)
+    pipeline.schedule("camera", outputs)
+    frames = pipeline.observation("camera", outputs)
+    mask = np.asarray(mask)
+    assert np.all(frames["rgb"][mask] == 42) and np.all(frames["rgb"][~mask] == 0)
+    assert np.all(frames["rgb_debug"][mask] == 42) and np.all(frames["rgb_debug"][~mask] == 0)
+    assert np.isposinf(frames["depth"][mask]).all() and np.isnan(frames["depth"][~mask]).all()
+    assert np.all(frames["normals"][mask] == 1) and np.isnan(frames["normals"][~mask]).all()
+    assert np.all(frames["seg"][mask] == 3) and np.all(frames["seg"][~mask] == -1)
+    for output in outputs:
+        assert pipeline.output_metadata("camera", output)["render_env_ids"] == np.flatnonzero(mask).tolist()
+    assert pipeline.segmentation_labels("camera")[3] == "box/link"

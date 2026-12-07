@@ -31,8 +31,8 @@ def test_declared_extensions_have_probes(sim_backend):
         caps = spec.physics.capabilities
         pending.extend(f"deformables:{kind}" for kind in caps.deformables)
         pending.extend(f"particles:{kind}" for kind in caps.particles)
-        if caps.heterogeneous_slots:
-            pending.append("heterogeneous_slots")
+        if "native" in caps.slot_modes:
+            pending.append("slot:native")
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties"}:
             pending.append(f"component:{kind}")
         pending.extend(f"override:{kind}" for kind in spec.physics.overrides)

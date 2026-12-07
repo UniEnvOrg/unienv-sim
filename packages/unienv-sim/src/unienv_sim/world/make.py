@@ -10,9 +10,14 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets.asset import Asset, Assets
+from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.spec import SceneSpec
+from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.sample import _mask_ids
 from ..state.layout import slot_entity, split_slot_assets
+from .capabilities import resolve_slot_modes
+from .lighting import resolve
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -26,11 +31,16 @@ def _unique(names, what):
 
 def _sources(scene):
     entities = (*scene.robots, *scene.objects, *scene.deformables)
-    refs = [(s.name, s.asset) for s in entities]
+    refs = [(s.name, s) for s in entities]
     for slot in scene.slots:
-        refs.extend((f"{slot.name}/{obj.name}", obj.asset) for obj in slot.choices)
+        refs.extend((f"{slot.name}/{obj.name}", obj) for obj in slot.choices)
     _unique([name for name, _ in refs] + [s.name for s in scene.slots], "asset entity")
-    return {name: source if isinstance(source, Asset) else Asset.load(source) for name, source in refs}
+    assets = {}
+    for name, entity in refs:
+        asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
+        patch = getattr(entity, "overrides", None)
+        assets[name] = asset.with_overrides(patch) if patch is not None else asset
+    return assets
 
 
 def _assets(assets, backend):
@@ -51,10 +61,6 @@ def _physics_checks(scene, spec, num_envs, device):
         if kind not in caps.devices:
             raise ValueError(f"Backend {spec.name!r} does not support device {device!r}; offers {caps.devices}")
     for slot in scene.slots:
-        if slot.mode not in {None, "native", "park", "reload"}:
-            raise ValueError(f"Unknown slot mode {slot.mode!r} on {slot.name!r}")
-        if slot.mode == "native" and not caps.heterogeneous_slots:
-            raise ValueError(f"Backend {spec.name!r}: heterogeneous_slots needed by {slot.name!r}")
         if not slot.choices:
             raise ValueError(f"Slot {slot.name!r} needs at least one choice")
         _unique([c.name for c in slot.choices], f"{slot.name} choice")
@@ -83,9 +89,9 @@ def make_world(
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built on the first reset. Remote hosts are not implemented yet.
+    is built by ``make_env`` or an explicit world reload. Remote hosts are not implemented yet.
     """
-    from ..plugins.registry import _load, get_backend
+    from ..plugins.registry import _load, backends, get_backend
 
     if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
         raise ValueError("num_envs must be a positive integer")
@@ -96,7 +102,9 @@ def make_world(
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     _physics_checks(scene, spec, num_envs, device)
+    modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
 
+    scene = resolve_intrinsics_presets(scene)
     default = render if render is not None else (physics if spec.render else None)
     render_specs = {}
     if default is not None:
@@ -128,20 +136,45 @@ def make_world(
         rows = get_backend_from_tensor(render_mask).to_numpy(render_mask)
     else:
         rows = render_mask
-    _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
-            fused_device=_device_kind(device) if device is not None else None)
+    routes = _routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+                     fused_device=_device_kind(device) if device is not None else None)
+    if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
+        known = {"*"}
+        for status in backends().values():
+            backend = status.spec
+            if backend.render:
+                known.update(f"{backend.name}.{v}" for v in backend.render.capabilities.renderers)
+            for role in ("render", "physics"):
+                if getattr(backend, role):
+                    for key in (backend.name, *backend.families):
+                        known.update((key, f"{key}:{role}"))
+        check_override_keys(scene.lighting, known, what="lighting")
+    plans = {}
+    # Build the recipe for each routed variant before importing either simulator role.
+    variants = {route for outputs in routes.values() for route in outputs.values() if route is not None}
+    for name, variant in sorted(variants):
+        caps = capabilities[name]
+        consumer = f"{name}.{variant}"
+        families = tuple(f for f in render_specs[name].families if f != name)
+        keys = (consumer, f"{name}:render", name, *(f"{f}:render" for f in families), *families, "*")
+        plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
+                                                     consumer=consumer, override_keys=keys, num_envs=num_envs)
     if physics_host is not None or render_host is not None:
         raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
     if spec.physics.world_type != "world":
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
+    for entity, asset in assets.items():
+        validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: _assets(assets, name) for name in {physics, *render_specs}}
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
+    override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
+             for entity, handle in handles[physics][0].items()}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
@@ -150,15 +183,16 @@ def make_world(
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
+    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
+        raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
     world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     world.backend_name = physics
     if getattr(world, "capabilities", None) != spec.physics.capabilities:
         world.capabilities = spec.physics.capabilities
-    world.slot_modes = {s.name: s.mode or ("native" if world.capabilities.heterogeneous_slots else "park")
-                        for s in scene.slots}
-    if "park" in world.slot_modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
-        raise ValueError(f"Backend {physics!r} does not implement park-mode slots")
+    world.slot_modes = world.sampler.slot_modes = modes
+    world._override_plans = override_plans
+    world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
     if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
             or not is_integer_multiple(scene.control_dt, world.world_timestep)):
         raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
@@ -171,19 +205,68 @@ def make_world(
         render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
         renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
     world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                           default=default, capabilities=capabilities, assets=handles)
+                                           default=default, capabilities=capabilities, assets=handles, lighting=plans)
     return world
 
 
 class _SimWorldEnv(WorldEnv):
+    def __init__(self, world, node):
+        super().__init__(world, node)
+        self._initializing_spaces = True
+        self._first_observation = True
+        self._initial_observation_mask = None
+        try:
+            self.reload()
+        except Exception:
+            self.close()
+            raise
+        finally:
+            self._initializing_spaces = False
+
+    def _read_reset_result(self, mask=None):
+        if self._initializing_spaces:
+            # Compile and run the node setup hooks, but do not render or read observations.
+            return None, None, {}
+        return super()._read_reset_result(mask if self._initial_observation_mask is None else
+                                          self._initial_observation_mask)
+
+    def reset(self, *, mask=None, seed=None, reload=False, **kwargs):
+        if not self._first_observation:
+            return super().reset(mask=mask, seed=seed, reload=reload, **kwargs)
+        if seed is not None or reload or kwargs:
+            # Preserve first-reset seeding for build/reload fields. As with the first
+            # build before eager setup, every row is built; mask only slices the result.
+            self._initial_observation_mask = mask
+            try:
+                result = self.reload(seed=seed, **kwargs)
+            finally:
+                self._initial_observation_mask = None
+        else:
+            result = self._read_reset_result(mask)
+        self._first_observation = False
+        return result
+
+    def reload(self, **kwargs):
+        result = super().reload(**kwargs)
+        if not self._initializing_spaces:
+            self._first_observation = False
+        return result
+
     def step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         return super().step(action)
 
 
-def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto") -> WorldEnv:
-    """Compose nodes at the scene control rate, promoting the task's success info."""
+def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Optional[str] = "auto",
+             direct_return: bool = True) -> WorldEnv:
+    """Build the world and node spaces at the scene control rate without reading observations.
+
+    Following UniEnvPy, a single observation/action node's space and values are
+    returned directly by default. Set ``direct_return=False`` to keep node names.
+    Pass the initial seed to :func:`make_world` to avoid rebuilding on a seeded first reset.
+    A task's ``success`` info remains promoted in either mode.
+    """
     from ..nodes.task import TaskNode
 
     nodes = list(nodes)
@@ -212,8 +295,9 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Option
         if node.control_timestep is not None and node.control_timestep > world.scene.control_dt:
             raise ValueError(f"Node {node.name!r} would change the scene control rate")
     if accepted:
-        combined = CombinedWorldNode("combined", accepted, render_mode=render_mode, root_node=clock,
+        combined = CombinedWorldNode("combined", accepted, direct_return=direct_return, render_mode=render_mode, root_node=clock,
                                      promote_keys={"info": ["success"]})
     else:
-        combined = CombinedWorldNode("combined", [clock], render_mode=render_mode, promote_keys={"info": ["success"]})
+        combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
+                                     promote_keys={"info": ["success"]})
     return _SimWorldEnv(world, combined)

@@ -1,6 +1,6 @@
 # Scene Description
 
-A `SceneSpec` says *what* is in the world: robots, objects, object slots, deformables, cameras, lights, environment maps, Gaussian splats and physics settings. It holds no reward, task or algorithm logic (those are [nodes](nodes-and-components.md)), and it is plain data that serializes to and from JSON.
+A `SceneSpec` says *what* is in the world: robots, objects, object slots, deformables, cameras, lighting, Gaussian splats and physics settings. It holds no reward, task or algorithm logic (those are [nodes](nodes-and-components.md)), and it is plain data that serializes to and from JSON.
 
 ```python
 SceneSpec(control_dt, robots=(), objects=(), slots=(), deformables=(), cameras=(),
@@ -28,7 +28,7 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 | `ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on)` | A rigid object (free, or `fixed=True`), or an articulated prop | `pose`, `scale`, `mass`, `friction`, `restitution` |
 | `ObjectSlot(name, choices, p, mode, pose, resample_on)` | A place filled by one of several `ObjectSpec`s per environment | `pose`, the choice, and each choice's own fields |
 | `CameraSpec(name, resolution, intrinsics, pose, mount, outputs, near, far, period, resample_on)` | A camera; `outputs` maps each output to the renderer that produces it | `pose` |
-| `Lighting(env_map, env_map_intensity, env_map_rotation, lights)` and `LightSpec` | Environment map and explicit lights | drawn at build |
+| `Lighting(background, dome, lights, exposure_ev100)` or `Alternatives[Lighting]` | [Lighting rigs](lighting-and-alternatives.md) selected per renderer variant | `Value` fields drawn at build and reload |
 | `PhysicsSpec(gravity, backends)` | Gravity, plus a section per backend (`backends["mujoco"] = {"timestep": 0.002}`) | |
 | `DeformableSpec`, `SplatSpec` | Deformable bodies and particle systems; Gaussian splats | |
 
@@ -36,22 +36,31 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 
 Backend sections of `PhysicsSpec.backends` are merged with `make_world(..., options=...)` and passed to that backend only. A key the backend does not know is an error, so a typo can't be silently ignored.
 
-!!! note "Declared but not simulated yet"
-    `DeformableSpec`, `SplatSpec`, environment maps and the `"native"` slot mode are part of the scene format, and `make_world` checks them against capabilities. No backend on `main` declares deformables, particles, splats or native slots yet, so a scene that uses them fails at composition with a message naming the missing capability. String intrinsics presets (for example `"zed2i_2.1mm_720p"`) are accepted by `CameraSpec`, but no preset table exists yet: the reference and MuJoCo renderers require explicit `Intrinsics`.
+!!! note "Backend capabilities"
+    Deformables, splats and `"native"` slots require the corresponding backend capability. For example, MuJoCo Warp supports splat rendering but not splat segmentation. See the [support matrix](../backends/support-matrix.md).
+
+`CameraSpec.intrinsics` accepts an explicit `Intrinsics` or a name previously registered with
+`register_intrinsics_preset(name, intrinsics, resolution)`. Register your calibration before calling
+`make_world`; presets are process-local and none ship by default. The camera must use the preset's
+exact `(width, height)`; there is no implicit rescaling. Unknown names list the registered presets.
 
 ## Distributions
 
 Any field typed `Value[...]` takes either a plain value or a distribution: `Fixed`, `Uniform`, `Normal` (optionally clipped) or `Choice` (with optional probabilities). The core, never the backend, samples them per environment, so one seed gives the same scene on every backend.
 
-A pose distribution draws flat `(x, y, z, qw, qx, qy, qz)` rows, so `Uniform` bounds are 7-vectors: `Uniform((0.4, -0.2, 0.3, 1, 0, 0, 0), (0.6, 0.2, 0.3, 1, 0, 0, 0))` varies x and y only. `Choice` over `Pose` objects also works. Quaternion components drawn by `Uniform` or `Normal` are not normalized for you; keep orientation fixed or use `Choice`.
+A pose distribution draws `(x, y, z, qw, qx, qy, qz)` rows. Use `Pose` bounds for `Uniform`, a `Pose` mean and optional bounds for `Normal`, or `Choice` over `Pose` objects. Flat 7-component bounds still work. Drawn quaternions are normalized; component sampling is not uniform over 3D rotations. Use `Choice` for a set of exact orientations.
+
+
+Distributions in asset overrides require `PhysicsCapabilities.per_env_overrides` on the selected
+physics backend. See the [override support table](../guides/asset-overrides.md#distributions-in-overrides).
 
 ## `resample_on`
 
-Each spec says when its distributions are redrawn:
+Entity and camera specs use `resample_on` to control when their distributions are redrawn:
 
 | Value | Redrawn |
 | --- | --- |
-| `"build"` | Once per full build (the first reset, and every full reload) |
+| `"build"` | Once per full build (environment construction, and every full reload) |
 | `"reload"` | At every reload (also at build) |
 | `"reset"` | At every reset of that environment (also at reload and build) |
 
@@ -63,9 +72,14 @@ An `ObjectSlot` is a place in the scene filled by one of several objects, chosen
 
 | Mode | Behavior |
 | --- | --- |
-| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default where `"native"` is not supported. |
-| `"native"` | The backend's own per-environment assets. Requires the `heterogeneous_slots` capability. |
+| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if `"native"` is not declared and `"park"` is. |
+| `"native"` | The backend's own per-environment assets. Requires `"native"` in `PhysicsCapabilities.slot_modes`. |
 | `"reload"` | One choice for the whole batch per reload: no variety within a batch, and changing it costs a rebuild. |
+
+
+The composer uses the first declared mode from `native → park → reload` if `mode` is omitted.
+An explicit unsupported mode (or an empty `slot_modes` set) is a composition error.
+MuJoCo, MJWarp and Genesis declare `park` and `reload`, not `native`.
 
 In the [state](state.md), a slot whose choices share one layout (for example rigid objects) is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` flag.
 
@@ -82,7 +96,7 @@ Output:
 [0.88566368 0.93317885 0.95598649 0.9982866 ]
 [1 1 0 2]
 [0 2] ['floor', 'target']
-1837 bytes of JSON; park Uniform(low=0.8, high=1.2)
+JSON round trip: park Uniform(low=0.8, high=1.2)
 ```
 
 `SceneSampler` is what a world uses internally; you only call it directly to inspect draws. A world exposes the same sampler as `world.sampler`, and the values drawn so far through `world.sampled_scene()`.
@@ -91,5 +105,4 @@ Output:
 
 `scene.to_dict()` returns a JSON-serializable form, and `SceneSpec.from_dict(data)` restores it. Distributions keep their type and parameters.
 
-!!! bug "Known issue: clipped `Normal`"
-    On `main`, `SceneSpec.from_dict` raises `TypeError: typing.Any cannot be used with isinstance()` for a `Normal` with `low` or `high` set (Python 3.11 and newer). `to_dict` works, and unclipped `Normal`, `Uniform`, `Choice` and `Fixed` round-trip. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.
+Typed lights and ranked alternatives (including override pins) also round-trip. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.

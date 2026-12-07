@@ -159,6 +159,91 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 | Timesteps | The control rate is shared; each backend picks its physics `dt` and substeps (MuJoCo might use 2 ms, PhysX 1/120 s), recorded in metadata. | Matching `dt` exactly would force every backend onto its worst-case step. |
 | Backend overrides | `physics.common` holds what every backend understands (dt, gravity, substeps). `physics.mujoco`, `physics.physx`, `physics.genesis`, ... hold the rest. An unknown key for the active backend is an error. | Avoids RoboVerse's matrix where most parameters work only on Isaac. |
 
+### Ranked alternatives
+
+Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
+
+```python
+sun = DistantLight("sun", illuminance=8e4, angle=0., cast_shadows=False)
+lighting = Alternatives(
+    Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"), lights=()), name="hdri"),
+    Alternative(50,  Lighting(background=Background(texture="hdri/studio.exr"), dome=None,
+                              lights=[sun, PointLight("fill", power=800, cast_shadows=False)])),
+    Alternative(0,   Lighting(lights=[sun], dome=None)),
+    overrides={"genesis.raster": 50, "blender": "hdri"},   # optional; use names of installed consumers
+)
+```
+
+| Step | Rule |
+| --- | --- |
+| 1. Override | An `overrides` entry for the consumer pins an option (by priority or name). Keys use the asset-source grammar, most specific first: `backend.variant` → `backend:role` → `backend` → `family:role` → `family` → `*`. Unknown keys are an error at `make_world`, listing the valid ones. A pinned option is used even if it needs fallbacks. |
+| 2. Native first | Otherwise, the highest-priority option the consumer supports **without any fallback** wins. Options are evaluated lazily from the top, so lower options (e.g. alternative asset files) are never imported once one fits. |
+| 3. Least fallback | If every option needs some fallback: `select="fewest_fallbacks"` (default) takes the option with the fewest fallback items, ties broken by priority; `select="priority"` takes the highest priority. The chosen option is then approximated through the fixed fallback table of its kind. |
+| Strict | `fallback="strict"` turns step 3 into an error (and rejects a pinned option that needs fallbacks). |
+| Meaning, not looks | A fallback item that changes meaning rather than appearance, such as per-environment variation the consumer can't express, is never applied: an option that needs one is ineligible, also when pinned. If no option is eligible, building fails and names each option's blocking items. |
+| Report | The choice, its reason and every fallback item are in the build report (`world.render_pipeline.lighting_report()` for lighting) and in each output's metadata, so a dataset records how its frames were lit. The choice depends only on the options and declared capabilities: deterministic, and known before any simulator is imported. |
+
+A plain value is a single option. Priorities must be unique. Each consumer chooses independently: in one world `mujoco.filament` cameras can use the HDRI option while `mujoco.gl` cameras use a background-and-lights option (lighting only affects rendering, and physics and render roles choose separately).
+
+| Kind | Options, for example | "Needs fallback" means | Status |
+| --- | --- | --- | --- |
+| Lighting | HDRI dome (100), background + lights (50), lights (0) | light types, dome or background support, light count, per-env variation | First implementation |
+| Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | loss items in the import → export report for that backend and role | Next, with the asset pipeline. Explicit per-backend keys still win: `{"isaac": "robot.usd", "*": Alternatives(...)}` |
+| Materials | MDL / textured PBR (100), PreviewSurface (50), base color (0) | material channels the renderer can't draw | Next |
+| Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Later; options may be of different kinds |
+
+### Lighting
+
+Lighting is modelled on UsdLux (USD is the main export; Isaac, Blender and Nyx map onto it closely), with each light type its own class so every object only has the fields that apply to it.
+
+| Object | Fields | Units |
+| --- | --- | --- |
+| `DistantLight` | pose (emits along local −Z), color or `temperature_k`, `illuminance`, `angle` (angular diameter, soft shadows), `cast_shadows` | lux |
+| `PointLight` | `power`, `radius` (0 = ideal point) | lumens |
+| `SpotLight` | a `PointLight` plus `cone_angle` (half-angle) and `cone_softness` | lumens |
+| `RectLight` | `power`, `size` (one-sided, in the local XY plane) | lumens |
+| `DiskLight` | `power`, `radius` | lumens |
+| `Background` | exactly one of `color`, `gradient` (zenith / horizon / ground) or `texture` (lat-long or cubemap); `rotation`, `intensity`. What camera rays that hit nothing see (a skybox); never lights the scene. | nits per texel |
+| `DomeLight` | `texture` (an HDRI; none = uniform sky, i.e. ambient), `color` tint, `intensity`, `rotation`, `visible`, `cast_shadows` (`None` uses renderer behavior; explicit `True`/`False` requests occlusion on/off). Image-based lighting; when visible and no `Background` is set, also the background. | nits per texel |
+| `Lighting` | `background`, `dome`, `lights` (names unique), `exposure_ev100` | EV100; saturation luminance 1.2·2^EV nits |
+
+Lumens for local lights keep a light's brightness when its shape or radius changes; a light at infinity has no finite power, so `DistantLight` uses illuminance. Renderers with unitless lights (MuJoCo, MJWarp, Genesis raster and batch) convert through the shared exposure, so a grey card under the same light gives about the same pixel value on every renderer; the conformance kit checks brightness ratios between renderers within a tolerance. The default `Lighting()` is a key light 45° above the horizon plus a dim uniform sky, with reported fallbacks where soft shadows or ambient light are missing. All options' `Value` fields draw per environment on build and reload, never ordinary reset. Full reload builds a new batch; masked reload (on physics backends that support it) updates only selected draws. A split renderer rebuilds its native lighting resources from the retained batch if a selected rig resamples. Draws are keyed by option index and light name, independent of the selected option. `Uniform`/`Normal` pose inputs accept `Pose` or flat xyz/wxyz components; draws normalize the quaternion (this is not uniform sampling over SO(3)).
+
+Each renderer variant declares `LightingCapabilities`. The table records the adapters' current native paths, with MuJoCo 4.0.1, Genesis 1.4.6, gs-madrona 0.0.10 and gs-nyx 0.1.9. No implemented variant claims soft shadows as a general light-size capability.
+
+| Renderer | Direct types | Light capacity | Shadows | Dome | Independent background | Per environment |
+| --- | --- | --- | --- | --- | --- | --- |
+| MuJoCo classic | distant, point, spot | 7 (+1 slot reserved for ambient) | distant, spot | uniform | color, texture | lights, dome, background |
+| MuJoCo Filament | distant, point, spot | 4 (conservative shared limit; more local lights fit) | direct lights; no dome occlusion | uniform, texture | color, texture | lights, dome, background |
+| MJWarp | distant, point, spot | no fixed limit | direct lights | uniform | color, texture (shared) | lights, dome |
+| Genesis raster | distant, point | 4 in pyrender JIT | no per-light control | uniform | color | — |
+| Genesis batch (Madrona) | distant, point, spot | no fixed limit | direct lights | — | — | — |
+| Genesis Nyx | distant, point, spot | no fixed limit | direct lights; dome occlusion always on | uniform, texture (visible sky) | — | — |
+| Isaac (UsdLux; prospective) | distant, point, spot, rect, disk | — | — | uniform, texture | dome sky | — |
+| Blender (prospective) | sun, point, spot, area | — | — | uniform, texture | World | — |
+
+Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area *shapes* but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. `shadow_lights`, `texture_dome_shadows`, and `dome_background_coupled` describe these restrictions without adding parameters to scene specs.
+
+Fallback table, applied only to the option step 3 chose (every row is a reported fallback item):
+
+| Missing natively | Approximation |
+| --- | --- |
+| `RectLight`, `DiskLight` | a `SpotLight` on the light's normal: 90° cone, cosine falloff, same power |
+| `SpotLight` | a `PointLight` with the same intensity on the axis |
+| light size (`radius`, `angle`) | the ideal point / distant light (hard shadows) |
+| shadows | lights without shadows; a fixed native dome shadow mode is reported if it cannot be toggled |
+| more lights than `max_lights` | keep the brightest at the scene's center; drop the rest |
+| textured dome | a uniform dome with the map's average irradiance, plus a `DistantLight` toward the map's brightest region with matching color and strength ("ambient + key") |
+| background texture | its average color |
+| background or dome entirely | dropped (appearance only); a native coupled sky is reported if it cannot be hidden |
+| per-environment variation | never approximated: changes meaning, so the option is ineligible |
+
+Fallback item identifiers: `light.distant`, `light.point`, `light.spot`, `light.rect`, `light.disk`, `light.radius`, `light.angle`, `light.shadows`, `light.count`, `dome.texture`, `dome.uniform`, `dome.shadows`, `dome.visibility`, `background.texture`, `background.color`, and `per_env.lights`, `per_env.dome`, `per_env.background` (meaning-changing). Fallbacks are counted per affected subject. The count check reserves a potential HDR key without reading files; materialization ranks concrete lights by luminance-weighted incident lux at the scene origin, with stable authored order for ties. A uniform map has no key. The HDR fallback uses solid-angle-weighted RGB mean and the direction and projected illuminance of the brightest region's excess radiance. Reductions are cached per file revision and layout; rejected options' files are not opened.
+
+Gradients are baked to a linear lat-long texture and color temperature becomes linear RGB (neither is reported as a fallback). Texture input is 2:1 lat-long (+X at the center, +Z at the top) or a 4×3 horizontal cubemap cross. LDR RGB textures are sRGB, Radiance `.hdr` is linear RGBE, and core `.exr` decoding uses the `unienv-sim[hdr]` extra. Sky images never light geometry unless authored as a dome. Classic GL and MJWarp upload exposure-scaled RGB8 skyboxes; Filament's sky uses a linear float cubemap, and its IBL cubemap is normalized into RGB8 with a separate intensity multiplier.
+
+For exposure `EV`, saturation radiance is `S = 1.2 × 2^EV` nits. A grey Lambertian surface of albedo `ρ` under `E` lux has linear pixel value `ρ E / (π S)`, before clamping and display encoding. Isotropic point candela is `lumens / (4π)` and irradiance at distance `r` is `candela / r²` times the angle cosine. A spot divides lumens by the integral of its axis-normalized cosine-power cone; the 90° cosine hemisphere has effective solid angle `π`. A uniform dome of radiance `L` contributes `πL` lux; a background texel contributes `L/S` directly. PBR renderers with their own Lambertian factor receive irradiance over `S` (or physical units and camera EV); the other renderers use the full `1/(πS)` scale. Madrona's softened inverse square differs within roughly 1 cm, and native spot edge profiles differ. The conformance kit checks the 0.5-albedo 1000-lux target in an sRGB center patch (±12 levels out of 255, allowing BRDF differences, quantization, and Nyx noise) and reports measured/analytic and pairwise renderer ratios.
+
 <a id="assets"></a>
 
 ## 4. Asset pipeline and conversion
@@ -186,7 +271,7 @@ Every format loses something. URDF has no tendons, sites or actuators. MJCF lose
 
 Importers read every format into the same IR: MJCF (through MuJoCo's own `MjSpec` loader, so defaults and includes resolve exactly as in MuJoCo), URDF, USD and glTF. USD is only what we *write* when we store or exchange assets; any format works as input.
 
-On top of the imported IR, every property can be patched with structured Python objects, like Genesis's surface objects: `AssetOverrides(links={"re:finger_.*": LinkOverride(friction=1.2, material=MaterialOverride(roughness=0.3))}, joints={...}, actuators={...}, geoms={...}, add_frames=[...])`. Targets are addressed by name or `re:` regex; a key matching nothing is a warning (a likely typo). Scalar physical properties may be distributions, sampled per environment like any SceneSpec field and applied through the world's components at the spec's `resample_on` time; structural changes (geometry, frames) are build-time only. Overrides, the IR itself and `Asset` all serialize to and from JSON, so a SceneSpec with its assets and overrides is one JSON document plus the files it references. `RobotSpec` and `ObjectSpec` take `overrides=`.
+On top of the imported IR, every property can be patched with structured Python objects, like Genesis's surface objects: `AssetOverrides(links={"re:finger_.*": LinkOverride(friction=1.2, material=MaterialOverride(roughness=0.3))}, joints={...}, actuators={...}, geoms={...}, add_frames=[...])`. Targets are addressed by name or `re:` regex; a key matching nothing is a warning (a likely typo). Physical properties on a path declared in `PhysicsCapabilities.per_env_overrides` may be distributions; the adapter applies each draw to its environment at the spec’s `resample_on` time. Undeclared distribution paths fail in `make_world`. Structural changes (geometry, frames) are static asset overrides. Overrides, the IR itself and `Asset` all serialize to and from JSON, so a SceneSpec with its assets and overrides is one JSON document plus the files it references. `RobotSpec` and `ObjectSpec` take `overrides=`.
 
 So there is one uniform asset class: **`Asset` = the IR imported from any format + overrides**, handed to each backend through lazy per-role handles.
 
@@ -439,7 +524,9 @@ CameraSpec("front", intrinsics=..., pose=...,
 - **Why mix**: a path tracer gives the best colour but is slow and noisy for depth and segmentation; a rasterizer or MJWarp's ray tracer gives exact depth and labels cheaply. The tianji scene already does this by hand (Nyx RGB, depth and segmentation from a second Genesis camera).
 - **What has to hold**: every renderer contributing to one camera uses the same camera model (intrinsics, extrinsics, resolution) and the same geometry. The render conformance check's projection test is what guarantees the outputs line up pixel for pixel; a mixed pairing is listed only after it passes.
 - **Geometry that only one renderer has**: Gaussian splats, or liquid surfaces rebuilt only for the colour renderer, would be missing from the depth of another. The pipeline flags such a camera at build time; the fix is to take depth from the renderer that has them.
-- **Metadata**: each output records the renderer that produced it (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`), so datasets know.
+- **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query the integer-to-entity/link label map with `world.render_pipeline.segmentation_labels(camera_name)` after build; `seg` metadata also carries the map with string keys.
+- **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
+- **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
 
 ### Any physics with any renderer
 
@@ -458,6 +545,8 @@ Every physics backend implements the World interface, so every physics backend g
 | World type | World | FuncWorld (+ stateful adapter) | World | World | World | ❌ n/a |
 | Parallel envs | 🟡 processes | ✅ vmap | ✅ GPU | ✅ GPU | ✅ GPU | ❌ n/a |
 | Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
+| Object slot modes (`slot_modes`) | `park`, `reload` | not shipped | `park`, `reload` | `park`, `reload` | not shipped | n/a |
+| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
 | Cloth / soft | ✅ flex | ❌ limited | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
 | Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | 🟡 Newton MPM, experimental | ❌ n/a |
 | Devices | ✅ CPU | ✅ JAX: CPU, GPU, ROCm | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
@@ -465,7 +554,7 @@ Every physics backend implements the World interface, so every physics backend g
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
-| Env-map lighting | 🟡 skybox (Filament IBL unverified) | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
+| Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
 | Gaussian splats | ❌ no | ❌ n/a | ✅ built in | ✅ Nyx | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
 | Devices | ✅ any GL / EGL | ❌ n/a | 🟡 CUDA (ROCm lacks textures) | 🟡 CUDA (Nyx, batch) | ❌ NVIDIA RTX | ✅ any |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
@@ -526,7 +615,8 @@ These simulators can't share one Python environment: Isaac Sim pins its own Pyth
 ## 13. What using it looks like
 
 ```python
-from unienv_sim import SceneSpec, RobotSpec, ObjectSpec, CameraSpec, Lighting, Pose, Uniform
+from unienv_sim import SceneSpec, RobotSpec, ObjectSpec, CameraSpec, Pose, Uniform
+from unienv_sim import Alternatives, Alternative, Lighting, DomeLight, Background, DistantLight
 from unienv_sim import Asset, make_world, make_env
 from unienv_sim.nodes import JointStateNode, CameraNode, TaskNode, TaskSignals
 from unienv_sim.controllers import EEFPoseController
@@ -536,9 +626,13 @@ scene = SceneSpec(
     robots=[RobotSpec("arm", asset=Asset.load("robots/tianji_marvin_wuji.usd"))],
     objects=[ObjectSpec("mug", asset=Asset.load("objects/mug.glb"),             # glTF keeps PBR
                         pose=Uniform(...), mass=Uniform(0.2, 0.4), resample_on="reset")],
-    cameras=[CameraSpec("front", resolution=(1280, 720), intrinsics="zed2i_2.1mm_720p", pose=...,
+    cameras=[CameraSpec("front", resolution=(1280, 720), intrinsics=my_calibrated_intrinsics, pose=...,
                         outputs={"rgb": None, "depth": None})],
-    lighting=Lighting(env_map="hdri/studio.exr"),
+    lighting=Alternatives(                                           # chosen per renderer, see "Ranked alternatives"
+        Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"), lights=())),
+        Alternative(0, Lighting(background=Background(texture="hdri/studio.exr"), dome=None,
+                                lights=[DistantLight("sun", illuminance=5e4, angle=0.)])),
+    ),
 )
 
 world = make_world(scene, physics="mjwarp", num_envs=64, seed=0)   # render defaults to the same backend (fused)
@@ -668,7 +762,7 @@ BACKEND = BackendSpec(
         renderer="unienv_sim_drake.render:DrakeRenderer",
         asset_targets=("gltf",),                              # visual export: no collision
         capabilities=RenderCapabilities(outputs=("rgb", "depth", "seg"), batched=False,
-                                        pbr="partial", env_map_lighting=False, splats=False),
+                                        pbr="base_color", splats=False),
     ),
     contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
     hosting=Hosting(python=">=3.10", extras="sim", docker="ghcr.io/me/drake-sim:1.2"),
@@ -812,8 +906,9 @@ unienv-sim/
 | Rasterizer for the debug overlay (core, one for all backends) | nvdiffrast, a small Warp rasterizer, or offscreen OpenGL / EGL | Decided: a small Warp rasterizer on the device where the depth image already is; offscreen GL as the fallback. |
 | Debug drawing | Always on, or opt-in | Decided: opt-in. `viz.*` calls are no-ops unless the viewer, an `rgb_debug` output or a backend window consumes them; drawings never appear in `rgb`. |
 | Contract versioning | One version for everything, or one for the World interface plus one per component kind | Decided: one version for the World interface plus one per component kind (`World 1.x`, `Contact 1.x`). |
-| Different objects in different envs | Native per-env assets, emulation, or user's choice | Decided: slots with a user-chosen mode, `ObjectSlot("target", choices=[mug, bowl, can], mode=...)`, the choice drawn per env from the core's seeded streams. `"native"`: the backend's own support (Isaac multi-asset spawning, Genesis heterogeneous entities). `"park"`: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart because backends sharing one model across worlds, like MJWarp, can't switch their collisions off per env). `"reload"`: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: native where supported, otherwise park. The state has one entry per slot (the active object) plus its choice index. |
+| Different objects in different envs | Native per-env assets, emulation, or user's choice | Decided: slots with a user-chosen mode, `ObjectSlot("target", choices=[mug, bowl, can], mode=...)`, the choice drawn per env from the core's seeded streams. `"native"`: the backend's own support (Isaac multi-asset spawning, Genesis heterogeneous entities). `"park"`: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart because backends sharing one model across worlds, like MJWarp, can't switch their collisions off per env). `"reload"`: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index. |
 | Collision filtering | Per-backend bitmasks, or explicit pairs and groups in the IR | Decided: explicit exclude pairs and named collision groups in the asset IR, translated by each exporter and checked by the asset parity tests. Importers turn the bitmasks and exclude pairs already in an asset (MJCF `contype` / `conaffinity` / `<exclude>`, URDF / USD filters) into pairs and groups first. |
+| Asset override distributions | Build-only knobs or masked runtime edits | Decided: `per_env_overrides` names paths generated from the override dataclasses, such as `link.mass` and `actuator.kp`. Each declared field can differ per environment and be rewritten for selected rows at the owner’s `resample_on`, without a rebuild. Masked reload events still require `masked_reload`. Build-only parameters are not declared. |
 | Seeding | Each backend's own randomness, or the core's | Decided: the core draws all scene randomization (poses, masses, materials, slot choices) from per-env seeded streams, so one seed gives the same sampled scene on every backend. |
 | Timesteps | Identical physics `dt`, or a shared control rate | Decided: the control rate is shared; each backend chooses its physics `dt` and substeps, recorded in metadata. |
 | Real robots as a backend | A plugin with a "real" physics role, or separate | Deferred: how far `unienv-sim`'s components generalize to UniEnv as a whole (and to `RealWorld`) is decided later. |
@@ -827,6 +922,8 @@ unienv-sim/
 | Batch size | Optional batching (`None` for one env), or always batched | Decided: always batched in unienv-sim (`num_envs >= 1`, shapes `(N, ...)`); UniEnv core and real-robot adaptors keep `batch_size=None`; the per-environment schemas match, and `BatchifyWrapper` / `UnBatchifyWrapper` bridge sim and real. |
 | Conflicting providers | Error, priority numbers, or explicit user choice | Decided: error unless the user picks one explicitly (`impl=` or `unienv_sim.toml`). No hidden priority. |
 | Listing third-party backends | Any package, or only ones with a published conformance report | Decided: list any that register. |
+| Backends that support different things (lighting, materials, asset formats) | Per-feature fallback rules, or ranked complete options | Decided: ranked `Alternatives`, chosen per consumer: an explicit per-backend override, else the highest priority needing no fallback, else the fewest fallbacks (or highest priority with `select="priority"`), approximated through a fixed, reported table. Meaning-changing fallbacks (lost per-env variation) are never applied. Lighting first, then asset sources and materials. |
+| Lighting model | One env-map field, or typed lights plus separate background and dome | Decided: UsdLux-style typed classes (`DistantLight`, `PointLight`, `SpotLight`, `RectLight`, `DiskLight`, `Background`, `DomeLight`); lumens for local lights, lux for distant lights, nits for backgrounds and domes, one scene exposure. |
 
 ---
 

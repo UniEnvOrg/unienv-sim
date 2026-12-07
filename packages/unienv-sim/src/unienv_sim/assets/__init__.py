@@ -13,3 +13,5 @@ from .export import SceneTarget, export_scene
 from .validate import validate_ir
 
 from .repair import repair_inertia
+
+from .runtime_overrides import OverridePath, OVERRIDE_PATHS

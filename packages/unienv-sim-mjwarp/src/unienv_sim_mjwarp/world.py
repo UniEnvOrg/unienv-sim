@@ -20,7 +20,7 @@ from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from . import kernels
 from .device import Cuda
-from .render import RayRenderer
+from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -202,7 +202,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
     def compile(self):
         from .components import BATCHED_PROPERTIES
+        from unienv_sim_mujoco._overrides import bind_native_overrides, prepare_native_drives
 
+        if not self._render_only:
+            prepare_native_drives(self)
         self._host = self._spec.compile()
         if "render" in self.roles:
             self._prepare_render_model()
@@ -219,11 +222,11 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self._validate_parking_planes()
         d = mj.MjData(m)
         mj.mj_forward(m, d)
-        fields = set() if self._render_only else set(BATCHED_PROPERTIES)
+        fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
         if "render" in self.roles and self._slots:
             fields.update(("geom_rgba", "mat_rgba"))
-        if "render" in self.roles and self.scene.lighting.lights:
-            fields.add("light_diffuse")
+        if "render" in self.roles:
+            fields.update(_BATCH_LIGHTS)
         with self._cuda():
             self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
             self._data = mjw.put_data(m, d, nworld=self.batch_size,
@@ -579,8 +582,9 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self.update_scene(sample, mask)
 
     def _apply_scene_properties(self, sample, mask):
-        from .components import apply_scene_properties
+        from .components import apply_native_overrides, apply_scene_properties
         apply_scene_properties(self, sample, mask)
+        apply_native_overrides(self, sample, mask)
 
     def close(self):
         if not self._render_only:

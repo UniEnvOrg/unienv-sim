@@ -1,4 +1,4 @@
-from .capabilities import PhysicsCapabilities, RenderCapabilities, DeformableKind, ParticleKind
+from .capabilities import PhysicsCapabilities, RenderCapabilities, LightingCapabilities, LightKind, DeformableKind, ParticleKind
 from .index import EntityIndex, IndexMaps
 from .sim_world import SimWorld, Role, ActuatorTargetKind
 from .renderer import Renderer, RenderRequests, RenderOutputs

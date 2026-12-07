@@ -88,5 +88,5 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
             local = values["choices"][obj.name]
             slots[slot.name].append(add(slot_asset_key(slot.name, obj.name), entity, obj.fixed,
                 local, compose_pose(values["pose"][0], local["pose"][0]), slot.name, i,
-                present=render_only or slot.mode != "reload" or i == values["choice"][0]))
+                present=render_only or slot_modes.get(slot.name) != "reload" or i == values["choice"][0]))
     return parts, ordinary, slots, split_owner, visuals

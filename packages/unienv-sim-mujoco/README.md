@@ -70,11 +70,14 @@ divide the control period.
   OpenCV camera axes, facing the camera; background and invalid derivatives
   are NaN. These are not normal-map/shading normals. RGB debug drawing is a
   separate pass; meshes are wireframe and text labels require classic GL.
-- Filament supports `Lighting.env_map` as real image-based illumination, not
-  just a skybox. Supply a 2:1 latitude-longitude LDR PNG/JPEG/WebP and route RGB
-  or RGB debug to `mujoco.filament`; depth, normals and seg can use either
-  variant. `env_map_rotation` rotates about +Z; `env_map_intensity` is a
-  relative multiplier. HDR/EXR input is not supported by this adapter.
+- **Lighting:** Both variants support distant, point and spot lights, a color
+  or texture skybox, and per-environment light, dome and background draws.
+  Classic has a uniform ambient dome and 7 direct light slots (the 8th is
+  reserved for ambient); point lights do not cast classic shadows. Filament
+  also provides textured image-based lighting (without dome occlusion) and
+  uses a conservative 4-light limit. A `Background` never lights geometry.
+  Use `Alternatives[Lighting]` to choose per variant; inspect the pipeline's
+  `lighting_report()` or RGB metadata for any fallback.
 
 ## Verification on MuJoCo 4.0.1
 

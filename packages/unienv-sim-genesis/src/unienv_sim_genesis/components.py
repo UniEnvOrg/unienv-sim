@@ -145,3 +145,62 @@ def apply_sampled_properties(world, sample, rows):
             bind.native.set_mass(world._array(data["mass"]), rows)
         if "friction" in data:
             _set(bind, "friction", world._array(data["friction"])[:, None].expand(-1, len(bind.links)), rows)
+
+
+def apply_sampled_overrides(world, sample, rows):
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+    from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+
+    solver = world.native.rigid_solver
+    writes = []
+    for key, bind in world._rigids.items():
+        contacts = {}
+        for binding, draws in world.sampled_overrides(sample, key):
+            if binding.field == "default_position":
+                continue
+            value = checked_draw(binding, draws, key)
+            if binding.scope == "geom":
+                name = binding.target.rsplit("/", 1)[0]
+                contacts.setdefault(name, []).append((binding, value))
+            else:
+                writes.append((key, bind, binding, value))
+        for name, entries in contacts.items():
+            # Native convexification is allowed to merge pieces. Only a link-wide
+            # value stays well-defined without stable per-source geom IDs.
+            authored = next(link for link in bind.ir.links if link.name == name)
+            if len(entries) != len(authored.collisions) or len({b.source for b, _ in entries}) != 1:
+                raise ValueError(f"Genesis cannot combine sampled link.friction with partial geom patches on {key!r}/{name}")
+            binding, value = entries[0]
+            writes.append((key, bind, binding, value))
+    for key, bind, binding, value in sorted(writes, key=lambda item: item[2].field != "mass"):
+        scope, target, field = binding.scope, binding.target, binding.field
+        if scope == "link":
+            link = bind.native.get_link(target)
+            ids = (link.idx,)
+            if link.desc.mass <= 0:
+                raise ValueError(f"Genesis sampled link.{field} on {key!r}/{target} requires an inertial link")
+            if field == "mass":
+                solver.set_links_mass(world._array(value[:, None]), bind.ids(ids), rows, scale_inertia=binding.scale_inertia)
+            elif field == "com":
+                solver.set_links_COM(world._array(value[:, None] * world._build_scales[key]), ids, rows)
+            else:
+                frame = Rotation.from_quat(np.asarray(link.desc.inertial_quat)[[1, 2, 3, 0]]).as_matrix()
+                tensor = frame.T @ inertia_tensor(value) @ frame
+                solver.set_links_inertia(world._array(tensor[:, None] * world._build_scales[key]**2), ids, rows)
+        elif scope == "geom":
+            link = bind.native.get_link(target.rsplit("/", 1)[0])
+            ids = bind.ids([g.idx for g in link.geoms])
+            if not len(ids):
+                raise ValueError(f"Genesis sampled link.friction on {key!r}/{link.name} has no native collider")
+            baseline = solver.get_geoms_friction(ids).clamp(min=torch.finfo(torch.float32).tiny)
+            ratio = world._array(value[:, None]) / baseline
+            solver.set_geoms_friction_ratio(ratio.contiguous(), ids, rows)
+        elif scope == "joint":
+            ids = bind.joint_dofs[target]
+            native = {"damping": "damping", "armature": "armature", "friction": "frictionloss"}[field]
+            getattr(bind.native, f"set_dofs_{native}")(world._array(value[:, None]).expand(-1, len(ids)).contiguous(), ids, rows)
+        else:
+            for i, actuator in enumerate(bind.ir.actuators):
+                if actuator.joint == target:
+                    bind.set_sampled_drive(i, field, world._array(value), rows)

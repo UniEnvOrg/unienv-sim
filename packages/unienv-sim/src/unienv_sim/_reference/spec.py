@@ -1,14 +1,19 @@
 """Reference role declarations; listing them does not import the implementations."""
 
+from ..assets import OverridePath
 from ..plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+
+from ..world.capabilities import LightingCapabilities
 
 _WORLD = "unienv_sim._reference.backend:ReferenceWorld"
 _RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"rgb", "depth", "seg"}),
-                             pbr="none", devices=("cpu",))
+                             pbr="none", devices=("cpu",),
+                             lighting=LightingCapabilities(lights=frozenset(), shadows=False,
+                                                           background=frozenset(), dome=frozenset()))
 BACKEND = BackendSpec(
     "reference", {"World": ">=1,<2", "Renderer": ">=1,<2"},
-    physics=PhysicsRole(_WORLD, PhysicsCapabilities(devices=("cpu",), seeding="none", deterministic="per_process",
-                                                  masked_reload=True), ()),
+    physics=PhysicsRole(_WORLD, PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cpu",), seeding="none", deterministic="per_process",
+                                                  masked_reload=True, per_env_overrides=frozenset({OverridePath.JOINT_DEFAULT_POSITION.value})), ()),
     render=RenderRole(_WORLD, _RENDER, ()),
     hosting=Hosting(extras=None),
     purpose="testing",

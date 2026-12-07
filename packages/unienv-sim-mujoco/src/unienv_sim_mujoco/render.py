@@ -2,15 +2,20 @@
 
 import numpy as np
 
+from unienv_sim.scene.spec import PointLight
+from unienv_sim.world.light_texture import linear_to_srgb
+from unienv_sim.world.lighting import direction
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
 
 from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
+from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from .model import mj, native_id
 
 
+_SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
 _GL_AXES = np.diag([1., -1., -1.])  # OpenCV right/down/forward -> GL right/up/back
 
 
@@ -31,14 +36,12 @@ class ClassicGL:
         self._vis_option.sitegroup[:] = 0
         self._debug = {}
         self._cameras = {c.name: c for c in scene.cameras}
-        self._lights = []
+        self._rigs, self._light_names = {}, {}
+        self._environments, self._env_rows = (), ()
+        self._skybox_size = 256
         self._render_sample = dict(sample.values)
         if "render" not in self.roles:
             return
-        self._environments, self._env_rows = [], [(None, 0.)] * self.batch_size
-        if scene.cameras and scene.lighting.env_map is not None:
-            from .ibl import add_environment
-            self._environments, self._env_rows = add_environment(self._spec, sample)
         for i, c in enumerate(scene.cameras):
             k = c.intrinsics
             if isinstance(k, str) or not np.all(np.isfinite((k.fx, k.fy, k.cx, k.cy, c.near, c.far))) or not (
@@ -52,19 +55,46 @@ class ClassicGL:
         if scene.cameras:
             self._spec.visual.global_.offwidth = max(c.resolution[0] for c in scene.cameras)
             self._spec.visual.global_.offheight = max(c.resolution[1] for c in scene.cameras)
-        for i, light in enumerate(scene.lighting.lights):
-            if light.kind == "area":
-                raise ValueError("mujoco.gl: area lights are not supported")
-            self._spec.worldbody.add_light(name=f"__light{i}", castshadow=light.cast_shadows, diffuse=light.color,
-                                          type={"directional": mj.mjtLightType.mjLIGHT_DIRECTIONAL,
-                                                "point": mj.mjtLightType.mjLIGHT_POINT,
-                                                "spot": mj.mjtLightType.mjLIGHT_SPOT}[light.kind])
-            self._lights.append(light)
+        # The scene option controls all illumination, including the headlight. Physics
+        # assets can contain authored lights; they are not part of the scene rig.
+        self._spec.visual.headlight.active = 0
+        for light in self._spec.lights:
+            light.active = False
+        for variant, plan in getattr(self, "_lighting_plans", {}).items():
+            rigs = self._rigs[variant] = plan.batch(sample)
+            bank = self._light_names[variant] = {}
+            for rig in rigs:
+                for light in rig.lights:
+                    if light.name not in bank:
+                        name = bank[light.name] = f"__{variant}_light{len(bank)}"
+                        args = light_args(light)
+                        if variant == "gl" and args["type"] == mj.mjtLightType.mjLIGHT_POINT:
+                            # Classic skips mjLIGHT_POINT. An OpenGL spotlight with a
+                            # 180 degree cutoff is exactly an omnidirectional emitter.
+                            args.update(type=mj.mjtLightType.mjLIGHT_SPOT, cutoff=90., exponent=0.)
+                        self._spec.worldbody.add_light(name=name, **args)
+            if variant == "gl":
+                self._spec.worldbody.add_light(name="__unienv_ambient", type=mj.mjtLightType.mjLIGHT_DIRECTIONAL,
+                                               castshadow=False, diffuse=(0., 0., 0.), specular=(0., 0., 0.))
+                size = self._skybox_size
+                self._spec.add_texture(name="__unienv_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                                       width=size, height=6*size, nchannel=3, data=np.zeros(18*size*size, dtype=np.uint8))
+            else:
+                from .ibl import add_environments
+
+                self._environments, self._env_rows = add_environments(self._spec, rigs)
 
     def _bind_render(self):
         m = self._model
         self._camera_ids = {name: native_id(m, "camera", f"__camera{i}") for i, name in enumerate(self._cameras)}
-        self._light_ids = [native_id(m, "light", f"__light{i}") for i in range(len(self._lights))]
+        self._light_ids = {variant: {key: native_id(m, "light", val) for key, val in bank.items()}
+                           for variant, bank in self._light_names.items()}
+        if "gl" in self._rigs:
+            self._ambient_id = native_id(m, "light", "__unienv_ambient")
+            self._skybox_id = native_id(m, "texture", "__unienv_skybox")
+            # The classic renderer uses the first skybox in the model.
+            m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
+                mj.mjtTexture.mjTEXTURE_CUBE)
         self._env_ids = {name: native_id(m, "light", name) for name in self._environments}
         self._geom_labels = np.zeros(m.ngeom, np.int32)
         self._labels = {0: "background"}
@@ -188,6 +218,34 @@ class ClassicGL:
             metadata.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
         return metadata
 
+    def _activate_lights(self, data, variant, row):
+        model = self._model
+        rig = self._rigs[variant][row]
+        model.light_active[:] = False
+        ids = self._light_ids[variant]
+        for light in rig.lights:
+            lid = ids[light.name]
+            data.light_xpos[lid], data.light_xdir[lid] = light.pose.position, direction(light.pose)
+            model.light_active[lid] = True
+            if variant == "gl":
+                model.light_diffuse[lid] = unitless_rgb(light, rig.exposure_ev100)
+        if variant == "gl":
+            model.light_active[self._ambient_id] = True
+            model.light_ambient[self._ambient_id] = ambient_rgb(rig.dome, rig.exposure_ev100)
+        return rig
+
+    def _set_gl_skybox(self, renderer, rig):
+        pixels = skybox_pixels(rig.background, rig.exposure_ev100, size=self._skybox_size, classic_axes=True)
+        if getattr(renderer, "_unienv_sky", None) is not pixels:
+            model, idx = self._model, self._skybox_id
+            start = model.tex_adr[idx]
+            model.tex_data[start:start+pixels.size] = pixels.ravel()
+            if renderer._gl_context is not None:
+                renderer._gl_context.make_current()
+            mj.mjr_uploadTexture(model, renderer._mjr_context, idx)
+            renderer._unienv_sky = pixels
+        renderer.scene.flags[mj.mjtRndFlag.mjRND_SKYBOX] = True
+
     def render(self, requests, mask=None):
         rows = self._ids(mask)
         if not self._render_only:
@@ -198,7 +256,7 @@ class ClassicGL:
         result = {}
         groups = m.geom_group.copy()
         clip = (m.vis.map.znear, m.vis.map.zfar)
-        diffuse = m.light_diffuse.copy()
+        diffuse, ambient, active = m.light_diffuse.copy(), m.light_ambient.copy(), m.light_active.copy()
         try:
             for name, outputs in requests.items():
                 c = self._cameras[name]
@@ -213,8 +271,6 @@ class ClassicGL:
                     continue
                 classic = {key for key, variant in outputs.items() if variant == "gl"}
                 filament = {key for key, variant in outputs.items() if variant == "filament"}
-                if self._env_ids and classic & {"rgb", "rgb_debug"}:
-                    raise ValueError("mujoco.gl: environment lighting requires mujoco.filament RGB")
                 renderer = self._renderer("gl", c) if classic else None
                 if filament:
                     self._renderer("filament", c)
@@ -232,28 +288,37 @@ class ClassicGL:
                     pose = self._camera_pose(name, row, d)
                     cid = self._camera_ids[name]
                     d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
-                    light_samples = self._render_sample.get("_lighting", {}).get("lights", {})
-                    for j, (lid, light) in enumerate(zip(self._light_ids, self._lights)):
-                        val = light_samples[str(j)]
-                        light_pose = val["pose"][row]
-                        d.light_xpos[lid], d.light_xdir[lid] = light_pose[:3], -rotation(light_pose[3:])[:, 2]
-                        m.light_diffuse[lid] = np.asarray(light.color) * val["intensity"][row]
                     if filament:
                         native = filament - {"normals"}
                         if "normals" in filament:
                             native |= {"depth", "seg"}
-                        env_name, intensity = self._env_rows[row]
-                        self._filament.prepare(m, d, self._light_ids, m.light_diffuse[self._light_ids],
-                                               self._env_ids.values(), self._env_ids.get(env_name), intensity)
+                        rig = self._activate_lights(d, "filament", row)
+                        env_name, nits = self._env_rows[row]
+                        self._filament.prepare(m, d, self._light_ids["filament"], rig,
+                                               self._env_ids.get(env_name), nits)
                         results = self._filament.render(d, c, pose, cid, native, self._geom_labels, self._append_debug, row)
                         for key in filament:
                             frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
                                               if key == "normals" else results[key])
                     if not classic:
                         continue
+                    rig = self._activate_lights(d, "gl", row)
                     renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
+                    # Classic mjv_updateScene in 4.0.1 doesn't propagate the
+                    # deprecated attenuation/exponent fields from MjModel.
+                    point_ids = {self._light_ids["gl"][light.name] for light in rig.lights
+                                 if type(light) is PointLight}
+                    for native in renderer.scene.lights[:renderer.scene.nlight]:
+                        if native.id >= 0:
+                            native.attenuation[:] = m.light_attenuation[native.id]
+                            native.exponent = m.light_exponent[native.id]
+                            if native.id in point_ids:
+                                native.cutoff = 180.
+                    if classic & {"rgb", "rgb_debug"}:
+                        self._set_gl_skybox(renderer, rig)
                     if "rgb" in classic:
                         renderer.render(out=frames["rgb"][i])
+                        frames["rgb"][i] = _SRGB8[frames["rgb"][i]]
                     native = classic & {"depth", "seg"}
                     if "normals" in classic:
                         native |= {"depth", "seg"}
@@ -265,9 +330,10 @@ class ClassicGL:
                     if "rgb_debug" in classic:
                         self._append_debug(renderer.scene, row, renderer._unienv_geoms)
                         renderer.render(out=frames["rgb_debug"][i])
+                        frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
         finally:
             m.geom_group[:] = groups
-            m.light_diffuse[:] = diffuse
+            m.light_diffuse[:], m.light_ambient[:], m.light_active[:] = diffuse, ambient, active
             m.vis.map.znear, m.vis.map.zfar = clip
             for renderer in self._gl.values():
                 renderer.disable_depth_rendering()
@@ -318,6 +384,9 @@ class ClassicGL:
                 for a, b, col in segments:
                     g = geom(shape, (0, 0, 0), a, col)
                     mj.mjv_connector(g, shape, p.get("width", .005), a, b)
+                    if shape == mj.mjtGeom.mjGEOM_ARROW:
+                        # mjv_connector stores a half-length but the arrow mesh spans +Z only.
+                        g.size[2] *= 2
             elif kind == "text":
                 g = geom(mj.mjtGeom.mjGEOM_LABEL, (0, 0, 0), p["position"], color)
                 g.label = str(p["text"])[:80]

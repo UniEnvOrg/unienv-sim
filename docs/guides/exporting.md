@@ -49,7 +49,7 @@ Output:
 
 ```text
 mjcf      asset.xml      1 files, loss: ()
-urdf+glb  asset.urdf     4 files, loss: ('actuator', 'collision_filter', 'contact_parameters', 'frame', 'joint_default', 'joint_effort_limit', 'joint_pivot', 'joint_velocity_limit')
+urdf+glb  asset.urdf     4 files, loss: ('actuator', 'body', 'collision_filter', 'contact_parameters', 'frame', 'joint', 'joint_default', 'joint_effort_limit', 'joint_pivot', 'joint_velocity_limit')
 usd       asset.usda     1 files, loss: ('actuator_transmission', 'contact_parameter', 'joint_damping')
 gltf      asset.glb      1 files, loss: ('actuator', 'collision', 'collision_filter', 'frame', 'inertia', 'joint')
 ir-json   asset.ir.json  1 files, loss: ()

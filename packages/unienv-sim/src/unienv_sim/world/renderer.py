@@ -17,6 +17,7 @@ from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
 from .capabilities import RenderCapabilities
 from .sim_world import Role
+from .lighting import ResolvedLighting
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
 RenderRequests = Mapping[str, Mapping[str, str]]
@@ -33,6 +34,10 @@ class Renderer(ABC):
         self.batch_size = num_envs
         self.device = device
         self.roles = frozenset({"render"})
+
+    def lighting(self, variant: str) -> ResolvedLighting:
+        """The build-time lighting plan for a routed variant (no native API involved)."""
+        return self._lighting_plans[variant]
 
     def update_scene(self, sample: SceneSample, mask: Any = None) -> None:
         """Apply resampled scene settings (e.g. camera poses) without rebuilding a separate renderer."""

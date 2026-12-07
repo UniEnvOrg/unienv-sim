@@ -1,0 +1,165 @@
+"""Resolve sampled overrides to MuJoCo array writes, shared with MJWarp."""
+import re
+
+import numpy as np
+
+from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+from unienv_sim.state.layout import joint_slices
+
+from .components import _geoms
+from .model import mj
+
+# Batched only when a scene actually has these overrides (MJWarp need not
+# replicate whole actuator/DOF tables for scenes that never use them).
+_NATIVE = {
+    "mass": {"body_mass", "body_inertia"}, "com": {"body_ipos"}, "inertia": {"body_inertia", "body_iquat"},
+    "friction": {"geom_friction"}, "restitution": {"geom_solref"},
+    "joint.friction": {"dof_frictionloss"}, "damping": {"dof_damping"}, "armature": {"dof_armature"},
+    "kp": {"actuator_gainprm", "actuator_biasprm"}, "kd": {"actuator_gainprm", "actuator_biasprm"},
+    "effort_limit": {"actuator_forcerange"}, "ctrl_range": {"actuator_ctrlrange"},
+}
+_CONSTANTS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
+
+
+def prepare_native_drives(world):
+    """Give a servo with no nominal gain a valid command conversion at build."""
+    for key, part in world._parts.items():
+        for binding in world._override_plans.get(key, ()):
+            if not part.present or binding.scope != "actuator":
+                continue
+            for actuator in part.ir.actuators:
+                if actuator.joint != binding.target or (actuator.kind, binding.field) not in {
+                    ("position", "kp"), ("velocity", "kd")
+                }:
+                    continue
+                drive = world._spec.actuator(part.prefix + actuator.name)
+                if drive is not None and drive.gainprm[0] == 0:
+                    drive.gainprm[0] = actuator.control_scale
+                    drive.biasprm[1 if actuator.kind == "position" else 2] = -1.
+
+
+def bind_native_overrides(world, model):
+    """Enable static clamp flags before copying/capturing the native model."""
+    fields = set()
+    bound = {}
+    for part in world._parts.values():
+        if not part.present:
+            continue
+        plan = world._override_plans.get(part.key, ())
+        if not plan:
+            continue
+        # At this point MJWarp has only compiled the CPU template.
+        part.bind(model)
+        local = bound[part.key] = {}
+        for binding in plan:
+            scope, target, field = binding.scope, binding.target, binding.field
+            if field == "default_position":
+                continue  # canonical initial-state writer handles this path
+            fields.update(_NATIVE["joint.friction" if scope == "joint" and field == "friction" else field])
+            if scope == "link":
+                bid = part.index.native_body_ids[part.index.body_names.index(target)]
+                if bid <= 0 or model.body_mass[bid] <= 0:
+                    raise ValueError(f"Sampled link.{field} on {part.key!r}/{target} requires a native inertial body")
+                local[binding] = bid
+            elif scope == "geom":
+                link, geom = target.rsplit("/", 1)
+                bid = part.index.native_body_ids[part.index.body_names.index(link)]
+                pattern = re.compile(re.escape(part.prefix) + r"(?:collision_\d+_)?" + re.escape(geom))
+                hits = [g for g in _geoms(model, bid)
+                        if pattern.fullmatch(mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, int(g)) or "")]
+                if len(hits) != 1:
+                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
+                gid = hits[0]
+                if gid in model.pair_geom1 or gid in model.pair_geom2:
+                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
+                if field == "restitution" and np.any(model.geom_solref[gid] <= 0):
+                    raise ValueError(f"Sampled geom.restitution on {part.key!r}/{target} requires positive solref")
+                local[binding] = gid
+            elif scope == "joint":
+                _, _, start, width = joint_slices(part.ir)[target]
+                local[binding] = dofs = tuple(part.v[start:start + width])
+                if field == "friction":
+                    # MJWarp estimates sparse constraint capacity from the host
+                    # model before applying the first draws, including zero draws.
+                    dofs_idx = list(dofs)
+                    model.dof_frictionloss[dofs_idx] = np.maximum(model.dof_frictionloss[dofs_idx], 1e-8)
+            else:
+                local[binding] = drives = [(i, part.control[i][0]) for i, a in enumerate(part.ir.actuators) if a.joint == target]
+                for _, aid in drives:
+                    if field == "effort_limit":
+                        model.actuator_forcelimited[aid] = True
+                    elif field == "ctrl_range":
+                        model.actuator_ctrllimited[aid] = True
+                    else:
+                        model.actuator_biastype[aid] = mj.mjtBias.mjBIAS_AFFINE
+    world._native_overrides = bound
+    return fields
+
+
+def native_writes(world, model, sample):
+    """Return validated, row-packed updates. Indices exclude the leading environment axis."""
+    writes = []
+    for key, bound in world._native_overrides.items():
+        part = world._parts[key]
+        for binding, value in world.sampled_overrides(sample, key):
+            if binding not in bound:
+                continue
+            scope, field = binding.scope, binding.field
+            value = checked_draw(binding, value, key)
+            index = bound[binding]
+            if scope == "link":
+                if field == "inertia":
+                    moments, vectors = np.linalg.eigh(inertia_tensor(value))
+                    vectors[:, :, -1] *= np.linalg.det(vectors)[:, None]
+                    quat = np.empty((len(value), 4))
+                    for row, matrix in enumerate(vectors):
+                        mj.mju_mat2Quat(quat[row], matrix.ravel())
+                    writes.extend((("body_iquat", (index,), quat), ("body_inertia", (index,), moments)))
+                else:
+                    name = ("body_mass" if binding.scale_inertia else "mass_only") if field == "mass" else "body_ipos"
+                    writes.append((name, (index,), value))
+            elif scope == "geom":
+                if field == "restitution":
+                    log = -np.log(np.maximum(value, np.finfo(float).tiny))
+                    ratio = np.where(value == 0, 1., log / np.hypot(np.pi, log))
+                    writes.append(("geom_solref", (index, 1), ratio))
+                else:
+                    writes.append(("geom_friction", (index, 0), value))
+            elif scope == "joint":
+                name = {"damping": "dof_damping", "armature": "dof_armature", "friction": "dof_frictionloss"}[field]
+                writes.extend((name, (dof,), value) for dof in index)
+            else:
+                for i, aid in index:
+                    a = part.ir.actuators[i]
+                    gear = model.actuator_gear[aid, 0]
+                    if field == "effort_limit":
+                        force_limit = value / abs(gear)
+                        writes.append(("actuator_forcerange", (aid,), np.column_stack((-force_limit, force_limit))))
+                    elif field == "ctrl_range":
+                        writes.append(("actuator_ctrlrange", (aid,), value))
+                    else:
+                        gain = value / gear**2
+                        chan = 1 if field == "kp" else 2
+                        writes.append(("actuator_biasprm", (aid, chan), -gain))
+                        if (a.kind, field) in {("position", "kp"), ("velocity", "kd")}:
+                            # Keep the build-time physical-command-to-control scale unchanged.
+                            writes.append(("actuator_gainprm", (aid, 0), gain * gear / part.control[i][1]))
+    return sorted(writes, key=lambda write: write[0] not in {"body_mass", "mass_only"})
+
+
+def apply_native_overrides(world, sample):
+    writes = native_writes(world, world._model, sample)
+    if not writes:
+        return
+    constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)
+    for i, row in enumerate(sample.env_ids):
+        model = world._private_model(row)
+        for name, index, values in writes:
+            array = getattr(model, "body_mass" if name == "mass_only" else name)
+            if name == "body_mass":
+                model.body_inertia[index] *= values[i] / array[index]
+            array[index] = values[i]
+        if constants:
+            mj.mj_setConst(model, mj.MjData(model))
+    world._sim.rebind_models()
+    world._contact_valid[sample.env_ids] = False

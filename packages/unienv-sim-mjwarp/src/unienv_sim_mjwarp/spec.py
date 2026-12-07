@@ -2,13 +2,16 @@
 
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
+from unienv_sim.world.capabilities import LightingCapabilities
+from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
+
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        PhysicsCapabilities(devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
+        PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
                             body_pose_in_state=True, loop_closures=True, tendons=True,
-                            body_properties_per_env=True),
+                            body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
         components={kind: f"unienv_sim_mjwarp.components:{kind}" for kind in ("Contact", "BodyProperties")},
         overrides={kind: f"unienv_sim_mjwarp.nodes:{kind}" for kind in ("LinkPose", "JointState")},
@@ -16,7 +19,8 @@ BACKEND = BackendSpec(
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         RenderCapabilities(renderers=("raytrace",), devices=("cuda",), batched=True,
-                           pbr="base_color", env_map_lighting=False, splats=True),
+                           pbr="base_color", lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
+                               per_env=frozenset({"lights", "dome"})), splats=True),
         ("mjcf",),
     ),
     families=("mujoco",),

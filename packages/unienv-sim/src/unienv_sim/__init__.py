@@ -4,7 +4,7 @@ See docs/design/index.md in the repository for the design.
 """
 
 from .scene import *  # noqa: F401,F403
-from .world import (SimWorld, Renderer, RenderPipeline, PhysicsCapabilities, RenderCapabilities,
+from .world import (SimWorld, Renderer, RenderPipeline, PhysicsCapabilities, RenderCapabilities, LightingCapabilities,
                     EntityIndex, IndexMaps, make_world, make_env)
 from .assets import Asset, AssetHandle, Assets, AssetIR, AssetError, Diagnostic
 

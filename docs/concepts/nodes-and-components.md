@@ -26,8 +26,8 @@ The end-effector controller is a generic node too; see [Controllers](controllers
 
 ## How `make_env` composes nodes
 
-- Each node's observation is nested under the node's name, and so are actions and `info`. With **one** observation node, the observation is that node's value directly; with **one** action node, `env.step` takes that node's action directly. This is UniEnv's `CombinedWorldNode` convention.
-- Spaces exist after the first `reset()`, which builds the world.
+- Each node's observation is nested under the node's name, and so are actions and `info`. With **one** observation node, the observation is that node's value directly; with **one** action node, `env.step` takes that node's action directly. This is UniEnv's `CombinedWorldNode` convention. Use `make_env(..., direct_return=False)` to keep the node name even with one contributor.
+- Spaces are available when `make_env` returns: construction builds the scene and runs the node setup hooks without reading observations.
 - A node with a slower `control_timestep` than the scene is rejected; the scene's `control_dt` is the env's rate.
 - At most one `TaskNode` may be composed. Its `info["success"]`, a boolean of shape `(N,)`, is promoted to the top level of the env's `info`.
 - A node that declares `backends = {...}` is only accepted on those backends: with `required = True` (the default) it is an error elsewhere, with `required = False` it is skipped.
