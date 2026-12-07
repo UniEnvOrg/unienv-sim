@@ -64,7 +64,7 @@ The second run prints the summary by stage and diagnostic code, then the compari
 ```text
 {
   "export":   { "EXPORT_LOSS_ACTUATOR": 80, "EXPORT_LOSS_TENDON": 6, ..., "USD_STAGE_VALIDATED": 12, "failed": 0, "passed": 4 },
-  "import":   { "MJCF_GEOM_CONVENTION": 4, "UNSUPPORTED_ELEMENT": 7, "failed": 0, "passed": 4 },
+  "import":   { "MJCF_GEOM_CONVENTION": 4, "MJCF_TENDON_TRANSMISSION_REDUCED": 1, "UNSUPPORTED_ELEMENT": 6, "failed": 0, "passed": 4 },
   "ir-json":  { "failed": 0, "passed": 4 },
   "load":     { "CORPUS_NATIVE_LOAD_PASSED": 9, "failed": 0, "passed": 3 },
   "reimport": { "CORPUS_PARITY_LOSS": 113, "CORPUS_PARITY_MISMATCH": 3, ..., "failed": 1, "passed": 3 },

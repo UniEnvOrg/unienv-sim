@@ -38,10 +38,11 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - Drives use native PD where a DOF has one drive; when several actuators share a DOF, their separately clipped forces are summed.
 - Options: `timestep` (default: a divisor of `control_dt` no larger than 2 ms), `substeps`, `rigid` (Genesis rigid-solver options other than the ones the adapter manages: timestep, gravity, batched link information), `nyx_spp` and `nyx_denoise` for Nyx cameras, `logging_level`.
 - Seeding is `global`: one seed per batch, derived from the world seed.
-- **Slots.** `park` slots keep a native body per choice, held at separated park poses outside the view; activation restores the variant's logical state. `reload` slots load one build-time choice for all rows. Genesis's heterogeneous bindings assign variants at build with no API to switch them on a masked reset, so `native` slots are not advertised. Masked state writes and resets work; masked structural reload does not.
-- **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. `BodyProperties` sets masked mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset.
-- Scalar joint couplings and point / weld loop closures are restored from the IR (not lost in the URDF export). Geometry scale is uniform and fixed at build.
-- Not advertised: restitution, tendons, deformables, particles and splats. The portable `EEFPoseController` works, including its L1 replay state; there is no native IK override.
+- **Slots.** `park` slots keep a native body per choice, held at separated park poses outside the view; activation restores the variant's logical state. `reload` slots load one build-time choice for all rows. Genesis 1.4.6 assigns environments to variants once, at build, and its collider, kinematics and raster visibility tables all depend on that assignment, with no public remap on a masked reset; so `native` slots are not advertised. Masked state writes and resets work; masked structural reload does not.
+- **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. The rigid solver has no restitution coefficient, so nonzero restitution (in `ObjectSpec` or through `BodyProperties`) is rejected explicitly.
+- **Constraints and tendons.** Point / weld loop closures, scalar joint equalities and simple fixed tendons are restored from the IR (not lost in the URDF export). A force-free unbounded tendon measures length without a constraint; a fixed length on one or two scalar joints becomes a joint equality. For an MJCF position or velocity drive on a one-coordinate tendon, the importer projects the transmission onto that coordinate, preserving work along the equality (not how force is distributed away from it); this supports the Menagerie Panda hand and Robotiq 2F-85 drives. Tendon springs, damping, length intervals and spatial, nonlinear or irreducible transmissions are rejected with a diagnostic. Commands are physical targets: command the Panda fingers in metres, not raw MJCF controls (0–255).
+- **End-effector control.** `EEFPoseController` defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; `solver="portable"` selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.
+- Geometry scale is uniform and fixed at build. Not advertised: deformables, particles and splats.
 
 Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps full PBR materials on its rasterizer.
 
@@ -54,6 +55,7 @@ Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_target
 | `genesis.nyx` | RGB only | Albedo, scalar roughness / metallic; HDRI lighting from `Lighting.env_map` | CUDA; Nyx plugin |
 
 - For Nyx RGB with depth and segmentation, route those outputs to `genesis.raster` in `CameraSpec.outputs`.
+- For throughput, route all outputs to `genesis.batch` explicitly: the full-PBR raster variant renders environments one by one (its grid mode is one shared viewpoint, not independent cameras), and nothing silently downgrades `genesis.raster` materials. Madrona needs equal native render sizes within a scene and renders the full native batch before masks apply.
 - Camera transforms follow OpenCV; the rasterizer uses the pinhole projection directly. For non-centered or non-square-pixel intrinsics, batch and Nyx render a wider supersampled image and pick the nearest ray per output pixel.
 - The mask selects the returned rows; the native renderer may still render the full camera batch.
 - Segmentation ids are stable within a scene, with names in the output metadata.
@@ -76,7 +78,18 @@ From the package README: `packages/unienv-sim-genesis/examples/benchmark_fr3.py`
 | Nyx + raster | 8 | 3.92 | 10.04 | 9.5 | 2350 |
 | Nyx + raster | 64 | 3.75 | 10.10 | 59.4 | 2644 |
 
-VRAM is sampled per process after the rollout (physics, rendering and runtime; not peak or renderer-only). Masked RGB requests the even-numbered environments. Cold FR3 compiles took two to three minutes. Madrona's ray-tracing mode was not used: the installed wheel has no BVH kernel for this GPU, while its raster mode works.
+Masked camera passes at 320×240 (median ms):
+
+| Pass | 1 env | 8 envs | 64 envs |
+| --- | ---: | ---: | ---: |
+| OpenGL (raster) RGB | 6.56 | 11.17 | 56.35 |
+| Madrona (batch) RGB | 2.46 | 2.85 | 4.68 |
+| OpenGL RGB + depth + segmentation | 10.49 | 29.45 | 219.95 |
+| Madrona RGB + depth + segmentation | 2.97 | 4.46 | 5.27 |
+
+`examples/benchmark_grippers.py` drives the same portable gripper assets with the same physical command ramp on Genesis and MuJoCo, without external contacts: the Panda fingers' mutual mismatch stayed below 11.6 µm with 16.0 µm RMS / 34.8 µm maximum drift between the backends; the Robotiq 2F-85 driver joints stayed within 0.325 mrad, with 2.43 mrad RMS / 9.17 mrad maximum drift.
+
+For the FR3 table: VRAM is sampled per process after the rollout (physics, rendering and runtime; not peak or renderer-only). Masked RGB requests the even-numbered environments. Cold FR3 compiles took two to three minutes. Madrona's ray-tracing mode was not used: the installed wheel has no BVH kernel for this GPU, while its raster mode works.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim-genesis/examples/benchmark_fr3.py --renderer nyx --envs 8
@@ -91,6 +104,6 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 
 `UNIENV_GENESIS_TEST_DEVICE=cpu` runs the backend-specific suite on CPU. See the [support matrix](support-matrix.md#genesis) for the latest report.
 
-## Extending to multiphysics
+## Deformables and particles: in progress
 
-Soft bodies and particles would be separate bindings next to the rigid one, built from the canonical rest geometry, with masked vertex or particle state reads, writes and render synchronization. Each representation is to be advertised only after it passes an independent state round trip and reset probe.
+No deformable or particle capability is advertised. `packages/unienv-sim-genesis/DEFORMABLES.md` is the design review for Phase 5 on Genesis 1.4.6: FEM cloth that keeps the canonical triangle mesh first (it needs Genesis's GPU IPC coupler), FEM volumes from canonical tetrahedra, SPH / MPM liquids with a fixed particle capacity, and the core changes this needs (a versioned rest-geometry format, explicit particle material families). Each representation is to be advertised only after it passes an independent state round trip and reset probe.

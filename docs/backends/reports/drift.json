@@ -235,10 +235,10 @@
             "body_pose_in_state": true,
             "per_env_collision_toggle": false,
             "loop_closures": true,
-            "tendons": false,
+            "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": false
+            "body_properties_per_env": true
           },
           "asset_targets": [
             "urdf+glb"
@@ -247,7 +247,9 @@
             "Contact": "unienv_sim_genesis.components:Contact",
             "BodyProperties": "unienv_sim_genesis.components:BodyProperties"
           },
-          "overrides": {},
+          "overrides": {
+            "EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController"
+          },
           "world_type": "world"
         },
         "render": {
@@ -441,7 +443,7 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "passed",
-      "seconds": 15.208956037997268,
+      "seconds": 16.622856221045367,
       "drift": [
         {
           "reference": "mujoco",
@@ -579,7 +581,7 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "passed",
-      "seconds": 2.422458652028581,
+      "seconds": 2.616539612004999,
       "drift": [
         {
           "reference": "mujoco",

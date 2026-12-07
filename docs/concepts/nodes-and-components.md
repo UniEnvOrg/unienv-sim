@@ -47,7 +47,7 @@ class MyTask(TaskNode):
 
 ## Overrides of generic nodes
 
-A backend can replace a generic node with a native version for speed, registered under `PhysicsRole.overrides` (for example `{"LinkPose": "my_backend.nodes:FastLinkPose"}`) or under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. Constructing the generic class returns the override automatically; `impl="generic"` forces the generic version, which helps when debugging a mismatch. Override kinds on `main`: `JointState`, `LinkPose`, `RootPose`, `ActuatorTarget`, `EEFPoseController`. MuJoCo Warp registers native `LinkPose` and `JointState` overrides that read its GPU arrays directly.
+A backend can replace a generic node with a native version for speed, registered under `PhysicsRole.overrides` (for example `{"LinkPose": "my_backend.nodes:FastLinkPose"}`) or under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. Constructing the generic class returns the override automatically; `impl="generic"` forces the generic version, which helps when debugging a mismatch. Override kinds on `main`: `JointState`, `LinkPose`, `RootPose`, `ActuatorTarget`, `EEFPoseController`. MuJoCo Warp registers native `LinkPose` and `JointState` overrides that read its GPU arrays directly, and Genesis registers a native `EEFPoseController` (batched Genesis IK).
 
 ## Components
 

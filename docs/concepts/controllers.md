@@ -38,7 +38,7 @@ The action space metadata records `control="eef_pose"`, the mode, frame and rota
 
 The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use `solver="portable"` when the same action must produce the same joint targets on every simulator (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.
 
-On `main`, no backend registers a native controller; MuJoCo uses the portable solver. More solvers can be registered under the `unienv_sim.solvers` entry-point group; the core registers `portable`, `pyroki` and `numpy-dls`.
+On `main`, Genesis registers a native override (batched Genesis IK, the default there); MuJoCo and MuJoCo Warp use the portable solver. More solvers can be registered under the `unienv_sim.solvers` entry-point group; the core registers `portable`, `pyroki` and `numpy-dls`.
 
 ## Warm start as L1 state
 

@@ -37,10 +37,10 @@
             "body_pose_in_state": true,
             "per_env_collision_toggle": false,
             "loop_closures": true,
-            "tendons": false,
+            "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": false
+            "body_properties_per_env": true
           },
           "asset_targets": [
             "urdf+glb"
@@ -49,7 +49,9 @@
             "Contact": "unienv_sim_genesis.components:Contact",
             "BodyProperties": "unienv_sim_genesis.components:BodyProperties"
           },
-          "overrides": {},
+          "overrides": {
+            "EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController"
+          },
           "world_type": "world"
         },
         "render": {
@@ -151,36 +153,42 @@
         "native_handle": "genesis.Scene"
       },
       "counts": {
-        "skipped": 4,
-        "passed": 19
+        "passed": 20,
+        "skipped": 3
       }
     }
   },
   "counts": {
-    "skipped": 6,
-    "passed": 19
+    "passed": 20,
+    "skipped": 5
   },
   "results": [
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[genesis]",
-      "outcome": "skipped",
-      "seconds": 0.01611792400944978,
+      "outcome": "passed",
+      "seconds": 115.98154329301906,
       "backend": "genesis",
-      "message": "('unienv_sim/conformance/test_capabilities.py', 14, 'Skipped: tendons not claimed')",
-      "skip_reason": "tendons not claimed"
+      "assets": [
+        {
+          "asset": "coupled_finger",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
     },
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[genesis]",
       "outcome": "skipped",
-      "seconds": 0.015224249014863744,
+      "seconds": 0.016417803999502212,
       "backend": "genesis",
-      "message": "('unienv_sim/conformance/test_capabilities.py', 48, 'Skipped: declared, no fixture probe in this kit yet: pbr:full')",
-      "skip_reason": "declared, no fixture probe in this kit yet: pbr:full"
+      "message": "('unienv_sim/conformance/test_capabilities.py', 48, 'Skipped: declared, no fixture probe in this kit yet: override:EEFPoseController, pbr:full')",
+      "skip_reason": "declared, no fixture probe in this kit yet: override:EEFPoseController, pbr:full"
     },
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis]",
       "outcome": "passed",
-      "seconds": 137.21169723401545,
+      "seconds": 105.72640547601623,
       "backend": "genesis",
       "assets": [
         {
@@ -194,7 +202,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
       "outcome": "passed",
-      "seconds": 83.57408801600104,
+      "seconds": 2.1540074090007693,
       "backend": "genesis",
       "assets": [
         {
@@ -214,7 +222,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_body_properties[genesis]",
       "outcome": "passed",
-      "seconds": 3.9776169630058575,
+      "seconds": 18.28965730703203,
       "backend": "genesis",
       "assets": [
         {
@@ -234,7 +242,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[genesis]",
       "outcome": "passed",
-      "seconds": 8.139811147004366,
+      "seconds": 19.748893428972224,
       "backend": "genesis",
       "controller": {
         "action_contract": [
@@ -242,57 +250,57 @@
             "mode": "absolute",
             "frame": "base",
             "rotation": "quat_wxyz",
-            "max_position_m": 1.2036781332938235e-09,
-            "max_rotation_rad": 8.407429752766971e-09
+            "max_position_m": 1.4114082232142423e-08,
+            "max_rotation_rad": 7.908009387293438e-05
           },
           {
             "mode": "absolute",
             "frame": "base",
             "rotation": "axis_angle",
-            "max_position_m": 1.2036781332938235e-09,
-            "max_rotation_rad": 8.407429752766971e-09
+            "max_position_m": 1.4114082232142423e-08,
+            "max_rotation_rad": 7.918141791497984e-05
           },
           {
             "mode": "absolute",
             "frame": "world",
             "rotation": "quat_wxyz",
             "max_position_m": 4.053115843632896e-08,
-            "max_rotation_rad": 2.6611587342679975e-08
+            "max_rotation_rad": 6.56584261810243e-05
           },
           {
             "mode": "absolute",
             "frame": "world",
             "rotation": "axis_angle",
             "max_position_m": 4.053115843632896e-08,
-            "max_rotation_rad": 3.572576608480307e-08
+            "max_rotation_rad": 6.565987438166657e-05
           },
           {
             "mode": "delta",
             "frame": "base",
             "rotation": "quat_wxyz",
-            "max_position_m": 1.2036781356664633e-09,
-            "max_rotation_rad": 4.138889660796442e-08
+            "max_position_m": 1.4114082236745326e-08,
+            "max_rotation_rad": 1.7013358423083455e-06
           },
           {
             "mode": "delta",
             "frame": "base",
             "rotation": "axis_angle",
-            "max_position_m": 1.2036781356664633e-09,
-            "max_rotation_rad": 5.369055247083552e-08
+            "max_position_m": 1.4114082236745326e-08,
+            "max_rotation_rad": 1.7311840135043738e-06
           },
           {
             "mode": "delta",
             "frame": "world",
             "rotation": "quat_wxyz",
             "max_position_m": 4.053116007704712e-08,
-            "max_rotation_rad": 9.257635588215728e-08
+            "max_rotation_rad": 5.7890048099800365e-06
           },
           {
             "mode": "delta",
             "frame": "world",
             "rotation": "axis_angle",
             "max_position_m": 4.053116007704712e-08,
-            "max_rotation_rad": 3.507587186767367e-08
+            "max_rotation_rad": 5.9760768283115485e-06
           }
         ]
       },
@@ -308,30 +316,30 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[genesis]",
       "outcome": "passed",
-      "seconds": 16.103046959033236,
+      "seconds": 15.090407764015254,
       "backend": "genesis",
       "controller": {
         "tracks_reference_paths": {
           "circle": {
-            "rms_position_m": 0.0012903922470286489,
-            "max_position_m": 0.002023219596594572,
-            "rms_rotation_rad": 2.4974983858783162e-08,
-            "max_rotation_rad": 6.940435781643828e-08,
-            "mean_step_ms": 27.412029768674984
+            "rms_position_m": 0.001290466170758009,
+            "max_position_m": 0.0020232221577316523,
+            "rms_rotation_rad": 2.497602658024789e-08,
+            "max_rotation_rad": 6.940632601981633e-08,
+            "mean_step_ms": 23.92590691870282
           },
           "line": {
-            "rms_position_m": 0.0003069021331612021,
-            "max_position_m": 0.0003926721401512623,
-            "rms_rotation_rad": 1.7458063883424302e-09,
-            "max_rotation_rad": 2.7070770070025674e-09,
-            "mean_step_ms": 27.281296512592235
+            "rms_position_m": 0.00030689130653627217,
+            "max_position_m": 0.0003926685021724552,
+            "rms_rotation_rad": 1.74525904839129e-09,
+            "max_rotation_rad": 2.706393997797818e-09,
+            "mean_step_ms": 27.43917546904413
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
-            "rms_rotation_rad": 2.808589272262907e-08,
-            "max_rotation_rad": 4.470348358154297e-08,
-            "mean_step_ms": 28.276462306530448
+            "rms_rotation_rad": 7.977792847668752e-05,
+            "max_rotation_rad": 8.469820022583008e-05,
+            "mean_step_ms": 25.670767418887408
           }
         }
       },
@@ -347,7 +355,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[genesis]",
       "outcome": "passed",
-      "seconds": 1.1490311060042586,
+      "seconds": 1.2843780260009225,
       "backend": "genesis",
       "assets": [
         {
@@ -361,21 +369,21 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.0011887639702763408,
+      "seconds": 0.0011813299788627774,
       "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
       "skip_reason": "drift requires two backends"
     },
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.0010287550103385001,
+      "seconds": 0.0009917200077325106,
       "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
       "skip_reason": "drift requires two backends"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis-default]",
       "outcome": "passed",
-      "seconds": 20.888915933988756,
+      "seconds": 32.15301239400287,
       "backend": "genesis",
       "render_devices": [
         {
@@ -406,7 +414,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis-split]",
       "outcome": "passed",
-      "seconds": 5.330025296949316,
+      "seconds": 8.409808307013009,
       "backend": "genesis",
       "render_devices": [
         {
@@ -431,7 +439,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
       "outcome": "skipped",
-      "seconds": 0.016016554029192775,
+      "seconds": 0.01609628103324212,
       "backend": "genesis",
       "message": "('unienv_sim/conformance/test_render.py', 91, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
@@ -439,7 +447,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[genesis]",
       "outcome": "passed",
-      "seconds": 3.5497382280009333,
+      "seconds": 3.7118904770177323,
       "backend": "genesis",
       "assets": [
         {
@@ -459,7 +467,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[genesis]",
       "outcome": "skipped",
-      "seconds": 0.016107520001241937,
+      "seconds": 0.016223479993641376,
       "backend": "genesis",
       "message": "('unienv_sim/conformance/test_render.py', 155, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
@@ -467,7 +475,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[genesis]",
       "outcome": "passed",
-      "seconds": 9.236777323996648,
+      "seconds": 13.92166250597802,
       "backend": "genesis",
       "assets": [
         {
@@ -487,13 +495,13 @@
     {
       "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
       "outcome": "passed",
-      "seconds": 0.04560845301602967,
+      "seconds": 0.045880401972681284,
       "backend": "genesis"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[genesis-fused]",
       "outcome": "passed",
-      "seconds": 6.941345874976832,
+      "seconds": 7.196934332983801,
       "backend": "genesis",
       "assets": [
         {
@@ -525,7 +533,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[genesis-split]",
       "outcome": "passed",
-      "seconds": 2.6942664610105567,
+      "seconds": 3.059989945992129,
       "backend": "genesis",
       "assets": [
         {
@@ -545,7 +553,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.101354755985085,
+      "seconds": 1.1841743270051666,
       "backend": "genesis",
       "assets": [
         {
@@ -559,7 +567,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[genesis]",
       "outcome": "passed",
-      "seconds": 3.0036570460360963,
+      "seconds": 3.3480658830085304,
       "backend": "genesis",
       "assets": [
         {
@@ -573,7 +581,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[genesis]",
       "outcome": "passed",
-      "seconds": 1.9224049510085024,
+      "seconds": 2.2309088579786476,
       "backend": "genesis",
       "assets": [
         {
@@ -587,7 +595,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.0899896940391045,
+      "seconds": 1.1685553479765076,
       "backend": "genesis",
       "assets": [
         {
@@ -601,7 +609,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.273103467974579,
+      "seconds": 1.3653451679856516,
       "backend": "genesis",
       "assets": [
         {
@@ -621,7 +629,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
       "outcome": "passed",
-      "seconds": 1.9489902109780814,
+      "seconds": 2.1858239129942376,
       "backend": "genesis",
       "assets": [
         {

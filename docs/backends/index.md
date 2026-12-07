@@ -6,7 +6,7 @@ Each backend is a plugin package that registers a `BackendSpec` (see [Plugins](.
 | --- | --- | --- | --- |
 | [Reference](reference.md) | `unienv-sim` | physics + render; render-only `reference-camera` | Available. A kinematic contract test double, not a simulator. |
 | [MuJoCo](mujoco.md) | `unienv-sim-mujoco` | physics + render (`gl`, `filament`) | Available. |
-| [Genesis](genesis.md) | `unienv-sim-genesis` | physics + render (`raster`, `batch`, `nyx`) | Available. Rigid physics. |
+| [Genesis](genesis.md) | `unienv-sim-genesis` | physics + render (`raster`, `batch`, `nyx`) | Available. Rigid physics with fixed tendons and native IK; deformables in progress. |
 | [MuJoCo Warp](mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render (`raytrace`) | Available. Batched CUDA physics. |
 | [MJX](mjx.md) | `unienv-sim-mjx` | physics | In progress, not started on `main`. |
 | [Isaac Lab](isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | In progress, not started on `main`. |

@@ -34,7 +34,7 @@ The action layout is `(N, L * (3 + R) + G)`: for each of the `L` links, position
 
 ## Solvers
 
-MuJoCo has no built-in IK, so the default is the portable solver: PyRoki when the `ik` extra is installed, NumPy damped least squares otherwise. The example passes `NumpyDampedLeastSquaresIK()` explicitly to skip JAX compilation in a short script. Pass `solver="portable"` when actions must give identical joint targets on every backend, for comparisons and drift checks. The solver used is in `env.action_space.metadata["solver"]`.
+MuJoCo has no built-in IK, so the default there is the portable solver (on Genesis, the default is its native batched IK override): PyRoki when the `ik` extra is installed, NumPy damped least squares otherwise. The example passes `NumpyDampedLeastSquaresIK()` explicitly to skip JAX compilation in a short script. Pass `solver="portable"` when actions must give identical joint targets on every backend, for comparisons and drift checks. The solver used is in `env.action_space.metadata["solver"]`.
 
 Both portable solvers bound the solution by the joint limits intersected with the actuators' control ranges, start from the controller's warm start and the current joints, and report `unreachable` when the residual stays above 1 mm or 0.01 rad. That flag is local: another IK branch might reach the pose. Portable IK does not avoid collisions.
 

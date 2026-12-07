@@ -149,7 +149,7 @@
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mujoco]",
       "outcome": "passed",
-      "seconds": 0.45591955800773576,
+      "seconds": 0.3658257170172874,
       "backend": "mujoco",
       "assets": [
         {
@@ -169,13 +169,13 @@
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
       "outcome": "passed",
-      "seconds": 0.017647950997343287,
+      "seconds": 0.017402716010110453,
       "backend": "mujoco"
     },
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16821697098203003,
+      "seconds": 0.1692886030068621,
       "backend": "mujoco",
       "assets": [
         {
@@ -195,7 +195,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3404048229858745,
+      "seconds": 0.3069116960396059,
       "backend": "mujoco",
       "assets": [
         {
@@ -227,7 +227,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_body_properties[mujoco]",
       "outcome": "passed",
-      "seconds": 0.17149922900716774,
+      "seconds": 0.16770081999129616,
       "backend": "mujoco",
       "assets": [
         {
@@ -259,7 +259,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mujoco]",
       "outcome": "passed",
-      "seconds": 1.0013732819934376,
+      "seconds": 1.0370053799706511,
       "backend": "mujoco",
       "controller": {
         "action_contract": [
@@ -339,7 +339,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
       "outcome": "passed",
-      "seconds": 3.9840513940143865,
+      "seconds": 3.8605135430116206,
       "backend": "mujoco",
       "controller": {
         "tracks_reference_paths": {
@@ -348,21 +348,21 @@
             "max_position_m": 0.0020268892403692007,
             "rms_rotation_rad": 2.5017008908889693e-08,
             "max_rotation_rad": 6.941518648773126e-08,
-            "mean_step_ms": 7.796776906252489
+            "mean_step_ms": 6.722152069050935
           },
           "line": {
             "rms_position_m": 0.0003073374682571739,
             "max_position_m": 0.0003932953404728323,
             "rms_rotation_rad": 1.746085498410821e-09,
             "max_rotation_rad": 2.7080955256053585e-09,
-            "mean_step_ms": 6.4989466623956105
+            "mean_step_ms": 6.95013335589465
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 8.692344621863413e-09,
             "max_rotation_rad": 1.4901161193847656e-08,
-            "mean_step_ms": 6.566573969030287
+            "mean_step_ms": 6.71668080631207
           }
         }
       },
@@ -384,7 +384,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.18630539701553062,
+      "seconds": 0.17256632598582655,
       "backend": "mujoco",
       "assets": [
         {
@@ -404,21 +404,21 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.0020172980439383537,
+      "seconds": 0.001383420982165262,
       "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
       "skip_reason": "drift requires two backends"
     },
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.001629992009839043,
+      "seconds": 0.0010765419865492731,
       "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
       "skip_reason": "drift requires two backends"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco-default]",
       "outcome": "passed",
-      "seconds": 1.699403576028999,
+      "seconds": 4.62464057203033,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -454,7 +454,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.37900774501031265,
+      "seconds": 0.3454746169736609,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -484,7 +484,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
       "outcome": "passed",
-      "seconds": 0.547793396981433,
+      "seconds": 0.3920464590191841,
       "backend": "mujoco",
       "assets": [
         {
@@ -504,7 +504,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4474738069984596,
+      "seconds": 0.3956578620127402,
       "backend": "mujoco",
       "assets": [
         {
@@ -524,7 +524,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3035561590222642,
+      "seconds": 0.27449617598904297,
       "backend": "mujoco",
       "assets": [
         {
@@ -544,7 +544,7 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[mujoco]",
       "outcome": "passed",
-      "seconds": 0.24508141400292516,
+      "seconds": 0.21659056999487802,
       "backend": "mujoco",
       "assets": [
         {
@@ -564,13 +564,13 @@
     {
       "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
       "outcome": "passed",
-      "seconds": 0.044427630986319855,
+      "seconds": 0.04397401597816497,
       "backend": "mujoco"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.5947131829743739,
+      "seconds": 0.5850225359899923,
       "backend": "mujoco",
       "assets": [
         {
@@ -602,7 +602,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.33599074999801815,
+      "seconds": 0.3344388020050246,
       "backend": "mujoco",
       "assets": [
         {
@@ -622,7 +622,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.17292829602956772,
+      "seconds": 0.1719899739837274,
       "backend": "mujoco",
       "assets": [
         {
@@ -642,7 +642,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mujoco]",
       "outcome": "passed",
-      "seconds": 0.21990233301767148,
+      "seconds": 0.20403108099708334,
       "backend": "mujoco",
       "assets": [
         {
@@ -662,7 +662,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mujoco]",
       "outcome": "passed",
-      "seconds": 0.2772910109779332,
+      "seconds": 0.1783179719641339,
       "backend": "mujoco",
       "assets": [
         {
@@ -682,7 +682,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.30862576997606084,
+      "seconds": 0.24944585503544658,
       "backend": "mujoco",
       "assets": [
         {
@@ -702,7 +702,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.47674422900308855,
+      "seconds": 0.28723882799386047,
       "backend": "mujoco",
       "assets": [
         {
@@ -734,7 +734,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
       "outcome": "passed",
-      "seconds": 0.12966875903657638,
+      "seconds": 0.12229877099161968,
       "backend": "mujoco",
       "assets": [
         {
