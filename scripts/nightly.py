@@ -20,7 +20,7 @@ import sys
 import time
 import tomllib
 
-from nightly_gpu import NEEDS, Deferred, admit, need
+from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ENVS = {
@@ -491,7 +491,7 @@ def run(args, directory):
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
         runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
-        job = execute(name, command, directory, runtime_env, args, gpu=need(name))
+        job = execute(name, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
         job.update(timestamp=now(), source_commit=source, report=report.name)
         raw[name] = None if job["status"] == "deferred" else conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
@@ -590,7 +590,8 @@ def main(argv=None):
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},
-                                  "pinned_to_gpu0": [k for k, v in NEEDS.items() if v.primary_only]}}, indent=2))
+                                  "pinned_to_gpu0": [k for k, v in SUITE_NEEDS.items() if v.primary_only],
+                                  "pairing_roles_pinned_to_gpu0": [k for k, v in NEEDS.items() if v.primary_only]}}, indent=2))
         return 0
     directory = None
     try:

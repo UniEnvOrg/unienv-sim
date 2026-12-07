@@ -28,6 +28,12 @@ def need(*backends):
                 any(NEEDS[name].primary_only for name in backends))
 
 
+# The complete Genesis suite mixes deformable solvers and all three renderers.
+# On this shared verifier the 3080 lost enough headroom during that workload to
+# OOM and then abort in Madrona. Keep the lighter split pairings eligible there.
+SUITE_NEEDS = {**NEEDS, "genesis": Need(NEEDS["genesis"].free_mib, primary_only=True)}
+
+
 @dataclass(frozen=True)
 class GPU:
     index: int
@@ -75,8 +81,7 @@ class Deferred(TimeoutError):
 def admit(requirement, *, preferred, fallbacks, threshold, timeout, poll):
     start = time.monotonic()
     deadline = start + timeout
-    # Kit timed out on the RTX 3080; it and its pairings are GPU 0 only,
-    # including when the operator prefers GPU 1 for the other jobs.
+    # Keep pinned jobs on physical GPU 0, even when the operator prefers GPU 1.
     choices = (0,) if requirement.primary_only else (preferred, *fallbacks)
     cards = {}
     while (remaining := deadline - time.monotonic()) > 0:

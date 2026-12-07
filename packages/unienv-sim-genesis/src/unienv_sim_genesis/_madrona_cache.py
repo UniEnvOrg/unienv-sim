@@ -30,8 +30,8 @@ def madrona_kernel_cache(device):
 
     path = _cache_dir(torch.cuda.get_device_properties(device), version("gs-madrona"), torch.version.cuda)
     path.mkdir(parents=True, exist_ok=True)
-    # Upstream writes its cubins directly. A second UniEnv process must not
-    # read a cache file while the first is compiling it.
+    # Serialize cold builds for the same compile target so concurrent jobs
+    # reuse the first cubin rather than starting duplicate CUDA JIT work.
     with _BUILD_LOCK, (path / "build.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         prev = os.environ.get(_CACHE_ENV)

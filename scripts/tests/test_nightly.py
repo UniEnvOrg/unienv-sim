@@ -124,6 +124,8 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     assert nightly.main(["--plan", "--output-dir", str(tmp_path / "absent")]) == 0
     plan = json.loads(capsys.readouterr().out)
     assert set(plan["interpreters"]) == set(nightly.DEFAULT_ENVS)
+    assert set(plan["gpu"]["pinned_to_gpu0"]) == {"isaaclab", "genesis"}
+    assert plan["gpu"]["pairing_roles_pinned_to_gpu0"] == ["isaaclab"]
     assert not (tmp_path / "absent").exists()
 
 
@@ -162,6 +164,15 @@ def test_kit_and_kit_pair_ignore_fallback_even_with_other_preferred(monkeypatch)
         with pytest.raises(nightly.Deferred, match=r"GPU 0: 16000 MiB free, 10% busy") as exc:
             nightly_gpu.admit(requirement, preferred=1, fallbacks=(0,), threshold=50, timeout=.015, poll=.005)
         assert "GPU 1" not in str(exc.value)
+
+
+def test_genesis_suite_pins_gpu0_without_pinning_split_pairings(monkeypatch):
+    primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 21000, 10)
+    spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 18000, 2)
+    monkeypatch.setattr(nightly_gpu, "probe", lambda **_: {0: primary, 1: spare})
+    args = dict(preferred=1, fallbacks=(0,), threshold=50, timeout=.1, poll=.01)
+    assert nightly_gpu.admit(nightly.SUITE_NEEDS["genesis"], **args)[0] == primary
+    assert nightly_gpu.admit(nightly.need("genesis", "mujoco"), **args)[0] == spare
 
 
 def test_gpu_selection_is_passed_to_child(tmp_path, monkeypatch):

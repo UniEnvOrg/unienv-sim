@@ -63,9 +63,13 @@ other work is running if it has enough free VRAM and its utilization is at or
 below `--max-gpu-utilization` (default 50%). `--plan` shows the per-backend
 VRAM floors; split pairings require the sum of the two budgets. These are
 admission checks, not reservations. The runner prefers physical GPU 0, falls
-back to GPU 1 where supported, and pins Kit and its pairings to GPU 0 (Kit did
-not start reliably on this host's RTX 3080). Use `--preferred-gpu`, repeatable
-`--fallback-gpu`, or `--no-gpu-fallback` to change selection for other jobs.
+back to GPU 1 where supported. Kit and its pairings are pinned to GPU 0 (Kit
+has not started reliably on this host's RTX 3080). The Genesis conformance
+job is also pinned to GPU 0: the 3080 ran the renderer probes, but other work
+on the shared card left the full deformables/render suite without enough
+VRAM. Genesis split pairings still use normal admission. Use `--preferred-gpu`,
+repeatable `--fallback-gpu`, or `--no-gpu-fallback` to change selection for other
+jobs.
 A job that cannot be admitted within `--gpu-wait` (default 60 seconds) is
 marked **deferred**, not failed; the runner moves on to the next job.
 
@@ -76,9 +80,11 @@ publish tiers.
 
 Every run writes `summary.json`, `summary.md`, raw reports and child logs in a
 UTC-dated directory, including the selected physical GPU and admission wait
-for each GPU job. Stdout is one result line with regression names and deferred
-jobs. The exit status is nonzero for a failed check or drift regression; a
-run with only deferrals shows `DEFERRED` and exits zero, not `PASSED`. A full
+for each GPU job. Pytest logs the active test and writes native stderr directly
+to the job log; a terminated child also records its signal in the log and
+summary. Stdout is one result line with regression names and deferred jobs.
+The exit status is nonzero for a failed check or drift regression; a run with
+only deferrals shows `DEFERRED` and exits zero, not `PASSED`. A full
 run with no deferrals refreshes `docs/backends/reports/<backend>.json` and
 `nightly-pairings.json`, including failed results rather than retaining a stale
 passing tier. A deferred run retains the previous support snapshot. The runner
