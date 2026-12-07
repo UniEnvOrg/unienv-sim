@@ -126,6 +126,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._host = self._cached = self._space = self._index = self.world_state = None
         self._contact_cache = None
+        self._sensor_motion_readers = {}
         self._spec = mj.MjSpec()
         self._spec.compiler.alignfree = False
         self._spec.compiler.fusestatic = False
@@ -251,9 +252,12 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         SimWorld.after_reset(self, seed=seed, mask=mask, **kwargs)
 
     def _sensor_motion(self, entity, link):
-        from unienv_sim_mujoco.sensors import motion
+        from .sensors import motion
 
-        return motion(self, entity, link)
+        key = entity, link
+        if key not in self._sensor_motion_readers:
+            self._sensor_motion_readers[key] = motion(self, *key)
+        return self._sensor_motion_readers[key](self.world_state.data)
 
     def _sensor_joint_effort(self, entity, names):
         from unienv_sim_mujoco.sensors import joint_effort

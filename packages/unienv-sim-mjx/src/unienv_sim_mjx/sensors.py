@@ -5,7 +5,22 @@ import jax.numpy as jnp
 import numpy as np
 from mujoco.mjx._src import smooth, support
 from unienv_sim.nodes.sensors import inverse_rotate
-from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.state.kinematics import _cross, compose_pose
+
+
+def motion(world, entity, link):
+    bid = world._ordinary[entity].body_id(world._host, link)
+    root = int(world._host.body_rootid[bid])
+
+    @jax.jit
+    def read(data):
+        pose = jnp.concatenate((data.xpos[:, bid], data.xquat[:, bid]), axis=-1)
+        spatial = data.cvel[:, bid]
+        omega = spatial[:, :3]
+        velocity = spatial[:, 3:] + _cross(omega, pose[:, :3] - data.subtree_com[:, root], world.backend)
+        return pose, velocity, omega
+
+    return read
 
 
 def wrench(world, entity, link):

@@ -64,6 +64,15 @@ class _Sensor(_GenericNode):
         return self._box(shape, low=low, meta=metadata(signal, source=self.name,
                                                       computed=self.computed, **extras))
 
+    def _compute(self, pure):
+        # Avoid issuing one separate device launch for each small quaternion
+        # operation when a JAX world is used via the stateful node composer.
+        if self.world.backend_name == "mjx":
+            import jax
+
+            return jax.jit(pure)
+        return pure
+
     def _as_value(self, key, array):
         return self._array(array, self.observation_space[key].dtype)
 
@@ -89,11 +98,15 @@ class _Mounted(_Sensor):
     def _bind_mount(self):
         self._local_pose = self._array((*self.pose.position, *self.pose.quat), self.backend.default_floating_dtype)
         self._mount_index = self.world.index[self.mount[0]].body_names.index(self.mount[1])
+        self._transform_pose = self._compute(self._compose_mount)
 
     def _link_pose(self):
         return self.world.body_poses(self.mount[0])[:, self._mount_index]
 
     def _sensor_pose(self, parent):
+        return self._transform_pose(parent)
+
+    def _compose_mount(self, parent):
         return compose_pose(parent, self._local_pose, self.backend)
 
 
@@ -118,19 +131,23 @@ class IMUNode(_Mounted):
         })
         if self.computed == "derived":
             self._gravity = self._array(self.world.scene.physics.gravity, self.observation_space["specific_force"].dtype)
+            self._transform_motion = self._compute(self._point_motion)
+            self._accel_reading = self._compute(self._pack)
             self.after_reset(mask=mask)
 
     def _motion(self):
+        return self._transform_motion(*self.world._sensor_motion(*self.mount))
+
+    def _point_motion(self, link, linear, omega):
         xp = self.backend
-        link, linear, omega = self.world._sensor_motion(*self.mount)
-        pose = self._sensor_pose(link)
+        pose = self._compose_mount(link)
         return pose, linear + _cross(omega, pose[:, :3] - link[:, :3], xp), omega
 
     def after_reset(self, *, priority=0, mask=None):
         if self.computed != "derived":
             return
         pose, velocity, omega = self._motion()
-        reading = self._pack(pose, omega, velocity * 0 + np.nan)
+        reading = self._accel_reading(pose, omega, velocity * 0 + np.nan)
         if mask is None or not hasattr(self, "_velocity"):
             self._velocity, self._reading = velocity, reading
         else:
@@ -154,7 +171,7 @@ class IMUNode(_Mounted):
     def post_environment_step(self, dt, *, priority=0):
         if self.computed == "derived":
             pose, velocity, omega = self._motion()
-            self._reading = self._pack(pose, omega, (velocity - self._velocity) / dt)
+            self._reading = self._accel_reading(pose, omega, (velocity - self._velocity) / dt)
             self._velocity = velocity
 
     def get_observation(self):
@@ -181,11 +198,14 @@ class ForceTorqueNode(_Mounted):
                             units=["N"] * 3 + ["N*m"] * 3, sign="parent_on_child", order=["Fx", "Fy", "Fz", "Tx", "Ty", "Tz"])})
         if self.computed == "derived":
             self._read_wrench = self.world._sensor_wrench(*self.mount)
+            self._convert_wrench = self._compute(self._local_wrench)
 
     def get_observation(self):
+        return self._convert_wrench(*self._read_wrench())
+
+    def _local_wrench(self, pose, origin, force, torque):
         # Constraint snapshot: body pose and force/torque about a world-space reference.
-        pose, origin, force, torque = self._read_wrench()
-        sensor = self._sensor_pose(pose)
+        sensor = self._compose_mount(pose)
         xp = self.backend
         torque = torque - _cross(sensor[:, :3] - origin, force, xp)
         return {"wrench": self._as_value("wrench", xp.concat((inverse_rotate(sensor[:, 3:], force, xp),
