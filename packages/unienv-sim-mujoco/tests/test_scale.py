@@ -12,7 +12,7 @@ from unienv_sim.conformance.helpers import mechanism
 
 def test_native_spec_scale_preserves_density_of_authored_and_inferred_inertia():
     mj = pytest.importorskip("mujoco")
-    from unienv_sim_mujoco._scale import scale_spec
+    from unienv_sim_mujoco.scaling import scale_spec
 
     xml = '''<mujoco>
     <asset><mesh name="tet" scale="1 2 3" refpos=".1 .2 .3" vertex="0 0 0  1 0 0  0 1 0  0 0 1"/></asset>
@@ -97,7 +97,6 @@ def test_fixed_scale_and_full_reload_keep_asset_and_placement_separate():
             w2.close()
     finally:
         w.close()
-
 
 
 def test_scale_applies_to_sampled_asset_units_on_masked_reset():

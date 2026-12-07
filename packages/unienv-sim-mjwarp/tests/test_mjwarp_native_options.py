@@ -7,11 +7,11 @@ def test_mjoption_reaches_warp_translation():
     mj = pytest.importorskip('mujoco')
     mjw = pytest.importorskip('mujoco_warp')
     wp = pytest.importorskip('warp')
-    from unienv_sim_mujoco._native_options import apply, observe
+    from unienv_sim_mujoco.options import apply, observe
 
     spec = mj.MjSpec.from_string('''<mujoco><worldbody><body><freejoint/>
       <geom type="sphere" size=".1" mass="1"/></body></worldbody></mujoco>''')
-    apply(mj, spec.option, {'iterations': 13, 'noslip_iterations': 3, 'tolerance': 2e-6}, 'mjwarp')
+    apply(mj, spec.option, {'iterations': 13, 'noslip_iterations': 3, 'tolerance': 2e-6}, 'mjwarp', native=mjw)
     model = spec.compile()
     with wp.ScopedDevice('cpu'):
         translated = mjw.put_model(model)

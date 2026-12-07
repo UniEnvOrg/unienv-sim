@@ -1,17 +1,21 @@
 """Device-resident MJX state and pure operations on a single compiled topology."""
 from typing import NamedTuple
 
-from ._jax import jax, jnp
-from mujoco import mjtStage, mjx
+from ._jax import jax, jnp  # isort: skip
+# isort: split
 import numpy as np
-
+from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim.state.layout import joint_slices
+from unienv_sim_mujoco.bindings import (
+    TARGET_FIELD_BY_KIND,
+    quaternion_slices,
+    resolve_actuator_ids,
+)
 
-TARGET_FIELDS = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
+from ._upstream import data_field
 
 
 class MjxState(NamedTuple):
@@ -23,6 +27,30 @@ class MjxState(NamedTuple):
 
 def select_rows(old, new, mask):
     return jnp.where(mask.reshape((len(mask),) + (1,) * (old.ndim - 1)), new, old)
+
+
+def put_properties(state, writes, mask):
+    """Apply a static sequence of model column edits in one dispatch."""
+    params = dict(state.parameters)
+    for name, index, value in writes:
+        if name == "body_mass":
+            a = params["body_mass"][(slice(None), *index)]
+            ni = (slice(None), *index, slice(None))
+            inertia = params["body_inertia"]
+            scale = jnp.where(a > 0, value / jnp.where(a > 0, a, 1), 1.)
+            params["body_inertia"] = inertia.at[ni].set(inertia[ni] * scale[..., None])
+        name = "body_mass" if name == "mass_only" else name
+        dest = (slice(None), *index)
+        a = params[name]
+        params[name] = a.at[dest].set(value if mask is None else select_rows(a[dest], value, mask))
+    # Preserve every unselected inertia row when the mass path also scaled it.
+    if mask is not None:
+        params["body_inertia"] = select_rows(state.parameters["body_inertia"], params["body_inertia"], mask)
+    d = state.data
+    return state._replace(parameters=params, contact_valid=(jnp.zeros_like(state.contact_valid) if mask is None
+                                                             else state.contact_valid & ~mask),
+                          data=d.replace(qacc_warmstart=(jnp.zeros_like(d.qacc_warmstart) if mask is None else
+                                         jnp.where(mask[:, None], 0., d.qacc_warmstart))))
 
 
 def _unit(q):
@@ -53,7 +81,7 @@ class MjxFuncWorld(FuncWorld):
         self._mocap_ids = host.body_mocapid[self._mocap_bodies].copy()
         self._acts = tuple((p, k, np.array([(i, aid, scale) for i, (aid, scale) in enumerate(p.control)
                                            if p.ir.actuators[i].kind == k]).reshape(-1, 3))
-                           for p in entities.values() if p.present for k in TARGET_FIELDS)
+                           for p in entities.values() if p.present for k in TARGET_FIELD_BY_KIND)
         self._body_dofs = np.flatnonzero(host.body_dofnum[host.body_weldid] > 0)
         self._simple_bodies = np.flatnonzero(host.body_simple == 2)
         self._simple_joints = np.flatnonzero(host.body_simple[host.jnt_bodyid] == 2)
@@ -61,7 +89,7 @@ class MjxFuncWorld(FuncWorld):
                                  for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
         self._template = mjx.make_data(host, device=device, impl="jax")
         self._unconstrained_acc_sensors = (
-            not self._template._impl.efc_J.size
+            not data_field(self._template, "efc_J").size
             and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC)
         )
         data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
@@ -109,7 +137,7 @@ class MjxFuncWorld(FuncWorld):
             raise ValueError("mjx: expected one value array per control")
         normalized, arrays = [], []
         for (entity, kind, ids), values in zip(controls, targets):
-            if kind not in TARGET_FIELDS:
+            if kind not in TARGET_FIELD_BY_KIND:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.actuator_indices(entity, kind, ids)
             values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
@@ -235,7 +263,7 @@ class MjxFuncWorld(FuncWorld):
             return d.qvel[:, p.v]
         targets = jnp.zeros((self.batch_size, len(p.control)), dtype=d.ctrl.dtype)
         for part, kind, mapping in self._acts:
-            if part is p and TARGET_FIELDS[kind] == k and len(mapping):
+            if part is p and TARGET_FIELD_BY_KIND[kind] == k and len(mapping):
                 i, aid = mapping[:, :2].astype(np.int32).T
                 targets = targets.at[:, i].set(d.ctrl[:, aid] / mapping[:, 2])
         return targets
@@ -263,10 +291,10 @@ class MjxFuncWorld(FuncWorld):
                 value = select_rows(a[:, idx], value, mask)
             return a.at[:, idx].set(value)
 
-        for name, fields in fields.items():
+        for name, patch in fields.items():
             entity = self.aliases.get(name, name)
             p = self.entities[entity]
-            changes = {k: v for k, v in fields.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}
+            changes = {k: v for k, v in patch.items() if k not in (f.BODY_POSE, f.SLOT_CHOICE, f.ACTIVE)}
             if not p.present:
                 if f.ROOT_POSE in changes:
                     q = changes[f.ROOT_POSE]
@@ -294,15 +322,13 @@ class MjxFuncWorld(FuncWorld):
                 d = d.replace(qvel=put(d.qvel, slice(p.vroot, p.vroot+6), jnp.concatenate((twist[:, :3], local), -1)))
             if f.JOINT_POS in changes:
                 q = changes[f.JOINT_POS]
-                for start, width, _, _ in joint_slices(p.ir).values():
-                    if width in (4, 7):
-                        coords = slice(start+width-4, start+width)
-                        q = q.at[:, coords].set(_unit(q[:, coords]))
+                for coords in quaternion_slices(p.ir):
+                    q = q.at[:, coords].set(_unit(q[:, coords]))
                 d = d.replace(qpos=put(d.qpos, p.q, q))
             if f.JOINT_VEL in changes:
                 d = d.replace(qvel=put(d.qvel, p.v, changes[f.JOINT_VEL]))
             for part, kind, mapping in self._acts:
-                key = TARGET_FIELDS[kind]
+                key = TARGET_FIELD_BY_KIND[kind]
                 if part is p and key in changes and len(mapping):
                     i, aid = mapping[:, :2].astype(np.int32).T
                     d = d.replace(ctrl=put(d.ctrl, aid, changes[key][:, i] * mapping[:, 2]))
@@ -315,14 +341,11 @@ class MjxFuncWorld(FuncWorld):
 
     def actuator_indices(self, entity, kind, actuator_ids):
         p = self.entities[self.aliases.get(entity, entity)]
-        allowed = tuple(i for i, a in enumerate(p.ir.actuators) if a.kind == kind)
-        ids = allowed if actuator_ids is None else tuple(actuator_ids)
-        if len(set(ids)) != len(ids) or any(not isinstance(i, (int, np.integer)) or i not in allowed for i in ids):
-            raise ValueError(f"mjx: incompatible {kind} actuator IDs for {entity!r}: {ids}")
+        ids = resolve_actuator_ids(p.ir, entity, kind, actuator_ids, "mjx")
         return p, np.asarray(ids, dtype=np.int32)
 
     def set_actuator_targets(self, state, entity, kind, values, actuator_ids=None, mask=None):
-        if kind not in TARGET_FIELDS:
+        if kind not in TARGET_FIELD_BY_KIND:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
         _, ids = self.actuator_indices(entity, kind, actuator_ids)
         values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
@@ -334,8 +357,8 @@ class MjxFuncWorld(FuncWorld):
     def _set_targets(self, state, entity, kind, values, actuator_ids, mask):
         p, ids = self.actuator_indices(entity, kind, actuator_ids)
         if not p.present:
-            targets = state.inactive[p.entity][TARGET_FIELDS[kind]]
-            return self.write_state(state, {entity: {TARGET_FIELDS[kind]: targets.at[:, ids].set(values)}}, mask)
+            targets = state.inactive[p.entity][TARGET_FIELD_BY_KIND[kind]]
+            return self.write_state(state, {entity: {TARGET_FIELD_BY_KIND[kind]: targets.at[:, ids].set(values)}}, mask)
         aid, scale = np.asarray([p.control[i] for i in ids]).T
         aid = aid.astype(np.int32)
         ctrl = state.data.ctrl
@@ -345,7 +368,7 @@ class MjxFuncWorld(FuncWorld):
         return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))
 
     def _net_contact(self, d):
-        contacts = d._impl.contact  # MJX 4.0.1 JAX DataImpl, not the Warp representation
+        contacts = data_field(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
         result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
         if not len(contacts.dim):
             return result
@@ -354,7 +377,7 @@ class MjxFuncWorld(FuncWorld):
             if not len(ids):
                 continue
             width = (max(1, 2*(dim-1)) if self.model.opt.cone == mjx.ConeType.PYRAMIDAL else dim)
-            force = d._impl.efc_force[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+            force = data_field(d, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
             if width == 1:
                 force = jnp.pad(force, ((0, 0), (0, 2)))
             elif self.model.opt.cone == mjx.ConeType.PYRAMIDAL:
@@ -398,6 +421,6 @@ class MjxFuncWorld(FuncWorld):
         dof = dof.at[m.jnt_dofadr[joints]].set(1 / mass[m.jnt_bodyid[joints]])
         params.update(body_invweight0=body, dof_invweight0=dof)
         if m.ntendon:
-            jac = d._impl.ten_J
+            jac = data_field(d, "ten_J")
             params["tendon_invweight0"] = jnp.einsum("bi,ij,bj->b", jac, inv, jac)
         return params

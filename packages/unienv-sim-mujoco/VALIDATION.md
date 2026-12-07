@@ -10,9 +10,9 @@ RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the default NVIDIA devi
 two-live-world GPU probe explicitly selected the RTX 3080.
 
 ```sh
-MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
+python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance \
   --backend mujoco --report /tmp/mujoco.json
-MUJOCO_GL=egl python -m pytest packages/unienv-sim-mujoco/tests
+python -m pytest packages/unienv-sim-mujoco/tests
 ```
 
 - Physics: persistent batched `MjData` with row-local fields expanded as needed;
@@ -27,7 +27,7 @@ MUJOCO_GL=egl python -m pytest packages/unienv-sim-mujoco/tests
   RGBA edits, shadowed/unshadowed cards, HDR reduction and per-row light capacity.
   Filament texture tests vary one layer at a time: base color, normal, packed
   metallic/roughness, occlusion and emission. Geometric normals are reconstructed
-  from depth, not taken from appearance shaders. OSMesa is not verified.
+  from depth, not taken from appearance shaders. OSMesa uses the public MuJoCo context, requires libOSMesa, and passed projection and multi-viewport rebuild checks with Mesa 25.1.7 in a fresh process.
 - Rod, cloth and volume state/attachment tests cover point flexes. Only cloth
   self-collision is claimed. The split proxy path does not make physics state
   native to the renderer.

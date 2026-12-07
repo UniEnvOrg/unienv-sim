@@ -50,16 +50,16 @@ def describe(value):
 
 
 def mj_options(name):
-    import mujoco as mj
-
-    from unienv_sim_mujoco._native_options import ENUMS as MUJOCO_ENUMS, enum_values
+    from unienv_sim_mujoco.model import mj
+    from unienv_sim_mujoco.options import ENUMS as MUJOCO_ENUMS
+    from unienv_sim_mujoco.options import enum_values
 
     native, version_names = None, ['mujoco']
     if name == 'mjwarp':
-        from mujoco_warp._src import types as native
+        import mujoco_warp as native
         version_names.append('mujoco-warp')
     elif name == 'mjx':
-        from mujoco.mjx._src import types as native
+        from mujoco import mjx as native
         version_names.append('mujoco-mjx')
     o = mj.MjSpec().option
     rules = {}

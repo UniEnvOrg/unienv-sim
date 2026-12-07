@@ -26,9 +26,8 @@ class Cuda:
     def _tensor(self, value, dtype=None):
         if isinstance(value, np.ndarray) and not value.flags.writeable:
             value = value.copy()
-        if not isinstance(value, (torch.Tensor, np.ndarray, list, tuple, int, float, bool)):
-            if hasattr(value, "__dlpack__"):
-                value = torch.from_dlpack(value)
+        if not isinstance(value, (torch.Tensor, np.ndarray, list, tuple, int, float, bool)) and hasattr(value, "__dlpack__"):
+            value = torch.from_dlpack(value)
         return torch.as_tensor(value, dtype=dtype, device=self.device).detach()
 
     def _mask(self, mask):

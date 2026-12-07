@@ -1,12 +1,12 @@
 """MuJoCo-family handlers for additions to an assembled MjSpec."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
+from unienv_sim.nodes.generic import _match
 from unienv_sim.scene import AfterCompile
 
 from .model import mj
-from .sensors import host_model
 
 _SITE_TYPES = {"accelerometer", "gyro", "framequat", "force", "torque", "touch", "rangefinder"}
 _JOINT_TYPES = {"jointactuatorfrc", "jointpos", "jointvel"}
@@ -38,10 +38,6 @@ def part_for(context, entity):
     return part
 
 
-def body_name(part, link):
-    return part.wrapper if link == part.root_name else part.prefix + part.body_map.get(link, link)
-
-
 @dataclass(frozen=True)
 class SensorAddress:
     id: int
@@ -54,7 +50,7 @@ class SensorAddress:
 
 
 def _address(world, name):
-    model = host_model(world)
+    model = world.host_model
     index = model.sensor(name).id
     return SensorAddress(index, int(model.sensor_adr[index]), int(model.sensor_dim[index]))
 
@@ -84,7 +80,7 @@ def sensor(context, element):
         else:
             fields(data, required={"type", "mount"}, optional={"position", "quat", "size"})
             entity, link = reference(data["mount"])
-            parent = spec.body(body_name(part_for(context, entity), link))
+            parent = spec.body(part_for(context, entity).body_name(link))
             if parent is None:
                 raise ValueError(f"no link {link!r} on {entity!r}")
             name = f"__unienv_sensor_site:{element.name}"
@@ -110,9 +106,6 @@ def sensor(context, element):
 
 
 def joint_effort(context, element):
-    from dataclasses import replace
-
-    from unienv_sim.nodes.generic import _match
 
     fields(element.data, required={"entity", "joints"})
     entity = element.data["entity"]
@@ -124,7 +117,6 @@ def joint_effort(context, element):
 
 
 def collision_range(context, element):
-    from dataclasses import replace
 
     fields(element.data, required={"mount", "position", "quats"})
     # mj_ray skips invisible geoms but does not check collision masks. Validate
@@ -138,7 +130,7 @@ def collision_range(context, element):
         raise ValueError("quats must contain at least one ray quaternion")
 
     def bind(world):
-        model = host_model(world)
+        model = world.host_model
         collidable = (model.geom_contype != 0) | (model.geom_conaffinity != 0)
         collidable[model.pair_geom1] = collidable[model.pair_geom2] = True
         geom_alpha = model.geom_rgba[:, 3].copy()

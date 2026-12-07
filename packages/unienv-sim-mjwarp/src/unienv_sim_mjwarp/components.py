@@ -1,13 +1,22 @@
 """On-device contact reduction and batched physical model parameters."""
 
-import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
-from unienv_sim.state.layout import slot_asset_key
+from unienv_sim_mujoco.assembly import iter_sampled_properties
+from unienv_sim_mujoco.contacts import (
+    FamilyBodyProperties,
+    FamilyContact,
+    body_contact_geoms,
+    contact_geoms,
+    ratio_to_restitution,
+    restitution_to_ratio,
+)
+from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
+
+from ._upstream import mjw
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
@@ -16,12 +25,8 @@ BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref
     "cam_pos0", "cam_poscom0", "cam_mat0", "light_pos0", "light_poscom0", "light_dir0")
 
 
-class Contact(ContactContract):
-    after_reload_priorities = {-50}
-
-    def __init__(self, world, name, entity, bodies=None):
-        self.world, self.name, self.entity = world, name, entity
-        self.bodies = None if bodies is None else ((bodies,) if isinstance(bodies, str) else tuple(bodies))
+class Contact(FamilyContact):
+    accepts_body_string = True
 
     def after_reload(self, *, priority=-50, mask=None):
         w = self.world
@@ -51,31 +56,12 @@ class Contact(ContactContract):
         return {"net_force": torch.where(unknown, torch.nan, out)}
 
 
-def _geoms(m, bid):
-    paired = np.isin(np.arange(m.ngeom), np.r_[m.pair_geom1, m.pair_geom2])
-    return np.flatnonzero((m.geom_bodyid == bid) & ((m.geom_contype != 0) | (m.geom_conaffinity != 0) | paired))
-
-
-def _assert_geom(m, prop, bid):
-    ids = _geoms(m, bid)
-    if not len(ids):
-        raise ValueError(f"mjwarp: {prop} requires contact geometry on body {bid}")
-    if np.isin(ids, np.r_[m.pair_geom1, m.pair_geom2]).any():
-        raise ValueError(f"mjwarp: explicit contact pairs override {prop} on body {bid}")
-    if prop == "restitution" and np.any(m.geom_solref[ids] <= 0):
-        raise ValueError("mjwarp: restitution requires positive time-constant/damping solref")
-    return ids
-
-
-class BodyProperties(BodyPropertiesContract):
+class BodyProperties(FamilyBodyProperties):
     """Independent mass, sliding friction and solref restitution for every world."""
 
     per_env = frozenset({"mass", "friction", "restitution"})
 
-    def __init__(self, world, name, **config):
-        if config:
-            raise ValueError(f"mjwarp: unknown BodyProperties options {sorted(config)}")
-        self.world, self.name = world, name
+    backend_label = "mjwarp"
 
     def _parts(self, entity, prop, mask):
         w = self.world
@@ -105,12 +91,11 @@ class BodyProperties(BodyPropertiesContract):
                 if prop == "mass":
                     result[match, i] = wp.to_torch(w._model.body_mass)[ids, bid] if bid >= 0 else 0.
                 else:
-                    gids = w._tensor(_assert_geom(w._host, prop, bid), torch.long)
+                    gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
                     data, channel = (w._model.geom_friction, 0) if prop == "friction" else (w._model.geom_solref, 1)
                     value = wp.to_torch(data)[ids][:, gids, channel]
                     if prop == "restitution":
-                        ratio = value.clamp(max=1.)
-                        value = torch.exp(-torch.pi * ratio / (1-ratio.square()).sqrt())
+                        value = ratio_to_restitution(value, torch)
                     if not bool((value == value[:, :1]).all()):
                         raise ValueError(f"mjwarp: body {bid} has heterogeneous geom {prop}; no scalar body value")
                     result[match, i] = value[:, 0]
@@ -148,14 +133,13 @@ def _set(w, writes):
                 updates.append((mass, rows, bid, value))
                 changed_mass = True
         else:
-            gids = w._tensor(_assert_geom(w._host, prop, bid), torch.long)
+            gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
             if prop == "friction":
                 target = wp.to_torch(m.geom_friction)[..., 0]
             else:
                 checks.append((value < 1).all())
                 target = wp.to_torch(m.geom_solref)[..., 1]
-                log = -torch.log(value.clamp(min=torch.finfo(value.dtype).tiny))
-                value = torch.where(value == 0, 1., log / torch.hypot(torch.full_like(log, torch.pi), log))
+                value = restitution_to_ratio(value, torch, tiny=torch.finfo(value.dtype).tiny, tensor_pi=True)
             updates.append((target, rows, gids, value[:, None]))
     if checks and not bool(torch.stack(checks).all()):
         raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")
@@ -169,42 +153,25 @@ def _set(w, writes):
 
 
 def apply_scene_properties(w, sample, mask):
-    from unienv_sim_mujoco._scale import check_built_scale
-
     rows = w._rows(mask)
     writes = []
-    for name, values in sample.values.items():
-        if name in w._ordinary:
-            entities = ((w._ordinary[name], values),)
-        elif name in w._slots:
-            entities = ((w._parts[slot_asset_key(name, choice)], v) for choice, v in values.get("choices", {}).items())
+    for p, prop, sampled in iter_sampled_properties(w, sample, "mjwarp", sampled_choices_only=True):
+        bids = [bid for bid in p.index.native_body_ids if bid >= 0]
+        value = w._tensor(sampled, torch.float32)
+        if prop == "mass":
+            masses = w._host.body_mass[bids]
+            if masses.sum() <= 0:
+                raise ValueError(f"mjwarp: source asset {p.key!r} has no inertial body")
+            writes.extend((rows, bid, prop, value*float(frac)) for bid, frac in zip(bids, masses/masses.sum()) if frac > 0)
         else:
-            continue
-        for p, fields in entities:
-            check_built_scale(p, fields, "mjwarp")
-            if not p.present:
-                continue
-            bids = [bid for bid in p.index.native_body_ids if bid >= 0]
-            for prop in BodyProperties.per_env:
-                if prop not in fields or fields[prop][0] is None:
-                    continue
-                value = w._tensor(fields[prop], torch.float32)
-                if prop == "mass":
-                    masses = w._host.body_mass[bids]
-                    if masses.sum() <= 0:
-                        raise ValueError(f"mjwarp: source asset {p.key!r} has no inertial body")
-                    writes.extend((rows, bid, prop, value*float(frac)) for bid, frac in zip(bids, masses/masses.sum()) if frac > 0)
-                else:
-                    geoms = [(bid, _geoms(w._host, bid)) for bid in bids]
-                    if not any(len(ids) for _, ids in geoms):
-                        raise ValueError(f"mjwarp: no contact geometry for {p.key!r}.{prop}")
-                    writes.extend((rows, bid, prop, value) for bid, ids in geoms if len(ids))
+            geoms = [(bid, body_contact_geoms(w._host, bid)) for bid in bids]
+            if not any(len(ids) for _, ids in geoms):
+                raise ValueError(f"mjwarp: no contact geometry for {p.key!r}.{prop}")
+            writes.extend((rows, bid, prop, value) for bid, ids in geoms if len(ids))
     _set(w, writes)
 
 
 def apply_native_overrides(w, sample, mask):
-    from unienv_sim_mujoco._overrides import _CONSTANTS, native_writes
-
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
     m = w._model
@@ -215,6 +182,6 @@ def apply_native_overrides(w, sample, mask):
         if name == "body_mass":
             wp.to_torch(m.body_inertia)[i] *= (value / buffer[i])[:, None]
         buffer[i] = value
-    if any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes):
+    if any(name in CONSTANT_FIELDS or name == "mass_only" for name, _, _ in writes):
         with w._cuda():
             mjw.set_const(m, w._data)

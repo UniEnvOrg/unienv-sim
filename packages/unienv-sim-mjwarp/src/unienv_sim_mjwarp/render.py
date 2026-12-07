@@ -1,26 +1,41 @@
 """MJWarp ray tracing for fused physics and externally supplied link poses."""
+from __future__ import annotations
 
 from copy import copy
 from dataclasses import dataclass
 
-import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
-from mujoco_warp import ObjType
-from unienv_sim.world.segmentation import SEG_OUTPUTS
-from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials, explicit_rgba
-from unienv_sim_mujoco._scene import bind_backdrop_ids
-from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
-from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
+from unienv_interface.backends.pytorch import PyTorchComputeBackend
+from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SpotLight
-from unienv_sim.world.lighting import direction, spot_exponent
-from unienv_sim_mujoco.model import mj, native_id
 from unienv_sim.state import fields as f
+from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.world.lighting import direction, spot_exponent
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+from unienv_sim_mujoco.lighting import (
+    ambient_rgb,
+    light_args,
+    skybox_pixels,
+    unitless_rgb,
+)
+from unienv_sim_mujoco.model import mj, native_id
+from unienv_sim_mujoco.render_bind import (
+    add_camera,
+    bind_backdrop_ids,
+    bind_mounts,
+    bind_part_geoms,
+)
+from unienv_sim_mujoco.segmentation import palettes
+from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMaterials
+from unienv_sim_mujoco.visual_materials import explicit_rgba
 
+from ._upstream import mjw
 from .kernels import offset_ray_origins, pack_camera
-from .visual_assets import splat_groups
+from .splats import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
 _BATCH_LIGHTS = ("light_diffuse", "light_ambient", "light_active", "light_cutoff", "light_exponent")
@@ -29,21 +44,18 @@ _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 def _matrix(q):
     eye = torch.eye(3, device=q.device, dtype=q.dtype)
-    return _rotate(q[..., None, :], eye, _TorchCross).transpose(-1, -2)
-
-
-class _TorchCross:
-    stack = staticmethod(lambda args, axis: torch.stack(args, dim=axis))
+    return _rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
 
 
 @dataclass
-class Batch:
+class RayBatch:
     graph: object
     context: object
     packed: dict
 
 
 class RayRenderer:
+    """Warp ray tracing from the solver or from externally synchronized poses."""
     def _dispose_render(self):
         self._synced = {}
         self._render_transform_rows = {}
@@ -60,7 +72,7 @@ class RayRenderer:
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
-        if self.scene.splats or getattr(self, "_backdrop_geometry", {}).get("splat"):
+        if self.scene.splats or self._backdrop_geometry.get("splat"):
             raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
                              "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the segmentation output "
                              "or render a scene without splats.")
@@ -70,19 +82,11 @@ class RayRenderer:
         for i, c in enumerate(self._cameras.values()):
             if any(key in SEG_OUTPUTS for key, _ in self._render_routes.get(c.name, ())):
                 self._check_splat_segmentation(c.name)
-            k = c.intrinsics
-            w, h = c.resolution
-            if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (
-                0 < c.near < c.far and min(k.fx, k.fy, w, h) > 0
-            ):
-                raise ValueError(f"mjwarp: camera {c.name!r} needs valid explicit pinhole intrinsics and clipping planes")
-            self._spec.worldbody.add_camera(name=f"__camera{i}", resolution=(w, h), ipd=0,
-                                            sensor_size=(w, h), focal_pixel=(k.fx, k.fy),
-                                            principal_pixel=(w/2-k.cx-.5, h/2-k.cy-.5))
+            add_camera(self._spec, i, c, "mjwarp")
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        plan = getattr(self, "_lighting_plans", {}).get("raytrace")
+        plan = self._lighting_plans.get("raytrace")
         self._rigs = plan.batch(sample) if plan is not None else ()
         self._light_names = {}
         self._shadows = False
@@ -101,7 +105,7 @@ class RayRenderer:
             skybox = self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                             width=size, height=6*size, nchannel=3)
             skybox.data = texture.tobytes()
-        backdrop = getattr(self, "_backdrop_geometry", {}).get("splat")
+        backdrop = self._backdrop_geometry.get("splat")
         self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
 
@@ -116,43 +120,13 @@ class RayRenderer:
         # Normalize groups for the ray tracer: Menagerie uses 0-2 for display, 3+
         # for collision. Do not render proxy geoms in role-specific physics files.
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
-        visual_by_key = {v.part.key: v for v in self._visuals}
-        self._host_render_geoms = []
-        self._material_geoms = {}
         self._geom_labels_host = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels_host)
-        for p in self._parts.values():
-            if not p.present:
-                continue
-            visual = visual_by_key.get(p.key)
-            if visual is not None and not self._render_only:
-                # Unnamed geoms still carry an entity-scoped body name.
-                for bid in range(m.nbody):
-                    name = m.body(bid).name
-                    if name.startswith(p.prefix) and not name.startswith(visual.prefix):
-                        m.geom_group[m.geom_bodyid == bid] = 5
-            all_gids = []
-            for i, link in enumerate(p.ir.links):
-                if visual:
-                    source = visual.body_map.get(link.name, link.name)
-                    name = visual.prefix + ("root" if source == visual.root_name else source)
-                    bid = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, name)
-                else:
-                    try:
-                        bid = p.body_id(m, link.name)
-                    except ValueError:
-                        if not link.name.startswith("__mj_intermediate_"):
-                            raise
-                        bid = -1
-                if bid < 0:
-                    continue
-                gids = np.flatnonzero((m.geom_bodyid == bid) & (m.geom_group == 0))
-                all_gids.extend(gids)
-                bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids, visual)
-                if visual is not None and len(gids):
-                    self._host_render_geoms.append((p, i, gids))
-            self._material_geoms[p.key] = visual or p, np.asarray(all_gids, dtype=np.intp)
-            p.draw_gids = np.asarray(all_gids, dtype=np.intp)
+        self._host_render_geoms, self._material_geoms = bind_part_geoms(
+            m, self._parts.values(), self._visuals, self.segmentation, self._geom_labels_host,
+            raytrace=True, render_only=self._render_only)
+        for key, (_, gids) in self._material_geoms.items():
+            self._parts[key].draw_gids = gids.copy()
         for p in self._parts.values():
             if not p.present or not p.slot:
                 continue
@@ -199,18 +173,7 @@ class RayRenderer:
                 self._render_views[k] = wp.to_torch(a)
         self._render_geoms = [(p, i, self._tensor(gids, torch.long), self._tensor(np.c_[m.geom_pos[gids], m.geom_quat[gids]], torch.float32))
                               for p, i, gids in self._host_render_geoms]
-        self._mounts = {}
-        for name, c in self._cameras.items():
-            if not c.mount:
-                continue
-            entity, link = c.mount
-            entries = []
-            for p in self._entity_parts(entity):
-                frame = next((fr for fr in p.ir.frames if fr.name == link), None)
-                index = tuple(l.name for l in p.ir.links).index(frame.link if frame else link)
-                offset = None if frame is None else self._tensor((*frame.origin.position, *frame.origin.quat), torch.float32)
-                entries.append((p, index, offset))
-            self._mounts[name] = entity, entries
+        self._mounts = bind_mounts(self._cameras, self._entity_parts, lambda offset: self._tensor(offset, torch.float32))
         self._synced_rows = np.zeros(self.batch_size, bool)
         sample = self._render_sample
         self._camera_pose_samples = {name: self._tensor(sample.values[name]["pose"], torch.float32) for name in self._cameras}
@@ -247,6 +210,7 @@ class RayRenderer:
                     vals["light_active"][row, lid] = True
                     vals["light_ambient"][row, lid] = ambient_rgb(rig.dome, rig.exposure_ev100)
         self._light_values = {key: self._tensor(value) for key, value in vals.items()}
+
     def _set_visibility(self, p, rows):
         if "render" not in self.roles or not p.slot:
             return
@@ -255,7 +219,7 @@ class RayRenderer:
             if len(idx):
                 self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
 
-    def update_scene(self, sample, mask=None):
+    def update_scene(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
         self._invalidate_render_transforms()
         ids = sample.env_ids
         for name, old in self._splat_poses.items():
@@ -287,7 +251,7 @@ class RayRenderer:
         self._bind_light_values()
         self._invalidate_render_transforms()
 
-    def sync(self, state, mask=None):
+    def sync(self, state: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if not self._render_only:
             return
         ids = self._ids(mask)
@@ -414,7 +378,7 @@ class RayRenderer:
             mjw.render(m, d, rc)
 
         graph = self._capture(trace)
-        hit = Batch(graph, rc, packed)
+        hit = RayBatch(graph, rc, packed)
         if len(self._contexts) >= 4:
             # Retired contexts must remain alive until in-flight rays finish.
             torch.cuda.current_stream(self.device).synchronize()
@@ -422,11 +386,10 @@ class RayRenderer:
         self._contexts[key] = hit
         return hit
 
-    def output_metadata(self, camera, output, renderer):
+    def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         from unienv_sim.world.graphics import cuda_metadata
 
-        metadata = cuda_metadata("warp", self.device)
-        return metadata
+        return cuda_metadata("warp", self.device)
 
     def _set_visual_base_color(self, variant, ids, gids, color):
         if variant != "raytrace":
@@ -446,7 +409,7 @@ class RayRenderer:
             rows.extend({**item, "outputs": affected} for item in self._splat_fallbacks)
         return rows
 
-    def render(self, requests, mask=None):
+    def render(self, requests: RenderRequests, mask: torch.Tensor | np.ndarray | None = None) -> RenderOutputs:
         for name, outputs in requests.items():
             if SEG_OUTPUTS.intersection(outputs):
                 self._check_splat_segmentation(name)
@@ -513,7 +476,7 @@ class RayRenderer:
                 output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
                 outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
-                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(ObjType.FLEX),
+                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(mjw.ObjType.FLEX),
                 w, c.near, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h

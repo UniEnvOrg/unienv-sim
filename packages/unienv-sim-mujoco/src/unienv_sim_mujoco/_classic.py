@@ -1,14 +1,16 @@
-"""EGL drawing using MuJoCo's public GL and visualization interfaces."""
+"""Classic GL drawing using MuJoCo's public GL and visualization interfaces."""
 
 from .model import mj
 
 
-class EglRenderer:
-    """One model's scene and framebuffer on a world-owned EGL context."""
+class ClassicRenderer:
+    """One model's scene and framebuffer on a public MuJoCo GL context."""
 
-    def __init__(self, model, max_geom, surface):
+    def __init__(self, model, max_geom, surface, *, owns_surface=False):
         self.model = model
         self.surface = surface
+        self._owns_surface = owns_surface
+        self.sky_pixels = None
         self.scene = mj.MjvScene(model, maxgeom=max_geom)
         self.geoms = self.scene.geoms
         self._camera = mj.MjvCamera()
@@ -29,7 +31,7 @@ class EglRenderer:
         mj.mjv_updateScene(self.model, data, scene_option, None, self._camera, mj.mjtCatBit.mjCAT_ALL, self.scene)
 
     def render(self, *, out):
-        # ClassicGL holds this world's public EGL context for the render batch.
+        # ClassicGL holds this renderer's GL context for the render batch.
         mj.mjr_render(self.rect, self.scene, self.context)
         mj.mjr_readPixels(out, None, self.rect, self.context)
         out[:] = out[::-1]
@@ -43,3 +45,5 @@ class EglRenderer:
             with self.surface.as_current():
                 self.context.free()
             self.context = None
+            if self._owns_surface:
+                self.surface.free()

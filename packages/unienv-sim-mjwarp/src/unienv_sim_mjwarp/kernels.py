@@ -1,8 +1,7 @@
 """Small fixed-shape kernels included in the simulation CUDA graphs."""
 
 import warp as wp
-from mujoco_warp._src.support import contact_force_fn
-from mujoco_warp._src.types import vec5
+from ._upstream import contact_force_fn, vec5
 
 
 @wp.kernel

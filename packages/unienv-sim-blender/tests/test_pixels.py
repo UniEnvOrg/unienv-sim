@@ -14,6 +14,9 @@ from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import saturation_luminance
 
 
+pytestmark = [pytest.mark.blender_gpu, pytest.mark.usefixtures("blender_gpu")]
+
+
 def run(scene):
     world = make_world(scene, physics='reference', render='blender')
     try:

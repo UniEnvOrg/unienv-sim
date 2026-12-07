@@ -26,7 +26,7 @@ NumPy 2.3.5, UniEnv 0.0.1b16, MuJoCo / MuJoCo Warp 4.0.1, and Warp 1.19.0.
   CPU drift cases. The shared suite skips native debug rendering (MJWarp uses
   the tested depth-aware overlay) and a grouped probe without shared splat and
   native observation fixtures. The plugin tests exercise those features directly.
-- MJWarp-specific tests: **11 passed**, including alternate CUDA streams, native
+- MJWarp-specific tests cover alternate CUDA streams, native
   zero-copy views and captured reset, per-row mass/inertia with different measured
   accelerations, friction/restitution, native observation parity, masked parking,
   CPU↔CUDA transfer and split rendering, RGB/RGBA textures, skybox, splats and clipping.
@@ -140,9 +140,9 @@ incompatible with this checkout's core.
 
 ## Revalidation after merging main `34e6316`
 
-The MuJoCo-family MjSpec assembly now lives in `unienv_sim_mujoco._scene`,
-using the unchanged native `Part` and address-map implementation in
-`unienv_sim_mujoco.model`. `unienv-sim-mjwarp` depends on `unienv-sim-mujoco`;
+The MuJoCo-family MjSpec assembly lives in `unienv_sim_mujoco.assembly`,
+with native `Part` and address maps in `unienv_sim_mujoco.model`.
+`unienv-sim-mjwarp` depends on `unienv-sim-mujoco`;
 neither simulator is imported during plugin discovery. The newer CPU
 native batch, collision-free parking, copy-on-write model properties, and
 EGL/Vulkan rendering paths are preserved. MJWarp has one render variant,
@@ -196,7 +196,7 @@ were built from a tracked source snapshot and inspected for package ownership
 and dependency metadata.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl
+export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/packages/unienv-sim/src:$PWD/packages/unienv-sim-mujoco/src:$PWD/packages/unienv-sim-genesis/src:$PWD/packages/unienv-sim-mjwarp/src"
 python -m pytest \
   packages/unienv-sim/tests packages/unienv-sim-mujoco/tests packages/unienv-sim-mjwarp/tests

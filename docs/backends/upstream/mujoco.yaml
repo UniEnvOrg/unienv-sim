@@ -89,3 +89,10 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: Top-level mocap bodies can be mapped to separate scene nodes with equivalent placement and state.
   probe: null
+- feature: graphics.classic_gl_context
+  rung: exact
+  fallback: Build the classic framebuffer on the public EGL or OSMesa GLContext and use MjrContext for paired color and depth reads.
+  reason: The high-level Renderer has no public framebuffer/context access for the paired geometry pass.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The high-level Renderer exposes paired native ID and depth buffers.
+  probe: test_render.py::test_projection_metric_depth_and_labels

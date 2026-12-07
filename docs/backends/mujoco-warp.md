@@ -32,7 +32,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 
 ## Physics
 
-- `step` (with all substeps, body poses and net contact forces) and the native reset run as CUDA graphs. For repeated scene editing or render-only inspection, `options={"defer_step_graph": True}` defers capture of the step graph until the first `step()` after each full build. It reduces build latency at the cost of a slower first step; pose and reset graphs are still captured during the build. Masks are `(N,)` boolean arrays; selected rows are packed in environment order.
+- `step` (with all substeps, body poses and net contact forces) and the native reset run as CUDA graphs. For repeated scene editing or render-only inspection, `options={"adapter": {"defer_step_graph": True}}` defers capture of the step graph until the first `step()` after each full build. It reduces build latency at the cost of a slower first step; pose and reset graphs are still captured during the build. Masks are `(N,)` boolean arrays; selected rows are packed in environment order.
 - `world.tensor(name)` gives zero-copy, **live** PyTorch views of native buffers for extensions; they are not snapshots. Use `write_state` to set canonical state and refresh derived poses. Use a world on one ordered CUDA stream at a time.
 - Options: `timestep`, `substeps`, `iterations`, `integrator`, `cone`, `impratio`, and the MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`, `njmax_nnz`. A capacity warning from MJWarp means the model needs larger buffers to simulate without dropping contacts or constraints.
 - **Randomization and determinism.** Scene draws are the core's, per environment. MJWarp exposes no seeded RNG (`seeding="none"`) and offers no determinism guarantee (`deterministic="none"`).
