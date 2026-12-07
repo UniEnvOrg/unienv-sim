@@ -6,7 +6,7 @@ import numpy as np
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from .components import _assert_geom_property
+from .components import _geoms
 from .model import mj
 
 # Batched only when a scene actually has these overrides (MJWarp need not
@@ -19,6 +19,23 @@ _NATIVE = {
     "effort_limit": {"actuator_forcerange"}, "ctrl_range": {"actuator_ctrlrange"},
 }
 _CONSTANTS = {"body_mass", "body_ipos", "body_inertia", "body_iquat", "dof_armature"}
+
+
+def prepare_native_drives(world):
+    """Give a servo with no nominal gain a valid command conversion at build."""
+    for key, part in world._parts.items():
+        for binding in world._override_plans.get(key, ()):
+            if not part.present or binding.scope != "actuator":
+                continue
+            for actuator in part.ir.actuators:
+                if actuator.joint != binding.target or (actuator.kind, binding.field) not in {
+                    ("position", "kp"), ("velocity", "kd")
+                }:
+                    continue
+                drive = world._spec.actuator(part.prefix + actuator.name)
+                if drive is not None and drive.gainprm[0] == 0:
+                    drive.gainprm[0] = actuator.control_scale
+                    drive.biasprm[1 if actuator.kind == "position" else 2] = -1.
 
 
 def bind_native_overrides(world, model):
@@ -47,17 +64,25 @@ def bind_native_overrides(world, model):
             elif scope == "geom":
                 link, geom = target.rsplit("/", 1)
                 bid = part.index.native_body_ids[part.index.body_names.index(link)]
-                gids = _assert_geom_property(model, model, bid, field)
-                def matches(native):
-                    return (native == part.prefix + geom or
-                            re.fullmatch(re.escape(part.prefix) + r"collision_\d+_" + re.escape(geom), native))
-                hits = [g for g in gids if matches(mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, int(g)) or "")]
+                pattern = re.compile(re.escape(part.prefix) + r"(?:collision_\d+_)?" + re.escape(geom))
+                hits = [g for g in _geoms(model, bid)
+                        if pattern.fullmatch(mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, int(g)) or "")]
                 if len(hits) != 1:
                     raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} has no unique native collider")
-                local[binding] = hits[0]
+                gid = hits[0]
+                if gid in model.pair_geom1 or gid in model.pair_geom2:
+                    raise ValueError(f"Sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
+                if field == "restitution" and np.any(model.geom_solref[gid] <= 0):
+                    raise ValueError(f"Sampled geom.restitution on {part.key!r}/{target} requires positive solref")
+                local[binding] = gid
             elif scope == "joint":
                 _, _, start, width = joint_slices(part.ir)[target]
-                local[binding] = tuple(part.v[start:start + width])
+                local[binding] = dofs = tuple(part.v[start:start + width])
+                if field == "friction":
+                    # MJWarp estimates sparse constraint capacity from the host
+                    # model before applying the first draws, including zero draws.
+                    dofs_idx = list(dofs)
+                    model.dof_frictionloss[dofs_idx] = np.maximum(model.dof_frictionloss[dofs_idx], 1e-8)
             else:
                 local[binding] = drives = [(i, part.control[i][0]) for i, a in enumerate(part.ir.actuators) if a.joint == target]
                 for _, aid in drives:
@@ -91,7 +116,8 @@ def native_writes(world, model, sample):
                         mj.mju_mat2Quat(quat[row], matrix.ravel())
                     writes.extend((("body_iquat", (index,), quat), ("body_inertia", (index,), moments)))
                 else:
-                    writes.append(("body_mass" if field == "mass" else "body_ipos", (index,), value))
+                    name = ("body_mass" if binding.scale_inertia else "mass_only") if field == "mass" else "body_ipos"
+                    writes.append((name, (index,), value))
             elif scope == "geom":
                 if field == "restitution":
                     log = -np.log(np.maximum(value, np.finfo(float).tiny))
@@ -107,8 +133,8 @@ def native_writes(world, model, sample):
                     a = part.ir.actuators[i]
                     gear = model.actuator_gear[aid, 0]
                     if field == "effort_limit":
-                        bound = value / abs(gear)
-                        writes.append(("actuator_forcerange", (aid,), np.column_stack((-bound, bound))))
+                        force_limit = value / abs(gear)
+                        writes.append(("actuator_forcerange", (aid,), np.column_stack((-force_limit, force_limit))))
                     elif field == "ctrl_range":
                         writes.append(("actuator_ctrlrange", (aid,), value))
                     else:
@@ -118,18 +144,18 @@ def native_writes(world, model, sample):
                         if (a.kind, field) in {("position", "kp"), ("velocity", "kd")}:
                             # Keep the build-time physical-command-to-control scale unchanged.
                             writes.append(("actuator_gainprm", (aid, 0), gain * gear / part.control[i][1]))
-    return sorted(writes, key=lambda write: write[0] != "body_mass")
+    return sorted(writes, key=lambda write: write[0] not in {"body_mass", "mass_only"})
 
 
 def apply_native_overrides(world, sample):
     writes = native_writes(world, world._model, sample)
     if not writes:
         return
-    constants = any(name in _CONSTANTS for name, _, _ in writes)
+    constants = any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes)
     for i, row in enumerate(sample.env_ids):
         model = world._private_model(row)
         for name, index, values in writes:
-            array = getattr(model, name)
+            array = getattr(model, "body_mass" if name == "mass_only" else name)
             if name == "body_mass":
                 model.body_inertia[index] *= values[i] / array[index]
             array[index] = values[i]

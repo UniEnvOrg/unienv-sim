@@ -144,12 +144,14 @@ class GenesisWorld(SimWorld, Renderer):
         args = self._cameras.scene_kwargs() if self._cameras else {}
         dt = self.world_timestep if "physics" in roles else scene.control_dt
         rigid_opts = {"enable_neutral_collision": True, "enable_adjacent_collision": True, **self.options.get("rigid", {})}
-        reserved = {"batch_links_info", "dt", "gravity"}
+        reserved = {"batch_links_info", "batch_dofs_info", "dt", "gravity"}
         if rigid_opts.keys() & reserved:
             raise ValueError(f"Managed Genesis rigid options: {sorted(rigid_opts.keys() & reserved)}")
         self._scene = gs.Scene(show_viewer=False, sim_options=gs.options.SimOptions(
             dt=dt, substeps=self._substeps if "physics" in roles else 1, gravity=tuple(scene.physics.gravity)),
-            rigid_options=gs.options.RigidOptions(batch_links_info=True, **rigid_opts), **args)
+            rigid_options=gs.options.RigidOptions(batch_links_info=True, batch_dofs_info=any(
+                b.scope in {"joint", "actuator"} and b.field != "default_position"
+                for plan in getattr(self, "_override_plans", {}).values() for b in plan), **rigid_opts), **args)
         if "physics" in roles:
             from ._native import add_plane
 
@@ -227,7 +229,7 @@ class GenesisWorld(SimWorld, Renderer):
 
     def compile(self):
         self._scene.build(n_envs=self.batch_size)
-        self._rigids = {key: Rigid(native, ir, self, joint_names=names) for key, (native, ir, names) in self._loaded.items()}
+        self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
@@ -448,9 +450,10 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.update(sample, rows)
 
     def _apply_properties(self, sample, rows):
-        from .components import apply_sampled_properties
+        from .components import apply_sampled_overrides, apply_sampled_properties
 
         apply_sampled_properties(self, sample, rows)
+        apply_sampled_overrides(self, sample, rows)
 
     def step(self):
         for bind in self._rigids.values():

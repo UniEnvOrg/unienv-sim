@@ -2,9 +2,11 @@
 
 import json
 
-from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, Uniform, make_world
+from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, Uniform, make_env, make_world
 from unienv_sim.assets import (ActuatorOverride, AssetOverrides, Frame, JointOverride, LinkOverride,
                                MaterialOverride)
+
+from unienv_sim.plugins import resolve_component
 
 from _paths import ASSETS
 
@@ -28,15 +30,19 @@ print([f.name for f in tuned.ir.frames])
 typo = arm.with_overrides(AssetOverrides(joints={"elbw": JointOverride(damping=1.0)}))
 print([d.code for d in typo.diagnostics if d.severity == "warning"])
 
-# Scalar physical properties may be distributions. The core samples them per environment
-# at the spec's resample_on time and hands them to the backend in the scene sample.
-# Applying them is the backend's job: neither the reference nor the MuJoCo backend
-# applies per-env override draws yet (see the overrides guide).
+# MuJoCo advertises link.mass. Only the first environment resamples on the reset below.
 scene = SceneSpec(0.02, robots=[RobotSpec(
     "arm", arm, overrides=AssetOverrides(links={"lower": LinkOverride(mass=Uniform(0.2, 0.4))}),
     resample_on="reset")])
-world = make_world(scene, physics="reference", num_envs=3, seed=1)
-print(world.sampler.sample("reset").values["arm"]["overrides"])
+world = make_world(scene, physics="mujoco", num_envs=3, seed=1)
+env = make_env(world, [])
+env.reset()
+props = resolve_component("mujoco", "BodyProperties")(world, "props")
+col = world.index["arm"].body_names.index("lower")
+print("masses at build:", props.get("arm", "mass")[:, col].round(3))
+env.reset(mask=[True, False, False])
+print("masked reset:   ", props.get("arm", "mass")[:, col].round(3))
+env.close()
 
 # Overrides are plain data and serialize with the scene.
 print(json.dumps(overrides.to_dict())[:120], "...")

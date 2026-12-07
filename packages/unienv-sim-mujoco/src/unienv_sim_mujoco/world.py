@@ -104,6 +104,10 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._build_properties = self._sampled_properties(self.sampled_scene())
 
     def compile(self):
+        from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
+
+        if not self._render_only:
+            prepare_native_drives(self)
         self._model = m = self._spec.compile()
         if self._render_only:
             self._render_scratch = mj.MjData(m)
@@ -137,8 +141,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         continue
                     if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                         raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-            from ._overrides import apply_native_overrides, bind_native_overrides
-
             bind_native_overrides(self, m)
             self._build_state_spaces()
             self._apply_properties(getattr(self, "_build_properties", ()))

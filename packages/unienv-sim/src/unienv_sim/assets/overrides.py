@@ -5,10 +5,9 @@ value. Targets are addressed by name or by a regular expression (a key starting 
 e.g. ``links={"re:finger_.*": LinkOverride(friction=1.2)}``. Overrides are plain data: they
 serialize to and from JSON with the rest of the SceneSpec.
 
-Scalar physical properties may be distributions (``Value[...]``); those are sampled per
-environment by the core like any SceneSpec field and applied through the world's components
-(e.g. ``BodyProperties``) at the spec's ``resample_on`` time. Structural overrides (geometry,
-joint types, added frames) are build-time only.
+Fields declared in the selected backend's ``PhysicsCapabilities.per_env_overrides`` can
+hold a distribution. The core samples them and the adapter applies the row-packed values
+at the owning spec's ``resample_on`` phase. Structural overrides are static asset patches.
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ from .ir import Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, J
 @dataclass
 class MaterialOverride:
     """Patch of a ``PBRMaterial``; ``None`` keeps the imported value. Texture fields take file paths
-    (or a ``Choice`` of paths for per-environment textures)."""
+    (distributions require a backend that declares the corresponding path)."""
     base_color: Optional[Value[Tuple[float, float, float, float]]] = None
     base_color_texture: Optional[Value[str]] = None
     metallic: Optional[Value[float]] = None

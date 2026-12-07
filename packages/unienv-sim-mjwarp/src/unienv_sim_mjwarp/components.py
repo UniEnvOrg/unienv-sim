@@ -209,12 +209,12 @@ def apply_native_overrides(w, sample, mask):
     rows = w._rows(mask)
     m = w._model
     for name, index, values in writes:
-        buffer = wp.to_torch(getattr(m, name))
+        buffer = wp.to_torch(getattr(m, "body_mass" if name == "mass_only" else name))
         value = w._tensor(values, buffer.dtype)
         i = (rows, *index)
         if name == "body_mass":
             wp.to_torch(m.body_inertia)[i] *= (value / buffer[i])[:, None]
         buffer[i] = value
-    if any(name in _CONSTANTS for name, _, _ in writes):
+    if any(name in _CONSTANTS or name == "mass_only" for name, _, _ in writes):
         with w._cuda():
             mjw.set_const(m, w._data)

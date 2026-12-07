@@ -150,7 +150,7 @@ def make_world(
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
-    plans = {entity: bind_overrides(handle.ir, handle.overrides, entity)
+    plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),

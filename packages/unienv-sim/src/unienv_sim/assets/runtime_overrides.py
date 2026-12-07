@@ -66,6 +66,7 @@ class OverrideBinding:
     target: str
     field: str
     source: tuple[str, str, str]  # authored section, selector, field
+    scale_inertia: bool = True
 
     def value(self, draws):
         section, selector, field = self.source
@@ -80,11 +81,11 @@ def bind_overrides(ir, overrides, entity):
     sources = {}
     for section in _SECTIONS:
         rules = getattr(overrides, section)
-        if not any(any(isinstance(getattr(rule, f.name), Dist) for f in fields(rule)) for rule in rules.values()):
-            # Static geom rules can still shadow a sampled link contact field.
-            if section != "geoms":
-                sources[section] = {}
-                continue
+        if section != "geoms" and not any(any(isinstance(getattr(rule, f.name), Dist) for f in fields(rule))
+                                          for rule in rules.values()):
+            sources[section] = {}
+            continue
+        # Static geom rules can still shadow sampled link contact fields.
         # Match using the same fullmatch and priority rules as static asset processing.
         matches = _patterns({selector: (selector, rule) for selector, rule in rules.items()}, targets[section],
                             section, lambda *args: None)
@@ -114,7 +115,7 @@ def bind_overrides(ir, overrides, entity):
                     a.joint == target and a.kind == "effort" for a in ir.actuators
                 ):
                     raise ValueError(f"Sampled actuator.{field} on {entity!r}/{target} needs a servo, not a direct motor")
-                bindings.append(OverrideBinding(scope, target, field, source))
+                bindings.append(OverrideBinding(scope, target, field, source, "inertia" not in winner))
     for link, values in sources["links"].items():
         if any(isinstance(values.get(k, (None,))[0], Dist) for k in ("friction", "restitution")) and not any(
             g.startswith(link + "/") for g in targets["geoms"]

@@ -208,11 +208,10 @@ class SimWorld(World, ABC):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
         if not self._override_plans.get(asset_key):
             return
-        if "/" in asset_key:
+        values = sample.values.get(asset_key, {})
+        if "/" in asset_key and not values:
             slot, choice = asset_key.split("/", 1)
             values = sample.values.get(slot, {}).get("choices", {}).get(choice, {})
-        else:
-            values = sample.values.get(asset_key, {})
         if "overrides" in values:
             for binding in self._override_plans[asset_key]:
                 yield binding, binding.value(values["overrides"])

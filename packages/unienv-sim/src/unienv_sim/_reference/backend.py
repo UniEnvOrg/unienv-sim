@@ -43,26 +43,15 @@ class MemoryHandle(AssetHandle):
         return None
 
 
-@dataclass(frozen=True)
 class MemoryAsset(Asset):
     """Canonical authored IR only; bypasses file import/export for local verification."""
-
-    _ir: AssetIR
-
-    @property
-    def name(self):
-        return self._ir.name
-
-    @property
-    def ir(self):
-        return self._ir
 
     @property
     def sources(self):
         return {"*": Path(f"{self.name}.memory")}
 
     def handle(self, backend, role):
-        return MemoryHandle(self._ir, role)
+        return MemoryHandle(self.ir, role)
 
 
 class _Points:

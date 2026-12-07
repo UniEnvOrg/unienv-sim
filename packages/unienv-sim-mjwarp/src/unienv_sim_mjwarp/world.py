@@ -202,8 +202,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
 
     def compile(self):
         from .components import BATCHED_PROPERTIES
-        from unienv_sim_mujoco._overrides import bind_native_overrides
+        from unienv_sim_mujoco._overrides import bind_native_overrides, prepare_native_drives
 
+        if not self._render_only:
+            prepare_native_drives(self)
         self._host = self._spec.compile()
         if "render" in self.roles:
             self._prepare_render_model()
@@ -580,8 +582,9 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             self.update_scene(sample, mask)
 
     def _apply_scene_properties(self, sample, mask):
-        from .components import apply_scene_properties
+        from .components import apply_native_overrides, apply_scene_properties
         apply_scene_properties(self, sample, mask)
+        apply_native_overrides(self, sample, mask)
 
     def close(self):
         if not self._render_only:
