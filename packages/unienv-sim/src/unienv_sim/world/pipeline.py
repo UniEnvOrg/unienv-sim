@@ -63,11 +63,12 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
-            if output in SEG_OUTPUTS:
-                if scene.splats and not caps.rigid_segmentation_with_splats:
-                    raise ValueError(f"Renderer {backend}.{variant}: camera {camera.name!r} requests segmentation "
-                                     "in a scene with Gaussian splats; this variant cannot label splats. "
-                                     "Select a separate rigid-only segmentation renderer or remove the output.")
+            if output in SEG_OUTPUTS and scene.splats and not caps.rigid_segmentation_with_splats:
+                consumer = f"{backend}.{variant}"
+                refuse("output.splats.unsupported", camera, output, consumer,
+                       f"Renderer {consumer}: camera {camera.name!r} requests segmentation "
+                       "in a scene with Gaussian splats; this variant cannot label splats. "
+                       "Select a separate rigid-only segmentation renderer or remove the output.")
             if output in SEG_OUTPUTS and segmentation_sources((output,), caps.seg_levels) is None:
                 consumer = f"{backend}.{variant}"
                 refuse("output.segmentation.unsupported", camera, output, consumer,

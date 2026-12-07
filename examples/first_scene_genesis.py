@@ -11,7 +11,7 @@ from _paths import ASSETS, fr3_asset
 
 scene = SceneSpec(
     control_dt=0.02,
-    robots=[RobotSpec("fr3", fr3_asset())],
+    robots=[RobotSpec("fr3", fr3_asset(native_hull=False))],
     objects=[
         ObjectSpec("floor", Asset.load(ASSETS / "floor.xml"), fixed=True),
         ObjectSpec("cube", Asset.load(ASSETS / "cube.urdf"),

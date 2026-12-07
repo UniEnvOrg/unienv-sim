@@ -8,7 +8,7 @@ ASSETS = Path(__file__).with_name("assets")
 MENAGERIE = Path(os.environ.get("MENAGERIE_DIR", "mujoco_menagerie")).expanduser()
 
 
-def fr3_asset():
+def fr3_asset(*, native_hull=True):
     """Choose the portable rigid FR3 model; the examples author their own startup state."""
     from dataclasses import replace
 
@@ -21,5 +21,5 @@ def fr3_asset():
     # interpretation explicitly rather than asking a solver to guess.
     ir = imported.ir
     links = tuple(replace(link, collisions=tuple(replace(geom, mesh_approximation="convex_hull")
-                    if isinstance(geom.geometry, Mesh) else geom for geom in link.collisions)) for link in ir.links)
+                    if native_hull and isinstance(geom.geometry, Mesh) else geom for geom in link.collisions)) for link in ir.links)
     return Asset(replace(ir, links=links))
