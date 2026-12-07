@@ -337,8 +337,11 @@ def test_newton_restitution_refuses_without_a_simulator(source):
     authored = {"geometry": None, "object": .8, "distribution": Uniform(0., .8)}[source]
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", box, restitution=authored)]),
                        physics="isaaclab-newton")
-    with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
+    with pytest.raises(ValueError, match="isaaclab-newton.*restitution") as error:
         world.freeze_scene()
+    item, = error.value.build_report["fallbacks"]
+    assert item["rule_id"] == "physics.isaac.restitution.unsupported"
+    assert item["consumer"] == "isaaclab-newton:physics" and item["refusal"]["code"] == "unsupported"
 
 
 def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
@@ -683,8 +686,9 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
         rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
         assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
         assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
-        assert any(item["feature"] == "splat.rgb" and item["category"] == "mapped"
-                   for item in world.build_report()["isaac_parity"])
+        item, = [item for item in world.build_report()["isaac_parity"] if item["feature"] == "splat.rgb"]
+        assert item["category"] == "mapped" and item["consumer"] == "isaaclab-newton.warp"
+        assert item in world.render_pipeline.output_metadata("camera", "rgb")["fallbacks"]
     finally:
         world.close()
     camera.outputs["depth"] = None

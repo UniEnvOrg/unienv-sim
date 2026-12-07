@@ -1,11 +1,20 @@
 """Isaac physics preflight. This module does not import Isaac Lab, Kit or USD."""
 import math
 
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Choice, Dist, Fixed, Uniform
+
+from ._parity import PHYSICS_RULES
 
 
 NEWTON_RESTITUTION = "isaaclab-newton: the MuJoCo Warp solver does not consume rigid restitution"
 
+
+
+def _refuse(rule, subject, message):
+    item = PHYSICS_RULES.decide(f"physics.isaac.{rule}.unsupported", subject, detail=message,
+                                consumer="isaaclab-newton:physics", role="physics")
+    raise SelectionError(message, items=(item,))
 
 def _always_zero(value):
     if isinstance(value, Fixed):
@@ -37,7 +46,7 @@ def _validate_joints(assets, backend):
             if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_DOF:
                 raise ValueError(f"{backend}: {label} joint dynamics mapping requires a scalar joint")
             if speed is not None and backend == "isaaclab-newton":
-                raise ValueError(f"{NEWTON_SPEED_CAP}: {label}; actuator target clamps are independent")
+                _refuse("speed", f"entity/{label}", f"{NEWTON_SPEED_CAP}: {label}; actuator target clamps are independent")
 
 
 def _validate_tendons(assets, backend):
@@ -110,7 +119,7 @@ def newton_scene(scene, assets):
     specs.update({f"{slot.name}/{obj.name}": obj for slot in scene.slots for obj in slot.choices})
     for name, obj in specs.items():
         if obj.restitution is not None and not _always_zero(obj.restitution):
-            raise ValueError(f"{NEWTON_RESTITUTION}: {name!r}, ObjectSpec.restitution")
+            _refuse("restitution", f"entity/{name}", f"{NEWTON_RESTITUTION}: {name!r}, ObjectSpec.restitution")
     for name, asset in assets.items():
         source = asset.source_path
         if source is not None and source.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"}:
@@ -129,4 +138,5 @@ def newton_scene(scene, assets):
         for link in asset.ir.links:
             for geom in link.collisions:
                 if geom.contact.restitution not in (None, 0.):
-                    raise ValueError(f"{NEWTON_RESTITUTION}: {name}/{link.name}/{geom.name}")
+                    subject = f"{name}/{link.name}/{geom.name}"
+                    _refuse("restitution", f"entity/{subject}", f"{NEWTON_RESTITUTION}: {subject}")

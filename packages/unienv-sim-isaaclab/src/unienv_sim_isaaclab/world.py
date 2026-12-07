@@ -19,7 +19,7 @@ from unienv_sim.world.index import EntityIndex
 from . import _native_options
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
-from ._scale import scaled, scene_scales
+from ._scale import ScaledAsset, scaled, scene_scales
 from .spec import KIT, NEWTON
 
 _ENV = "/World/envs/env_{}"
@@ -157,6 +157,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._scaled_handles = []
         self._splats = {}
         self._splat_poses = {}
         self._visual_irs = {}
@@ -197,8 +198,8 @@ class IsaacWorld(SimWorld, Renderer):
             if "physics" in roles:
                 for i, (name, spec, values) in enumerate(self._entities(scene, sample)):
                     scale = self._scales.get(name, 1.)
-                    handle = scaled(physics_assets[name], scale, name)
-                    visual = scaled(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
+                    handle = self._scale_asset(physics_assets[name], scale, name)
+                    visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
                     self._built_asset_irs[name] = handle.ir
                     self._spawn_physics(i, name, spec, values, handle, visual)
             else:
@@ -208,6 +209,14 @@ class IsaacWorld(SimWorld, Renderer):
         except BaseException:
             self._drop()
             raise
+
+    def _scale_asset(self, handle, scale, name):
+        consumer = (f"{self.backend_name}:physics" if handle.role == "physics"
+                    else f"{self.backend_name}.{self.render_capabilities.renderers[0]}")
+        result = scaled(handle, scale, name, consumer)
+        if isinstance(result, ScaledAsset):
+            self._scaled_handles.append(result)
+        return result
 
     def _spawn_physics(self, index, name, spec, values, handle, visual):
         from isaaclab.actuators import ImplicitActuatorCfg
@@ -296,7 +305,7 @@ class IsaacWorld(SimWorld, Renderer):
 
         self._slots_by_name = {slot.name: slot for slot in scene.slots}
         for i, (name, asset) in enumerate(assets.items()):
-            handle = scaled(asset, self._scales.get(name, 1.), name)
+            handle = self._scale_asset(asset, self._scales.get(name, 1.), name)
             self._visual_irs[name] = handle.ir
             label = partial(self._cameras.label_visual, name)
             for j, link in enumerate(handle.ir.links):
@@ -809,49 +818,65 @@ class IsaacWorld(SimWorld, Renderer):
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
-    def build_report(self):
-        from dataclasses import asdict
-        from unienv_sim.scene.alternatives import FallbackItem
+    def _physics_adapter_decisions(self):
+        from ._parity import PHYSICS_RULES
 
-        report = super().build_report()
-        decisions = []
+        consumer = f"{self.backend_name}:physics"
 
-        def add(feature, subject, action, category="mapped", *, role="physics", detail=""):
-            item = FallbackItem(feature, subject, action, detail)
-            decisions.append({**asdict(item), "category": category, "role": role,
-                              "rule_id": f"isaac.{feature}.{category}", "subject_id": subject,
-                              "consumer": self.backend_name})
+        def item(rule, subject, detail=""):
+            return PHYSICS_RULES.decide(f"physics.isaac.{rule}", subject, detail=detail, consumer=consumer, role="physics")
 
+        for handle in self._scaled_handles:
+            if handle.role == "physics":
+                for _, items in handle.decisions.values():
+                    yield from items
         for name, bind in self._rigids.items():
-            scale = self._scales.get(name, 1.)
-            if scale != 1.:
-                add("asset.uniform_scale", name, "bake scaled SI values into cached USD", "exact")
-            sampled_damping = {draw.target for draw in self._override_plans.get(name, ())
-                               if draw.scope == "joint" and draw.field == "damping"}
+            entity = f"entity/{name}"
+            if self._scales.get(name, 1.) != 1.:
+                yield item("uniform_scale", entity)
+            dynamics = {field: {draw.target for draw in self._override_plans.get(name, ())
+                                if draw.scope == "joint" and draw.field == field}
+                        for field in ("armature", "friction", "damping")}
             for joint in bind.ir.movable_joints:
-                subject = f"{name}/{joint.name}"
-                if joint.armature:
-                    add("joint.armature", subject, "native DOF armature")
-                if joint.friction:
-                    add("joint.friction", subject, "native absolute DOF friction")
-                if joint.damping or joint.name in sampled_damping:
-                    if joint.name in bind.drive_damped:
-                        add("joint.damping", subject, "sum with uncapped zero-velocity position drive damping",
-                            "exact", detail="equivalent SI force law, solved implicitly by PhysX")
-                    else:
-                        add("joint.damping", subject, "native passive viscous damping")
+                subject = f"{entity}/joint/{joint.name}"
+                for field in ("armature", "friction", "damping"):
+                    if getattr(joint, field) or joint.name in dynamics[field]:
+                        if field == "damping" and joint.name in bind.drive_damped:
+                            yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
+                        else:
+                            yield item(field, subject)
                 if (self.physx and joint.limits is not None and joint.limits.velocity is not None
                         and math.isfinite(joint.limits.velocity)):
-                    add("joint.velocity_limit", subject, "native physical velocity cap")
+                    yield item("speed", subject)
             for draw in self._override_plans.get(name, ()):
                 if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
-                    add(f"actuator.{draw.field}", f"{name}/{draw.target}", "apply per-row explicit portable servo",
-                        detail="per-substep SI effort on the portable servo law, not an implicit OEM drive")
-        for name in self._splats:
-            add("splat.rgb", name, "composite native Warp Gaussian hit pixels", role="render",
-                detail="degree-zero spherical harmonics, RGB only")
-        if decisions:
-            report["isaac_parity"] = decisions
+                    yield item(draw.field, f"{entity}/actuator/{draw.target}",
+                               "per-substep SI effort on the portable servo law, not an implicit OEM drive")
+
+    def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import output_id
+
+        from ._parity import RENDER_RULES
+
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        for handle in self._scaled_handles:
+            if handle.role == "render":
+                for _, items in handle.decisions.values():
+                    rows.extend(item.to_metadata() for item in items)
+        for variant in variants:
+            affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
+                        for output, renderer in routes if output == "rgb" and renderer == variant]
+            if affected:
+                for name in self._splats:
+                    item = RENDER_RULES.decide("output.isaac.splat.dc", f"splat/{name}", subject=name,
+                                              consumer=f"{self.backend_name}.{variant}", role="render",
+                                              detail="degree-zero spherical harmonics, RGB only")
+                    rows.append({**item.to_metadata(), "outputs": affected})
+        return rows
+
+    def build_report(self):
+        report = super().build_report()
+        report["isaac_parity"] = [item for item in report["decisions"] if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
         return report
 
     def output_metadata(self, camera, output, renderer):
