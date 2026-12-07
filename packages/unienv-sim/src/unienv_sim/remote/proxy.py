@@ -13,6 +13,7 @@ from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..state import fields as f
 from ..viz.api import DebugPrimitive, _numpy
+from ..world._plans import NativePlan
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
@@ -98,7 +99,7 @@ class _Remote:
                             sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
                             backdrop, skies, self._host_nodes)
         if roles == {"render"}:
-            self._native_report = report
+            self._set_native(NativePlan(self._native_plan, report))
 
     def render(self, requests, mask=None):
         return self._render_chunks(requests, mask, self._draw)

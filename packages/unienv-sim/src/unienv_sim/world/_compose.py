@@ -6,7 +6,6 @@ from dataclasses import dataclass, replace
 from typing import get_args
 
 import numpy as np
-from unienv_interface.utils.control_util import is_integer_multiple
 
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..errors import UnsupportedError, unsupported
@@ -28,6 +27,7 @@ from ._build_report import (
     output_id,
 )
 from ._native_elements import plan_native
+from ._plans import NativePlan, PhysicsPlan, configure_render
 from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
 from .graphics import device_kind
@@ -349,24 +349,11 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
     try:
         if roles:
             world._upstream_versions = version_report(spec, getattr(world, "_target_versions", None))
-        world.roles = roles
-        world.backend_name = physics
-        world._native_plan, world._native_report = native_plan, native_report
-        world._recorded_option_overrides = options.runtime_overrides
-        world._physics_option_sections = options.physics_sections
-        world._render_option_sections = options.render_sections
-        if getattr(world, "capabilities", None) != spec.physics.capabilities:
-            world.capabilities = spec.physics.capabilities
-        world.slot_modes = world.sampler.slot_modes = modes
-        world._override_plans = override_plans
-        world.sampler.asset_overrides = assets.asset_overrides
-        if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
-                or not is_integer_multiple(scene.control_dt, world.world_timestep)):
-            _refuse(WORLD_RULES, "world.timestep.unsupported", "world/timestep",
-                    f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}",
-                    consumer=physics, role="physics")
-        world.physics_assets, world.visual_assets = handles[physics]
-        world._configure_slot_layouts(split)
+        world.adopt(PhysicsPlan(physics, roles, spec.physics.capabilities, modes, *handles[physics],
+                                split_slots=split, asset_overrides=assets.asset_overrides,
+                                override_bindings=override_plans, native=NativePlan(native_plan, native_report),
+                                recorded_options=options.runtime_overrides, physics_sections=options.physics_sections,
+                                render_sections=options.render_sections), check_timestep=True)
         for name, r in render_specs.items():
             host = p_host if name == physics else r_hosts[name]
             groups = render_groups.get(name, (group_variants[name, 0],))
@@ -388,15 +375,17 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                 if renderer is not world:
                     if i == 0:
                         world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
-                    renderer.backend_name = name
-                    renderer._native_plan = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
-                    renderer._native_report = {item[0].name: native_report[item[0].name] for item in renderer._native_plan}
+                inputs = {}
+                if renderer is not world:
+                    bindings = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
+                    inputs.update(backend_name=name, native=NativePlan(
+                        bindings, {item[0].name: native_report[item[0].name] for item in bindings}))
                 if host is None:
-                    renderer.graphics_paths = paths[name, i]
-                renderer.render_options = instance_options[name, i]
-                renderer._requested_render_options = {v: options.native_render[name, v] for v in active}
-                renderer._backdrop_geometry = {key: value for key, value in instance_backdrop(
-                    backdrop_plans.get(name, {}).get(group[0]) if group else None).items() if key != "background"}
+                    inputs["graphics_paths"] = paths[name, i]
+                geometry = instance_backdrop(backdrop_plans.get(name, {}).get(group[0]) if group else None)
+                configure_render(renderer, **inputs, options=instance_options[name, i],
+                                 requested_options={v: options.native_render[name, v] for v in active},
+                                 backdrop_geometry={key: value for key, value in geometry.items() if key != "background"})
                 if not i:
                     renderers[name] = renderer
                 else:

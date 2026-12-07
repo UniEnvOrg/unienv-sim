@@ -28,6 +28,7 @@ from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.utils.control_util import is_integer_multiple
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
@@ -56,17 +57,18 @@ from ._build_report import (
 )
 from ._controller_state import ControllerState
 from ._native_elements import apply_native, bind_native
+from ._plans import PhysicsPlan, RenderInputs, Role
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps
 
-Role = Literal["physics", "render"]
 ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 _LOG = logging.getLogger("unienv_sim.build")
-_LOCAL_CONTROL_INTERVAL = nullcontext()
+_LOCAL_CONTROL_INTERVAL = nullcontext()  # Stateless; returning it per tick does not allocate.
 
-class SimWorld(World, ABC):
+
+class SimWorld(World, RenderInputs, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
     ``backend`` / ``device``. ``world_timestep`` is set by the backend (its physics step times its
     substeps) and must divide ``scene.control_dt``."""
@@ -96,27 +98,81 @@ class SimWorld(World, ABC):
         self.world_timestep = scene.control_dt
         self.roles = frozenset({"physics"})
         self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
-        self.physics_assets = Assets({}, "physics")
-        self.visual_assets = Assets({}, "render")
+        self._init_render_plan()
         caps = getattr(self, "capabilities", PhysicsCapabilities())
-        self.slot_modes = self.sampler.slot_modes = resolve_slot_modes(scene, caps, type(self).__name__)
         self._slots_by_name = {s.name: s for s in scene.slots}
-        self._configure_slot_layouts(frozenset())
-        self._override_plans = {}
+        self._set_physics_plan(PhysicsPlan(self.backend_name, self.roles, caps,
+                                           resolve_slot_modes(scene, caps, type(self).__name__)))
         self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
-        self._native_plan, self._native_objects, self._native_report, self._sensor_choices = (), {}, {}, {}
+        self._native_objects, self._sensor_choices = {}, {}
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)
         self._parity = BuildReport()
 
-    # Keep in sync with Renderer.lighting until the render-role API is shared.
-    def lighting(self, variant: str):
-        """The build-time lighting plan for a routed variant of this fused world."""
-        return self._lighting_plans[variant]
+    @property
+    def physics_plan(self) -> PhysicsPlan:
+        return self._physics_plan
+
+    def adopt(self, plan: PhysicsPlan, *, check_timestep: bool = False) -> None:
+        """Accept the resolved physics inputs without building native resources."""
+        self.roles, self.backend_name = plan.roles, plan.backend_name
+        if getattr(self, "capabilities", None) != plan.capabilities:
+            self.capabilities = plan.capabilities
+        self._set_physics_plan(plan)
+        if check_timestep and (self.world_timestep is None or not np.isfinite(self.world_timestep)
+                               or self.world_timestep <= 0
+                               or not is_integer_multiple(self.scene.control_dt, self.world_timestep)):
+            raise unsupported(WORLD_RULES, "world.timestep.unsupported", "world/timestep",
+                              f"Backend {plan.backend_name!r} timestep {self.world_timestep} does not divide {self.scene.control_dt}",
+                              consumer=plan.backend_name, role="physics")
+
+    def _set_physics_plan(self, plan):
+        self._physics_plan = plan
+        # Genesis also uses this class as a stand-alone renderer, and its
+        # build method still assigns these public role inputs without a physics plan.
+        self.physics_assets, self.visual_assets = plan.physics_assets, plan.visual_assets
+        self._set_native(plan.native)
+        self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides)
+        self._configure_slot_layouts(plan.split_slots)
+
+    @property
+    def slot_modes(self):
+        return self.physics_plan.slot_modes
+
+    @property
+    def _override_plans(self):
+        return self.physics_plan.override_bindings
+
+    @property
+    def _recorded_option_overrides(self):
+        return self.physics_plan.recorded_options
+
+    @property
+    def _physics_option_sections(self):
+        return self.physics_plan.physics_sections
+
+    @property
+    def _render_option_sections(self):
+        return self.physics_plan.render_sections
+
+    def _adopt_ledger(self, ledger):
+        self._parity = ledger
+        self._plan_deformables()
+
+    def _adopt_client_inputs(self, viz, sensor_choices):
+        viz._camera_debug = self.viz._camera_debug
+        viz._enabled |= viz._camera_debug
+        self.viz = viz
+        self._sensor_choices = sensor_choices
+
+    def _begin_host_build(self):
+        self._parity.begin()
+        self._native_objects = {}
+        self._compiled = False
 
     def _ids(self, mask):
         if mask is not None and self.backend.is_backendarray(mask):
@@ -227,9 +283,7 @@ class SimWorld(World, ABC):
             raise RuntimeError("Call reload() before after_reload()")
         full, sample, effective_mask = self._pending
         if full:
-            contributions = apply_native(self)
-            self.compile()
-            self._native_objects = bind_native(self, contributions)
+            self._compile_stage()
             if self.render_pipeline is not None:
                 self.render_pipeline.check()
         if len(sample.env_ids):
@@ -237,13 +291,22 @@ class SimWorld(World, ABC):
             if not full and self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None
-        self._compiled = True
-        self._record_build_decisions(full=full)
-        self._parity.status = "built"
+        self._finish_build(full=full)
         if full and _LOG.isEnabledFor(logging.INFO) and not getattr(self, "_fallback_summary_logged", False):
             if items := self._parity.counted_fallbacks():
                 _LOG.info("Build fallbacks (%d): %s", len(items), "; ".join(f"{item.consumer}: {item}" for item in items))
                 self._fallback_summary_logged = True
+
+    def _compile_stage(self):
+        contributions = apply_native(self)
+        self.compile()
+        self._native_objects = bind_native(self, contributions)
+
+    def _finish_build(self, *, full=True):
+        self._compiled = True
+        items = self._record_build_decisions(full=full)
+        self._parity.status = "built"
+        return items
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""

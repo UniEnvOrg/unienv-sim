@@ -16,6 +16,7 @@ from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
 from ..viz.api import _numpy
 from ._build_report import OUTPUT_RULES, output_id
+from ._plans import configure_render
 from ._render_control import RuntimeRenderControl
 from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
@@ -215,14 +216,14 @@ class RenderPipeline(RuntimeRenderControl):
         for name, renderer in self.renderers.items():
             instances = dict.fromkeys((renderer, *(r for (backend, _), r in self._routed_renderers.items() if backend == name)))
             for instance in instances:
-                instance._lighting_plans = {variant: plan for variant, plan in self._lighting.get(name, {}).items()
-                                            if self._renderer_for((name, variant)) is instance}
-                instance.segmentation = self._segmentation
-                instance._render_routes = {
+                plans = {variant: plan for variant, plan in self._lighting.get(name, {}).items()
+                         if self._renderer_for((name, variant)) is instance}
+                routes = {
                     cam: frozenset((self._native_output(cam, output), route[1])
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self._renderer_for(route) is instance)
                     for cam, outputs in self._routes.items()}
+                configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
         self._configure_runtime_control()
 
     def _renderer_for(self, route):

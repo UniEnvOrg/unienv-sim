@@ -15,10 +15,9 @@ from ..scene.sample import SceneSample
 from ..scene.spec import SceneSpec
 from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
+from ._plans import RenderInputs, Role
 from .capabilities import RenderCapabilities
-from .lighting import ResolvedLighting
 from .segmentation import SegmentationTable
-from .sim_world import Role
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
 RenderRequests = Mapping[str, Mapping[str, str]]
@@ -26,7 +25,7 @@ RenderRequests = Mapping[str, Mapping[str, str]]
 RenderOutputs = Mapping[str, Mapping[str, Any]]
 
 
-class Renderer(ABC):
+class Renderer(RenderInputs, ABC):
     # Internal opt-in: outputs from different draws are disjoint; the
     # renderer never mutates a returned array. Lets the dense cache adopt
     # full-batch results instead of copying them just for ownership.
@@ -46,6 +45,7 @@ class Renderer(ABC):
         self.batch_size = num_envs
         self.device = device
         self.roles = frozenset({"render"})
+        self._init_render_plan()
 
     def native_element(self, name):
         """Return a built local renderer contribution, not the raw scene handle."""
@@ -53,11 +53,6 @@ class Renderer(ABC):
             return self._native_objects[name]
         except (AttributeError, KeyError):
             raise KeyError(f"No built render native element {name!r}") from None
-
-    # Keep in sync with SimWorld.lighting until the render-role API is shared.
-    def lighting(self, variant: str) -> ResolvedLighting:
-        """The build-time lighting plan for a routed variant (no native API involved)."""
-        return self._lighting_plans[variant]
 
     def update_scene(self, sample: SceneSample, mask: Any = None) -> None:
         """Apply resampled scene settings (e.g. camera poses) without rebuilding a separate renderer."""
@@ -98,10 +93,6 @@ class Renderer(ABC):
             self.update_scene(cameras)
         self.sync(state, mask=mask)
         return self.render(requests, mask=mask)
-
-    def _parity_render_decisions(self, sample, variants):
-        """Applied adapter decisions; resolved on the rendering process."""
-        return [item.to_metadata() for variant in variants for item in self._lighting_plans[variant].applied(sample)]
 
     def output_metadata(self, camera: str, output: str, renderer: str) -> Mapping[str, Any]:
         """Optional per-output provenance, e.g. the actual graphics device."""

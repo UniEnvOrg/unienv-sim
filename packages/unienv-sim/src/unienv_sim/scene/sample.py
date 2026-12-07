@@ -131,6 +131,10 @@ class SceneSampler:
         self._counts = np.zeros((len(_PHASES), num_envs), dtype=np.uint64)
         self._batch_build = 0
 
+    def configure(self, *, slot_modes, asset_overrides):
+        """Supply the resolved slot modes and effective merged asset patches."""
+        self.slot_modes, self.asset_overrides = slot_modes, asset_overrides
+
     @property
     def global_seed(self) -> int:
         """A single deterministic seed derived from the world seed, for global backends."""

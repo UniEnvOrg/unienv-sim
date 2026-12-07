@@ -77,17 +77,13 @@ class _ComposedWorld:
             try:
                 world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
                                              self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
-                world._parity = ledger
-                world._plan_deformables()
+                world._adopt_ledger(ledger)
             except Exception as exc:
                 ledger.fail("freeze", exc)
                 exc.build_report = ledger.snapshot()
                 raise
             ledger.status = "frozen"
-            self.viz._camera_debug = world.viz._camera_debug
-            self.viz._enabled |= self.viz._camera_debug
-            world.viz = self.viz
-            world._sensor_choices = self._composed_sensor_choices
+            world._adopt_client_inputs(self.viz, self._composed_sensor_choices)
             self.scene._freeze(world.scene)
             self._composed_world = world
             self._composed_build = None
