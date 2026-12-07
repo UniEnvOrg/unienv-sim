@@ -227,7 +227,7 @@ class RenderPipeline:
         if assets:
             data["asset_sources"] = {entity: report.to_metadata() for entity, report in assets.items()}
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
-        split = any(self._renderer_for(key) is not self.world for key in routes)
+        split = any(self.renderers[key[0]] is not self.world for key in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
         if self.world.scene.splats:
             if route is not None:
@@ -339,11 +339,14 @@ class RenderPipeline:
                     backend, variant = route
                     key = backend, self._renderer_for(route)
                     groups.setdefault(key, {}).setdefault(camera, {})[output] = variant
-        snapshot = None
+        snapshots = {}
         for (backend, renderer), requests in groups.items():
             separate = renderer is not world
-            call_mask = split_mask if separate else mask
-            rows = split_ids if separate else ids
+            # Additional instances of a fused backend use the same env rows as
+            # that backend. Only an explicitly split backend honors render_mask.
+            split = self.renderers[backend] is not world
+            call_mask = split_mask if split else mask
+            rows = split_ids if split else ids
             if not len(rows):
                 for camera, keys in requests.items():
                     for output in keys:
@@ -351,14 +354,15 @@ class RenderPipeline:
                         result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                         selected[camera, output] = rows
                 continue
-            if separate and snapshot is None:
-                state = world.state(mask=call_mask)
-                snapshot = {entity: dict(fields) for entity, fields in state.items() if entity != "_native"}
-                for entity, fields in snapshot.items():
-                    if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
-                        fields[BODY_POSE] = world.body_poses(entity, state)
             if separate:
-                renderer.sync(snapshot, mask=call_mask)
+                if split not in snapshots:
+                    state = world.state(mask=call_mask)
+                    snapshot = {entity: dict(fields) for entity, fields in state.items() if entity != "_native"}
+                    for entity, fields in snapshot.items():
+                        if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
+                            fields[BODY_POSE] = world.body_poses(entity, state)
+                    snapshots[split] = snapshot
+                renderer.sync(snapshots[split], mask=call_mask)
             if any("rgb_debug" in keys for keys in requests.values()):
                 # An empty snapshot also clears the native debug pass.
                 renderer.draw_debug(primitives, mask=call_mask)

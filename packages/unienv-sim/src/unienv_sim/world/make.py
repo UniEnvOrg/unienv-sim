@@ -199,8 +199,8 @@ def make_world(
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
-    for handle in handles[physics][0].values():
-        if getattr(handle, "ranked", False):
+    for entity, handle in handles[physics][0].items():
+        if assets[entity].has_alternatives:
             handle.prepare()
     render_asset_variants, render_groups = {}, {}
     if any(asset.needs_variant_resolution for asset in assets.values()):

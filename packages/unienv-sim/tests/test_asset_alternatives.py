@@ -42,7 +42,11 @@ def test_laziness_and_explicit_consumer_precedence(tmp_path, monkeypatch):
     assert phys.file("urdf+glb") == canonical
     assert phys.provenance.selection.reason == "highest priority without fallback"
     assert [item["path"] for item in phys.provenance.considered] == [str(canonical)]
-    assert asset.handle("reference", "render", variant="flat").file("urdf+glb") == special
+    render = asset.handle("reference", "render", variant="flat")
+    assert render.file("urdf+glb") == special
+    assert render.provenance.selection.reason == "explicit source key 'reference:render'"
+    assert render.source_path == special
+    assert render.ir.links[0].visuals[0].material.base_color == (0., 1., 0., 1.)
     assert called == [canonical, special]
 
 
@@ -55,7 +59,9 @@ def test_fallback_selection_and_report(tmp_path, select, expected):
     physics.prepare()
     assert physics.provenance.selection.option.name == "large"  # material isn't a physics input
     render = asset.handle("reference", "render", variant="flat")
-    assert render.file("urdf+glb").stem == expected
+    assert render.file("urdf+glb").is_file()
+    assert render.source_path.stem == expected
+    assert render.provenance.native is False  # Missing source maps are dropped in the conversion.
     info = render.provenance.to_metadata()
     assert info['consumer'] == 'reference.flat'
     assert info['option'] == expected

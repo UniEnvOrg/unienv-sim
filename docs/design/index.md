@@ -215,7 +215,7 @@ A plain value is a single option. Priorities must be unique. Each consumer choos
 | Kind | Options, for example | "Needs fallback" means | Status |
 | --- | --- | --- | --- |
 | Lighting | HDRI dome (100), background + lights (50), lights (0) | light types, dome or background support, light count, per-env variation | First implementation |
-| Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | loss items in the import → export report for that backend and role | Next, with the asset pipeline. Explicit per-backend keys still win: `{"isaac": "robot.usd", "*": Alternatives(...)}` |
+| Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | canonical consistency and role-specific loss in the import → export report | Implemented. Explicit per-backend keys still win; see [ranked source files](../guides/importing-assets.md#ranked-source-files). |
 | Materials | MDL / textured PBR (100), PreviewSurface (50), base color (0) | material channels the renderer can't draw | Next |
 | Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Later; options may be of different kinds |
 
