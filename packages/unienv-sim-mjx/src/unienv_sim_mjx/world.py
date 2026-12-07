@@ -129,6 +129,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         self._contact_cache = None
         self._sensor_motion_readers = {}
         self._spec = mj.MjSpec()
+        self._spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
         self._spec.compiler.alignfree = False
         self._spec.compiler.fusestatic = False
         self._spec.copy_during_attach = True

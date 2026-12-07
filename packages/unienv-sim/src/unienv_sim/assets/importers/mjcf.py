@@ -21,7 +21,7 @@ from ._common import Findings, Location, compose, inverse, name_for, read_xml, r
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "4"
+    version = "5"
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -656,4 +656,8 @@ class _Reader:
                 (wa == m.body_weldid[m.body_parentid[wb]] or wb == m.body_weldid[m.body_parentid[wa]]))):
                 pairs.add((a, b))
         names = self.names["body"]
-        return CollisionFilter(groups, tuple(exclusions), tuple((names[a], names[b]) for a, b in sorted(pairs)), parent_collisions)
+        # Pairs encode the fully resolved native parent policy (weld tree,
+        # plus the special exemption for the world weld island). Leaving
+        # implicit IR tree-parent pruning on would wrongly exclude base/child
+        # pairs that the standalone native file allows.
+        return CollisionFilter(groups, tuple(exclusions), tuple((names[a], names[b]) for a, b in sorted(pairs)), True)

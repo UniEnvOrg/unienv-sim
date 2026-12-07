@@ -85,6 +85,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         self._dispose()
         self.scene, self.roles = scene, roles
         self._spec = mj.MjSpec()
+        self._spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
         self._spec.compiler.alignfree = False
         self._spec.compiler.fusestatic = False
         self._spec.copy_during_attach = True

@@ -66,6 +66,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self.roles = roles
         self.scene = scene
         self._spec = mj.MjSpec()
+        self._spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
         self._spec.compiler.alignfree = False
         self._spec.compiler.fusestatic = False
         self._spec.copy_during_attach = True
