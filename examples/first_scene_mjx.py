@@ -1,4 +1,7 @@
 """Use the same MJX scene with generic UniEnv nodes and with a jitted JAX rollout."""
+# Let the MJX runtime establish its allocation default before JAX is imported.
+from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode
+
 import jax
 import jax.numpy as jnp
 
@@ -6,7 +9,6 @@ from _paths import ASSETS
 from unienv_sim import Asset, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
 from unienv_sim_mjx.cache import configure_compilation_cache
-from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode
 
 configure_compilation_cache()
 scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset.load(ASSETS / "arm.xml"))])

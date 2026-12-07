@@ -15,6 +15,8 @@ import pytest
     ({"XLA_CLIENT_MEM_FRACTION": ".2"}, False, None, None),
     ({}, True, None, "already imported"),
     ({"XLA_PYTHON_CLIENT_PREALLOCATE": "false"}, True, "false", None),
+    ({"XLA_PYTHON_CLIENT_PREALLOCATE": "true"}, True, "true", "already imported"),
+    ({"XLA_PYTHON_CLIENT_ALLOCATOR": "platform"}, True, None, None),
 ])
 def test_jax_allocator_import_policy(settings, already_loaded, expected, message):
     env = {k: v for k, v in os.environ.items() if not k.startswith("XLA_PYTHON_CLIENT_")
