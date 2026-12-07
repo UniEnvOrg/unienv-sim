@@ -5,6 +5,7 @@ from dataclasses import replace
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.world.capabilities import LightingCapabilities
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._override_spec import PER_ENV_OVERRIDES
 
@@ -14,7 +15,8 @@ _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, tex
 
 _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
 _RENDER = RenderCapabilities(renderers=("gl", "filament"), devices=("cpu",), batched=True, pbr="base_color",
-                             outputs=frozenset({"rgb", "depth", "seg", "rgb_debug", "normals"}),
+                             outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
+                             seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, lighting=_GL_LIGHTING)
 BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},

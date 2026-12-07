@@ -31,7 +31,10 @@
             ],
             "seeding": "none",
             "deterministic": "none",
-            "heterogeneous_slots": false,
+            "slot_modes": [
+              "park",
+              "reload"
+            ],
             "masked_reload": false,
             "body_pose_in_state": true,
             "per_env_collision_toggle": false,
@@ -39,7 +42,24 @@
             "tendons": true,
             "deformables": [],
             "particles": [],
-            "body_properties_per_env": true
+            "body_properties_per_env": true,
+            "per_env_overrides": [
+              "actuator.ctrl_range",
+              "actuator.effort_limit",
+              "actuator.kd",
+              "actuator.kp",
+              "geom.friction",
+              "geom.restitution",
+              "joint.armature",
+              "joint.damping",
+              "joint.default_position",
+              "joint.friction",
+              "link.com",
+              "link.friction",
+              "link.inertia",
+              "link.mass",
+              "link.restitution"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -63,18 +83,49 @@
             "outputs": [
               "depth",
               "rgb",
-              "seg"
+              "seg_class",
+              "seg_entity",
+              "seg_link",
+              "seg_visual"
             ],
             "batched": true,
             "pbr": "base_color",
-            "env_map_lighting": false,
+            "lighting": {
+              "lights": [
+                "distant",
+                "point",
+                "spot"
+              ],
+              "max_lights": null,
+              "shadows": true,
+              "soft_shadows": false,
+              "background": [
+                "color",
+                "texture"
+              ],
+              "dome": [
+                "uniform"
+              ],
+              "per_env": [
+                "dome",
+                "lights"
+              ],
+              "shadow_lights": null,
+              "dome_background_coupled": false,
+              "texture_dome_shadows": "toggle"
+            },
             "splats": true,
             "deformable_surfaces": false,
             "debug_draw_separate_pass": false,
             "devices": [
               "cuda"
             ],
-            "variants": {}
+            "variants": {},
+            "seg_levels": [
+              "entity",
+              "link",
+              "visual"
+            ]
           },
           "asset_targets": [
             "mjcf"
@@ -89,23 +140,24 @@
           "extras": "sim",
           "docker": null
         },
-        "native_handle": "MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards"
+        "native_handle": "MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
+        "purpose": "simulator"
       },
       "counts": {
-        "passed": 19,
-        "skipped": 4
+        "passed": 33,
+        "skipped": 6
       }
     }
   },
   "counts": {
-    "passed": 19,
-    "skipped": 6
+    "passed": 43,
+    "skipped": 9
   },
   "results": [
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mjwarp]",
       "outcome": "passed",
-      "seconds": 3.758430794958258,
+      "seconds": 3.711527428968111,
       "backend": "mjwarp",
       "assets": [
         {
@@ -125,15 +177,15 @@
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mjwarp]",
       "outcome": "skipped",
-      "seconds": 0.01610311196418479,
+      "seconds": 0.017797364969737828,
       "backend": "mjwarp",
-      "message": "('unienv_sim/conformance/test_capabilities.py', 48, 'Skipped: declared, no fixture probe in this kit yet: override:JointState, override:LinkPose, splats')",
-      "skip_reason": "declared, no fixture probe in this kit yet: override:JointState, override:LinkPose, splats"
+      "message": "('unienv_sim/conformance/test_capabilities.py', 47, 'Skipped: declared, no fixture probe in this kit yet: override:JointState, override:LinkPose')",
+      "skip_reason": "declared, no fixture probe in this kit yet: override:JointState, override:LinkPose"
     },
     {
       "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.28102561697596684,
+      "seconds": 0.2715546030085534,
       "backend": "mjwarp",
       "assets": [
         {
@@ -153,7 +205,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.732279185031075,
+      "seconds": 2.4179956080042757,
       "backend": "mjwarp",
       "assets": [
         {
@@ -185,7 +237,7 @@
     {
       "id": "unienv_sim/conformance/test_components.py::test_body_properties[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.4020430989621673,
+      "seconds": 0.41946169899892993,
       "backend": "mjwarp",
       "assets": [
         {
@@ -217,7 +269,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mjwarp]",
       "outcome": "passed",
-      "seconds": 1.7349307199765462,
+      "seconds": 1.9978373089979868,
       "backend": "mjwarp",
       "controller": {
         "action_contract": [
@@ -297,7 +349,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mjwarp]",
       "outcome": "passed",
-      "seconds": 10.950188908987911,
+      "seconds": 11.128236521006329,
       "backend": "mjwarp",
       "controller": {
         "tracks_reference_paths": {
@@ -306,21 +358,21 @@
             "max_position_m": 0.0020268920343369246,
             "rms_rotation_rad": 2.501695739454135e-08,
             "max_rotation_rad": 6.941505859003883e-08,
-            "mean_step_ms": 19.503231674934796
+            "mean_step_ms": 19.596913462555676
           },
           "line": {
             "rms_position_m": 0.00030733764288015664,
             "max_position_m": 0.00039329667924903333,
             "rms_rotation_rad": 1.7460862755669382e-09,
             "max_rotation_rad": 2.7081017428542964e-09,
-            "mean_step_ms": 19.746558825136162
+            "mean_step_ms": 19.850274643795274
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 2.983464142403136e-08,
             "max_rotation_rad": 5.21540641784668e-08,
-            "mean_step_ms": 19.97611404985946
+            "mean_step_ms": 20.567207074600447
           }
         }
       },
@@ -342,7 +394,7 @@
     {
       "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.2295894180133473,
+      "seconds": 2.788606029993389,
       "backend": "mjwarp",
       "assets": [
         {
@@ -362,25 +414,257 @@
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.001197998964926228,
-      "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
-      "skip_reason": "drift requires two backends"
+      "seconds": 0.015758835012093186,
+      "message": "('unienv_sim/conformance/test_drift.py', 82, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.0009532739932183176,
-      "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
-      "skip_reason": "drift requires two backends"
+      "seconds": 0.017241990979528055,
+      "message": "('unienv_sim/conformance/test_drift.py', 82, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_card_photometry[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.9182513329724316,
+      "backend": "mjwarp",
+      "brightness": {
+        "mjwarp.raytrace": {
+          "distant": {
+            "pixel": 139.0,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9984787008307057,
+            "tolerance": 12.0
+          },
+          "point": {
+            "pixel": 138.0625,
+            "expected": 139.2117827694832,
+            "ratio_to_expected": 0.9917443570751029,
+            "tolerance": 12.0
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.46860233796178363,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[mjwarp]",
+      "outcome": "passed",
+      "seconds": 1.5444363829737995,
+      "backend": "mjwarp",
+      "lighting": {
+        "mjwarp.raytrace": {
+          "standard": {
+            "option": 50,
+            "priority": 50,
+            "reason": "highest priority without fallback",
+            "fallbacks": []
+          },
+          "pinned": {
+            "option": "hdri",
+            "priority": 100,
+            "reason": "override 'mjwarp.raytrace'",
+            "fallbacks": [
+              "dome: dome.texture -> ambient+key"
+            ]
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.055453890992794186,
+      "backend": "mjwarp"
+    },
+    {
+      "id": "unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.2920175349863712,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "grey",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "grey",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.25116817801608704,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.20136506602284499,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.2507130499870982,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.22505833898321725,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "slide",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.4328213280532509,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "block",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mjwarp]",
+      "outcome": "skipped",
+      "seconds": 0.017814446036936715,
+      "backend": "mjwarp",
+      "message": "('unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
+      "skip_reason": "actuator.velocity_limit override not declared"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mjwarp-default]",
       "outcome": "passed",
-      "seconds": 0.2672233570192475,
+      "seconds": 0.32134002397651784,
       "backend": "mjwarp",
       "render_devices": [
         {
-          "renderer": "mjwarp.raytrace"
+          "renderer": "mjwarp.raytrace",
+          "render_env_ids": [
+            0,
+            1
+          ]
         }
       ],
       "assets": [
@@ -401,11 +685,15 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mjwarp-split]",
       "outcome": "passed",
-      "seconds": 0.5540678289835341,
+      "seconds": 0.24807876400882378,
       "backend": "mjwarp",
       "render_devices": [
         {
-          "renderer": "mjwarp.raytrace"
+          "renderer": "mjwarp.raytrace",
+          "render_env_ids": [
+            0,
+            1
+          ]
         }
       ],
       "assets": [
@@ -420,15 +708,15 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mjwarp]",
       "outcome": "skipped",
-      "seconds": 0.016873251006472856,
+      "seconds": 0.015467627003090456,
       "backend": "mjwarp",
-      "message": "('unienv_sim/conformance/test_render.py', 91, 'Skipped: separate debug pass not declared')",
+      "message": "('unienv_sim/conformance/test_render.py', 98, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.21976333600468934,
+      "seconds": 0.2881522399839014,
       "backend": "mjwarp",
       "assets": [
         {
@@ -448,29 +736,162 @@
     {
       "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[mjwarp]",
       "outcome": "skipped",
-      "seconds": 0.01588678202824667,
+      "seconds": 0.015409506973810494,
       "backend": "mjwarp",
-      "message": "('unienv_sim/conformance/test_render.py', 155, 'Skipped: camera-space normals not advertised')",
+      "message": "('unienv_sim/conformance/test_render.py', 162, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
     },
     {
       "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[mjwarp]",
       "outcome": "skipped",
-      "seconds": 0.015917146985884756,
+      "seconds": 0.015166582044912502,
       "backend": "mjwarp",
-      "message": "('unienv_sim/conformance/test_render.py', 193, 'Skipped: image-based lighting not advertised')",
+      "message": "('unienv_sim/conformance/test_render.py', 190, 'Skipped: image-based lighting not advertised')",
       "skip_reason": "image-based lighting not advertised"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mjwarp-native]",
+      "outcome": "skipped",
+      "seconds": 0.014817202958511189,
+      "backend": "mjwarp",
+      "message": "('unienv_sim/conformance/test_render.py', 229, 'Skipped: no renderer supports the native debug pass')",
+      "skip_reason": "no renderer supports the native debug pass"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mjwarp-overlay]",
+      "outcome": "passed",
+      "seconds": 0.26029307197313756,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mjwarp-default]",
+      "outcome": "passed",
+      "seconds": 0.7264225810067728,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mjwarp-split]",
+      "outcome": "passed",
+      "seconds": 0.6320923500170466,
+      "backend": "mjwarp",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
+      "outcome": "skipped",
+      "seconds": 0.24135086999740452,
+      "message": "('unienv_sim/conformance/test_render.py', 384, 'Skipped: cross-renderer comparison needs at least two segmentation renderers')",
+      "skip_reason": "cross-renderer comparison needs at least two segmentation renderers",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0012492910027503967
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0009393370128236711
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0009209539857693017
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0008738139877095819
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0008788990380708128
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0008936969679780304
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0012608759861905128
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0008783419907558709
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
+      "outcome": "passed",
+      "seconds": 0.0008900299726519734
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
+      "outcome": "passed",
+      "seconds": 0.0008882000111043453
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_gaussian_splats[mjwarp]",
+      "outcome": "passed",
+      "seconds": 0.17017532599857077,
+      "backend": "mjwarp"
     },
     {
       "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.04391734398086555,
+      "seconds": 0.043693215993698686,
       "backend": "mjwarp"
     },
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mjwarp-fused]",
       "outcome": "passed",
-      "seconds": 1.090164403023664,
+      "seconds": 1.5213789980043657,
       "backend": "mjwarp",
       "assets": [
         {
@@ -502,7 +923,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[mjwarp-split]",
       "outcome": "passed",
-      "seconds": 0.5118378860061057,
+      "seconds": 0.7499865520221647,
       "backend": "mjwarp",
       "assets": [
         {
@@ -522,7 +943,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.23210022298735566,
+      "seconds": 0.2371571850089822,
       "backend": "mjwarp",
       "assets": [
         {
@@ -542,7 +963,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.36310195599799044,
+      "seconds": 0.3693791029800195,
       "backend": "mjwarp",
       "assets": [
         {
@@ -562,7 +983,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.27107752501615323,
+      "seconds": 0.27393036801368,
       "backend": "mjwarp",
       "assets": [
         {
@@ -582,7 +1003,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.28338483202969655,
+      "seconds": 0.9761313260241877,
       "backend": "mjwarp",
       "assets": [
         {
@@ -602,7 +1023,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.4671434950141702,
+      "seconds": 0.38451303099282086,
       "backend": "mjwarp",
       "assets": [
         {
@@ -634,7 +1055,7 @@
     {
       "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mjwarp]",
       "outcome": "passed",
-      "seconds": 0.22588779000216164,
+      "seconds": 0.24934018301428296,
       "backend": "mjwarp",
       "assets": [
         {
@@ -654,5 +1075,6 @@
   ],
   "drift": [],
   "collection_errors": [],
-  "discovery_error": null
+  "discovery_error": null,
+  "lighting_brightness_ratios": {}
 }

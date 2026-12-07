@@ -293,6 +293,11 @@ class AssetHandle:
         return self._key
 
     @property
+    def source_path(self) -> Optional[Path]:
+        """Selected supplied file, if any; ``file(target)`` may instead return a conversion."""
+        return self._asset.sources.get(self._key)
+
+    @property
     def joint_map(self) -> Mapping[str, str]:
         return MappingProxyType(self._asset._joint_map.get(self._key, {}))
 
@@ -301,7 +306,7 @@ class AssetHandle:
         return MappingProxyType(self._asset._body_map.get(self._key, {}))
 
     def _result(self, target, proxy):
-        supplied = self._asset.sources.get(self._key)
+        supplied = self.source_path
         # Direct plugin-native formats may not have exporters at all.
         native = target.strip().lower().lstrip(".")
         native = _FORMATS.get(native, native)

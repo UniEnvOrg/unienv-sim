@@ -43,6 +43,7 @@ PHYSICS_ROWS = {
 }
 RENDER_ROWS = {
     "outputs": "Camera outputs",
+    "seg_levels": "Segmentation levels",
     "batched": "Batched cameras",
     "pbr": "PBR materials",
     "splats": "Gaussian splats",
