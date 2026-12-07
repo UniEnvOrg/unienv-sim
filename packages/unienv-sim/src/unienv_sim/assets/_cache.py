@@ -6,12 +6,12 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from importlib.metadata import PackageNotFoundError, version
 import re
 from tempfile import TemporaryDirectory
 
-from ._resources import fingerprint
+from ..plugins._metadata import installed_version
 from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from ._resources import fingerprint
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 
 
@@ -29,10 +29,8 @@ def simulator_versions(backend, *, extra_packages=()):
     """Package versions only; never import a simulator to look up an export."""
     values = []
     for name in dict.fromkeys((f"unienv-sim-{backend}", *_NATIVE.get(backend, ()), *extra_packages)):
-        try:
-            values.append(f"{name}=={version(name)}")
-        except PackageNotFoundError:
-            values.append(f"{name}=absent")
+        version = installed_version(name)
+        values.append(f"{name}=absent" if version is None else f"{name}=={version}")
     return tuple(values)
 
 

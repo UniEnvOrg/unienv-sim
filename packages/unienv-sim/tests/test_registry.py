@@ -72,3 +72,19 @@ def test_capability_guard_runs_before_implementation_import(entry_points):
     # Both the backend implementation and the asset file are intentionally absent.
     with pytest.raises(ValueError, match="demo.*cloth.*fabric"):
         make_world(scene, physics="demo").freeze_scene()
+
+
+def test_refresh_installed_metadata_and_keep_runtime_choices_live(entry_points, monkeypatch):
+    from unienv_sim.plugins import refresh_plugins
+
+    add, loads = entry_points
+    add(BACKENDS_GROUP, "first", "first-dist", _spec("first"))
+    registry.backends().clear()
+    assert registry.get_backend("first").name == "first"
+    monkeypatch.setenv("UNIENV_SIM_DISABLE", "first-dist")
+    loads.clear()
+    assert not registry.backends()["first"].enabled and loads == []
+    add(BACKENDS_GROUP, "second", "second-dist", _spec("second"))
+    assert "second" not in registry.backends()
+    refresh_plugins()
+    assert registry.get_backend("second").name == "second"
