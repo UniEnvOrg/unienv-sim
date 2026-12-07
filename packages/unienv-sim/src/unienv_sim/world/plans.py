@@ -112,7 +112,7 @@ class RenderInputs:
         return self.render_plan.lighting[variant]
 
     def render_adapter_decisions(self, sample, variants):
-        return [item.to_metadata() for variant in variants for item in self.lighting(variant).applied(sample)]
+        return _lighting_decisions(self, sample, variants)
 
 
 def _configure_render(renderer, **updates):
@@ -133,6 +133,11 @@ def _configure_render(renderer, **updates):
 
 def _renderer_lighting(renderer):
     return renderer.render_plan.lighting if isinstance(renderer, RenderInputs) else renderer._lighting_plans
+
+
+def _lighting_decisions(renderer, sample, variants):
+    plans = _renderer_lighting(renderer)
+    return [item.to_metadata() for variant in variants for item in plans[variant].applied(sample)]
 
 
 def _renderer_native_report(renderer):

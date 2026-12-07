@@ -16,7 +16,7 @@ from ._build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
-from .plans import _configure_render, _renderer_lighting, _renderer_native_report
+from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report
 from ._render_control import RuntimeRenderControl
 from ._routes import plan_routes
 from .camera_outputs import camera_output_space
@@ -190,7 +190,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             if len(sample.env_ids):
 
                 trace = getattr(instance, "render_adapter_decisions", None)
-                entries = (trace(sample, variants) if trace else Renderer.render_adapter_decisions(instance, sample, variants))
+                entries = (trace(sample, variants) if trace else _lighting_decisions(instance, sample, variants))
                 for metadata in entries:
                     item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
                     ledger.add(item, outputs=metadata.get("outputs", ()))
