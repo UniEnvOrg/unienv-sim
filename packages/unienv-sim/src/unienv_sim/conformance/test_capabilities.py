@@ -1,12 +1,15 @@
 """Behavioral probes for optional claims exercised by the bundled scenes."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
-from unienv_sim import ObjectSpec, Pose, SceneSpec
+from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
 from unienv_sim.plugins import get_backend
 
-from .scenes import asset, host, initialize
+from .scenes import arm_scene, asset, assert_close, host, initialize
+from .test_sensors import CASES
 
 
 def test_tendon_and_coupling(create_world, physics):
@@ -33,21 +36,30 @@ def test_declared_extensions_have_probes(sim_backend):
             pending.append("slot:native")
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
-        pending.extend(f"override:{kind}" for kind in spec.physics.overrides)
+        covered = set(CASES) | ({"JointState", "LinkPose"} if sim_backend == "mjwarp" else set())
+        pending.extend(f"override:{kind}" for kind in spec.physics.overrides.keys() - covered)
     if spec.render:
         caps = spec.render.capabilities
-        if caps.pbr in {"scalar", "full"}:
-            pending.append(f"pbr:{caps.pbr}")
-        pending.extend(f"component:{kind}" for kind in spec.render.components)
+        for variant in caps.renderers:
+            variant_caps = caps.variants.get(variant, caps)
+            if variant_caps.pbr in {"scalar", "full"}:
+                pending.append(f"pbr:{variant}:{variant_caps.pbr}")
+        pending.extend(f"component:{kind}" for kind in spec.render.components.keys() - {"VisualMaterials"})
     if pending:
         pytest.skip("declared, no fixture probe in this kit yet: " + ", ".join(sorted(pending)))
 
 
-def test_loop_closure(create_world, physics):
+@pytest.mark.parametrize("kind", ["point", "weld"])
+def test_loop_closure(create_world, physics, kind):
     if not physics.capabilities.loop_closures:
         pytest.skip("loop closures not claimed")
+    kinds = physics.capabilities.loop_closure_kinds
+    if kind == "weld" and (kinds is None or "weld" not in kinds):
+        pytest.skip("weld loop closures not separately claimed")
     mechanism = asset("loop.xml")
     assert mechanism.ir.loop_closures
+    if kind == "weld":
+        mechanism = Asset(replace(mechanism.ir, loop_closures=tuple(replace(c, kind=kind) for c in mechanism.ir.loop_closures)))
     world = initialize(create_world(SceneSpec(.02, objects=[ObjectSpec("loop", mechanism, fixed=True)])))
     world.set_actuator_targets("loop", "position", [[.06]])
     for _ in range(round(.5 / world.world_timestep)):
@@ -55,3 +67,30 @@ def test_loop_closure(create_world, physics):
     q = host(world.state()["loop"]["joint_pos"])[0]
     assert q[0] == pytest.approx(.06, abs=.005)
     assert q[0] == pytest.approx(q[1], abs=.004)
+
+
+@pytest.mark.parametrize("kind", ["JointState", "LinkPose"])
+def test_mjwarp_rigid_override_matches_generic(sim_backend, create_world, physics, kind, monkeypatch):
+    if sim_backend != "mjwarp" or kind not in physics.overrides:
+        pytest.skip("requires an MJWarp CUDA node override")
+    from unienv_sim.nodes import JointStateNode, LinkPoseNode
+
+    world = initialize(create_world(arm_scene(), num_envs=3))
+    node = JointStateNode if kind == "JointState" else LinkPoseNode
+    opts = {"joints": "elbow"} if kind == "JointState" else {"links": "tcp", "frame": "base"}
+    native = node(world, "native", "arm", **opts)
+    generic = node(world, "generic", "arm", impl="generic", **opts)
+    assert type(native) is not type(generic)
+    native.after_reload()
+    generic.after_reload()
+    world.set_actuator_targets("arm", "position", [[-.3, .2], [.2, .5], [.1, -.3]])
+    for _ in range(4):
+        world.step()
+    expected = generic.get_observation()
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("native observation may not read the full state")
+
+    monkeypatch.setattr(world, "state", forbidden)
+    for field, value in native.get_observation().items():
+        assert_close(value, expected[field], atol=2e-6)

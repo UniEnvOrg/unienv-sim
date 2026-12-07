@@ -189,3 +189,87 @@ def test_sampled_velocity_limit_clamps_native_drive(create_world, physics):
                                    speed * (3. * world.world_timestep), rtol=.02)
     finally:
         world.close()
+
+
+_FAMILY_PATHS = {
+    "link.mass": (1.2, 2.4), "link.com": ((.12, 0, 0), (.25, 0, 0)),
+    "link.inertia": ((.01, .01, .01, 0, 0, 0), (.018, .018, .018, 0, 0, 0)),
+    "link.friction": (.25, .8), "link.restitution": (.08, .35),
+    "geom.friction": (.3, .9), "geom.restitution": (.12, .45),
+    "joint.damping": (.4, .9), "joint.armature": (.2, .7), "joint.friction": (.1, .4),
+    "joint.default_position": (-.6, .6),
+    "actuator.kp": (2., 8.), "actuator.kd": (2., 8.),
+    "actuator.effort_limit": (.6, 1.4), "actuator.ctrl_range": ((-2., .5), (-1., 1.4)),
+}
+
+
+@pytest.mark.parametrize("path", _FAMILY_PATHS)
+def test_family_override_path_independently(create_world, sim_backend, physics, path):
+    from dataclasses import replace
+
+    if sim_backend not in {"mujoco", "mjwarp", "mjx"} or path not in physics.capabilities.per_env_overrides:
+        pytest.skip(f"MuJoCo-family {path} probe")
+    scope, key = path.split(".")
+    target, wrapper, patch_cls = {
+        "link": ("carriage", "links", LinkOverride), "geom": ("carriage/box", "geoms", GeomOverride),
+        "joint": ("slide", "joints", JointOverride), "actuator": ("slide", "actuators", ActuatorOverride),
+    }[scope]
+    patch = AssetOverrides(**{wrapper: {target: patch_cls(**{key: Uniform(*_FAMILY_PATHS[path])})}})
+    kind = {"actuator.kp": "position", "actuator.kd": "velocity"}.get(path, "effort")
+    source = mechanism(**({"kind": kind, "kp": 4.} if kind == "position" else
+                          {"kind": kind, "kd": 4.} if kind == "velocity" else {}))
+    angular = path in {"link.com", "link.inertia"}
+    if angular:
+        ir = source.ir
+        source = Asset(replace(ir, joints=(replace(ir.joints[0], type="revolute", axis=(0, 0, 1)),)))
+    gravity = PhysicsSpec(gravity=(0, 0, 0))
+    contact = key in {"friction", "restitution"} and scope in {"link", "geom"}
+    if contact:
+        block = Asset(AssetIR("block", "carriage", (source.ir.links[1],)))
+        scene = SceneSpec(.002, physics=gravity, objects=[ObjectSpec("slide", block, overrides=patch)])
+    else:
+        scene = SceneSpec(.002, physics=gravity, robots=[RobotSpec("slide", source, overrides=patch)])
+    world = initialize(create_world(scene, num_envs=2, seed=37))
+    mask = np.array([True, False])
+    draw = lambda: world.sampled_scene().values["slide"]["overrides"][wrapper][target][key].copy()
+    previous = draw()
+
+    def check(selection=None):
+        chosen = slice(None) if selection is None else selection
+        change = draw()[chosen]
+        if contact:
+            props = resolve_component(sim_backend, "BodyProperties")(world, "readback")
+            np.testing.assert_allclose(host(props.get("slide", key, selection))[:, 0], change, rtol=1e-5)
+            return
+        if key == "default_position":
+            np.testing.assert_allclose(host(world.state(selection)["slide"]["joint_pos"])[:, 0], change, atol=1e-7)
+            return
+        n = len(change)
+        starting = .5 if key == "damping" or path == "joint.friction" else 0.
+        world.write_state({"slide": {"joint_pos": np.zeros((n, 1)), "joint_vel": np.full((n, 1), starting)}}, selection)
+        torque = 10. if key in {"effort_limit", "ctrl_range"} else .05 if angular else 1.
+        world.set_actuator_targets("slide", kind, np.full((n, 1), torque), mask=selection)
+        world.step()
+        accel = (host(world.state(selection)["slide"]["joint_vel"])[:, 0] - starting) / world.world_timestep
+        if key in {"mass", "armature"}:
+            expected = torque / (change + int(key == "armature"))
+        elif key == "com":
+            expected = torque / (.004 + np.sum(change[:, :2]**2, axis=-1))
+        elif key == "inertia":
+            expected = torque / change[:, 2]
+        elif key == "damping":
+            expected = torque - starting*change
+        elif key == "friction":
+            expected = torque - change
+        elif key in {"kp", "kd", "effort_limit"}:
+            expected = change
+        else:
+            expected = change[:, 1]
+        np.testing.assert_allclose(accel, expected, atol=.002, rtol=.022, err_msg=path)
+
+    check()
+    world.reset(mask=mask, seed=73)
+    current = draw()
+    assert not np.array_equal(current[mask], previous[mask])
+    np.testing.assert_array_equal(current[~mask], previous[~mask])
+    check(mask)

@@ -7,7 +7,7 @@ from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
 from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, LinkPoseNode, RootPoseNode, TaskNode, TaskSignals
-from unienv_sim.plugins import get_backend
+from unienv_sim.plugins import backends, get_backend
 from unienv_sim.state import check_compatible, select
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints
@@ -39,20 +39,20 @@ def _scene(cameras=()):
 
 
 @pytest.mark.parametrize("pairing", ["fused", "split"])
-def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
-    if "park" not in physics.capabilities.slot_modes:
-        pytest.skip("park slot mode not declared")
+def test_generic_nodes(create_world, sim_backend, physics, pairing):
     if pairing == "fused" and get_backend(sim_backend).render is None:
         pytest.skip("backend has no fused renderer")
-    renderer = sim_backend if pairing == "fused" else "reference-camera"
-    scene = _scene([CameraSpec("front", (32, 24), Intrinsics(20, 20, 15.5, 11.5),
-                               outputs={"rgb": None, "depth": None})])
+    renderer = sim_backend if pairing == "fused" else "mujoco" if sim_backend == "mjx" else "reference-camera"
+    if renderer == "mujoco" and "mujoco" not in backends():
+        pytest.skip("physics-only split camera test requires the MuJoCo renderer plugin")
+    scene = replace(_scene([CameraSpec("front", (32, 24), Intrinsics(20, 20, 15.5, 11.5),
+                                       outputs={"rgb": None, "depth": None})]), slots=[])
     world = create_world(scene, render=renderer, num_envs=3, seed=11)
     env = make_env(world, [JointStateNode(world, "joints", "arm"),
                            JointStateNode(world, "only_ball", "arm", joints=["ball"]),
                            ActuatorTargetNode(world, "act", "arm", joints=["slide"], normalized=True),
                            LinkPoseNode(world, "tip", "arm", links=["tip"]),
-                           RootPoseNode(world, "slot", "variant"), CameraNode(world, "front", "front"),
+                           RootPoseNode(world, "root", "arm"), CameraNode(world, "front", "front"),
                            Reach(world, success_terminates=False, max_episode_steps=2)])
     try:
         _, obs, info = env.reset(seed=11)
@@ -67,16 +67,8 @@ def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
         assert obs["front"]["depth"].shape == (3, 24, 32)
         assert env.observation_space["front"]["depth"].metadata["renderer"].startswith(renderer + ".")
         assert world.roles == ({"physics", "render"} if pairing == "fused" else {"physics"})
-        initial = world.state()
-        assert set(initial["variant"]) == {f.SLOT_CHOICE, f.ROOT_POSE, f.ROOT_TWIST}
-        assert "shared.duplicate" not in initial and initial["shared"]["choice"].tolist() == [1, 1, 1]
-        assert initial["variant.box"]["active"].tolist() == [True] * 3
-        assert initial["variant.arm"]["active"].tolist() == [False] * 3
+        assert obs["root"]["pose"].shape == (3, 7)
         mask = np.array([False, True, False])
-        world.write_state({"variant.arm": {f.ACTIVE: np.array([True])}}, mask)
-        state = world.state()
-        assert state["variant"]["choice"].tolist() == [0, 1, 0]
-        assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
         targets = world.backend.asarray([[.4], [-1.], [.2]], dtype=world.backend.float32, device=world.device)
         _, reward, terminated, truncated, info = env.step(targets)
         assert_close(world.state()["arm"][f.ACTUATOR_TARGET_POS][:, 1], [.7, 0, .6])
@@ -93,6 +85,28 @@ def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
         assert_equal(world.state()["arm"][f.JOINT_POS][~mask], saved["arm"][f.JOINT_POS][~mask])
     finally:
         env.close()
+
+
+def test_park_slots(create_world, physics):
+    if "park" not in physics.capabilities.slot_modes:
+        pytest.skip("park slot mode not declared")
+    world = initialize(create_world(_scene(), num_envs=3, seed=11))
+    initial = world.state()
+    assert set(initial["variant"]) == {f.SLOT_CHOICE, f.ROOT_POSE, f.ROOT_TWIST}
+    assert "shared.duplicate" not in initial and initial["shared"]["choice"].tolist() == [1, 1, 1]
+    assert initial["variant.box"]["active"].tolist() == [True] * 3
+    assert initial["variant.arm"]["active"].tolist() == [False] * 3
+    mask = np.array([False, True, False])
+    world.write_state({"variant.arm": {f.ACTIVE: np.array([True])}}, mask)
+    state = world.state()
+    assert state["variant"]["choice"].tolist() == [0, 1, 0]
+    assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
+    if world.backend_name in {"mujoco", "mjwarp"}:
+        item, = world.build_report()["slots"]["variant"]["fallbacks"]
+        rungs = {"mujoco": "mapped", "mjwarp": "approximated"}
+        assert item["category"] == rungs[world.backend_name]
+        if world.backend_name == "mjwarp":
+            assert "residual collision risk" in item["detail"]
 
 
 def test_canonical_order_fk_and_actuator_mask(create_world, physics):

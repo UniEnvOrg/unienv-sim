@@ -272,3 +272,41 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
         assert set(calls) == {"step"}
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("renderer", ["mujoco.gl", "mujoco.filament", "mjwarp.raytrace"])
+@pytest.mark.parametrize("role", ["fused", "split"])
+def test_hosted_mujoco_family_render_roles(renderer, role):
+    from unienv_sim.plugins import backends
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    backend, variant = renderer.split(".")
+    if backend not in backends():
+        pytest.skip(f"{backend} plugin not installed")
+    if backend == "mjwarp":
+        torch = pytest.importorskip("torch")
+        if not torch.cuda.is_available():
+            pytest.skip("MJWarp requires CUDA")
+    config = HostConfig(call_timeout=240.)
+    scene = _projection_scene(renderer, ("rgb", "depth", "seg_link"))
+    mask = np.array([False, True])
+    world = make_world(scene, physics=backend if role == "fused" else "reference", render=backend, num_envs=2,
+        physics_host=config if role == "fused" else None, render_host=config if role == "split" else None,
+        render_options={backend: {"device": "cpu"}} if variant == "filament" else None)
+    try:
+        try:
+            initialize(world)
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
+        if role == "fused":
+            world.step()
+        pipeline = world.render_pipeline
+        images = pipeline.render(["camera"], mask=mask)["camera"]
+        assert images["depth"].shape == (1, 80, 112)
+        assert images["rgb"].shape == (1, 80, 112, 3)
+        assert images["seg_link"].dtype == np.int32
+        assert set(np.unique(images["seg_link"])) == {0, 1, 2}
+        assert pipeline.output_metadata("camera", "rgb", mask=mask)["renderer"] == renderer
+        assert pipeline.segmentation_labels("camera", "link")[1] == "marker/box"
+    finally:
+        world.close()
