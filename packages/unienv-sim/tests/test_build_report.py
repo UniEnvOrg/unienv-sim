@@ -196,3 +196,20 @@ def test_host_describe_reads_contract_not_report():
     endpoint.obj = SimpleNamespace(state_space={}, index={}, _built_asset_scales={'block': 2.})
     # A contract refresh must not require assembling any build evidence.
     assert endpoint.dispatch('describe', ('lease',), {}) == ({}, {}, {'block': 2.})
+
+
+def test_slot_refusal_reports_every_unsupported_slot():
+    from unienv_sim import ObjectSlot, ObjectSpec, UnsupportedError
+    from unienv_sim.conformance.scenes import asset
+
+    box = asset('box.urdf')
+    slots = [ObjectSlot(name, [ObjectSpec('box', box)], mode=mode)
+             for name, mode in [('a', 'native'), ('b', 'park'), ('c', 'native')]]
+    world = make_world(SceneSpec(.02, slots=slots), physics='reference')
+    try:
+        with pytest.raises(UnsupportedError, match="unsupported for 'a'") as refused:
+            world.freeze_scene()
+        assert [item.subject_id for item in refused.value.items] == ['slot/a', 'slot/c']
+        assert [item['subject_id'] for item in world.build_report()['fallbacks']] == ['slot/a', 'slot/c']
+    finally:
+        world.close()

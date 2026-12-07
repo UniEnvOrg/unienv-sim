@@ -7,7 +7,6 @@ from unienv_sim import CameraSpec, Intrinsics, SceneSpec
 from unienv_sim.world import (
     PhysicsCapabilities,
     RenderCapabilities,
-    Renderer,
     RenderPipeline,
     SimWorld,
 )
@@ -93,15 +92,12 @@ def test_native_seeding_only_at_declared_granularity(mode):
         assert calls[0][0][1] == world.sampler.env_seed(1)
 
 
-class Recorder(Renderer):
+class Recorder:
     capabilities = RenderCapabilities(renderers=("near", "far"), output_devices=("cpu",))
 
     def __init__(self):
         self.calls = []
         self.syncs = []
-
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
-        pass
 
     def sync(self, state, mask=None):
         self.syncs.append(mask)
@@ -771,3 +767,12 @@ def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     del published
     pipeline.schedule('a', ['rgb'], [True, False, False])
     assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation
+
+
+def test_replace_can_disable_legacy_splat_support():
+    for outputs in (None, frozenset({'rgb'})):
+        original = RenderCapabilities(splats=True, splat_outputs=outputs)
+        assert original.splats and original.draws_splats('rgb')
+        changed = replace(original, splats=False)
+        assert not changed.splats and not changed.draws_splats('rgb')
+        assert changed.splat_outputs == frozenset()

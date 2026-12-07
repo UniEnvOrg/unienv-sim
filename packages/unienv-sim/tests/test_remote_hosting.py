@@ -899,3 +899,66 @@ def test_host_placement_is_fixed_before_scene_freeze(monkeypatch, tmp_path):
         assert world.hosted_physics and world._session.process.poll() is None
     finally:
         world.close()
+
+
+def test_named_host_env_resolves_an_interpreter_without_activation(monkeypatch, tmp_path):
+    import os
+    import sys
+
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote import launch
+
+    spec = get_backend('reference')
+    envs = tmp_path / 'envs'
+    relative = 'python.exe' if os.name == 'nt' else 'bin/python'
+    python = envs / 'known-host' / relative
+    python.parent.mkdir(parents=True)
+    python.touch()
+    monkeypatch.setenv('CONDA_ENVS_PATH', str(envs))
+    calls = []
+
+    class LaunchCaptured(Exception):
+        pass
+
+    def popen(command, **kwargs):
+        calls.append(command[0])
+        assert tuple(command[1:5]) == ('-u', '-m', 'unienv_sim', 'host')
+        assert 'env' not in kwargs
+        raise LaunchCaptured
+
+    monkeypatch.setattr(launch.subprocess, 'Popen', popen)
+    default = HostConfig()
+    assert default.env is None
+    with pytest.raises(LaunchCaptured):
+        launch.Session(spec, default)
+    with pytest.raises(LaunchCaptured):
+        launch.Session(spec, HostConfig(env='known-host'))
+    assert calls == [sys.executable, str(python)]
+    with pytest.raises(ValueError, match=r"No Python executable found for host env.*interpreter="):
+        launch.Session(spec, HostConfig(env='unknown-unienv-test-host'))
+    assert len(calls) == 2
+
+
+@pytest.mark.hosting
+def test_hosted_mujoco_rod_keeps_build_evidence_across_masked_reload():
+    from unienv_sim import DeformableSpec, Rod
+
+    pytest.importorskip('mujoco')
+    scene = SceneSpec(.01, deformables=[DeformableSpec('rod', 'rod', Rod(.25, 4))])
+    world = make_world(scene, physics='mujoco', num_envs=2, physics_host=HostConfig())
+    try:
+        initialize(world)
+        before = world.build_report()['deformables']['rod']
+        assert any(row['category'] == 'approximated' for row in before['fallbacks'])
+        untouched = world.state()['rod']['vertex_pos'][1].copy()
+        mask = np.array([True, False])
+        for _ in range(2):
+            world.reload(mask=mask)
+            world.reload_stage2(mask=mask)
+            world.after_reload(mask=mask)
+            report = world.build_report()
+            assert report['status'] == 'built'
+            assert report['deformables']['rod'] == before
+            np.testing.assert_array_equal(world.state()['rod']['vertex_pos'][1], untouched)
+    finally:
+        world.close()

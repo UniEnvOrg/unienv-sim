@@ -600,8 +600,15 @@ class RenderPipeline(RuntimeRenderControl):
             for i, batch in enumerate(batches):
                 if i == 0 and sync_and_draw:
                     lighting, cameras = self._runtime_updates(renderer)
-                    rendered = renderer.render_synced(snapshots[split], batch, mask=call_mask,
-                                                      lighting=lighting, cameras=cameras)
+                    # Local renderers can implement the original sync/render
+                    # protocol without inheriting the template method.
+                    render_synced = getattr(renderer, "render_synced", None)
+                    if render_synced is None:
+                        rendered = Renderer.render_synced(renderer, snapshots[split], batch, mask=call_mask,
+                                                          lighting=lighting, cameras=cameras)
+                    else:
+                        rendered = render_synced(snapshots[split], batch, mask=call_mask,
+                                                 lighting=lighting, cameras=cameras)
                     self._runtime_dirty.pop(renderer, None)
                 else:
                     rendered = renderer.render(batch, mask=call_mask)

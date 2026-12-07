@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..errors import unsupported
+from ..errors import UnsupportedError
 from ..scene.material_channels import (
     BASE_COLOR_CHANNELS,
     MATERIAL_CHANNELS,
@@ -112,6 +112,7 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
     from ._build_report import SLOT_RULES
 
     result = {}
+    refusals = []
     default = next((mode for mode in _SLOT_PRIORITY if mode in caps.slot_modes), None)
     for slot in scene.slots:
         if slot.mode is not None and slot.mode not in _SLOT_PRIORITY:
@@ -119,11 +120,14 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
         mode = slot.mode if slot.mode is not None else default
         if mode is None or mode not in caps.slot_modes:
             requested = "object slots" if mode is None else f"slot mode {mode!r}"
-            raise unsupported(SLOT_RULES, "slot.unsupported", f"slot/{slot.name}",
-                              f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
-                              f"declared slot_modes: {sorted(caps.slot_modes)}",
-                              subject=slot.name, consumer=f"{backend}:physics", role="physics")
-        result[slot.name] = mode
+            message = (f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
+                       f"declared slot_modes: {sorted(caps.slot_modes)}")
+            refusals.append(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", detail=message,
+                                             subject=slot.name, consumer=f"{backend}:physics", role="physics"))
+        else:
+            result[slot.name] = mode
+    if refusals:
+        raise UnsupportedError(refusals[0].detail, items=refusals)
     return result
 
 
@@ -184,8 +188,9 @@ class RenderCapabilities:
     outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
     lighting: LightingCapabilities = LightingCapabilities()
-    # Transitional constructor spelling; use splat_outputs in new specs.
-    splats: bool = False
+    # Transitional constructor spelling. Explicit False disables splats even
+    # when dataclasses.replace carries over the old pass set; None infers support.
+    splats: Optional[bool] = None
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
@@ -227,7 +232,9 @@ class RenderCapabilities:
 
     def __post_init__(self):
         splats = self.splat_outputs
-        if splats is None:
+        if self.splats is False:
+            splats = ()
+        elif splats is None:
             splats = self.outputs if self.splats else ()
         splats = frozenset(splats)
         if not splats.issubset(self.outputs):
