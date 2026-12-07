@@ -73,6 +73,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim = self._cameras = None
         self._cache = None
         self._all_rows = None
+        self._mask_indices = None
         self._target_ids = {}
         self._reset_selection = None
 
@@ -115,9 +116,11 @@ class IsaacWorld(SimWorld, Renderer):
             mask = np.asarray(mask)
             if mask.dtype != np.bool_ or mask.shape != (self.batch_size,):
                 raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
-            if mask.all():
-                return self._rows(None)
-            return self._ids_tensor(np.flatnonzero(mask))
+            if self._mask_indices is not None and np.array_equal(mask, self._mask_indices[0]):
+                return self._mask_indices[1]
+            ids = self._rows(None) if mask.all() else self._ids_tensor(np.flatnonzero(mask))
+            self._mask_indices = mask.copy(), ids
+            return ids
         mask = self.backend.asarray(mask, device=self.device)
         if mask.dtype != torch.bool or mask.shape != (self.batch_size,):
             raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
@@ -132,6 +135,7 @@ class IsaacWorld(SimWorld, Renderer):
         finally:
             self._rigids = {}
             self._target_ids.clear()
+            self._mask_indices = None
             self._visuals = {}
             self._visual_xform_ops = {}
             self._splats = {}
