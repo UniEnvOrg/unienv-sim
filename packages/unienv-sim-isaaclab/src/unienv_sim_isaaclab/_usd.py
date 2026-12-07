@@ -234,6 +234,9 @@ def _weld_colliders(stage, root, links, prims):
         op.Set(local)
         xf.SetXformOpOrder([op])
         UsdPhysics.CollisionAPI.Apply(target)
+        # Retain source identity for terminal loaded-collision audits; the
+        # RepX snapshot still supplies the actual cooked shape and transform.
+        target.SetCustomDataByKey("unienvSimWeldSource", str(source.GetPath()))
         source.RemoveAPI(UsdPhysics.CollisionAPI)
         UsdGeom.Imageable(source).MakeInvisible()
         UsdGeom.Imageable(target).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)

@@ -982,8 +982,34 @@ def test_repx_plane_and_mesh_scale_use_the_native_local_axes(tmp_path):
       <PxShape><Name>/asset/base/floor</Name><LocalPose>0.707107 0 0.707107 0 0 0 0</LocalPose>
         <SimulationFilterData>0 0 2 0</SimulationFilterData><Flags>eSIMULATION_SHAPE</Flags>
         <Geometry><PxPlaneGeometry/></Geometry></PxShape>
+      <PxShape><Name>/asset/base/custom</Name><LocalPose>0 0 0 1 0 0 0</LocalPose>
+        <SimulationFilterData>0 200 2 0</SimulationFilterData><Flags>eSIMULATION_SHAPE</Flags></PxShape>
       </Shapes></PxRigidDynamic></PhysXCollection>''')
-    mesh, plane = read_shapes(path, {'/asset/base': 'base'})['geoms']['base']
+    mesh, plane, omitted = read_shapes(path, {'/asset/base': 'base'})['geoms']['base']
     assert mesh['position'] == [1., 2., 3.] and mesh['filter_words'] == [0, 100, 2, 0]
     assert np.ptp(mesh['hull'], axis=0) == pytest.approx([2., 3., 4.])
     assert rotation(plane['quaternion'])[:, 2] == pytest.approx([0., 0., 1.])
+    assert omitted['observation_limit'] == 'asset_parity.repx_extension_geometry'
+    assert omitted['filter_words'][1] == 200
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_physx_disposable_repx_traces_welded_shape_to_link(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+    path = tmp_path / 'welded.urdf'
+    path.write_text('''<robot name="welded"><link name="base"><collision>
+      <geometry><box size=".3 .2 .1"/></geometry></collision></link><link name="tip">
+      <collision><origin xyz=".1 .15 .05"/><geometry><sphere radius=".04"/></geometry></collision></link>
+      <joint name="weld" type="fixed"><parent link="base"/><child link="tip"/>
+      <origin xyz="1 2 3" rpy=".3 .2 .7"/></joint></robot>''')
+    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load(path), fixed=True)])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, device='cuda:0'))
+    by_link = snapshot_disposable_kit_world(w._composed_world, 'asset')['geoms']
+    base, = by_link['base']
+    tip, = by_link['tip']
+    assert base['type'] == 'box' and tip['type'] == 'sphere'
+    assert tip['position'] == pytest.approx([.1, .15, .05], abs=1e-5)

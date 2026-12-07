@@ -45,6 +45,13 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX exposes a non-destructive cooked scene and collision-pair query.
   probe: test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership
+- feature: asset_parity.repx_extension_geometry
+  rung: refused
+  fallback: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.
+  reason: Kit 6.2 emitted shape paths, poses and SimulationFilterData but no Geometry node for 24 ANYmal B colliders, while serializing its standard box and sphere shapes normally. A missing geometry node is not a measured match.
+  checked_with: {isaacsim: '6.2.0.0'}
+  recheck_when: RepX serializes extension geometry and its parameters.
+  probe: test_isaaclab.py::test_repx_plane_and_mesh_scale_use_the_native_local_axes
 - feature: performance.usd_frame_view_pose_writes
   rung: exact
   fallback: Avoid redundant camera pose writes; cache authored split-renderer Xform ops and pack link transforms in one transfer.

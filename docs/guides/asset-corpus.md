@@ -138,7 +138,9 @@ also fail on exclusions or unapproved gaps in coverage. Kit compares cooked
 shapes and whether each shape carries a pair-filter identity using a terminal
 RepX capture on an owned, disposable load. The eligible pair table is absent
 from RepX. It remains `unavailable` with `coverage: documented_limitation`
-and a named upstream reference. An asset with only documented gaps is
+and a named upstream reference. If a RepX extension shape lacks a geometry
+record, the audit still compares its count and filter membership, and marks
+only its geometry unavailable. An asset with only documented gaps is
 `passed_with_documented_gaps`, not `passed`; verified numerical approximations
 are counted as `passed_with_approximation` when no other gaps apply.
 

@@ -35,10 +35,16 @@ def _shape(node, meshes):
     from unienv_sim.state.kinematics import compose_pose
 
     fields = node.findall('./Geometry/*')
-    if len(fields) != 1:
-        raise ValueError('Expected one geometry per PxShape')
-    geom, = fields
     pose = _pose(node, 'LocalPose')
+    if not fields:
+        # Kit serializes the native shape and filter words but omits the
+        # geometry for some extension geometries (e.g. the ANYmal cylinders).
+        out = geometry('repx_unserialized', pose[:3], pose[3:])
+        out['observation_limit'] = 'asset_parity.repx_extension_geometry'
+        return out
+    if len(fields) != 1:
+        raise ValueError('Expected at most one geometry per PxShape')
+    geom, = fields
     size, vertices = (), None
     if geom.tag in ('PxConvexMeshGeometry', 'PxTriangleMeshGeometry'):
         kind = 'convex_mesh' if geom.tag == 'PxConvexMeshGeometry' else 'mesh'
@@ -98,6 +104,7 @@ def read_shapes(path, owners):
             name = node.findtext('Name')
             words = _values(node, 'SimulationFilterData', 4, int).tolist()
             shape['filter_words'] = words
+            shape['shape_path'] = name
             geoms[link].append(shape)
             filters.append({'link': link, 'shape': name, 'words': words})
     return {'geoms': geoms, 'observed_owners': sorted(seen), 'filter_words': filters,
@@ -111,12 +118,75 @@ def snapshot_disposable_kit_world(world, entity):
 
     if not world.uses_kit or world.batch_size != 1 or tuple(world.scene.entity_names()) != (entity,):
         raise ValueError('RepX capture requires a disposable, single-entity Kit physics world')
-    if world._rigids[entity].welded_static:
-        return {'unavailable': {'collision_geometry': 'fixed welded assembly has no per-link solver ownership'},
-                'unavailable_cause': {'collision_geometry': 'native_welded_ownership'}}
+    bind = world._rigids[entity]
+    stage = world.native.stage
     owners = {world.numbered_path(pattern, 0): link for link, pattern in world.sensor_paths(entity).items()}
+    welded = {}
+    if bind.welded_static:
+        from pxr import Usd, UsdGeom, UsdPhysics
+        from unienv_sim.assets._kinematics import quaternion
+
+        actor_path, = owners
+        actor = stage.GetPrimAtPath(actor_path)
+        cache = UsdGeom.XformCache()
+        actor_world = cache.GetLocalToWorldTransform(actor)
+        # Welded native entry aliases the same physical root for every link.
+        # Recover the generated canonical link tags from USD before capture.
+        scope = stage.GetPrimAtPath(actor_path.split('/Asset/', 1)[0])
+        labels = {p.GetPath(): p.GetDisplayName() for p in Usd.PrimRange(scope)
+                  if p.GetCustomDataByKey('unienvSimLink')}
+        for p in Usd.PrimRange(actor):
+            if not p.HasAPI(UsdPhysics.CollisionAPI):
+                continue
+            original_path = p.GetCustomDataByKey('unienvSimWeldSource')
+            if not original_path:
+                continue
+            source = stage.GetPrimAtPath(original_path)
+            link = source.GetParent()
+            while link and link.GetPath() not in labels:
+                link = link.GetParent()
+            label = labels.get(link.GetPath()) if link else None
+            if label not in bind.index.body_names:
+                continue
+            local = actor_world * cache.GetLocalToWorldTransform(link).GetInverse()
+            rot = np.asarray(local.ExtractRotationMatrix()).T
+            if not np.allclose(rot.T @ rot, np.eye(3), atol=1e-5) or np.linalg.det(rot) <= 0.:
+                continue
+            q = quaternion(rot)
+            welded[str(p.GetPath())] = (label, np.r_[np.asarray(local.ExtractTranslation()), q], source.GetName())
     with TemporaryDirectory(prefix='unienv-repx-') as directory:
         path = Path(directory) / 'snapshot.repx'
         if not get_physx_interface().save_scene_to_repx(str(path)):
             raise RuntimeError('PhysX failed to save the disposable scene to RepX')
-        return read_shapes(path, owners)
+        observed = read_shapes(path, owners)
+    from unienv_sim.assets.exporters._common import token
+    from unienv_sim.state.kinematics import compose_pose
+
+    for link in bind.ir.links:
+        observed['geoms'].setdefault(link.name, [])
+    if welded:
+        physical = observed['geoms'][bind.ir.root]
+        observed['geoms'][bind.ir.root] = unmapped = []
+        for shape in physical:
+            transfer = welded.get(shape['shape_path'])
+            if transfer is None:
+                unmapped.append(shape)
+                continue
+            label, relative, original_name = transfer
+            pose = compose_pose(relative, np.r_[shape['position'], shape['quaternion']])
+            shape['position'], shape['quaternion'] = pose[:3].tolist(), pose[3:].tolist()
+            shape['original_name'] = original_name
+            observed['geoms'][label].append(shape)
+        for item in observed['filter_words']:
+            if item['shape'] in welded:
+                item['link'] = welded[item['shape']][0]
+
+    # Associate the shape with its canonical collision slot only if the
+    # generated USD exporter name matches. Native USD can use arbitrary names.
+    for link in world._rigids[entity].ir.links:
+        expected = {f'C{i}_{token(geom.name)}': i for i, geom in enumerate(link.collisions)}
+        for shape in observed['geoms'].get(link.name, ()):
+            short_name = shape.get('original_name') or (shape['shape_path'] or '').rsplit('/', 1)[-1]
+            if short_name in expected:
+                shape['canonical_slot'] = expected[short_name]
+    return observed

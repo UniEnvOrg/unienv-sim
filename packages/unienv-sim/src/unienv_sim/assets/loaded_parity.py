@@ -355,9 +355,26 @@ def _collisions(a, model, seed):
             if u is None or v is None:
                 return 0. if u is None and v is None else 1e9
             return np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0))) + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0))
-        for i,j in zip(*linear_sum_assignment([[center_distance(u,v) for v in got] for u in want])):
+        # Match any unavailable native representation by its original geom
+        # identity before assigning other hulls geometrically. Otherwise an
+        # omitted shape can steal the correspondence of a measurable one.
+        canonical_slots = {g['canonical_slot']: j for j, g in enumerate(native) if 'canonical_slot' in g}
+        decided = [(i, canonical_slots[i]) for i in range(len(expected)) if i in canonical_slots]
+        used_i, used_j = ({i for i, _ in decided}, {j for _, j in decided})
+        unmatched_i = [i for i in range(len(want)) if i not in used_i]
+        unmatched_j = [j for j in range(len(got)) if j not in used_j]
+        if unmatched_i and unmatched_j:
+            decided.extend((unmatched_i[i], unmatched_j[j]) for i, j in zip(*linear_sum_assignment(
+                [[center_distance(want[i], got[j]) for j in unmatched_j] for i in unmatched_i])))
+        for i,j in decided:
             u,v = want[i],got[j]
             subject = f'{link.name}/{expected[i].name}'
+            limitation = native[j].get('observation_limit')
+            if limitation:
+                a.item('collision_geometry', subject, 'unavailable', cause='upstream_observation_unavailable',
+                       detail='RepX contains this shape and its filter data but no solver geometry',
+                       limitation=f'docs/backends/upstream/isaaclab.yaml:{limitation}')
+                continue
             if isinstance(expected[i].geometry, Plane):
                 a.compare('collision_geometry.plane', subject, 'plane', native[j]['type'])
                 if native[j]['type'] == 'plane':
@@ -375,7 +392,9 @@ def _collisions(a, model, seed):
                 a.item('collision_geometry', subject, 'unavailable', cause='oracle_degenerate_hull',
                        detail='degenerate hull has no signed solid distance')
                 continue
-            a.compare('collision_geometry.volume', subject, h1.volume, h2.volume, rtol=a.tol.hull_volume_rtol, atol=1e-10)
+            # Use the canonical hull as the relative-error denominator.
+            a.compare('collision_geometry.volume', subject, h1.volume, h2.volume,
+                      atol=1e-10 + a.tol.hull_volume_rtol * h1.volume)
             # Include both surfaces and interior/exterior probes. Interior
             # distances come from support planes; exterior probes use triangles.
             rng = np.random.default_rng(seed)
