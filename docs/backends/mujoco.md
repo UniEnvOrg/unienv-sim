@@ -1,0 +1,64 @@
+# MuJoCo
+
+`unienv-sim-mujoco` runs [MuJoCo](https://mujoco.org) 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.
+
+```bash
+pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo >= 4.0.1, < 5
+```
+
+The entry point is light: discovery does not import MuJoCo or create a graphics context.
+
+## Physics
+
+- Multi-env stepping uses MuJoCo's persistent native batch (`mujoco.batch.Batch`) with its C++ worker pool. `threads` overrides the automatic worker count.
+- Physics options (in `make_world(..., options=...)` or `scene.physics.backends["mujoco"]`): `timestep` (default: a divisor of `control_dt` near 2 ms), `substeps`, `iterations`, `integrator` (default `implicitfast`), `cone`, `impratio`, `threads`, and `render_gpu` (below). The timestep times substeps must divide `control_dt`. Unknown options raise.
+- **Per-env body properties.** Environments share one `MjModel` by default. Masked or differing mass, friction and restitution edits copy only the changed rows' models; identical edits keep the shared fast path. Mass edits scale inertia. Restitution is approximated with a positive damping-ratio `solref`; restitution ≥ 1, direct-format `solref`, and friction or restitution on explicit contact pairs are not supported.
+- **Slots.** Park slots switch collisions off per environment: parked geoms get zero `contype` and `conaffinity`, and are frozen, spaced apart and hidden. Explicit MJCF `<pair>` elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Native slots and masked model reloads are not supported.
+- **Native handles.** `world.native_batch` is the live batch handle; `world.native_model(row)` is the effective model of a row, including masked edits. The legacy `world.native` pair `(model, tuple[MjData, ...])` switches the world to per-row stepping to keep those handles live. Neither is safe to mutate while the world steps or renders.
+- **Determinism.** Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 checkpoints do not promise a bitwise solver restart.
+- Not part of the portable contract: non-unit scale, flex and particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (`-1`).
+
+Components: `Contact` (per-body net contact force, NaN until the first step) and `BodyProperties`.
+
+## Rendering
+
+| Variant | API | Outputs | Notes |
+| --- | --- | --- | --- |
+| `mujoco.gl` (default) | Classic OpenGL; set `MUJOCO_GL=egl` before importing MuJoCo on a headless host | RGB, depth, segmentation, normals, `rgb_debug` | Fastest; debug text labels need it |
+| `mujoco.filament` | Headless Vulkan | RGB, depth, segmentation, normals, `rgb_debug` | Image-based lighting from `Lighting.env_map` |
+
+- `render_gpu` selects the graphics device: a Linux NVIDIA device index such as `0`, `"auto"` (the default; prefers NVIDIA GPU 0 when its manifests are available and no EGL or Vulkan override is set) or `"system"` (respect the installed loader selection). Explicit selection fails rather than silently falling back to software or another GPU. EGL device selection is process-wide. Output metadata reports the graphics API and device.
+- Both variants produce RGB, metric optical-axis depth and semantic segmentation. `normals` are **geometric** normals reconstructed from depth, in OpenCV camera axes, facing the camera, NaN for background; they are not shading or normal-map normals.
+- Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Known issue: arrows and frame axes are drawn at half their length in this pass; use `"rgb_debug": "overlay"` when that matters (see [Debug Drawing and the Viewer](../guides/debug-drawing-and-viewer.md#debug-drawing-in-camera-images)).
+- Filament uses `Lighting.env_map` as image-based lighting: a 2:1 latitude-longitude LDR PNG, JPEG or WebP, with `env_map_rotation` about +Z and `env_map_intensity` as a relative multiplier. HDR and EXR input is not supported. Route RGB to `mujoco.filament`; depth, normals and segmentation can come from either variant.
+- PBR: base color. Material appearance differs between the variants; the geometric camera contract is the same.
+
+## Measurements
+
+From the package README, on MuJoCo 4.0.1, a 72-logical-CPU Xeon Gold 6154 with an RTX PRO 6000, Menagerie FR3 with 2 ms native steps:
+
+| Envs | Workers | `step()` batch/s | `step()` env-steps/s | `step()` + `state()` batch/s |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | 72,488 | 72,488 | 6,470 |
+| 16 | 1 | 5,346 | 85,532 | 3,143 |
+| 256 | 16 | 3,759 | 962,294 | 1,064 |
+| 1024 | 16 | 823 | 843,164 | 283 |
+
+A warmed 320×240 RGB + depth + segmentation frame on GPU 0 took 1.8 ms on classic GL, 12.9 ms on Filament, and 5.4 ms with Filament RGB and classic-GL geometry. These are measurements, not guarantees. Reproduce them with:
+
+```bash
+MUJOCO_GL=egl python packages/unienv-sim-mujoco/benchmarks/batch_and_render.py \
+  --asset mujoco_menagerie/franka_fr3/fr3.xml --gpu 0
+```
+
+Asset coverage: a corpus smoke built two environments and stepped ten times per asset; 16 of 16 Menagerie models loaded with their supplied MJCF and 15 of 16 with generated MJCF (Stretch's generated export has a too-small mesh volume; load its supplied MJCF with `Asset.load({"*": path})`). A sample of 240 MuJoCo Scanned Objects passed with supplied files. These are load-and-step checks, not exhaustive parity or controller-stability tests.
+
+End-effector tracking on MuJoCo with PD, gravity and contacts is reported in [Control Validation](../design/control-validation.md).
+
+## Conformance
+
+See the [support matrix](support-matrix.md#mujoco) for the latest report.
+
+```bash
+MUJOCO_GL=egl pytest --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
+```

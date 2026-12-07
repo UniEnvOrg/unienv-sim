@@ -12,7 +12,7 @@ Every robot and object format loses something: URDF has no tendons, sites or act
 | --- | --- |
 | Kinematic tree | `Link`, `Joint` (revolute, continuous, prismatic, fixed, spherical, floating, planar; limits, damping, friction, armature, default position), `Frame` (sites, TCPs, camera mounts) |
 | Inertia | `Inertial` per link, flagged as from the file or computed |
-| Geometry | `VisualGeom` and `CollisionGeom` with `Box`, `Sphere`, `Capsule`, `Cylinder`, `Ellipsoid`, `Plane`, `Mesh` |
+| Geometry | `VisualGeom` and `CollisionGeom` with `Box`, `Sphere`, `Capsule`, `Cylinder`, `Ellipsoid`, `Plane`, `Mesh` (file-backed) and `TriangleMesh` (inline vertices and faces) |
 | Materials | `PBRMaterial`: glTF metallic-roughness with base color, metallic-roughness, normal, occlusion and emissive maps |
 | Actuation | `Actuator` with physical gains (`kp`, `kd`), limits, control range and gear |
 | Constraints | `JointCoupling` (mimic joints), `LoopClosure`, `Tendon` |
@@ -31,9 +31,11 @@ You can author an IR directly and wrap it with `Asset(ir)`; [Getting Started](..
 | --- | --- | --- |
 | URDF | `urdf` | Mimic joints become couplings. With the `mesh` extra, missing inertials are computed from collision meshes. |
 | MJCF | `mjcf` | Through MuJoCo's own `MjSpec` loader (the `mjcf` extra), so defaults and includes resolve exactly as in MuJoCo. The compiled world is the root link. |
+| USD (`.usd`, `.usda`, `.usdc`, `.usdz`) | `usd` | UsdPhysics articulations, joints, collision and mass, UsdPreviewSurface materials, through the composed stage (the `usd` extra). |
+| glTF (`.gltf`, `.glb`) | `gltf` | The default scene as one rigid, file-backed asset (the `mesh` extra). |
 | IR JSON | built in | `asset.ir.json`, written by the `ir-json` exporter. Lossless. |
 
-USD and glTF are export targets on `main`; importers for them are not registered yet.
+Invalid authored mass properties are kept as imported and reported. `repair_inertia(ir)` is an opt-in repair: it recomputes only invalid inertials from collision volumes at uniform density, preserving positive authored masses, and returns diagnostics for what it changed or could not.
 
 Every import returns structured diagnostics, like a compiler's: a severity, a stable code, the file, line and element path, and a hint. Recoverable problems are warnings with a stated fallback; unrecoverable ones raise `AssetError` carrying every diagnostic gathered. See [Importing Assets](../guides/importing-assets.md).
 

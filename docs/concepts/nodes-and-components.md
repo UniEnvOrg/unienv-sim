@@ -62,7 +62,7 @@ Contracts are in `unienv_sim.components`, all at version 1.0:
 | `Particles` | physics | Emitting particles within a fixed capacity |
 | `VisualMaterials` | render | Per-environment material and texture changes |
 
-On `main`, the MuJoCo backend provides `Contact` and `BodyProperties`; no backend provides the others yet. Get a backend's implementation with `resolve_component(backend, kind)`, which imports only the selected class and checks its contract version:
+On `main`, the MuJoCo and Genesis backends provide `Contact` and `BodyProperties`; no backend provides the others yet. Whether body-property edits may differ per environment is the `body_properties_per_env` capability (MuJoCo: yes, by copying only the edited rows' models). Get a backend's implementation with `resolve_component(backend, kind)`, which imports only the selected class and checks its contract version:
 
 ```python
 --8<-- "examples/components.py"
@@ -74,11 +74,9 @@ Output:
 Contact 1.0
 after reset: [[nan nan nan]]
 resting:     [[0.   0.   1.96]]
-mass: [[0.2]
- [0.2]]
-mass: [[0.5]
- [0.5]]
-ValueError: Backend 'reference' does not provide component 'Contact'; installed providers: mujoco
+mass: [0.2 0.2]
+mass: [0.2 0.5]
+ValueError: Backend 'reference' does not provide component 'Contact'; installed providers: genesis, mujoco
 ```
 
 A third party can provide a component for a backend it doesn't own, under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. When two packages provide the same key, resolution is an error until the user picks one with `impl=` or in `unienv_sim.toml`; see [Plugins](plugins.md).

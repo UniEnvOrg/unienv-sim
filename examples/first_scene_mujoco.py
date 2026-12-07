@@ -33,13 +33,17 @@ scene = SceneSpec(
 
 
 class CubeOnFloor(TaskNode):
-    """Success once the cube has come to rest on the floor."""
+    """Success once the cube has come to rest on the floor.
+
+    Written against the world's array backend (self.backend: NumPy here, PyTorch on Genesis),
+    so the same task runs on every backend.
+    """
 
     def evaluate(self, state):
-        cube = state["cube"]
-        resting = (cube["root_pose"][:, 2] < 0.03) & (np.linalg.norm(cube["root_twist"], axis=1) < 0.05)
-        return TaskSignals(reward=resting.astype(np.float32), terminated=np.zeros_like(resting),
-                           success=resting)
+        xp, cube = self.backend, state["cube"]
+        resting = (cube["root_pose"][:, 2] < 0.03) & (xp.linalg.vector_norm(cube["root_twist"], axis=1) < 0.05)
+        return TaskSignals(reward=xp.astype(resting, xp.default_floating_dtype),
+                           terminated=xp.zeros_like(resting), success=resting)
 
 
 world = make_world(scene, physics="mujoco", num_envs=2, seed=0)   # render defaults to MuJoCo (fused)

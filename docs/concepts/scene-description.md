@@ -79,14 +79,17 @@ Output:
 
 ```text
 ('floor', 'weight', 'target')
-[0.99302078 1.06605588 0.97358836 0.90821266]
+[0.88566368 0.93317885 0.95598649 0.9982866 ]
 [1 1 0 2]
 [0 2] ['floor', 'target']
-1778 bytes of JSON; park Normal(mean=1.0, std=0.1, low=0.5, high=None)
+1837 bytes of JSON; park Uniform(low=0.8, high=1.2)
 ```
 
 `SceneSampler` is what a world uses internally; you only call it directly to inspect draws. A world exposes the same sampler as `world.sampler`, and the values drawn so far through `world.sampled_scene()`.
 
 ## Serialization
 
-`scene.to_dict()` returns a JSON-serializable form, and `SceneSpec.from_dict(data)` restores it. Distributions keep their type and parameters. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.
+`scene.to_dict()` returns a JSON-serializable form, and `SceneSpec.from_dict(data)` restores it. Distributions keep their type and parameters.
+
+!!! bug "Known issue: clipped `Normal`"
+    On `main`, `SceneSpec.from_dict` raises `TypeError: typing.Any cannot be used with isinstance()` for a `Normal` with `low` or `high` set (Python 3.11 and newer). `to_dict` works, and unclipped `Normal`, `Uniform`, `Choice` and `Fixed` round-trip. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.

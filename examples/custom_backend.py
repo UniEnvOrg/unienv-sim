@@ -11,7 +11,8 @@ from _paths import ASSETS
 from teleport_backend import BACKEND
 
 register(BACKEND)                       # for experiments; packages use an entry point instead
-print(backends()["teleport"])                # distribution: "unregistered"
+status = backends()["teleport"]
+print(status.distribution, status.enabled)     # unregistered True
 
 scene = SceneSpec(0.02, robots=[RobotSpec("arm", Asset.load(ASSETS / "arm.xml"), base_pose=Pose((0, 0, 0.5)))])
 world = make_world(scene, physics="teleport", num_envs=2)

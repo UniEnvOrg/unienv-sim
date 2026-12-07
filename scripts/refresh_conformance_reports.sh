@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
 # Regenerate the conformance reports the docs' support matrix reads (docs/backends/reports/).
-# Needs unienv-sim[conformance] and unienv-sim-mujoco[sim] installed, and a headless GL:
+# Needs unienv-sim[conformance], unienv-sim-mujoco[sim] and unienv-sim-genesis[sim] installed,
+# a headless GL, and a CUDA GPU for Genesis:
 #
-#   MUJOCO_GL=egl scripts/refresh_conformance_reports.sh
+#   MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 scripts/refresh_conformance_reports.sh
 #
-# One report per first-party backend, plus a report-only drift comparison (MuJoCo as anchor).
+# One report per first-party backend, plus a report-only drift comparison of every physics
+# backend against MuJoCo. Pass backend names to refresh only some (e.g. `... genesis`).
 # Absolute paths in skip/failure messages are made relative to the installed package.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=docs/backends/reports
 mkdir -p "$out"
 status=0
-run() {  # name, backend list
-  python -m pytest --pyargs unienv_sim.conformance --backend "$2" --report "$out/$1.json" -q -p no:cacheprovider
+run() {  # report name, backend list, extra pytest arguments
+  python -m pytest --pyargs unienv_sim.conformance --backend "$2" --report "$out/$1.json" -q -p no:cacheprovider "${@:3}"
   local rc=$?
   [ "$rc" -eq 0 ] || status=$rc
 }
-run reference reference
-run mujoco mujoco
-run drift mujoco,reference
+backends=("${@:-reference mujoco genesis}")
+for name in ${backends[*]}; do
+  run "$name" "$name"
+done
+if [ $# -eq 0 ]; then
+  run drift mujoco,reference,genesis -k test_report_only_drift
+fi
 python - "$out" <<'PY'
 import json, re, sys
 from pathlib import Path

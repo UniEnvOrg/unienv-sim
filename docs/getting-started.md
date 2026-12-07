@@ -11,6 +11,7 @@ git clone git@github.com:UniEnvOrg/unienv-sim.git
 cd unienv-sim
 pip install -e packages/unienv-sim                 # core + the reference backend
 pip install -e "packages/unienv-sim-mujoco[sim]"   # the MuJoCo backend and MuJoCo itself
+pip install -e "packages/unienv-sim-genesis[sim]"  # optional: Genesis (Python 3.12+, CUDA or CPU)
 ```
 
 The core needs Python 3.10 or newer and [UniEnv](https://unienvorg.github.io/UniEnv/) 1.0.2 or newer. Optional extras of `unienv-sim`:
@@ -19,7 +20,7 @@ The core needs Python 3.10 or newer and [UniEnv](https://unienvorg.github.io/Uni
 | --- | --- | --- |
 | `mjcf` | `mujoco` | Importing and exporting MJCF (`Asset.load("robot.xml")`) |
 | `mesh` | `trimesh`, `pygltflib`, `pycollada`, `scipy`, `pillow` | Mesh visuals, glTF / GLB, inertia from meshes |
-| `usd` | `usd-core` | USD export |
+| `usd` | `usd-core` | USD import and export |
 | `viz` | `viser`, `trimesh` | The browser viewer |
 | `overlay` | `warp-lang` | The debug overlay on CUDA (CPU uses NumPy) |
 | `ik` | `pyroki` (pinned Git revision) | The PyRoki IK solver; NumPy IK is used without it |
@@ -34,16 +35,23 @@ python -m unienv_sim backends
 ```
 
 ```text
+genesis (unienv-sim-genesis 0.0.1): enabled
+  physics: PhysicsCapabilities(parallel_envs='batched', devices=('cuda', 'cpu'), seeding='global', ...)
+  components: Contact, BodyProperties
+  render: RenderCapabilities(renderers=('raster', 'batch', 'nyx'), ...)
+  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
 mujoco (unienv-sim-mujoco 0.0.1): enabled
   physics: PhysicsCapabilities(parallel_envs='batched', devices=('cpu',), seeding='none', ...)
   components: Contact, BodyProperties
-  render: RenderCapabilities(renderers=('gl', 'filament'), outputs=frozenset({'rgb', 'depth', 'seg', 'rgb_debug'}), ...)
+  render: RenderCapabilities(renderers=('gl', 'filament'), ...)
   contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
 reference (unienv-sim 0.0.1): enabled
   ...
 reference-camera (unienv-sim 0.0.1): enabled
   ...
 ```
+
+(Lines shortened.)
 
 ## The pattern
 

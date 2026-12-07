@@ -47,7 +47,7 @@ Each camera output can come from a different renderer. `CameraSpec.outputs` maps
 | `"<backend>.<variant>"` | A named variant, e.g. `"mujoco.filament"` |
 | `"overlay"` | Only for `"rgb_debug"`: the core's depth-aware [debug overlay](visualization.md) |
 
-The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), so datasets know. Segmentation labels are entity and link names (`"arm/upper"`), the same whichever renderer produced them; they are in the `seg` output's metadata under `labels`.
+The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know. Segmentation labels are entity and link names (`"arm/upper"`), the same whichever renderer produced them; they are in the `seg` output's metadata under `labels`.
 
 Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in metres along the optical axis, `inf` for background. A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
 
@@ -55,8 +55,10 @@ Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in
 
 Each role declares a frozen dataclass of capabilities that `make_world` checks before importing the simulator:
 
-- `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `heterogeneous_slots`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`.
-- `RenderCapabilities`: `renderers` (variants), `outputs`, `batched`, `pbr`, `env_map_lighting`, `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`.
+- `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `heterogeneous_slots`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`, `body_properties_per_env`.
+- `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `batched`, `pbr`, `env_map_lighting`, `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
+
+The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, the device of a fused backend, and environment-map lighting when the scene sets `Lighting.env_map`.
 
 A scene that needs what a backend lacks fails in `make_world` with the backend and the feature named. The [support matrix](../backends/support-matrix.md) is generated from these declarations.
 

@@ -15,6 +15,8 @@ result.loss          # LossReport: what the conversion dropped or approximated
 | --- | --- | --- |
 | URDF | `get_importer("urdf")` | None. The `mesh` extra computes missing inertials from collision meshes. |
 | MJCF | `get_importer("mjcf")` | The `mjcf` extra (MuJoCo 4). The model is compiled by MuJoCo's own `MjSpec` loader, so defaults, includes and asset paths resolve exactly as in MuJoCo. |
+| USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics and UsdPreviewSurface from the composed stage. |
+| glTF / GLB | `get_importer("gltf")` | The `mesh` extra. The default scene becomes one rigid, file-backed asset. |
 
 How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no `Inertial`. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.
 
@@ -30,6 +32,8 @@ Every importer reports structured diagnostics, like a compiler:
 | file, line, element path | Where, e.g. `robot[@name='gripper']/joint[@name='slide']/limit` |
 
 `str(diagnostic)` prints `file:line: severity [CODE] message (element path) -- hint`. Recoverable problems are warnings with a stated fallback (an inverted limit is swapped; a missing inertial makes the link massless). Importers keep going so one run reports everything; if the asset can't be imported, they raise `AssetError`, whose `diagnostics` holds every finding gathered, never a bare traceback.
+
+Invalid authored inertials are reported, not silently fixed. `repair_inertia(ir)` recomputes them from collision volumes when you opt in, and returns diagnostics for each change.
 
 `validate_ir(ir)` runs the IR checks independently of any importer: a connected tree, unique names, valid inertia, ordered limits, referenced files that exist. It returns diagnostics; an empty tuple means the IR passed.
 

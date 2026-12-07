@@ -1,0 +1,639 @@
+{
+  "schema_version": 1,
+  "core_version": "0.0.1",
+  "exit_code": 0,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "numpy": "2.3.5",
+    "unienv": "0.0.1b16",
+    "mujoco": "4.0.1"
+  },
+  "backends": {
+    "genesis": {
+      "distribution": "unienv-sim-genesis",
+      "version": "0.0.1",
+      "enabled": true,
+      "spec": {
+        "name": "genesis",
+        "contracts": {
+          "World": ">=1,<2",
+          "Renderer": ">=1,<2",
+          "Contact": ">=1,<2",
+          "BodyProperties": ">=1,<2"
+        },
+        "physics": {
+          "world": "unienv_sim_genesis.world:GenesisWorld",
+          "capabilities": {
+            "parallel_envs": "batched",
+            "devices": [
+              "cuda",
+              "cpu"
+            ],
+            "seeding": "global",
+            "deterministic": "none",
+            "heterogeneous_slots": false,
+            "masked_reload": false,
+            "body_pose_in_state": true,
+            "per_env_collision_toggle": false,
+            "loop_closures": true,
+            "tendons": false,
+            "deformables": [],
+            "particles": [],
+            "body_properties_per_env": false
+          },
+          "asset_targets": [
+            "urdf+glb"
+          ],
+          "components": {
+            "Contact": "unienv_sim_genesis.components:Contact",
+            "BodyProperties": "unienv_sim_genesis.components:BodyProperties"
+          },
+          "overrides": {},
+          "world_type": "world"
+        },
+        "render": {
+          "renderer": "unienv_sim_genesis.world:GenesisWorld",
+          "capabilities": {
+            "renderers": [
+              "raster",
+              "batch",
+              "nyx"
+            ],
+            "outputs": [
+              "depth",
+              "rgb",
+              "seg"
+            ],
+            "batched": true,
+            "pbr": "full",
+            "env_map_lighting": true,
+            "splats": false,
+            "deformable_surfaces": false,
+            "debug_draw_separate_pass": false,
+            "devices": [
+              "cuda",
+              "cpu"
+            ],
+            "variants": {
+              "raster": {
+                "renderers": [
+                  "raster"
+                ],
+                "outputs": [
+                  "depth",
+                  "rgb",
+                  "seg"
+                ],
+                "batched": true,
+                "pbr": "full",
+                "env_map_lighting": false,
+                "splats": false,
+                "deformable_surfaces": false,
+                "debug_draw_separate_pass": false,
+                "devices": [
+                  "cuda",
+                  "cpu"
+                ],
+                "variants": {}
+              },
+              "batch": {
+                "renderers": [
+                  "batch"
+                ],
+                "outputs": [
+                  "depth",
+                  "rgb",
+                  "seg"
+                ],
+                "batched": true,
+                "pbr": "base_color",
+                "env_map_lighting": false,
+                "splats": false,
+                "deformable_surfaces": false,
+                "debug_draw_separate_pass": false,
+                "devices": [
+                  "cuda"
+                ],
+                "variants": {}
+              },
+              "nyx": {
+                "renderers": [
+                  "nyx"
+                ],
+                "outputs": [
+                  "rgb"
+                ],
+                "batched": true,
+                "pbr": "scalar",
+                "env_map_lighting": true,
+                "splats": false,
+                "deformable_surfaces": false,
+                "debug_draw_separate_pass": false,
+                "devices": [
+                  "cuda"
+                ],
+                "variants": {}
+              }
+            }
+          },
+          "asset_targets": [
+            "urdf+glb"
+          ],
+          "components": {}
+        },
+        "families": [],
+        "hosting": {
+          "python": ">=3.12",
+          "extras": "sim",
+          "docker": null
+        },
+        "native_handle": "genesis.Scene"
+      },
+      "counts": {
+        "skipped": 4,
+        "passed": 19
+      }
+    }
+  },
+  "counts": {
+    "skipped": 6,
+    "passed": 19
+  },
+  "results": [
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.018550526991020888,
+      "backend": "genesis",
+      "message": "('unienv_sim/conformance/test_capabilities.py', 14, 'Skipped: tendons not claimed')",
+      "skip_reason": "tendons not claimed"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.016705137997632846,
+      "backend": "genesis",
+      "message": "('unienv_sim/conformance/test_capabilities.py', 48, 'Skipped: declared, no fixture probe in this kit yet: pbr:full')",
+      "skip_reason": "declared, no fixture probe in this kit yet: pbr:full"
+    },
+    {
+      "id": "unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis]",
+      "outcome": "passed",
+      "seconds": 114.9334655229759,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "linked_sliders",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
+      "outcome": "passed",
+      "seconds": 96.97796221802128,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_components.py::test_body_properties[genesis]",
+      "outcome": "passed",
+      "seconds": 8.480798073025653,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_action_contract[genesis]",
+      "outcome": "passed",
+      "seconds": 10.28878784700646,
+      "backend": "genesis",
+      "controller": {
+        "action_contract": [
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781332938235e-09,
+            "max_rotation_rad": 8.407429752766971e-09
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 2.6611587342679975e-08
+          },
+          {
+            "mode": "absolute",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053115843632896e-08,
+            "max_rotation_rad": 3.572576608480307e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "quat_wxyz",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 4.138889660796442e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "base",
+            "rotation": "axis_angle",
+            "max_position_m": 1.2036781356664633e-09,
+            "max_rotation_rad": 5.369055247083552e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "quat_wxyz",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 9.257635588215728e-08
+          },
+          {
+            "mode": "delta",
+            "frame": "world",
+            "rotation": "axis_angle",
+            "max_position_m": 4.053116007704712e-08,
+            "max_rotation_rad": 3.507587186767367e-08
+          }
+        ]
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[genesis]",
+      "outcome": "passed",
+      "seconds": 18.05561028199736,
+      "backend": "genesis",
+      "controller": {
+        "tracks_reference_paths": {
+          "circle": {
+            "rms_position_m": 0.0012903922470286489,
+            "max_position_m": 0.002023219596594572,
+            "rms_rotation_rad": 2.4974983858783162e-08,
+            "max_rotation_rad": 6.940435781643828e-08,
+            "mean_step_ms": 27.980947437572468
+          },
+          "line": {
+            "rms_position_m": 0.0003069021331612021,
+            "max_position_m": 0.0003926721401512623,
+            "rms_rotation_rad": 1.7458063883424302e-09,
+            "max_rotation_rad": 2.7070770070025674e-09,
+            "mean_step_ms": 31.634339168704173
+          },
+          "orientation_sweep": {
+            "rms_position_m": 0.0,
+            "max_position_m": 0.0,
+            "rms_rotation_rad": 2.808589272262907e-08,
+            "max_rotation_rad": 4.470348358154297e-08,
+            "mean_step_ms": 33.53540541866096
+          }
+        }
+      },
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[genesis]",
+      "outcome": "passed",
+      "seconds": 2.4042934509925544,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "controller_contract_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "outcome": "skipped",
+      "seconds": 0.00130685800104402,
+      "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
+      "skip_reason": "drift requires two backends"
+    },
+    {
+      "id": "unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "outcome": "skipped",
+      "seconds": 0.0011122149880975485,
+      "message": "('unienv_sim/conformance/test_drift.py', 80, 'Skipped: drift requires two backends')",
+      "skip_reason": "drift requires two backends"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis-default]",
+      "outcome": "passed",
+      "seconds": 24.475270596973132,
+      "backend": "genesis",
+      "render_devices": [
+        {
+          "renderer": "genesis.raster"
+        },
+        {
+          "renderer": "genesis.batch"
+        },
+        {
+          "renderer": "genesis.nyx"
+        }
+      ],
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis-split]",
+      "outcome": "passed",
+      "seconds": 5.79773436600226,
+      "backend": "genesis",
+      "render_devices": [
+        {
+          "renderer": "genesis.raster"
+        },
+        {
+          "renderer": "genesis.batch"
+        },
+        {
+          "renderer": "genesis.nyx"
+        }
+      ],
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.018249589978950098,
+      "backend": "genesis",
+      "message": "('unienv_sim/conformance/test_render.py', 91, 'Skipped: separate debug pass not declared')",
+      "skip_reason": "separate debug pass not declared"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[genesis]",
+      "outcome": "passed",
+      "seconds": 4.36756855295971,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_geometric_normals[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.01654134105774574,
+      "backend": "genesis",
+      "message": "('unienv_sim/conformance/test_render.py', 155, 'Skipped: camera-space normals not advertised')",
+      "skip_reason": "camera-space normals not advertised"
+    },
+    {
+      "id": "unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[genesis]",
+      "outcome": "passed",
+      "seconds": 14.570920305006439,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
+      "outcome": "passed",
+      "seconds": 0.048059391003334895,
+      "backend": "genesis"
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[genesis-fused]",
+      "outcome": "passed",
+      "seconds": 9.834040583024034,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "ball_and_slide",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_generic_nodes_and_slots[genesis-split]",
+      "outcome": "passed",
+      "seconds": 2.98386717698304,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "ball_and_slide",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
+      "outcome": "passed",
+      "seconds": 1.1264610270154662,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[genesis]",
+      "outcome": "passed",
+      "seconds": 2.8779017710185144,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[genesis]",
+      "outcome": "passed",
+      "seconds": 2.052384846028872,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[genesis]",
+      "outcome": "passed",
+      "seconds": 1.1634240850107744,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "planar",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_floating_root_and_internal_coordinates[genesis]",
+      "outcome": "passed",
+      "seconds": 1.368590893020155,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "free_base",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        },
+        {
+          "asset": "relative_free_part",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
+      "outcome": "passed",
+      "seconds": 2.131931168027222,
+      "backend": "genesis",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "urdf+glb",
+          "source_key": null
+        }
+      ]
+    }
+  ],
+  "drift": [],
+  "collection_errors": [],
+  "discovery_error": null
+}

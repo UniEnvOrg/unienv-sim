@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from unienv_sim import (Asset, Choice, Normal, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSampler, SceneSpec,
+from unienv_sim import (Asset, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSampler, SceneSpec,
                         Uniform)
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, VisualGeom
 
@@ -24,7 +24,7 @@ scene = SceneSpec(
         ObjectSpec("floor", Asset.load(ASSETS / "floor.xml"), fixed=True),
         # Drawn once per (re)build: the same mass in every episode of an env.
         ObjectSpec("weight", block("weight", (0.1, 0.1, 0.1)), pose=Pose((0, 0.5, 0.05)),
-                   mass=Normal(1.0, 0.1, low=0.5), resample_on="build"),
+                   mass=Uniform(0.8, 1.2), resample_on="build"),
     ],
     slots=[
         # One of three objects per env, redrawn at every reset; inactive choices are parked.

@@ -22,7 +22,8 @@ import mkdocs_gen_files
 
 REPORTS = Path("docs/backends/reports")
 OUT = Path("backends/support-matrix.md")
-PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md"}
+PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
+         "genesis": "genesis.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -37,9 +38,9 @@ PHYSICS_ROWS = {
     "tendons": "Tendons",
     "deformables": "Deformables",
     "particles": "Particles",
+    "body_properties_per_env": "Per-env body properties",
 }
 RENDER_ROWS = {
-    "renderers": "Renderers",
     "outputs": "Camera outputs",
     "batched": "Batched cameras",
     "pbr": "PBR materials",
@@ -114,8 +115,8 @@ def outcome_rows(report, name):
         if result.get("backend") not in (None, name):
             continue
         test = result["id"].split("::", 1)[-1]
-        detail = ""
-        if result["outcome"] != "passed" and result.get("message"):
+        detail = result.get("skip_reason", "")
+        if not detail and result["outcome"] != "passed" and result.get("message"):
             detail = result["message"].strip().splitlines()[-1]
             detail = detail.rsplit("Skipped: ", 1)[-1].rstrip("')")
         mark = {"passed": "✅", "skipped": "⏭️", "failed": "❌"}.get(result["outcome"], result["outcome"])
@@ -138,7 +139,7 @@ w("!!! info \"Generated at build time\"\n"
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
 w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
   "a spec but no report, and **failing** otherwise. Backends that are still being built (MuJoCo Warp, MJX, "
-  "Genesis, Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md).\n\n")
+  "Isaac Lab, Blender) register no spec on `main` and are not listed; see [Backends](index.md).\n\n")
 
 w("## Overview\n\n")
 rows = []
@@ -158,13 +159,28 @@ for label, get in (
     rows.append([label] + [get(n, specs[n][1]) for n in names])
 w(table(["", *(link[n] for n in names)], rows))
 
-for role, labels in (("physics", PHYSICS_ROWS), ("render", RENDER_ROWS)):
-    present = [n for n in names if getattr(specs[n][1], role)]
-    w(f"\n## {role.title()} role\n\n")
-    rows = []
-    for key, label in labels.items():
-        rows.append([label] + [cell(getattr(getattr(specs[n][1], role).capabilities, key)) for n in present])
-    w(table(["Capability", *(link[n] for n in present)], rows))
+present = [n for n in names if specs[n][1].physics]
+w("\n## Physics role\n\n")
+rows = [[label] + [cell(getattr(specs[n][1].physics.capabilities, key)) for n in present]
+        for key, label in PHYSICS_ROWS.items()]
+w(table(["Capability", *(link[n] for n in present)], rows))
+
+# One column per renderer variant, addressed as "<backend>.<variant>" in CameraSpec.outputs.
+# A variant without its own table inherits the backend's (RenderCapabilities.variants).
+columns = []
+for n in names:
+    role = specs[n][1].render
+    if role is not None:
+        caps = role.capabilities
+        for variant in caps.renderers:
+            columns.append((n, variant, caps.variants.get(variant, caps)))
+w("\n## Render role\n\n")
+w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<backend>.<variant>\"`); the first "
+  "variant of a backend is its default. A fused backend renders with its own physics; any of these can also "
+  "render another backend's physics.\n\n")
+rows = [[label] + [cell(getattr(caps, key)) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
+w(table(["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)],
+        rows))
 
 w("\n## Conformance reports\n\n")
 for name in names:
@@ -177,6 +193,10 @@ for name in names:
     w(f"[`{report['file']}`](reports/{report['file']}): `{info['distribution']}` {info.get('version') or ''}, "
       f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
       f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
+    devices = {str(d) for r in report["results"] for d in ([r["render_devices"]] if isinstance(r.get("render_devices"), str)
+                                                          else r.get("render_devices") or ())}
+    if devices:
+        w(f"Render devices: {', '.join(sorted(devices))}.\n\n")
     w(f'??? note "{sum(report["counts"].values())} tests: '
       + ", ".join(f"{v} {k}" for k, v in sorted(report["counts"].items())) + '"\n\n')
     body = table(["Test", "Outcome", "Reason"], outcome_rows(report, name))
@@ -191,6 +211,9 @@ if drift:
     rows = []
     for pair in drift["drift"]:
         steps = f"{pair.get('steps')} × {pair.get('control_dt_s')} s"
+        if "error" in pair:
+            rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", "",
+                         "not compared", pair["error"].replace("|", "\\|"), ""])
         for field, values in pair.get("metrics", {}).items():
             rows.append([f"`{pair.get('scene')}`", f"`{pair.get('reference')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])

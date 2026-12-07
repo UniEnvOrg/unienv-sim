@@ -24,9 +24,9 @@ for _ in range(25):
     obs, *_ = env.step(None)
 print("resting:    ", obs["net_force"][0].round(2))   # about m * g = 1.96 N up
 
-print("mass:", properties.get("cube", "mass"))                     # (num_envs, bodies)
-properties.set("cube", "mass", np.full((2, 1), 0.5))                # shared MjModel: same value for all envs
-print("mass:", properties.get("cube", "mass"))
+print("mass:", properties.get("cube", "mass").ravel())             # (num_envs, bodies)
+properties.set("cube", "mass", np.array([[0.5]]), mask=np.array([False, True]))   # env 1 only
+print("mass:", properties.get("cube", "mass").ravel())
 
 # A backend without a component says so, and lists who provides it.
 try:

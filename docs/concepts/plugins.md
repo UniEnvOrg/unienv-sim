@@ -10,15 +10,15 @@ Each is a Python entry-point group. A package may provide any subset.
 
 | Entry-point group | Key → value | Registered on `main` |
 | --- | --- | --- |
-| `unienv_sim.backends` | backend name → a `BackendSpec` | `reference`, `reference-camera` (core), `mujoco` (`unienv-sim-mujoco`) |
+| `unienv_sim.backends` | backend name → a `BackendSpec` | `reference`, `reference-camera` (core), `mujoco` (`unienv-sim-mujoco`), `genesis` (`unienv-sim-genesis`) |
 | `unienv_sim.components` | `"<backend>:<Kind>"` → a component, or an override of a generic node, for a backend the package doesn't own | none |
-| `unienv_sim.asset_importers` | format → importer | `urdf`, `mjcf` |
+| `unienv_sim.asset_importers` | format → importer | `urdf`, `mjcf`, `usd`, `gltf` |
 | `unienv_sim.asset_exporters` | target → exporter returning files and a loss report | `mjcf`, `urdf-glb`, `usd`, `gltf`, `ir-json` |
 | `unienv_sim.solvers` | name → IK solver for the controller nodes | `portable`, `pyroki`, `numpy-dls` |
 
 ## The backend spec
 
-A backend's spec module must import nothing heavy, so `python -m unienv_sim backends` can list every installed backend, its capabilities, components and contracts without importing any simulator. Classes are given as `"module:attr"` strings and imported only when `make_world` needs them. This is the MuJoCo backend's spec, in full:
+A backend's spec module must import nothing heavy, so `python -m unienv_sim backends` can list every installed backend, its capabilities, components and contracts without importing any simulator. Classes are given as `"module:attr"` strings and imported only when `make_world` needs them. This is the MuJoCo backend's spec, in full. Its render role lists two variants, `gl` and `filament`, and gives each its own capability table through `variants`:
 
 ```python
 --8<-- "packages/unienv-sim-mujoco/src/unienv_sim_mujoco/spec.py"
