@@ -118,17 +118,18 @@ appearance-only fallbacks. Use installed consumer keys; unknown keys are errors.
 
 Candidate kinematics are checked against the canonical IR. Physics candidates
 also check dynamics, actuators and collision eligibility. The checked import
-and requested target export then provide the following fallback policy. The
+and requested target export then provide the same fallback policy for single files, explicit maps, and ranked sources. The
 names in this table are `LossEntry.feature` values, not diagnostic codes:
 
 | Loss | Policy |
 | --- | --- |
-| `material`, `mdl_material`, `alpha_mode`, `emissive_exposure`, `mesh_colors`, `texture`, `texture_coordinates`, `texture_orm_packing`, `texture_resolution`, `texture_transform`, `usd_display_color`, `usd_material_subsets`, `usd_mesh_attributes`, `usd_shader`, `usd_texture`, `visual_proxy` | Appearance only; ignored for physics, counted for rendering. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support. |
-| Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact | Meaning-changing for physics, not counted for the render role. |
+| `material`, `mdl_material`, `alpha_mode`, `emissive_exposure`, `mesh_colors`, `texture`, `texture_coordinates`, `texture_orm_packing`, `texture_resolution`, `texture_transform`, `usd_display_color`, `usd_material_subsets`, `usd_mesh_attributes`, `usd_shader`, `usd_texture`, `visual_proxy` | Appearance only; ignored for physics. Drops and bakes count for rendering; exact channel packing does not. A renderer can explicitly declare support for a feature it preserves on a verbatim native path. A USD filename alone does not imply MDL support. |
+| Inertia, force and velocity limits, actuators and drives, passive joint dynamics, collision geometry/filtering/contact | Refused when they would lose authored physics; exact restores and declared parameter mappings are reported, not treated as losses. They do not enter render ranking. |
 | Tree, joints and their limits or placement, frames, constraints/couplings/tendons, unsupported geometry or unknown loss features | Meaning-changing; rejected for the affected consumer rather than silently substituted. |
 | Canonical mismatch, missing/unreadable file, or failed conversion | Option ineligible, even if pinned or `Asset.load(strict=False)`. |
 
-`world.asset_report()` gives the chosen option by consumer and entity, with
+`world.build_report()` is the applied decision ledger, including refusals on failure.
+`world.asset_report()` gives source details by consumer and entity, with
 canonical/source file provenance, the target, reason, fallback details and the
 options actually considered. `world.render_pipeline.output_metadata(...)`
 includes the same source provenance in `asset_sources`. Use

@@ -1,5 +1,6 @@
 """Lightweight declarations for plugin discovery."""
 
+from unienv_sim.assets._loss_policy import register_native_asset_rules
 from unienv_sim.world._build_report import register_deformable_rule
 from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
@@ -15,6 +16,8 @@ _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 register_exposure_mapping("mjwarp.raytrace")
 register_deformable_rule("mjwarp", "rod", "deformable.rod.axial",
                          "native point flex bending with near-inextensible axial constraints")
+
+register_native_asset_rules("mjwarp", "physics", "mjcf", ("inline_mesh", "joint_passive_force"))
 
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},

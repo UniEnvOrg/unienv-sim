@@ -18,7 +18,7 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "6"
+    version = "7"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -119,19 +119,25 @@ def write(out):
     changed_slices = []
     for j in ir.joints:
         if j.type != "fixed" and changed_slices:
-            out.loss("joint_layout", j.name, "joint slices shifted after spherical joints encoded as floating: "
+            out.loss("joint_layout" if out.physics else "render_joint_projection", j.name,
+                     "joint slices shifted after spherical joints encoded as floating: "
                      + ", ".join(changed_slices), "approximated")
         kind = j.type
         if kind == "spherical":
-            out.loss("joint_type", j.name, "spherical represented by floating, adding translation DOFs", "approximated")
+            out.loss("joint_type" if out.physics else "render_joint_projection", j.name,
+                     "spherical represented by floating, adding translation DOFs", "approximated")
             kind = "floating"
             changed_slices.append(j.name)
-            out.loss("joint_layout", j.name, "floating representation adds three position/velocity coordinates", "approximated")
+            out.loss("joint_layout" if out.physics else "render_joint_projection", j.name,
+                     "floating representation adds three position/velocity coordinates", "approximated")
         frame = j.origin
         scalar = kind in ("revolute", "continuous", "prismatic")
         if scalar and j.default_position != 0:
             frame = compose(frame, joint_motion_pose(j, 0.))
-            out.loss("joint_default", j.name, "URDF cannot specify the nonzero startup coordinate")
+            if out.physics:
+                out.loss("joint_default", j.name, "encoded origin at q=0; URDF cannot set nonzero startup coordinate")
+            else:
+                out.loss("render_joint_projection", j.name, "startup pose is supplied by canonical state", "approximated")
         limits = j.limits
         if kind == "revolute" and (limits is None or not all(math.isfinite(x) for x in (limits.lower, limits.upper))):
             kind = "continuous"

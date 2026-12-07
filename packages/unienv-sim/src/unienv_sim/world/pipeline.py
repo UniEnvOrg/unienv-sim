@@ -64,12 +64,11 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
-            if output in SEG_OUTPUTS:
-                if segmentation_sources((output,), caps.seg_levels) is None:
-                    consumer = f"{backend}.{variant}"
-                    refuse("output.segmentation.unsupported", camera, output, consumer,
-                           f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
-                           f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
+            if output in SEG_OUTPUTS and segmentation_sources((output,), caps.seg_levels) is None:
+                consumer = f"{backend}.{variant}"
+                refuse("output.segmentation.unsupported", camera, output, consumer,
+                       f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
+                       f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 raise ValueError(f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
             count = num_envs if backend == fused or split_count is None else split_count
@@ -283,6 +282,10 @@ class RenderPipeline(RuntimeRenderControl):
                 entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
                 for metadata in entries:
                     ledger.add(FallbackItem(**metadata))
+        for variants in self._backdrops.values():
+            for plan in variants.values():
+                for item in plan.selection.fallbacks:
+                    ledger.add(item)
         for camera, outputs in self._routes.items():
             for output, route in outputs.items():
                 subject = output_id(camera, output)

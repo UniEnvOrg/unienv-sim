@@ -79,7 +79,7 @@ class FallbackItem:
         return asdict(self)
 
     def __str__(self) -> str:
-        text = f"{self.subject}: {self.feature} -> {self.action}"
+        text = f"[{self.category}] {self.subject}: {self.feature} -> {self.action}"
         return f"{text} ({self.detail})" if self.detail else text
 
 

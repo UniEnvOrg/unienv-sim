@@ -20,7 +20,7 @@ from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare_cached, compare_features
-from ._loss_policy import ASSET_RULES, transport_rules
+from ._loss_policy import ASSET_RULES, native_asset_features, transport_rules
 from ._source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
@@ -485,7 +485,9 @@ class AssetHandle:
 
     def _decisions(self, source, result, native, target, *, proxy=False):
         spec = self._asset._backends.get(self._backend)
-        native_features = (spec.render.native_asset_features if spec and spec.render and native and self.role == "render" else ())
+        native_features = native_asset_features(self._backend, self.role, target) if native else frozenset()
+        if spec and spec.render and native and self.role == "render":
+            native_features |= spec.render.native_asset_features
         accepted = self._asset._accepted_losses
         if self._asset._repair == "inertia":
             accepted = accepted | {"asset.diagnostic.inertia_repaired"}
@@ -494,14 +496,13 @@ class AssetHandle:
         if source is not None:
             items.extend(loss_fallbacks(source.loss, self.role, native_features=native_features, **args))
         if result is not None and not native:
-            restored = transport_rules(self._backend, self.role, target, self.ir)
+            restored = transport_rules(self._backend, self.role, target, self._asset.ir)
             items.extend(loss_fallbacks(result.loss, self.role, proxy=proxy, restored=restored, **args))
         if source is not None:
             items.extend(diagnostic_fallbacks(source.diagnostics, self.role, **args))
         if result is not None:
             items.extend(diagnostic_fallbacks(result.diagnostics, self.role, **args))
-        if self._asset._repair is not None:
-            items.extend(diagnostic_fallbacks(self._asset.diagnostics, self.role, **args))
+        items.extend(diagnostic_fallbacks(self._asset.diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
     def _explicit_items(self, source, result, native, target, path, *, proxy=False):
@@ -699,7 +700,7 @@ class AssetHandle:
                 raise SelectionError(str(item), items=(item,))
             raise AssetError("Cannot convert an unchecked supplied asset", (Diagnostic(
                 "error", "ASSET_SOURCE_UNCONVERTIBLE", item.detail, str(supplied)),))
-        use_native = path is not None and self._is_native(path, native, proxy) and self._asset._repair is None
+        use_native = supplied is not None and self._is_native(path, native, proxy) and self._asset._repair is None
         if use_native and not (source and _missing_native_texture(source)):
             self._record_explicit(native, path, ExportResult(path, (path,)), source, True)
             self._used_native = True

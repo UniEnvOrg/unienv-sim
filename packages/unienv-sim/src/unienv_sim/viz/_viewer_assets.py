@@ -4,12 +4,20 @@ from pathlib import Path
 
 import numpy as np
 
+from ..assets._cache import export_cached
 from ..assets._kinematics import inverse, matrix
+from ..assets.convert import get_exporter
 from ..assets.exporters._mesh import Y_TO_Z, glb_bytes
 from ..state.kinematics import link_pose_map
 
 
-def link_glbs(handle):
+def viewer_glb(handle):
+    # The viewer applies each canonical link pose independently. Export a
+    # visual transfer artifact, not a new simulator asset with missing joints.
+    return export_cached(handle.ir, get_exporter("gltf"), "render", False).path
+
+
+def link_glbs(handle, path=None):
     """Split the cached asset GLB into one link-local Z-up payload per visual link.
 
     Viser's GLB node does not add an axis correction. Keep the local coordinates
@@ -20,7 +28,7 @@ def link_glbs(handle):
     ir = handle.ir
     if not any(link.visuals for link in ir.links):
         return {}
-    scene = trimesh.load_scene(handle.file("gltf"), process=False)
+    scene = trimesh.load_scene(viewer_glb(handle) if path is None else path, process=False)
     unpose = {name: matrix(inverse(pose)) @ Y_TO_Z for name, pose in link_pose_map(ir).items()}
     by_name = sorted(unpose, key=len, reverse=True)
     by_link = {}

@@ -17,7 +17,7 @@ from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
 from ..assets.deformables import rest_geometry, surface_mesh
-from ._viewer_assets import gaussian_splats, link_glbs
+from ._viewer_assets import gaussian_splats, link_glbs, viewer_glb
 from .api import _numpy
 
 
@@ -134,9 +134,9 @@ class Viewer:
                 entity = slot
             if not any(link.visuals for link in asset.ir.links):
                 continue
-            path = asset.file("gltf")
+            path = viewer_glb(asset)
             if path not in cache:
-                cache[path] = link_glbs(asset)
+                cache[path] = link_glbs(asset, path)
             glbs = cache[path]
             handles, instances = [], []
             if self._instanced:

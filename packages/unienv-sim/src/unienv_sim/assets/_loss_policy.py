@@ -124,3 +124,18 @@ def register_transport_rules(backend, role, target, resolver):
 def transport_rules(backend, role, target, ir):
     resolver = _TRANSPORT.get((backend, role, target))
     return resolver(ir) if resolver else None
+
+
+_NATIVE_SOURCE = {}
+
+
+def register_native_asset_rules(backend, role, source_format, features):
+    """Declare import-only omissions the verbatim adapter preserves in the model."""
+    features = frozenset(features)
+    if unknown := features - (PHYSICS_ONLY | APPEARANCE | STRUCTURE):
+        raise ValueError(f"Unknown native asset features: {sorted(unknown)}")
+    _NATIVE_SOURCE[backend, role, source_format] = features
+
+
+def native_asset_features(backend, role, source_format):
+    return _NATIVE_SOURCE.get((backend, role, source_format), frozenset())
