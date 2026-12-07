@@ -118,8 +118,10 @@ def fit_calibration(measure, target, parameters, *, backend, reference, max_eval
 
     x0 = (start-lo)/span
     initial = difference(x0)
-    fit = least_squares(objective, x0, jac=jacobian, bounds=(0., 1.),
-                        max_nfev=max_evaluations, ftol=1e-4, xtol=1e-4, gtol=1e-6)
+    # Start just inside the box: TRF at exactly zero starts with a vanishing
+    # trust region and can terminate from the first tiny improvement.
+    fit = least_squares(objective, np.clip(x0, .005, .995), jac=jacobian, bounds=(0., 1.),
+                        max_nfev=max_evaluations, ftol=1e-6, xtol=1e-6, gtol=1e-8)
     final = difference(fit.x)
 
     def rms(errors):
