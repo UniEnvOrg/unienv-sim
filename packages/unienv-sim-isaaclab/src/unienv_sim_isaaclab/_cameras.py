@@ -153,6 +153,7 @@ class Cameras:
         self.cameras = {}
         self.configs = []
         self.poses = {}
+        self._dirty_poses = set()
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
@@ -174,6 +175,7 @@ class Cameras:
             cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level, splats=self.splats)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
+            self._dirty_poses.add(spec.name)
 
     def label_visual(self, asset, prim, link, visual):
         from isaaclab.sim.utils.semantics import add_labels
@@ -235,6 +237,7 @@ class Cameras:
         for name, pose in self.poses.items():
             if name in sample.values:
                 pose[rows] = self.world._array(sample.values[name]["pose"])
+                self._dirty_poses.add(name)
 
     def _seg(self, name, level, image, info):
         entries = info.get("idToLabels", {})
@@ -282,9 +285,15 @@ class Cameras:
                 pose = self.poses[name][rows]
                 if spec.mount:
                     pose = compose_pose(w._mount_pose(*spec.mount, rows), pose, w.backend)
+                    self.cameras[name].set_world_poses(pose[:, :3] + w._origins[rows], xyzw(pose[:, 3:]),
+                                                      env_ids=rows, convention="ros")
+                elif name in self._dirty_poses:
+                    # A camera's native work is batched, even for masked output.
+                    # Flush all packed poses once on edits, not on physics ticks.
+                    full = self.poses[name]
+                    self.cameras[name].set_world_poses(full[:, :3] + w._origins, xyzw(full[:, 3:]), convention="ros")
+                    self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
-                self.cameras[name].set_world_poses(pose[:, :3] + w._origins[rows], xyzw(pose[:, 3:]),
-                                                  env_ids=rows, convention="ros")
             if w.kit:
                 w._sim.forward()
             w._sim.render()
