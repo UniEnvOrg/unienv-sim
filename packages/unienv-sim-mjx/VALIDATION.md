@@ -185,3 +185,7 @@ arm in a fresh process from 7.60 to 2.70 s; initialization was 6.23 and 5.04 s.
 The full FR3 collision model was not given a completed cold-compile/cache-hit
 pair. The cache cannot help until a compatible executable has finished
 compiling. No JAX allocation defaults are modified by the plugin.
+
+The explicit fused tick measured 2.42 ms against 3.34 ms for separate calls
+with the same narrow observations (RTX 3080, one arm world, blocked results).
+It does not implicitly bypass user nodes in `WorldEnv.step`.

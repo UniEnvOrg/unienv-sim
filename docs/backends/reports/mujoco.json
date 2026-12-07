@@ -1,5 +1,4 @@
 {
-  "source_revision": "8b3a66afffa9e5d454218c6480cdee6312977056",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
@@ -8,8 +7,7 @@
     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
     "numpy": "2.3.5",
     "unienv": "0.0.1b16",
-    "mujoco": "4.0.1",
-    "compute_device": "CPU physics; drawing paths as listed"
+    "mujoco": "4.0.1"
   },
   "backends": {
     "mujoco": {
@@ -98,7 +96,9 @@
               "JointTorque",
               "Range",
               "Tactile"
-            ]
+            ],
+            "fixed_tendon_features": [],
+            "mimic_forms": []
           },
           "asset_targets": [
             "mjcf"
@@ -121,7 +121,8 @@
           ],
           "host_nodes": {
             "solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"
-          }
+          },
+          "validate_scene": null
         },
         "render": {
           "renderer": "unienv_sim_mujoco.world:MujocoWorld",
@@ -417,20 +418,20 @@
         "native_options_schema": "unienv_sim_mujoco:native_options_mujoco.json"
       },
       "counts": {
-        "passed": 100,
+        "passed": 101,
         "skipped": 15
       }
     }
   },
   "counts": {
-    "passed": 111,
+    "passed": 112,
     "skipped": 17
   },
   "results": [
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_velocity_target_tracks_analytic_response[mujoco]",
+      "id": "test_actuation.py::test_velocity_target_tracks_analytic_response[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3320053210190963,
+      "seconds": 0.34836298099253327,
       "backend": "mujoco",
       "assets": [
         {
@@ -448,9 +449,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_l1_replay_multiple_drives_per_joint[mujoco]",
+      "id": "test_actuation.py::test_l1_replay_multiple_drives_per_joint[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3562199120060541,
+      "seconds": 0.16790621398831718,
       "backend": "mujoco",
       "assets": [
         {
@@ -468,9 +469,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[mujoco]",
+      "id": "test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[mujoco]",
       "outcome": "passed",
-      "seconds": 0.19718342903070152,
+      "seconds": 0.16288627500762232,
       "backend": "mujoco",
       "assets": [
         {
@@ -487,10 +488,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "mjcf",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "<pytest-tmp>/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -498,7 +499,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -509,7 +510,7 @@
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "<pytest-tmp>/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -518,9 +519,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_material_reaches_the_render_role[mujoco]",
+      "id": "test_asset_choices.py::test_ranked_material_reaches_the_render_role[mujoco]",
       "outcome": "passed",
-      "seconds": 2.5345175220281817,
+      "seconds": 2.2374875329842325,
       "backend": "mujoco",
       "assets": [
         {
@@ -539,10 +540,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "mjcf",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+            "path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -550,7 +551,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -584,10 +585,10 @@
             "role": "render",
             "source_key": "*",
             "target": "mjcf",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+            "path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -595,7 +596,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -620,10 +621,10 @@
             "role": "render",
             "source_key": "*",
             "target": "mjcf",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+            "path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -631,7 +632,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-920/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<pytest-tmp>/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -645,17 +646,17 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[mujoco]",
+      "id": "test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.020328626997070387,
+      "seconds": 0.01726559898816049,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 102, 'Skipped: renderer does not resolve unranked authored materials')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 102, 'Skipped: renderer does not resolve unranked authored materials')",
       "skip_reason": "renderer does not resolve unranked authored materials"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[mujoco]",
+      "id": "test_capabilities.py::test_tendon_and_coupling[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16442699698382057,
+      "seconds": 0.15345859198714606,
       "backend": "mujoco",
       "assets": [
         {
@@ -673,15 +674,15 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
+      "id": "test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
       "outcome": "passed",
-      "seconds": 0.019813496968708932,
+      "seconds": 0.01885801600292325,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[mujoco-point]",
+      "id": "test_capabilities.py::test_loop_closure[mujoco-point]",
       "outcome": "passed",
-      "seconds": 0.16727058999822475,
+      "seconds": 0.16015816904837266,
       "backend": "mujoco",
       "assets": [
         {
@@ -699,9 +700,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[mujoco-weld]",
+      "id": "test_capabilities.py::test_loop_closure[mujoco-weld]",
       "outcome": "passed",
-      "seconds": 0.15358885898604058,
+      "seconds": 0.13729036902077496,
       "backend": "mujoco",
       "assets": [
         {
@@ -719,25 +720,25 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-JointState]",
+      "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-JointState]",
       "outcome": "skipped",
-      "seconds": 0.020062543015228584,
+      "seconds": 0.016863579978235066,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-LinkPose]",
+      "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-LinkPose]",
       "outcome": "skipped",
-      "seconds": 0.019924193009501323,
+      "seconds": 0.01680194801883772,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_branch[mujoco]",
+      "id": "test_checkpoint.py::test_native_checkpoint_branch[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3084768160188105,
+      "seconds": 0.27661117300158367,
       "backend": "mujoco",
       "assets": [
         {
@@ -755,9 +756,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
+      "id": "test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.33376549603417516,
+      "seconds": 0.3054240309866145,
       "backend": "mujoco",
       "assets": [
         {
@@ -787,9 +788,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_properties[mujoco]",
+      "id": "test_components.py::test_body_properties[mujoco]",
       "outcome": "passed",
-      "seconds": 0.23908867404679768,
+      "seconds": 0.21403253899188712,
       "backend": "mujoco",
       "assets": [
         {
@@ -819,9 +820,46 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_action_contract[mujoco]",
+      "id": "test_components.py::test_body_restitution_changes_bounce[mujoco]",
       "outcome": "passed",
-      "seconds": 1.2594757979677524,
+      "seconds": 0.29154516200651415,
+      "backend": "mujoco",
+      "restitution": {
+        "supported": true,
+        "before_m_s": 0.36648255586624146,
+        "after_m_s": 0.8197137117385864
+      },
+      "assets": [
+        {
+          "asset": "contact_floor",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "contact_floor",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_controllers.py::test_eef_action_contract[mujoco]",
+      "outcome": "passed",
+      "seconds": 1.1799234730133321,
       "backend": "mujoco",
       "controller": {
         "action_contract": [
@@ -899,9 +937,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
+      "id": "test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
       "outcome": "passed",
-      "seconds": 4.215443806984695,
+      "seconds": 3.537666172022,
       "backend": "mujoco",
       "controller": {
         "tracks_reference_paths": {
@@ -910,21 +948,21 @@
             "max_position_m": 0.0020268892403692007,
             "rms_rotation_rad": 2.5017008908889693e-08,
             "max_rotation_rad": 6.941518648773126e-08,
-            "mean_step_ms": 7.442812818771927
+            "mean_step_ms": 6.2235936127763125
           },
           "line": {
             "rms_position_m": 0.0003073374682571739,
             "max_position_m": 0.0003932953404728323,
             "rms_rotation_rad": 1.746085498410821e-09,
             "max_rotation_rad": 2.7080955256053585e-09,
-            "mean_step_ms": 7.8453776750393445
+            "mean_step_ms": 6.082131956281955
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 8.692344621863413e-09,
             "max_rotation_rad": 1.4901161193847656e-08,
-            "mean_step_ms": 6.9442810123291565
+            "mean_step_ms": 6.161665775107394
           }
         }
       },
@@ -944,9 +982,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[mujoco]",
+      "id": "test_controllers.py::test_eef_optional_l1_replay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.17665987100917846,
+      "seconds": 0.1733493899810128,
       "backend": "mujoco",
       "assets": [
         {
@@ -964,59 +1002,59 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-rod]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-rod]",
       "outcome": "passed",
-      "seconds": 0.18917529797181487,
+      "seconds": 0.20539326101425104,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-cloth]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-cloth]",
       "outcome": "passed",
-      "seconds": 0.17860868098796345,
+      "seconds": 0.18683397400309332,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-volume]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-volume]",
       "outcome": "passed",
-      "seconds": 0.2036620010039769,
+      "seconds": 0.1735113269824069,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-liquid]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-liquid]",
       "outcome": "skipped",
-      "seconds": 0.020203031977871433,
+      "seconds": 0.018985928007168695,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
       "skip_reason": "liquid not declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-granular]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-granular]",
       "outcome": "skipped",
-      "seconds": 0.019938812969485298,
+      "seconds": 0.018538920005084947,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
       "skip_reason": "granular not declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-snow]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-snow]",
       "outcome": "skipped",
-      "seconds": 0.02358295102021657,
+      "seconds": 0.01869149605045095,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
       "skip_reason": "snow not declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[mujoco-elastoplastic]",
+      "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-elastoplastic]",
       "outcome": "skipped",
-      "seconds": 0.020730212971102446,
+      "seconds": 0.019324193010106683,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
       "skip_reason": "elastoplastic not declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[mujoco-rod]",
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-rod]",
       "outcome": "passed",
-      "seconds": 0.16232023798511364,
+      "seconds": 0.15737177300616167,
       "backend": "mujoco",
       "assets": [
         {
@@ -1034,9 +1072,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[mujoco-cloth]",
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-cloth]",
       "outcome": "passed",
-      "seconds": 0.17839876801008359,
+      "seconds": 0.15003276997595094,
       "backend": "mujoco",
       "assets": [
         {
@@ -1054,9 +1092,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[mujoco-volume]",
+      "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-volume]",
       "outcome": "passed",
-      "seconds": 0.17737475800095126,
+      "seconds": 0.1486821680155117,
       "backend": "mujoco",
       "assets": [
         {
@@ -1074,23 +1112,23 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-fused]",
+      "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.5212693209759891,
+      "seconds": 0.3459675479971338,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-split]",
+      "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-split]",
       "outcome": "skipped",
-      "seconds": 0.019700988981639966,
+      "seconds": 0.0251110729877837,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 102, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 102, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
       "skip_reason": "split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_cloth_collides_with_rigid_support[mujoco]",
+      "id": "test_deformables.py::test_deformable_cloth_collides_with_rigid_support[mujoco]",
       "outcome": "passed",
-      "seconds": 0.17651950599974953,
+      "seconds": 0.17701323999790475,
       "backend": "mujoco",
       "assets": [
         {
@@ -1108,9 +1146,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[mujoco]",
+      "id": "test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[mujoco]",
       "outcome": "passed",
-      "seconds": 0.20847772801062092,
+      "seconds": 0.16818875903845765,
       "backend": "mujoco",
       "assets": [
         {
@@ -1128,35 +1166,35 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_self_collision_separates_nearby_layers[mujoco]",
+      "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[mujoco]",
       "outcome": "passed",
-      "seconds": 0.20053568101138808,
+      "seconds": 0.18885100100305863,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_volume_relaxes_after_compression[mujoco]",
+      "id": "test_deformables.py::test_deformable_volume_relaxes_after_compression[mujoco]",
       "outcome": "passed",
-      "seconds": 0.10808331001317129,
+      "seconds": 0.10393155398196541,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
+      "id": "test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.01989704297739081,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.019779319991357625,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
+      "id": "test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.02009014697978273,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.02002972597256303,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[mujoco-base_color_texture]",
+      "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-base_color_texture]",
       "outcome": "passed",
-      "seconds": 0.6309194279892836,
+      "seconds": 0.5804192440118641,
       "backend": "mujoco",
       "assets": [
         {
@@ -1174,9 +1212,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[mujoco-emissive_texture]",
+      "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-emissive_texture]",
       "outcome": "passed",
-      "seconds": 0.37675311500788666,
+      "seconds": 0.39336128302966245,
       "backend": "mujoco",
       "assets": [
         {
@@ -1194,9 +1232,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[mujoco-normal_texture]",
+      "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-normal_texture]",
       "outcome": "passed",
-      "seconds": 0.42117147202952765,
+      "seconds": 0.32457557597081177,
       "backend": "mujoco",
       "assets": [
         {
@@ -1214,9 +1252,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[mujoco-occlusion_texture]",
+      "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-occlusion_texture]",
       "outcome": "passed",
-      "seconds": 0.4230191980022937,
+      "seconds": 0.3716283029934857,
       "backend": "mujoco",
       "assets": [
         {
@@ -1234,9 +1272,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[mujoco-metallic_roughness_texture]",
+      "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-metallic_roughness_texture]",
       "outcome": "passed",
-      "seconds": 0.4248653060058132,
+      "seconds": 0.3279082429653499,
       "backend": "mujoco",
       "assets": [
         {
@@ -1254,9 +1292,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_card_photometry[mujoco]",
+      "id": "test_lighting.py::test_card_photometry[mujoco]",
       "outcome": "passed",
-      "seconds": 1.3441634840273764,
+      "seconds": 0.9231342200073414,
       "backend": "mujoco",
       "brightness": {
         "mujoco.gl": {
@@ -1304,9 +1342,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[mujoco]",
+      "id": "test_lighting.py::test_spot_axis_and_cone[mujoco]",
       "outcome": "passed",
-      "seconds": 1.1330679589882493,
+      "seconds": 0.8784419340081513,
       "backend": "mujoco",
       "assets": [
         {
@@ -1324,9 +1362,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[mujoco]",
+      "id": "test_lighting.py::test_ranked_rigs_variants_and_pins[mujoco]",
       "outcome": "passed",
-      "seconds": 0.98373799098772,
+      "seconds": 0.7167316749983002,
       "backend": "mujoco",
       "lighting": {
         "mujoco.gl": {
@@ -1376,17 +1414,17 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[mujoco]",
+      "id": "test_lighting.py::test_per_env_blocking_item[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.019651175010949373,
+      "seconds": 0.017293577984673902,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 171, 'Skipped: all lighting fields can vary per environment on every variant')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 171, 'Skipped: all lighting fields can vary per environment on every variant')",
       "skip_reason": "all lighting fields can vary per environment on every variant"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mujoco]",
+      "id": "test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6709573199914303,
+      "seconds": 0.4473263440304436,
       "backend": "mujoco",
       "assets": [
         {
@@ -1404,9 +1442,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_direct_shadow_on_grey_card[mujoco]",
+      "id": "test_lighting.py::test_direct_shadow_on_grey_card[mujoco]",
       "outcome": "passed",
-      "seconds": 1.33785685498151,
+      "seconds": 1.0460619229997974,
       "backend": "mujoco",
       "assets": [
         {
@@ -1436,15 +1474,15 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[mujoco]",
+      "id": "test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[mujoco]",
       "outcome": "passed",
-      "seconds": 0.264819564006757,
+      "seconds": 0.19364289598888718,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mujoco]",
+      "id": "test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.19513260698295198,
+      "seconds": 0.18033564201323316,
       "backend": "mujoco",
       "assets": [
         {
@@ -1462,9 +1500,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[mujoco]",
+      "id": "test_overrides.py::test_sampled_drive_and_joint_dynamics[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1535285730205942,
+      "seconds": 0.14872565600671805,
       "backend": "mujoco",
       "assets": [
         {
@@ -1482,9 +1520,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mujoco]",
+      "id": "test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mujoco]",
       "outcome": "passed",
-      "seconds": 0.14918747401679866,
+      "seconds": 0.1458406349993311,
       "backend": "mujoco",
       "assets": [
         {
@@ -1502,9 +1540,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mujoco]",
+      "id": "test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1746989149833098,
+      "seconds": 0.16309111699229106,
       "backend": "mujoco",
       "assets": [
         {
@@ -1522,9 +1560,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mujoco]",
+      "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mujoco]",
       "outcome": "passed",
-      "seconds": 0.2687919739692006,
+      "seconds": 0.277339465013938,
       "backend": "mujoco",
       "assets": [
         {
@@ -1542,17 +1580,17 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mujoco]",
+      "id": "test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.019522967981174588,
+      "seconds": 0.01950355598819442,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-link.mass]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.mass]",
       "outcome": "passed",
-      "seconds": 0.1731976499722805,
+      "seconds": 0.14846207603113726,
       "backend": "mujoco",
       "assets": [
         {
@@ -1570,9 +1608,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-link.com]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.com]",
       "outcome": "passed",
-      "seconds": 0.19686533301137388,
+      "seconds": 0.1636580420017708,
       "backend": "mujoco",
       "assets": [
         {
@@ -1590,9 +1628,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-link.inertia]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.inertia]",
       "outcome": "passed",
-      "seconds": 0.20473090498126112,
+      "seconds": 0.1855726089561358,
       "backend": "mujoco",
       "assets": [
         {
@@ -1610,29 +1648,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-link.friction]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.friction]",
       "outcome": "passed",
-      "seconds": 0.2894337130128406,
-      "backend": "mujoco",
-      "assets": [
-        {
-          "asset": "block",
-          "role": "physics",
-          "target": "mjcf",
-          "source_key": null
-        },
-        {
-          "asset": "block",
-          "role": "render",
-          "target": "mjcf",
-          "source_key": null
-        }
-      ]
-    },
-    {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-link.restitution]",
-      "outcome": "passed",
-      "seconds": 0.2674178409797605,
+      "seconds": 0.275438527984079,
       "backend": "mujoco",
       "assets": [
         {
@@ -1650,9 +1668,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-geom.friction]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.restitution]",
       "outcome": "passed",
-      "seconds": 0.3004137900134083,
+      "seconds": 0.26878520898753777,
       "backend": "mujoco",
       "assets": [
         {
@@ -1670,9 +1688,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-geom.restitution]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-geom.friction]",
       "outcome": "passed",
-      "seconds": 0.3043368489597924,
+      "seconds": 0.285592808999354,
       "backend": "mujoco",
       "assets": [
         {
@@ -1690,9 +1708,29 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-joint.damping]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-geom.restitution]",
       "outcome": "passed",
-      "seconds": 0.150830431986833,
+      "seconds": 0.2578135680523701,
+      "backend": "mujoco",
+      "assets": [
+        {
+          "asset": "block",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "block",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.damping]",
+      "outcome": "passed",
+      "seconds": 0.14299712897627614,
       "backend": "mujoco",
       "assets": [
         {
@@ -1710,9 +1748,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-joint.armature]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.armature]",
       "outcome": "passed",
-      "seconds": 0.15572669100947678,
+      "seconds": 0.14069017503061332,
       "backend": "mujoco",
       "assets": [
         {
@@ -1730,9 +1768,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-joint.friction]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.friction]",
       "outcome": "passed",
-      "seconds": 0.17577945601078682,
+      "seconds": 0.14589326703571714,
       "backend": "mujoco",
       "assets": [
         {
@@ -1750,9 +1788,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-joint.default_position]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.default_position]",
       "outcome": "passed",
-      "seconds": 0.14970537801855244,
+      "seconds": 0.13547537496197037,
       "backend": "mujoco",
       "assets": [
         {
@@ -1770,9 +1808,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-actuator.kp]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.kp]",
       "outcome": "passed",
-      "seconds": 0.1580575309926644,
+      "seconds": 0.1430475459783338,
       "backend": "mujoco",
       "assets": [
         {
@@ -1790,9 +1828,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-actuator.kd]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.kd]",
       "outcome": "passed",
-      "seconds": 0.15888274399912916,
+      "seconds": 0.1376693620113656,
       "backend": "mujoco",
       "assets": [
         {
@@ -1810,9 +1848,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-actuator.effort_limit]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.effort_limit]",
       "outcome": "passed",
-      "seconds": 0.22718386401538737,
+      "seconds": 0.13611644000047818,
       "backend": "mujoco",
       "assets": [
         {
@@ -1830,9 +1868,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[mujoco-actuator.ctrl_range]",
+      "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.ctrl_range]",
       "outcome": "passed",
-      "seconds": 0.17639726400375366,
+      "seconds": 0.14099206402897835,
       "backend": "mujoco",
       "assets": [
         {
@@ -1850,25 +1888,25 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_plan_executes_without_contacts[mujoco]",
+      "id": "test_planning.py::test_curobo_plan_executes_without_contacts[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.0010204949940089136,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
+      "seconds": 0.0009472180099692196,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_mpc_receding_horizon[mujoco]",
+      "id": "test_planning.py::test_curobo_mpc_receding_horizon[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.0007802479958627373,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
+      "seconds": 0.0007416890002787113,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_record_and_replay_task[mujoco]",
+      "id": "test_recording.py::test_record_and_replay_task[mujoco]",
       "outcome": "passed",
-      "seconds": 1.5130887329869438,
+      "seconds": 1.3309769380139187,
       "backend": "mujoco",
       "task_portability": {
         "task": "recording/reach",
@@ -1899,9 +1937,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_native_node_task_is_marked_nonportable[mujoco]",
+      "id": "test_recording.py::test_native_node_task_is_marked_nonportable[mujoco]",
       "outcome": "passed",
-      "seconds": 0.09381609898991883,
+      "seconds": 0.11951265699462965,
       "backend": "mujoco",
       "task_portability": {
         "task": "recording/native-fixture",
@@ -1918,12 +1956,26 @@
             "native_required": true
           }
         ]
-      }
+      },
+      "assets": [
+        {
+          "asset": "two_link_arm",
+          "role": "physics",
+          "target": "mjcf",
+          "source_key": null
+        },
+        {
+          "asset": "two_link_arm",
+          "role": "render",
+          "target": "mjcf",
+          "source_key": null
+        }
+      ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-egl/gpu:opengl]",
+      "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-egl/gpu:opengl]",
       "outcome": "passed",
-      "seconds": 0.7086768410226796,
+      "seconds": 0.5141377120453399,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -1973,11 +2025,11 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-osmesa/cpu]",
+      "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-osmesa/cpu]",
       "outcome": "skipped",
-      "seconds": 0.07163169997511432,
+      "seconds": 0.06535025098128244,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 97, \"Skipped: mujoco.gl: graphics path unavailable (graphics='opengl-osmesa', device='cpu'); available here: opengl-egl/gpu:opengl; opengl-osmesa/cpu: libOSMesa is not installed\")",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 97, \"Skipped: mujoco.gl: graphics path unavailable (graphics='opengl-osmesa', device='cpu'); available here: opengl-egl/gpu:opengl; opengl-osmesa/cpu: libOSMesa is not installed\")",
       "skip_reason": "mujoco.gl: graphics path unavailable (graphics='opengl-osmesa', device='cpu'); available here: opengl-egl/gpu:opengl; opengl-osmesa/cpu: libOSMesa is not installed",
       "render_devices": [],
       "graphics_path": {
@@ -1988,9 +2040,9 @@
       }
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/gpu:vulkan]",
+      "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/gpu:vulkan]",
       "outcome": "passed",
-      "seconds": 0.47683549401699565,
+      "seconds": 0.39353459799895063,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -2040,9 +2092,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/cpu]",
+      "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/cpu]",
       "outcome": "passed",
-      "seconds": 0.6136680679919664,
+      "seconds": 0.5296651589742396,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -2090,9 +2142,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
+      "id": "test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6604769900150131,
+      "seconds": 0.6218856839986984,
       "backend": "mujoco",
       "assets": [
         {
@@ -2110,9 +2162,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[mujoco]",
+      "id": "test_render.py::test_depth_tested_debug_overlay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6362696020223666,
+      "seconds": 0.5193274990015198,
       "backend": "mujoco",
       "assets": [
         {
@@ -2130,9 +2182,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_geometric_normals[mujoco]",
+      "id": "test_render.py::test_geometric_normals[mujoco]",
       "outcome": "passed",
-      "seconds": 0.5574146049912088,
+      "seconds": 0.4163935309916269,
       "backend": "mujoco",
       "assets": [
         {
@@ -2150,9 +2202,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[mujoco]",
+      "id": "test_render.py::test_env_map_illuminates_geometry[mujoco]",
       "outcome": "passed",
-      "seconds": 0.42818470002384856,
+      "seconds": 0.34850074496353045,
       "backend": "mujoco",
       "assets": [
         {
@@ -2170,9 +2222,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mujoco-native]",
+      "id": "test_render.py::test_debug_arrow_projection[mujoco-native]",
       "outcome": "passed",
-      "seconds": 0.6614235620072577,
+      "seconds": 0.40088172399555333,
       "backend": "mujoco",
       "assets": [
         {
@@ -2190,9 +2242,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[mujoco-overlay]",
+      "id": "test_render.py::test_debug_arrow_projection[mujoco-overlay]",
       "outcome": "passed",
-      "seconds": 0.7681134549784474,
+      "seconds": 0.5112219599832315,
       "backend": "mujoco",
       "assets": [
         {
@@ -2210,9 +2262,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mujoco-default]",
+      "id": "test_render.py::test_segmentation_native_and_derived[mujoco-default]",
       "outcome": "passed",
-      "seconds": 1.294346388982376,
+      "seconds": 1.0299311639973894,
       "backend": "mujoco",
       "assets": [
         {
@@ -2230,9 +2282,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[mujoco-split]",
+      "id": "test_render.py::test_segmentation_native_and_derived[mujoco-split]",
       "outcome": "passed",
-      "seconds": 1.0045926800230518,
+      "seconds": 0.727304424974136,
       "backend": "mujoco",
       "assets": [
         {
@@ -2244,9 +2296,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
+      "id": "test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 0.4354945160157513,
+      "seconds": 0.3337133979948703,
       "assets": [
         {
           "asset": "known_box",
@@ -2257,67 +2309,67 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.022437003994127735
+      "seconds": 0.022663446987280622
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.02296693599782884
+      "seconds": 0.019467680976958945
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.019958020973717794
+      "seconds": 0.019832980004139245
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.020514064992312342
+      "seconds": 0.020004694000817835
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.019572501012589782
+      "seconds": 0.020333203981863335
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.019532320031430572
+      "seconds": 0.019737767026526853
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.019663724960992113
+      "seconds": 0.020002555014798418
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.019657628989079967
+      "seconds": 0.017645938001805916
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.02024175599217415
+      "seconds": 0.01776076600071974
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
+      "id": "test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.02015450701583177
+      "seconds": 0.017716173024382442
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_gaussian_splats[mujoco]",
+      "id": "test_render.py::test_gaussian_splats[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.019850829034112394,
+      "seconds": 0.017500906978966668,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 477, 'Skipped: Gaussian splats not claimed')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 477, 'Skipped: Gaussian splats not claimed')",
       "skip_reason": "Gaussian splats not claimed"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mujoco-fused]",
+      "id": "test_runtime_render.py::test_runtime_camera_projection[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.9920268800051417,
+      "seconds": 0.5395484890032094,
       "backend": "mujoco",
       "assets": [
         {
@@ -2335,9 +2387,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[mujoco-split]",
+      "id": "test_runtime_render.py::test_runtime_camera_projection[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.7423736450145952,
+      "seconds": 0.38757514898316003,
       "backend": "mujoco",
       "assets": [
         {
@@ -2349,9 +2401,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mujoco-fused]",
+      "id": "test_runtime_render.py::test_runtime_light_photometry[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.7772603229968809,
+      "seconds": 0.697466608020477,
       "backend": "mujoco",
       "runtime_brightness": {
         "gl": {
@@ -2401,9 +2453,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[mujoco-split]",
+      "id": "test_runtime_render.py::test_runtime_light_photometry[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.5229443009884562,
+      "seconds": 0.37288084701867774,
       "backend": "mujoco",
       "runtime_brightness": {
         "gl": {
@@ -2447,9 +2499,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[mujoco]",
+      "id": "test_runtime_render.py::test_runtime_dome_tint[mujoco]",
       "outcome": "passed",
-      "seconds": 0.8185510979674291,
+      "seconds": 0.5413683009974193,
       "backend": "mujoco",
       "assets": [
         {
@@ -2467,9 +2519,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_material_base_color_is_row_local[mujoco]",
+      "id": "test_runtime_render.py::test_runtime_material_base_color_is_row_local[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6146847999771126,
+      "seconds": 0.472472437977558,
       "backend": "mujoco",
       "assets": [
         {
@@ -2487,15 +2539,15 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_lighting_reports_applied_rows[mujoco]",
+      "id": "test_runtime_render.py::test_runtime_lighting_reports_applied_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3973671310232021,
+      "seconds": 0.31106493002153,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[mujoco]",
+      "id": "test_scale.py::test_uniform_object_scale_collision_and_mass[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6615235699573532,
+      "seconds": 0.4382505000103265,
       "backend": "mujoco",
       "assets": [
         {
@@ -2513,9 +2565,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[mujoco]",
+      "id": "test_scale.py::test_scaled_object_rendered_size[mujoco]",
       "outcome": "passed",
-      "seconds": 0.5853659700078424,
+      "seconds": 0.4499836800096091,
       "backend": "mujoco",
       "assets": [
         {
@@ -2533,9 +2585,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-native-IMU]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-native-IMU]",
       "outcome": "passed",
-      "seconds": 0.2564927820058074,
+      "seconds": 0.2687072550179437,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -2602,7 +2654,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -2694,9 +2748,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-native-ForceTorque]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-native-ForceTorque]",
       "outcome": "passed",
-      "seconds": 0.27202830999158323,
+      "seconds": 0.2589306080189999,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -2755,7 +2809,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -2845,9 +2901,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-native-JointTorque]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-native-JointTorque]",
       "outcome": "passed",
-      "seconds": 0.27026315400144085,
+      "seconds": 0.24317454799893312,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -2885,7 +2941,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -2975,9 +3033,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-native-Range]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-native-Range]",
       "outcome": "passed",
-      "seconds": 0.2942844429926481,
+      "seconds": 0.25879952497780323,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -3041,7 +3099,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3143,17 +3203,17 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-native-Tactile]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.025864633033052087,
+      "seconds": 0.018611808016430587,
       "backend": "mujoco",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-mujoco-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 87, 'Skipped: no native contract implementation declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-derived-IMU]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-IMU]",
       "outcome": "passed",
-      "seconds": 0.2229122270073276,
+      "seconds": 0.13990432801074348,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3195,7 +3255,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3287,9 +3349,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-derived-ForceTorque]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-ForceTorque]",
       "outcome": "passed",
-      "seconds": 0.15369394797016867,
+      "seconds": 0.1394118259777315,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3331,7 +3393,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3421,9 +3485,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-derived-JointTorque]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-JointTorque]",
       "outcome": "passed",
-      "seconds": 0.1860463620396331,
+      "seconds": 0.15225783400819637,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3452,7 +3516,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3542,9 +3608,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-derived-Range]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-Range]",
       "outcome": "passed",
-      "seconds": 1.493849485006649,
+      "seconds": 1.5051161499868613,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3599,7 +3665,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3701,9 +3769,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[mujoco-derived-Tactile]",
+      "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-Tactile]",
       "outcome": "passed",
-      "seconds": 0.3476917340303771,
+      "seconds": 0.24872327197226696,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3754,7 +3822,9 @@
                 "cone": "pyramidal",
                 "density": 0.0,
                 "disableactuator": 0,
-                "disableflags": [],
+                "disableflags": [
+                  "filterparent"
+                ],
                 "enableflags": [],
                 "gravity": [
                   0.0,
@@ -3856,9 +3926,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_native_sensor_scene_recording[mujoco]",
+      "id": "test_sensors.py::test_native_sensor_scene_recording[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4828559550223872,
+      "seconds": 0.4310697100008838,
       "backend": "mujoco",
       "assets": [
         {
@@ -3876,15 +3946,15 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
+      "id": "test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
       "outcome": "passed",
-      "seconds": 0.04441197100095451,
+      "seconds": 0.035557604976929724,
       "backend": "mujoco"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[mujoco-fused]",
+      "id": "test_world.py::test_generic_nodes[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 1.1493407569651026,
+      "seconds": 0.5626851370034274,
       "backend": "mujoco",
       "assets": [
         {
@@ -3902,9 +3972,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[mujoco-split]",
+      "id": "test_world.py::test_generic_nodes[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.35151825097273104,
+      "seconds": 0.307639166014269,
       "backend": "mujoco",
       "assets": [
         {
@@ -3916,9 +3986,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_park_slots[mujoco]",
+      "id": "test_world.py::test_park_slots[mujoco]",
       "outcome": "passed",
-      "seconds": 0.33186954402481206,
+      "seconds": 0.28971796299447306,
       "backend": "mujoco",
       "assets": [
         {
@@ -3948,9 +4018,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
+      "id": "test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1340379040047992,
+      "seconds": 0.12889455701224506,
       "backend": "mujoco",
       "assets": [
         {
@@ -3968,9 +4038,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[mujoco]",
+      "id": "test_world.py::test_state_transfer_and_reload_stages[mujoco]",
       "outcome": "passed",
-      "seconds": 0.32906787999672815,
+      "seconds": 0.3032446770230308,
       "backend": "mujoco",
       "assets": [
         {
@@ -3988,9 +4058,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[mujoco]",
+      "id": "test_world.py::test_masked_seed_and_determinism[mujoco]",
       "outcome": "passed",
-      "seconds": 0.29684869400807656,
+      "seconds": 0.27899231301853433,
       "backend": "mujoco",
       "assets": [
         {
@@ -4008,9 +4078,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[mujoco]",
+      "id": "test_world.py::test_planar_initial_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.28106487801414914,
+      "seconds": 0.24857655598316342,
       "backend": "mujoco",
       "assets": [
         {
@@ -4028,9 +4098,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_root_coordinates[mujoco]",
+      "id": "test_world.py::test_floating_root_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.18652639602078125,
+      "seconds": 0.16475480003282428,
       "backend": "mujoco",
       "assets": [
         {
@@ -4048,9 +4118,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_internal_coordinates[mujoco]",
+      "id": "test_world.py::test_floating_internal_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1719492660195101,
+      "seconds": 0.15852171700680628,
       "backend": "mujoco",
       "assets": [
         {
@@ -4068,9 +4138,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
+      "id": "test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3621874290111009,
+      "seconds": 0.3338699320156593,
       "backend": "mujoco",
       "assets": [
         {
@@ -4088,9 +4158,9 @@
       ]
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[mujoco]",
+      "id": "test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[mujoco]",
       "outcome": "passed",
-      "seconds": 0.2528073339781258,
+      "seconds": 0.2627484680269845,
       "backend": "mujoco",
       "assets": [
         {

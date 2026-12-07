@@ -6,8 +6,8 @@ suite for batch-engine, model, asset and renderer regressions.
 
 **Latest run:** 112 passed, 17 skipped; package tests: 25 passed, including
 local and hosted native option checks. EGL selected
-RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the NVIDIA device and
-on Mesa lavapipe.
+RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the default NVIDIA device and on Mesa lavapipe; the separate
+two-live-world GPU probe explicitly selected the RTX 3080.
 
 ```sh
 MUJOCO_GL=egl python -m pytest --pyargs unienv_sim.conformance \
@@ -62,3 +62,10 @@ and framebuffer across camera sizes on EGL. It still recreates the model's
 GPU mesh/texture resources after a rebuild. Filament alternates two live
 worlds using separate engine leases; EGL/Filament behavior is validated
 separately from the CPU memory measurements.
+
+On RTX 3080 at 320×240, two warm full reload + render timings on the same
+FR3 scene improved from 502/695 to 389/312 ms. The steady RGB-only frame was
+1.13 → 1.55 ms in this probe; using scoped EGL bindings is not a steady-state
+speedup. A 256×6×256 RGB skybox's Python texture input path fell from 63.3
+to 1.58 ms using the public bytes setter. The 640×480 CPU normals stencil
+(synthetic sloped depth with a segmentation boundary) took 74.8 → 17.6 ms.

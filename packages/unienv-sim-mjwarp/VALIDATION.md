@@ -225,8 +225,8 @@ repeating the initial full CUDA benchmark matrix.
 ## Ray-context reuse
 
 On RTX 3080 (8 rows, static RGB/depth/visual-label scene), repeated renders
-were bitwise identical and took 0.35 ms versus 3.80 ms in the audit. Cycling
-five distinct mask sizes took 0.69 ms versus 59.88 ms; power-of-two capacities
+were bitwise identical and took 0.29 ms versus 2.22 ms on the reference
+revision. Cycling five mask sizes took 0.49 ms versus 47.36 ms; power-of-two capacities
 reuse four contexts rather than evicting on every call. Rows are still packed
 in environment order; tests compare each masked image to the appropriate full
 image rows and verify that physics steps invalidate cached transforms.
@@ -236,3 +236,8 @@ Physics-only GPU memory (RTX 3080, toy arm, NVML process peak) was unchanged:
 across that range. Peak host RSS was 1.66–1.69 GB both before and after; fixed
 imports/native load dominate that footprint. Ray context changes do not alter
 simulator allocator defaults or physics-only buffer capacities.
+
+For a 32-row render workload cycling five masks, sampled process GPU peak
+was 318 → 306 MiB and host peak was 1.67 → 1.64 GB. The Torch allocator's
+peak live bytes were essentially unchanged (2.58 MB); Warp owns most of the
+render context allocation.
