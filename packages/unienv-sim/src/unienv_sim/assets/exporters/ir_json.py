@@ -36,7 +36,7 @@ class IRJSONExporter:
                     if lexical != src and not file.is_file():
                         diagnostics.append(Diagnostic("warning", "IR_JSON_MISSING_SIDE_FILE",
                                                       f"Referenced side file was already absent: {lexical}", str(src)))
-                        out.files.remove(dest)
+                        out.discard_file(dest)
                         continue
                     if dest.resolve() != file:
                         shutil.copyfile(file, dest)

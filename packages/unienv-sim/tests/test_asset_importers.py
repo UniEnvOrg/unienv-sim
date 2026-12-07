@@ -96,6 +96,34 @@ def test_gltf_rigid_mesh_and_pbr(tmp_path):
     assert link.collisions[0].mesh_approximation == "convex_decomposition"
 
 
+def test_gltf_large_multimaterial_metadata_matches_general_reader(tmp_path, monkeypatch):
+    pytest.importorskip("pygltflib")
+    from unienv_sim.assets.importers import gltf
+
+    path = tmp_path / "instances.gltf"
+    (tmp_path / "positions.bin").write_bytes(struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0))
+    path.write_text(json.dumps({"asset": {"version": "2.0"}, "scene": 0,
+        "scenes": [{"name": "instances", "nodes": list(range(512))}],
+        "nodes": [{"mesh": i % 2, "translation": [i, 0, 0]} for i in range(512)],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": i}]} for i in range(2)],
+        "materials": [{"name": "plain"}, {"name": "painted"}],
+        "buffers": [{"uri": "positions.bin", "byteLength": 36}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}]}))
+    importer = gltf.GLTFImporter()
+    assert gltf._scene_metadata(path).scenes[0].name == "instances"  # Exercise the fast path.
+    fast = importer.load(path)
+
+    def use_general_reader(path):
+        raise gltf._MetadataFallback
+
+    monkeypatch.setattr(gltf, "_scene_metadata", use_general_reader)
+    general = importer.load(path)
+    assert fast.ir.to_dict() == general.ir.to_dict()
+    assert (fast.diagnostics, fast.loss) == (general.diagnostics, general.loss)
+    assert fast.ir.links[0].visuals[0].material is None
+
+
 def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     pytest.importorskip("pxr")
     from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S
@@ -244,3 +272,39 @@ def test_mjcf_linear_tendon_equality_import_includes_reference_length(tmp_path):
     assert (coupling.follower, coupling.leader) == ("one", "two")
     assert (coupling.multiplier, coupling.offset) == pytest.approx((1., .1))
     assert coupling.source.file == str(source) and "/equality" in coupling.source.element_path
+
+
+def test_mjcf_disk_import_cache_checks_include_and_mesh(tmp_path, monkeypatch):
+    pytest.importorskip("mujoco")
+    import os
+    from unienv_sim import Asset
+    from unienv_sim.assets.importers.mjcf import MJCFImporter
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    path = tmp_path / "robot.xml"
+    include = tmp_path / "world.xml"
+    mesh = tmp_path / "shape.obj"
+    path.write_text('<mujoco><asset><mesh name="shape" file="shape.obj"/></asset><worldbody><include file="world.xml"/></worldbody></mujoco>')
+    include.write_text('<mujoco><body name="a"><geom type="mesh" mesh="shape" density="200"/></body></mujoco>')
+    mesh.write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
+    original = MJCFImporter._load_cacheable
+    calls = []
+
+    def load(self, source):
+        calls.append(source)
+        return original(self, source)
+
+    monkeypatch.setattr(MJCFImporter, "_load_cacheable", load)
+    before = Asset.load(path)
+    found = Asset.load(path)
+    assert calls == [path]
+    assert found.ir.to_dict() == before.ir.to_dict() and found.diagnostics == before.diagnostics
+    first_mass = found.ir.links[-1].inertial.mass
+    include.write_text(include.read_text().replace('200', '300'))
+    updated = Asset.load(path)
+    assert len(calls) == 2 and updated.ir.links[-1].inertial.mass == pytest.approx(first_mass * 1.5)
+    stat = mesh.stat()
+    mesh.write_text(mesh.read_text().replace('v 1 0 0', 'v 2 0 0'))
+    os.utime(mesh, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert Asset.load(path).ir.links[-1].inertial.mass == pytest.approx(first_mass * 3)
+    assert len(calls) == 3

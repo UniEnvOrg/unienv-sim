@@ -1,6 +1,7 @@
 """Shared export bookkeeping; the native libraries are imported only when used."""
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 import re
 
@@ -23,7 +24,9 @@ class Output:
         self.proxy = proxy
         self.target = target
         self.files = []
+        self._file_set = set()
         self.losses = []
+        self._loss_set = set()
         self.diagnostics = []
         self.memo = {}
         if proxy:
@@ -34,16 +37,33 @@ class Output:
     def path(self, relative):
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path not in self.files:
+        if path not in self._file_set:
+            self._file_set.add(path)
             self.files.append(path)
         return path
+
+    def discard_file(self, path):
+        self._file_set.remove(path)
+        self.files.remove(path)
 
     def resource(self, suffix):
         return self.path(f"resources/{len(self.files):05d}{suffix}")
 
+    def png(self, image, mode):
+        """Reuse identical pixels within an export, independent of shader slots."""
+        img = image.convert(mode)
+        key = ("png", mode, img.size, sha256(img.tobytes()).digest())
+        path = self.memo.get(key)
+        if path is None:
+            path = self.resource(".png")
+            img.save(path, compress_level=1)
+            self.memo[key] = path
+        return path
+
     def loss(self, feature, item, detail, action="dropped"):
         entry = LossEntry(feature, item, action, detail)
-        if entry not in self.losses:
+        if entry not in self._loss_set:
+            self._loss_set.add(entry)
             self.losses.append(entry)
 
     def fail(self, code, message, *, element=None, file=None, native=()):

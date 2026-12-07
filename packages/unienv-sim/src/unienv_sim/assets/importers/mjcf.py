@@ -6,6 +6,7 @@ from itertools import combinations, combinations_with_replacement
 import os
 from pathlib import Path
 import re
+from time import time_ns
 from xml.parsers.expat import ExpatError
 
 import numpy as np
@@ -23,6 +24,12 @@ class MJCFImporter:
     version = "4"
 
     def load(self, path: Path):
+        return self._load(path, track_inputs=False)[0]
+
+    def _load_cacheable(self, path):
+        return self._load(path, track_inputs=True)
+
+    def _load(self, path, *, track_inputs):
         findings = Findings(path)
         try:
             import mujoco
@@ -30,9 +37,10 @@ class MJCFImporter:
             findings.add("error", "MJCF_MUJOCO_UNAVAILABLE", str(exc), None,
                          "Install unienv-sim[mjcf] (requires MuJoCo 4).")
             findings.check()
-        reader = _Reader(findings, mujoco)
+        reader = _Reader(findings, mujoco, track_inputs=track_inputs)
         try:
-            return reader.load()
+            result = reader.load()
+            return result, reader.cache_inputs()
         except AssetError:
             raise
         except Exception as exc:
@@ -52,8 +60,10 @@ _XML_UNSUPPORTED = {
 
 
 class _Reader:
-    def __init__(self, findings, mj):
+    def __init__(self, findings, mj, *, track_inputs=False):
         self.f = findings
+        self.inputs = {} if track_inputs else None
+        self.cache_supported = track_inputs
         self.mj = mj
         self.current = None
         self.locations = defaultdict(list)
@@ -63,7 +73,42 @@ class _Reader:
         self.materials = {}
         self.textures = {}
 
+    def _snapshot(self, path):
+        if self.inputs is None:
+            return
+        from .._stat_cache import snapshot
+
+        path = Path(os.path.abspath(path))
+        try:
+            self.inputs.setdefault(str(path), snapshot(path))
+        except (OSError, ValueError):
+            self.cache_supported = False
+
+    def cache_inputs(self):
+        if not self.cache_supported or not self.inputs:
+            return None
+        from .._stat_cache import snapshot
+
+        # Native resource paths are resolved by MuJoCo (including compiler
+        # meshdir/texturedir). They may include files not represented in the IR.
+        for name in self.model.paths.split(b"\0"):
+            if name:
+                path = self.f.path.parent / os.fsdecode(name)
+                self._snapshot(path)
+        try:
+            # Native paths were discovered after compiling. Refuse to publish
+            # files changed during import, as well as unresolved resources.
+            required = [self.f.path.parent / os.fsdecode(name) for name in self.model.paths.split(b"\0") if name]
+            if any(self.inputs.get(str(Path(os.path.abspath(p)))) is None for p in required):
+                return None
+            if all(snapshot(Path(p)) == s and (s is None or s[-1] <= self.started_ns) for p, s in self.inputs.items()):
+                return self.inputs
+        except (OSError, ValueError):
+            pass
+        return None
+
     def load(self):
+        self.started_ns = time_ns()
         self.index_xml()
         try:
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
@@ -90,6 +135,7 @@ class _Reader:
                        native=reason)
             self.f.check()
         m = self.model
+        self.paths = m.paths
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
                            for kind, attr in (("body", "bodies"), ("joint", "joints"), ("geom", "geoms"),
                                               ("site", "sites"), ("actuator", "actuators"), ("mesh", "meshes"),
@@ -139,7 +185,9 @@ class _Reader:
         todo = [self.f.path]
         seen = set()
         while todo:
-            path = todo.pop().resolve()
+            candidate = todo.pop()
+            self._snapshot(candidate)
+            path = candidate.resolve()
             if path in seen:
                 continue
             seen.add(path)
@@ -147,8 +195,10 @@ class _Reader:
                 root, index = read_xml(path)
             except ExpatError as exc:
                 self.xml_errors[path] = exc
+                self.cache_supported = False
                 continue  # Native parser remains authoritative; Expat can add column info.
             except (OSError, ValueError):
+                self.cache_supported = False
                 continue
             parents = {child: owner for owner in root.iter() for child in owner}
             in_world = {}
@@ -170,7 +220,15 @@ class _Reader:
                     self.locations[item.get("name")].append(loc)
                 if item.tag == "include" and item.get("file"):
                     candidate = path.parent / item.get("file")
-                    todo.append(candidate if candidate.is_file() else self.f.path.parent / item.get("file"))
+                    fallback = self.f.path.parent / item.get("file")
+                    self._snapshot(candidate)
+                    self._snapshot(fallback)
+                    todo.append(candidate if candidate.is_file() else fallback)
+                    if candidate != fallback and candidate.is_file() and fallback.is_file():
+                        # Could index a different nested include from the one MuJoCo chose.
+                        self.cache_supported = False
+                if item.tag in {"plugin", "extension", "attach", "model"}:
+                    self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(
                     field.tag == "text" and field.get("name") == "unienv_sim_explicit_world_tree" for field in item)
                 generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
@@ -341,7 +399,7 @@ class _Reader:
     def model_path(self, address):
         if address < 0:
             return None
-        path = Path(os.fsdecode(self.model.paths[address:].split(b"\0", 1)[0]))
+        path = Path(os.fsdecode(self.paths[address:self.paths.index(b"\0", address)]))
         if not path.is_absolute():
             path = self.f.path.parent / path
         return os.path.relpath(path, self.f.path.parent)

@@ -142,6 +142,7 @@ class _Reader:
         self.native = {}
         self.geom_owners = {}
         self.used_geo_names = defaultdict(set)  # keyed by (owner prim path, visual/collision role)
+        self.geo_suffixes = defaultdict(dict)
         self.visuals, self.collisions = defaultdict(list), defaultdict(list)
         self.geom_contacts = {}
         self.articulations = set()
@@ -298,10 +299,10 @@ class _Reader:
         visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
                    and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
         if visible:
-            name = name_for(_name(prim), self.used_geo_names[owner, "visual"])
+            name = name_for(_name(prim), self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
             self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
         if prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
-            name = name_for(_name(prim), self.used_geo_names[owner, "collision"])
+            name = name_for(_name(prim), self.used_geo_names[owner, "collision"], self.geo_suffixes[owner, "collision"])
             approx = None
             if prim.HasAPI(p.MeshCollisionAPI):
                 token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())
@@ -371,7 +372,9 @@ class _Reader:
         if points is None or counts is None or indices is None or len(points) == 0:
             self.loss(prim, "usd_mesh", "missing mesh points or face topology")
             return None
-        if sum(counts) != len(indices) or any(i < 0 or i >= len(points) for i in indices):
+        counts, indices = np.asarray(counts), np.asarray(indices)
+        if (np.any(counts < 0) or counts.sum(dtype=np.int64) != len(indices)
+                or (len(indices) and (indices.min() < 0 or indices.max() >= len(points)))):
             self.f.add("error", "USD_MESH_TOPOLOGY_INVALID", "face counts or indices do not match mesh points", _loc(prim),
                        "Correct faceVertexCounts and faceVertexIndices on the USD mesh.")
             return None
@@ -382,33 +385,53 @@ class _Reader:
         offset = 0
         holes = set(mesh.GetHoleIndicesAttr().Get() or [])
         flip = (mesh.GetOrientationAttr().Get() == g.Tokens.leftHanded) != (np.linalg.det(linear) < 0)
-        for face, n in enumerate(counts):
-            start, offset = offset, offset + n
-            if face in holes or n < 3:
-                continue
-            polygon = list(indices[start:offset])
-            triangles = _triangles(verts[polygon])
-            if triangles is None:
-                self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted")
-                continue
-            for tri in triangles:
-                tri = tri[::-1] if flip else tri
-                faces.append(tuple(polygon[i] for i in tri))
-                corners.append(tuple(start+i for i in tri))
-                face_ids.append(face)
-        if not faces:
+        if len(counts) and np.all(counts == 3):
+            # Exported USD and most robot meshes are already triangulated.
+            # Keep their face/corner indexing in NumPy through interpolation.
+            corners = np.arange(len(indices)).reshape(-1, 3)
+            face_ids = np.arange(len(counts))
+            if holes:
+                keep = ~np.isin(face_ids, list(holes))
+                corners, face_ids = corners[keep], face_ids[keep]
+            if flip:
+                corners = corners[:, ::-1]
+            faces = indices[corners]
+        else:
+            for face, n in enumerate(counts):
+                start, offset = offset, offset + n
+                if face in holes or n < 3:
+                    continue
+                polygon = indices[start:offset]
+                triangles = _triangles(verts[polygon])
+                if triangles is None:
+                    self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted")
+                    continue
+                for tri in triangles:
+                    tri = tri[::-1] if flip else tri
+                    faces.append(tuple(polygon[i] for i in tri))
+                    corners.append(tuple(start+i for i in tri))
+                    face_ids.append(face)
+        if not len(faces):
             self.loss(prim, "usd_mesh", "no usable mesh triangles")
             return None
 
         def interpolate(values, mode):
             if values is None or len(values) == 0:
                 return ()
-            seq = {"faceVarying": corners, "vertex": faces, "varying": faces,
-                   "uniform": [(i,)*3 for i in face_ids], "constant": [(0,)*3 for _ in faces]}.get(str(mode))
-            if seq is None or any(i >= len(values) for tri in seq for i in tri):
+            mode = str(mode)
+            if mode in ("uniform", "constant"):
+                row = np.asarray(face_ids) if mode == "uniform" else np.zeros(len(faces), dtype=int)
+                seq = np.broadcast_to(row[:, None], (len(faces), 3))
+            else:
+                seq = {"faceVarying": corners, "vertex": faces, "varying": faces}.get(mode)
+            if seq is None or np.max(seq) >= len(values):
                 self.loss(prim, "usd_mesh_attributes", f"invalid {mode} mesh attribute; using geometry without it")
                 return ()
-            return tuple(tuple(vec(values[i]) for i in tri) for tri in seq)
+            # Convert in bounded chunks to avoid a second, mesh-sized NumPy
+            # buffer and a full list-of-lists alive alongside the final tuple.
+            values, seq = np.asarray(values), np.asarray(seq)
+            return tuple(tuple(map(tuple, face)) for i in range(0, len(seq), 8192)
+                         for face in values[seq[i:i + 8192]].tolist())
 
         st = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("st")
         texcoords = interpolate(st.ComputeFlattened(self.time), st.GetInterpolation()) if st else ()
@@ -421,7 +444,11 @@ class _Reader:
             normals = ()
         if self.s.MaterialBindingAPI(prim).GetMaterialBindSubsets():
             self.loss(prim, "usd_material_subsets", "per-face material subsets not converted; using prim material")
-        return TriangleMesh(tuple(map(vec, verts)), tuple(faces), normals, texcoords)
+        def rows(array):
+            array = np.asarray(array)
+            return tuple(tuple(row) for i in range(0, len(array), 8192) for row in array[i:i + 8192].tolist())
+
+        return TriangleMesh(rows(verts), rows(faces), normals, texcoords)
 
     def material(self, prim):
         g, s = self.g, self.s

@@ -34,11 +34,13 @@ def _discover():
     from ..plugins import registry
 
     installed = registry.backends()
-    families = registry.families()
     if not installed:
         return _BUILTIN_BACKENDS, _BUILTIN_FAMILIES, {}
-    families = {name: tuple(dict.fromkeys((*_BUILTIN_FAMILIES.get(name, ()), *families.get(name, ()))))
-                for name in dict.fromkeys((*_BUILTIN_FAMILIES, *families))}
+    families = {name: list(members) for name, members in _BUILTIN_FAMILIES.items()}
+    for name, value in installed.items():
+        for family in value.spec.families:
+            families.setdefault(family, []).append(name)
+    families = {name: tuple(dict.fromkeys(members)) for name, members in families.items()}
     return tuple(dict.fromkeys((*_BUILTIN_BACKENDS, *installed))), families, {name: value.spec for name, value in installed.items()}
 
 
@@ -47,12 +49,19 @@ def _format(path):
     return _FORMATS.get(suffix, suffix)
 
 
-def _read(path):
+def _read(path, *, cached=False):
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 
         return read(path)
     importer = get_importer(path.suffix.lower().lstrip("."))
+    if cached and _format(path) == "mjcf":
+        from .importers.mjcf import MJCFImporter
+
+        if type(importer) is MJCFImporter:
+            from ._import_cache import load_mjcf
+
+            return load_mjcf(importer, path)
     return importer.load(path)
 
 
@@ -72,6 +81,9 @@ class Asset:
     """
 
     def __init__(self, ir: AssetIR, *, overrides: Optional[AssetOverrides] = None):
+        self._initialize(ir, overrides, _discover())
+
+    def _initialize(self, ir, overrides, discovery):
         self._canonical_ir = ir
         self._overrides = overrides or AssetOverrides()
         self._sources = {}
@@ -84,7 +96,7 @@ class Asset:
         self._imports = {}
         self._diagnostics = ()
         self._repair = None
-        self._known, self._families, self._backends = _discover()
+        self._known, self._families, self._backends = discovery
         self._explicit_backends = None
 
     @classmethod
@@ -109,6 +121,9 @@ class Asset:
         In strict mode, uncheckable or inconsistent supplied files are errors.
         ``repair="inertia"`` opts the canonical IR into collision-based repair.
         Hand-tuned supplied files are compared as authored and not rewritten.
+        Eligible MJCF files reuse a disposable on-disk import cache validated
+        against their local dependencies. Set ``UNIENV_SIM_DISABLE_IMPORT_CACHE=1``
+        to force a native read.
         """
         if repair not in (None, "inertia"):
             raise ValueError(f"Unknown asset repair option {repair!r}")
@@ -130,18 +145,23 @@ class Asset:
         unknown = (maps[0].keys() | maps[1].keys()) - sources.keys()
         if unknown:
             raise ValueError(f"Unknown source keys in name maps: {', '.join(sorted(unknown))}")
-        imported = _read(sources[canonical])
+        imported = _read(sources[canonical], cached=True)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
             from .repair import repair_inertia
 
             canonical_ir, repairs = repair_inertia(ir)
-        asset = cls(canonical_ir, overrides=overrides)
+        if cls is Asset:
+            asset = cls.__new__(cls)
+            asset._initialize(canonical_ir, overrides, (known, families, backends))
+        else:
+            # Preserve the constructor hook for subclasses overriding it.
+            asset = cls(canonical_ir, overrides=overrides)
+            asset._known, asset._families, asset._backends = known, families, backends
         asset._repair = repair
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._joint_map, asset._body_map = maps
-        asset._known, asset._families, asset._backends = known, families, backends
         asset._explicit_backends = known if known_backends is not None else None
         asset._diagnostics = (*imported.diagnostics, *repairs)
         asset._imports[canonical] = imported
@@ -149,7 +169,7 @@ class Asset:
             if not supplied:
                 break
             try:
-                result = imported if path == sources[canonical] else _read(path)
+                result = imported if path == sources[canonical] else _read(path, cached=True)
                 asset._imports[key] = result
                 problems = compare(ir, result.ir, maps[0].get(key), maps[1].get(key),
                                    physics=not key.endswith(":render")) if key != canonical or any(key in m for m in maps) else ()
