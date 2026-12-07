@@ -12,11 +12,11 @@ from .pytest_plugin import requested_backends
 from .scenes import arm_scene, contact_scene, host, initialize
 
 
-def _drift(reference, candidate, scene, duration, *, anchor_subprocess=False):
+def _drift(reference, candidate, scene, duration, *, anchor_subprocess=False, anchor_python=None):
     if not (get_backend(reference).physics and get_backend(candidate).physics):
         return {"unsupported": "drift needs two physics roles"}
     a = make_world(scene, physics=reference, num_envs=1, seed=91,
-                   physics_host=HostConfig() if anchor_subprocess else None)
+                   physics_host=HostConfig(interpreter=anchor_python) if anchor_subprocess else None)
     b = None
     try:
         b = make_world(scene, physics=candidate, num_envs=1, seed=91)
@@ -75,7 +75,8 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     # Drift is only meaningful between simulators: testing backends (the kinematic reference
     # double) are never compared, neither as the anchor nor as a candidate.
     names = [name for name in requested_backends(pytestconfig) if get_backend(name).purpose == "simulator"]
-    anchor_subprocess = pytestconfig.getoption("--anchor-subprocess")
+    anchor_python = pytestconfig.getoption("--anchor-python")
+    anchor_subprocess = pytestconfig.getoption("--anchor-subprocess") or bool(anchor_python)
     baseline = pytestconfig.getoption("--drift-anchor")
     if baseline and get_backend(baseline).purpose != "simulator":
         pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
@@ -87,8 +88,12 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
     results = []
     for reference, candidate in pairs:
         try:
-            result = _drift(reference, candidate, factory(), duration, anchor_subprocess=anchor_subprocess)
+            result = _drift(reference, candidate, factory(), duration, anchor_subprocess=anchor_subprocess,
+                            anchor_python=anchor_python)
         except (ValueError, RuntimeError, NotImplementedError, KeyError) as exc:
             result = {"error": f"{type(exc).__name__}: {exc}"}
-        results.append({"anchor": reference, "anchor_subprocess": anchor_subprocess, "candidate": candidate, "scene": scene_name, **result})
+        backend = {"anchor": reference, "anchor_subprocess": anchor_subprocess, "candidate": candidate, "scene": scene_name}
+        if anchor_python is not None:
+            backend["anchor_python"] = anchor_python
+        results.append({**backend, **result})
     record_property("drift", results)

@@ -347,6 +347,13 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     assets = _sources(scene)
     from ..assets.materials import replacements, validate_replacement
 
+    if any(asset.needs_variant_resolution for asset in assets.values()):
+        # A native USD runtime may need to initialize before an eager asset
+        # conversion loads an incompatible USD library in the same process.
+        for name, selection in {**render_specs, physics: spec}.items():
+            placement = p_host if name == physics else r_hosts[name]
+            if placement is None and selection.prepare_assets is not None:
+                _load(selection.prepare_assets)(device=device)
     for entity, asset in assets.items():
         for selector, material in replacements(asset.overrides):
             what = f"{entity}: material override {selector}"
@@ -368,6 +375,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             render_asset_variants[name], render_groups[name] = by_variant, groups
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
+        unsupported = spec.physics.capabilities.unsupported_internal_joints
+        missing = sorted({joint.type for joint in ir.movable_joints} & unsupported) if unsupported else []
+        if missing:
+            raise ValueError(f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")

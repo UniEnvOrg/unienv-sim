@@ -1,0 +1,131 @@
+"""Recordable, build-scoped Isaac Lab sensor declarations."""
+from functools import partial
+
+import numpy as np
+import torch
+
+from unienv_sim.nodes.sensors import _pose
+from unienv_sim.scene import Pose
+
+
+def _ray_pattern(directions, cfg, device):
+    rays = torch.as_tensor(directions, dtype=torch.float32, device=device)
+    return torch.zeros_like(rays), rays
+
+
+def sensor(context, element):
+    from isaaclab.sensors import ContactSensorCfg, ImuCfg, JointWrenchSensorCfg, RayCasterCfg
+    from isaaclab.utils import instantiate
+
+    world, data = context.world, element.data
+    kind = data.get("type")
+    if kind == "contact_group":
+        return _contact_group(context, data)
+    required = {"type", "mount"}
+    optional = set()
+    if kind in {"imu", "range"}:
+        optional |= {"position", "quat"}
+    if kind == "range":
+        required |= {"directions", "max_range"}
+        if world.kit:
+            required.add("mesh_prim_path")
+    if kind not in {"imu", "range", "contact_force", "joint_wrench"}:
+        raise ValueError(f"Unsupported Isaac Lab sensor type {kind!r}")
+    if context.role != "physics" or not required <= data.keys() <= required | optional:
+        raise ValueError(f"Expected physics role, fields {sorted(required)}, and optional {sorted(optional)}")
+    mount = data["mount"]
+    if not isinstance(mount, list) or len(mount) != 2 or any(not isinstance(s, str) for s in mount):
+        raise ValueError("mount must be [entity, link]")
+    entity, link = mount
+    if entity not in world._sensor_paths or entity in world._slot_sources:
+        raise ValueError(f"Expected an ordinary rigid entity, got {entity!r}")
+    pose = _pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
+    paths = world._sensor_paths[entity]
+    if link in paths:
+        path = paths[link]
+    elif kind in {"imu", "range"}:
+        # A completely welded fixed object has a single kinematic body.
+        # Its other link frames still define valid rigid sensor offsets.
+        from unienv_sim.assets.importers._common import compose
+        from unienv_sim.state.kinematics import link_pose_map
+
+        ir = world._entries[entity][1]
+        frames = link_pose_map(ir)
+        if link not in frames:
+            raise ValueError(f"Unknown link {entity!r}/{link!r}")
+        path = paths[ir.root]
+        pose = compose(frames[link], pose)
+    else:
+        raise ValueError(f"No independent native body for {entity!r}/{link!r}")
+    w, x, y, z = pose.quat
+    if kind == "imu":
+        cfg = ImuCfg(prim_path=path, offset=ImuCfg.OffsetCfg(pos=pose.position, rot=(x, y, z, w)))
+    elif kind == "contact_force":
+        if world.physx:
+            world._activate_contact(path)
+        cfg = ContactSensorCfg(prim_path=path)
+    elif kind == "joint_wrench":
+        cfg_asset, ir, _, _, joints, _ = world._entries[entity]
+        if not joints or link == ir.root:
+            raise ValueError("Joint wrench requires a child link of a native articulation")
+        cfg = JointWrenchSensorCfg(prim_path=cfg_asset.prim_path)
+    else:
+        from isaaclab.sensors.ray_caster.patterns.patterns_cfg import PatternBaseCfg
+        from pxr import UsdGeom
+        from ._usd import set_pose
+
+        directions = np.asarray(data["directions"], dtype=float)
+        far = data["max_range"]
+        if (directions.ndim != 2 or directions.shape[1] != 3 or not len(directions)
+                or not np.allclose(np.linalg.norm(directions, axis=-1), 1)
+                or not isinstance(far, (float, int)) or not 0 < far <= np.finfo(np.float32).max):
+            raise ValueError("Expected unit directions with shape (R,3) and positive float32 max_range")
+        # Native raycasters track an Xform, not a rigid body. The group name is
+        # independent of the scene-facing sensor name and safe as a USD token.
+        frame = path + f"/UniEnvRay{len(world._native_sensors)}"
+        for i in range(world.batch_size):
+            prim = UsdGeom.Xform.Define(world.native.stage, world._numbered_path(frame, i)).GetPrim()
+            set_pose(prim, (*pose.position, *pose.quat))
+        args = dict(prim_path=frame, spawn=None, max_distance=far,
+                    pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
+        if world.kit:
+            target = data["mesh_prim_path"]
+            if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
+                raise ValueError("Kit RayCaster needs an explicit static USD Mesh path")
+            cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
+        else:
+            from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor_cfg import NewtonRaycastSensorCfg
+
+            cfg = NewtonRaycastSensorCfg(**args)
+    return world._track_native_sensor(instantiate(cfg))
+
+
+def _contact_group(context, data):
+    import re
+
+    from isaaclab.sensors import ContactSensorCfg
+    from isaaclab.utils import instantiate
+
+    world = context.world
+    if context.role != "physics" or data.keys() != {"type", "entity", "bodies"}:
+        raise ValueError("Contact group requires entity and bodies in the physics role")
+    entity = data["entity"]
+    if entity not in world._sensor_paths or entity in world._slot_sources:
+        raise ValueError(f"Contact on {entity!r} requires an ordinary rigid entity")
+    paths = world._sensor_paths[entity]
+    selectors = data["bodies"] if data["bodies"] is not None else tuple(paths)
+    if not isinstance(selectors, (tuple, list)) or any(not isinstance(p, str) for p in selectors):
+        raise ValueError("Contact bodies must be a sequence of link names or patterns")
+    selected = set()
+    for pattern in selectors:
+        matches = [name for name in paths if name == pattern or re.fullmatch(pattern, name)]
+        if not matches:
+            raise ValueError(f"Unknown contact body {pattern!r} for {entity!r}")
+        selected.update(matches)
+    result = {}
+    for name, path in paths.items():
+        if name in selected:
+            if world.physx:
+                world._activate_contact(path)
+            result[name] = world._track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
+    return result

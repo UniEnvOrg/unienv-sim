@@ -8,7 +8,7 @@ Each backend is a plugin package that registers a `BackendSpec` (see [Plugins](.
 | [Genesis](genesis.md) | `unienv-sim-genesis` | physics + render (`raster`, `batch`, `nyx`) | Available. Rigid physics with fixed tendons and native IK; deformables in progress. |
 | [MuJoCo Warp](mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render (`raytrace`) | Available. Batched CUDA physics. |
 | [MJX](mjx.md) | `unienv-sim-mjx` | physics | Available. Pure JAX physics or the UniEnv stateful adapter. |
-| [Isaac Lab](isaac-lab.md) | `unienv-sim-isaaclab` | physics + render | In progress, not started on `main`. |
+| [Isaac Lab 3](isaac-lab.md) | `unienv-sim-isaaclab` | physics + render (`rtx`, `warp`) | PhysX/Kit RTX or kit-less Newton/Warp. |
 | [Blender](blender.md) | `unienv-sim-blender` | render | In progress, not started on `main`. |
 
 The core package also ships the [reference backend](reference.md) (`reference`, plus the render-only `reference-camera`): a kinematic test double with no contacts, gravity or dynamics. It backs the core's tests, the conformance kit's self-checks and the [plugin guide](../guides/writing-a-backend.md). It is not a simulator, so it is left out of this table, the support matrix and drift comparisons.
