@@ -1,6 +1,6 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
 import math
-from functools import partial
+from functools import lru_cache, partial
 from types import MappingProxyType
 
 import numpy as np
@@ -25,6 +25,20 @@ from .spec import KIT, NEWTON
 _ENV = "/World/envs/env_{}"
 _ENV0 = _ENV.format(0)
 _REGEX = _ENV.format("[^/]+")
+
+
+@lru_cache(maxsize=256)
+def _index_tensor(device, indices):
+    return torch.tensor(indices, device=device, dtype=torch.long)
+
+
+def _validate_device_checks(checks):
+    if checks:
+        flags = torch.stack([flag for flag, _ in checks]).tolist()
+        for failed, (_, message) in zip(flags, checks, strict=True):
+            if failed:
+                raise ValueError(message)
+
 
 
 class IsaacWorld(SimWorld, Renderer):
@@ -58,6 +72,9 @@ class IsaacWorld(SimWorld, Renderer):
         self._native_assets = {}
         self._sim = self._cameras = None
         self._cache = None
+        self._all_rows = None
+        self._target_ids = {}
+        self._reset_selection = None
 
     @property
     def native(self):
@@ -83,11 +100,24 @@ class IsaacWorld(SimWorld, Renderer):
         return torch.zeros(shape, device=self.device)
 
     def _ids_tensor(self, data):
+        if isinstance(data, (tuple, list)):
+            return _index_tensor(self.device, tuple(data))
         return self._array(data, torch.long)
 
     def _rows(self, mask):
+        if self._reset_selection is not None and mask is self._reset_selection[0]:
+            return self._reset_selection[2]
         if mask is None:
-            return torch.arange(self.batch_size, device=self.device)
+            if self._all_rows is None:
+                self._all_rows = torch.arange(self.batch_size, device=self.device)
+            return self._all_rows
+        if not isinstance(mask, torch.Tensor) or mask.device.type == "cpu":
+            mask = np.asarray(mask)
+            if mask.dtype != np.bool_ or mask.shape != (self.batch_size,):
+                raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
+            if mask.all():
+                return self._rows(None)
+            return self._ids_tensor(np.flatnonzero(mask))
         mask = self.backend.asarray(mask, device=self.device)
         if mask.dtype != torch.bool or mask.shape != (self.batch_size,):
             raise ValueError(f"Expected boolean mask of shape ({self.batch_size},)")
@@ -101,6 +131,7 @@ class IsaacWorld(SimWorld, Renderer):
             type(sim).clear_instance()
         finally:
             self._rigids = {}
+            self._target_ids.clear()
             self._visuals = {}
             self._splats = {}
             self._native_assets = {}
@@ -425,7 +456,7 @@ class IsaacWorld(SimWorld, Renderer):
                     yield self._rigids[key], self._choices[entity][rows] == i
         else:
             key = self._variant_names.get(entity, entity)
-            yield self._rigids[key], torch.ones(len(rows), dtype=torch.bool, device=self.device)
+            yield self._rigids[key], None
 
     def state(self, mask=None):
         if self._cache is None:
@@ -441,7 +472,8 @@ class IsaacWorld(SimWorld, Renderer):
                     fields = bind.read(rows) if bind is not None else self._unloaded.get(key)
                     if fields is not None:
                         for field in alias:
-                            alias[field][active] = fields[field][active]
+                            where = active.reshape((len(rows),) + (1,) * (alias[field].ndim - 1))
+                            alias[field] = torch.where(where, fields[field], alias[field])
                         if name in self.split_slots:
                             self._cache[slot_entity(name, obj.name)] = {**fields, f.ACTIVE: active}
                 self._cache[name] = {**alias, f.SLOT_CHOICE: choices.clone()}
@@ -451,7 +483,7 @@ class IsaacWorld(SimWorld, Renderer):
         return self._with_controller_state({name: {key: value[rows] for key, value in data.items()}
                                             for name, data in self._cache.items()}, mask)
 
-    def _checked_state(self, fields, rows):
+    def _checked_state(self, fields, rows, checks):
         updates = {}
         for name, data in fields.items():
             space = self._space[name]
@@ -460,30 +492,56 @@ class IsaacWorld(SimWorld, Renderer):
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 leaf = space[key]
-                array = self.backend.asarray(value, device=self.device)
-                if array.shape != (len(rows), *leaf.shape[1:]) or not torch.isfinite(array).all():
-                    raise ValueError(f"Invalid shape or nonfinite state for {name}.{key}")
+                # For CPU replay/initial-state arrays, validate without moving
+                # scalar checks to CUDA and back. GPU inputs share one fence.
+                host = isinstance(value, np.ndarray) or (isinstance(value, torch.Tensor) and value.device.type == "cpu")
+                array = torch.as_tensor(value) if host else self.backend.asarray(value, device=self.device)
+
+                def require(failed, message):
+                    if host:
+                        if failed:
+                            raise ValueError(message)
+                    else:
+                        checks.append((failed, message))
+
+                message = f"Invalid shape or nonfinite state for {name}.{key}"
+                if array.shape != (len(rows), *leaf.shape[1:]):
+                    raise ValueError(message)
+                require(~torch.isfinite(array).all(), message)
                 if key == f.ACTIVE and array.dtype != torch.bool:
                     raise ValueError(f"{name}.active must be boolean")
-                if key == f.SLOT_CHOICE and ((array != array.to(torch.int32)) | (array < 0) |
-                                             (array >= len(self._slots_by_name[name].choices))).any():
-                    raise ValueError(f"Invalid slot choice for {name!r}")
-                array = array.to(leaf.dtype).clone()
+                if key == f.SLOT_CHOICE:
+                    require(((array != array.to(torch.int32)) | (array < 0) |
+                             (array >= len(self._slots_by_name[name].choices))).any(),
+                            f"Invalid slot choice for {name!r}")
+                if (key == f.ROOT_TWIST and name not in self._choices and name not in self._variant_names
+                        and self._rigids[name].fixed):
+                    require(array.to(leaf.dtype).any(), f"Cannot set nonzero twist on fixed entity {name!r}")
+                array = array.to(dtype=leaf.dtype, copy=True)
                 norms = [slice(3, 7)] if key == f.ROOT_POSE else []
                 if key == f.JOINT_POS:
                     norms.extend(slice(p+n-4, p+n) for p, n, _, _ in joint_slices(self.asset_ir(name)).values() if n in (4, 7))
                 for coords in norms:
                     length = array[:, coords].norm(dim=-1, keepdim=True)
-                    if (length == 0).any():
-                        raise ValueError(f"Zero quaternion for {name}.{key}")
+                    require((length == 0).any(), f"Zero quaternion for {name}.{key}")
+                    if host:
+                        # Keep arithmetic on the device (including normalization)
+                        # to match the canonical write path for both input types.
+                        continue
                     array[:, coords] /= length
+                if host:
+                    array = array.to(self.device)
+                    for coords in norms:
+                        array[:, coords] /= array[:, coords].norm(dim=-1, keepdim=True)
                 patch[key] = array
         return updates
 
     def write_state(self, fields, mask=None):
         fields, commit = self._stage_controller_write(fields, mask)
         rows = self._rows(mask)
-        updates = self._checked_state(fields, rows)
+        checks = []
+        updates = self._checked_state(fields, rows, checks)
+        _validate_device_checks(checks)
         changes, actions = {}, []
         for name, patch in updates.items():
             if name not in self._choices and name not in self._variant_names:
@@ -518,14 +576,14 @@ class IsaacWorld(SimWorld, Renderer):
                             raise ValueError(f"Cannot set nonzero twist on fixed entity {key!r}")
                 actions.append((key, rows, actual, active))
                 actions.append((key, rows[active], packed, None))
-        for name, _, patch, _ in actions:
-            if name not in self._slot_sources and self._rigids[name].fixed and f.ROOT_TWIST in patch and patch[f.ROOT_TWIST].any():
-                raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
         if len(rows) and updates:
             self._cache = None
             if self._cameras:
                 self._cameras.invalidate()
-            self._valid_contacts[rows] = False
+            if rows is self._all_rows:
+                self._valid_contacts.fill_(False)
+            else:
+                self._valid_contacts.index_fill_(0, rows, False)
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
             for name, selected, patch, active in actions:
@@ -574,25 +632,66 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        ir = self.asset_ir(entity)
-        matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
-        ids = sorted(matching) if actuator_ids is None else list(actuator_ids)
-        if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
-            raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+        key = entity, kind, None if actuator_ids is None else tuple(actuator_ids)
+        if (plan := self._target_ids.get(key)) is None:
+            ir = self.asset_ir(entity)
+            matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
+            ids = tuple(sorted(matching)) if actuator_ids is None else key[2]
+            if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
+            plan = ids, self._ids_tensor(ids), ids == tuple(range(len(ir.actuators)))
+            if len(self._target_ids) >= 256:
+                self._target_ids.clear()
+            self._target_ids[key] = plan
+        ids, cols, all_columns = plan
         rows = self._rows(mask)
-        values = self._array(values)
+        # Invalid public inputs must still fail synchronously before mutation.
+        # torch._assert_async on CUDA would instead poison the CUDA context.
+        message = "Expected finite actuator values with shape (selected rows, selected actuators)"
+        host = not isinstance(values, torch.Tensor) or values.device.type == "cpu"
+        values = torch.as_tensor(values, dtype=torch.float32) if host else self._array(values)
         if values.shape != (len(rows), len(ids)) or not torch.isfinite(values).all():
-            raise ValueError("Expected finite actuator values with shape (selected rows, selected actuators)")
+            raise ValueError(message)
+        values = values.to(self.device) if host else values
         if len(rows) and ids:
             self._cache = None
-            cols = self._ids_tensor(ids)
             for bind, selected in self._bindings(entity, rows):
-                active = rows[selected]
-                bind.targets[TARGET[kind]][active[:, None], cols] = values[selected]
-                if bind.saved is not None:
-                    bind.saved[TARGET[kind]][active[:, None], cols] = values[selected]
-                if len(active):
-                    bind.update_targets(active)
+                active, packed = (rows, values) if selected is None else (rows[selected], values[selected])
+                if not len(active):
+                    continue
+                for buffers in (bind.targets, bind.saved):
+                    if buffers is None:
+                        continue
+                    dest = buffers[TARGET[kind]]
+                    if all_columns:
+                        if active is self._all_rows:
+                            dest.copy_(packed)
+                        else:
+                            dest.index_copy_(0, active, packed)
+                    else:
+                        dest[active[:, None], cols] = packed
+                bind.update_targets(active)
+
+    def _ids(self, mask):
+        if self._reset_selection is not None and mask is self._reset_selection[0]:
+            return self._reset_selection[1]
+        return super()._ids(mask)
+
+    def reset(self, *, seed=None, mask=None, **kwargs):
+        if not self._compiled:
+            return super().reset(seed=seed, mask=mask, **kwargs)
+        ids = self._ids(mask)
+        rows = self._rows(None) if len(ids) == self.batch_size else self._ids_tensor(ids)
+        previous, self._reset_selection = self._reset_selection, (mask, ids, rows)
+        try:
+            return super().reset(seed=seed, mask=mask, **kwargs)
+        finally:
+            self._reset_selection = previous
+
+    def _initial_state_array(self, value, space):
+        # Sampling already happens on the CPU. Keep the packed state there
+        # through validation instead of copying it back to check finite values.
+        return torch.as_tensor(value, dtype=space.dtype)
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)

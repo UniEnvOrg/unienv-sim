@@ -382,6 +382,9 @@ class SimWorld(World, ABC):
         self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
                                 for s in self.scene.slots if s.name in split for obj in s.choices}
 
+    def _initial_state_array(self, value, space):
+        return self.backend.asarray(value, dtype=space.dtype, device=self.device)
+
     def _write_initial_state(self, ids, mask):
         fields = {}
         n = len(ids)
@@ -437,7 +440,7 @@ class SimWorld(World, ABC):
                             targets[:, i] = q[:, start]
                     data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
                                  f.ACTUATOR_EFFORT: np.zeros_like(targets)})
-            fields[entity] = {key: self.backend.asarray(value, dtype=space[key].dtype, device=self.device)
+            fields[entity] = {key: self._initial_state_array(value, space[key])
                               for key, value in data.items() if key in space.keys()}
 
         for entity in (*self.scene.robots, *self.scene.objects):
