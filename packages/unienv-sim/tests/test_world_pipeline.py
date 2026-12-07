@@ -448,3 +448,33 @@ def test_runtime_edits_follow_routed_instances_of_one_backend(masked_reload):
         assert all(rig.lights[0].illuminance == 300. and rig.dome.intensity == 3. for rig in renderer.rigs)
     np.testing.assert_array_equal(near.poses["near"][:, 0], 2.)
     assert "near" not in far.poses
+
+
+def test_routed_renderer_snapshots_are_shared_per_batch_mask():
+    class SnapshotWorld(EmptyWorld, Recorder):
+        def __init__(self, scene):
+            EmptyWorld.__init__(self, scene)
+            Recorder.__init__(self)
+            self.state_rows = []
+
+        def state(self, mask=None):
+            self.state_rows.append(self._ids(mask).tolist())
+            return {}
+
+    cameras = [CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": route})
+               for name, route in [("fused", "physics.near"), ("fused_extra", "physics.far"),
+                                   ("split", "draw.near"), ("split_extra", "draw.far")]]
+    world = SnapshotWorld(SceneSpec(.1, cameras=cameras))
+    fused_extra, split, split_extra = Recorder(), Recorder(), Recorder()
+    pipe = RenderPipeline(world, {"physics": world, "draw": split},
+                          capabilities=dict.fromkeys(("physics", "draw"), Recorder.capabilities),
+                          render_mask=np.array([True, False, True]), routed_renderers={
+                              ("physics", "far"): fused_extra, ("draw", "far"): split_extra})
+    frames, _ = pipe._render({camera.name: ("rgb",) for camera in cameras}, mask=None)
+    assert world.state_rows == [[0, 1, 2], [0, 2]]
+    assert not world.syncs and fused_extra.syncs == [None]
+    for renderer in (split, split_extra):
+        np.testing.assert_array_equal(renderer.syncs, [[True, False, True]])
+    assert {name: outputs["rgb"].shape[0] for name, outputs in frames.items()} == {
+        "fused": 3, "fused_extra": 3, "split": 2, "split_extra": 2,
+    }
