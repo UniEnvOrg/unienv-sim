@@ -27,6 +27,32 @@ CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim/benchmarks/import_time.py mode
     --genesis-kernel-pairs startup/logs --out startup/results.jsonl
 ```
 
+### Native versus UniEnv Sim on RTX 3080 (physical GPU 1)
+
+Seconds for `Scene.build()` plus first reset, excluding Python import,
+asset/IR parsing and entity assembly. Genesis 1.4.6 / Quadrants 1.4.0,
+`QD_RANDOM_SEED=0`, one CUDA env, no cameras or viewer. All runs were serial on
+this GPU, one sample per mode, on a shared Xeon Gold 6154 host. Native means
+Genesis's direct Menagerie MJCF path; UniEnv uses the canonical IR/URDF route
+and its usual runtime options, not an identical compiled native scene.
+
+| Menagerie asset | Native cold | Native warm | UniEnv cold | UniEnv warm | Warm disk hits native / UniEnv |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FR3 | 137.33 | 5.64 | 183.94 | 3.72 | 28 / 29 |
+| Panda with hand | 94.72 | 4.01 | 103.43 | 3.97 | 29 / 30 |
+| G1 | 85.97 | 4.82 | 97.18 | 4.52 | 28 / 29 |
+| Apollo | 32.58 | 2.20 | 33.23 | 2.81 | 25 / 26 |
+
+All cold runs missed the disk cache and compiled 25–30 kernels; all warm runs
+hit the same number of kernels and compiled **zero**. Genesis's own "Compiling
+simulation kernels" phase was 21.22–135.35 s cold versus 1.02–3.95 s warm;
+reset/allocation inside the build can also launch kernels. A warm disk hit
+avoids recompiling but not loading modules, allocating solver state, or
+running the first step. On this sm_86 GPU, Genesis falls back to a host loop
+for CUDA graph conditional nodes. Panda's pair was repeated after correcting
+an editable-install path mismatch; the coherent rerun is shown. See the
+[per-phase timing and cache counts](data/genesis-startup-3080.json).
+
 ## The Getting Started scene on Genesis
 
 Only the backend name and the device change from the [MuJoCo version](../getting-started.md#the-same-pattern-on-mujoco):
