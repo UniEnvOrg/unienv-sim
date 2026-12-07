@@ -116,8 +116,9 @@ non-standalone MJCF fragments; those are retained as failed inputs with a
 checks without an established explanation remain `unexplained`. The exit
 status is nonzero on a mismatch, failed load, or worker interruption. After an
 interruption, unrun inputs are marked incomplete, not failed. Use
-`--require-coverage` to also require that all requested observations were available. A skipped operation, such as a
-motor response for a rigid box without actuators, is not a missing observation.
+`--require-coverage` to also require that all requested observations were available.
+A skipped operation, such as a motor response for a rigid box without actuators,
+is not a missing observation.
 
 - FK compares written joint state and native link transforms at the authored
   configuration and deterministic random configurations. The report identifies
@@ -133,6 +134,10 @@ motor response for a rigid box without actuators, is not a missing observation.
   screen, not evidence that two narrowphase implementations produce identical
   contacts. If no screened pose is suitable, or a command has insufficient
   predicted signal with dry friction, the probe reports missing coverage.
+  Native constraint regularization can also affect a measured response even
+  without contact. For example, on MuJoCo Talos, making just the friction
+  constraints nearly rigid in an isolated diagnostic reproduces the canonical
+  prediction; the standard audit leaves the native settings untouched.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two
