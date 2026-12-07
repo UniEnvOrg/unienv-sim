@@ -22,12 +22,12 @@ from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._drives import SCALAR_DOF
 from ._overrides import apply_sampled_overrides
-from ._report import physics_decisions, render_decisions
+from ._report import physics_decisions, render_decisions, report_sections
 from ._runtime import cuda_device, launch
 from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
-from .spec import KIT, NEWTON
+from .spec import KIT, NEWTON, REPORT_SECTIONS
 
 
 @lru_cache(maxsize=256)
@@ -658,10 +658,10 @@ class IsaacWorld(SimWorld, Renderer):
     def _parity_render_decisions(self, sample, variants):
         return render_decisions(self, super()._parity_render_decisions(sample, variants), variants)
 
-    def build_report(self):
-        report = super().build_report()
-        report["isaac_parity"] = [item for item in report["decisions"] if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
-        return report
+    if not REPORT_SECTIONS:
+        def build_report(self):
+            report = super().build_report()
+            return {**report, **report_sections(report)}
 
     def output_metadata(self, camera, output, renderer):
         if self.uses_kit:

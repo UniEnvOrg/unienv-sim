@@ -7,8 +7,13 @@ from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
 
-def physics_decisions(world):
+def report_sections(report):
+    """Project Isaac decisions from the assembled ledger, including hosted routes."""
+    return {"isaac_parity": [item for item in report["decisions"]
+                             if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]}
 
+
+def physics_decisions(world):
     consumer = f"{world.backend_name}:physics"
 
     def item(rule, subject, detail=""):
