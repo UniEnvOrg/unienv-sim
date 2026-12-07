@@ -10,6 +10,7 @@ from .exporters._common import token
 
 def run_export(path, ir, *, scratch, combined_only=False):
     results, diagnostics = {}, []
+    sources = _source_index(ir)
     for index, (target, exporter) in enumerate(available_exporters().items()):
         roles = (None,) if target == "ir-json" or combined_only else (None, "physics", "render")
         for role in roles:
@@ -29,20 +30,36 @@ def run_export(path, ir, *, scratch, combined_only=False):
                 continue
             diagnostics.append(_result(path, label, "passed", started))
             results[target, role] = result
-            diagnostics.extend(result.diagnostics)
+            diagnostics.extend(_target_diagnostics(result.diagnostics, label))
             for entry in result.loss.entries:
-                diagnostics.append(Diagnostic("warning", "EXPORT_LOSS_" + entry.feature.upper(),
-                                              f"{label}: {entry.action}: {entry.detail}", str(path), element=entry.item))
+                diagnostics.append(Diagnostic.at("warning", "EXPORT_LOSS_" + entry.feature.upper(),
+                                                f"{label}: {entry.action}: {entry.detail}", sources.get(entry.item),
+                                                file=str(path), element=entry.item, target=target, role=role or "both",
+                                                hint="Choose a target that supports this feature if the loss is unacceptable."))
     return (ir, results), tuple(diagnostics)
 
 
+def _source_index(ir):
+    by_name = {}
+    for obj in (*ir.links, *ir.joints, *ir.frames, *ir.actuators, *ir.tendons, *ir.loop_closures):
+        by_name.setdefault(obj.name, set()).add(obj.source)
+    for link in ir.links:
+        for geom in (*link.visuals, *link.collisions):
+            by_name.setdefault(geom.name, set()).add(geom.source)
+            by_name.setdefault(f"{link.name}/{geom.name}", set()).add(geom.source)
+    # Names in different namespaces can coincide. Never guess a source.
+    return {name: next(iter(locations)) for name, locations in by_name.items() if len(locations) == 1}
+
+
 def _target_diagnostics(diagnostics, label):
-    return [replace(d, message=f"{label}: {d.message}") for d in diagnostics]
+    target, role = label.rsplit("/", 1)
+    return [replace(d, message=f"{label}: {d.message}", target=target, role=role) for d in diagnostics]
 
 
 def _result(path, label, status, started):
+    target, role = label.rsplit("/", 1)
     return Diagnostic("info", "CORPUS_TARGET_RESULT", f"{status} {monotonic()-started:.6f}", str(path), element=label,
-                      hint="Status and elapsed seconds for this target/role.")
+                      target=target, role=role, hint="Status and elapsed seconds for this target/role.")
 
 
 def run_reimport(path, state, *, strict_features=False):
@@ -85,7 +102,7 @@ def _one_reimport(path, ir, target, role, result, label, strict_features):
                                           target=target, role=role or "both", hint="Inspect the following native or importer diagnostics."))
             diagnostics.extend(_target_diagnostics(exc.diagnostics, label))
         return diagnostics
-    diagnostics.extend(reloaded.diagnostics)
+    diagnostics.extend(_target_diagnostics(reloaded.diagnostics, label))
     if target == "ir-json":
         if reloaded.ir.to_dict() != ir.to_dict():
             diagnostics.append(Diagnostic("error", "CORPUS_IR_JSON_MISMATCH", f"{label}: IR JSON did not preserve IR", str(path)))

@@ -181,6 +181,21 @@ def test_structured_parity_carries_source_and_only_accepts_named_loss(tmp_path):
     assert _parity(tmp_path / "main.urdf", "usd", "render", difference, (declared,)).code == "CORPUS_PARITY_LOSS"
 
 
+def test_export_loss_carries_target_and_original_element(tmp_path):
+    from unienv_sim.assets import Actuator, SourceLocation
+    from unienv_sim.assets._corpus_exports import run_export
+
+    pytest.importorskip("trimesh")
+    loc = SourceLocation(str(tmp_path / "included.urdf"), 11, 3, "robot/transmission")
+    ir = AssetIR("bot", "base", (Link("base"), Link("tip")), (Joint("hinge", "continuous", "base", "tip"),),
+                 actuators=(Actuator("servo", "hinge", "position", kp=5., source=loc),))
+    _, diagnostics = run_export(tmp_path / "root.urdf", ir, scratch=tmp_path / "out", combined_only=True)
+    matching = [d for d in diagnostics if d.code == "EXPORT_LOSS_ACTUATOR" and d.target == "urdf+glb"]
+    d, = matching
+    assert (d.role, d.file, d.line, d.column, d.element) == ("both", loc.file, loc.line, loc.column, loc.element_path)
+    assert d.hint
+
+
 def test_corpus_serializes_native_warning_and_stage(tmp_path):
     path = tmp_path / "bad.urdf"
     path.write_text('<robot>\n  <link>\n</robot>')
