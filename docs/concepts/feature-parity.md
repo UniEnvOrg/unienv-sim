@@ -6,7 +6,7 @@ A backend can execute a feature natively, convert it without loss, map it to a n
 
 Ranked alternatives first discard refused options. They then prefer options with no counted fallback. Otherwise, the default `fewest_fallbacks` policy counts distinct affected subjects, not the number of transformations. `native`, `exact`, and equivalent `mapped` decisions never count. `fallback="strict"` rejects any counted fallback, and a pin does not bypass eligibility or strictness.
 
-The same asset policy applies to an ordinary file, an explicit backend-to-file map, and ranked sources. For example, a finite passive joint velocity limit that a solver cannot represent is not silently turned into an unrestricted joint. If an adapter restores a transport omission from canonical IR, that restore can be `exact`; if it cannot restore it, eligibility depends on the rule for the actual omission. Role scope matters: losing a texture is not a physics loss. Existing opt-ins include material emission baking and explicit inertial repair; a generic accept-all switch would defeat capability checking and is not available.
+The same rule table classifies losses on every path. For example, a finite passive joint velocity limit that MuJoCo cannot represent is reported as `dropped` on a directly specified asset and makes the same candidate `refused` in ranked selection. If an adapter restores a transport omission from canonical IR, the restore can be `exact`. Role scope matters: losing a texture is not a physics loss. Existing opt-ins include material emission baking and explicit inertial repair; a generic accept-all switch would defeat capability checking and is not available.
 
 ## Inspect applied decisions
 

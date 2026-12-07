@@ -339,13 +339,22 @@ class SimWorld(World, ABC):
                 options = {"unavailable": str(error)}
         assets = self.asset_report()
         materials = assets.pop("materials", {})
+        deformables = self._deformable_report()
+        planned = self._parity.status in {"frozen", "building"}
+        ledger = self._parity.records()
+        for name, row in deformables.items():
+            # At freeze the compatibility accessors still describe the plan.
+            # Once applied, show exactly the shared ledger's records instead.
+            if not planned:
+                row["fallbacks"] = [item for item in ledger if item["role"] == "physics"
+                                    and item["subject_id"] == f"deformable/{name}" and item["category"] != "native"]
         return self._parity.snapshot(
             native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
             native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
             upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
-            deformables=self._deformable_report(),
-            slots={name: {"mode": mode, "fallbacks": [item for item in self._parity.records()
-                    if item["subject_id"] == f"slot/{name}" and item["category"] != "native"]}
+            deformables=deformables,
+            slots={name: {"mode": mode, "fallbacks": [item for item in ledger
+                    if item["role"] == "physics" and item["subject_id"] == f"slot/{name}" and item["category"] != "native"]}
                    for name, mode in self.slot_modes.items()},
             render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
             lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}

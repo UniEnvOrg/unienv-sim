@@ -308,7 +308,11 @@ class RemoteSimWorld(_Remote, SimWorld):
         # diagnostics produced by the simulator on the host.
         from copy import deepcopy
 
-        return {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
+        report = {**deepcopy(getattr(self, "_host_build_report", {})), **super().build_report()}
+        if "isaac_parity" in report:
+            report["isaac_parity"] = [item for item in report["decisions"]
+                                     if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
+        return report
 
     def _node_phase(self, stage, **kwargs):
         if self._host_nodes:

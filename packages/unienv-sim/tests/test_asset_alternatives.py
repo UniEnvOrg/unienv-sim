@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from unienv_sim import Alternative, Alternatives, Asset, CameraSpec, Intrinsics, ObjectSpec, SceneSpec, make_world
+from unienv_sim import Alternative, Alternatives, Asset, CameraSpec, HostConfig, Intrinsics, ObjectSpec, SceneSpec, make_world
 from unienv_sim.assets import asset as asset_module
 from unienv_sim.assets._source_selection import loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
@@ -153,6 +153,12 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         CameraSpec("flat", (6, 6), Intrinsics(3, 3, 3, 3), outputs={"rgb": "reference.flat"}),
         CameraSpec("points", (6, 6), Intrinsics(3, 3, 3, 3), outputs={"rgb": "reference.points"}),
     ])
+    attached = make_world(scene, physics="reference", physics_host=HostConfig(address="tcp://127.0.0.1:1"))
+    with pytest.raises(SelectionError, match="require separate renderer instances") as exc:
+        attached.freeze_scene()
+    assert [(item.rule_id, item.role) for item in exc.value.items] == [("output.host.variants", "render")]
+    assert attached.build_report()["fallbacks"][0]["category"] == "refused"
+
     world = make_world(scene, physics="reference", render_options={"reference": {
         "graphics": {"flat": "numpy", "points": "numpy"}, "device": {"flat": "cpu", "points": "cpu"}}})
     try:

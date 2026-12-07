@@ -40,7 +40,9 @@ def test_mesh_point_observations_and_export(tmp_path):
         assert cloud.get_observation()["velocities"].shape == (2, 4, 3)
         path = export_deformable_mesh(world, "rod", tmp_path / "rod.obj", env_id=1)
         assert any(line.startswith("f ") for line in path.read_text().splitlines())
-        rows = world.build_report()["deformables"]["rod"]["fallbacks"]
+        report = world.build_report()
+        rows = report["deformables"]["rod"]["fallbacks"]
+        assert rows == [item for item in report["fallbacks"] if item["subject_id"] == "deformable/rod"]
         assert any(row["category"] == "approximated" for row in rows)
     finally:
         world.close()
