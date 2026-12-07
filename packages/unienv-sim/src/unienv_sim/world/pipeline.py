@@ -77,12 +77,12 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             for output, route in selected.items():
                 if route is None or _variant_caps(capabilities, route).draws_splats(output):
                     continue
-                # Geometry passes from an independent rigid-only renderer
-                # remain useful. Do not silently use undefined geometry AOVs
-                # from a renderer that sees Gaussians in RGB only.
+                # An explicit geometry route can exclude splats even if that
+                # variant could render RGB splats (e.g. Blender). Do not silently
+                # use undefined geometry passes from the selected splat RGB route.
                 backend, variant = route
                 if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
-                    if route != rgb_route and not _variant_caps(capabilities, route).draws_splats("rgb"):
+                    if route != rgb_route:
                         continue
                     raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
                                      "route it to a rigid-only renderer")

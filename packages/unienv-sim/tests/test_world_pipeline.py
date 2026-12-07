@@ -168,7 +168,11 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
     camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"rgb": "render.cloud", "depth": "render.rigid",
                                                            **dict.fromkeys(SEG_OUTPUTS, "render.rigid")})
     scene = SceneSpec(.1, cameras=[camera], splats=[SplatSpec("cloud", "unused.ply")])
-    caps = {"render": replace(rigid, renderers=("rigid", "cloud"), variants={"rigid": rigid, "cloud": color})}
+    # The second variant can draw splats in RGB too, but its explicit geometry
+    # pass excludes splats (e.g. Blender Cycles colour + EEVEE depth).
+    separate = replace(color, renderers=("separate",))
+    caps = {"render": replace(rigid, renderers=("rigid", "cloud", "separate"),
+                              variants={"rigid": rigid, "cloud": color, "separate": separate})}
 
     def build(cam):
         world = EmptyWorld(replace(scene, cameras=[cam]))
@@ -177,6 +181,8 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
 
     pipe = build(camera)
     assert pipe.output_metadata("cam", "rgb")["includes_splats"] is True
+    split = build(replace(camera, outputs={"rgb": "render.cloud", "depth": "render.separate"}))
+    assert split.output_metadata("cam", "depth")["includes_splats"] is False
     for output in {"depth"} | SEG_OUTPUTS:
         assert pipe.output_metadata("cam", output)["includes_splats"] is False
     with pytest.raises(ValueError, match="splats needed"):
