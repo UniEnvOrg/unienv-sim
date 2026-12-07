@@ -1,12 +1,11 @@
 """MuJoCo 4 MJCF authored and validated with MjSpec."""
 from __future__ import annotations
 
-from itertools import islice
 import math
-import mmap
 import re
 import shutil
 import struct
+import sys
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -23,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "9"
+    version = "10"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -62,12 +61,14 @@ def finish(spec, out, filename="asset.xml"):
     repaired = set()
     while True:
         try:
-            spec.compile()
+            # MuJoCo 4 compiles during to_xml if the spec has no model yet.
+            # This is the same validation path; avoid explicitly compiling first.
+            xml = spec.to_xml()
             break
         except ValueError as exc:
             if not _repair_native_collision(spec, out, exc, repaired):
                 raise
-    root = ET.fromstring(spec.to_xml())
+    root = ET.fromstring(xml)
     # The native XML writer trims floats to six significant digits. Rounding a
     # principal basis can mix large moments into a small off-diagonal term; it
     # can also make a physical tensor fail the strict native triangle check.
@@ -579,6 +580,33 @@ def _native_stl(path):
     return 1 <= count <= 200_000 and path.stat().st_size == 84 + 50 * count
 
 
+# Literal LF prefixes let the regex engine skip non-candidate bytes, unlike
+# multiline ^. The tokens and the whitespace following them are disjoint;
+# possessive quantifiers avoid pointless backtracking on ordinary triangles.
+def _obj_probe(pattern):
+    # Python 3.10 does not provide possessive quantifiers.
+    if sys.version_info < (3, 11):
+        pattern = pattern.replace(b"++", b"+")
+    return re.compile(pattern), re.compile(rb"\n" + pattern)
+
+
+_OBJ_FORMAT = (_obj_probe(rb"v[ \t]++(?:\S++[ \t]++){3}[^\s#]"),
+               _obj_probe(rb"f[ \t]++(?:[^\s#]++[ \t]++){3}[^\s#]"))
+_OBJ_VERTICES = re.compile(rb"\nv[ \t]+")
+_OBJ_MATERIAL = re.compile(rb"(?m)^[ \t]*usemtl[ \t]+([^\r\n]+)")
+
+
+def _native_obj(path):
+    raw = path.read_bytes()
+    if b"usemtl" in raw and len(set(_OBJ_MATERIAL.findall(raw))) > 1:
+        return False
+    if any(first.match(raw) or rest.search(raw) for first, rest in _OBJ_FORMAT):
+        return False
+    vertices = _OBJ_VERTICES.finditer(raw)
+    needed = 3 if raw.startswith((b"v ", b"v\t")) else 4
+    return all(next(vertices, None) is not None for _ in range(needed))
+
+
 def _direct_visual(spec, out, geom):
     """Bypass trimesh when one plain native mesh is fully overridden by IR PBR."""
     shape, pbr = geom.geometry, geom.material
@@ -594,18 +622,8 @@ def _direct_visual(spec, out, geom):
     if key in out.memo:
         return out.memo[key]
     if suffix == ".obj":
-        if not source.stat().st_size:
+        if not _native_obj(source):
             return None
-        with source.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as raw:
-            # OBJ-only path for a single material, non-colored, triangulated
-            # surface with >=4 vertex records. Keep all authored normals/UVs.
-            materials = set(re.findall(rb"(?m)^[ \t]*usemtl[ \t]+([^\r\n]+)", raw))
-            if len(materials) > 1 or re.search(rb"(?m)^v[ \t]+(?:\S+[ \t]+){3}[^\s#]", raw):
-                return None
-            if len(list(islice(re.finditer(rb"(?m)^v[ \t]+", raw), 4))) < 4:
-                return None
-            if re.search(rb"(?m)^f[ \t]+(?:[^\s#]+[ \t]+){3}[^\s#]", raw):
-                return None
     elif suffix != ".stl" or not _native_stl(source):
         return None
     if shape.scale != (1., 1., 1.) or shape.reference != Pose():

@@ -234,8 +234,11 @@ class Asset:
             try:
                 result = imported if path == canonical_path else _read(path, cached=True)
                 asset._imports[key] = result
-                problems = compare(ir, result.ir, maps[0].get(key), maps[1].get(key),
-                                   physics=not key.endswith(":render")) if key != canonical or any(key in m for m in maps) else ()
+                joint_names, body_names = maps[0].get(key), maps[1].get(key)
+                # Both slots already share the same authoritative parse. Still
+                # run the full check whenever aliases might change that identity.
+                problems = (compare(ir, result.ir, joint_names, body_names, physics=not key.endswith(":render"))
+                            if path != canonical_path or joint_names or body_names else ())
             except (AssetError, OSError) as exc:
                 if isinstance(exc, AssetError) and exc.diagnostics:
                     detail = "; ".join(str(d) for d in exc.diagnostics)

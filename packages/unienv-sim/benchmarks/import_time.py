@@ -8,7 +8,10 @@ Example (with the backend packages installed or on PYTHONPATH)::
 By default cold/warm refer to the UniEnv Sim cache; simulator/JIT caches are
 not deleted. Use --genesis-kernel-pairs LOG_DIR instead to compare cold/warm
 Quadrants and CUDA driver caches, with Genesis phases and one log per process.
-Native baseline and conversion timings run in separate processes.
+Native baseline and conversion timings run in separate processes. Pass --hosted
+with a manifest.json to time a real package: cold/warm export its canonical
+source, and hosted-cold/hosted-warm use the package's per-consumer source map.
+For a plain file, --hosted models a package pointing both keys to that file.
 """
 from __future__ import annotations
 
@@ -82,7 +85,22 @@ def trace_genesis(row, device):
     gs.Logger.timer, gs.init = timed, initialize
 
 
+def canonical_path(path):
+    if Path(path).name != "manifest.json":
+        return path
+    from unienv_sim.assets.manifest import read_manifest
+    from unienv_sim.scene.alternatives import Alternatives
+
+    manifest = read_manifest(path)
+    source = manifest.sources[manifest.canonical]
+    if isinstance(source, Alternatives):
+        index = (source.ranked()[0] if manifest.canonical_option is None else source.index(manifest.canonical_option))
+        source = source.options[index].value
+    return str(source)
+
+
 def native(path, backend, device, row):
+    path = canonical_path(path)
     suffix = Path(path).suffix.lower()
     if suffix not in (".xml", ".mjcf", ".urdf"):
         row["skipped"] = f"no native {suffix} baseline implemented"
@@ -133,7 +151,7 @@ def native(path, backend, device, row):
         gs.destroy()
 
 
-def world(path, backend, device, row, robot):
+def world(path, backend, device, row, robot, hosted=False):
     with measure(row, "python_import"):
         from unienv_sim import Asset, ObjectSpec, RobotSpec, SceneSpec, make_world
         from unienv_sim.assets import _cache
@@ -142,7 +160,10 @@ def world(path, backend, device, row, robot):
     instrument(_cache, "export_cached", row, "export_cache_access")
     instrument(_cache, "fingerprint", row, "export_fingerprint")
     with measure(row, "asset_load"):
-        asset = Asset.load(path)
+        if hosted:
+            asset = Asset.load(path if Path(path).name == "manifest.json" else {"*": path, backend: path})
+        else:
+            asset = Asset.load(canonical_path(path))
     with measure(row, "validation"):
         row["validation_errors"] = sum(d.severity == "error" for d in validate_ir(asset.ir))
     with measure(row, "make_world"):
@@ -152,6 +173,17 @@ def world(path, backend, device, row, robot):
     try:
         instrument(sim, "compile", row, "native_compile_upload")
         instrument(sim, "_write_initial_state", row, "first_reset")
+        if backend in ("mujoco", "mjwarp"):
+            import mujoco
+
+            instrument(mujoco.MjSpec, "compile", row, "explicit_spec_compile")
+            instrument(mujoco.MjSpec, "to_xml", row, "spec_to_xml_including_validation")
+        if backend == "mjwarp":
+            import mujoco_warp
+
+            instrument(mujoco_warp, "put_model", row, "warp_put_model")
+            instrument(mujoco_warp, "put_data", row, "warp_put_data")
+            instrument(sim, "_capture", row, "warp_graph_capture")
         if backend == "genesis":
             instrument(sim, "_create_native", row, "native_entity_load")
         with measure(row, "assemble_including_exports"):
@@ -172,7 +204,7 @@ def conversions(path, row, targets):
         from unienv_sim import Asset
         from unienv_sim.assets import get_exporter, _cache
     with measure(row, "asset_load"):
-        ir = Asset.load(path).ir
+        ir = Asset.load(canonical_path(path)).ir
     row["exports"] = {}
     for target in targets.split(","):
         if not target:
@@ -209,7 +241,7 @@ def run(args):
         elif mode.startswith("native"):
             native(path, backend, device, row)
         else:
-            world(path, backend, device, row, not args.object)
+            world(path, backend, device, row, not args.object, mode.startswith("hosted"))
     except Exception:
         row["error"] = format_exc()
     finally:
@@ -229,6 +261,7 @@ def main():
     parser.add_argument("--profile-dir", type=Path)
     parser.add_argument("--genesis-kernel-pairs", type=Path, metavar="LOG_DIR",
                         help="Genesis only: benchmark fresh-process pairs with isolated compiler caches, saving logs")
+    parser.add_argument("--hosted", action="store_true", help="also benchmark supplied native assets (real manifest.json supported)")
     parser.add_argument("--targets", default="mjcf,urdf+glb,usd,gltf", help="comma-separated; empty skips separate export runs")
     parser.add_argument("--timeout", type=float, default=600.)
     parser.add_argument("--child", nargs=3, help=argparse.SUPPRESS)
@@ -261,7 +294,7 @@ def main():
         extra += ["--genesis-kernel-pairs", str(args.genesis_kernel_pairs)]
         suites = [("genesis", ("native-cold", "native-warm")), ("genesis", ("world-cold", "world-warm"))]
     else:
-        suites = [(b, ("cold", "warm", "native")) for b in args.backend or ["mujoco", "mjwarp", "genesis"]]
+        suites = [(b, ("cold", "warm", "native") + (("hosted-cold", "hosted-warm") if args.hosted else ())) for b in args.backend or ["mujoco", "mjwarp", "genesis"]]
         if args.targets:
             suites.append(("all", ("exports",)))
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -277,8 +310,10 @@ def main():
                                      "QD_OFFLINE_CACHE_FILE_PATH": str(Path(cache) / "qd"),
                                      "CUDA_CACHE_PATH": str(Path(cache) / "cuda")}
                     else:
-                        child_env = {**env, "XDG_CACHE_HOME": cache}
+                        child_env = {**env, "UNIENV_SIM_CACHE": str(Path(cache) / "regular"), "XDG_CACHE_HOME": cache}
                     for mode in modes:
+                        if args.hosted and not args.genesis_kernel_pairs:
+                            child_env["UNIENV_SIM_CACHE"] = str(Path(cache) / ("hosted" if mode.startswith("hosted") else "regular"))
                         cmd = [sys.executable, __file__, "--child", backend, path, mode, "--targets", args.targets, *extra]
                         row = dict(asset=path, backend=backend, run=mode)
                         if args.genesis_kernel_pairs:

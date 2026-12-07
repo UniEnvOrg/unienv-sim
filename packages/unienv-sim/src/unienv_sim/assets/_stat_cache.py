@@ -45,7 +45,8 @@ def write(path, data):
         path.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
             temp = Path(stream.name)
-            json.dump(data, stream, separators=(",", ":"), allow_nan=False)
+            # dumps uses the C encoder (dump's chunk iterator walks the IR in Python).
+            stream.write(json.dumps(data, separators=(",", ":"), allow_nan=False))
         temp.replace(path)
         mark_used(path)
     except (OSError, ValueError, TypeError):
