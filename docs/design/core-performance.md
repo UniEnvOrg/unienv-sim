@@ -27,6 +27,7 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
 | NumPy FR3 pose IK, 1 / 64 / 512 rows | 14.5 → 17.6 / 29.5 → 22.2 / 112.0 → 44.0 ms | 884 → 884 MiB (combined) |
 | FR3 cold derivative cache, USD artifact | 2,311 → 1,578 ms; 38.47 → 11.41 MB | 1,118 → 1,113 MiB |
 | Loaded parity, serial MuJoCo arm/box/FR3 | 2 pass, 1 incomplete in both | 1,369 → 1,200 MiB |
+| Split reference renderer, hosted RGB + depth, 1 row | 5.91 → 6.03 ms; 2 → 1 RPC | 817 → 817 MiB |
 
 ## Ownership and throughput tradeoffs
 
@@ -48,6 +49,9 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
   Small draws, missing Warp and oversized tile lists use NumPy. Viewer timings
   measure publication on the server, not network/display latency. The analytic
   IK Jacobian is most useful in batches; no N=1 speedup was established.
+- Hosted split rendering can sync and draw in one ordered request. This saves
+  one round trip but did not measurably improve the local Unix socket test;
+  render time dominated. Existing native debug ordering remains separate.
 - Decoded meshes have a byte-accounted per-export LRU, with oversize entries
   bypassing it. Direct USD export stays text. Generated cache stages use binary
   USD and still run the same reopen/validation step. Disk import cache dependency

@@ -25,7 +25,8 @@ class EpisodeBlocks:
     """Retain a small block of detached rows; spill complete blocks locally.
 
     The private spool holds only our own NumPy/string payloads, never input
-    files. Close it between blocks so large batches do not hold one fd per env. The final ReplayBuffer still contains one contiguous episode.
+    files. Close it between blocks so large batches do not hold one fd per env.
+    The final ReplayBuffer still contains one contiguous episode.
     """
 
     def __init__(self, space, *, byte_limit):
