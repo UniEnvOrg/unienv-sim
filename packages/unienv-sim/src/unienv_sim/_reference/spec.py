@@ -14,7 +14,7 @@ BACKEND = BackendSpec(
     "reference", {"World": ">=1,<2", "Renderer": ">=1,<2"},
     physics=PhysicsRole(_WORLD, PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cpu",), seeding="none", deterministic="per_process",
                                                   masked_reload=True, per_env_overrides=frozenset({OverridePath.JOINT_DEFAULT_POSITION.value})), ()),
-    render=RenderRole(_WORLD, _RENDER, ()),
+    render=RenderRole(_WORLD, _RENDER, (), standalone_renderer="unienv_sim._reference.backend:ReferenceRenderer"),
     hosting=Hosting(extras=None),
     purpose="testing",
 )

@@ -103,7 +103,8 @@ _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, "se
 
 class RenderPipeline:
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
-                 default: Optional[str] = None, capabilities=None, assets=None, lighting=None):
+                 default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
+                 routed_renderers=None, extra_render_assets=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
@@ -112,6 +113,9 @@ class RenderPipeline:
         self.capabilities = (capabilities if capabilities is not None else
                              {name: getattr(r, "render_capabilities", r.capabilities) for name, r in renderers.items()})
         self._assets = assets or {}
+        self._asset_variants = asset_variants or {}
+        self._routed_renderers = routed_renderers or {}
+        self._extra_render_assets = extra_render_assets or {}
         self._cameras = {camera.name: camera for camera in world.scene.cameras}
         self._pending = {}
         self._cache = {}
@@ -130,15 +134,34 @@ class RenderPipeline:
         self._lighting = lighting
         self._lighting_logged = False
         for name, renderer in self.renderers.items():
-            renderer._lighting_plans = self._lighting.get(name, {})
-            renderer._render_routes = {cam: {out: route[1] for out, route in outputs.items()
-                                             if route is not None and route[0] == name}
-                                       for cam, outputs in self._routes.items()}
+            instances = dict.fromkeys((renderer, *(r for (backend, _), r in self._routed_renderers.items() if backend == name)))
+            for instance in instances:
+                instance._lighting_plans = {variant: plan for variant, plan in self._lighting.get(name, {}).items()
+                                            if self._renderer_for((name, variant)) is instance}
+                instance._render_routes = {
+                    cam: {output: route[1] for output, route in outputs.items()
+                          if route is not None and route[0] == name and self._renderer_for(route) is instance}
+                    for cam, outputs in self._routes.items()}
+
+    def _renderer_for(self, route):
+        return self._routed_renderers.get(route, self.renderers[route[0]])
+
+    def _split_renderers(self):
+        for name, renderer in self.renderers.items():
+            if renderer is not self.world:
+                yield renderer, self._assets[name]
+        yield from self._extra_render_assets.items()
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""
         return {plan.selection.consumer: plan.selection
                 for variants in self._lighting.values() for plan in variants.values()}
+
+    def asset_report(self):
+        """Renderer variant → entity → ranked source selection."""
+        return {f"{backend}.{variant}": {entity: handle.provenance for entity, handle in assets.items()
+                                         if getattr(handle, "provenance", None) is not None}
+                for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
 
     def _warn_lighting(self):
         if not self._lighting_logged:
@@ -161,13 +184,17 @@ class RenderPipeline:
             data = {"renderer": "overlay", "lighting": self.output_metadata(camera, "rgb")["lighting"]}
         else:
             backend, variant = route
-            metadata = getattr(self.renderers[backend], "output_metadata", None)
+            metadata = getattr(self._renderer_for(route), "output_metadata", None)
             data = dict(metadata(camera, output, variant)) if metadata is not None else {}
             data["renderer"] = f"{backend}.{variant}"
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
+        asset_route = route if route is not None else self._routes[camera]["rgb"]
+        assets = self.asset_report().get(".".join(asset_route))
+        if assets:
+            data["asset_sources"] = {entity: report.to_metadata() for entity, report in assets.items()}
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
-        split = any(self.renderers[backend] is not self.world for backend, _ in routes)
+        split = any(self._renderer_for(key) is not self.world for key in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
         if self.world.scene.splats:
             if route is not None:
@@ -186,34 +213,27 @@ class RenderPipeline:
             raise ValueError(f"Camera {camera!r} does not request segmentation ('seg')")
         if not self.world._compiled:
             raise RuntimeError("Segmentation labels are available after the world is built")
-        backend, _ = self._routes[camera]["seg"]
-        return dict(self.renderers[backend].segmentation_labels())
+        return dict(self._renderer_for(self._routes[camera]["seg"]).segmentation_labels())
 
     def _build(self, sample):
         self._cache.clear()
         self._pending.clear()
-        for name, renderer in self.renderers.items():
-            if renderer is not self.world:
-                physics, visual = self._assets[name]
-                renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
+        for renderer, (physics, visual) in self._split_renderers():
+            renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
 
     def _update_scene(self, sample, mask):
-        for name, renderer in self.renderers.items():
-            if renderer is self.world:
-                continue
-            if "_lighting" in sample.values and any(p.resamples for p in self._lighting.get(name, {}).values()):
+        for renderer, (physics, visual) in self._split_renderers():
+            if "_lighting" in sample.values and any(p.resamples for p in renderer._lighting_plans.values()):
                 # Masked reload retains the other rows' draws. Rebuild this split
                 # renderer from the retained batch (new HDR textures and a changed
                 # set of lights can require new native resources), not the physics.
-                physics, visual = self._assets[name]
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
             else:
                 renderer.update_scene(sample, mask=mask)
 
     def _close(self):
-        for renderer in self.renderers.values():
-            if renderer is not self.world:
-                renderer.close()
+        for renderer, _ in self._split_renderers():
+            renderer.close()
 
     def _camera_poses(self, camera, ids):
         world = self.world
@@ -271,11 +291,12 @@ class RenderPipeline:
                 keys = dict.fromkeys((*keys, "rgb", "depth"))
             for output in keys:
                 if routes[output] is not None:
-                    backend, variant = routes[output]
-                    groups.setdefault(backend, {}).setdefault(camera, {})[output] = variant
+                    route = routes[output]
+                    backend, variant = route
+                    key = backend, self._renderer_for(route)
+                    groups.setdefault(key, {}).setdefault(camera, {})[output] = variant
         snapshot = None
-        for backend, requests in groups.items():
-            renderer = self.renderers[backend]
+        for (backend, renderer), requests in groups.items():
             separate = renderer is not world
             call_mask = split_mask if separate else mask
             rows = split_ids if separate else ids
