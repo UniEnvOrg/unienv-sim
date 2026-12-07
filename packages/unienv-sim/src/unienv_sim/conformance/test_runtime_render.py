@@ -206,7 +206,7 @@ def test_runtime_material_base_color_is_row_local(sim_backend, render_role):
 
 
 def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family lighting limits")
     for variant, caps in _cameras(sim_backend).items():
         cap = caps.lighting.max_lights

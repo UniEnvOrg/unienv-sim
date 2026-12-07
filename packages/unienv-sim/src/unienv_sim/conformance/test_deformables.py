@@ -98,7 +98,9 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     from unienv_sim import CameraSpec, Intrinsics, make_world
     from unienv_sim.plugins import get_backend
 
-    if pairing == "split" and sim_backend != "mjwarp":
+    spec = get_backend(sim_backend)
+    if pairing == "split" and not ("mujoco" in spec.families and spec.render
+                                   and "raytrace" in spec.render.capabilities.renderers):
         pytest.skip("split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer")
     role = get_backend(sim_backend).render
     if role is None or not role.capabilities.deformable_surfaces and not any(

@@ -157,9 +157,11 @@ def pytest_sessionfinish(session, exitstatus):
             backends[name] = {"distribution": status.distribution, "version": _version(status.distribution),
                               "enabled": status.enabled, "spec": asdict(status.spec),
                               "counts": dict(Counter(r["outcome"] for r in rows if r.get("backend") == name))}
+    runtime_dependencies = {dep for name in backends for dep in installed[name].spec.verified_with}
     report = {"schema_version": 1, "core_version": _version("unienv-sim"), "exit_code": int(exitstatus),
               "environment": {"python": platform.python_version(), "platform": platform.platform(),
-                              "numpy": _version("numpy"), "unienv": _version("unienv"), "mujoco": _version("mujoco")},
+                              "numpy": _version("numpy"), "unienv": _version("unienv"),
+                              "dependencies": {dep: _version(dep) for dep in sorted(runtime_dependencies)}},
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
               "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}

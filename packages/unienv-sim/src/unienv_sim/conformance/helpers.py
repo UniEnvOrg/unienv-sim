@@ -13,6 +13,7 @@ import numpy as np
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec
 from unienv_sim.assets.ir import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link
+from unienv_sim.plugins import get_backend
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode, TactileNode, TaskNode, TaskSignals
 
 from .scenes import asset
@@ -77,10 +78,17 @@ def _tree(kind):
     return Asset(AssetIR("rig", "base", links, (joint,), actuators=actuators))
 
 
+def requires_dynamic_sensor_fixture(spec):
+    """A physics-only MuJoCo-family solver needs nonempty generalized state."""
+    return spec is not None and "mujoco" in spec.families and spec.render is None
+
+
 def sensor_case(kind, backend=None):
     """Return the analytic scene and node parameters for a declared sensor kind."""
     scene, params = _sensor_case(kind)
-    if backend in {"isaaclab", "isaaclab-newton"} and kind == "ForceTorque":
+    spec = get_backend(backend) if backend else None
+    isaac_family = spec is not None and "isaac" in spec.families
+    if isaac_family and kind == "ForceTorque":
         # Isaac binds an incoming joint wrench only at uncollapsed cuts. A
         # free horizontal axis keeps this fixture articulated without changing
         # its analytic gravity force or torque.
@@ -89,13 +97,13 @@ def sensor_case(kind, backend=None):
         joint = replace(ir.joints[0], type="prismatic", axis=(1., 0., 0.))
         scene = replace(scene, robots=(replace(robot, asset=Asset(replace(ir, joints=(joint,)))),))
         params["pose"] = Pose((.1, .2, 0.), (2**-.5, 0., 0., 2**-.5))
-    if kind == "Range" and backend not in {"isaaclab", "isaaclab-newton"}:
+    if kind == "Range" and not isaac_family:
         # MuJoCo-family native rangefinding requires verbatim MJCF collision
         # geoms rather than regenerated, invisible collision proxies.
         path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
         eye, wall = scene.objects
         scene = replace(scene, objects=(eye, replace(wall, asset=Asset.load({"*": path, "mujoco": path}))))
-    if backend == "mjx" and kind in {"ForceTorque", "Range"}:
+    if requires_dynamic_sensor_fixture(spec) and kind in {"ForceTorque", "Range"}:
         # The JAX MJX solver requires a nonempty generalized state. A free,
         # collision-free body makes these otherwise static fixtures step-able.
         scene = replace(scene, objects=(*scene.objects, ObjectSpec("free", _block("free"))))

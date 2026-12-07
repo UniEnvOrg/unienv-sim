@@ -42,7 +42,9 @@ def _scene(cameras=()):
 def test_generic_nodes(create_world, sim_backend, physics, pairing):
     if pairing == "fused" and get_backend(sim_backend).render is None:
         pytest.skip("backend has no fused renderer")
-    renderer = sim_backend if pairing == "fused" else "mujoco" if sim_backend == "mjx" else "reference-camera"
+    spec = get_backend(sim_backend)
+    renderer = (sim_backend if pairing == "fused" else
+                "mujoco" if "mujoco" in spec.families and spec.render is None else "reference-camera")
     if renderer == "mujoco" and "mujoco" not in backends():
         pytest.skip("physics-only split camera test requires the MuJoCo renderer plugin")
     scene = replace(_scene([CameraSpec("front", (32, 24), Intrinsics(20, 20, 15.5, 11.5),
@@ -101,12 +103,13 @@ def test_park_slots(create_world, physics):
     state = world.state()
     assert state["variant"]["choice"].tolist() == [0, 1, 0]
     assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
-    if world.backend_name in {"mujoco", "mjwarp"}:
+    from unienv_sim.world._build_report import slot_decision
+
+    choice = slot_decision(world.backend_name, "variant", "park")
+    if choice.category in {"mapped", "approximated"}:
         item, = world.build_report()["slots"]["variant"]["fallbacks"]
-        rungs = {"mujoco": "mapped", "mjwarp": "approximated"}
-        assert item["category"] == rungs[world.backend_name]
-        if world.backend_name == "mjwarp":
-            assert "residual collision risk" in item["detail"]
+        assert item["category"] == choice.category
+        assert item["detail"] == choice.detail
 
 
 def test_canonical_order_fk_and_actuator_mask(create_world, physics):

@@ -265,10 +265,11 @@ def outcome_rows(report, name):
 specs = registered_specs()
 write_upstream_tables(specs)
 reports, drift, pairings = load_reports()
-from unienv_sim.conformance.parity_evidence import checkout_fingerprints, current_report, verified_claims
+from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, current_report, verified_claims
 
 fingerprints = checkout_fingerprints(Path.cwd(), (dist for dist, _ in specs.values()))
-current = {name for name, report in reports.items() if name in specs and current_report(report, name, specs[name][0], fingerprints)}
+current = {name for name, report in reports.items() if name in specs and current_report(
+    report, name, specs[name][0], fingerprints, dependencies=checkout_dependencies(Path.cwd(), (specs[name][0],)))}
 evidence = set().union(*(verified_claims(reports[name], name) for name in current))
 graphics_evidence = {(row.get("renderer"), row.get("render_api"), row.get("render_device"))
                      for name in current for row in reports[name].get("graphics_paths", ())
@@ -508,10 +509,13 @@ for name in names + testing:
         continue
     info = report.get("backends", {}).get(name) or {}
     env = report.get("environment", {})
+    dependencies = env.get("dependencies")
+    versions = (", ".join(f"`{dep}` {version}" for dep, version in dependencies.items() if version)
+                if dependencies is not None else f"MuJoCo {env['mujoco']}" if env.get("mujoco") else "")
     w(f"### {name}\n\n")
     w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
       f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
-      f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
+      f"{versions + ', ' if versions else ''}on {env.get('platform')}.\n\n")
     devices = set()
     for r in report["results"]:
         entries = r.get("render_devices") or ()

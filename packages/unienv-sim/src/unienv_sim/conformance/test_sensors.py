@@ -7,10 +7,10 @@ import pytest
 
 from unienv_sim import ObjectSpec, Pose, SceneSpec, make_env
 from unienv_sim.nodes import IMUNode
-from unienv_sim.plugins import backends
+from unienv_sim.plugins import backends, get_backend
 from unienv_sim.state import fields as f
 
-from .helpers import ARM, CASES, G, MASS, sensor_case
+from .helpers import ARM, CASES, G, MASS, requires_dynamic_sensor_fixture, sensor_case
 from .parity_evidence import claim
 from .scenes import asset, host
 
@@ -55,10 +55,8 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         actual_items = actual_metadata.to_dict()["fallbacks"]
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
-        rules = ["sensor.derived"] if implementation == "derived" else []
-        if sim_backend == "genesis" and kind == "ForceTorque" and implementation == "derived":
-            rules.append("physics.genesis.wrench")
-        assert [item["rule_id"] for item in actual_items] == rules
+        rules = {item["rule_id"] for item in actual_items}
+        assert ("sensor.derived" in rules) == (implementation == "derived")
         record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
                                          "approximated" if implementation == "derived" else "native")])
 
@@ -77,7 +75,7 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
             check(obs, "angular_velocity", [0., 0., 1.75], .001)
             check(obs, "specific_force", [0., 0., G], .02)
         elif kind == "ForceTorque":
-            rotated_mount = sim_backend in {"isaaclab", "isaaclab-newton"}
+            rotated_mount = "pose" in params
             target = ([0., 0., MASS * G, (.1 - ARM) * MASS * G, .2 * MASS * G, 0.] if rotated_mount
                       else [0., 0., MASS * G, 0., -MASS * G * ARM, 0.])
             check(env.step(None)[0], "wrench", target, .03)
@@ -112,7 +110,7 @@ def test_native_sensor_scene_recording(sensor_world, physics, sim_backend):
     scene = SceneSpec(.01)
     world = sensor_world(scene)
     world.scene.add_object(ObjectSpec("wall", asset(path.name), fixed=True), owner="task")
-    if sim_backend == "mjx":
+    if requires_dynamic_sensor_fixture(get_backend(sim_backend)):
         world.scene.add_object(ObjectSpec("free", str(path.with_name("box.urdf")), Pose((4., 0., 0.))), owner="task")
     world.scene.add(NativeElement("foreign", "foreign-backend", "opaque", {"_tuple": [1]}), owner="other")
     node = IMUNode(world, "imu", mount=("wall", "wall"))

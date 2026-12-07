@@ -37,7 +37,7 @@ def test_declared_extensions_have_probes(sim_backend):
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
         covered = set(CASES) | {"EEFPoseController"}
-        if sim_backend == "mjwarp":
+        if "mujoco" in spec.families:
             covered.update({"JointState", "LinkPose"})
         pending.extend(f"override:{kind}" for kind in spec.physics.overrides.keys() - covered)
     if spec.render:
@@ -45,9 +45,9 @@ def test_declared_extensions_have_probes(sim_backend):
         for variant in caps.renderers:
             variant_caps = caps.variants.get(variant, caps)
             if (variant_caps.pbr in {"scalar", "full"} and not variant_caps.resolve_authored_materials
-                    and (sim_backend, variant) != ("mujoco", "filament")):
+                    and variant != "filament"):
                 pending.append(f"pbr:{variant}:{variant_caps.pbr}")
-        covered = {"VisualMaterials"} if sim_backend in {"mujoco", "mjwarp"} else set()
+        covered = {"VisualMaterials"} if "mujoco" in spec.families else set()
         pending.extend(f"component:{kind}" for kind in spec.render.components.keys() - covered)
     if pending:
         pytest.skip("declared, no fixture probe in this kit yet: " + ", ".join(sorted(pending)))
@@ -75,7 +75,7 @@ def test_loop_closure(create_world, physics, kind):
 
 @pytest.mark.parametrize("kind", ["JointState", "LinkPose"])
 def test_mjwarp_rigid_override_matches_generic(sim_backend, create_world, physics, kind, monkeypatch):
-    if sim_backend != "mjwarp" or kind not in physics.overrides:
+    if "mujoco" not in get_backend(sim_backend).families or kind not in physics.overrides:
         pytest.skip("requires an MJWarp CUDA node override")
     from unienv_sim.nodes import JointStateNode, LinkPoseNode
 

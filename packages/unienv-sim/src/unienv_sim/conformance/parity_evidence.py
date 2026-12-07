@@ -5,6 +5,33 @@ from hashlib import sha256
 from pathlib import Path
 
 
+from packaging.requirements import Requirement
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
+
+
+def checkout_dependencies(checkout, distributions):
+    """Return declared intra-checkout dependencies, including transitive ones."""
+    packages = Path(checkout).resolve() / "packages"
+    roots = set(distributions)
+    seen = roots.copy()
+    pending = list(roots)
+    while pending:
+        name = pending.pop()
+        manifest = packages / name / "pyproject.toml"
+        if not manifest.is_file():
+            continue
+        project = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]
+        for dep in map(Requirement, project.get("dependencies", ())):
+            if dep.name not in seen and (packages / dep.name).is_dir():
+                pending.append(dep.name)
+                seen.add(dep.name)
+    return sorted(seen - roots)
+
+
 def _package(root, name):
     path = root / "packages" / name
     if path.is_dir():
@@ -35,11 +62,12 @@ def checkout_fingerprints(checkout, distributions):
     any change to the source used by a row invalidates that row's verification.
     """
     checkout = Path(checkout).resolve()
-    keys = dict.fromkeys(("unienv-sim", "unienv-sim-mujoco", *distributions))
+    roots = tuple(dict.fromkeys(("unienv-sim", *distributions)))
+    keys = (*roots, *checkout_dependencies(checkout, roots))
     return {key: _digest_sources(*package) for key in keys if (package := _package(checkout, key))}
 
 
-def current_report(report, name, distribution, fingerprints):
+def current_report(report, name, distribution, fingerprints, *, dependencies=()):
     """Only a complete, passing kit invocation with matching sources is evidence."""
     if (not report or report.get("schema_version") != 1 or report.get("exit_code") != 0
             or report.get("collection_errors") or report.get("discovery_error")):
@@ -59,8 +87,7 @@ def current_report(report, name, distribution, fingerprints):
         return False
     if not report.get("backends", {}).get(name, {}).get("enabled"):
         return False
-    shared = ("unienv-sim-mujoco",) if name in {"mjwarp", "mjx"} else ()
-    expected = {key: fingerprints[key] for key in ("unienv-sim", distribution, *shared) if key in fingerprints}
+    expected = {key: fingerprints[key] for key in ("unienv-sim", distribution, *dependencies) if key in fingerprints}
     actual = verification.get("fingerprints", {})
     return bool(expected) and all(actual.get(key) == value for key, value in expected.items())
 

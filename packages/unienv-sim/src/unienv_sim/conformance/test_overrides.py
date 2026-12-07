@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import Asset, ObjectSlot, ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, Uniform
 from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides,
                                GeomOverride, JointOverride, LinkOverride)
-from unienv_sim.plugins import resolve_component
+from unienv_sim.plugins import get_backend, resolve_component
 
 from .helpers import mechanism
 from .scenes import host, initialize
@@ -200,7 +200,7 @@ _FAMILY_PATHS = {
 def test_family_override_path_independently(create_world, sim_backend, physics, path):
     from dataclasses import replace
 
-    if sim_backend not in {"mujoco", "mjwarp", "mjx"} or path not in physics.capabilities.per_env_overrides:
+    if "mujoco" not in get_backend(sim_backend).families or path not in physics.capabilities.per_env_overrides:
         pytest.skip(f"MuJoCo-family {path} probe")
     scope, key = path.split(".")
     target, wrapper, patch_cls = {

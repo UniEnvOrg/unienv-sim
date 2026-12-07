@@ -139,7 +139,7 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
                 want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len({f.subject_id for f in items[j] if f.counted}), j))
                 assert by_consumer[consumer].index == want
                 assert list(by_consumer[consumer].fallbacks) == [replace(f, consumer=consumer) for f in items[want]]
-                if not pinned and consumer == "mujoco.filament":
+                if not pinned and v == "filament":
                     # Native IBL can map its authored intensity but must not bake or reduce the HDRI.
                     assert by_consumer[consumer].option.name == "hdri"
                     assert all(f.category in {"exact", "mapped"} for f in by_consumer[consumer].fallbacks)
@@ -199,7 +199,7 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
 
 
 def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family shadow paths")
     card = grey_card(tmp_path / "shadow-card.urdf")
     from .scenes import asset
@@ -227,7 +227,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
 
 
 def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants):
-    if sim_backend not in {"mujoco", "mjwarp"}:
+    if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family HDR fallback")
     from unienv_sim.world.light_texture import generated_texture
     from unienv_sim.world.lighting import direction
