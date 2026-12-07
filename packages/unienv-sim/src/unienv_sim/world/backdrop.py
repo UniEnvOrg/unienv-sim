@@ -90,7 +90,7 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
                     return refuse("mesh", "asset does not have renderable mesh geometry")
                 results[id(value)] = replace(value, pose=pose), handle
             elif isinstance(value, SplatBackdrop):
-                if not caps.splats or Path(value.splat.file).suffix.lower() not in caps.backdrop_splats:
+                if caps.splat_outputs == frozenset() or Path(value.splat.file).suffix.lower() not in caps.backdrop_splats:
                     return refuse("splat", "renderer does not accept this kind of Gaussian splat file")
                 if outputs & SEG_OUTPUTS and not caps.splat_segmentation:
                     return refuse("splat_segmentation", "segmentation with Gaussian splats is not supported")

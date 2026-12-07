@@ -15,7 +15,7 @@ from .scenes import asset, grey_card, host, initialize
 
 def _cameras(backend):
     caps = get_backend(backend).render.capabilities
-    return {v: caps.variants.get(v, caps) for v in caps.renderers}
+    return {v: caps.for_variant(v) for v in caps.renderers}
 
 
 @pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])

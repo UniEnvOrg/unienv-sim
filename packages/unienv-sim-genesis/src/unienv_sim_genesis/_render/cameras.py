@@ -39,7 +39,7 @@ class Cameras:
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for _, v in route}
         self.segmentation = Segmentation(world, self.routes)
-        if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
+        if any(world.device.type not in cap.for_variant(v).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self._rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self._pending_rigs = {}

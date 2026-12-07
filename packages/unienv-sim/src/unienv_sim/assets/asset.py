@@ -449,7 +449,7 @@ class AssetHandle:
             if spec and spec.render:
                 self._material_forces_conversion = any(replacements(asset.overrides))
                 caps = spec.render.capabilities
-                caps = caps.variants.get(variant, caps)
+                caps = caps.for_variant(variant)
                 if caps.material_channels or self._material_forces_conversion:
                     self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
                         classic=caps.classic_material, alpha_test=caps.material_alpha_test,

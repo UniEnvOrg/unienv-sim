@@ -43,7 +43,7 @@ def test_scaled_object_rendered_size(sim_backend, create_world):
     role = get_backend(sim_backend).render
     if not role or get_backend(sim_backend).purpose == "testing":
         pytest.skip("requires a simulator renderer")
-    variants = {v: role.capabilities.variants.get(v, role.capabilities).seg_levels
+    variants = {v: role.capabilities.for_variant(v).seg_levels
                 for v in role.capabilities.renderers}
     if not any(variants.values()):
         pytest.skip("silhouette probe needs a renderer with segmentation")

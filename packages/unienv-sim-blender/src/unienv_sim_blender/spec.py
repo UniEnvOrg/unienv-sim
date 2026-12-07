@@ -35,7 +35,7 @@ _CYCLES = RenderCapabilities(
     material_channels=MATERIAL_CHANNELS - {"metallic_texture", "roughness_texture", "opacity_texture", "occlusion_texture"},
     material_alpha_test=True,
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
-    splats=True, splat_outputs=frozenset({"rgb"}),
+    splat_outputs=frozenset({"rgb"}),
     deformable_surfaces=True, particle_surfaces=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply", ".spz"}), seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                                   soft_shadows=True, background=frozenset({"color", "texture"}),

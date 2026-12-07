@@ -14,7 +14,7 @@ from .replay import _array_tree
 
 class _PlaybackWorld(SimWorld):
     # Only used to initialize core bookkeeping; no physics role is ever built.
-    capabilities = PhysicsCapabilities(slot_modes=frozenset({"native", "park", "reload"}), tendons=True, loop_closures=True)
+    capabilities = PhysicsCapabilities(slot_modes=frozenset({"native", "park", "reload"}), tendon_kinds=None, loop_closure_kinds=None)
 
     def state(self, mask=None):
         ids = self._ids(mask)

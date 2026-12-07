@@ -42,14 +42,11 @@ class PhysicsCapabilities:
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
     per_env_collision_toggle: bool = False
-    # Transitional constructor spellings for spec packages not yet migrated.
-    loop_closures: Optional[bool] = None
-    tendons: Optional[bool] = None
     #: ``None`` permits any actuator kind. An empty set permits none.
     actuator_kinds: Optional[FrozenSet[str]] = None
-    #: Portable kinds: empty disables the feature; None on an enabled backend is unrestricted.
-    loop_closure_kinds: Optional[FrozenSet[str]] = None
-    tendon_kinds: Optional[FrozenSet[str]] = None
+    #: Portable kinds: empty disables the feature; None is unrestricted.
+    loop_closure_kinds: Optional[FrozenSet[str]] = frozenset()
+    tendon_kinds: Optional[FrozenSet[str]] = frozenset()
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Features are representation-specific, including the "particles" representation.
@@ -80,17 +77,10 @@ class PhysicsCapabilities:
 
         if (self.deformables - set(get_args(DeformableKind)) or self.particles - set(get_args(ParticleKind))):
             raise ValueError("Unknown deformable representation or particle material family")
-        for field_name, shorthand in (("loop_closure_kinds", "loop_closures"), ("tendon_kinds", "tendons")):
-            kinds = getattr(self, field_name)
-            enabled = getattr(self, shorthand)
-            if enabled is False:
-                kinds = frozenset()
-            elif enabled is True and not kinds:
-                kinds = None  # The legacy switch declares support without restricting kinds.
-            else:
-                kinds = frozenset(kinds or ())
-            object.__setattr__(self, field_name, kinds)
-            object.__setattr__(self, shorthand, kinds is None or bool(kinds))
+        for name in ("loop_closure_kinds", "tendon_kinds"):
+            kinds = getattr(self, name)
+            if kinds is not None:
+                object.__setattr__(self, name, frozenset(kinds))
         claimed = self.deformables | ({"particles"} if self.particles else set())
         for name in ("deformable_attachments", "deformable_self_collision", "deformable_one_way"):
             if unknown := getattr(self, name) - claimed:
@@ -166,9 +156,6 @@ class RenderCapabilities:
     outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
     lighting: LightingCapabilities = LightingCapabilities()
-    # Transitional constructor spelling. Explicit False disables splats even
-    # when dataclasses.replace carries over the old pass set; None infers support.
-    splats: Optional[bool] = None
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
@@ -183,7 +170,8 @@ class RenderCapabilities:
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
     #: Exact channels and passes this variant can draw.
     material_channels: FrozenSet[MaterialChannel] = BASE_COLOR_CHANNELS
-    splat_outputs: Optional[FrozenSet[str]] = None
+    #: Empty disables ordinary splats; None draws them in all declared outputs.
+    splat_outputs: Optional[FrozenSet[str]] = frozenset()
     #: Legacy specular/shininess/reflectance shading instead of PBR factors.
     classic_material: bool = False
     #: Apply channel fallbacks to imported and partially patched materials too.
@@ -209,17 +197,11 @@ class RenderCapabilities:
         return self.variants.get(variant, self)
 
     def __post_init__(self):
-        splats = self.splat_outputs
-        if self.splats is False:
-            splats = frozenset()
-        elif self.splats is True and not splats:
-            splats = None  # All declared outputs, including after replace(outputs=...).
-        else:
-            splats = frozenset(splats or ())
-        if splats is not None and not splats.issubset(self.outputs):
-            raise ValueError("splat_outputs must be a subset of outputs")
-        object.__setattr__(self, "splat_outputs", splats)
-        object.__setattr__(self, "splats", splats is None or bool(splats))
+        if self.splat_outputs is not None:
+            splats = frozenset(self.splat_outputs)
+            if not splats.issubset(self.outputs):
+                raise ValueError("splat_outputs must be a subset of outputs")
+            object.__setattr__(self, "splat_outputs", splats)
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
         channels = frozenset(self.material_channels)

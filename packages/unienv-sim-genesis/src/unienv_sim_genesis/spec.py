@@ -21,7 +21,7 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
                               particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
                               deformable_self_collision=frozenset({"cloth"}),
                               deformable_attachments=frozenset({"cloth", "volume"}),
-                              loop_closures=True, tendons=True, body_properties_per_env=True,
+                              loop_closure_kinds=None, tendon_kinds=None, body_properties_per_env=True,
                               per_env_overrides=frozenset(p.value for p in (
                                   P.LINK_MASS, P.LINK_COM, P.LINK_INERTIA, P.LINK_FRICTION, P.GEOM_FRICTION,
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
@@ -38,7 +38,7 @@ BATCH = RenderCapabilities(renderers=("batch",), resolve_authored_materials=True
     outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS, seg_levels=frozenset({"entity", "link", "visual"}),
     lighting=LightingCapabilities(dome=frozenset(), background=frozenset(), spot_profile="cutoff"))
 NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, backdrop_mesh=True, output_devices=("cuda",), material_channels=SCALAR_CHANNELS,
-    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splats=True, backdrop_splats=frozenset({".ply", ".spz"}),
+    graphics=(Graphics("nyx", ("nvidia:cuda",), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always",

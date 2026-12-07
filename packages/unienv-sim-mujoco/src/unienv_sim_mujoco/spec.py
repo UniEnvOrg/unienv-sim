@@ -44,7 +44,7 @@ BACKEND = BackendSpec(
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
                             deformable_self_collision=frozenset({"cloth"}), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
-                            per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
+                            per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
         components={"Contact": "unienv_sim_mujoco.components:Contact",
                     "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",

@@ -769,25 +769,24 @@ def test_read_only_owned_frame_is_copied_before_sparse_reuse():
     assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation
 
 
-def test_replace_can_disable_legacy_splat_support():
+def test_splat_output_declarations_are_authoritative():
     for outputs in (None, frozenset({'rgb'})):
-        original = RenderCapabilities(splats=True, splat_outputs=outputs)
-        assert original.splats and original.draws_splats('rgb')
-        changed = replace(original, splats=False)
-        assert not changed.splats and not changed.draws_splats('rgb')
-        assert changed.splat_outputs == frozenset()
-
-
-def test_replace_can_enable_legacy_splat_support_and_narrow_outputs():
-    enabled = replace(RenderCapabilities(), splats=True)
-    assert enabled.splats and enabled.draws_splats('rgb') and enabled.draws_splats('depth')
+        original = RenderCapabilities(splat_outputs=outputs)
+        assert original.draws_splats('rgb')
+        changed = replace(original, splat_outputs=frozenset())
+        assert not changed.draws_splats('rgb')
+    enabled = replace(RenderCapabilities(), splat_outputs=None)
+    assert enabled.draws_splats('rgb') and enabled.draws_splats('depth')
     narrowed = replace(enabled, outputs=frozenset({'rgb'}))
-    assert narrowed.splats and narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+    assert narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+    with pytest.raises(ValueError, match='subset of outputs'):
+        RenderCapabilities(splat_outputs=frozenset({'normals'}))
 
 
-@pytest.mark.parametrize(('flag', 'kinds'), [('tendons', 'tendon_kinds'), ('loop_closures', 'loop_closure_kinds')])
-def test_replace_can_toggle_legacy_physics_capabilities(flag, kinds):
-    enabled = replace(PhysicsCapabilities(), **{flag: True})
-    assert getattr(enabled, flag) and getattr(enabled, kinds) is None
-    disabled = replace(enabled, **{flag: False})
-    assert not getattr(disabled, flag) and getattr(disabled, kinds) == frozenset()
+@pytest.mark.parametrize('kinds', ['tendon_kinds', 'loop_closure_kinds'])
+def test_physics_kind_declarations_distinguish_unrestricted_and_empty(kinds):
+    enabled = replace(PhysicsCapabilities(), **{kinds: None})
+    assert getattr(enabled, kinds) is None
+    assert getattr(replace(enabled, **{kinds: {'test'}}), kinds) == frozenset({'test'})
+    disabled = replace(enabled, **{kinds: frozenset()})
+    assert getattr(disabled, kinds) == frozenset()

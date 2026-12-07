@@ -21,7 +21,7 @@ def variants(sim_backend):
     if not backend.render:
         pytest.skip("requires a renderer")
     caps = backend.render.capabilities
-    return {v: caps.variants.get(v, caps).lighting for v in caps.renderers if "rgb" in caps.variants.get(v, caps).outputs}
+    return {v: caps.for_variant(v).lighting for v in caps.renderers if "rgb" in caps.for_variant(v).outputs}
 
 
 def _make_world(scene, backend, **kwargs):

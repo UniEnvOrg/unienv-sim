@@ -36,7 +36,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
-            worlds_per_process=1, tendons=True, loop_closures=True,
+            worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
                                            | ({"limits", "rest_interval"} if renderer == "warp" else set())),
@@ -61,7 +61,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
-                          splats=not rtx, splat_outputs=frozenset({"rgb"}) if not rtx else None,
+                          splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
                                            | ({"normals"} if renderer == "warp" else set())),
