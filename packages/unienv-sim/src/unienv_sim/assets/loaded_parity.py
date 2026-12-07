@@ -714,12 +714,22 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             atol, rtol = a.tol.response_velocity, a.tol.response_rtol
             # Keep the same argument order as Audit.compare: relative
             # tolerance is measured against the observation, not the oracle.
-            if explain and not np.isclose(ideal, measured, atol=atol, rtol=rtol):
+            if not np.isclose(ideal, measured, atol=atol, rtol=rtol):
+                mismatch = {'canonical_delta_velocity': ideal, 'baseline_velocity': float(rest[i]),
+                            'perturbed_velocity': float(observed[i]), 'command_delta': delta, 'elapsed_s': dt}
+                if regularization:
+                    mismatch['native_impedance_rows'] = len(regularization['jacobian'])
+                    mismatch['native_impedance_verified'] = explain is not None
+                a.evidence.setdefault('actuator_probe_mismatches', {})[d.name] = mismatch
+            else:
+                mismatch = None
+            if explain and mismatch is not None:
                 force = np.zeros(len(joints))
                 force[i] = gain * delta
                 predicted = explain(force, dt)
                 if predicted is not None:
                     relaxed = float(predicted[i])
+                    mismatch.update(native_prediction=relaxed, native_residual=measured - relaxed)
                     # Certification must be tighter than the gate it explains,
                     # and improve on the ideal law, not just hit a broad band.
                     if (np.isclose(measured, relaxed, atol=atol / 4, rtol=rtol / 4)
@@ -731,6 +741,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                                             'residual': measured - relaxed, 'canonical_residual': measured - ideal,
                                             'tolerance': {'absolute': atol / 4, 'relative': rtol / 4},
                                             'command_delta': delta, 'elapsed_s': dt})
+                        del a.evidence['actuator_probe_mismatches'][d.name]
                         continue
             a.compare('actuator_response', d.name, ideal, measured, atol=atol, rtol=rtol, detail=detail)
 
