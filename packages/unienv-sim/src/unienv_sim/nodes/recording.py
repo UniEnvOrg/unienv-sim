@@ -9,7 +9,7 @@ import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
 from unienv_interface.world import WorldNode
 
-from ..recording.episode import (NP, SCHEMA_VERSION, Episode, json_text, numpy_tree, plain, recording_snapshot, row, row_info,
+from ..recording.episode import (NP, SCHEMA_VERSION, Episode, json_text, numpy_tree, plain, row, row_info,
                                  singleton_space, storage_packet, storage_space)
 
 
@@ -199,7 +199,7 @@ class RecordingNode(WorldNode):
         if self.video:
             frames, _ = w.render_pipeline._render({name: {"rgb"} for name in self.video}, mask=valid)
             rgb = {name: frames[name]["rgb"] for name in self.video}
-        obs, reward, terminated, truncated, info, packets, rgb = recording_snapshot(
+        obs, reward, terminated, truncated, info, packets, rgb = numpy_tree(
             (obs, reward, terminated, truncated, info, packets, rgb), w.backend)
         video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
 

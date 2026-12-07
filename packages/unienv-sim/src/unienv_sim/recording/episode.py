@@ -23,53 +23,6 @@ def numpy_tree(tree, backend):
     return tree
 
 
-def recording_snapshot(tree, backend):
-    """Copy a recording snapshot to CPU, coalescing small same-dtype CUDA leaves."""
-    import sys
-
-    torch = sys.modules.get("torch")
-    if torch is None:
-        return numpy_tree(tree, backend)
-    groups = {}
-
-    def collect(value):
-        if isinstance(value, Mapping):
-            return {key: collect(leaf) for key, leaf in value.items()}
-        if isinstance(value, tuple):
-            return tuple(map(collect, value))
-        if isinstance(value, torch.Tensor) and value.is_cuda and backend.is_backendarray(value):
-            group = groups.setdefault((value.device, value.dtype), [])
-            slot = len(group)
-            group.append(value.detach())
-            return (marker, (value.device, value.dtype), slot)
-        return numpy_tree(value, backend)
-
-    def replace(value):
-        if isinstance(value, dict):
-            return {key: replace(leaf) for key, leaf in value.items()}
-        if isinstance(value, tuple):
-            if value and value[0] is marker:
-                return arrays[value[1]][value[2]]
-            return tuple(map(replace, value))
-        return value
-
-    marker = object()
-    skeleton = collect(tree)
-    arrays = {}
-    for key, group in groups.items():
-        if len(group) == 1:
-            arrays[key] = [numpy_tree(group[0], backend)]
-        else:
-            host = backend.to_numpy(torch.cat([v.reshape(-1) for v in group]))
-            start, views = 0, []
-            for v in group:
-                end = start + v.numel()
-                views.append(host[start:end].reshape(v.shape))
-                start = end
-            arrays[key] = views
-    return replace(skeleton)
-
-
 def row(tree, i):
     if isinstance(tree, Mapping):
         return {k: row(v, i) for k, v in tree.items()}
