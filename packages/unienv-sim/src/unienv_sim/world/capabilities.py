@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
+from ..errors import unsupported
 from ..scene.material_channels import (
     BASE_COLOR_CHANNELS,
     MATERIAL_CHANNELS,
@@ -108,6 +109,8 @@ class PhysicsCapabilities:
 
 def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[str, SlotMode]:
     """Resolve the effective mode without changing the authored (editable) slot specs."""
+    from ._build_report import SLOT_RULES
+
     result = {}
     default = next((mode for mode in _SLOT_PRIORITY if mode in caps.slot_modes), None)
     for slot in scene.slots:
@@ -116,8 +119,10 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
         mode = slot.mode if slot.mode is not None else default
         if mode is None or mode not in caps.slot_modes:
             requested = "object slots" if mode is None else f"slot mode {mode!r}"
-            raise ValueError(f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
-                             f"declared slot_modes: {sorted(caps.slot_modes)}")
+            raise unsupported(SLOT_RULES, "slot.unsupported", f"slot/{slot.name}",
+                              f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
+                              f"declared slot_modes: {sorted(caps.slot_modes)}",
+                              subject=slot.name, consumer=f"{backend}:physics", role="physics")
         result[slot.name] = mode
     return result
 

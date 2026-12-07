@@ -821,21 +821,24 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
 
 
 @pytest.mark.parametrize('operation', ['update_scene', 'update_render_lighting'])
-def test_render_synced_preserves_typed_refusal_from_runtime_update(operation):
+@pytest.mark.parametrize('capability_refusal', [False, True])
+def test_render_synced_preserves_typed_refusal_from_runtime_update(operation, capability_refusal):
     from types import SimpleNamespace
 
+    from unienv_sim.errors import SelectionError, UnsupportedError
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.documents import pack_sample
     from unienv_sim.remote.endpoint import Endpoint, MainThread
     from unienv_sim.remote.proxy import RemoteRenderer
-    from unienv_sim.scene.alternatives import SelectionError
     from unienv_sim.scene.parity import FallbackItem
     from unienv_sim.scene.sample import SceneSample
 
     item = FallbackItem('test.camera', 'cam', 'Refuse the proposed edit', category='refused', role='render')
 
+    error = UnsupportedError if capability_refusal else SelectionError
+
     def refuse(_sample):
-        raise SelectionError('runtime edit refused', items=(item,))
+        raise error('runtime edit refused', items=(item,))
 
     def unexpected(*args, **kwargs):
         pytest.fail('host attempted to sync or draw after refusing the edit')
@@ -849,6 +852,7 @@ def test_render_synced_preserves_typed_refusal_from_runtime_update(operation):
     proxy._lease = endpoint.lease
     sample = pack_sample(SceneSample('reset', np.array([0], dtype=np.int64), {}))
     lighting, cameras = (None, sample) if operation == 'update_scene' else (sample, None)
-    with pytest.raises(SelectionError, match='runtime edit refused') as exc:
+    with pytest.raises(error, match='runtime edit refused') as exc:
         proxy._call('render_synced', {'cam': {'rgb': 'points'}}, None, {}, None, lighting, cameras)
+    assert type(exc.value) is error
     assert exc.value.items == (item,)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import warnings
 from dataclasses import replace
 from typing import Any, Mapping, Optional, Sequence
@@ -11,7 +10,7 @@ from weakref import ref
 import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
-from ..scene.alternatives import SelectionError
+from ..errors import UnsupportedError
 from ..scene.parity import FallbackItem
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
@@ -52,7 +51,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
     def refuse(rule, camera, output, consumer, message):
         item = OUTPUT_RULES.decide(rule, output_id(camera.name, output), subject=f"{camera.name}/{output}",
                                    detail=message, consumer=consumer, role="render")
-        raise SelectionError(message, items=(item,))
+        raise UnsupportedError(message, items=(item,))
 
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
@@ -213,7 +212,6 @@ class RenderPipeline(RuntimeRenderControl):
                     consumer=f"{name}.{variant}", override_keys=(f"{name}.{variant}", f"{name}:render", name, "*"),
                     num_envs=world.batch_size)
         self._lighting = lighting
-        self._lighting_logged = False
         for name, renderer in self.renderers.items():
             instances = dict.fromkeys((renderer, *(r for (backend, _), r in self._routed_renderers.items() if backend == name)))
             for instance in instances:
@@ -268,14 +266,6 @@ class RenderPipeline(RuntimeRenderControl):
         return {f"{backend}.{variant}": {entity: handle.material_report for entity, handle in assets.items()
                                          if getattr(handle, "material_report", None)}
                 for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
-
-    def _warn_lighting(self):
-        if not self._lighting_logged:
-            logger = logging.getLogger(__name__)
-            for selection in self.lighting_report().values():
-                if any(item.counted for item in selection.fallbacks):
-                    logger.warning("Lighting fallbacks: %s", selection.describe())
-            self._lighting_logged = True
 
     def check(self) -> None:
         """Check output support and shared scene/camera requirements for mixed renderers."""

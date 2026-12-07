@@ -1,0 +1,32 @@
+"""Runtime exceptions: capability refusals carry typed build decisions."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Iterable
+
+if TYPE_CHECKING:
+    from .scene.parity import FallbackItem
+
+
+class UnienvSimError(Exception):
+    """Base for runtime-specific errors; input validation also uses built-in exceptions."""
+
+
+class SelectionError(UnienvSimError, ValueError):
+    """No option can be used, with the refused decisions available for reporting."""
+
+    def __init__(self, message, *, items: Iterable[FallbackItem] = ()):
+        super().__init__(message)
+        self.items = tuple(items)
+
+
+class UnsupportedError(SelectionError):
+    """A capability or placement refusal, with at least one decision explaining it."""
+
+    def __init__(self, message, *, items: Iterable[FallbackItem]):
+        super().__init__(message, items=items)
+        if not self.items:
+            raise ValueError("UnsupportedError requires at least one refusal decision")
+
+
+def unsupported(rules, rule, subject_id, message, **scope):
+    return UnsupportedError(message, items=(rules.decide(rule, subject_id, detail=message, **scope),))

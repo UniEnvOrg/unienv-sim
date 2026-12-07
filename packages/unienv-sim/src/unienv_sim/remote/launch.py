@@ -17,6 +17,7 @@ from typing import Mapping
 from uuid import uuid4
 
 from ..assets._cache import root as cache_root
+from ..errors import UnienvSimError
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ def _bound_websocket_send(transport):
     transport.send = bounded
 
 
-class HostCallUncertain(ConnectionError):
+class HostCallUncertain(UnienvSimError, ConnectionError):
     """The host lost the transport/acknowledgement; the operation may have committed."""
 
 

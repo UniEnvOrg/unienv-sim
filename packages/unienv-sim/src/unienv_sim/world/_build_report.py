@@ -36,6 +36,11 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
+    ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),
+    ParityRule("world.adapter.unsupported", "physics.adapter", "refused", "reject unavailable physics adapter"),
+    ParityRule("world.timestep.unsupported", "physics.timestep", "refused", "reject incompatible timestep"),
+    ParityRule("world.component.local_only", "component.placement", "refused", "require a hosted component provider"),
     ParityRule("world.batch.unsupported", "physics.batch", "refused", "reject unsupported physics batch"),
     ParityRule("world.device.unsupported", "physics.device", "refused", "reject unsupported physics device"),
     ParityRule("world.host.non_recordable", "native_element.hosting", "refused", "reject non-recordable native element"),
@@ -142,6 +147,9 @@ class BuildReport:
                 if (role is None or item.role == role)
                 and (subject_id is None or item.subject_id == subject_id)
                 and (not fallbacks_only or item.category != "native")]
+
+    def counted_fallbacks(self):
+        return tuple(item for item, _ in self._items.values() if item.counted)
 
     def fallbacks_by_consumer(self, role):
         grouped = {}

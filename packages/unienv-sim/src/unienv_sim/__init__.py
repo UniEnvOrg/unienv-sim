@@ -22,6 +22,7 @@ if _TYPE_CHECKING:
         RestGeometry,
         rest_geometry,
     )
+    from .errors import UnienvSimError, UnsupportedError
     from .nodes.native import HostNode, NativeNode, NodeVariants
     from .remote import HostConfig
     from .scene import *  # noqa: F401,F403
@@ -50,6 +51,7 @@ _exports = {
             RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
             SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement
             NativeBuildContext AfterCompile SceneContributions SceneOpenError""",
+        ".errors": "UnienvSimError UnsupportedError",
         ".scene.parity": "ParityCategory ParityRefusal ParityRule ParityRules",
         ".world": """SimWorld Renderer RenderPipeline PhysicsCapabilities RenderCapabilities Graphics
             LightingCapabilities EntityIndex IndexMaps make_world make_env""",

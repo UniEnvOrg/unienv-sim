@@ -8,7 +8,7 @@ from math import prod
 
 import numpy as np
 
-from ..scene.alternatives import SelectionError
+from ..errors import SelectionError, UnsupportedError
 from ..scene.parity import FallbackItem
 from ..scene.sample import _mask_ids
 from ..state import fields as f
@@ -33,8 +33,9 @@ def _parity_result(op, response):
     ok, payload = response
     if ok:
         return payload
-    message, items = payload
-    raise SelectionError(message, items=(FallbackItem(**item) for item in items))
+    message, items, *kind = payload
+    error = UnsupportedError if kind == ["unsupported"] else SelectionError
+    raise error(message, items=(FallbackItem(**item) for item in items))
 
 
 class _Remote:

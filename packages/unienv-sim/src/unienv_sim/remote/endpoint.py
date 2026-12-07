@@ -14,8 +14,8 @@ from unienv_interface.transformations.transformation import DataTransformation
 
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
+from ..errors import SelectionError, UnsupportedError
 from ..plugins.registry import _load
-from ..scene.alternatives import SelectionError
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
@@ -134,7 +134,8 @@ class Endpoint(LeasedEndpoint):
         try:
             return True, super().transform(source_space, data)
         except SelectionError as exc:
-            return False, (str(exc), [item.to_metadata() for item in exc.items])
+            payload = (str(exc), [item.to_metadata() for item in exc.items])
+            return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
 
     def _dispatch(self, op, args, kw):
         entry = _OPS.get(op)

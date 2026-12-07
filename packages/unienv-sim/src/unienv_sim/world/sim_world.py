@@ -20,6 +20,7 @@ capabilities before any simulator is imported.
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
@@ -29,6 +30,7 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
+from ..errors import unsupported
 from ..scene.parity import FallbackItem
 from ..scene.sample import SceneSample, SceneSampler, _mask_ids
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, SceneSpec, VolumeGrid
@@ -45,6 +47,7 @@ from ..viz.api import Viz
 from ._build_report import (
     DEFORMABLE_RULES,
     OVERRIDE_RULES,
+    WORLD_RULES,
     BuildReport,
     deformable_adapter_decisions,
     sensor_decision,
@@ -58,6 +61,8 @@ from .index import IndexMaps
 Role = Literal["physics", "render"]
 ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
+
+_LOG = logging.getLogger("unienv_sim.build")
 
 class SimWorld(World, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
@@ -186,8 +191,6 @@ class SimWorld(World, ABC):
             sample = self._sample("build", seed, self._ids(None), previous=previous)
             self._pending = (True, sample, None)
             self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
-            if self.render_pipeline is not None:
-                self.render_pipeline._warn_lighting()
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
             if self.render_pipeline is not None:
                 self.render_pipeline._build(sample)
@@ -195,7 +198,9 @@ class SimWorld(World, ABC):
             self._parity.status = "building"
             self._parity.failure = None
             if not self.capabilities.masked_reload:
-                raise ValueError("This physics backend does not support masked reload")
+                raise unsupported(WORLD_RULES, "world.reload.unsupported", "world/reload",
+                                  "This physics backend does not support masked reload",
+                                  consumer=f"{self.backend_name}:physics", role="physics")
             sample = self._sample("reload", seed, ids)
             self._pending = (False, sample, mask)
             self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
@@ -229,6 +234,10 @@ class SimWorld(World, ABC):
         self._compiled = True
         self._record_build_decisions(full=full)
         self._parity.status = "built"
+        if full and _LOG.isEnabledFor(logging.INFO) and not getattr(self, "_fallback_summary_logged", False):
+            if items := self._parity.counted_fallbacks():
+                _LOG.info("Build fallbacks (%d): %s", len(items), "; ".join(f"{item.consumer}: {item}" for item in items))
+                self._fallback_summary_logged = True
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""

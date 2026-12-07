@@ -118,7 +118,7 @@ def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch
     ('native', 'world.host.non_recordable', 'native_element/demo'),
 ])
 def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
-    from unienv_sim import HostConfig, SelectionError
+    from unienv_sim import HostConfig, UnsupportedError
 
     outputs = {'rgb': {'variant': 'reference.bad', 'unknown': 'missing-backend'}.get(case)}
     if case == 'overlay':
@@ -130,7 +130,7 @@ def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
         from unienv_sim import NativeElement
 
         world.scene.add(NativeElement('demo', 'reference', 'demo', callback=lambda ctx, element: None), owner='test')
-    with pytest.raises(SelectionError) as exc:
+    with pytest.raises(UnsupportedError) as exc:
         world.freeze_scene()
     item, = exc.value.items
     assert (item.rule_id, item.subject_id, item.category) == (rule, subject, 'refused')

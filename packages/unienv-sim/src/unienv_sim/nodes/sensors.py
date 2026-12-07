@@ -7,8 +7,10 @@ import math
 import numpy as np
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
+from ..errors import unsupported
 from ..scene import NativeElement, Pose
 from ..state.kinematics import _cross, _rotate, compose_pose
+from ..world._build_report import SENSOR_RULES
 from .generic import _GenericNode, _match
 
 _IDENTITY = Pose()
@@ -43,7 +45,9 @@ class _Sensor(_GenericNode):
         if self.name in world._sensor_choices:
             raise ValueError(f"Duplicate sensor node name {self.name!r}")
         if self.computed == "derived" and self._sensor_kind not in world.capabilities.derived_sensors:
-            raise ValueError(f"{world.backend_name!r} does not provide derived {self._sensor_kind} readings")
+            raise unsupported(SENSOR_RULES, "sensor.unsupported", f"sensor/{self.name}",
+                              f"{world.backend_name!r} does not provide derived {self._sensor_kind} readings",
+                              subject=self.name, consumer=f"{world.backend_name}:physics", role="physics")
         world._sensor_choices[self.name] = {"kind": self._sensor_kind, "computed": self.computed,
                                             "implementation": f"{type(self).__module__}:{type(self).__qualname__}",
                                             "config": config}

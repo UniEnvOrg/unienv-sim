@@ -16,6 +16,7 @@ from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
 from ..assets.convert import AssetError
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..errors import UnsupportedError, unsupported
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
 from ..scene.alternatives import Alternatives, SelectionError, check_override_keys
@@ -30,7 +31,6 @@ from ._build_report import (
     DEFORMABLE_RULES,
     OUTPUT_RULES,
     OVERRIDE_RULES,
-    SLOT_RULES,
     WORLD_RULES,
     BuildReport,
     output_id,
@@ -142,8 +142,7 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
 
 
 def _refuse(rules, rule, subject, message, *, consumer, role):
-    item = rules.decide(rule, subject, detail=message, consumer=consumer, role=role)
-    raise SelectionError(message, items=(item,))
+    raise unsupported(rules, rule, subject, message, consumer=consumer, role=role)
 
 
 def _physics_checks(scene, spec, num_envs, device):
@@ -164,7 +163,7 @@ def _physics_checks(scene, spec, num_envs, device):
     def refuse_deformable(entity, message):
         item = DEFORMABLE_RULES.decide("deformable.unsupported", f"deformable/{entity.name}", subject=entity.name,
                                        consumer=f"{spec.name}:physics", role="physics", detail=message)
-        raise SelectionError(message, items=(item,))
+        raise UnsupportedError(message, items=(item,))
 
     for entity in scene.deformables:
         from ..assets.deformables import validate_deformable_spec
@@ -409,15 +408,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
     if playback_modes is None:
         _physics_checks(scene, spec, num_envs, device)
-        try:
-            modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
-        except ValueError as exc:
-            for slot in scene.slots:
-                modes_supported = spec.physics.capabilities.slot_modes
-                if (slot.mode is None and not modes_supported) or (slot.mode is not None and slot.mode not in modes_supported):
-                    ledger.add(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", subject=slot.name,
-                                                 detail=str(exc), consumer=f"{physics}:physics", role="physics"))
-            raise
+        modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
     else:
         modes = playback_modes
 
@@ -491,10 +482,13 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     r_hosts = {name: by_backend(name, render_host if name == default else None) for name in render_specs}
     if r_hosts.get(physics) is not None:
         if p_host is not None and r_hosts[physics] != p_host:
-            raise ValueError("Fused physics and render roles must use the same host")
+            _refuse(WORLD_RULES, "world.host.conflict", "world/host",
+                    "Fused physics and render roles must use the same host", consumer=physics, role="physics")
         p_host = r_hosts[physics]
     if spec.physics.world_type not in {"world", "funcworld"}:
-        raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
+        _refuse(WORLD_RULES, "world.adapter.unsupported", "world/adapter",
+                f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented",
+                consumer=physics, role="physics")
 
     from .graphics import configure_graphics
 
@@ -581,7 +575,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     def refuse_asset(feature, entity, message):
         item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
                                   detail=message, consumer=f"{physics}:physics", role="physics")
-        raise SelectionError(message, items=(item,))
+        raise UnsupportedError(message, items=(item,))
 
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
@@ -690,7 +684,9 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
         if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
                 or not is_integer_multiple(scene.control_dt, world.world_timestep)):
-            raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
+            _refuse(WORLD_RULES, "world.timestep.unsupported", "world/timestep",
+                    f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}",
+                    consumer=physics, role="physics")
         world.physics_assets, world.visual_assets = handles[physics]
         world._configure_slot_layouts(split)
         for name, r in render_specs.items():
@@ -857,8 +853,10 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         for node in accepted:
             for component in node.get_nodes_by_type(Component):
                 if component.role == "physics" and not is_hosted_safe(component):
-                    raise ValueError(f"{world.backend_name}: {component.kind} provider is local-only; "
-                                     "resolve_component(world, kind) selects a hosted provider when available")
+                    _refuse(WORLD_RULES, "world.component.local_only", f"component/{component.kind}",
+                            f"{world.backend_name}: {component.kind} provider is local-only; "
+                            "resolve_component(world, kind) selects a hosted provider when available",
+                            consumer=world.backend_name, role="physics")
     tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
