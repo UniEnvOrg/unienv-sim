@@ -66,6 +66,8 @@ class Hosting:
     #: The package extra that installs the simulator itself (installed only where it is hosted).
     extras: Optional[str] = "sim"
     docker: Optional[str] = None
+    #: Extra container environment when the caller requests a GPU.
+    docker_gpu_env: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

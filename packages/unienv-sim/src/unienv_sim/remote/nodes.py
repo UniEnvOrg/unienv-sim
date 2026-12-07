@@ -1,7 +1,6 @@
 """Host-local node factories and placement. The wire carries IDs and JSON only."""
 from __future__ import annotations
 
-from contextlib import nullcontext
 
 from unienv_interface.world import WorldNode
 
@@ -137,14 +136,13 @@ class HostNodes:
         return result
 
     def build_render(self):
-        # Blender tracks native datablocks created here so reload/close releases them.
-        with getattr(self.world, "_own_native_changes", nullcontext)():
+        with self.world.native_changes():
             for node in self.nodes.values():
                 node.after_build()
 
     def before_render(self, requests, mask):
         hooks = [node.before_render for node in self.nodes.values() if callable(getattr(node, 'before_render', None))]
         if hooks:
-            with getattr(self.world, "_own_native_changes", nullcontext)():
+            with self.world.native_changes():
                 for callback in hooks:
                     callback(requests, mask=mask)

@@ -55,6 +55,6 @@ BACKEND = BackendSpec(
                       native_elements={"compositor": "unienv_sim_blender.native_elements:compositor"},
                       host_nodes={"studio_exposure": "unienv_sim_blender.host_nodes:StudioExposure"}),
     native_options_schema="unienv_sim_blender:native_options_blender.json",
-    hosting=Hosting(python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
+    hosting=Hosting(docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"}, python=">=3.13,<3.14", extras="sim"), native_handle="bpy.types.Scene",
     verified_with={"bpy": "5.3.0", "OpenEXR": "3.5.5"},
 )

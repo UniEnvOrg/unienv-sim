@@ -127,7 +127,7 @@ class BlenderRenderer(Renderer):
         return {name: {block.as_pointer() for block in getattr(self._bpy.data, name)} for name in _DATA}
 
     @contextmanager
-    def _own_native_changes(self):
+    def native_changes(self):
         before = self._snapshot()
         try:
             yield

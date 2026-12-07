@@ -597,6 +597,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
     from unienv_sim.remote import launch
+    from unienv_sim.plugins.spec import Hosting
 
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
     commands = []
@@ -617,7 +618,8 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     session.config = HostConfig(docker="smoke:local", gpus="device=0")
     session.client = None
     try:
-        session._launch(SimpleNamespace(name="blender"))
+        session._launch(SimpleNamespace(name="test-renderer", hosting=Hosting(
+            docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"})))
         cmd = commands[0]
         assert cmd[cmd.index("--gpus") + 1] == "device=0"
         assert "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics" in cmd

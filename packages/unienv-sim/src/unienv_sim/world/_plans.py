@@ -6,6 +6,7 @@ particular, native report rows are updated in place when the handles bind.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -140,6 +141,10 @@ class RenderInputs:
         self.segmentation = plan.segmentation
         if plan.native is not None:
             self._set_native(plan.native)
+
+    def native_changes(self):
+        """Scope native edits made by hosted renderer nodes (default: no extra ownership)."""
+        return nullcontext()
 
     def lighting(self, variant: str) -> ResolvedLighting:
         """The resolved lighting plan for a routed variant, before native application."""
