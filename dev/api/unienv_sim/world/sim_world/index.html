@@ -2086,6 +2086,8 @@
       
         
       
+        
+      
     
     
     
@@ -2153,6 +2155,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -10239,7 +10269,8 @@ mode must create all variants. The canonical state exposes only the active one.<
     <div class="doc doc-contents ">
 
         <p>L0 + L1 state, batched, cached until the next step or write. With <code>mask</code>, only the
-selected envs' rows, in env order.</p>
+selected envs' rows, in env order. The returned mappings can be edited independently
+of the world's cache. Array leaves can be shared; treat them as read-only.</p>
 
 
     </div>

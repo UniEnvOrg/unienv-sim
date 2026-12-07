@@ -2204,6 +2204,8 @@
       
         
       
+        
+      
     
     
     
@@ -2271,6 +2273,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7483,9 +7513,12 @@ positional arguments, and add standalone files or corpus roots with <code>--sour
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span>--host-env<span class="w"> </span><span class="nv">isaaclab</span><span class="o">=</span>unienv-sim-isaac<span class="w"> </span>--host-env<span class="w"> </span>isaaclab-newton<span class="o">=</span>unienv-sim-newton<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span>--samples<span class="w"> </span><span class="m">4</span><span class="w"> </span>--out<span class="w"> </span>reports/loaded-parity.json
 </code></pre></div>
-<p>Each backend has one worker. With <code>--host-env BACKEND=ENV</code> it reuses one
-native host for that backend's whole matrix; source packages and the derivative
-cache must be readable in the host. Only set <code>OMNI_KIT_ACCEPT_EULA=YES</code> if you
+<p>Each asset/backend pair runs serially in a fresh subprocess. With
+<code>--host-env BACKEND=ENV</code>, each pair also gets a fresh native host, so native
+allocators and asset caches cannot accumulate across a sweep. Source packages
+and the derivative cache must be readable in the host. <code>--timeout</code> limits each
+asset worker (and, separately, native host startup). This isolation trades
+repeated simulator startup for bounded process lifetime. Only set <code>OMNI_KIT_ACCEPT_EULA=YES</code> if you
 accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.</p>
 <p>The JSON report (<code>schema: 1</code>) contains one <code>reports</code> row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
@@ -7495,8 +7528,9 @@ is distinct from a demonstrated upstream limitation. Discovery can also find
 non-standalone MJCF fragments; those are retained as failed inputs with a
 <code>non_standalone_candidate</code> cause. A missing dependency is an <code>asset_defect</code>;
 checks without an established explanation remain <code>unexplained</code>. The exit
-status is nonzero on a mismatch, failed load, or worker interruption. After an
-interruption, unrun inputs are marked incomplete, not failed. Use
+status is nonzero on a mismatch, failed load, or worker interruption. An interrupted pair is marked incomplete, not failed; later pairs still run.
+The report is published periodically, after each backend, and at completion.
+On SIGTERM it saves every completed pair before exiting. Use
 <code>--require-coverage</code> to also require that all requested observations were available.
 A skipped operation, such as a motor response for a rigid box without actuators,
 is not a missing observation.</p>

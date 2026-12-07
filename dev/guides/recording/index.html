@@ -2193,6 +2193,8 @@
       
         
       
+        
+      
     
     
     
@@ -2260,6 +2262,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7312,6 +7342,10 @@
 
 <h1 id="recording-and-replay">Recording and replay<a class="headerlink" href="#recording-and-replay" title="Permanent link">&para;</a></h1>
 <p>Use <code>RecordingNode</code> with <code>make_env</code>. The node stores <strong>state as the source of truth</strong> in UniEnvPy's segmented <code>ReplayBuffer</code>. Install the <code>unienv-sim[recording]</code> extra and use a UniEnvPy release or checkout with ReplayBuffer episode records and the LeRobot writer. Recording-only dependencies are loaded when you record or export, not when you import the simulator.</p>
+<p>The recorder writes bounded HDF5 blocks to hidden staging directories alongside
+the requested output. A completed episode is published with an atomic rename.
+Unfinished episodes are not replayable; a later recorder removes abandoned
+staging but does not touch other active recorders or completed episodes.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordingNode</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">record</span> <span class="o">=</span> <span class="n">RecordingNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">directory</span><span class="o">=</span><span class="s2">"runs/reach"</span><span class="p">,</span> <span class="n">observations</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"L1"</span><span class="p">,</span>

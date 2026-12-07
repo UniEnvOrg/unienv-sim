@@ -2086,6 +2086,8 @@
       
         
       
+        
+      
     
     
     
@@ -2153,6 +2155,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7397,7 +7427,8 @@
 <p><code>observations</code> selects non-image observations (all, none, or top-level
 keys); <code>video</code> selects RGB camera names. RGB is never requested otherwise.
 Use <code>include_render=True</code> when runtime edits will be made after reset even
-though none of the authored specs has <code>runtime_control=True</code>.</p>
+though none of the authored specs has <code>runtime_control=True</code>. Frames are
+staged in bounded blocks and the episode becomes readable only at completion.</p>
 
 
 

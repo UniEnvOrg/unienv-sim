@@ -2171,6 +2171,8 @@
       
         
       
+        
+      
     
     
     
@@ -2238,6 +2240,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7334,7 +7364,9 @@
 <ul>
 <li>Drawings never reach <code>rgb</code>.</li>
 <li>Persistent drawings (<code>persistent=True</code>) stay until <code>clear(name)</code>; transient ones last one control frame, so issue them from a node's step hook if they should appear in that step's camera observation.</li>
-<li>The overlay needs <code>rgb</code>, <code>depth</code> and camera intrinsics (explicit <code>Intrinsics</code> or a registered preset). It runs in NumPy on CPU, or in Warp on CUDA with the <code>overlay</code> extra.</li>
+<li>The overlay needs <code>rgb</code>, <code>depth</code> and camera intrinsics (explicit <code>Intrinsics</code> or a registered preset). It runs on CPU with NumPy. The <code>overlay</code> extra also enables tiled Warp for
+  large CPU draws and CUDA compositing. The first Warp draw may compile a kernel.
+  Set <code>UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY=1</code> to force NumPy on CPU.</li>
 </ul>
 <h2 id="the-viewer">The viewer<a class="headerlink" href="#the-viewer" title="Permanent link">&para;</a></h2>
 <p>Install the <code>viz</code> extra. The viewer serves a page on <code>127.0.0.1</code>; on a remote machine, forward the port over SSH (<code>ssh -L 8080:127.0.0.1:8080 host</code>) rather than opening it publicly.</p>
@@ -7375,6 +7407,8 @@
 <li>In the viewer process, rebuild the scene without rendering via <code>Viewer.from_scene(scene, num_envs=..., mask=...)</code>, subscribe with a <code>RemoteClient</code>, and call <code>viewer.update_remote(info["viewer"], observation=..., reward=...)</code> for each step event.</li>
 </ul>
 <p>Match the viewer's env selection to the streamed mask. Camera images are streamed only when you list cameras, so a training host renders nothing extra. Keep a <code>world.viz.subscribe()</code> open on the simulator if the remote viewer is the only debug-drawing consumer.</p>
+<p>For large grids, <code>Viewer(..., instanced=True)</code> batches visual links. Instancing is
+opt-in: the default preserves individual Viser handles and picking behaviour.</p>
 
 
 

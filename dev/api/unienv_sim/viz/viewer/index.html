@@ -2086,6 +2086,8 @@
       
         
       
+        
+      
     
     
     
@@ -2153,6 +2155,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7622,8 +7652,9 @@
 the GUI reset/pause/single-step controls, advances the provided env, and
 publishes that state. The GUI callbacks never touch the simulator thread.
 A standalone viewer (no env) is read-only, including when fed state remotely.
-For large grids, <code>instanced=True</code> uses one Viser instanced GLB per visual
-link rather than independent handles. Single-env selection uses handles.</p>
+Large grids can opt into one Viser instanced GLB per visual link with
+<code>instanced=True</code>. By default, individual handles preserve picking and
+per-env scene paths. Single layout always uses individual handles.</p>
 
 
 

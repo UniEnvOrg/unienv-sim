@@ -2086,6 +2086,8 @@
       
         
       
+        
+      
     
     
     
@@ -2153,6 +2155,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7324,7 +7354,8 @@
 
         <p>Return a new RGB image batch. Depth is metres along +z (+inf for background).</p>
 <p>Poses and images are packed in <code>env_ids</code> order. Use Warp on the input CUDA
-device (or an explicitly selected CUDA device), and NumPy for CPU images.
+device (or an explicitly selected CUDA device). On CPU, use tiled Warp for
+large draws when installed, and NumPy otherwise.
 The nearest debug surface alone blends over the original RGB using its alpha
 per 2x2 coverage sample. Samples share the original scene pixel's depth.</p>
 

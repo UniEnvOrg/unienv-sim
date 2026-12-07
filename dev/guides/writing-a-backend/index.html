@@ -2243,6 +2243,8 @@
       
         
       
+        
+      
     
     
     
@@ -2310,6 +2312,34 @@
     
   
     Control Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/core-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Performance
   
 
     
@@ -7614,7 +7644,11 @@ See the <a href="../asset-overrides/#distributions-in-overrides">override suppor
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">[project.optional-dependencies]</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">sim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"my-simulator&gt;=1.0"</span><span class="p">]</span><span class="w">    </span><span class="c1"># installed only where the simulator runs</span>
 </code></pre></div>
-<p>For experiments, <code>register(BACKEND)</code> registers a spec at runtime with the same checks; it is then listed as <code>unregistered</code>.</p>
+<p>For experiments, <code>register(BACKEND)</code> registers a spec at runtime with the same checks; it is then listed as <code>unregistered</code>.
+Installed entry-point and version metadata are cached per import search path. Normal wheel installs,
+upgrades and removals change an import directory and invalidate the cache. Use
+<code>unienv_sim.plugins.refresh_plugins()</code> for in-place metadata edits that do not change that directory.
+Runtime registrations and <code>UNIENV_SIM_DISABLE</code> changes are applied immediately.</p>
 <h2 id="using-it">Using it<a class="headerlink" href="#using-it" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="sd">"""Register the teleport backend at runtime and use it like any other backend."""</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
