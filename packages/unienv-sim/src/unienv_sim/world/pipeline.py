@@ -534,40 +534,46 @@ class RenderPipeline(RuntimeRenderControl):
     def observation(self, camera, outputs):
         """Flush all due cameras together, then return dense observations for WorldEnv."""
         if self._pending:
-            pending = self._pending
-            ids = sorted(set().union(*pending.values()))
-            mask = None
-            if len(ids) != self.world.batch_size:
-                npmask = np.zeros(self.world.batch_size, dtype=bool)
-                npmask[ids] = True
-                mask = self.world.backend.asarray(npmask, device=self.world.device)
-            requests = {}
-            for cam, key in pending:
-                requests.setdefault(cam, []).append(key)
-            frames, selected = self._render(requests, mask)
             xp, device = self.world.backend, self.world.device
-            for item, wanted in pending.items():
-                cam, key = item
-                value = frames[cam][key]
-                if not xp.is_backendarray(value):
-                    # xbarray performs device-aware conversion (DLPack when possible).
-                    value = xp.from_other_backend(get_backend_from_tensor(value), value)
-                _, dtype = _output_spec(self._cameras[cam], key, xp)
-                value = xp.asarray(value, dtype=dtype, device=device)
-                rows = selected[item]
-                cache = self._cache.get(item)
-                if len(rows) == self.world.batch_size and len(wanted) == len(rows):
-                    cache = xp.asarray(value, copy=True)
-                else:
-                    if cache is None:
-                        fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
-                        shape = (self.world.batch_size, *value.shape[1:])
-                        cache = xp.zeros(shape, dtype=value.dtype, device=device) + fill
-                    take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
-                    if len(take):
-                        dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)
-                        src = xp.asarray(take, dtype=xp.default_index_dtype, device=device)
-                        cache = xp.at(xp.asarray(cache, copy=True))[dest].set(value[src])
-                self._cache[item] = cache
+            groups = {}
+            for item, wanted in self._pending.items():
+                # Preserve the rows due for each camera/output. Taking the union
+                # would make renderers draw outputs whose pixels are then discarded.
+                groups.setdefault(frozenset(wanted), []).append(item)
+            for wanted, items in groups.items():
+                mask = None
+                if len(wanted) != self.world.batch_size:
+                    npmask = np.zeros(self.world.batch_size, dtype=bool)
+                    npmask[sorted(wanted)] = True
+                    mask = xp.asarray(npmask, device=device)
+                requests = {}
+                for cam, key in items:
+                    requests.setdefault(cam, []).append(key)
+                frames, selected = self._render(requests, mask)
+                for item in items:
+                    cam, key = item
+                    value = frames[cam][key]
+                    if not xp.is_backendarray(value):
+                        # xbarray performs device-aware conversion (DLPack when possible).
+                        value = xp.from_other_backend(get_backend_from_tensor(value), value)
+                    _, dtype = _output_spec(self._cameras[cam], key, xp)
+                    value = xp.asarray(value, dtype=dtype, device=device)
+                    rows = selected[item]
+                    if len(rows) == self.world.batch_size:
+                        cache = xp.asarray(value, copy=True)
+                    else:
+                        cache = self._cache.get(item)
+                        if cache is None:
+                            fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
+                            shape = (self.world.batch_size, *value.shape[1:])
+                            cache = xp.zeros(shape, dtype=value.dtype, device=device) + fill
+                        elif len(rows):
+                            # Never mutate an observation already returned to a caller.
+                            cache = xp.asarray(cache, copy=True)
+                        if len(rows):
+                            # _render can only narrow the mask (e.g. for split renderers).
+                            dest = xp.asarray(rows, dtype=xp.default_index_dtype, device=device)
+                            cache = xp.at(cache)[dest].set(value)
+                    self._cache[item] = cache
             self._pending = {}
         return {key: self._cache[camera, key] for key in outputs}

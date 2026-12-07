@@ -123,6 +123,34 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
                                                          "render_device": None, "render_gpu": None}
 
 
+def test_camera_observations_preserve_due_masks_and_batch_identical_rows():
+    class Rows(Recorder):
+        def render(self, requests, mask=None):
+            self.calls.append((requests, mask.tolist()))
+            return {name: {key: np.full((mask.sum(), 4, 6, 3) if key == "rgb" else (mask.sum(), 4, 6),
+                                        len(self.calls), np.uint8 if key == "rgb" else np.float32)
+                           for key in outputs} for name, outputs in requests.items()}
+
+    world = EmptyWorld(SceneSpec(.1, cameras=[
+        CameraSpec("front", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "split.near", "depth": "split.near"}),
+        CameraSpec("side", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "split.near"}),
+    ]))
+    r = Rows()
+    pipe = RenderPipeline(world, {"split": r}, render_mask=np.array([True, False, True]))
+    first, second = (np.array(mask) for mask in ([True, False, False], [False, True, True]))
+    pipe.schedule("front", ["rgb"], first)
+    pipe.schedule("front", ["depth"], second)
+    pipe.schedule("side", ["rgb"], first)
+    frame = pipe.observation("front", ["rgb", "depth"])
+    assert r.calls == [({"front": {"rgb": "near"}, "side": {"rgb": "near"}}, [True, False, False]),
+                       ({"front": {"depth": "near"}}, [False, False, True])]
+    np.testing.assert_array_equal(frame["rgb"][:, 0, 0, 0], (1, 0, 0))
+    np.testing.assert_array_equal(frame["depth"][:, 0, 0], (np.nan, np.nan, 2))
+    pipe.schedule("front", ["rgb"], second)
+    np.testing.assert_array_equal(pipe.observation("front", ["rgb"])["rgb"][:, 0, 0, 0], (1, 0, 3))
+    np.testing.assert_array_equal(frame["rgb"][:, 0, 0, 0], (1, 0, 0))
+
+
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])
 def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     class MaskedRenderer(Recorder):
