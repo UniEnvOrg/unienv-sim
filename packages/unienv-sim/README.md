@@ -188,9 +188,9 @@ The generic controller warm start is `state[entity]["controller"][node_name]`,
 a batched array of the last joint solution in canonical controlled joint order.
 It starts from current joints on reset, and the portable solver considers the
 saved candidate alongside current joints. To expose this optional L1 field,
-wrap the backend's state space with `_with_controller_space`, overlay state
-with `_with_controller_state(native_state, mask)` **outside** the native cache,
-and use `_stage_controller_write(fields, mask)` to get the remaining native
+wrap the backend's state space with `overlay_controller_space`, overlay state
+with `overlay_controller_state(native_state, mask)` **outside** the native cache,
+and use `stage_controller_write(fields, mask)` to get the remaining native
 fields and a commit callback. Invoke the callback after the native write
 succeeds. The reference and MuJoCo backends implement these helpers; backends
 without them can run the controller but cannot record/restore its warm start.
