@@ -111,14 +111,21 @@ def _run(args):
 
     for backend in backends:
         get_backend(backend)
-    host_envs = {}
-    devices = {}
-    for keys, store in ((args.host_env, host_envs), (args.backend_device, devices)):
+    host_envs, host_pythons, devices = {}, {}, {}
+    for keys, store in ((args.host_env, host_envs), (getattr(args, 'host_python', ()), host_pythons),
+                        (args.backend_device, devices)):
         for definition in keys:
             key, _, value = definition.partition('=')
             if key not in backends or not value:
                 raise ValueError(f'Expected backend=value for an active backend, got {definition!r}')
             store[key] = value
+    if overlap := host_envs.keys() & host_pythons.keys():
+        raise ValueError(f'Choose either --host-env or --host-python for {", ".join(sorted(overlap))}')
+    for backend, value in host_pythons.items():
+        path = Path(value).expanduser()
+        if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
+            raise ValueError(f'{backend}: --host-python must be an absolute executable path, got {value!r}')
+        host_pythons[backend] = str(path)  # Keep the interpreter's environment symlink.
     args.out.parent.mkdir(parents=True, exist_ok=True)
     reports = []
     interrupted = False
@@ -135,6 +142,8 @@ def _run(args):
                 config = {'backend': backend, 'device': devices.get(backend, args.device),
                           'timeout': args.timeout, 'visual': args.visuals,
                           'samples': args.samples, 'seed': args.seed}
+                if backend in host_pythons:
+                    config['host_python'] = host_pythons[backend]
                 for path in paths:
                     report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
                     interrupted |= any(item['status'] == 'unavailable' and item.get('cause') in _WORKER_FAILURES
@@ -160,18 +169,21 @@ def _run_asset(tmp, config, host_env):
     from contextlib import ExitStack
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
+    host_python = config.get('host_python')
+    config = {k: v for k, v in config.items() if k != 'host_python'}
     request, result = tmp / 'request.json', tmp / 'result.json'
     result.unlink(missing_ok=True)
     try:
         with ExitStack() as stack:
-            if host_env:
+            if host_env or host_python:
                 # Own the host outside the timed worker. A dead or wedged asset
                 # worker cannot strand a native process and its GPU allocations.
                 from ..plugins import get_backend
                 from ..remote import HostConfig
                 from ..remote.launch import Session
 
-                host = Session(get_backend(backend), HostConfig(env=host_env, startup_timeout=timeout, call_timeout=timeout),
+                host = Session(get_backend(backend), HostConfig(env=host_env, interpreter=host_python,
+                                                                startup_timeout=timeout, call_timeout=timeout),
                                kill_on_owner_exit=True)
                 stack.callback(host.close)
                 config = {**config, 'address': host.address}

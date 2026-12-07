@@ -91,20 +91,24 @@ an asset's canonical IR. This is separate from portable file parity and the
 corpus `load` smoke test. Pass manifest paths or package directories as
 positional arguments, and add standalone files or corpus roots with `--source`:
 
-Run the command once per backend with the interpreter where you installed it.
-For example, set `ISAAC_PYTHON` to the absolute path to the Kit interpreter:
+Run the command once per backend. When the backend and canonical importer
+share an environment, invoke its Python directly. Otherwise run from an
+environment with the canonical importer (MuJoCo 4 for MJCF) and set
+`--host-python BACKEND=/ABS/PYTHON`. For example, set `ISAAC_PYTHON` to the
+absolute path to Kit's Python and `IMPORT_PYTHON` to the MuJoCo 4 Python:
 
 ```bash
-"$ISAAC_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
+"$IMPORT_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
   --source "$MENAGERIE_DIR" --pattern 'franka_fr3/fr3.xml' \
-  --backends isaaclab --device cuda:0 \
+  --backends isaaclab --host-python "isaaclab=$ISAAC_PYTHON" --device cuda:0 \
   --samples 4 --out reports/loaded-parity-isaaclab.json
 ```
 
 Each asset/backend pair runs serially in a fresh subprocess, so native
-allocators and asset caches cannot accumulate across a sweep. Source packages
-and the derivative cache must be readable by the worker. `--timeout` limits
-its runtime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
+allocators and asset caches cannot accumulate across a sweep. An explicitly
+hosted backend starts a separate host for each pair. The worker and host must
+be able to read the source packages and shared derivative cache. `--timeout`
+limits the worker's runtime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
 accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
