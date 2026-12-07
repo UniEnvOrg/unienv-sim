@@ -7,13 +7,12 @@ import math
 import genesis as gs
 import numpy as np
 import torch
-
 from genesis.utils.geom import quat_to_R
-from unienv_sim.world.pipeline import _output_spec
-from unienv_sim.world.segmentation import SEG_OUTPUTS
-
+from unienv_sim.scene.intrinsics import is_valid_pinhole_camera
 from unienv_sim.scene.sample import SceneSample
+from unienv_sim.world.camera_outputs import camera_output_space
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from .._segmentation import Segmentation
 from ..spec import BACKEND
@@ -35,12 +34,12 @@ class Cameras:
         self._pixel_maps = {}
         self.normal_rays = {}
         cap = BACKEND.render.capabilities
-        self.routes = {c.name: {(key, v) for key, v in getattr(world, "_render_routes", {}).get(c.name, ())
+        self.routes = {c.name: {(key, v) for key, v in world.render_plan.routes.get(c.name, ())
                                 if key != "rgb_debug"} for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for _, v in route}
         self.segmentation = Segmentation(world, self.routes)
-        if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
+        if any(world.device.type not in cap.for_variant(v).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self._rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self._pending_rigs = {}
@@ -80,8 +79,7 @@ class Cameras:
             if isinstance(intr, str):
                 raise ValueError(f"Genesis camera {name!r} requires explicit Intrinsics, not a preset")
             w, h = spec.resolution
-            if (not np.isfinite([intr.fx, intr.fy, intr.cx, intr.cy, spec.near, spec.far]).all()
-                    or min(intr.fx, intr.fy, spec.near) <= 0 or spec.far <= spec.near):
+            if not is_valid_pinhole_camera(spec):
                 raise ValueError(f"Invalid intrinsics or clipping planes for Genesis camera {name!r}")
             for variant in sorted({v for _, v in self.routes[name]}):
                 centered = np.allclose((intr.fx, intr.cx, intr.cy), (intr.fy, w / 2, h / 2), rtol=0., atol=1e-8)
@@ -195,7 +193,7 @@ class Cameras:
         return matrix
 
     def pack(self, name, key, variant, image, rows, *, host_rows=None, mixed=False):
-        shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+        shape, dtype = camera_output_space(self.cameras[name], key, self.world.backend)
         packed_on_host = False
         if isinstance(image, np.ndarray):
             if image.ndim == len(shape):  # offscreen GL squeezes one rendered environment
@@ -231,7 +229,7 @@ class Cameras:
                 if (key, variant) not in self.routes[name]:
                     raise ValueError(f"Genesis camera {name!r} did not enable {variant}.{key}")
                 if not len(rows):
-                    shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+                    shape, dtype = camera_output_space(self.cameras[name], key, self.world.backend)
                     data[name][key] = torch.empty((0, *shape), dtype=dtype, device=self.world.device)
             if len(rows):
                 for variant in set(keys.values()):

@@ -5,7 +5,7 @@ from functools import lru_cache
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
-from ..state.kinematics import _rotate
+from ..state.kinematics import rotate
 
 
 @lru_cache(maxsize=None)
@@ -56,7 +56,7 @@ def surfaces(kind, data, color):
         yield _arrow(data["start"], data["end"], data["width"]), color
     elif kind == "frame" and data["scale"] > 0:
         pose, scale = data["pose"], data["scale"]
-        directions = _rotate(pose[:, None, 3:], np.eye(3), NumpyComputeBackend)
+        directions = rotate(pose[:, None, 3:], np.eye(3), NumpyComputeBackend)
         for i, rgb in enumerate(np.eye(3)):
             yield _arrow(pose[:, :3], pose[:, :3] + directions[:, i] * scale, 0.06 * scale), (*rgb, 1)
     elif kind == "points" and data["size"] > 0:

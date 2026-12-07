@@ -1,7 +1,8 @@
 """Stable proxy for applying scene contributions before constructing a backend."""
 from ..scene.contributions import SceneContributions, SceneOpenError
 from ..viz.api import Viz
-from ._build_report import BuildReport
+from .build_report import BuildReport
+from .index import NativeBinding, _native_binding_row, _native_binding_unavailable
 from .sim_world import SimWorld
 
 
@@ -116,6 +117,19 @@ class _ComposedWorld:
     def close(self):
         if self._composed_world is not None:
             return self._composed_world.close()
+
+    def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:
+        world = self._composed_world
+        if world is None:
+            _native_binding_row(env_id, self.batch_size)
+            raise _native_binding_unavailable(self.backend_name, entity)
+        return world.native_binding(entity, env_id)
+
+    @property
+    def sensor_selections(self):
+        """Declarations collected before the native world is bound."""
+        world = self._composed_world
+        return world.sensor_selections if world is not None else self._composed_sensor_choices
 
     def __getattr__(self, name):
         if name.startswith(("__", "_composed_")):

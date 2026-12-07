@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..errors import UnsupportedError
-from ._build_report import OUTPUT_RULES, output_id
+from .build_report import OUTPUT_RULES, output_id
 from .segmentation import SEG_OUTPUTS, segmentation_sources
 
 
@@ -104,16 +104,3 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: invalid intrinsics or clipping planes for overlay")
     return routes
-
-
-def _output_spec(camera, output, xp):
-    w, h = camera.resolution
-    if output in {"rgb", "rgb_debug"}:
-        return (h, w, 3), xp.uint8
-    if output == "normals":
-        return (h, w, 3), xp.float32
-    if output == "depth":
-        return (h, w), xp.float32
-    if output in SEG_OUTPUTS:
-        return (h, w), xp.int32
-    raise ValueError(f"No array schema for camera output {output!r}")

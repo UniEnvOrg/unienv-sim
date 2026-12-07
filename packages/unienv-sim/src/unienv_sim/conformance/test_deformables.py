@@ -111,13 +111,13 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
         pytest.skip("requires cloth physics to probe rendering")
     d = DeformableSpec("soft", "cloth", ClothGrid((.5, .5), (4, 4)), pose=Pose((0., 0., 1.)), semantic="cloth")
     caps = role.capabilities
-    variants = [v for v in caps.renderers if caps.variants.get(v, caps).deformable_surfaces
-                and {"rgb", "depth", "seg_visual"} <= caps.variants.get(v, caps).outputs]
+    variants = [v for v in caps.renderers if caps.for_variant(v).deformable_surfaces
+                and {"rgb", "depth", "seg_visual"} <= caps.for_variant(v).outputs]
     if not variants:
         pytest.skip("needs RGB, depth and visual IDs from a deformable-surface renderer")
     cams = [CameraSpec(v, (64, 60), Intrinsics(60, 60, 32, 30),
                        outputs=dict.fromkeys(("rgb", "depth", "seg_visual", "seg_entity", "seg_class"), f"{sim_backend}.{v}"))
-            for v in variants if {"seg_class", "seg_entity"} <= caps.variants.get(v, caps).outputs]
+            for v in variants if {"seg_class", "seg_entity"} <= caps.for_variant(v).outputs]
     if not cams:
         pytest.skip("needs visual and derived segmentation levels")
     world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), render=sim_backend,

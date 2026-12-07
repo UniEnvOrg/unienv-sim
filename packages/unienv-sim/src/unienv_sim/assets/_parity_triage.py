@@ -6,7 +6,7 @@ def empty_mjcf_fragment(ir):
     from pathlib import Path
     from xml.parsers.expat import ExpatError
 
-    from .importers._common import read_xml
+    from .importers.primitives import read_xml
 
     provenance = ir.provenance
     if (provenance is None or provenance.source_format != 'mjcf' or not provenance.source_path

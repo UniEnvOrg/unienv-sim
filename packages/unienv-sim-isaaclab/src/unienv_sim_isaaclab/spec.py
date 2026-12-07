@@ -1,7 +1,7 @@
 """Simulator-free registration, including on an orchestration host."""
 from functools import partial
 
-from unienv_sim.assets._loss_policy import register_transport_rules
+from unienv_sim.assets.loss_policy import register_transport_rules
 from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
@@ -13,10 +13,6 @@ register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_tr
 
 
 PYTHON_VERSION = (3, 12)
-# Older core builds add the compatibility section via IsaacWorld.build_report.
-REPORT_SECTIONS = ({"report_sections": "unienv_sim_isaaclab._report:report_sections"}
-                   if hasattr(BackendSpec, "report_sections") else {})
-
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, dome=frozenset({"uniform", "texture"}),
@@ -36,7 +32,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
-            worlds_per_process=1, tendons=True, loop_closures=True,
+            worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
                                            | ({"limits", "rest_interval"} if renderer == "warp" else set())),
@@ -61,21 +57,22 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
-                          splats=not rtx, splat_outputs=frozenset({"rgb"}) if not rtx else None,
+                          splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
                                            | ({"normals"} if renderer == "warp" else set())),
                           seg_levels=frozenset({"entity", "link", "visual"})),
-                          ("usd",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
+                          ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
             "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
+        parity_rule_tables=('unienv_sim_isaaclab._parity:PHYSICS_RULES', 'unienv_sim_isaaclab._parity:RENDER_RULES'),
         native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
         prepare_assets=f"unienv_sim_isaaclab._runtime:{prepare}",
-        **REPORT_SECTIONS,
+        report_sections="unienv_sim_isaaclab._report:report_sections",
     )
 
 

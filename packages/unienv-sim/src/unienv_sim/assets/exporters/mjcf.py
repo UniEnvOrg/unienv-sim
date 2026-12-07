@@ -16,7 +16,7 @@ from .._kinematics import compose, quaternion, tensor
 from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
-from ._common import Output, group_excluded, groups_for
+from .primitives import Output, collision_groups_exclude, groups_for
 from ._mesh import collision_mesh, geometry, image, material, material_color, visuals
 
 
@@ -348,7 +348,7 @@ def collision_masks(out):
         return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
     if len(unique) <= 31:
         bits = {g: 1 << i for i, g in enumerate(unique)}
-        masks = {g: (bits[g], sum(bits[h] for h in unique if not group_excluded(filt.group_exclusions, g, h)))
+        masks = {g: (bits[g], sum(bits[h] for h in unique if not collision_groups_exclude(filt.group_exclusions, g, h)))
                  for g in unique}
         return {key: masks[g] for key, g in signatures.items()}, sorted(excluded)
     from itertools import combinations
@@ -359,7 +359,7 @@ def collision_masks(out):
     for (link, _), g in signatures.items():
         memberships.setdefault(link, set()).add(g)
     for a, b in combinations(memberships, 2):
-        checks = {group_excluded(filt.group_exclusions, x, y) for x in memberships[a] for y in memberships[b]}
+        checks = {collision_groups_exclude(filt.group_exclusions, x, y) for x in memberships[a] for y in memberships[b]}
         if checks == {True}:
             excluded.add(tuple(sorted((a, b))))
         elif len(checks) > 1 and tuple(sorted((a, b))) not in excluded:

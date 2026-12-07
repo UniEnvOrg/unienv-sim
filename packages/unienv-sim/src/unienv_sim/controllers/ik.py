@@ -1,5 +1,7 @@
 """Portable bounded pose IK: JAX/PyRoki, with a dependency-free NumPy implementation."""
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
+
 from dataclasses import replace
 from importlib.util import find_spec
 from tempfile import TemporaryDirectory
@@ -7,8 +9,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
-from ..state.kinematics import _joint_motion, compose_pose
-from ._ik_model import SCALAR, IKModel
+from ..state.kinematics import joint_motion, compose_pose
+from .ik_model import IKModel
 
 
 def _residual(actual, target, xp, rotation_weight):
@@ -163,7 +165,7 @@ class PyRokiIK(_BoundedIK):
         model = self.model
         # Generalized uncommanded coordinates (e.g. a free pelvis) are supplied as live
         # per-row joint transforms. Only scalar coordinates are optimized by the controller.
-        self._frozen = tuple(j for j in model.ir.movable_joints if j.type not in SCALAR)
+        self._frozen = tuple(j for j in model.ir.movable_joints if j.type not in SCALAR_JOINT_TYPES)
         fixed_names = {j.name for j in self._frozen}
         urdf_ir = replace(model.ir, joints=tuple(replace(j, type="fixed") if j.name in fixed_names else j
                                                  for j in model.ir.joints))
@@ -223,7 +225,7 @@ class PyRokiIK(_BoundedIK):
         transforms = []
         for j in self._frozen:
             start, width, _, _ = self.model.slices[j.name]
-            motion = _joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
+            motion = joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
             origin = np.asarray((*j.origin.position, *j.origin.quat), dtype=q.dtype)
             transforms.append(compose_pose(origin, motion)[:, [3, 4, 5, 6, 0, 1, 2]])
         frozen = np.stack(transforms, axis=1) if transforms else np.empty((len(q), 0, 7), dtype=q.dtype)

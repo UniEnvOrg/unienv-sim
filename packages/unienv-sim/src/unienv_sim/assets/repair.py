@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .convert import Diagnostic, native_exception
-from .importers._common import rotation, tensor_components, vec
+from .importers.primitives import rotation, tensor_components, vec
 from .importers.urdf import mesh_properties, primitive_properties
 from .ir import AssetIR, Ellipsoid, Inertial, Mesh, Plane, TriangleMesh
 from .validate import _tensor_problem

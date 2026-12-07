@@ -3,7 +3,7 @@ from collections.abc import Mapping
 
 import numpy as np
 from unienv_sim.components import VisualMaterials as VisualMaterialsContract
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 
 from .segmentation import canonical_geom_name
 
@@ -23,16 +23,15 @@ class VisualMaterials(VisualMaterialsContract):
 
     def _renderer(self):
         pipeline = self.world.render_pipeline
-        if pipeline is None or not self.world._compiled:
+        if pipeline is None or not self.world.is_built:
             raise ValueError("VisualMaterials needs a built render role")
-        variants = {r[1] for routes in pipeline._routes.values() for r in routes.values()
-                    if r is not None and r[0] == self.backend_name}
+        variants = pipeline.routed_variants(self.backend_name)
         variant = self.variant
         if variant is None and len(variants) == 1:
             variant = next(iter(variants))
         if variant not in variants:
             raise ValueError(f"VisualMaterials needs a routed {self.backend_name!r} renderer variant from {sorted(variants)}")
-        renderer = pipeline._renderer_for((self.backend_name, variant))
+        renderer = pipeline.renderer_for_route((self.backend_name, variant))
         if not hasattr(renderer, "_set_visual_base_color"):
             raise ValueError("VisualMaterials requires a local MuJoCo-family renderer")
         return renderer, variant
@@ -41,8 +40,8 @@ class VisualMaterials(VisualMaterialsContract):
         if set(params) != {"base_color"}:
             raise ValueError("VisualMaterials supports base_color only; other channels need a rebuild")
         renderer, variant = self._renderer()
-        ids = self.world._ids(mask)
-        color = _numpy(params["base_color"]).astype(np.float32)
+        ids = self.world.env_ids(mask)
+        color = to_numpy(params["base_color"]).astype(np.float32)
         if color.shape == (4,):
             color = np.broadcast_to(color, (len(ids), 4))
         if color.shape != (len(ids), 4) or not np.all(np.isfinite(color) & (color >= 0) & (color <= 1)):

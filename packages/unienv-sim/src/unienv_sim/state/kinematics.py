@@ -7,31 +7,45 @@ from ..scene.spec import Pose
 from .layout import joint_reference_position, joint_slices, joint_widths
 
 
-def _cross(a, b, xp):
-    # Unlike some backends' cross product, this broadcasts operands of different ranks.
+def cross(a, b, backend):
+    """Cross product of 3-vectors, broadcasting leading axes across ranks."""
     ax, ay, az = a[..., 0], a[..., 1], a[..., 2]
     bx, by, bz = b[..., 0], b[..., 1], b[..., 2]
-    return xp.stack((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), axis=-1)
+    return backend.stack((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), axis=-1)
 
 
-def _rotate(q, v, xp):
+def rotate(q, v, backend=None, *, cross_product=None):
+    """Rotate 3-vectors by unit wxyz quaternions, broadcasting leading axes.
+
+    Portable callers pass a ComputeBackend. An adapter with an optimized
+    cross kernel can supply ``cross_product(a, b)`` instead, provided its
+    leading-axis rules handle the supplied inputs.
+    """
     u = q[..., 1:]
-    t = 2 * _cross(u, v, xp)
-    return v + q[..., :1] * t + _cross(u, t, xp)
+    if cross_product is not None:
+        t = 2 * cross_product(u, v)
+        return v + q[..., :1] * t + cross_product(u, t)
+    t = 2 * cross(u, v, backend)
+    return v + q[..., :1] * t + cross(u, t, backend)
 
 
-def _quat_product(a, b, xp):
+def _quaternion_parts(a, b, backend):
     aw, au, bw, bu = a[..., :1], a[..., 1:], b[..., :1], b[..., 1:]
-    w = aw * bw - xp.sum(au * bu, axis=-1, keepdims=True)
-    u = aw * bu + bw * au + _cross(au, bu, xp)
+    w = aw * bw - backend.sum(au * bu, axis=-1, keepdims=True)
+    u = aw * bu + bw * au + cross(au, bu, backend)
     return w, u
 
 
-def compose_pose(parent, local, xp=NumpyComputeBackend):
+def quaternion_product(a, b, backend):
+    """Hamilton product of wxyz quaternions, as an array with last dimension four."""
+    return backend.concat(_quaternion_parts(a, b, backend), axis=-1)
+
+
+def compose_pose(parent, local, backend=NumpyComputeBackend):
     """Compose position + unit wxyz-quaternion transforms, broadcasting leading axes."""
     a = parent[..., 3:]
-    w, u = _quat_product(a, local[..., 3:], xp)
-    return xp.concat((parent[..., :3] + _rotate(a, local[..., :3], xp), w, u), axis=-1)
+    w, u = _quaternion_parts(a, local[..., 3:], backend)
+    return backend.concat((parent[..., :3] + rotate(a, local[..., :3], backend), w, u), axis=-1)
 
 
 def mounted_camera_pose(mount, local, state, *, asset_ir, body_poses, slots, split_slots,
@@ -68,13 +82,14 @@ def mounted_camera_pose(mount, local, state, *, asset_ir, body_poses, slots, spl
     return result
 
 
-def relative_pose(parent, world, xp=NumpyComputeBackend):
-    qi = xp.concat((parent[..., 3:4], -parent[..., 4:]), axis=-1)
-    inv = xp.concat((_rotate(qi, -parent[..., :3], xp), qi), axis=-1)
-    return compose_pose(inv, world, xp)
+def relative_pose(parent, world, backend=NumpyComputeBackend):
+    qi = backend.concat((parent[..., 3:4], -parent[..., 4:]), axis=-1)
+    inv = backend.concat((rotate(qi, -parent[..., :3], backend), qi), axis=-1)
+    return compose_pose(inv, world, backend)
 
 
-def _unit_axis(joint):
+def normalized_joint_axis(joint):
+    """Normalize the authored joint axis, rejecting a nonfinite or zero length."""
     axis = np.asarray(joint.axis, dtype=float)
     norm = np.linalg.norm(axis)
     if not np.isfinite(norm) or norm == 0:
@@ -88,41 +103,42 @@ def planar_axes(joint):
     Use the coordinate axis least aligned with the normal to construct x;
     ties use the first such coordinate axis, giving a stable right-handed basis.
     """
-    normal = _unit_axis(joint)
+    normal = normalized_joint_axis(joint)
     x = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
     x /= np.linalg.norm(x)
     return x, np.cross(normal, x), normal
 
 
-def _joint_motion(joint, q, xp, device):
+def joint_motion(joint, q, backend, device):
+    """Return packed (N, 7) origin-relative poses for the supplied movable joint coordinates."""
     # q is already batched and on the compute device. Only static IR data uses NumPy.
     kind = joint.type
     if kind == "floating":
         return q
     if kind == "prismatic":
-        axis = xp.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
         translation = (q - joint.default_position) * axis
-        identity = xp.asarray((1., 0., 0., 0.), dtype=q.dtype, device=device)
-        return xp.concat((translation, xp.broadcast_to(identity, (len(q), 4))), axis=-1)
+        identity = backend.asarray((1., 0., 0., 0.), dtype=q.dtype, device=device)
+        return backend.concat((translation, backend.broadcast_to(identity, (len(q), 4))), axis=-1)
     if kind == "planar":
-        x, y, normal = (xp.asarray(a, dtype=q.dtype, device=device) for a in planar_axes(joint))
+        x, y, normal = (backend.asarray(a, dtype=q.dtype, device=device) for a in planar_axes(joint))
         translation = q[:, :1] * x + q[:, 1:2] * y
         half_angle = q[:, 2:3] * .5
-        rotation = xp.concat((xp.cos(half_angle), normal * xp.sin(half_angle)), axis=-1)
+        rotation = backend.concat((backend.cos(half_angle), normal * backend.sin(half_angle)), axis=-1)
     elif kind in ("revolute", "continuous"):
-        axis = xp.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
         half_angle = (q - joint.default_position) * .5
-        translation = xp.zeros((len(q), 3), dtype=q.dtype, device=device)
-        rotation = xp.concat((xp.cos(half_angle), axis * xp.sin(half_angle)), axis=-1)
+        translation = backend.zeros((len(q), 3), dtype=q.dtype, device=device)
+        rotation = backend.concat((backend.cos(half_angle), axis * backend.sin(half_angle)), axis=-1)
     elif kind == "spherical":
-        translation = xp.zeros((len(q), 3), dtype=q.dtype, device=device)
+        translation = backend.zeros((len(q), 3), dtype=q.dtype, device=device)
         rotation = q
     else:
         raise ValueError(f"Unknown movable joint type {kind!r} for {joint.name!r}")
     if any(joint.pivot):
-        pivot = xp.asarray(joint.pivot, dtype=q.dtype, device=device)
-        translation = translation + pivot - _rotate(rotation, pivot, xp)
-    return xp.concat((translation, rotation), axis=-1)
+        pivot = backend.asarray(joint.pivot, dtype=q.dtype, device=device)
+        translation = translation + pivot - rotate(rotation, pivot, backend)
+    return backend.concat((translation, rotation), axis=-1)
 
 
 def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBackend, device=None):
@@ -137,29 +153,28 @@ def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBack
     Geometry-local mesh reference poses are not link transforms. This walk
     uses the supplied positions, including mimic followers, without solving constraints.
     """
-    xp = backend
-    root = xp.asarray(root_pose, device=device)
-    if not xp.dtype_is_real_floating(root.dtype):
-        root = xp.astype(root, xp.default_floating_dtype)
+    root = backend.asarray(root_pose, device=device)
+    if not backend.dtype_is_real_floating(root.dtype):
+        root = backend.astype(root, backend.default_floating_dtype)
     if root.ndim != 2 or root.shape[1] != 7:
         raise ValueError("root_pose must have shape (N, 7)")
     slices = joint_slices(ir)
     nq = sum(q_len for _, q_len, _, _ in slices.values())
     if joint_pos is None and not nq:
-        joint_pos = xp.zeros((len(root), 0), dtype=root.dtype, device=device)
-    q = xp.asarray(joint_pos, dtype=root.dtype, device=device)
+        joint_pos = backend.zeros((len(root), 0), dtype=root.dtype, device=device)
+    q = backend.asarray(joint_pos, dtype=root.dtype, device=device)
     if q.shape != (len(root), nq):
         raise ValueError(f"joint_pos must have shape ({len(root)}, {nq})")
 
     poses = {ir.root: root}
     for joint in ir.joints:
-        origin = xp.asarray((*joint.origin.position, *joint.origin.quat), dtype=root.dtype, device=device)
-        child = compose_pose(poses[joint.parent], origin, xp)
+        origin = backend.asarray((*joint.origin.position, *joint.origin.quat), dtype=root.dtype, device=device)
+        child = compose_pose(poses[joint.parent], origin, backend)
         if joint.type != "fixed":
             start, width, _, _ = slices[joint.name]
-            child = compose_pose(child, _joint_motion(joint, q[:, start:start + width], xp, device), xp)
+            child = compose_pose(child, joint_motion(joint, q[:, start:start + width], backend, device), backend)
         poses[joint.child] = child
-    return xp.stack([poses[link.name] for link in ir.links], axis=1)
+    return backend.stack([poses[link.name] for link in ir.links], axis=1)
 
 
 def _joint_coordinates(joint, value):
@@ -183,7 +198,7 @@ def joint_motion_pose(joint, value=None):
     if joint.type == "fixed":
         return Pose()
     q = _joint_coordinates(joint, value)
-    return _as_pose(_joint_motion(joint, q[None], NumpyComputeBackend, None)[0])
+    return _as_pose(joint_motion(joint, q[None], NumpyComputeBackend, None)[0])
 
 
 def link_pose_map(ir, positions=None, root=Pose()):

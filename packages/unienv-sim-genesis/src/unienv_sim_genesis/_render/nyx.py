@@ -120,7 +120,7 @@ class Nyx(CameraAdapter):
         super().__init__(cameras, scene, sample)
         self._transforms = {}
         self._geometry_dirty = True
-        self._splat_placements = _splat_placements(scene, sample, getattr(cameras.world, "_backdrop_geometry", {}).get("splat"))
+        self._splat_placements = _splat_placements(scene, sample, cameras.world.render_plan.backdrop_geometry.get("splat"))
 
     @staticmethod
     def _nyx_lights(rig):

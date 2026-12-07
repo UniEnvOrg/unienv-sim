@@ -8,7 +8,7 @@ import torch
 from pxr import Gf, Sdf, UsdGeom, UsdLux
 
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
@@ -160,7 +160,7 @@ class Cameras:
         self._rig = None
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
-                  for name, outputs in owner._render_routes.items()}
+                  for name, outputs in owner.render_plan.routes.items()}
         self.splats = bool(not owner.uses_kit and scene.splats and any("rgb" in keys for keys in routes.values()))
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
@@ -192,7 +192,7 @@ class Cameras:
 
     def _set_rig(self, sample):
         w = self.world
-        if not w._lighting_plans:
+        if not w.render_plan.lighting:
             return
         plan = w.lighting(w.render_capabilities.renderers[0])
         if w.uses_kit:
@@ -353,7 +353,7 @@ class Cameras:
             if key == "normals" and not w.uses_kit:
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
-                image = _rotate(inverse[:, None, None], image, w.backend)
+                image = rotate(inverse[:, None, None], image, w.backend)
             if key in {"depth", "normals"}:
                 image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
             cam[key] = image

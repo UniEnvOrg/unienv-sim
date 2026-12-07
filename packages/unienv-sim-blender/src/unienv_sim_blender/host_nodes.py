@@ -5,7 +5,7 @@ from .native_elements import check_stops
 class StudioExposure:
     def __init__(self, renderer, name, *, variant, exposure_ev):
         exposure_ev = check_stops(exposure_ev)
-        if variant not in renderer._lighting_plans:
+        if variant not in renderer.render_plan.lighting:
             raise ValueError(f"Studio exposure needs a routed Blender variant, got {variant!r}")
         self.renderer, self.name, self.variant, self.stops = renderer, name, variant, exposure_ev
 

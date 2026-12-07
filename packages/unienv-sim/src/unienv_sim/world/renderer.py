@@ -15,9 +15,8 @@ from ..scene.sample import SceneSample
 from ..scene.spec import SceneSpec
 from ..state.fields import StateDict
 from ..viz.api import DebugPrimitive
-from ._plans import RenderInputs, Role
+from .plans import RenderInputs, Role
 from .capabilities import RenderCapabilities
-from .segmentation import SegmentationTable
 
 #: camera name -> output ("rgb", "depth", ...) -> which of this backend's renderers produces it
 RenderRequests = Mapping[str, Mapping[str, str]]
@@ -26,31 +25,22 @@ RenderOutputs = Mapping[str, Mapping[str, Any]]
 
 
 class Renderer(RenderInputs, ABC):
-    # Internal opt-in: outputs from different draws are disjoint; the
-    # renderer never mutates a returned array. Lets the dense cache adopt
-    # full-batch results instead of copying them just for ownership.
-    _independent_render_outputs = False
+    #: Opt in only when output buffers are disjoint across draws and never mutated.
+    #: Lets the dense cache adopt a full-batch result after checking ownership.
+    independent_render_outputs = False
 
     capabilities: RenderCapabilities
-    roles: FrozenSet[Role]
-    #: Routed variant -> (drawing API, graphics device family), selected by the composer.
-    graphics_paths: Mapping[str, tuple[str, str]]
-    #: Backend-local renderer configuration (never passed to the physics constructor).
-    render_options: Mapping[str, Any]
-    #: Core IDs for the canonical assets, available before build.
-    segmentation: Optional[SegmentationTable]
 
-    def __init__(self, *, num_envs: int, device: Any = None):
+    def __init__(self, *, num_envs: int, device: Any = None, backend_name: str = ""):
         """Construction of a separate (render-only) instance; fused instances use SimWorld's constructor."""
         self.batch_size = num_envs
         self.device = device
-        self.roles = frozenset({"render"})
-        self._init_render_plan()
+        self._init_render_plan(backend_name, frozenset({"render"}))
 
     def native_element(self, name):
         """Return a built local renderer contribution, not the raw scene handle."""
         try:
-            return self._native_objects[name]
+            return self.native_objects[name]
         except (AttributeError, KeyError):
             raise KeyError(f"No built render native element {name!r}") from None
 

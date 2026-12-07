@@ -35,6 +35,10 @@ class HostSensors:
             device = world.device
             scene_frozen = False
 
+            @property
+            def sensor_selections(self):
+                return self._sensor_choices
+
         scope = Construction()
         scope.scene = SceneContributions(world.scene)
         scope._sensor_choices, scope._scene_checks = {}, []
@@ -44,7 +48,7 @@ class HostSensors:
             node = factory(scope, name, impl=record["provider"], **config)
             if node.computed != record["computed"]:
                 raise ValueError(f"Sensor {name!r}: installed host provider does not match {record['computed']!r}")
-            node._validate(world.scene, assets)
+            node.validate_sensor_scene(world.scene, assets)
             self.nodes[name] = node
         # Only the frozen scene can describe native elements. This also detects
         # providers that disagree about the channels for a given configuration.

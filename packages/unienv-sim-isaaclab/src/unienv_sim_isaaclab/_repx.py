@@ -31,7 +31,7 @@ def _pose(node, tag):
 
 def _shape(node, meshes):
     from unienv_sim.assets._loaded_model import geometry
-    from unienv_sim.assets.importers._common import rotation
+    from unienv_sim.assets.importers.primitives import rotation
     from unienv_sim.state.kinematics import compose_pose
 
     fields = node.findall('./Geometry/*')
@@ -159,7 +159,7 @@ def snapshot_disposable_kit_world(world, entity):
         if not get_physx_interface().save_scene_to_repx(str(path)):
             raise RuntimeError('PhysX failed to save the disposable scene to RepX')
         observed = read_shapes(path, owners)
-    from unienv_sim.assets.exporters._common import token
+    from unienv_sim.assets.exporters.primitives import usd_identifier
     from unienv_sim.state.kinematics import compose_pose
 
     for link in bind.ir.links:
@@ -184,7 +184,7 @@ def snapshot_disposable_kit_world(world, entity):
     # Associate the shape with its canonical collision slot only if the
     # generated USD exporter name matches. Native USD can use arbitrary names.
     for link in world._rigids[entity].ir.links:
-        expected = {f'C{i}_{token(geom.name)}': i for i, geom in enumerate(link.collisions)}
+        expected = {f'C{i}_{usd_identifier(geom.name)}': i for i, geom in enumerate(link.collisions)}
         for shape in observed['geoms'].get(link.name, ()):
             short_name = shape.get('original_name') or (shape['shape_path'] or '').rsplit('/', 1)[-1]
             if short_name in expected:

@@ -19,8 +19,8 @@ import mkdocs_gen_files
 import yaml
 from packaging.version import Version
 
-from unienv_sim.assets._loss_policy import transport_rules, verbatim_asset
-from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.loss_policy import transport_rules, verbatim_asset
+from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.assets.ir import AssetIR, Link, PBRMaterial
 from unienv_sim.assets.materials import MaterialResolver
@@ -28,7 +28,7 @@ from unienv_sim.conformance.published_reports import load_published_reports
 from unienv_sim.conformance.parity_evidence import checkout_dependencies, checkout_fingerprints, complete_report, current_report, verified_claims
 from unienv_sim.scene.spec import (Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting,
                                    ObjectSlot, PointLight, RectLight, SceneSpec, SpotLight)
-from unienv_sim.world._build_report import deformable_adapter_decisions, sensor_decision, slot_decision
+from unienv_sim.world.build_report import deformable_adapter_decisions, sensor_decision, slot_decision
 from unienv_sim.world.capabilities import resolve_slot_modes
 from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
@@ -57,8 +57,8 @@ PHYSICS_ROWS = {
     "per_env_overrides": "Per-env asset overrides",
     "masked_reload": "Masked reload",
     "per_env_collision_toggle": "Per-env collision toggle",
-    "loop_closures": "Loop closures",
-    "tendons": "Tendons",
+    "loop_closure_kinds": "Loop closures",
+    "tendon_kinds": "Tendons",
     "deformables": "Deformables",
     "deformable_attachments": "Deformable attachments",
     "deformable_self_collision": "Deformable self-collision",
@@ -73,7 +73,7 @@ RENDER_ROWS = {
     "batched": "Batched cameras",
     "pbr": "PBR materials (summary)",
     "material_channels": "Material channels",
-    "splats": "Gaussian splats",
+    "splat_outputs": "Gaussian splat passes",
     "deformable_surfaces": "Deformable surfaces",
     "particle_surfaces": "Particle rendering",
     "debug_draw_separate_pass": "Separate debug pass",
@@ -130,6 +130,8 @@ def cell(value):
 
 
 def render_cell(caps, key, consumer, graphics_evidence):
+    if key == "splat_outputs":
+        return "all declared outputs" if caps.splat_outputs is None else cell(caps.splat_outputs)
     if key != "graphics":
         return cell(getattr(caps, key))
     return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + graphics_evidence.get((consumer, g.api, d), "")
@@ -297,7 +299,11 @@ def section_overview(w, specs, reports, names, link, current):
 
 def section_physics(w, specs, present, link):
     w("\n## Physics role\n\n")
-    rows = [[label] + [cell(getattr(specs[n][1].physics.capabilities, key)) for n in present]
+    def physics_cell(caps, key):
+        value = getattr(caps, key)
+        return "unrestricted" if value is None and key in {"loop_closure_kinds", "tendon_kinds"} else cell(value)
+
+    rows = [[label] + [physics_cell(specs[n][1].physics.capabilities, key) for n in present]
             for key, label in PHYSICS_ROWS.items()]
     rows.append(["Native sensor nodes"] + [cell(SENSOR_KINDS & specs[n][1].physics.overrides.keys()) for n in present])
     w(table(["Capability", *(link[n] for n in present)], rows))
@@ -313,7 +319,7 @@ def render_columns(specs, names):
         if role is not None:
             caps = role.capabilities
             for variant in caps.renderers:
-                columns.append((n, variant, caps.variants.get(variant, caps)))
+                columns.append((n, variant, caps.for_variant(variant)))
     return columns
 
 
@@ -414,7 +420,7 @@ def section_physics_parity(w, specs, present, link, evidence):
         for name in present:
             caps = specs[name][1].physics.capabilities
             consumer = f"{name}:physics"
-            items = tuple(deformable_adapter_decisions(name, representation, "sample", consumer=consumer, role="physics"))
+            items = tuple(deformable_adapter_decisions(caps, representation, "sample", consumer=consumer, role="physics"))
             category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
             if representation not in caps.deformables:
                 category = "refused"
@@ -429,7 +435,7 @@ def section_physics_parity(w, specs, present, link, evidence):
             except ValueError:
                 category = "refused"
             else:
-                category = slot_decision(name, "sample", mode).category
+                category = slot_decision(specs[name][1].physics.capabilities, name, "sample", mode).category
             cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
         rows.append([f"Slot: {mode}", *cells])
     w("\n### Deformable and slot policies\n\n")

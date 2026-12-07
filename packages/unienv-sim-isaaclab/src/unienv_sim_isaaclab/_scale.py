@@ -4,11 +4,12 @@ from types import MappingProxyType
 
 import numpy as np
 
-from unienv_sim.assets import get_exporter
-from unienv_sim.assets._cache import export_cached
-from unienv_sim.assets._loss_policy import transport_rules
-from unienv_sim.assets._scale import scale_ir
-from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets import AssetOverrides, get_exporter
+from unienv_sim.assets.handles import AdapterAssetHandle
+from unienv_sim.assets.export_cache import export_cached
+from unienv_sim.assets.loss_policy import transport_rules
+from unienv_sim.assets.scaling import scale_ir
+from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key
@@ -49,6 +50,9 @@ class ScaledAsset:
     decisions: dict = field(default_factory=dict, repr=False, compare=False)
     body_map = joint_map = MappingProxyType({})
     supplied = native = False
+    source_key = source_path = selected_target = None
+    has_selection = consistency_passed = False
+    overrides: AssetOverrides = field(default_factory=AssetOverrides, compare=False, repr=False)
 
     def file(self, target):
         if target not in self.decisions:
@@ -66,7 +70,7 @@ class ScaledAsset:
         return self.decisions[target][0]
 
 
-def scaled(handle, scale, key, consumer):
+def scaled(handle: AdapterAssetHandle, scale, key, consumer) -> AdapterAssetHandle:
     if scale == 1.:
         return handle
     if handle.supplied:

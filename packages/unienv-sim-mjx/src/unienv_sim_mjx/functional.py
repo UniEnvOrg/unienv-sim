@@ -8,12 +8,8 @@ from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim_mujoco.bindings import (
-    TARGET_FIELD_BY_KIND,
-    quaternion_slices,
-    resolve_actuator_ids,
-)
+from unienv_sim.state.kinematics import rotate, body_poses_from_joints
+from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
 
 from ._upstream import data_field
 
@@ -81,7 +77,7 @@ class MjxFuncWorld(FuncWorld):
         self._mocap_ids = host.body_mocapid[self._mocap_bodies].copy()
         self._acts = tuple((p, k, np.array([(i, aid, scale) for i, (aid, scale) in enumerate(p.control)
                                            if p.ir.actuators[i].kind == k]).reshape(-1, 3))
-                           for p in entities.values() if p.present for k in TARGET_FIELD_BY_KIND)
+                           for p in entities.values() if p.present for k in f.ACTUATOR_TARGET_FIELDS)
         self._body_dofs = np.flatnonzero(host.body_dofnum[host.body_weldid] > 0)
         self._simple_bodies = np.flatnonzero(host.body_simple == 2)
         self._simple_joints = np.flatnonzero(host.body_simple[host.jnt_bodyid] == 2)
@@ -137,7 +133,7 @@ class MjxFuncWorld(FuncWorld):
             raise ValueError("mjx: expected one value array per control")
         normalized, arrays = [], []
         for (entity, kind, ids), values in zip(controls, targets):
-            if kind not in TARGET_FIELD_BY_KIND:
+            if kind not in f.ACTUATOR_TARGET_FIELDS:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.actuator_indices(entity, kind, ids)
             values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
@@ -261,14 +257,14 @@ class MjxFuncWorld(FuncWorld):
             if p.fixed:
                 return jnp.zeros((self.batch_size, 6), dtype=d.qvel.dtype)
             v = d.qvel[:, p.vroot:p.vroot + 6]
-            return jnp.concatenate((v[:, :3], _rotate(self._root(d, p)[:, 3:], v[:, 3:], jnp)), axis=-1)
+            return jnp.concatenate((v[:, :3], rotate(self._root(d, p)[:, 3:], v[:, 3:], jnp)), axis=-1)
         if k == f.JOINT_POS:
             return d.qpos[:, p.q]
         if k == f.JOINT_VEL:
             return d.qvel[:, p.v]
         targets = jnp.zeros((self.batch_size, len(p.control)), dtype=d.ctrl.dtype)
         for part, kind, mapping in self._acts:
-            if part is p and TARGET_FIELD_BY_KIND[kind] == k and len(mapping):
+            if part is p and f.ACTUATOR_TARGET_FIELDS[kind] == k and len(mapping):
                 i, aid = mapping[:, :2].astype(np.int32).T
                 targets = targets.at[:, i].set(d.ctrl[:, aid] / mapping[:, 2])
         return targets
@@ -317,13 +313,13 @@ class MjxFuncWorld(FuncWorld):
                                   mocap_quat=put(d.mocap_quat, p.mocap, quat))
                 else:
                     # Retain the canonical *world* twist across orientation-only writes.
-                    world_w = _rotate(self._root(d, p)[:, 3:], d.qvel[:, p.vroot+3:p.vroot+6], jnp)
-                    local_w = _rotate(quat * jnp.array([1, -1, -1, -1]), world_w, jnp)
+                    world_w = rotate(self._root(d, p)[:, 3:], d.qvel[:, p.vroot+3:p.vroot+6], jnp)
+                    local_w = rotate(quat * jnp.array([1, -1, -1, -1]), world_w, jnp)
                     d = d.replace(qpos=put(d.qpos, slice(p.qroot, p.qroot+7), jnp.concatenate((pose[:, :3], quat), -1)),
                                   qvel=put(d.qvel, slice(p.vroot+3, p.vroot+6), local_w))
             if f.ROOT_TWIST in changes and not p.fixed:
                 twist = changes[f.ROOT_TWIST]
-                local = _rotate(self._root(d, p)[:, 3:] * jnp.array([1, -1, -1, -1]), twist[:, 3:], jnp)
+                local = rotate(self._root(d, p)[:, 3:] * jnp.array([1, -1, -1, -1]), twist[:, 3:], jnp)
                 d = d.replace(qvel=put(d.qvel, slice(p.vroot, p.vroot+6), jnp.concatenate((twist[:, :3], local), -1)))
             if f.JOINT_POS in changes:
                 q = changes[f.JOINT_POS]
@@ -333,7 +329,7 @@ class MjxFuncWorld(FuncWorld):
             if f.JOINT_VEL in changes:
                 d = d.replace(qvel=put(d.qvel, p.v, changes[f.JOINT_VEL]))
             for part, kind, mapping in self._acts:
-                key = TARGET_FIELD_BY_KIND[kind]
+                key = f.ACTUATOR_TARGET_FIELDS[kind]
                 if part is p and key in changes and len(mapping):
                     i, aid = mapping[:, :2].astype(np.int32).T
                     d = d.replace(ctrl=put(d.ctrl, aid, changes[key][:, i] * mapping[:, 2]))
@@ -350,7 +346,7 @@ class MjxFuncWorld(FuncWorld):
         return p, np.asarray(ids, dtype=np.int32)
 
     def set_actuator_targets(self, state, entity, kind, values, actuator_ids=None, mask=None):
-        if kind not in TARGET_FIELD_BY_KIND:
+        if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
         _, ids = self.actuator_indices(entity, kind, actuator_ids)
         values = jnp.asarray(values, dtype=state.data.ctrl.dtype)
@@ -362,8 +358,8 @@ class MjxFuncWorld(FuncWorld):
     def _set_targets(self, state, entity, kind, values, actuator_ids, mask):
         p, ids = self.actuator_indices(entity, kind, actuator_ids)
         if not p.present:
-            targets = state.inactive[p.entity][TARGET_FIELD_BY_KIND[kind]]
-            return self.write_state(state, {entity: {TARGET_FIELD_BY_KIND[kind]: targets.at[:, ids].set(values)}}, mask)
+            targets = state.inactive[p.entity][f.ACTUATOR_TARGET_FIELDS[kind]]
+            return self.write_state(state, {entity: {f.ACTUATOR_TARGET_FIELDS[kind]: targets.at[:, ids].set(values)}}, mask)
         aid, scale = np.asarray([p.control[i] for i in ids]).T
         aid = aid.astype(np.int32)
         ctrl = state.data.ctrl

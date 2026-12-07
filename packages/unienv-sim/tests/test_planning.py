@@ -43,7 +43,7 @@ def test_planning_velocity_is_metadata_and_bounds_curobo_urdf(tmp_path):
     from xml.etree import ElementTree
 
     from unienv_sim import Asset, make_world
-    from unienv_sim.assets._scale import scale_ir
+    from unienv_sim.assets.scaling import scale_ir
     from unienv_sim.conformance.planning_case import planning_case
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.planning._scene import PlanningScene

@@ -242,7 +242,7 @@ def main():
                 settings=dict(gpu=args.gpu_index, samples=args.samples, timeout=args.timeout, seed=args.seed,
                               visuals=args.visuals, hosts=hosted, host_memory_bytes=limit))
     status = 0
-    from unienv_sim.assets._cache_store import cache_home
+    from unienv_sim.assets.cache_store import cache_home
 
     lock_path = cache_home() / 'corpus' / '.loaded-parity-sweep.lock'
     lock_path.parent.mkdir(parents=True, exist_ok=True)

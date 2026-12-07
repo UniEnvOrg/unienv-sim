@@ -15,12 +15,13 @@ from unienv_interface.transformations.transformation import DataTransformation
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
 from ..errors import SelectionError, UnsupportedError
-from ..plugins.registry import _load
+from ..plugins.registry import load_symbol
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
-from ..world._native_elements import plan_native
-from ..world._plans import NativePlan, PhysicsPlan
+from ..world.native_elements import plan_native
+from ..world.native_options import effective_native_options
+from ..world.plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
 from .documents import open_assets, open_lighting, open_sample, open_segmentation
@@ -28,7 +29,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-_WIRE = 18
+WIRE_VERSION = 18
 
 
 class MainThread:
@@ -110,7 +111,7 @@ def _with_sample(method, endpoint, sample, *args, **kw):
 
 
 def _with_retained_sample(method, endpoint, sample, retained, *args, **kw):
-    endpoint.obj._scene_values = open_sample(retained).values
+    endpoint.obj.adopt_scene_sample(open_sample(retained))
     return _with_sample(method, endpoint, sample, *args, **kw)
 
 
@@ -181,7 +182,7 @@ class Endpoint(LeasedEndpoint):
         obj._compile_stage()
         items = obj._finish_build()
         # Keep the wire-18 compile payload compatible with existing proxies.
-        return obj._native_report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
+        return obj.native_inputs.report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)
@@ -230,19 +231,19 @@ class Endpoint(LeasedEndpoint):
         return observations[view](self.obj, entity)
 
     def _native_options(self):
-        return getattr(self.obj, "_native_effective", {})
+        return effective_native_options(self.obj)
 
     def _describe(self):
         return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                self.obj._built_asset_scales)
+                self.obj.built_asset_scales)
 
     def _open(self, wire, version, roles, scene, num_envs, device, seed, options, render_options=None, variants=(), sensor_choices=None):
         from ..world.renderer import Renderer
 
         if self.lease is not None:
             raise RuntimeError("Host already owns a simulator; use a separate host for another world")
-        if wire != _WIRE or version != __version__:
-            raise RuntimeError(f"Incompatible unienv-sim client ({version}, wire {wire}); host is {__version__}, wire {_WIRE}")
+        if wire != WIRE_VERSION or version != __version__:
+            raise RuntimeError(f"Incompatible unienv-sim client ({version}, wire {wire}); host is {__version__}, wire {WIRE_VERSION}")
         roles = frozenset(roles)
         spec = self.spec
         if not roles or not roles <= {role for role in ("physics", "render") if getattr(spec, role)}:
@@ -255,20 +256,20 @@ class Endpoint(LeasedEndpoint):
             if unknown := set(variants) - set(caps.renderers):
                 raise ValueError(f"Unknown renderer variants: {sorted(unknown)}")
             active = {v: caps.for_variant(v) for v in variants}
-            setup = _load(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
+            setup = load_symbol(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
             from ..world._compose import _check_world_class
 
-            cls = _load(spec.physics.world)
+            cls = load_symbol(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:
                 raise ValueError("Fused roles must use one implementation")
             modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
             _check_world_class(cls, spec, modes)
             factory = partial(cls, scene, seed=seed, options=options)
         else:
-            cls = _load(spec.render.standalone_renderer or spec.render.renderer)
+            cls = load_symbol(spec.render.standalone_renderer or spec.render.renderer)
             if not issubclass(cls, Renderer):
                 raise TypeError(f"{spec.render.renderer} must implement Renderer")
             factory = cls
@@ -285,10 +286,10 @@ class Endpoint(LeasedEndpoint):
                               options=render_options or {}, requested_options=requested))
         self.sensor_choices = sensor_choices or {}
         self.lease = uuid4().hex
-        from ..assets._cache import simulator_versions
+        from ..assets.export_cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
+                getattr(obj, "render_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
     def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
         obj, spec = self.obj, self.spec
@@ -304,7 +305,7 @@ class Endpoint(LeasedEndpoint):
             obj.adopt(replace(obj.physics_plan, native=native, physics_assets=physics, visual_assets=visual,
                               split_slots=split_slot_assets(self.scene, physics),
                               override_bindings={key: bind_overrides(h.ir, h.overrides, key) for key, h in physics.items()}))
-            obj._scene_values = sample.values
+            obj.adopt_scene_sample(sample)
         if "render" in self.roles:
             from ..scene._codec import decode
             from ..scene.spec import Background, Pose, SplatSpec
@@ -328,7 +329,7 @@ class Endpoint(LeasedEndpoint):
         self.nodes = HostNodes(spec, obj, nodes, self.roles) if nodes else None
         if self.nodes is not None and self.roles == {"render"}:
             self.nodes.build_render()
-        return getattr(obj, "_native_report", {}) if self.roles == {"render"} else None
+        return obj.native_inputs.report if self.roles == {"render"} else None
 
 
 # The allowlist binds wire names to handlers, role checks and response framing.
@@ -362,7 +363,7 @@ _OPS = {
     "sync": _Op(partial(_forward, "sync"), "render"),
     "draw_debug": _Op(Endpoint._draw_debug, "render"),
     "output_metadata": _Op(partial(_forward, "output_metadata"), "render"),
-    "render_parity": _Op(partial(_with_sample, "_parity_render_decisions"), "render", True),
+    "render_parity": _Op(partial(_with_sample, "render_adapter_decisions"), "render", True),
     "update_scene": _Op(partial(_with_sample, "update_scene"), "render", True),
     "update_render_lighting": _Op(partial(_with_sample, "update_render_lighting"), "render", True),
 }

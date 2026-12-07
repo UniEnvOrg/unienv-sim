@@ -5,7 +5,7 @@ from time import monotonic
 from ._consistency import Difference, compare_structure, compare_feature_values, value_text
 from .asset import _read
 from .convert import AssetError, Diagnostic, available_exporters, native_exception
-from .exporters._common import token
+from .exporters.primitives import usd_identifier
 
 
 def run_export(path, ir, *, scratch, combined_only=False):
@@ -17,7 +17,7 @@ def run_export(path, ir, *, scratch, combined_only=False):
             label = f"{target}/{role or 'both'}"
             started = monotonic()
             try:
-                result = exporter.export(ir, scratch / f"{index}_{token(target)}" / (role or "both"), role=role)
+                result = exporter.export(ir, scratch / f"{index}_{usd_identifier(target)}" / (role or "both"), role=role)
             except Exception as exc:
                 reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
                 diagnostics.append(Diagnostic("error", "CORPUS_EXPORT_FAILED", f"{label}: {reason}", str(path),

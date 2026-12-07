@@ -7,11 +7,11 @@ from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
 from ..assets.deformables import surface_mesh
 from ..state import fields as f
-from ..state._arrays import to_numpy as _numpy
-from .generic import _GenericNode
+from ..state.arrays import to_numpy
+from .generic import GenericNode
 
 
-class PointCloudNode(_GenericNode):
+class PointCloudNode(GenericNode):
     """World-space positions (optionally velocities) of vertices or particle slots."""
 
     def __init__(self, world, name, entity, *, velocities=False):
@@ -75,7 +75,7 @@ def export_deformable_mesh(world, entity, path, *, env_id=0):
         raise ValueError(f"{entity!r} does not have a deformable surface")
     mask = np.arange(world.batch_size) == env_id
     rest = world.rest_geometry(entity)
-    v, faces = surface_mesh(rest, _numpy(world.state(mask=mask)[entity][f.VERTEX_POS][0]), spec.material.radius or .005)
+    v, faces = surface_mesh(rest, to_numpy(world.state(mask=mask)[entity][f.VERTEX_POS][0]), spec.material.radius or .005)
     with path.open("w", encoding="utf-8") as out:
         np.savetxt(out, v, fmt="v %.9g %.9g %.9g")
         np.savetxt(out, faces + 1, fmt="f %d %d %d")

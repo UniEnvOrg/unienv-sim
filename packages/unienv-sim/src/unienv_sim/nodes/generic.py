@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import partial
 from abc import ABCMeta
 from collections.abc import Sequence
 from typing import Literal
@@ -21,23 +22,26 @@ from unienv_interface.world import WorldNode
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
-from ..world.pipeline import _output_spec
+from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
+
+from .bindings import (ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError,
+                       _ActuatorTargetLayout, _map_action)
 
 
 class _NodeKind(ABCMeta):
     def _provider(cls, world, impl, kwargs, *, automatic_fallback=True):
-        from ..plugins.registry import _config_impl, _override_provider
+        from ..plugins.registry import configured_implementation, node_override_provider
 
         kind = cls.__dict__.get("_override_kind")
         backend = getattr(world, "backend_name", None)
         if not kind or not backend or impl == "generic":
             return "generic", cls
-        distribution, override = _override_provider(backend, kind, impl=impl)
+        distribution, override = node_override_provider(backend, kind, impl=impl)
         selected = override or cls
-        if (automatic_fallback and selected is not cls and impl is None and _config_impl(f"{backend}:{kind}") is None
-                and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
+        if (automatic_fallback and selected is not cls and impl is None and configured_implementation(f"{backend}:{kind}") is None
+                and hasattr(selected, "prefer_portable_sensor") and selected.prefer_portable_sensor(world, **kwargs)):
             return "generic", cls
         return distribution, selected
 
@@ -52,7 +56,9 @@ class _NodeKind(ABCMeta):
         return node
 
 
-class _GenericNode(WorldNode, metaclass=_NodeKind):
+class GenericNode(WorldNode, metaclass=_NodeKind):
+    """Base class for portable nodes with optional backend implementations."""
+
     after_reload_priorities = {0}
 
     def __init__(self, world, name):
@@ -68,6 +74,10 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
                                      "spaces depend on the complete scene")
         return super().__getattribute__(name)
 
+    def _require_binding(self, field):
+        if not hasattr(self, field):
+            raise NotBoundError(f"Node {self.name!r} needs after_reload before retrieving a binding")
+
     def _array(self, data, dtype=None):
         return self.backend.asarray(data, dtype=dtype, device=self.device)
 
@@ -80,7 +90,8 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
         return DictSpace(self.backend, spaces, device=self.device)
 
 
-def _match(names, selectors):
+def resolve_names(names, selectors):
+    """Return sorted unique indices for exact names or full-match regex selectors."""
     if selectors is None:
         return tuple(range(len(names)))
     found = set()
@@ -102,7 +113,7 @@ def _subset_metadata(space, ids):
     return result
 
 
-class JointStateNode(_GenericNode):
+class JointStateNode(GenericNode):
     """Canonical joint position and velocity observations; names or regexes select joints."""
 
     _override_kind = "JointState"
@@ -113,10 +124,15 @@ class JointStateNode(_GenericNode):
         super().__init__(world, name)
         self.entity, self.joints = entity, joints
 
+    def binding(self) -> JointStateBinding:
+        """Snapshot columns from the current layout. Fetch again after a reload."""
+        self._require_binding("_column_layout")
+        return self._column_layout
+
     def after_reload(self, *, priority=0, mask=None):
         entity_space = self.world.state_space[self.entity]
         names = self.world.index[self.entity].joint_names
-        selected = [names[i] for i in _match(names, self.joints)]
+        selected = [names[i] for i in resolve_names(names, self.joints)]
         if not selected:
             raise ValueError(f"Entity {self.entity!r} has no movable joints")
         slices = entity_space[f.JOINT_POS].metadata["joint_slices"]
@@ -141,9 +157,15 @@ class JointStateNode(_GenericNode):
             spaces[name] = self._box((len(ids),), dtype=src.dtype, low=src.low[..., take],
                                      high=src.high[..., take], meta=meta)
         self.observation_space = self._dict(spaces)
+        self._column_layout = JointStateBinding(tuple(JointColumns(name, field, tuple(ids))
+                                                     for (name, field), ids in zip(self._fields.items(), (q_ids, v_ids))))
 
     def get_observation(self):
         return self._observation_from_state(self.world.state())
+
+    def read_joint_observations(self, read_field):
+        """Read only selected joint leaves through a native state-field reader."""
+        return {name: read_field(field)[:, self._ids[name]] for name, field in self._fields.items()}
 
     def _observation_from_state(self, state, *, outbound=False):
         fields = state[self.entity]
@@ -161,7 +183,7 @@ class JointStateNode(_GenericNode):
         return observations
 
 
-class LinkPoseNode(_GenericNode):
+class LinkPoseNode(GenericNode):
     """Position and wxyz orientation of requested links or IR frames, in world or base coordinates."""
 
     _override_kind = "LinkPose"
@@ -176,6 +198,11 @@ class LinkPoseNode(_GenericNode):
         if frame not in {"world", "base"} or not self.links:
             raise ValueError("Links must be non-empty and frame must be 'world' or 'base'")
         self.frame = frame
+
+    def binding(self) -> LinkPoseBinding:
+        """Snapshot mount columns and offsets. Fetch again after a reload."""
+        self._require_binding("_mount_layout")
+        return self._mount_layout
 
     def after_reload(self, *, priority=0, mask=None):
         names = self.world.index[self.entity].body_names
@@ -197,6 +224,7 @@ class LinkPoseNode(_GenericNode):
         body = space[f.BODY_POSE] if f.BODY_POSE in space.keys() else root
         self._ids = self._array(ids, self.backend.default_index_dtype)
         self._local = self._array(local, body.dtype)
+        self._mount_layout = LinkPoseBinding(tuple(ids), tuple(local), self.frame)
         common = dict(frame=self.frame, body_names=list(self.links))
         self.observation_space = self._dict({
             "position": self._box((len(ids), 3), dtype=body.dtype, meta=proprio_metadata(units="m", **common)),
@@ -207,15 +235,19 @@ class LinkPoseNode(_GenericNode):
     def get_observation(self):
         return self._observation_from_state(self.world.state())
 
-    def _observation_from_state(self, state):
-        pose = self.world.body_poses(self.entity, state)[:, self._ids]
-        pose = compose_pose(pose, self._local, self.backend)
+    def observe_link_poses(self, body_poses, read_base_pose):
+        """Observe bound mounts from a packed body table and a lazy base-pose reader."""
+        pose = compose_pose(body_poses[:, self._ids], self._local, self.backend)
         if self.frame == "base":
-            pose = relative_pose(state[self.entity][f.ROOT_POSE][:, None, :], pose, self.backend)
+            pose = relative_pose(read_base_pose()[:, None, :], pose, self.backend)
         return {"position": pose[..., :3], "orientation": pose[..., 3:]}
 
+    def _observation_from_state(self, state):
+        return self.observe_link_poses(self.world.body_poses(self.entity, state),
+                                       lambda: state[self.entity][f.ROOT_POSE])
 
-class RootPoseNode(_GenericNode):
+
+class RootPoseNode(GenericNode):
     """Observation: pose (N, 7) and twist (N, 6) of the entity's root, in the world frame."""
 
     _override_kind = "RootPose"
@@ -238,7 +270,7 @@ class RootPoseNode(_GenericNode):
         return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 
-class ActuatorTargetNode(_GenericNode):
+class ActuatorTargetNode(GenericNode):
     """Joint-target actions. Deltas are relative to current positions/velocities or commanded effort.
 
     Normalized absolute actions linearly map [-1, 1] to finite target limits;
@@ -260,23 +292,30 @@ class ActuatorTargetNode(_GenericNode):
         self.kind, self.mode, self.normalized = kind, mode, normalized
         self.control_timestep = world.scene.control_dt
         self._action = None
+        self._target_layout = None
+
+    @property
+    def action_space(self):
+        layout = self._target_layout
+        return None if layout is None else layout.space
 
     @property
     def reads_state_after_step(self):
         return self.mode == "delta"
 
     def after_reload(self, *, priority=0, mask=None):
-        ir = self.world.asset_ir(self.entity)
-        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == self.kind))
-        joints = {matching[i] for i in _match(matching, self.joints)}
-        self._actuator_ids = ids = tuple(i for i, a in enumerate(ir.actuators)
-                                         if a.kind == self.kind and a.joint in joints)
+        entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
+        ir = self.world.asset_ir(entity)
+        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == kind))
+        joints = {matching[i] for i in resolve_names(matching, self.joints)}
+        ids = tuple(i for i, a in enumerate(ir.actuators)
+                    if a.kind == kind and a.joint in joints)
         if not ids:
-            raise ValueError(f"Entity {self.entity!r} has no matching {self.kind} actuators")
-        self._command_field = f.ACTUATOR_TARGET_FIELDS[self.kind]
-        actuator_space = self.world.state_space[self.entity][self._command_field]
-        self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[self.kind]
-        self._command_ids = self._array(ids, self.backend.default_index_dtype)
+            raise ValueError(f"Entity {entity!r} has no matching {kind} actuators")
+        command_field = f.ACTUATOR_TARGET_FIELDS[kind]
+        actuator_space = self.world.state_space[entity][command_field]
+        reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[kind]
+        command_ids = self._array(ids, self.backend.default_index_dtype)
         layout = joint_slices(ir)
         by_name = {j.name: j for j in ir.movable_joints}
         low, high, reference_ids, scalar = [], [], [], []
@@ -285,18 +324,18 @@ class ActuatorTargetNode(_GenericNode):
             joint = by_name[actuator.joint]
             q, nq, v, nv = layout[joint.name]
             scalar.append(nq == 1)
-            reference_ids.append({"position": q, "velocity": v, "effort": i}[self.kind])
+            reference_ids.append({"position": q, "velocity": v, "effort": i}[kind])
             limits = joint.limits
             lo, hi = -np.inf, np.inf
             if limits and nq == 1:
-                if self.kind == "position":
+                if kind == "position":
                     lo, hi = limits.lower, limits.upper
                 else:
-                    bound = limits.velocity if self.kind == "velocity" else limits.effort
+                    bound = limits.velocity if kind == "velocity" else limits.effort
                     if bound is not None:
                         lo, hi = -bound, bound
-            if self.kind != "position":
-                bound = actuator.velocity_limit if self.kind == "velocity" else actuator.effort_limit
+            if kind != "position":
+                bound = actuator.velocity_limit if kind == "velocity" else actuator.effort_limit
                 if bound is not None:
                     lo, hi = max(lo, -bound), min(hi, bound)
             if actuator.ctrl_range is not None:
@@ -305,28 +344,32 @@ class ActuatorTargetNode(_GenericNode):
                 raise ValueError(f"Conflicting limits for actuator {actuator.name!r}")
             low.append(lo)
             high.append(hi)
-        if self.mode == "delta" and self.kind != "effort" and not all(scalar):
+        if mode == "delta" and kind != "effort" and not all(scalar):
             raise ValueError("Delta position/velocity targets need a scalar joint transmission")
-        self._reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
-        self._scalar = self._array(scalar, self.backend.default_boolean_dtype)
+        reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
+        scalar = self._array(scalar, self.backend.default_boolean_dtype)
         dtype = actuator_space.dtype
-        self._low, self._high = self._array(low, dtype), self._array(high, dtype)
-        if self.mode == "delta":
+        target_low, target_high = self._array(low, dtype), self._array(high, dtype)
+        if mode == "delta":
             span = [hi - lo for lo, hi in zip(low, high)]
             low, high = [-x for x in span], span
-        if self.normalized and not np.isfinite([low, high]).all():
-            raise ValueError(f"Normalized {self.kind} actions require finite limits for all selected actuators")
-        self._act_low, self._act_high = self._array(low, dtype), self._array(high, dtype)
+        if normalized and not np.isfinite([low, high]).all():
+            raise ValueError(f"Normalized {kind} actions require finite limits for all selected actuators")
+        act_low, act_high = self._array(low, dtype), self._array(high, dtype)
         semantic = _subset_metadata(actuator_space, ids)
-        self.action_space = self._box((len(ids),), dtype=dtype,
-                                      low=-1.0 if self.normalized else self._act_low,
-                                      high=1.0 if self.normalized else self._act_high,
-                                      meta=action_metadata(control="joint", mode=self.mode, target=self.kind,
-                                                           names=semantic.get("names"), normalized=self.normalized,
-                                                           units=semantic.get("units"),
-                                                           actuator_names=[ir.actuators[i].name for i in ids],
-                                                           actuator_joints=[ir.actuators[i].joint for i in ids],
-                                                           range=[low, high] if self.normalized else None))
+        space = self._box((len(ids),), dtype=dtype,
+                          low=-1.0 if normalized else act_low, high=1.0 if normalized else act_high,
+                          meta=action_metadata(control="joint", mode=mode, target=kind,
+                                               names=semantic.get("names"), normalized=normalized,
+                                               units=semantic.get("units"),
+                                               actuator_names=[ir.actuators[i].name for i in ids],
+                                               actuator_joints=[ir.actuators[i].joint for i in ids],
+                                               range=[low, high] if normalized else None))
+        mapper = partial(_map_action, backend=self.backend, device=self.device, space=space,
+                         kind=kind, mode=mode, reference=reference, command_field=command_field,
+                         normalized=normalized, scalar=scalar, reference_ids=reference_ids, command_ids=command_ids,
+                         act_low=act_low, act_high=act_high, low=target_low, high=target_high)
+        self._target_layout = _ActuatorTargetLayout(entity, kind, ids, space, mapper)
         self._action = None
 
     def reset(self, *, priority=0, seed=None, mask=None, **kwargs):
@@ -334,39 +377,33 @@ class ActuatorTargetNode(_GenericNode):
 
     def set_next_action(self, action):
         if action is not None:
-            action = self._array(action, self.action_space.dtype)
-            if action.shape != self.action_space.shape:
-                raise ValueError(f"Expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
+            space = self.action_space
+            action = self._array(action, space.dtype)
+            if action.shape != space.shape:
+                raise ValueError(f"Expected {self.name!r} action shape {space.shape}, got {action.shape}")
         self._action = action
 
     def pre_environment_step(self, dt, *, priority=0):
         action, self._action = self._action, None
-        target = self._physical_target(action, lambda: self.world.state()[self.entity])
-        self.world.set_actuator_targets(self.entity, self.kind, target, self._actuator_ids)
+        layout = self._bound_target()
+        target = layout.mapper(action, lambda: self.world.state()[layout.entity])
+        self.world.set_actuator_targets(layout.entity, layout.kind, target, layout.columns)
+
+    def _bound_target(self):
+        layout = self._target_layout
+        if layout is None:
+            raise NotBoundError(f"Node {self.name!r} needs after_reload before retrieving a binding")
+        return layout
+
+    def binding(self) -> ActuatorTargetBinding:
+        """Snapshot the last successful layout. Fetch again after a successful reload."""
+        return self._bound_target().snapshot()
 
     def _physical_target(self, action, read_state):
-        """Shared, side-effect-free action mapping (also used by functional nodes)."""
-        xp = self.backend
-        if action is None:
-            if self.kind == "position":
-                state = read_state()
-                action = xp.where(self._scalar, state[f.JOINT_POS][:, self._reference_ids],
-                                  state[self._command_field][:, self._command_ids])
-            else:
-                action = xp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.device)
-        else:
-            action = self.action_space.clip(action)
-            if self.normalized:
-                action = self._act_low + (action + 1) * 0.5 * (self._act_high - self._act_low)
-            if self.mode == "delta":
-                base = read_state().get(self._reference)
-                if base is None:
-                    raise ValueError(f"Delta {self.kind} targets require {self._reference!r} in state")
-                action = base[:, self._reference_ids] + action
-        return xp.clip(action, self._low, self._high)
+        return self._bound_target().mapper(action, read_state)
 
 
-class CameraNode(_GenericNode):
+class CameraNode(GenericNode):
     """Batched camera outputs at the requested period; due cameras are rendered together."""
 
     after_reload_priorities = {-50}
@@ -396,7 +433,7 @@ class CameraNode(_GenericNode):
         for key in self.outputs:
             common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
                           camera_frame="opencv", **pipeline.output_metadata(camera.name, key, include_runtime=False))
-            shape, dtype = _output_spec(camera, key, self.backend)
+            shape, dtype = camera_output_space(camera, key, self.backend)
             if key in {"rgb", "rgb_debug"}:
                 spaces[key] = self._box(shape, dtype, 0, 255, meta=image_metadata(**common))
             elif key == "depth":

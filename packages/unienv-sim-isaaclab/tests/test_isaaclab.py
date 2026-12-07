@@ -968,7 +968,7 @@ def test_physx_disposable_repx_reads_geometry_and_filter_membership(tmp_path, is
 
 
 def test_repx_plane_and_mesh_scale_use_the_native_local_axes(tmp_path):
-    from unienv_sim.assets.importers._common import rotation
+    from unienv_sim.assets.importers.primitives import rotation
     from unienv_sim_isaaclab._repx import read_shapes
 
     path = tmp_path / 'native.repx'
@@ -1013,3 +1013,29 @@ def test_physx_disposable_repx_traces_welded_shape_to_link(tmp_path, isaac_backe
     tip, = by_link['tip']
     assert base['type'] == 'box' and tip['type'] == 'sphere'
     assert tip['position'] == pytest.approx([.1, .15, .05], abs=1e-5)
+
+
+
+def test_scaled_asset_retains_value_hash_and_empty_overrides():
+    from unienv_sim.assets import AssetOverrides
+    from unienv_sim_isaaclab._scale import ScaledAsset
+
+    a = ScaledAsset("ir", "physics", "isaaclab:physics", "box")
+    b = ScaledAsset("ir", "physics", "isaaclab:physics", "box", decisions={"usd": "cached"})
+    assert a.overrides == AssetOverrides()
+    assert a == b and hash(a) == hash(b)
+
+
+def test_native_isaac_solver_rejects_missing_gripper_command_without_loading_kit():
+    from types import SimpleNamespace
+
+    pytest.importorskip("torch")
+    from unienv_sim_isaaclab.controllers import IsaacDifferentialIK, IsaacEEFPoseController
+
+    controller = SimpleNamespace(gripper_joints=("finger",))
+    world = SimpleNamespace(_rows=lambda mask: [0] if mask is None else [])
+    solver = IsaacEEFPoseController.native_solver_factory(world, controller)
+    assert isinstance(solver, IsaacDifferentialIK) and solver.uses_gripper_command
+    with pytest.raises(TypeError, match="require a packed gripper_command"):
+        solver.solve(None, None)
+    assert solver.solve(None, np.zeros((1, 2)), mask=[False]).shape == (0, 2)

@@ -9,7 +9,7 @@ from ..scene.alternatives import choose
 from ..scene.dist import Dist, Fixed
 from ..scene.parity import ParityRule, ParityRules
 from ..scene.spec import HDRIBackdrop, MeshBackdrop, Pose, SplatBackdrop
-from .lighting import _dome_background
+from .lighting import uses_coupled_dome_background
 from .segmentation import BACKDROP, SEG_OUTPUTS
 
 BACKDROP_RULES = ParityRules("backdrop", (
@@ -90,7 +90,7 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
                     return refuse("mesh", "asset does not have renderable mesh geometry")
                 results[id(value)] = replace(value, pose=pose), handle
             elif isinstance(value, SplatBackdrop):
-                if not caps.splats or Path(value.splat.file).suffix.lower() not in caps.backdrop_splats:
+                if caps.splat_outputs == frozenset() or Path(value.splat.file).suffix.lower() not in caps.backdrop_splats:
                     return refuse("splat", "renderer does not accept this kind of Gaussian splat file")
                 if outputs & SEG_OUTPUTS and not caps.splat_segmentation:
                     return refuse("splat_segmentation", "segmentation with Gaussian splats is not supported")
@@ -104,7 +104,7 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
             elif isinstance(value, HDRIBackdrop):
                 if "texture" not in caps.lighting.background:
                     return refuse("hdri", "textured backgrounds are not supported")
-                if _dome_background(light_plan.selection.value, caps.lighting):
+                if uses_coupled_dome_background(light_plan.selection.value, caps.lighting):
                     return refuse("hdri", "the renderer couples the visible sky to dome illumination")
                 bg = value.background
                 if any(isinstance(_fixed(getattr(bg, field)), Dist) for field in ("texture", "rotation", "intensity")):

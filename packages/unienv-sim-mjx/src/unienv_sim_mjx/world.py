@@ -20,12 +20,11 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
+from unienv_sim.state.layout import quaternion_slices
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
 from unienv_sim_mujoco.bindings import (
-    TARGET_FIELD_BY_KIND,
     build_state_spaces,
-    quaternion_slices,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.contacts import body_contact_geoms
@@ -109,10 +108,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     backend = JaxComputeBackend
     device = batch_size = world_timestep = world_subtimestep = None
 
+    def compile_pure(self, function):
+        # Fuse small derived-sensor operations into one device launch.
+        return jax.jit(function)
+
     def __init__(self, scene, *, num_envs, device=None, seed=None, options=None):
         SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
         FuncWorldBasedWorld.__init__(self, None)
-        self.backend = JaxComputeBackend
         self.device = _device(device)
         dt, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
@@ -130,7 +132,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def state_space(self):
         if self._space is None:
             raise RuntimeError("mjx: build the scene before reading state_space")
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self):
@@ -199,18 +201,18 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._apply_sample(self.sampled_scene(), None)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
-        full = mask is None or not self._compiled
+        full = mask is None or not self.is_built
         SimWorld.reload(self, seed=seed, mask=mask, **kwargs)
         # Masked reload flows through the UniEnv adapter from reload_envs. Full
         # reload invalidates node state now; the new functional topology exists
         # only after stage 2 and is installed in compile().
-        if full or not len(self._ids(mask)):
+        if full or not len(self.env_ids(mask)):
             self.reload_generation += 1
             self.reload_mask = None if full else mask
 
     def after_reload(self, *, seed=None, mask=None, **kwargs):
         # Record the fully initialized state only after the core stage-2 writes.
-        full = not self._compiled
+        full = not self.is_built
         SimWorld.after_reload(self, seed=seed, mask=mask, **kwargs)
         if full:
             self.func_world._initial = self.world_state
@@ -239,14 +241,14 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         data = self.world_state.data
         return data_field(data, key)
 
-    def _sensor_motion(self, entity, link):
+    def read_mount_motion(self, entity, link):
         key = entity, link
         if key not in self._sensor_motion_readers:
             self._sensor_motion_readers[key] = motion(self, *key)
         return self._sensor_motion_readers[key](self.world_state.data)
 
-    _sensor_wrench = wrench
-    _sensor_tactile = tactile
+    bind_mount_wrench_reader = wrench
+    bind_tactile_reader = tactile
 
     def step(self):
         self._cached = self._contact_cache = None
@@ -259,13 +261,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         finishes before publishing a new world state. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         fields = tuple(tuple(field) for field in fields)
         for entity, key in fields:
             self.func_world.state_space[entity][key]
         controls, targets = [], []
         for entity, kind, values, actuator_ids in commands:
-            if kind not in TARGET_FIELD_BY_KIND:
+            if kind not in f.ACTUATOR_TARGET_FIELDS:
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
             values = self._packed(values, rows, (len(ids),), self._dtype)
@@ -285,7 +287,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             leaves, _ = self._checkpoint_leaves()
             if len(ids) != self.batch_size:
                 leaves = self._gather_packed(leaves, ids)
@@ -295,10 +297,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
         if mask is not None:
-            ids = self._ids(mask)
+            ids = self.env_ids(mask)
             if len(ids) != self.batch_size:
                 result = self._gather_packed(result, ids)
-        return self._with_controller_state(result, mask)
+        return self.overlay_controller_state(result, mask)
 
     def _gather_packed(self, tree, ids):
         if not len(ids):
@@ -326,11 +328,11 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return {str(i): value for i, value in enumerate(leaves)}, layout
 
     def _restore_checkpoint(self, fields, mask):
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         leaves, layout = self._checkpoint_leaves()
         native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
             lambda value: jax.device_put(value, self.device))
-        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not len(ids):
             return
         updates = native["leaves"]
@@ -347,10 +349,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if not len(ids):
             return
-        fields, commit = self._stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask)
         updates = {}
         for name, values in fields.items():
             part = self._part(name)
@@ -386,9 +388,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: jax.Array | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
-        if kind not in TARGET_FIELD_BY_KIND:
+        if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
-        rows = self._ids(mask)
+        rows = self.env_ids(mask)
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
         value = self._packed(values, rows, (len(ids),), self._dtype)
         if not bool(jnp.isfinite(value).all()):
@@ -439,4 +441,3 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         SimWorld.close(self)
         self._cached = self.world_state = self.func_world = self._spec = self._host = None
         self._contact_cache = None
-        self._compiled = False

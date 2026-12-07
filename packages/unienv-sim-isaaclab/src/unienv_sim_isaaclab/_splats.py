@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt
 
-from unienv_sim.assets._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from unienv_sim.assets.cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 
 from ._usd import set_pose
 

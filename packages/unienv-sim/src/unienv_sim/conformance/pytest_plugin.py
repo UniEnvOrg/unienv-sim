@@ -49,7 +49,7 @@ def graphics_cases(metafunc):
             continue
         caps = role.capabilities
         for variant in caps.renderers:
-            paths = caps.variants.get(variant, caps).graphics
+            paths = caps.for_variant(variant).graphics
             for g in paths:
                 for device in g.devices:
                     path = f"{backend}.{variant}/{g.api}/{device}"

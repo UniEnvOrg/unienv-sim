@@ -31,7 +31,7 @@ class Contact(FamilyContact):
 
     def get_observation(self, mask=None):
         world = self.world
-        rows = world._ids(mask)
+        rows = world.env_ids(mask)
         result = np.empty((len(rows), len(self._indices), 3), np.float32)
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
@@ -68,7 +68,7 @@ class BodyProperties(FamilyBodyProperties):
 
     def get(self, entity, prop, mask=None):
         parts = self._parts(entity)
-        rows = self.world._ids(mask)
+        rows = self.world.env_ids(mask)
         values = np.empty((len(rows), len(parts[0].ir.links)), np.float64)
         for bids, take, selected in self._groups(entity, rows):
             for j, bid in enumerate(bids):
@@ -77,7 +77,7 @@ class BodyProperties(FamilyBodyProperties):
 
     def set(self, entity, prop, values, mask=None):
         world = self.world
-        parts, rows = self._parts(entity), world._ids(mask)
+        parts, rows = self._parts(entity), world.env_ids(mask)
         values = np.asarray(values, dtype=float)
         if values.shape != (len(rows), len(parts[0].ir.links)):
             raise ValueError("mujoco: BodyProperties values must be packed (selected envs, bodies)")

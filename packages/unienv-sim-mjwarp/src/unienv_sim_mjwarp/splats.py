@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from plyfile import PlyData
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_interface.backends import NumpyComputeBackend
 
 from .spec import SPLAT_RULES
@@ -59,7 +59,7 @@ def splat_groups(scene, sample, backdrop=None):
     pos, quat, scale, rgba = [], [], [], []
     for env in unique:
         for pose, (p, q, sc, co) in zip(env.reshape(-1, 7), attrs):
-            pos.append(pose[:3] + _rotate(pose[3:], p, NumpyComputeBackend))
+            pos.append(pose[:3] + rotate(pose[3:], p, NumpyComputeBackend))
             quat.append(compose_pose(pose, np.c_[np.zeros_like(p), q])[:, 3:])
             scale.append(sc)
             rgba.append(co)

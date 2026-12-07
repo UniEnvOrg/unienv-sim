@@ -8,8 +8,22 @@ GL_PATHS = (Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)),
 FILAMENT_PATHS = (Graphics("vulkan", ("gpu:vulkan", "cpu"), ("gpu:vulkan", "cpu")),)
 
 
+
+def _check_mujoco_platform(backend_name, api, platform):
+    import sys
+
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    classic = sys.modules.get("mujoco.rendering.classic.gl_context")
+    if classic is not None:
+        context = getattr(classic, "GLContext", None)
+        loaded = context.__module__.rsplit(".", 1)[-1] if context is not None else "disabled"
+        if loaded != platform:
+            raise GraphicsUnavailable(f"{backend_name}: requested {api} but MuJoCo already uses {loaded}; "
+                                      f"available in this process: opengl-{loaded}. Use a fresh process to switch.")
+
 def setup(backend, variants, options):
-    from unienv_sim.world._gl_loader import gl_unavailable, set_gl_loader
+    from unienv_sim.world.gl import gl_unavailable, configure_gl_loader
     from unienv_sim.world.graphics import configure_graphics
 
     from .gpu import lavapipe, vulkan_unavailable, validate_gpu
@@ -39,12 +53,15 @@ try:
 finally:
     context.free()
 """
-            return gl_unavailable(api, probe, egl_device=os.environ.get("MUJOCO_EGL_DEVICE_ID"))
+            return gl_unavailable(api, probe, egl_device=os.environ.get("MUJOCO_EGL_DEVICE_ID"),
+                                  environment=(("MUJOCO_GL", api.removeprefix("opengl-")),))
         if device == "cpu" and not lavapipe():
             return "Mesa lavapipe ICD is not installed"
         return vulkan_unavailable(device, options.get("render_gpu"))
 
     paths = configure_graphics(backend, variants, options, available=available, extra_options=("render_gpu",))
     if "gl" in paths:
-        set_gl_loader(backend, paths["gl"][0])
+        api = paths["gl"][0]
+        configure_gl_loader(backend, api, check_loaded=lambda platform: _check_mujoco_platform(backend, api, platform),
+                            environment=lambda platform: {"MUJOCO_GL": platform})
     return paths

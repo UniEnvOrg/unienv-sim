@@ -8,7 +8,7 @@ from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints
 from ._loaded_model import array
 from .exporters._mesh import geometry
-from .importers._common import rotation
+from .importers.primitives import rotation
 from .ir import Plane
 
 

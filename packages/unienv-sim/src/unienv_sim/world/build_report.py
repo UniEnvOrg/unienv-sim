@@ -37,6 +37,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),
     ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
     ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),
     ParityRule("world.adapter.unsupported", "physics.adapter", "refused", "reject unavailable physics adapter"),
@@ -59,18 +60,11 @@ OVERRIDE_RULES = ParityRules("override", (
     ParityRule("override.unsupported", "override.field", "refused", "reject override"),
 ))
 
-_DEFORMABLE_ADAPTER_RULES = {}
-
-
-def register_deformable_rule(backend, representation, rule_id, detail):
-    if rule_id not in DEFORMABLE_RULES.rules:
-        raise ValueError(f"Unknown deformable adapter rule {rule_id!r}")
-    _DEFORMABLE_ADAPTER_RULES.setdefault((backend, representation), {})[rule_id] = detail
-
-
-def deformable_adapter_decisions(backend, representation, subject_id, **scope):
-    for rule_id, detail in _DEFORMABLE_ADAPTER_RULES.get((backend, representation), {}).items():
-        yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
+def deformable_adapter_decisions(capabilities, representation, subject_id, **scope):
+    """Yield declared decisions for a representation in author-declared order."""
+    for kind, feature, rule_id, detail in capabilities.adapter_rules:
+        if kind == "deformable" and feature == representation:
+            yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
 
 
 def sensor_decision(name, kind, computed, consumer):
@@ -78,22 +72,16 @@ def sensor_decision(name, kind, computed, consumer):
                                consumer=consumer, role="physics")
 
 
-_SLOT_ADAPTER_RULES = {}
-
-
-def register_slot_rule(backend, mode, rule_id, detail):
-    if rule_id not in SLOT_RULES.rules:
-        raise ValueError(f"Unknown slot adapter rule {rule_id!r}")
-    _SLOT_ADAPTER_RULES[backend, mode] = rule_id, detail
-
-
-def slot_decision(backend, name, mode):
-    rule_id, detail = _SLOT_ADAPTER_RULES.get((backend, mode), (f"slot.{mode}", mode))
+def slot_decision(capabilities, backend_name, name, mode):
+    """Report the declared way a backend implements one slot mode."""
+    rule_id, detail = next(((rule, note) for kind, feature, rule, note in capabilities.adapter_rules
+                            if kind == "slot" and feature == mode), (f"slot.{mode}", mode))
     return SLOT_RULES.decide(rule_id, f"slot/{name}", subject=name, detail=detail,
-                             consumer=f"{backend}:physics", role="physics")
+                             consumer=f"{backend_name}:physics", role="physics")
 
 
-def output_id(camera, output):
+def output_id(camera: str, output: str) -> str:
+    """Stable report subject for a routed camera output."""
     return f"camera/{camera}/{output}"
 
 
@@ -213,7 +201,7 @@ class BuildReport:
 
 
 def _appearance_only(item):
-    from ..assets._loss_policy import APPEARANCE
+    from ..assets.loss_policy import APPEARANCE
 
     domain, _, feature = item.feature.partition(".")
     return domain in {"material", "light", "lighting", "dome", "background", "per_env"} or (
@@ -246,7 +234,7 @@ def _plan_deformables(self):
         args = dict(subject=spec.name, consumer=consumer, role="physics")
         if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
             items.append(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args))
-        for item in deformable_adapter_decisions(self.backend_name, spec.representation, subject, **args):
+        for item in deformable_adapter_decisions(self.capabilities, spec.representation, subject, **args):
             items.append(item)
         if result := spec.material.calibration.get(self.backend_name):
             row["calibration"] = result
@@ -258,24 +246,19 @@ def _plan_deformables(self):
     self._parity.plan_deformables(rows, items)
 
 
-def _deformable_report(self):
-    """Planned view for adapters that still contribute build evidence through this hook."""
-    self._plan_deformables()
-    return {name: {**row, "fallbacks": [item.to_metadata() for item in self._parity.deformable_plan(f"deformable/{name}")]}
-            for name, row in self._parity.deformable_rows().items()}
-
-
 def _physics_build_evidence(self, full):
-    items = ()
+    items = []
     if full:
         self._plan_deformables()
-        # Legacy backend hook: discard the derived list of planned decisions
-        # once read; retain only adapter-specific provenance and decision deltas.
-        # Remove this compatibility adapter after Genesis has migrated.
-        rows = self._deformable_report()
-        items = tuple(FallbackItem(**item) for row in rows.values() for item in row.pop("fallbacks"))
-        self._parity.record_deformable_provenance(rows)
-    return (*items, *self._physics_adapter_decisions())
+        # Keep authored and adapter evidence interleaved by subject as before.
+        ledger = self._parity
+        for name in ledger.deformable_rows():
+            items.extend(ledger.deformable_plan(f"deformable/{name}"))
+            provenance, decisions = self.deformable_build_evidence(name)
+            if provenance:
+                ledger.deformable_provenance[name] = dict(provenance)
+            items.extend(decisions)
+    return (*items, *self.physics_adapter_decisions())
 
 
 def _record_asset_decisions(self):
@@ -292,8 +275,8 @@ def _record_build_decisions(self, *, full=True):
         self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
                          outputs=(f"sensor/{name}",))
     for name, mode in self.slot_modes.items():
-        self._parity.add(slot_decision(self.backend_name, name, mode))
-    for entity, bindings in self._override_plans.items():
+        self._parity.add(slot_decision(self.capabilities, self.backend_name, name, mode))
+    for entity, bindings in self.physics_plan.override_bindings.items():
         for binding in bindings:
             target = f"{binding.scope}/{binding.target}/{binding.field}"
             self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",
@@ -337,7 +320,7 @@ def build_report(self):
                      else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
         deformables[name] = {**row, **ledger.deformable_provenance.get(name, {}), "fallbacks": fallbacks}
     return self._parity.snapshot(
-        native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
+        native_elements=self.native_inputs.report, sensors=self._sensor_choices, native_options=options,
         native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
         upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
         deformables=deformables,

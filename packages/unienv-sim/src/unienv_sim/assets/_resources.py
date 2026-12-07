@@ -114,7 +114,7 @@ def resource_files(path):
 def _resource_hashes(path, root):
     """Memoize side-file enumeration and content SHA by stat, not by mtime alone."""
     from . import _stat_cache as cache
-    from .ir import _file_hash
+    from .ir import file_hash
 
     manifest = cache.entry(root, f"2:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
@@ -134,7 +134,7 @@ def _resource_hashes(path, root):
     for relative, file in sorted(resource_files(path).items()):
         state = cache.snapshot(relative) if manifest else None
         try:
-            digest = _file_hash(file)
+            digest = file_hash(file)
         except FileNotFoundError:
             digest = None
         result.append((str(relative), state, digest))

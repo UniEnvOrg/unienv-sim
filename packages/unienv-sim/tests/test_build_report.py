@@ -80,16 +80,16 @@ def test_flat_hdri_has_no_applied_key_or_capacity_drop(tmp_path, monkeypatch):
 
 
 def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch):
-    from unienv_sim.assets import _cache_store
+    from unienv_sim.assets import cache_store
 
     writes = []
-    original = _cache_store.derived_file
+    original = cache_store.derived_file
 
     def tracked(*args, **kwargs):
         writes.append(args[1])
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(_cache_store, 'derived_file', tracked)
+    monkeypatch.setattr(cache_store, 'derived_file', tracked)
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path))
     gradient = Gradient()
     a = Path(bake_gradient(gradient, profile=('a',)))
@@ -104,7 +104,7 @@ def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch
         tint_texture(a, 'latlong', (1., .5, .25), profile=('a',))
         reduce_texture(a, profile=('a',))
     assert len(writes) == 6  # one disk lock/touch per distinct recipe, not per row
-    assert _cache_store.prune(max_size=0, root=tmp_path)['removed'] == 6
+    assert cache_store.prune(max_size=0, root=tmp_path)['removed'] == 6
     assert not a.exists() and Path(bake_gradient(gradient, profile=('a',))).is_file()
     assert len(writes) == 7
 
@@ -140,7 +140,7 @@ def test_capability_errors_are_typed_in_failed_build(case, rule, subject):
 
 def test_visual_material_fallback_is_not_reported_for_depth():
     from unienv_sim import ParityRule, ParityRules
-    from unienv_sim.world._build_report import BuildReport
+    from unienv_sim.world.build_report import BuildReport
 
     material = ParityRules('material', (ParityRule('material.normal.drop', 'material.normal', 'dropped', 'omit'),))
     item = material.decide('material.normal.drop', 'entity/ball/face', role='render', consumer='renderer.gl')
@@ -193,7 +193,7 @@ def test_host_describe_reads_contract_not_report():
 
     endpoint = Endpoint(get_backend('reference'), MainThread())
     endpoint.lease, endpoint.roles = 'lease', {'physics'}
-    endpoint.obj = SimpleNamespace(state_space={}, index={}, _built_asset_scales={'block': 2.})
+    endpoint.obj = SimpleNamespace(state_space={}, index={}, built_asset_scales={'block': 2.})
     # A contract refresh must not require assembling any build evidence.
     assert endpoint.dispatch('describe', ('lease',), {}) == ({}, {}, {'block': 2.})
 
@@ -211,5 +211,41 @@ def test_slot_refusal_reports_every_unsupported_slot():
             world.freeze_scene()
         assert [item.subject_id for item in refused.value.items] == ['slot/a', 'slot/c']
         assert [item['subject_id'] for item in world.build_report()['fallbacks']] == ['slot/a', 'slot/c']
+    finally:
+        world.close()
+
+
+def test_slot_reports_use_ordered_adapter_declarations():
+    from unienv_sim.plugins.capabilities import PhysicsCapabilities
+    from unienv_sim.world.build_report import slot_decision
+
+    caps = PhysicsCapabilities(adapter_rules=(('slot', 'park', 'slot.park.filtered', 'row-local isolation'),))
+    a = slot_decision(caps, 'plug', 'blocks', 'park')
+    b = slot_decision(caps, 'plug', 'blocks', 'reload')
+    assert (a.rule_id, a.subject_id, a.consumer, a.role, a.category, a.detail) == (
+        'slot.park.filtered', 'slot/blocks', 'plug:physics', 'physics', 'mapped', 'row-local isolation')
+    assert (b.rule_id, b.subject_id, b.category, b.detail) == ('slot.reload', 'slot/blocks', 'exact', 'reload')
+
+
+def test_adapter_report_preserves_slot_and_render_decision_order():
+    from unienv_sim import ObjectSlot, ObjectSpec
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    scene = projection_scene('reference.points', ('depth', 'seg_link'))
+    box = asset('box.urdf')
+    scene.slots = [ObjectSlot('slot', [ObjectSpec('first', box), ObjectSpec('second', box)], mode='park')]
+    world = make_world(scene, physics='reference', seed=5, num_envs=2)
+    try:
+        initialize(world)
+        report = world.build_report()
+        assert report['status'] == 'built'
+        assert [(r['rule_id'], r['subject_id'], r['category'], r['consumer']) for r in report['decisions']] == [
+            ('slot.park', 'slot/slot', 'approximated', 'reference:physics'),
+            ('lighting.distant.drop', 'light/key', 'dropped', 'reference.points'),
+            ('lighting.dome.uniform.drop', 'dome', 'dropped', 'reference.points'),
+            ('lighting.background.color.drop', 'background', 'dropped', 'reference.points'),
+        ]
+        assert report['slots']['slot']['fallbacks'] == report['fallbacks'][:1]
     finally:
         world.close()

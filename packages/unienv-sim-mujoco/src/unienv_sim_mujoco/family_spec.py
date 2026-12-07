@@ -1,5 +1,5 @@
 """Lightweight friend API for MuJoCo-family discovery and runtime bootstrap."""
-from unienv_sim._mujoco_gl import default_mujoco_gl
+from unienv_sim.mujoco_gl import default_mujoco_gl
 
 from unienv_sim.assets import OverridePath as P
 

@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import numpy as np
 from unienv_sim.state.fields import NATIVE
-from unienv_sim.viz.api import _numpy
+from unienv_sim.state.arrays import to_numpy
 
 
 class Checkpoint:
@@ -29,10 +29,10 @@ class Checkpoint:
             raise ValueError(f"{self.backend}: expected a same-backend native checkpoint")
         data = native[self.backend]
         if (not isinstance(data, Mapping) or data.keys() != layout.keys() | {"model", "version"}
-                or _numpy(data["model"]).shape != (n, len(self._identity))
-                or not np.all(_numpy(data["model"]) == self._identity)
-                or _numpy(data["version"]).shape != (n,)
-                or not np.all(_numpy(data["version"]) == 1)):
+                or to_numpy(data["model"]).shape != (n, len(self._identity))
+                or not np.all(to_numpy(data["model"]) == self._identity)
+                or to_numpy(data["version"]).shape != (n,)
+                or not np.all(to_numpy(data["version"]) == 1)):
             raise ValueError(f"{self.backend}: incompatible checkpoint version or compiled model")
 
         def check(value, template, path):

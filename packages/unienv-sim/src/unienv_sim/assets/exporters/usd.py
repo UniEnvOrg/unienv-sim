@@ -10,7 +10,7 @@ from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, Plane, Sphere
-from ._common import Output, group_excluded, groups_for, token
+from .primitives import Output, collision_groups_exclude, groups_for, usd_identifier
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 
@@ -131,7 +131,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
     for i, link in enumerate(ir.links):
         joint = by_child.get(link.name)
         parent = base if out.physics or joint is None else paths[joint.parent]
-        path = f"{parent}/L{i}_{token(link.name)}"
+        path = f"{parent}/L{i}_{usd_identifier(link.name)}"
         paths[link.name] = path
         prim = UsdGeom.Xform.Define(stage, path).GetPrim()
         prim.SetDisplayName(link.name)
@@ -154,17 +154,17 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
                 mass.CreateDiagonalInertiaAttr(vector(principal))
                 mass.CreatePrincipalAxesAttr(quat(quaternion(axes)))
             for g, geom in enumerate(link.collisions):
-                geo = collision_geometry(stage, out, f"{path}/C{g}_{token(geom.name)}", geom)
+                geo = collision_geometry(stage, out, f"{path}/C{g}_{usd_identifier(geom.name)}", geom)
                 shape_groups[geo.GetPath()] = groups_for(ir.collision_filter, link.name, geom)
         if out.visual:
             for g, geom in enumerate(link.visuals):
                 for k, mesh in enumerate(visuals(out, geom)):
-                    geo = mesh_prim(stage, f"{path}/V{g}_{k}_{token(geom.name)}", mesh, textured=True)
+                    geo = mesh_prim(stage, f"{path}/V{g}_{k}_{usd_identifier(geom.name)}", mesh, textured=True)
                     geo.GetPrim().SetDisplayName(geom.name)
                     transform(geo, geom.origin)
                     bind_material(stage, out, geo, geom, mesh)
     for i, frame in enumerate(ir.frames):
-        mount = UsdGeom.Xform.Define(stage, f"{paths[frame.link]}/F{i}_{token(frame.name)}")
+        mount = UsdGeom.Xform.Define(stage, f"{paths[frame.link]}/F{i}_{usd_identifier(frame.name)}")
         mount.GetPrim().SetDisplayName(frame.name)
         transform(mount, frame.origin)
     if not out.physics:
@@ -176,10 +176,10 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         set_joint(fixed_joint, None, paths[ir.root], pose, Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(fixed_joint.GetPrim())
     for i, j in enumerate(ir.joints):
-        make_joint(stage, out, f"{joint_paths}/J{i}_{token(j.name)}", paths, j, (initial_positions or {}).get(j.name))
+        make_joint(stage, out, f"{joint_paths}/J{i}_{usd_identifier(j.name)}", paths, j, (initial_positions or {}).get(j.name))
     for i, closure in enumerate(ir.loop_closures):
         cls = UsdPhysics.SphericalJoint if closure.kind == "point" else UsdPhysics.FixedJoint
-        joint = cls.Define(stage, f"{joint_paths}/Loop{i}_{token(closure.name)}")
+        joint = cls.Define(stage, f"{joint_paths}/Loop{i}_{usd_identifier(closure.name)}")
         joint.CreateExcludeFromArticulationAttr(True)
         joint.GetPrim().SetDisplayName(closure.name)
         set_joint(joint, paths[closure.link_a], paths[closure.link_b], closure.anchor_a, closure.anchor_b, collision=True)
@@ -389,7 +389,7 @@ def collisions(stage, base, filt, links, shapes):
         group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets(paths)
         groups[members] = group
     for members, group in groups.items():
-        exclude = [other.GetPath() for sig, other in groups.items() if group_excluded(filt.group_exclusions, members, sig)]
+        exclude = [other.GetPath() for sig, other in groups.items() if collision_groups_exclude(filt.group_exclusions, members, sig)]
         if exclude:
             group.CreateFilteredGroupsRel().SetTargets(exclude)
 

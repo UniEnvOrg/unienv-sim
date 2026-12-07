@@ -395,7 +395,7 @@ def update_nyx_recon(renderer, slot, env_index):
 
 # UPSTREAM(render.raster.context_metadata)
 def raster_metadata(scene, api):
-    from unienv_sim.world._gl_loader import gl_driver_metadata
+    from unienv_sim.world.gl import gl_driver_metadata
 
     raster = scene.visualizer.rasterizer._renderer
     restore = raster.save_current_context()

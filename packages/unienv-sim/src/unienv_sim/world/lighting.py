@@ -46,7 +46,7 @@ from ..scene.spec import (
 from .capabilities import LightingCapabilities
 from .light_texture import LUMA, bake_gradient, reduce_texture, tint_texture
 
-__all__ = ('candela', 'diffuse_gain', 'direction', 'light_kind', 'radiance_gain', 'sampled_lighting', 'saturation_luminance', 'spot_exponent', 'spot_solid_angle', 'temperature_rgb', 'LIGHTING_RULES', 'ResolvedLighting', 'evaluate', 'register_exposure_mapping', 'resolve')
+__all__ = ('candela', 'diffuse_gain', 'direction', 'light_kind', 'radiance_gain', 'sampled_lighting', 'saturation_luminance', 'spot_exponent', 'spot_solid_angle', 'temperature_rgb', 'LIGHTING_RULES', 'ResolvedLighting', 'evaluate', 'resolve')
 
 # Keep rule IDs separate from the descriptive actions (notably the dome combination).
 LIGHTING_RULES = ParityRules("lighting", (
@@ -73,14 +73,6 @@ LIGHTING_RULES = ParityRules("lighting", (
     *(ParityRule(f"lighting.background.{kind}.drop", f"background.{kind}", "dropped", "drop")
       for kind in ("color", "texture")),
 ))
-
-
-_EXPOSURE_MAPPING = set()
-
-
-def register_exposure_mapping(*consumers):
-    """Declare which renderer adapters map photometric values through EV100."""
-    _EXPOSURE_MAPPING.update(consumers)
 
 
 def _item(rule, subject_id, subject=None, detail=""):
@@ -121,15 +113,17 @@ def _dome_kind(dome):
     return "uniform" if dome.texture is None else "texture"
 
 
-def _dome_background(option, caps):
+def uses_coupled_dome_background(option, caps):
+    """Whether the renderer handles the selected dome and background together."""
     return bool(option.dome and _dome_kind(option.dome) in caps.dome and caps.dome_background_coupled)
 
 
-def _background(option, caps):
+def resolve_backdrop_source(option, caps):
+    """Return the explicit source or the visible dome acting as an implicit backdrop."""
     if option.background is not None:
         return option.background
     dome = option.dome
-    if dome is None or not dome.visible or _dome_background(option, caps):
+    if dome is None or not dome.visible or uses_coupled_dome_background(option, caps):
         return None
     # Dome tint is applied separately when materializing its implicit background.
     return Background(color=dome.color if dome.texture is None else None, texture=dome.texture,
@@ -140,7 +134,8 @@ def _shadows(caps, kind):
     return caps.shadows and (caps.shadow_lights is None or kind in caps.shadow_lights)
 
 
-def _convert_light(light, caps, report):
+def adapt_light(light, caps, report):
+    """Convert one light to the supported kind and emit any decisions to report."""
     subject = f"light {light.name!r}"
 
     def fallback(rule):
@@ -196,8 +191,8 @@ def _rig_rules(lighting, caps):
     reduce_dome = dome_kind is not None and dome_kind not in caps.dome
     ambient = reduce_dome and dome_kind == "texture" and "uniform" in caps.dome
     key = reduce_dome and dome_kind == "texture" and "distant" in caps.lights
-    coupled = _dome_background(lighting, caps)
-    sky = _background(lighting, caps)
+    coupled = uses_coupled_dome_background(lighting, caps)
+    sky = resolve_backdrop_source(lighting, caps)
     kind = None if sky is None else "color" if sky.color is not None else "texture"
     if sky is None or coupled:
         action = "drop"
@@ -213,11 +208,15 @@ def _rig_rules(lighting, caps):
 
 
 def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "") -> list[FallbackItem]:
-    """Describe required fallbacks without opening textures or sampling distributions."""
-    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env, consumer)
+    """Describe required fallbacks without opening textures or sampling distributions.
+
+    The capability declaration alone drives the decision; consumer is retained
+    for callers that share their evaluation and selection arguments.
+    """
+    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env)
 
 
-def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None):
+def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
     items: list[FallbackItem] = []
 
     def block(part, subject_id, fields, subject=None):
@@ -236,7 +235,7 @@ def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None)
     lights = []
     for i, light in enumerate(lighting.lights):
         if converted_row is None:
-            converted = _convert_light(light, caps, items.append)
+            converted = adapt_light(light, caps, items.append)
         else:
             converted, light_items = converted_row[i]
             items.extend(light_items)
@@ -277,7 +276,7 @@ def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None)
     maximum = caps.max_lights
     if converted_row is None and maximum is not None and len(lights) + int(key) > maximum:
         concrete = sampled_lighting(lighting, {})
-        ranked = [converted for light in concrete.lights if (converted := _convert_light(light, caps, lambda _: None))]
+        ranked = [converted for light in concrete.lights if (converted := adapt_light(light, caps, lambda _: None))]
         # Reserve one possible HDR key. Its presence/brightness can only be
         # resolved from actual texels; applied() records only the true drops.
         keep = max(0, maximum - int(key))
@@ -302,7 +301,7 @@ def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None)
                     block("background", "background", varied)
                 elif "rotation" in varied:
                     block("background", "background", ["rotation is lost when averaging the texture"])
-    if consumer in _EXPOSURE_MAPPING:
+    if caps.maps_exposure:
         items.extend(_exposure_items(lights, key=key))
     return items
 
@@ -347,7 +346,7 @@ def _ignore(item):
     pass
 
 
-def _apply(lighting, caps, *, report=None, consumer=""):
+def _apply(lighting, caps, *, report=None):
     profile = _cache_profile(caps)
     rules = _rig_rules(lighting, caps)
     lights = []
@@ -356,13 +355,13 @@ def _apply(lighting, caps, *, report=None, consumer=""):
         for source in lighting.lights:
             if source.temperature_k is not None:
                 source = replace(source, color=temperature_rgb(source.temperature_k), temperature_k=None)
-            if (light := _convert_light(source, caps, _ignore)) is not None:
+            if (light := adapt_light(source, caps, _ignore)) is not None:
                 lights.append(light)
     else:
         converted = []
         for source in lighting.lights:
             items = []
-            light = _convert_light(source, caps, items.append)
+            light = adapt_light(source, caps, items.append)
             converted.append((light, items))
             if source.temperature_k is not None:
                 color = temperature_rgb(source.temperature_k)
@@ -372,7 +371,7 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                 lights.append(light)
         # Native capacity, shadow and dome decisions are refined after the
         # texture key and the actual row's relative brightness are known.
-        report.extend(item for item in _rule_items(lighting, caps, rules, False, "", converted_row=converted)
+        report.extend(item for item in _rule_items(lighting, caps, rules, False, converted_row=converted)
                       if item.subject_id != "dome" or item.rule_id not in {
                           "lighting.shadows", "lighting.dome.ambient", "lighting.dome.key", "lighting.dome.ambient+key"})
     background = rules.sky
@@ -438,7 +437,7 @@ def _apply(lighting, caps, *, report=None, consumer=""):
         report.append(_item(f"dome.{action}" if action else "dome.texture.drop", "dome"))
         if key_applied and lighting.dome.cast_shadows is True and not _shadows(caps, "distant"):
             report.append(_item("shadows", "dome", "dome key"))
-    if report is not None and consumer in _EXPOSURE_MAPPING:
+    if report is not None and caps.maps_exposure:
         report.extend(_exposure_items((light for light in lights if light.name != extracted_key),
                                      key=any(light.name == extracted_key for light in lights)))
     return Lighting(background, dome, tuple(lights), lighting.exposure_ev100)
@@ -464,7 +463,7 @@ class ResolvedLighting:
         lighting = sampled_lighting(self.selection.value, values, row)
         if self.backdrop_background is not None:
             lighting = replace(lighting, background=self.backdrop_background)
-        return _apply(lighting, caps, report=report, consumer=self.selection.consumer)
+        return _apply(lighting, caps, report=report)
 
     @cached_property
     def resamples(self) -> bool:
@@ -489,7 +488,7 @@ class ResolvedLighting:
             lighting = sampled_lighting(self.selection.value, values, row)
             if self.backdrop_background is not None:
                 lighting = replace(lighting, background=self.backdrop_background)
-            _apply(lighting, self.capabilities, report=items, consumer=self.selection.consumer)
+            _apply(lighting, self.capabilities, report=items)
             for item in items:
                 traced.setdefault((item.rule_id, item.subject_id), replace(item, consumer=self.selection.consumer))
         return tuple(traced.values())

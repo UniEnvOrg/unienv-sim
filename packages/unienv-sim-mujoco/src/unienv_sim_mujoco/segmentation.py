@@ -15,7 +15,7 @@ def canonical_geom_name(name: str, *, generated: bool, collision: bool = False) 
 
 
 def palettes(renderer, ngeom):
-    levels = {key[4:] for route in renderer._render_routes.values()
+    levels = {key[4:] for route in renderer.render_plan.routes.values()
               for key, _ in route if key in SEG_OUTPUTS}
     return {level: np.zeros(ngeom, dtype=np.int32) for level in GEOMETRIC_LEVELS if level in levels}
 

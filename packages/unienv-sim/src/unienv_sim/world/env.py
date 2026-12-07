@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
-from ._build_report import WORLD_RULES
+from .build_report import WORLD_RULES
 from ._compose import _refuse
 from ._composed import _ComposedWorld
 from .sim_world import SimWorld
@@ -155,9 +155,9 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     from ..nodes.recording import RecordingNode
 
     recorders = tuple(combined.get_nodes_by_type(RecordingNode))
-    # A subclass must explicitly opt in: inherited hooks may change which
-    # target/state transfers can safely cross a lifecycle boundary.
-    defer = all(type(node).__dict__.get("interval_fusable", False) for node in accepted)
-    snapshot = bool(recorders) or any(
-        "reads_state_after_step" in type(node).__dict__ and node.reads_state_after_step for node in accepted)
+    from ..nodes.fusion import fusion_policy
+
+    policies = tuple(map(fusion_policy, accepted))
+    defer = all(policy.defer_targets for policy in policies)
+    snapshot = bool(recorders) or any(policy.reads_state_after_step for policy in policies)
     return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot)

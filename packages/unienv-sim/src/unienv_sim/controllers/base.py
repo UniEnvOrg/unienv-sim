@@ -18,16 +18,18 @@ solver actually used is recorded in the action metadata.
 
 from __future__ import annotations
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
+
 from typing import Any, Literal, Optional, Protocol, Sequence, Union, runtime_checkable
 
 from unienv_interface.space.space_utils.metadata_utils import action_metadata, metadata
 
-from ..nodes.generic import _GenericNode
+from ..nodes.generic import GenericNode
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
 from ..world.sim_world import SimWorld
-from ._ik_model import SCALAR, link_paths, position_limits
+from .ik_model import link_paths, position_limits
 from .ik import PortableIK
 
 
@@ -47,16 +49,16 @@ class Solver(Protocol):
         ...
 
 
-class _ControllerKind(type(_GenericNode)):
-    def __call__(cls, world, *args, solver=None, **kwargs):
+class _ControllerKind(type(GenericNode)):
+    def __call__(cls, world, *args, solver=None, impl=None, **kwargs):
         if cls.__dict__.get("_override_kind") and (solver is None or isinstance(solver, str) and solver == "native"):
-            _, override = cls._provider(world, None, kwargs, automatic_fallback=False)
+            _, override = cls._provider(world, impl, kwargs, automatic_fallback=False)
             if override is not cls:
                 return override(world, *args, solver="native", **kwargs)
         return super().__call__(world, *args, solver=solver, impl="generic", **kwargs)
 
 
-class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
+class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     """A flat batched action: xyz + rotation per link, then absolute gripper joint positions.
 
     Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
@@ -65,6 +67,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
     """
 
     _override_kind = "EEFPoseController"
+    native_solver_factory = None
     pre_environment_step_priorities = {0}
     after_reset_priorities = {0}
 
@@ -79,6 +82,8 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
         if (mode not in {"absolute", "delta"} or frame not in {"base", "world"}
                 or rotation not in {"quat_wxyz", "axis_angle"}):
             raise ValueError(f"Invalid EEF mode/frame/rotation: {mode!r}/{frame!r}/{rotation!r}")
+        if isinstance(solver, str) and solver == "native" and self.native_solver_factory is not None:
+            solver = type(self).native_solver_factory(world, self)
         if isinstance(solver, str) and solver != "portable":
             raise ValueError("No native EEFPoseController override is registered" if solver == "native" else
                              f"Unknown EEF solver: {solver!r}")
@@ -110,7 +115,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
             raise ValueError("Arm joints must be movable ancestors of the requested links")
         if len(set(group + gripper)) != len(group + gripper):
             raise ValueError("Arm and gripper joints must be unique and disjoint")
-        if any(name not in position_joints or by_name[name].type not in SCALAR for name in controlled):
+        if any(name not in position_joints or by_name[name].type not in SCALAR_JOINT_TYPES for name in controlled):
             raise ValueError("EEF control requires scalar joints with position actuators")
         limits = position_limits(ir, controlled)
         self._ir = ir
@@ -169,7 +174,7 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
                                       xp.where(rows, 0, self._info["rotation_error"]))
         q = self._current_arm()
         if mask is not None:
-            q = q[self._index(self.world._ids(mask))]
+            q = q[self._index(self.world.env_ids(mask))]
         saved = self.world._controller_state
         saved.write(self.entity, self.name, q, mask=mask, packed=True)
 
@@ -241,7 +246,11 @@ class EEFPoseController(_GenericNode, metaclass=_ControllerKind):
                 solved = self.solver.solve(xp.to_numpy(target), xp.to_numpy(q_init), joint_pos=xp.to_numpy(fixed),
                                            warm_start=xp.to_numpy(saved.read(self.entity, self.name)))
             else:
-                solved = self.solver.solve(target, q_init)
+                solver = self.solver
+                if getattr(solver, "uses_gripper_command", False):
+                    solved = solver.solve(target, q_init, gripper_command=grip if self.gripper_joints else None)
+                else:
+                    solved = solver.solve(target, q_init)
             solved = self._array(solved, self._dtype)
             if solved.shape != q_init.shape or not bool(xp.all(xp.isfinite(solved))):
                 raise ValueError(f"IK solver must return finite joint positions with shape {q_init.shape}")

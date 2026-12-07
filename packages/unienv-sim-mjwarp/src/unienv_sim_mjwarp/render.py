@@ -12,7 +12,7 @@ from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SpotLight
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import _rotate, compose_pose
+from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -44,7 +44,7 @@ _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
 def _matrix(q):
     eye = torch.eye(3, device=q.device, dtype=q.dtype)
-    return _rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
+    return rotate(q[..., None, :], eye, PyTorchComputeBackend).transpose(-1, -2)
 
 
 @dataclass
@@ -72,7 +72,7 @@ class RayRenderer:
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
-        if self.scene.splats or self._backdrop_geometry.get("splat"):
+        if self.scene.splats or self.render_plan.backdrop_geometry.get("splat"):
             raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
                              "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the segmentation output "
                              "or render a scene without splats.")
@@ -80,13 +80,13 @@ class RayRenderer:
     def _build_render(self, sample):
         self._cameras = {c.name: c for c in self.scene.cameras}
         for i, c in enumerate(self._cameras.values()):
-            if any(key in SEG_OUTPUTS for key, _ in self._render_routes.get(c.name, ())):
+            if any(key in SEG_OUTPUTS for key, _ in self.render_plan.routes.get(c.name, ())):
                 self._check_splat_segmentation(c.name)
             add_camera(self._spec, i, c, "mjwarp")
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        plan = self._lighting_plans.get("raytrace")
+        plan = self.render_plan.lighting.get("raytrace")
         self._rigs = plan.batch(sample) if plan is not None else ()
         self._light_names = {}
         self._shadows = False
@@ -105,7 +105,7 @@ class RayRenderer:
             skybox = self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
                                             width=size, height=6*size, nchannel=3)
             skybox.data = texture.tobytes()
-        backdrop = self._backdrop_geometry.get("splat")
+        backdrop = self.render_plan.backdrop_geometry.get("splat")
         self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
 
@@ -254,7 +254,7 @@ class RayRenderer:
     def sync(self, state: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if not self._render_only:
             return
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         rows = slice(None) if mask is None else self._tensor(ids, torch.long)
         for name, fields in state.items():
             current = self._synced.setdefault(name, {})
@@ -387,7 +387,7 @@ class RayRenderer:
         return hit
 
     def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
-        from unienv_sim.world.graphics import cuda_metadata
+        from unienv_sim.plugins.torch_cuda import cuda_metadata
 
         return cuda_metadata("warp", self.device)
 
@@ -398,12 +398,12 @@ class RayRenderer:
         cols = self._tensor(gids, torch.long)
         self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
-    def _parity_render_decisions(self, sample, variants):
-        from unienv_sim.world._build_report import output_id
+    def render_adapter_decisions(self, sample, variants):
+        from unienv_sim.world.build_report import output_id
         from unienv_sim.world.renderer import Renderer
 
-        rows = Renderer._parity_render_decisions(self, sample, variants)
-        affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
+        rows = Renderer.render_adapter_decisions(self, sample, variants)
+        affected = [output_id(camera, output) for camera, routes in self.render_plan.routes.items()
                     for output, variant in routes if variant in variants and output in {"rgb", "rgb_debug"}]
         if affected:
             rows.extend({**item, "outputs": affected} for item in self._splat_fallbacks)
@@ -413,7 +413,7 @@ class RayRenderer:
         for name, outputs in requests.items():
             if SEG_OUTPUTS.intersection(outputs):
                 self._check_splat_segmentation(name)
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         n = len(ids)
         if self._render_only and not self._synced_rows[ids].all():
             raise ValueError("mjwarp: sync selected rows before rendering")

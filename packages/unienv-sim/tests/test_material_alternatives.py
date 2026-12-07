@@ -56,8 +56,8 @@ def test_variant_materials_keep_same_physics_and_report(tmp_path):
     try:
         world.freeze_scene()
         pipeline = world.render_pipeline
-        assert pipeline._renderer_for(("mujoco", "gl")) is pipeline.world
-        assert pipeline._renderer_for(("mujoco", "filament")) is not pipeline.world
+        assert pipeline.renderer_for_route(("mujoco", "gl")) is pipeline.world
+        assert pipeline.renderer_for_route(("mujoco", "filament")) is not pipeline.world
         report = world.asset_report()["materials"]
         assert report["mujoco.gl"]["box"]["base/draw"]["option"] == "flat"
         assert report["mujoco.filament"]["box"]["base/draw"]["option"] == "rich"

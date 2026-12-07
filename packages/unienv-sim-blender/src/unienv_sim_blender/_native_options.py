@@ -8,7 +8,7 @@ def apply(renderer, scene):
     check_versions(spec)
     _, groups = schema_fields(spec, 'render')
     effective = {}
-    for variant, supplied in renderer._requested_render_options.items():
+    for variant, supplied in renderer.render_plan.requested_options.items():
         targets = {variant: getattr(scene, variant), 'view': scene.view_settings}
         # Blender shares scene.view_settings across engines on this instance.
         # The adapter sets it when switching variants (see bind_view).
@@ -35,7 +35,7 @@ def _observe(target, fields):
 
 def bind_view(renderer, scene, variant):
     baseline = renderer._native_view_defaults
-    values = renderer._requested_render_options.get(variant, {}).get('view', {})
+    values = renderer.render_plan.requested_options.get(variant, {}).get('view', {})
     if not baseline or renderer._native_view_variant == variant:
         return
     # A look is valid only for its view transform. Set transform first, then

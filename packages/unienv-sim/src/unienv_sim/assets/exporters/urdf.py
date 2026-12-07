@@ -10,7 +10,7 @@ from ...state.kinematics import joint_motion_pose
 from .._kinematics import compose, rotation
 from ..convert import AssetError
 from ..ir import Box, Cylinder, Mesh, Sphere
-from ._common import Output
+from .primitives import Output
 from ._mesh import collision_mesh, visual_glb
 
 

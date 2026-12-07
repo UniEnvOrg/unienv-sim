@@ -8,8 +8,8 @@ from typing import Any, Mapping, Optional, Tuple
 
 import numpy as np
 
-from ..scene.sample import _mask_ids
-from ..state._arrays import to_numpy as _numpy
+from ..scene.sample import mask_ids
+from ..state.arrays import to_numpy
 
 Color = Tuple[float, float, float, float]
 
@@ -90,7 +90,7 @@ class Viz:
             self._persistent[:] = [p for p in self._persistent if p.name != name]
 
     def _add(self, kind, geometry, options, color, mask, persistent, name):
-        ids = _mask_ids(None if mask is None else _numpy(mask), self._num_envs)
+        ids = mask_ids(None if mask is None else to_numpy(mask), self._num_envs)
         if not len(ids):
             return
         color = tuple(float(c) for c in color)
@@ -98,7 +98,7 @@ class Viz:
             raise ValueError("Debug color must be RGBA in [0, 1]")
         data, batched = dict(options), set()
         for key, (value, shape) in geometry.items():
-            array = _numpy(value)
+            array = to_numpy(value)
             if array.ndim == len(shape) + 1:
                 if len(array) == self._num_envs:
                     array = array[ids]

@@ -3,7 +3,7 @@
 import numpy as np
 import warp as wp
 
-from .api import _numpy
+from ..state.arrays import to_numpy
 
 _TILE = 16
 
@@ -57,7 +57,7 @@ def _raster(rgb: wp.array4d(dtype=wp.uint8), scene: wp.array3d(dtype=wp.float32)
 def _upload(array, device):
     if getattr(array, "__dlpack_device__", lambda: (1, 0))()[0] == 2:
         return wp.from_dlpack(array).to(device)
-    return wp.array(_numpy(array), device=device)
+    return wp.array(to_numpy(array), device=device)
 
 
 def rasterize(rgb, scene, projected, device):

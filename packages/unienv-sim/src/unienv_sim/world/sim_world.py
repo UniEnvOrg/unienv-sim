@@ -23,7 +23,8 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
-from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
@@ -33,8 +34,8 @@ from unienv_interface.world import World
 
 from ..assets.asset import Assets
 from ..errors import unsupported
-from ..scene.sample import SceneSample, SceneSampler, _mask_ids
-from ..scene.spec import SceneSpec
+from ..scene.sample import SceneSample, SceneSampler, mask_ids
+from ..scene.spec import ObjectSlot, SceneSpec
 from ..state import fields as f
 from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints
@@ -43,10 +44,9 @@ from ..state.layout import (
     slot_entity,
 )
 from ..viz.api import Viz
-from ._build_report import (
+from .build_report import (
     WORLD_RULES,
     BuildReport,
-    _deformable_report,
     _physics_build_evidence,
     _plan_deformables,
     _record_asset_decisions,
@@ -56,11 +56,15 @@ from ._build_report import (
 )
 from ._controller_state import ControllerState
 from ._initial_state import write_initial_state
-from ._native_elements import apply_native, bind_native
-from ._plans import PhysicsPlan, RenderInputs, Role
+from .native_elements import apply_native, bind_native
+from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
-from .index import IndexMaps
+from .index import IndexMaps, NativeBinding, _native_binding_row, _native_binding_unavailable
+
+if TYPE_CHECKING:
+    from ..assets.ir import AssetIR
+
 
 ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
@@ -81,34 +85,32 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     roles: FrozenSet[Role]
     #: Set by make_world: the render pipeline cameras go through.
     render_pipeline: Any = None
+    hosted_physics = False
+    backend = NumpyComputeBackend
     viz: Viz
 
     def __init__(self, scene: SceneSpec, *, num_envs: int, device: Any = None,
-                 seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None):
+                 seed: Optional[int] = None, options: Optional[Mapping[str, Any]] = None,
+                 backend_name: str | None = None):
         """``options`` are this backend's section of ``scene.physics.backends`` merged with make_world's
         ``options``; unknown keys must raise."""
         self.scene = scene
-        if not hasattr(self, "backend_name"):
-            self.backend_name = type(self).__name__
         self.sampler = SceneSampler(scene, num_envs, seed)
         self.batch_size = num_envs
         self.device = device
         self.options = dict(options or {})
         # Plugins may choose a different backend or an integral physics substep.
-        self.backend = NumpyComputeBackend
         self.world_timestep = scene.control_dt
-        self.roles = frozenset({"physics"})
         self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
-        self._init_render_plan()
+        self._init_render_plan(backend_name or type(self).__name__, frozenset({"physics"}))
         caps = getattr(self, "capabilities", PhysicsCapabilities())
-        self._slots_by_name = {s.name: s for s in scene.slots}
         self._set_physics_plan(PhysicsPlan(self.backend_name, self.roles, caps,
                                            resolve_slot_modes(scene, caps, type(self).__name__)))
         self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
-        self._native_objects, self._sensor_choices = {}, {}
+        self._sensor_choices = {}
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)
@@ -118,9 +120,19 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def physics_plan(self) -> PhysicsPlan:
         return self._physics_plan
 
+    @property
+    def native_inputs(self) -> NativePlan:
+        if self.render_plan.native is not None:
+            return self.render_plan.native
+        return self.physics_plan.native if hasattr(self, "_physics_plan") else super().native_inputs
+
+    def compile_pure(self, function):
+        """Optionally compile an array-only callable for this backend's compute device."""
+        return function
+
     def adopt(self, plan: PhysicsPlan, *, check_timestep: bool = False) -> None:
         """Accept the resolved physics inputs without building native resources."""
-        self.roles, self.backend_name = plan.roles, plan.backend_name
+        self.configure(replace(self.render_plan, backend_name=plan.backend_name, roles=plan.roles))
         if getattr(self, "capabilities", None) != plan.capabilities:
             self.capabilities = plan.capabilities
         self._set_physics_plan(plan)
@@ -136,29 +148,17 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         # Genesis also uses this class as a stand-alone renderer, and its
         # build method still assigns these public role inputs without a physics plan.
         self.physics_assets, self.visual_assets = plan.physics_assets, plan.visual_assets
-        self._set_native(plan.native)
         self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides)
-        self._configure_slot_layouts(plan.split_slots)
+        self.configure_slot_layouts(plan.split_slots)
+
+    @property
+    def slot_specs(self) -> Mapping[str, ObjectSlot]:
+        """Scene slot specs indexed by name; treat this mapping as read-only."""
+        return self._slots_by_name
 
     @property
     def slot_modes(self):
         return self.physics_plan.slot_modes
-
-    @property
-    def _override_plans(self):
-        return self.physics_plan.override_bindings
-
-    @property
-    def _recorded_option_overrides(self):
-        return self.physics_plan.recorded_options
-
-    @property
-    def _physics_option_sections(self):
-        return self.physics_plan.physics_sections
-
-    @property
-    def _render_option_sections(self):
-        return self.physics_plan.render_sections
 
     def _adopt_ledger(self, ledger):
         self._parity = ledger
@@ -170,15 +170,21 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self.viz = viz
         self._sensor_choices = sensor_choices
 
+    @property
+    def sensor_selections(self):
+        """Resolved sensor configurations keyed by node name; do not mutate them."""
+        return self._sensor_choices
+
     def _begin_host_build(self):
         self._parity.begin()
         self._native_objects = {}
         self._compiled = False
 
-    def _ids(self, mask):
+    def env_ids(self, mask: Any) -> np.ndarray:
+        """Return global row indices in ascending order for the selected mask."""
         if mask is not None and self.backend.is_backendarray(mask):
             mask = self.backend.to_numpy(mask)
-        return _mask_ids(mask, self.batch_size)
+        return mask_ids(mask, self.batch_size)
 
     def _sample(self, phase, seed, ids, *, previous=None):
         if seed is not None and len(ids):
@@ -220,7 +226,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     asset_report = asset_report
     _plan_deformables = _plan_deformables
-    _deformable_report = _deformable_report
     _physics_build_evidence = _physics_build_evidence
     _record_asset_decisions = _record_asset_decisions
     _record_build_decisions = _record_build_decisions
@@ -235,18 +240,18 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         if self.viz.enabled:
             self.viz.end_frame()
         full = mask is None or not self._compiled
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if full:
             self._parity.begin()
             self._compiled = False
             self._native_objects = {}
-            for row in self._native_report.values():
+            for row in self.native_inputs.report.values():
                 if row["status"] == "built":
                     row["status"] = "pending"
             previous, self._scene_values = self._scene_values, {}
             self._controller_state = ControllerState(self)
             # UniEnv can mask observations on the first reset; the first build still needs all envs.
-            sample = self._sample("build", seed, self._ids(None), previous=previous)
+            sample = self._sample("build", seed, self.env_ids(None), previous=previous)
             self._pending = (True, sample, None)
             self._seed_simulator(sample.env_ids, mask=None, fresh_build=True)
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
@@ -283,7 +288,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             if self.render_pipeline is not None:
                 self.render_pipeline.check()
         if len(sample.env_ids):
-            self._write_initial_state(sample.env_ids, effective_mask)
+            self.write_initial_state(sample.env_ids, effective_mask)
             if not full and self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None
@@ -310,13 +315,13 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             raise RuntimeError("Build the world through reload() before calling reset() directly")
         if self.viz.enabled:
             self.viz.end_frame()
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
         if len(ids):
             sample = self._sample("reset", seed, ids)
             self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
             self.reset_envs(mask=mask)
             self.apply_reset_sample(sample, mask=mask)
-            self._write_initial_state(ids, mask)
+            self.write_initial_state(ids, mask)
             if self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, mask)
 
@@ -328,13 +333,18 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             return self._native_objects[name]
         if self.render_pipeline is not None:
             for renderer, _ in self.render_pipeline._split_renderers():
-                if name in getattr(renderer, "_native_report", {}):
+                if name in _renderer_native_report(renderer):
                     return renderer.native_element(name)
-        if name in self._native_report:
+        if name in self.native_inputs.report:
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
-    def _physics_adapter_decisions(self):
+    def deformable_build_evidence(self, entity):
+        """Return extra provenance and typed decisions for a compiled deformable."""
+        return {}, ()
+
+    def physics_adapter_decisions(self):
+        """Yield typed decisions that describe the adapter's applied physics paths."""
         return ()
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
@@ -343,7 +353,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         This is useful to reload_envs implementations that rebuild from scratch even
         when some fields were not redrawn. Returned NumPy arrays are in env order.
         """
-        ids = self._ids(mask)
+        ids = self.env_ids(mask)
 
         def pack(tree):
             return {key: pack(value) if isinstance(value, Mapping) else value[ids]
@@ -358,27 +368,32 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
-        if not self._override_plans.get(asset_key):
+        if not self.physics_plan.override_bindings.get(asset_key):
             return
         values = sample.values.get(asset_key, {})
         if "/" in asset_key and not values:
             slot, choice = asset_key.split("/", 1)
             values = sample.values.get(slot, {}).get("choices", {}).get(choice, {})
         if "overrides" in values:
-            for binding in self._override_plans[asset_key]:
+            for binding in self.physics_plan.override_bindings[asset_key]:
                 yield binding, binding.value(values["overrides"])
 
-    def _configure_slot_layouts(self, split):
+    def configure_slot_layouts(self, split: frozenset[str], *, slots: Sequence[ObjectSlot] | None = None) -> None:
+        """Index authored slot specs and split variants for the current scene."""
+        slots = self.scene.slots if slots is None else slots
+        self._slots_by_name = {slot.name: slot for slot in slots}
         self.split_slots = split
         self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
-                                for s in self.scene.slots if s.name in split for obj in s.choices}
+                                for s in slots if s.name in split for obj in s.choices}
 
-    def _initial_state_array(self, value, space):
+    def convert_initial_state_array(self, value, space):
+        """Convert sampled reset values to the adapter's device and native-facing dtype."""
         return self.backend.asarray(value, dtype=space.dtype, device=self.device)
 
-    _write_initial_state = write_initial_state
+    write_initial_state = write_initial_state
 
-    def _park_pose(self, slot, choice, nrows):
+    def slot_parking_pose(self, slot, choice, nrows):
+        """Return batched off-scene poses for an inactive slot choice."""
         # Keep choices apart even when collision filtering cannot vary per environment.
         slot_index = tuple(self.slot_modes).index(slot)
         pose = (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
@@ -389,6 +404,23 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def is_built(self):
         """Whether the current simulator build completed."""
         return self._compiled
+
+    def adopt_scene_sample(self, sample: SceneSample) -> None:
+        """Install an already retained complete scene sample without drawing again."""
+        self._scene_values = sample.values
+
+    @property
+    def built_asset_scales(self) -> Mapping[str, float]:
+        """Scalars realized by the native build, keyed by canonical asset key."""
+        return self._built_asset_scales
+
+    def record_built_assets(self, irs: dict[str, AssetIR], scales: dict[str, float]) -> None:
+        """Install the effective canonical geometry and scales of the current build."""
+        self._built_asset_irs, self._built_asset_scales = irs, scales
+
+    def record_built_asset_ir(self, key: str, ir: AssetIR) -> None:
+        """Record or update the effective canonical geometry for one built asset."""
+        self._built_asset_irs[key] = ir
 
     @property
     def scene_sample_token(self):
@@ -508,15 +540,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Advance every environment by ``world_timestep``; returns the elapsed time."""
 
     # ------------------------------------------------------------ state and actuation
-    def _with_controller_space(self, space: DictSpace) -> DictSpace:
+    def overlay_controller_space(self, space: DictSpace) -> DictSpace:
         """Backend helper: overlay registered controller L1 spaces on the native state space."""
         return self._controller_state.space(space)
 
-    def _with_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
+    def overlay_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
         """Backend helper: overlay controller L1 state (outside the backend's native state cache)."""
         return self._controller_state.state(state, mask)
 
-    def _stage_controller_write(self, fields: StateDict, mask: Any = None):
+    def stage_controller_write(self, fields: StateDict, mask: Any = None):
         """Backend helper: split off validated controller writes, returning (native_fields, commit).
 
         Call ``commit()`` only after successfully writing the native fields. These three helpers
@@ -550,6 +582,25 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     @abstractmethod
     def index(self) -> IndexMaps:
         """Canonical <-> native joint / body index maps per entity."""
+
+    def native_model(self, env_id: int) -> object | None:
+        """Compiled native model for a local row. Override for row-specific handles."""
+        return self.native
+
+    def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:
+        """Return the compiled local model and canonical index for an entity.
+
+        An invalid ``env_id`` raises ValueError. Hosted, uncompiled and unknown
+        entity bindings raise UnsupportedError and do not expose native handles.
+        """
+        row = _native_binding_row(env_id, self.batch_size)
+        if self._compiled and not self.hosted_physics:
+            binding = self.index.get(entity)
+            if binding is not None:
+                model = self.native_model(row)
+                if model is not None:
+                    return NativeBinding(model, binding)
+        raise _native_binding_unavailable(self.backend_name, entity)
 
     @property
     @abstractmethod

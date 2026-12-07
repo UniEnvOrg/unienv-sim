@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..assets._cache import export_cached
+from ..assets.export_cache import export_cached
 from ..assets._kinematics import inverse, matrix
 from ..assets.convert import get_exporter
 from ..assets.exporters._mesh import Y_TO_Z, glb_bytes

@@ -22,7 +22,7 @@ from ..recording.episode import (
     storage_packet,
     storage_space,
 )
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 
 
 def _asset_record(handle):
@@ -48,7 +48,7 @@ def _asset_record(handle):
 
 def _build_metadata(world):
     from .. import __version__
-    from ..assets._cache import simulator_versions
+    from ..assets.export_cache import simulator_versions
     from ..plugins import backends
 
     pipe = world.render_pipeline
@@ -160,7 +160,7 @@ class RecordingNode(WorldNode):
                                             for name in self.video})
         step_space = DictSpace(NP, step)
         # Bound resident staging across a batch, not just within one episode.
-        byte_limit = max(1, min(8 << 20, (64 << 20) // len(self.world._ids(self.mask))))
+        byte_limit = max(1, min(8 << 20, (64 << 20) // len(self.world.env_ids(self.mask))))
         for i in ids:
             path = self.directory / f"env-{i}-{uuid4().hex}"
             seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
@@ -178,7 +178,7 @@ class RecordingNode(WorldNode):
 
     def before_step(self, env, action):
         """Open due episodes and capture action before the solver runs."""
-        ids = [int(i) for i in self.world._ids(self.mask) if i not in self._active and i not in self._finished]
+        ids = [int(i) for i in self.world.env_ids(self.mask) if i not in self._active and i not in self._finished]
         self._begin(env, ids)
         return numpy_tree(action, self.world.backend) if self._active else None
 
@@ -186,7 +186,7 @@ class RecordingNode(WorldNode):
         """Publish affected episodes and start the next ones."""
         if rebuilt:
             self._metadata = None
-        ids = sorted(set(self.world._ids(self.mask)) & set(self.world._ids(mask)))
+        ids = sorted(set(self.world.env_ids(self.mask)) & set(self.world.env_ids(mask)))
         for i in ids:
             self._finish(i, "reload" if rebuilt else "reset")
             self._finished.discard(i)

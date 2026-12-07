@@ -1,8 +1,8 @@
 """Generic observation and joint-target nodes for end-to-end JAX rollouts."""
+from types import SimpleNamespace
 from typing import NamedTuple
 
 from ._jax import jnp  # isort: skip
-from ._node_binding import bind_node
 
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode
@@ -13,7 +13,19 @@ from unienv_sim.state.kinematics import compose_pose, relative_pose
 class _Node(FuncWorldNode):
     def __init__(self, world, name, entity, **config):
         self.world, self.name, self.entity = world, name, entity
-        self.observation_space, self.action_space, self._binding = bind_node(self._generic, world, name, entity, config)
+        # Bind once to this functional world's static topology, not to a live simulator.
+        layout = SimpleNamespace(backend=world.backend, device=world.device, batch_size=world.batch_size,
+                                 state_space=world.state_space, index=world.index, scene=world,
+                                 slot_modes=dict.fromkeys(world.slot_choice, "reload"), asset_ir=world.asset_ir)
+        spec = self._generic(layout, name, entity, **config)
+        spec.after_reload()
+        self.observation_space, self.action_space = spec.observation_space, spec.action_space
+        if self._generic is not RootPoseNode:
+            self._binding = spec.binding()
+            self._attach_binding()
+
+    def _attach_binding(self):
+        pass
 
     def initial(self, world_state, **kwargs):
         return world_state, None
@@ -30,8 +42,13 @@ class FuncJointStateNode(_Node):
 
     _generic = JointStateNode
 
+    def _attach_binding(self):
+        self._columns = tuple((name, key, self.backend.asarray(ids, dtype=self.backend.default_index_dtype,
+                                                               device=self.world.device))
+                              for name, key, ids in self._binding.fields)
+
     def get_observation(self, world_state, node_state=None):
-        fields = self._binding.fields
+        fields = self._columns
         state = self._read(world_state, *(key for _, key, _ in fields))
         return {name: state[key][:, ids] for name, key, ids in fields}
 
@@ -41,11 +58,18 @@ class FuncLinkPoseNode(_Node):
 
     _generic = LinkPoseNode
 
+    def _attach_binding(self):
+        self._column_ids = self.backend.asarray(self._binding.columns, dtype=self.backend.default_index_dtype,
+                                               device=self.world.device)
+        space = self.world.state_space[self.entity]
+        dtype = space[f.BODY_POSE].dtype if f.BODY_POSE in space.keys() else space[f.ROOT_POSE].dtype
+        self._local_poses = self.backend.asarray(self._binding.local_poses, dtype=dtype, device=self.world.device)
+
     def get_observation(self, world_state, node_state=None):
         binding = self._binding
         keys = (f.BODY_POSE, f.ROOT_POSE) if binding.frame == "base" else (f.BODY_POSE,)
         state = self._read(world_state, *keys)
-        pose = compose_pose(state[f.BODY_POSE][:, binding.ids], binding.local, self.backend)
+        pose = compose_pose(state[f.BODY_POSE][:, self._column_ids], self._local_poses, self.backend)
         if binding.frame == "base":
             pose = relative_pose(state[f.ROOT_POSE][:, None], pose, self.backend)
         return {"position": pose[..., :3], "orientation": pose[..., 3:]}
@@ -86,7 +110,7 @@ class FuncActuatorTargetNode(_Node):
         binding = self._binding
 
         def read():
-            keys = ((f.JOINT_POS, binding.command_field) if action is None else (binding.reference,))
+            keys = ((f.JOINT_POS, binding.command_field) if action is None else (binding.reference_field,))
             return self._read(world_state, *keys)
 
         if action is not None:
@@ -94,7 +118,7 @@ class FuncActuatorTargetNode(_Node):
             if action.shape != self.action_space.shape:
                 raise ValueError(f"mjx: expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
         target = binding.physical_target(action, read)
-        return self.world.set_actuator_targets(world_state, self.entity, binding.kind, target, binding.ids, mask)
+        return self.world.set_actuator_targets(world_state, self.entity, binding.kind, target, binding.columns, mask)
 
     def initial(self, world_state, **kwargs):
         action = jnp.zeros(self.action_space.shape, dtype=self.action_space.dtype, device=self.world.device)
@@ -141,7 +165,7 @@ class FuncSensorNode(FuncWorldNode):
         from .world import MjxWorld
 
         world = sensor.world
-        if not isinstance(world, MjxWorld) or not world._compiled or sensor.computed != "native":
+        if not isinstance(world, MjxWorld) or not world.is_built or sensor.computed != "native":
             raise ValueError("FuncSensorNode requires a built native MJX sensor")
         self.world, self.name = world.func_world, sensor.name
         self.observation_space = sensor.observation_space

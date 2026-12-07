@@ -7,27 +7,27 @@ from typing import get_args
 
 import numpy as np
 
-from ..assets._source_selection import consumer_keys, installed_keys
+from ..assets.source_selection import consumer_keys, installed_keys
 from ..errors import UnsupportedError, unsupported
-from ..plugins.registry import _load, get_backend
+from ..plugins.registry import load_symbol, get_backend
 from ..plugins.spec import BackendSpec
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.intrinsics import resolve_intrinsics_presets
-from ..scene.sample import _mask_ids
+from ..scene.sample import mask_ids
 from ..scene.spec import CameraOutput, _group_physics_options
-from ..state._arrays import to_numpy
+from ..state.arrays import to_numpy
 from ._asset_plan import _plan_assets, _unique
-from ._build_report import (
+from .build_report import (
     DEFORMABLE_RULES,
     OUTPUT_RULES,
     WORLD_RULES,
     BuildReport,
     output_id,
 )
-from ._native_elements import plan_native
-from ._plans import NativePlan, PhysicsPlan, configure_render
+from .native_elements import plan_native
+from .plans import NativePlan, PhysicsPlan, _configure_render
 from ._routes import plan_routes
 from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
@@ -195,7 +195,7 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
         rows = to_numpy(render_mask)
     else:
         rows = render_mask
-    routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(_mask_ids(rows, num_envs)),
+    routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(mask_ids(rows, num_envs)),
                      fused_device=device_kind(device) if device is not None else None)
     return render_specs, capabilities, routes
 
@@ -316,7 +316,7 @@ def _plan_instances(physics, render, assets, hosts, render_options):
                              for k, value in settings.items()}
             instance_options[name, i], group_variants[name, i] = local_options, tuple(selected)
             if host is None:
-                setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
+                setup = load_symbol(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
     return _RenderInstances(paths, instance_options, group_variants)
 
@@ -330,12 +330,12 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
     render_asset_variants, render_groups = assets.variants, assets.groups
     native_plan, native_report, split_native = native.fused, native.report, native.split
     paths, instance_options, group_variants = instances.paths, instances.options, instances.variants
-    report_providers = tuple(_load(provider) for provider in dict.fromkeys(
+    report_providers = tuple(load_symbol(provider) for provider in dict.fromkeys(
         backend.report_sections for backend in (spec, *render_specs.values())) if provider is not None)
     roles = frozenset() if not simulate else frozenset(
         {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
-        world_class = _load(spec.physics.world)
+        world_class = load_symbol(spec.physics.world)
         if simulate:
             _check_world_class(world_class, spec, modes)
         world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=options.physics)
@@ -366,7 +366,7 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                 if name == physics and not i:
                     renderer = world
                 elif host is None:
-                    factory = _load(r.render.standalone_renderer or r.render.renderer)
+                    factory = load_symbol(r.render.standalone_renderer or r.render.renderer)
                     renderer = factory(num_envs=num_envs, device=output_device)
                 else:
                     from ..remote.proxy import RemoteRenderer
@@ -384,7 +384,7 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                 if host is None:
                     inputs["graphics_paths"] = paths[name, i]
                 geometry = instance_backdrop(backdrop_plans.get(name, {}).get(group[0]) if group else None)
-                configure_render(renderer, **inputs, options=instance_options[name, i],
+                _configure_render(renderer, **inputs, options=instance_options[name, i],
                                  requested_options={v: options.native_render[name, v] for v in active},
                                  backdrop_geometry={key: value for key, value in geometry.items() if key != "background"})
                 if not i:

@@ -2,7 +2,7 @@
 
 import numpy as np
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
-from unienv_sim.state.kinematics import _cross, compose_pose
+from unienv_sim.state.kinematics import cross, compose_pose
 
 from .model import mj
 
@@ -23,7 +23,7 @@ class _Native:
         return read
 
     def _mounted_channel(self, channel, **extra):
-        return self._add_native(channel, {"type": channel, **self._mount_config()["pose"], "mount": self.mount, **extra})
+        return self.declare_native_sensor_channel(channel, {"type": channel, **self.sensor_mount_config()["pose"], "mount": self.mount, **extra})
 
 
 class IMU(_Native, IMUNode):
@@ -41,7 +41,7 @@ class IMU(_Native, IMUNode):
         self._read_imu = self._read(tuple(col for (col,) in self.channels.values()))
 
     def get_observation(self):
-        return self._values(*self._read_imu())
+        return self.imu_observation(*self._read_imu())
 
 
 class ForceTorque(_Native, ForceTorqueNode):
@@ -58,14 +58,14 @@ class ForceTorque(_Native, ForceTorqueNode):
         self._read_ft = self._read(self.channels["wrench"])
 
     def get_observation(self):
-        return {"wrench": self._as_value("wrench", self.backend.concat(self._read_ft(), axis=-1))}
+        return {"wrench": self.cast_sensor_reading("wrench", self.backend.concat(self._read_ft(), axis=-1))}
 
 
 class JointTorque(_Native, JointTorqueNode):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        config = self.world._sensor_choices[self.name]["config"]
-        self._element = self._add_native("effort", {"entity": self.entity, "joints": config["joints"]}, kind="joint_effort")
+        config = self.world.sensor_selections[self.name]["config"]
+        self._element = self.declare_native_sensor_channel("effort", {"entity": self.entity, "joints": config["joints"]}, kind="joint_effort")
 
     @property
     def channels(self) -> dict:
@@ -97,7 +97,7 @@ class Range(_Native, RangeNode):
         for ray in self.directions:
             pose = compose_pose(np.asarray((0., 0., 0., *self.pose.quat)), np.asarray((0., 0., 0., *_ray_quat(ray))))
             quats.append(pose[3:].tolist())
-        self._element = self._add_native("range", {"mount": self.mount, "position": self.pose.position, "quats": quats},
+        self._element = self.declare_native_sensor_channel("range", {"mount": self.mount, "position": self.pose.position, "quats": quats},
                                          kind="collision_range")
 
     @property
@@ -110,7 +110,7 @@ class Range(_Native, RangeNode):
 
     def get_observation(self):
         values = self.world.sensor_field("sensordata")[:, self._indices]
-        return {"range": self._as_value("range", self.backend.where((values >= 0) & (values <= self.max_range), values, np.inf))}
+        return {"range": self.cast_sensor_reading("range", self.backend.where((values >= 0) & (values <= self.max_range), values, np.inf))}
 
 
 def motion(world, entity, link):
@@ -120,7 +120,7 @@ def motion(world, entity, link):
     vel = world.sensor_field("cvel")[:, bid]
     com = world.sensor_field("subtree_com")[:, int(model.body_rootid[bid])]
     omega = vel[:, :3]
-    return pose, vel[:, 3:] + _cross(omega, pose[:, :3] - com, world.backend), omega
+    return pose, vel[:, 3:] + cross(omega, pose[:, :3] - com, world.backend), omega
 
 
 def joint_effort(world, entity, names):

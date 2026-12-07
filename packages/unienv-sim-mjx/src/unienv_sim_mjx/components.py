@@ -63,7 +63,7 @@ class Contact(FamilyContact):
         force = self.world._contact_cache[1][:, np.maximum(self.functional.ids, 0)]
         valid = state.contact_valid[:, None, None] & (self.functional.ids >= 0)[None, :, None]
         result = jnp.where(valid, force, jnp.nan)
-        return {"net_force": result if mask is None else result[self.world._ids(mask)]}
+        return {"net_force": result if mask is None else result[self.world.env_ids(mask)]}
 
 
 def _columns(host, bids, prop):
@@ -168,7 +168,7 @@ class BodyProperties(FamilyBodyProperties):
         func = FuncBodyProperties(w.func_world, entity, prop)
         value = func.get(w._require_state())
         if mask is not None:
-            value = value[w._ids(mask)]
+            value = value[w.env_ids(mask)]
         if bool(jnp.any(jnp.isnan(value))):
             raise ValueError(f"mjx: {entity!r} has heterogeneous geom {prop}; no scalar body value")
         return value
@@ -178,7 +178,7 @@ class BodyProperties(FamilyBodyProperties):
         p = _part(w.func_world, entity)
         if not p.present:
             raise ValueError(f"mjx: {entity!r} is not built in the current reload")
-        ids = w._ids(mask)
+        ids = w.env_ids(mask)
         values = np.asarray(values, dtype=float)
         if values.shape != (len(ids), len(p.index.body_names)):
             raise ValueError("mjx: BodyProperties values must be packed (selected envs, bodies)")

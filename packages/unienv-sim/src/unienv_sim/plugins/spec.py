@@ -66,6 +66,8 @@ class Hosting:
     #: The package extra that installs the simulator itself (installed only where it is hosted).
     extras: Optional[str] = "sim"
     docker: Optional[str] = None
+    #: Extra container environment when the caller requests a GPU.
+    docker_gpu_env: Mapping[str, str] = field(default_factory=dict, hash=False)
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,8 @@ class BackendSpec:
     verified_with: Mapping[str, str] = field(default_factory=dict)
     #: Static generated option schema, as ``package:resource.json``.
     native_options_schema: Optional[str] = None
+    #: Simulator-free ``module:attribute`` references to this backend's ParityRules tables.
+    parity_rule_tables: Tuple[str, ...] = ()
     #: Pure ``module:function`` hook in a lightweight module. It receives the assembled
     #: report and returns extra top-level sections; it runs in the client for hosted roles.
     report_sections: Optional[str] = None

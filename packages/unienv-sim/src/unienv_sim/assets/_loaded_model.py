@@ -3,7 +3,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .importers._common import rotation
+from .importers.primitives import rotation
 
 
 def array(value):
@@ -150,7 +150,7 @@ def _mjx_constraint_rows(mj, world, dofs):
 def _mujoco_probe_state(mj, world, entity):
     from ..state import fields as f
 
-    model = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    model = world.native_binding(entity).model
     state = world.state()[entity]
     part = world._parts[entity]
     data = mj.MjData(model)
@@ -344,8 +344,9 @@ def link_poses(world, entity):
 def _mujoco(world, entity):
     import mujoco as mj
 
-    index = world.index[entity]
-    m = world.native_model(0) if world.backend_name == 'mujoco' else world._host
+    bound = world.native_binding(entity)
+    index, m = bound.index, bound.model
+
     # A compound native joint stack has a virtual canonical frame (body ID
     # -1) for each intermediate coordinate. Do not index the last native
     # body via NumPy's negative-index convention or count its colliders twice.

@@ -1,11 +1,11 @@
 """Translate canonical tendon coordinates without importing the simulator."""
+
 from collections import defaultdict
 
 import numpy as np
 
 from unienv_sim.assets import JointCoupling
-
-from .._asset_parity import SCALAR_JOINTS
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
 
 def tendon_couplings(ir, entity):
@@ -18,7 +18,7 @@ def tendon_couplings(ir, entity):
     for tendon in ir.tendons:
         coeffs = defaultdict(float)
         for name, value in tendon.joints:
-            if name not in joints or joints[name].type not in SCALAR_JOINTS or not np.isfinite(value):
+            if name not in joints or joints[name].type not in SCALAR_JOINT_TYPES or not np.isfinite(value):
                 unsupported(tendon, f"requires finite coefficients on scalar joints, got {name!r}")
             coeffs[name] += value
         coeffs = {name: value for name, value in coeffs.items() if value}

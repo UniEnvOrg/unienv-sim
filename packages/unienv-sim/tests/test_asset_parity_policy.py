@@ -48,7 +48,7 @@ def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, extension
 
 
 def test_transport_declarations_do_not_waive_unknown_rules():
-    from unienv_sim.assets._source_selection import loss_fallbacks
+    from unienv_sim.assets.source_selection import loss_fallbacks
     from unienv_sim.assets.convert import LossEntry, LossReport
 
     loss = LossEntry("unregistered_actuator", "motor", "dropped")
@@ -118,7 +118,7 @@ def test_explicit_concave_urdf_mesh_builds_and_reports_convex_hull(concave_mesh)
     ('tendon_actuator', 'dropped'), ('collision_filter', 'dropped'), ('joint_limits', 'dropped'),
 ])
 def test_direct_source_still_refuses_structural_losses(feature, action):
-    from unienv_sim.assets._source_selection import loss_fallbacks
+    from unienv_sim.assets.source_selection import loss_fallbacks
     from unienv_sim.assets.convert import LossEntry, LossReport
 
     loss = LossEntry(feature, 'element', action)

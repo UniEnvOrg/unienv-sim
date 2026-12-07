@@ -13,7 +13,7 @@ from time import monotonic
 import numpy as np
 from PIL import Image
 
-from ..assets import _cache_store
+from ..assets import cache_store
 
 LUMA = np.array((.2126, .7152, .0722))
 # Horizontal cubemap cross: top +Y; middle -X,+Z,+X,-Z; bottom -Y.
@@ -275,14 +275,14 @@ _ARTIFACT_REFRESH_SECONDS = 60.
 def _artifact(recipe, suffix, write):
     """Amortize disk locks/touches across rows without pinning pruned files."""
     digest = _digest(recipe)
-    key = (_cache_store.cache_home(), digest, suffix)
+    key = (cache_store.cache_home(), digest, suffix)
     now = monotonic()
     with _ARTIFACTS_LOCK:
         previous = _ARTIFACTS.get(key)
         if previous is not None and now - previous[1] < _ARTIFACT_REFRESH_SECONDS and previous[0].is_file():
             _ARTIFACTS.move_to_end(key)
             return previous[0]
-    path = _cache_store.derived_file("lighting", digest, suffix, write)
+    path = cache_store.derived_file("lighting", digest, suffix, write)
     with _ARTIFACTS_LOCK:
         _ARTIFACTS[key] = path, monotonic()
         _ARTIFACTS.move_to_end(key)
@@ -353,4 +353,4 @@ def generated_texture(rgb, *, exr=True):
         else:
             np.save(path, rgb, allow_pickle=False)
 
-    return str(_cache_store.derived_file("lighting", digest.hexdigest(), ".exr" if exr else ".npy", write))
+    return str(cache_store.derived_file("lighting", digest.hexdigest(), ".exr" if exr else ".npy", write))
