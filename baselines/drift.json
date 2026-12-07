@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reference": "pre-release: committed conformance reports as of 51c3ea4",
+  "reference": "pre-release: 51c3ea4 reports and 2026-12-07 Isaac drift probe",
   "floors": {
     "m": 1e-06,
     "rad": 1e-06,
@@ -215,6 +215,146 @@
         "box.root_angular_velocity_rad_s": {
           "rms": 0.00021617632503075331,
           "max_abs": 0.0008016932988539338
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0010301069425625684,
+          "max_abs": 0.002040758728981018
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.007544205163650222,
+          "max_abs": 0.01693117618560791
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 2.4556165726721014e-08,
+          "max_abs": 2.4556165726721014e-08
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.0014051296903108588,
+          "max_abs": 0.004977047596685196
+        },
+        "box.root_rotation_rad": {
+          "rms": 1.9632228478008464e-06,
+          "max_abs": 8.287239554334562e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.04784078182794235,
+          "max_abs": 0.22002141177654266
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 0.002604560038341088,
+          "max_abs": 0.0028119441121816635
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab-newton",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0013410892111901244,
+          "max_abs": 0.0024385973811149597
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.012547628970781086,
+          "max_abs": 0.026962697505950928
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "isaaclab-newton",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.00041065181076957105,
+          "max_abs": 0.001227654516759142
+        },
+        "box.root_rotation_rad": {
+          "rms": 2.774909400202896e-07,
+          "max_abs": 1.0216333881023022e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.015300029459567233,
+          "max_abs": 0.07887691259384155
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 7.870686932460419e-06,
+          "max_abs": 2.7690430215443484e-05
         }
       }
     }

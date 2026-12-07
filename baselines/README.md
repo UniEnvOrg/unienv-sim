@@ -2,9 +2,12 @@
 
 `drift.json` is a version 1, pre-release snapshot. Its initial data came from
 the repository's existing committed conformance reports (`drift.json` and
-`mjx.json` under `docs/backends/reports` at `51c3ea4`). Isaac pairs are pending
-until working runs can be reviewed and added; unbaselined values are visible in
-the nightly but do not pass a baseline coverage gate for a verified tier.
+`mjx.json` under `docs/backends/reports` at `51c3ea4`). For the two Isaac
+backends, the source is a fresh 2026-12-07 GPU 0 conformance probe, using the
+Isaac packages from `9102634` and MuJoCo 4.0.1 in the anchor subprocess. The
+measurements match the rounded values in the [Isaac validation notes](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md).
+New unbaselined values are visible in the nightly but do not pass the baseline
+coverage gate for a verified tier.
 
 The JSON stores a `reference` label, absolute numerical `floors` by SI unit,
 and `drift` records keyed by `(anchor, candidate, scene)`. Each record has
