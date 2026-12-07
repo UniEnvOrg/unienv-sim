@@ -1,10 +1,14 @@
 - feature: collision.per_world_masks
-  rung: approximated
-  fallback: Freeze and spatially separate parked choices; refuse native masked topology changes.
-  reason: MuJoCo Warp batches state and selected model values, but shares geom_contype, geom_conaffinity and body topology across worlds.
+  rung: mapped
+  fallback: Gate parked geoms in individual worlds using a large negative batched margin; keep spatial parking too.
+  reason: >-
+    The [4.0.1 MJWarp docs](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) document batched model fields.
+    Installed 4.0.1 `collision_core.contact_margin_gap` sums per-world geom margins for dynamic pairs,
+    but reads `pair_margin` for explicit pairs. Bitmasks and model topology are still shared.
   checked_with: {mujoco-warp: '4.0.1'}
-  recheck_when: Collision filtering and topology can be selected in individual worlds without rebuilding the shared model.
-  probe: null
+  recheck_when: Geom and explicit-pair collision masks can be selected per world directly.
+  probe: test_mjwarp.py::test_parked_choices_filter_contacts_per_row
 - feature: contact.rigid_restitution
   rung: mapped
   fallback: Set direct solref `(-100, -(1+e)/physics_dt)` with stiff impedance on portable geoms.

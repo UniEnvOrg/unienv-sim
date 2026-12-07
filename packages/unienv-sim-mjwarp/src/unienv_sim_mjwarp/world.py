@@ -193,6 +193,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if np.any(m.geom_type[part.gids] == mj.mjtGeom.mjGEOM_PLANE):
                 raise ValueError(f"mjwarp: infinite planes cannot be parked ({part.key!r})")
             part.parking = self.slot_parking_pose(part.slot, part.choice, 1)
+            part.margin_ids = self._indexer(part.gids)
+            part.active_margin = self._tensor(m.geom_margin[part.gids], torch.float32)
             q = np.r_[np.arange(part.qroot, part.qroot+7) if not part.fixed else np.empty(0, np.intp), part.q]
             v = np.r_[np.arange(part.vroot, part.vroot+6) if not part.fixed else np.empty(0, np.intp), part.v]
             part.park_q = wp.zeros((self.batch_size, len(q)), dtype=float)
@@ -242,9 +244,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._host = self._spec.compile()
                 self._prepare_render_model()
         m = self._host
-        # Reject topologies for which not even spatial parking can isolate inactive objects.
-        if not self._render_only and "park" in self.slot_modes.values():
-            self._validate_parking_planes()
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
@@ -253,6 +252,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             flex.v_flat = self._indexer(flex.v.ravel())
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
+        if not self._render_only and "park" in self.slot_modes.values():
+            fields.add("geom_margin")
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._checkpoint_fields = sorted(fields)
@@ -277,18 +278,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._graphs["pose"] = self._capture(self._refresh_poses)
         self._graphs["reset"] = self._capture(lambda: mjw.reset_data(self._model, self._data, self._wp_reset))
         self.graph_capture_seconds = time.perf_counter() - start
-
-    def _validate_parking_planes(self):
-        # Collision masks are unbatched upstream. Ensure world planes face the parking region.
-        d = mj.MjData(self._host)
-        mj.mj_kinematics(self._host, d)
-        for gid in np.flatnonzero(self._host.geom_type == mj.mjtGeom.mjGEOM_PLANE):
-            bid = self._host.geom_bodyid[gid]
-            if (self._host.geom_contype[gid] or self._host.geom_conaffinity[gid]) and (
-                self._host.body_rootid[bid] and self._host.body_dofnum[self._host.body_rootid[bid]]
-                or not np.allclose(d.geom_xmat[gid].reshape(3, 3)[:, 2], [0, 0, 1], atol=1e-6)
-            ):
-                raise ValueError("mjwarp: park-mode slots require contact planes with fixed +Z normals")
 
     def tensor(self, name):
         """Zero-copy Torch view of a native Data array, for native extensions."""
@@ -500,6 +489,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         # A fixed mocap part still needs parking even without solver DOFs.
         if p.parking is not None:
             active = p.active[rows, None]
+            # Non-explicit rigid and rigid/flex contacts use the sum of the two
+            # margins. Keep the parked pose as well, to avoid broad-phase work.
+            self._put(wp.to_torch(self._model.geom_margin), rows, p.margin_ids,
+                      torch.where(active, p.active_margin, -1e8))
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
             for k in (f.ROOT_TWIST, f.JOINT_VEL, *f.ACTUATOR_TARGET_FIELDS.values()):
@@ -722,7 +715,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
     def slot_parking_pose(self, slot, choice, nrows):
-        # The conventional ground plane faces +Z; park above it.
+        # Keep inactive geoms out of the ordinary working volume.
         i = tuple(self.slot_modes).index(slot)
         return self._tensor([1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0], torch.float32).expand(nrows, 7)
 

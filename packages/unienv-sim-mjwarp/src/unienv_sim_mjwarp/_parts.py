@@ -22,6 +22,8 @@ class WarpPart(Part):
     park_q: wp.array | None = None
     park_args: tuple = ()
     park_dim: int = 0
+    margin_ids: slice | torch.Tensor | None = None
+    active_margin: torch.Tensor | None = None
     draw_gids: np.ndarray | None = None
     draw_unmat: torch.Tensor | None = None
     draw_mat: torch.Tensor | None = None

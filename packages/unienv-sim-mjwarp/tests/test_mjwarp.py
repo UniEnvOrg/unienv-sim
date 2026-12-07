@@ -300,6 +300,46 @@ def test_parked_choices_are_frozen_across_substeps():
         w.close()
 
 
+@needs_gpu
+def test_parked_choices_filter_contacts_per_row(tmp_path):
+    from unienv_sim import ObjectSlot
+    import warp as wp
+
+    # A downward-facing native plane penetrates the old parking positions.
+    # Also deliberately park a choice on top of the *active* choice.
+    ceiling = tmp_path / 'ceiling.xml'
+    ceiling.write_text('<mujoco><worldbody><geom name="ceiling" type="plane" '
+                       'pos="0 0 1" quat="0 1 0 0" size="0 0 .1"/></worldbody></mujoco>')
+    box = asset('box.urdf')
+    w = initialize(make_world(SceneSpec(.002, objects=[ObjectSpec('ceiling', str(ceiling), fixed=True)],
+        slots=[ObjectSlot('slot', [ObjectSpec(name, box, Pose((0, 0, .95))) for name in ('a', 'b')],
+                          mode='park', p=[1, 0])]), physics='mjwarp', num_envs=3))
+    try:
+        m, d = w.native
+        wp.synchronize()
+        original = w.state(include_native=True)
+        both = torch.tensor([[0, 0, .95, 1, 0, 0, 0]] * 2, device=w.device)
+        w.park_slot_choice('slot', 1, both, [True, False, True])
+        w.write_state({'slot': {'choice': [1]}}, mask=[False, True, False])
+        w.step()
+        wp.synchronize()
+        n = int(wp.to_torch(d.nacon)[0])
+        geoms = wp.to_torch(d.contact.geom)[:n].cpu().numpy()
+        worlds = wp.to_torch(d.contact.worldid)[:n].cpu().numpy()
+        for row, active in enumerate((0, 1, 0)):
+            mine = geoms[worlds == row]
+            assert len(mine) > 0, (row, geoms, worlds)
+            assert np.isin(mine, w._slots['slot'][active].gids).any()
+            assert not np.isin(mine, w._slots['slot'][1-active].gids).any()
+        after = wp.to_torch(m.geom_margin).clone()
+        w.write_state({'slot': {'choice': [0]}}, mask=[False, True, False])
+        w.write_state(original)
+        torch.testing.assert_close(wp.to_torch(m.geom_margin)[0], after[0], rtol=0, atol=0)
+        torch.testing.assert_close(wp.to_torch(m.geom_margin)[1], after[0], rtol=0, atol=0)
+    finally:
+        w.close()
+
+
 @pytest.mark.parametrize("physics", ["mjwarp", "reference"])
 @pytest.mark.parametrize("output", sorted(SEG_OUTPUTS))
 def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, output):
