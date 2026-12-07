@@ -7,6 +7,7 @@ from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
 
 
 @pytest.mark.parametrize('physics', ['reference', 'mujoco'])
+@pytest.mark.hosting
 def test_hosted_action_observations_and_masked_reload(physics, monkeypatch):
     if physics == 'mujoco':
         pytest.importorskip('mujoco')
@@ -45,6 +46,7 @@ def test_hosted_action_observations_and_masked_reload(physics, monkeypatch):
         (other or control).close()
 
 
+@pytest.mark.hosting
 def test_hosted_native_mujoco_node_reads_local_mjdata():
     pytest.importorskip('mujoco')
     world = make_world(arm_scene(), physics='mujoco', num_envs=2, physics_host=HostConfig())
@@ -57,6 +59,7 @@ def test_hosted_native_mujoco_node_reads_local_mjdata():
         env.close()
 
 
+@pytest.mark.hosting
 def test_host_nodes_accept_only_registered_names_and_json():
     from unienv_interface.remote import RemoteError
 
@@ -72,6 +75,7 @@ def test_host_nodes_accept_only_registered_names_and_json():
         world.close()
 
 
+@pytest.mark.hosting
 def test_docker_mujoco_host():
     import os
 
@@ -90,6 +94,7 @@ def test_docker_mujoco_host():
         env.close()
 
 
+@pytest.mark.hosting
 def test_checkpoint_restart_rebinds_hosted_nodes():
     world = make_world(arm_scene(), physics='reference', num_envs=2, physics_host=HostConfig())
     env = make_env(world, [HostNode('joint_state', 'q', {'entity': 'arm'}),

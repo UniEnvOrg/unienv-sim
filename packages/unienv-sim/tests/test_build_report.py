@@ -154,7 +154,7 @@ def _report_section(report):
     return {'test_backend': {'approximation_count': sum(row['category'] == 'approximated' for row in report['decisions'])}}
 
 
-@pytest.mark.parametrize('hosted', [False, True])
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
 def test_backend_report_section_uses_client_ledger(monkeypatch, hosted):
     from dataclasses import replace
 

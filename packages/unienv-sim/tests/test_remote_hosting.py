@@ -7,6 +7,7 @@ from unienv_sim.conformance.test_render import _projection_scene
 
 
 @pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
+@pytest.mark.hosting
 def test_remote_world_state_and_masked_writes(backend):
     pytest.importorskip("mujoco")
     if backend == "mjwarp":
@@ -34,6 +35,7 @@ def test_remote_world_state_and_masked_writes(backend):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_split_remote_render_mask_and_labels(monkeypatch):
     scene = _projection_scene("reference-camera", ("depth", "seg_link"))
     world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
@@ -63,12 +65,14 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
         make_world(SceneSpec(.02), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
     assert "Traceback" in str(err.value)
 
 
+@pytest.mark.hosting
 def test_hosted_build_refusal_keeps_typed_decisions(tmp_path):
     import subprocess
     import sys
@@ -121,6 +125,7 @@ main()
             raise
 
 
+@pytest.mark.hosting
 def test_attach_single_lease_then_reopen(tmp_path):
     import subprocess
     import sys
@@ -160,6 +165,7 @@ def test_attach_single_lease_then_reopen(tmp_path):
     assert proc.returncode == 0
 
 
+@pytest.mark.hosting
 def test_remote_world_returns_effective_asset_scale():
     from unienv_sim import ObjectSpec, SceneSpec
     from unienv_sim.conformance.scenes import asset
@@ -176,6 +182,7 @@ def test_remote_world_returns_effective_asset_scale():
         world.close()
 
 
+@pytest.mark.hosting
 def test_host_functional_mjx_as_stateful_world():
     from unienv_sim.plugins import backends
 
@@ -198,6 +205,7 @@ def test_host_functional_mjx_as_stateful_world():
         w.close()
 
 
+@pytest.mark.hosting
 def test_host_builds_native_elements_from_frozen_contributions():
     from unienv_sim import NativeElement, SceneSpec
 
@@ -231,6 +239,7 @@ def test_remote_freeze_rejects_in_process_callback():
     assert not w.scene_frozen
 
 
+@pytest.mark.hosting
 def test_hosted_derived_range_uses_client_collision_snapshot():
     from unienv_sim import make_env
     from unienv_sim.conformance.test_sensors import sensor_case
@@ -250,6 +259,7 @@ def test_hosted_derived_range_uses_client_collision_snapshot():
         env.close()
 
 
+@pytest.mark.hosting
 def test_remote_rejects_unavailable_drawing_device_on_host():
     scene = _projection_scene("reference-camera", ("rgb",))
     with pytest.raises(RemoteError, match="available here: numpy/cpu") as err:
@@ -258,6 +268,7 @@ def test_remote_rejects_unavailable_drawing_device_on_host():
     assert err.value.type == "GraphicsUnavailable"
 
 
+@pytest.mark.hosting
 def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_path):
     from unienv_sim import (
         Alternative,
@@ -308,6 +319,7 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
         world.close()
 
 
+@pytest.mark.hosting
 def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.conformance.test_sensors import sensor_case
@@ -343,6 +355,7 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
         env.close()
 
 
+@pytest.mark.hosting
 def test_hosted_targets_and_snapshot_share_substep_call(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.conformance.scenes import arm_scene
@@ -389,6 +402,7 @@ def test_hosted_targets_and_snapshot_share_substep_call(monkeypatch):
 
 @pytest.mark.parametrize("renderer", ["mujoco.gl", "mujoco.filament", "mjwarp.raytrace"])
 @pytest.mark.parametrize("role", ["fused", "split"])
+@pytest.mark.hosting
 def test_hosted_mujoco_family_render_roles(renderer, role):
     from unienv_sim.plugins import backends
     from unienv_sim.world.graphics import GraphicsUnavailable
@@ -425,6 +439,7 @@ def test_hosted_mujoco_family_render_roles(renderer, role):
         world.close()
 
 
+@pytest.mark.hosting
 def test_hosted_mujoco_components_and_placement():
     from unienv_sim import make_env
     from unienv_sim.conformance.scenes import contact_scene
@@ -454,6 +469,7 @@ def test_hosted_mujoco_components_and_placement():
         w.close()
 
 
+@pytest.mark.hosting
 def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch):
     from unienv_sim import Asset, RobotSpec
     from unienv_sim.assets.ir import AssetIR, Joint, Link
@@ -544,6 +560,7 @@ def test_websocket_send_timeout_closes_stalled_transport():
     assert closed.is_set()
 
 
+@pytest.mark.hosting
 def test_hung_owned_host_is_killed_and_reaped(tmp_path):
     import os
     import signal
@@ -610,6 +627,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     assert commands[1] == ["docker", "rm", "-f", container]
 
 
+@pytest.mark.hosting
 def test_split_renderer_restart_rebuilds_current_scene():
     scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
     world = make_world(scene, physics='reference', render='reference-camera', render_host=HostConfig())
@@ -626,6 +644,7 @@ def test_split_renderer_restart_rebuilds_current_scene():
         world.close()
 
 
+@pytest.mark.hosting
 def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
     from dataclasses import replace
 
@@ -660,6 +679,7 @@ def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
         local.close()
 
 
+@pytest.mark.hosting
 def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     import subprocess
     import sys
@@ -722,6 +742,7 @@ def test_render_host_rejects_other_wire_versions(peer):
 
 
 @pytest.mark.parametrize("custom_hook", [False, True])
+@pytest.mark.hosting
 def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypatch):
     from unienv_interface.world import WorldNode
     from unienv_sim import make_env
@@ -788,6 +809,7 @@ def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypa
         remote.close()
 
 
+@pytest.mark.hosting
 def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
     from unienv_sim import make_env
     from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
@@ -862,6 +884,7 @@ def test_render_synced_preserves_typed_refusal_from_runtime_update(operation, ca
     assert exc.value.items == (item,)
 
 
+@pytest.mark.hosting
 def test_host_placement_is_fixed_before_scene_freeze(monkeypatch, tmp_path):
     cfg = tmp_path / 'unienv_sim.toml'
     cfg.write_text('[hosting.reference]\n')

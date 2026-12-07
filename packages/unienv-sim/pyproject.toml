@@ -69,8 +69,11 @@ reference = "unienv_sim._reference.spec:BACKEND"
 reference-camera = "unienv_sim._reference.spec:CAMERA"
 
 [tool.pytest.ini_options]
-addopts = "-m 'not slow'"
-markers = ["slow: optional corpus/controller tracking sweeps"]
+addopts = "-m 'not slow and not hosting'"
+markers = [
+    "slow: optional corpus/controller tracking sweeps",
+    "hosting: tests that start a real host subprocess or container",
+]
 
 [tool.setuptools.package-data]
 "unienv_sim.conformance" = ["fixtures/*.xml", "fixtures/*.urdf"]
