@@ -296,6 +296,34 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
         self._cached = self._contact_cache = None
         return FuncWorldBasedWorld.step(self)
 
+    def step_with_targets(self, commands, *, mask=None, fields=()):
+        """Low-overhead physics tick with packed targets and full-batch observations.
+
+        Commands are ``(entity, kind, values, actuator_ids)``. All validation
+        finishes before publishing a new world state. This is a physics method:
+        it does not run environment nodes or recorder hooks.
+        """
+        rows = self._ids(mask)
+        fields = tuple(tuple(field) for field in fields)
+        for entity, key in fields:
+            self.func_world.state_space[entity][key]
+        controls, targets = [], []
+        for entity, kind, values, actuator_ids in commands:
+            if kind not in TARGET_FIELDS:
+                raise ValueError(f"mjx: unknown actuator kind {kind!r}")
+            _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
+            values = self._packed(values, rows, (len(ids),), self._dtype)
+            if not bool(jnp.isfinite(values).all()):
+                raise ValueError("mjx: actuator targets must be finite")
+            controls.append((entity, kind, tuple(ids)))
+            targets.append(values)
+        write_mask = None if len(rows) == self.batch_size else self._mask(mask)
+        state, dt, observation = self.func_world.step_with_targets(
+            self._require_state(), tuple(controls), tuple(targets), mask=write_mask, fields=fields)
+        self.world_state = state
+        self._cached = self._contact_cache = None
+        return dt, observation
+
     def _mask(self, mask):
         return None if mask is None else self.backend.asarray(mask, dtype=jnp.bool_, device=self.device)
 

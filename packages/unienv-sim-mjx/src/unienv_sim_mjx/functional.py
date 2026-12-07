@@ -73,6 +73,7 @@ class MjxFuncWorld(FuncWorld):
         # Compile per topology, not per call. When traced inside a larger policy these
         # calls are still JAX primitives and can be optimized with the enclosing scan.
         self._advance = jax.jit(self._advance)
+        self._command_tick = jax.jit(self._command_tick, static_argnames=("controls", "fields"))
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
         self._contacts = jax.jit(jax.vmap(self._net_contact))
@@ -96,6 +97,34 @@ class MjxFuncWorld(FuncWorld):
 
     def step(self, state):
         return self._advance(state), self.world_timestep
+
+    def step_with_targets(self, state, controls, targets, *, mask=None, fields=()):
+        """Apply full-batch targets, step every row, and read named fields in one dispatch.
+
+        ``controls`` is a static tuple of ``(entity, kind, actuator_ids)``;
+        ``targets`` supplies a matching tuple of physical command arrays. The
+        optional full-batch mask selects target writes, not solver steps.
+        ``fields`` is a static tuple of (entity, canonical field) pairs.
+        """
+        if len(controls) != len(targets):
+            raise ValueError("mjx: expected one value array per control")
+        normalized = []
+        for (entity, kind, ids), values in zip(controls, targets):
+            if kind not in TARGET_FIELDS:
+                raise ValueError(f"mjx: unknown actuator kind {kind!r}")
+            _, ids = self.actuator_indices(entity, kind, ids)
+            if values.shape != (self.batch_size, len(ids)):
+                raise ValueError(f"mjx: expected full-batch targets of shape {(self.batch_size, len(ids))}")
+            normalized.append((entity, kind, tuple(ids)))
+        updated, observation = self._command_tick(state, tuple(normalized), targets, self._mask(mask), fields)
+        return updated, self.world_timestep, observation
+
+    def _command_tick(self, state, controls, targets, mask, fields):
+        for (entity, kind, ids), values in zip(controls, targets):
+            if ids:
+                state = self._set_targets(state, entity, kind, values, ids, mask)
+        state = self._advance(state)
+        return state, self._read(state, fields)
 
     def _advance(self, state):
         def advance(params, data):

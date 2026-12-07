@@ -247,3 +247,30 @@ def test_functional_staged_controller_state_is_static_in_scan():
         assert not np.allclose(last.data.qpos[0], last.data.qpos[1])
     finally:
         world.close()
+
+
+def test_fused_command_tick_matches_separate_masked_calls_and_validates_before_stepping():
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3))
+    try:
+        mask = np.array([True, False, True])
+        values = jnp.array([[.1], [.3]], dtype=jnp.float32)
+        fields = (("arm", "joint_pos"), ("arm", "joint_vel"))
+        initial = world.world_state
+        world.set_actuator_targets("arm", "position", values, (0,), mask)
+        dt = world.step()
+        expected = world.func_world.state(world.world_state, fields=fields)
+        expected_state = world.world_state
+        world.world_state = initial
+        fused_dt, actual = world.step_with_targets([("arm", "position", values, (0,))], mask=mask, fields=fields)
+        assert fused_dt == dt
+        for a, b in zip(jax.tree.leaves(actual), jax.tree.leaves(expected)):
+            np.testing.assert_allclose(a, b, atol=1e-7, rtol=0)
+        for a, b in zip(jax.tree.leaves(world.world_state), jax.tree.leaves(expected_state)):
+            np.testing.assert_allclose(a, b, atol=1e-7, rtol=0)
+        committed = world.world_state
+        with pytest.raises(ValueError, match="finite"):
+            world.step_with_targets([("arm", "position", values, (0,)),
+                                     ("arm", "position", values * jnp.nan, (0,))], mask=mask)
+        assert world.world_state is committed
+    finally:
+        world.close()
