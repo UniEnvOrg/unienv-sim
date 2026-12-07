@@ -101,29 +101,33 @@ def _run(args):
     reports = []
     interrupted = False
     last_report = float('-inf')
-    with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
-        tmp = Path(d)
-        for backend in backends:
-            if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
-                detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
-                reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
-                _publish(args.out, reports)
-                continue
-            config = {'backend': backend, 'device': devices.get(backend, args.device),
-                      'timeout': args.timeout, 'visual': args.visuals,
-                      'samples': args.samples, 'seed': args.seed}
-            for path in paths:
-                report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
-                interrupted |= any(item.get('cause') == 'worker_interrupted' for item in report['items'])
-                reports.append(report)
-                # Periodic atomic snapshots retain progress without rewriting
-                # the aggregate on every pair. No simulator heap is shared.
-                now = monotonic()
-                if now - last_report >= 15:
+    try:
+        with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
+            tmp = Path(d)
+            for backend in backends:
+                if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
+                    detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
+                    reports.extend(_error(path, backend, detail, cause='environment') for path in paths)
                     _publish(args.out, reports)
-                    last_report = now
-            _publish(args.out, reports)
-    failed, incomplete = _publish(args.out, reports)
+                    continue
+                config = {'backend': backend, 'device': devices.get(backend, args.device),
+                          'timeout': args.timeout, 'visual': args.visuals,
+                          'samples': args.samples, 'seed': args.seed}
+                for path in paths:
+                    report = _run_asset(tmp, {**config, 'path': path}, host_envs.get(backend))
+                    interrupted |= any(item.get('cause') == 'worker_interrupted' for item in report['items'])
+                    reports.append(report)
+                    # Periodic atomic snapshots retain progress without rewriting
+                    # the aggregate on every pair. No simulator heap is shared.
+                    now = monotonic()
+                    if now - last_report >= 15:
+                        _publish(args.out, reports)
+                        last_report = now
+                _publish(args.out, reports)
+    finally:
+        # SIGTERM from the nightly deadline unwinds through here. Keep every
+        # finished result, not just the most recent periodic snapshot.
+        failed, incomplete = _publish(args.out, reports)
     print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
     return int(bool(failed or interrupted or (args.require_coverage and incomplete)))
 

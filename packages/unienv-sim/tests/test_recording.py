@@ -286,3 +286,28 @@ def test_recording_spool_reaps_orphans_but_not_live_recorders(tmp_path):
     finally:
         first.close()
     assert not first.path.exists() and not second.path.exists()
+
+
+def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
+    pytest.importorskip("h5py")
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_interface.backends import NumpyComputeBackend
+
+    env, recorder = task_env(scene(), record=tmp_path)
+    try:
+        env.reset()
+        for _ in range(65):
+            env.step(np.zeros((1, 2)))
+    finally:
+        env.close()
+    assert not (tmp_path / ".unienv-recording.lock").exists()
+    # Pin the public disk contract, independently of our Episode adapter.
+    buffer = ReplayBuffer.load_from(recorder.episodes[0], backend=NumpyComputeBackend, read_only=True)
+    try:
+        assert len(buffer) == 65 and buffer.get_episode_segments() == [(0, 65, 0)]
+        np.testing.assert_array_equal(buffer.get_episode_ids(slice(None)), np.zeros(65, dtype=np.int64))
+        record = buffer.get_episode_data(0)
+        assert record["episode_index"] == 0
+        assert record["initial"]["physics"]["arm"]["joint_pos"].shape == (2,)
+    finally:
+        buffer.close()

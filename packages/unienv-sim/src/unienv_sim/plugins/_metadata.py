@@ -1,9 +1,32 @@
 """Cache installed metadata, never provider instances or live plugin selection."""
 
 import os
+import stat
 import sys
 from functools import lru_cache
 from importlib import metadata
+
+
+def _identity(info):
+    return info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns
+
+
+@lru_cache(maxsize=128)
+def _distributions(path, directory_identity):
+    # Re-list only when the import directory changes. Its own timestamp is
+    # not a cache key: ordinary source/output file churn is not an install.
+    try:
+        with os.scandir(path) as entries:
+            found = []
+            for entry in entries:
+                if entry.name.lower().endswith((".dist-info", ".egg-info")) or entry.name == "EGG-INFO":
+                    try:
+                        found.append((entry.name, _identity(entry.stat())))
+                    except FileNotFoundError:
+                        continue  # Broken symlink or a concurrent uninstall.
+        return tuple(sorted(found))
+    except OSError:
+        return ()
 
 
 def _search_path():
@@ -13,13 +36,13 @@ def _search_path():
             continue
         path = os.path.abspath(entry)
         try:
-            stat = os.stat(path)
+            info = os.stat(path)
         except OSError:
             identity = None
         else:
-            # Standard wheel installs/upgrades/removals add, replace or remove
-            # dist-info entries. Also cover replacing an archive on sys.path.
-            identity = stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns
+            identity = _identity(info)
+            if stat.S_ISDIR(info.st_mode):
+                identity = _distributions(path, identity)
         result.append((path, identity))
     return tuple(result)
 
@@ -53,5 +76,6 @@ def refresh_plugins():
     in-place metadata edits that leave the import directory unchanged.
     Already imported Python modules are not reloaded.
     """
+    _distributions.cache_clear()
     _entry_points.cache_clear()
     _installed_version.cache_clear()

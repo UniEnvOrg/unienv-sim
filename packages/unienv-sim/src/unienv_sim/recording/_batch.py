@@ -30,7 +30,9 @@ class RecordingSpool:
     """Own a run's unpublished episodes; reap only unlocked directories we named."""
 
     def __init__(self, directory):
-        self._catalog = directory / ".unienv-recording.lock"
+        # Keep the shared lock inode stable for concurrent openers, but put
+        # it in a hidden staging directory, not among episode outputs.
+        self._catalog = directory / ".unienv-recording" / "catalog.lock"
         self._leases = ExitStack()
         self._storages = OrderedDict()
         self.path = directory / (_PREFIX + uuid4().hex)

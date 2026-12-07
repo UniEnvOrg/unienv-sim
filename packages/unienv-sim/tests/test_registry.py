@@ -116,3 +116,27 @@ def test_distribution_changes_are_detected_without_refresh(tmp_path, monkeypatch
     assert [ep.name for ep in installed_entries(group)] == ["second"]
     shutil.rmtree(second)
     assert installed_version(package) is None and installed_entries(group) == ()
+
+
+def test_unrelated_cwd_and_script_directory_churn_keeps_cached_discovery(tmp_path, monkeypatch):
+    from unienv_sim.plugins._metadata import installed_entries
+
+    cwd, scripts = (tmp_path / name for name in ('cwd', 'scripts'))
+    cwd.mkdir()
+    scripts.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.syspath_prepend('')
+    monkeypatch.syspath_prepend(str(scripts))
+    scans = []
+
+    def discover(*, group):
+        scans.append(group)
+        return ()
+
+    installed_entries('test.churn', source=discover)
+    for directory in (cwd, scripts):
+        (directory / 'out.json').touch()
+        installed_entries('test.churn', source=discover)
+        (directory / 'out.json').unlink()
+        installed_entries('test.churn', source=discover)
+    assert scans == ['test.churn']

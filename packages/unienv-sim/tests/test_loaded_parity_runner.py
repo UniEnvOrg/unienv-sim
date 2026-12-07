@@ -105,3 +105,47 @@ _run_process([sys.executable, '-c', sys.argv[1], sys.argv[2]], sys.stderr, 90)
         finally:
             if process.poll() is None:
                 process.kill()
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX SIGTERM handler")
+def test_sigterm_publishes_all_finished_pairs_since_last_snapshot(tmp_path):
+    import signal
+    import sys
+    import time
+
+    supervisor = """
+import sys, time
+from pathlib import Path
+from types import SimpleNamespace
+from unienv_sim.assets import _parity_runner as runner
+
+root = Path(sys.argv[1])
+runner.monotonic = lambda: 0  # force only the initial periodic snapshot
+runner._files = lambda args: ['one', 'two', 'three', 'interrupted', 'unstarted']
+def pair(tmp, config, env):
+    path = config['path']
+    if path == 'interrupted':
+        (root / 'in-progress').touch()
+        time.sleep(90)
+    return dict(source=path, backend=config['backend'], status='passed', items=[])
+runner._run_asset = pair
+raise SystemExit(runner.run(SimpleNamespace(samples=1, timeout=2, backends=['reference'],
+    out=root / 'report.json', host_env=[], backend_device=[], device='cpu',
+    visuals=False, seed=0, require_coverage=True)))
+"""
+    out = tmp_path / "report.json"
+    with subprocess.Popen([sys.executable, "-c", supervisor, str(tmp_path)]) as process:
+        try:
+            deadline = time.monotonic() + 10
+            while not (tmp_path / "in-progress").exists():
+                assert process.poll() is None and time.monotonic() < deadline
+                time.sleep(.02)
+            assert [r['source'] for r in json.loads(out.read_text())['reports']] == ['one']
+            process.send_signal(signal.SIGTERM)
+            assert process.wait(timeout=5) == 128 + signal.SIGTERM
+        finally:
+            if process.poll() is None:
+                process.kill()
+    report = json.loads(out.read_text())
+    assert [r['source'] for r in report['reports']] == ['one', 'two', 'three']
+    assert report['failed'] == report['incomplete'] == 0
