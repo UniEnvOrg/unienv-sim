@@ -1,8 +1,10 @@
 """Advisory capability verification versions; no simulator imports or network calls."""
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
+
+from ._metadata import installed_version
 
 
 def version_report(spec, hosted_versions=None):
@@ -15,14 +17,8 @@ def version_report(spec, hosted_versions=None):
     if not spec.verified_with:
         return {}
 
-    def local(name):
-        try:
-            return version(name)
-        except PackageNotFoundError:
-            return None
-
     if hosted_versions is None:
-        installed = {name: local(name) for name in spec.verified_with}
+        installed = {name: installed_version(name, source=version) for name in spec.verified_with}
     else:
         host = {}
         for record in hosted_versions:

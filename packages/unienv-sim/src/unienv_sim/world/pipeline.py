@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import warnings
 from dataclasses import replace
+from weakref import ref
 
 from typing import Any, Mapping, Optional, Sequence
 
@@ -22,6 +23,22 @@ from ._render_control import RuntimeRenderControl
 from .renderer import Renderer, RenderOutputs
 from .segmentation import SEG_OUTPUTS, SegmentationTable, gather_ids, segmentation_sources
 from .sim_world import SimWorld
+
+
+class _PublishedImage:
+    """Anchor a public NumPy view without holding a strong reference to it.
+
+    NumPy may collapse a chain of views. A distinct array-interface owner
+    ensures all normal views of the public array keep this lease alive, not
+    just the underlying cache allocation. Unowned raw addresses are not views.
+    """
+
+    def __init__(self, array):
+        self._array = array
+
+    @property
+    def __array_interface__(self):
+        return self._array.__array_interface__
 
 
 def _variant_caps(capabilities, route):
@@ -165,6 +182,7 @@ class RenderPipeline(RuntimeRenderControl):
         self._cameras = {camera.name: camera for camera in world.scene.cameras}
         self._pending = {}
         self._cache = {}
+        self._published = {}
         self.check()
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
                                                 (assets for variants in self._asset_variants.values()
@@ -459,6 +477,7 @@ class RenderPipeline(RuntimeRenderControl):
     def _build(self, sample):
         self._runtime_dirty.clear()
         self._cache.clear()
+        self._published.clear()
         self._pending.clear()
         for renderer, (physics, visual) in self._split_renderers():
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
@@ -485,6 +504,7 @@ class RenderPipeline(RuntimeRenderControl):
                 self.world._native_report.update(getattr(renderer, "_native_report", {}))
                 self._runtime_dirty.pop(renderer, None)
                 self._cache.clear()
+                self._published.clear()
                 return
         raise ValueError(f"{backend!r}: restart_renderer requires an owned split renderer host")
 
@@ -548,6 +568,8 @@ class RenderPipeline(RuntimeRenderControl):
                         selected[camera, output] = rows
                 continue
             self._flush_runtime(renderer)
+            native_debug = any("rgb_debug" in keys for keys in requests.values())
+            sync_render = getattr(renderer, "_sync_render", None) if separate and not native_debug else None
             if separate:
                 if split not in snapshots:
                     state = world.state(mask=call_mask)
@@ -556,8 +578,9 @@ class RenderPipeline(RuntimeRenderControl):
                         if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                             fields[BODY_POSE] = world.body_poses(entity, state)
                     snapshots[split] = snapshot
-                renderer.sync(snapshots[split], mask=call_mask)
-            if any("rgb_debug" in keys for keys in requests.values()):
+                if sync_render is None:
+                    renderer.sync(snapshots[split], mask=call_mask)
+            if native_debug:
                 # An empty snapshot also clears the native debug pass.
                 renderer.draw_debug(primitives, mask=call_mask)
             # A class route can need the same internal geometric output name as
@@ -575,8 +598,10 @@ class RenderPipeline(RuntimeRenderControl):
                     else:
                         batches.append({camera: {source: variant}})
             frames = {}
-            for batch in batches:
-                for camera, images in renderer.render(batch, mask=call_mask).items():
+            for i, batch in enumerate(batches):
+                images_by_camera = (sync_render(snapshots[split], batch, mask=call_mask) if i == 0 and sync_render is not None
+                                    else renderer.render(batch, mask=call_mask))
+                for camera, images in images_by_camera.items():
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:
@@ -645,9 +670,18 @@ class RenderPipeline(RuntimeRenderControl):
                 _, dtype = _output_spec(self._cameras[cam], key, xp)
                 value = xp.asarray(value, dtype=dtype, device=device)
                 rows = selected[item]
-                cache = self._cache.get(item)
+                previous = cache = self._cache.get(item)
                 if len(rows) == self.world.batch_size and len(wanted) == len(rows):
                     cache = xp.asarray(value, copy=True)
+                elif type(value) is np.ndarray:
+                    if cache is None:
+                        cache = np.full((self.world.batch_size, *value.shape[1:]), _UNRENDERED[key], dtype=value.dtype)
+                    take = [i for i, row in enumerate(rows) if row in wanted]
+                    if take:
+                        lease = self._published.get(item)
+                        if lease is not None and lease() is not None:
+                            cache = cache.copy()
+                        cache[rows[take]] = value[take]
                 else:
                     if cache is None:
                         fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
@@ -658,6 +692,19 @@ class RenderPipeline(RuntimeRenderControl):
                         dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)
                         src = xp.asarray(take, dtype=xp.default_index_dtype, device=device)
                         cache = xp.at(xp.asarray(cache, copy=True))[dest].set(value[src])
+                if cache is not previous:
+                    self._published.pop(item, None)
                 self._cache[item] = cache
             self._pending = {}
-        return {key: self._cache[camera, key] for key in outputs}
+        return {key: self._publish_image((camera, key)) for key in outputs}
+
+    def _publish_image(self, item):
+        value = self._cache[item]
+        if type(value) is not np.ndarray:
+            return value
+        lease = self._published.get(item)
+        owner = lease() if lease is not None else None
+        if owner is None:
+            owner = _PublishedImage(value)
+            self._published[item] = ref(owner)
+        return np.asarray(owner)

@@ -28,8 +28,8 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Build lifecycle calls return typed refusals; loaded_parity reads native observations.
-_WIRE = 16
+# Includes ordered sync + first draw for split renderers and typed build refusals.
+_WIRE = 17
 _PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity",
                          "apply_reset_sample", "update_scene", "update_render_lighting"})
 
@@ -156,6 +156,10 @@ class Endpoint(DataTransformation):
                 self.sensors.phase("post", post)
             return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
                 self.nodes.observations() if self.nodes is not None else None)
+        if op == "sync_render" and self.roles == {"render"}:
+            state, sync_mask, requests = args
+            self.obj.sync(state, mask=sync_mask)
+            return self.dispatch("render", (self.lease, requests), kw)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "render_parity" and "render" in self.roles:

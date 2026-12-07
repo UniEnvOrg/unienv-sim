@@ -19,11 +19,19 @@ class USDExporter:
     version = "6"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
+
+    def export_cached(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        # Cache consumers need a USD stage, not human-readable source. Keep
+        # direct asset/scene export in text form for reproducible inspection.
+        return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usdc")
+
+    def _export(self, ir, out_dir, *, role, proxy_visuals, filename):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         try:
-            stage = new_stage(out, "asset.usda")
+            stage = new_stage(out, filename)
             add_asset(stage, out, "/World/Asset")
-            path = finish(stage, out)
+            path = finish(stage, out, filename)
         except AssetError:
             raise
         except Exception as exc:

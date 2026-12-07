@@ -206,3 +206,31 @@ def test_native_route_passes_drawings_and_only_for_debug(monkeypatch):
     assert not pipeline.render(["front"])["front"]["rgb_debug"].any()
     assert draw_calls[-1][0] == ()
     env.close()
+
+
+def test_tiled_cpu_overlay_matches_numpy_for_large_draws(monkeypatch):
+    pytest.importorskip("warp")
+    from unienv_sim.viz import overlay
+
+    camera = _camera(near=.5, far=5)
+    viz = Viz(2, camera_debug=True)
+    rng = np.random.default_rng(21)
+    starts = rng.uniform([-.6, -.5, .6], [.6, .5, 3.2], (32, 3))
+    ends = starts + np.array([.5, .25, -.3])  # includes near-plane clipping
+    viz.lines(np.stack((starts, ends), axis=1), width=.023, color=(.7, .5, .2, .65), mask=[False, True])
+    viz.text((.1, -.1, 2), "depth", color=(1, 0, 0, .5))
+    depth = np.full((2, 32, 48), np.inf, np.float32)
+    depth[:, :, :23] = 1
+    rasterize = overlay._cpu_rasterizer()
+    calls = []
+
+    def measured(*args):
+        calls.append(args[-1])
+        return rasterize(*args)
+
+    monkeypatch.setattr(overlay, "_cpu_rasterizer", lambda: measured)
+    tiled = _composite(viz, camera, depth)
+    assert calls == ["cpu"]
+    monkeypatch.setenv("UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY", "1")
+    np.testing.assert_array_equal(tiled, _composite(viz, camera, depth))
+    assert calls == ["cpu"]
