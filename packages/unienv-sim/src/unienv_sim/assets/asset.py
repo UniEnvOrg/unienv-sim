@@ -390,6 +390,7 @@ class AssetHandle:
         self._used_native = None
         self._choice = None
         self._render_ir = None
+        self._target_versions = None
         self._material_resolver = None
         if role == "render" and variant is not None:
             from .materials import MaterialResolver, replacements
@@ -535,7 +536,7 @@ class AssetHandle:
                 else:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path)
-                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend)
+                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
                     result = replace(result, loss=LossReport((*source.loss.entries, *result.loss.entries)),
                                      diagnostics=(*source.diagnostics, *diagnostics, *result.diagnostics))
                 evaluated[value] = result, source, path, native
@@ -572,6 +573,13 @@ class AssetHandle:
             else:
                 self._record_explicit(None, path, None, False)
 
+    def for_target_versions(self, versions):
+        """Use the host's simulator versions while keeping the same consumer policy."""
+        if tuple(versions) != self._target_versions:
+            self._target_versions = tuple(versions)
+            self._results.clear()
+        return self
+
     def _representation(self):
         """Build-time identity, independent of how the consumer justified the choice."""
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
@@ -607,7 +615,7 @@ class AssetHandle:
                     "error", "ASSET_SOURCE_UNCONVERTIBLE", f"No usable IR for {self._key}", str(supplied)),))
             ir, diagnostics = self._converted_ir(source, supplied or self._asset._canonical_path)
             import_loss = source.loss if source else LossReport()
-            result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend)
+            result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
             self._results[key] = replace(result, loss=LossReport((*import_loss.entries, *result.loss.entries)),
                                          diagnostics=(*diagnostics, *result.diagnostics))
         if not proxy:

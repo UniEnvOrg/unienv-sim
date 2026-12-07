@@ -41,7 +41,7 @@ def _warm_one(manifest, backend, device, native):
                 handle.file(selection.target if selection and selection.target else targets[0])
     if not native:
         return
-    from .. import CameraSpec, Intrinsics, ObjectSpec, SceneSpec, make_world
+    from .. import CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 
     # Exercise the same adapter build as a task (including Genesis native mesh
     # preprocessing). Use an integral number of the backend's native ticks.
@@ -50,16 +50,14 @@ def _warm_one(manifest, backend, device, native):
     if spec.render:
         for i, variant in enumerate(spec.render.capabilities.renderers):
             caps = spec.render.capabilities.variants.get(variant, spec.render.capabilities)
+            if physics == backend and device is not None and device.split(":", 1)[0] not in caps.output_devices:
+                continue
             outputs = {k: f"{backend}.{variant}" for k in ("rgb", "depth") if k in caps.outputs}
             distance = 3. + i
             if outputs:
-                from .. import Pose
-
                 cameras.append(CameraSpec(f"cache_warm_{i}", (16, 16), Intrinsics(8, 8, 8, 8),
                                           pose=Pose((0., 0., -distance)), outputs=outputs))
     if asset.ir.movable_joints:
-        from .. import RobotSpec
-
         make_scene = lambda timestep: SceneSpec(timestep, robots=[RobotSpec("asset", asset)], cameras=cameras)
     else:
         make_scene = lambda timestep: SceneSpec(timestep, objects=[ObjectSpec("asset", asset, fixed=True)], cameras=cameras)

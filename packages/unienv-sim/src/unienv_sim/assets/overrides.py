@@ -132,6 +132,19 @@ def _material(material, patch, resolver, geom):
     return replace(material or PBRMaterial(), **values) if values else material
 
 
+def _overlay_material(current, patch):
+    from .materials import validate_replacement
+
+    validate_replacement(current, "material replacement")
+    if any(isinstance(getattr(patch, f.name), Dist) for f in fields(patch)):
+        raise ValueError("A sampled material patch cannot be combined with a complete material replacement")
+    changes = _static(patch)
+    if isinstance(current, Alternatives):
+        return replace(current, options=tuple(replace(option, value=replace(option.value, **changes))
+                                              for option in current.options))
+    return replace(current, **changes)
+
+
 def _patterns(mapping, targets, namespace, warn):
     by_name = {name: [] for name in targets}
     # Broader rules run first; exact names win, independent of JSON key order.
@@ -234,9 +247,16 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                         # A complete replacement shadows earlier link/geom rules.
                         first = next((i for i in reversed(range(len(material_patches)))
                                       if not isinstance(material_patches[i], MaterialOverride)), 0)
-                        props["material"] = geom.material
-                        for patch in material_patches[first:]:
-                            props["material"] = _material(props["material"], patch, material_resolver, key)
+                        selected = material_patches[first]
+                        trailing = material_patches[first + 1:]
+                        if isinstance(selected, (Alternatives, PBRMaterial)):
+                            for patch in trailing:
+                                selected = _overlay_material(selected, patch)
+                            props["material"] = _material(geom.material, selected, material_resolver, key)
+                        else:
+                            props["material"] = geom.material
+                            for patch in material_patches[first:]:
+                                props["material"] = _material(props["material"], patch, material_resolver, key)
                     if kind == "collision" and local_contact:
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))
@@ -331,12 +351,11 @@ def merge_overrides(base: AssetOverrides, patch: AssetOverrides) -> AssetOverrid
                 if "material" in changes and result[key].material is not None:
                     current = result[key].material
                     material = changes["material"]
-                    if isinstance(material, MaterialOverride) and isinstance(current, (MaterialOverride, PBRMaterial)):
+                    if isinstance(material, MaterialOverride) and isinstance(current, MaterialOverride):
                         changes["material"] = replace(current, **{f.name: getattr(material, f.name) for f in fields(material)
                                                                    if getattr(material, f.name) is not None})
-                    elif isinstance(material, MaterialOverride) and isinstance(current, Alternatives):
-                        changes["material"] = replace(current, options=tuple(
-                            replace(option, value=replace(option.value, **_static(material))) for option in current.options))
+                    elif isinstance(material, MaterialOverride) and isinstance(current, (Alternatives, PBRMaterial)):
+                        changes["material"] = _overlay_material(current, material)
                 value = replace(result[key], **changes)
             result[key] = value
         return result

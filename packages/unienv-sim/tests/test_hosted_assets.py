@@ -124,3 +124,34 @@ def test_expiry_runs_in_background_once_per_day(tmp_path, monkeypatch):
     os.utime(store.last_use(entry), (1, 1))
     store.start_expiry(tmp_path)
     assert entry.exists()
+
+
+def test_parallel_export_publishes_one_complete_entry(tmp_path, monkeypatch):
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("UNIENV_SIM_CACHE_MAX_AGE_DAYS", "0")
+    script = '''from pathlib import Path
+import sys, time
+from unienv_sim.assets import AssetIR, Link, ExportResult
+from unienv_sim.assets._cache import export_cached
+class Exporter:
+    target, version = "fixture", "1"
+    def export(self, ir, directory, **kwargs):
+        with open(sys.argv[1], "ab") as count:
+            count.write(b"export\\n")
+        time.sleep(.15)
+        file = directory / "test.data"
+        file.write_bytes(b"complete")
+        return ExportResult(file, (file,))
+result = export_cached(AssetIR("fixture", "base", (Link("base"),), ()), Exporter(), "physics", False)
+assert result.path.read_bytes() == b"complete"
+'''
+    count = tmp_path / "count"
+    workers = [subprocess.Popen([sys.executable, "-c", script, str(count)]) for _ in range(3)]
+    try:
+        assert [worker.wait(timeout=30) for worker in workers] == [0, 0, 0]
+    finally:
+        for worker in workers:
+            if worker.poll() is None:
+                worker.kill()
+                worker.wait()
+    assert count.read_bytes() == b"export\n"

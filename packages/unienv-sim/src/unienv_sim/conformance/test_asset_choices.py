@@ -31,3 +31,51 @@ def test_ranked_sources_reach_physics_and_renderer(sim_backend, physics, tmp_pat
         record_property('source_selections', [physics_choice, render])
     finally:
         world.close()
+
+
+def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_property):
+    import numpy as np
+    import pytest
+    from unienv_sim.assets import AssetOverrides, GeomOverride, PBRMaterial
+    from unienv_sim.plugins import get_backend
+
+    from .scenes import host
+
+    spec = get_backend(sim_backend)
+    if spec.render is None:
+        pytest.skip("No renderer")
+    base = spec.render.capabilities
+    variants = {v: base.variants.get(v, base) for v in base.renderers}
+    variants = {v: c for v, c in variants.items() if "rgb" in c.outputs and "base_color" in c.material_channels}
+    if not variants:
+        pytest.skip("No declared base-color renderer variant")
+    path = tmp_path / "material.urdf"
+    path.write_text('''<robot name="card"><link name="base">
+       <visual name="panel"><geometry><box size=".5 .5 .12"/></geometry></visual>
+       <collision><geometry><box size=".5 .5 .12"/></geometry></collision>
+    </link></robot>''')
+    high = PBRMaterial(base_color=(.8, .1, .1, 1.), metallic=.5)
+    low = PBRMaterial(base_color=(.1, .1, .8, 1.))
+    overrides = AssetOverrides(geoms={"base/panel": GeomOverride(material=Alternatives(
+        Alternative(10, high, "metallic"), Alternative(0, low, "color")))})
+    names = tuple(variants)
+    scene = SceneSpec(.02, objects=[ObjectSpec("card", path, overrides=overrides, fixed=True, pose=Pose((0., 0., 1.5)))],
+                      cameras=[CameraSpec(v, (32, 32), Intrinsics(25, 25, 16, 16), outputs={"rgb": f"{sim_backend}.{v}"})
+                               for v in names])
+    world = make_world(scene, physics=sim_backend if spec.physics else "reference", render=sim_backend)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        frames = pipe.render(names)
+        reports = {}
+        for name, caps in variants.items():
+            report = pipe.output_metadata(name, "rgb")["materials"]["card"]["base/panel"]
+            expected = "metallic" if "metallic" in caps.material_channels else "color"
+            assert report["option"] == expected and not report["fallback_items"]
+            center = np.mean(host(frames[name]["rgb"])[0, 13:19, 13:19], axis=(0, 1))
+            # Keep the photometric check insensitive to tonemapping/exposure.
+            assert (center[0] > center[2]) if expected == "metallic" else (center[2] > center[0]), (name, center)
+            reports[name] = report
+        record_property("material_selections", reports)
+    finally:
+        world.close()

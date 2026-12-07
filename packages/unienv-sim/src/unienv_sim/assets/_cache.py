@@ -50,7 +50,7 @@ def _read(directory):
                         tuple(Diagnostic(**d) for d in data["diagnostics"]))
 
 
-def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None):
+def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, target_versions=None):
     if role not in (None, "physics", "render"):
         raise ValueError(f"invalid export role: {role!r}")
     if cache_dir is None:
@@ -59,11 +59,12 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None):
     directory = base / fingerprint(ir, resource_cache=base / ".resources")
     directory.mkdir(parents=True, exist_ok=True)
     key = f"{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"
-    if proxy:
-        key += "-proxy"
     backend = backend or _TARGET.get(exporter.target)
     if backend:
-        key += "-" + hashlib.sha256(repr((backend, simulator_versions(backend))).encode()).hexdigest()[:16]
+        installed = simulator_versions(backend) if target_versions is None else tuple(target_versions)
+        key += "-" + hashlib.sha256(repr((backend, installed)).encode()).hexdigest()[:16]
+    if proxy:
+        key += "-proxy"
     final = directory / key
     with lock(entry_lock(final)):
         if final.is_dir():
