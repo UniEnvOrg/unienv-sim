@@ -57,6 +57,8 @@ def asset_requests(monkeypatch, record_property):
     def file(handle, target):
         path = original(handle, target)
         entry = {"asset": handle.ir.name, "role": handle.role, "target": target, "source_key": handle.source_key}
+        if handle.provenance is not None:
+            entry["selection"] = handle.provenance.to_metadata()
         if entry not in requests:
             requests.append(entry)
         return path

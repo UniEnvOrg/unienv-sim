@@ -358,3 +358,123 @@ def test_runtime_light_addressed_in_every_selected_option():
     pipe.render(["b"])
     assert a.rigs[0].lights[0].illuminance == b.rigs[0].lights[0].illuminance == 300.
     np.testing.assert_array_equal(pipe.light("sun")["illuminance"], 300.)
+
+
+@pytest.mark.parametrize("masked_reload", [False, True])
+def test_runtime_edits_follow_routed_instances_of_one_backend(masked_reload):
+    from unienv_sim import Alternative, Alternatives, DistantLight, DomeLight, Lighting, Uniform
+    from unienv_sim.world.capabilities import LightingCapabilities
+
+    class RoutedRenderer(Recorder):
+        capabilities = replace(Recorder.capabilities, lighting=LightingCapabilities(
+            per_env=frozenset({"lights", "dome"})))
+
+        def __init__(self, variant):
+            super().__init__()
+            self.variant = variant
+            self.events = []
+            self.poses = {}
+
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.events.append("build")
+            self.update_render_lighting(sample)
+            self.update_scene(sample)
+
+        def update_render_lighting(self, sample):
+            self.events.append("lighting")
+            self.rigs = self._lighting_plans[self.variant].batch(sample)
+
+        def update_scene(self, sample, mask=None):
+            cameras = {name: fields["pose"] for name, fields in sample.values.items()
+                       if self._render_routes.get(name) and "pose" in fields}
+            self.events.append(tuple(sorted(cameras)))
+            for name, pose in cameras.items():
+                if mask is None:
+                    self.poses[name] = pose.copy()
+                else:
+                    self.poses[name][mask] = pose
+
+        def sync(self, state, mask=None):
+            self.events.append("sync")
+            super().sync(state, mask)
+
+    dome = DomeLight(visible=False, runtime_control=True)
+    lighting = Lighting(dome=dome, lights=[DistantLight("sun", illuminance=100., runtime_control=True)])
+    if masked_reload:
+        # Only the near renderer has structural lighting variation, so the
+        # masked reload rebuilds that instance and not its far sibling.
+        near_lighting = replace(lighting, lights=[*lighting.lights, DistantLight("fill", illuminance=Uniform(20., 50.))])
+        lighting = Alternatives(Alternative(10, lighting), Alternative(0, near_lighting),
+                                overrides={"draw.near": 0})
+    cameras = [CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs=outputs, runtime_control=True)
+               for name, outputs in [("shared", {"rgb": "draw.near", "depth": "draw.far"}),
+                                     ("near", {"rgb": "draw.near"}), ("far", {"rgb": "draw.far"})]]
+    world = EmptyWorld(SceneSpec(.1, cameras=cameras, lighting=lighting))
+    near, far = RoutedRenderer("near"), RoutedRenderer("far")
+    world.render_pipeline = pipe = RenderPipeline(
+        world, {"draw": near}, assets={"draw": ({}, {})}, extra_render_assets={far: ({}, {})},
+        routed_renderers={("draw", "near"): near, ("draw", "far"): far})
+    world.reload()
+    world.after_reload()
+    for renderer in (near, far):
+        renderer.events.clear()
+
+    pipe.set_camera_pose("shared", (1., 0, 0, 1, 0, 0, 0), mask=[True, False, False])
+    pipe.set_camera_pose("near", (2., 0, 0, 1, 0, 0, 0))
+    pipe.set_light("sun", illuminance=300.)
+    pipe.set_dome(intensity=3.)
+
+    if masked_reload:
+        mask = [False, True, False]
+        world.reload(seed=42, mask=mask)
+        world.after_reload(mask=mask)
+        assert near.events == ["build", "lighting", ("near", "shared")]
+        # The far renderer got only the masked scene update, not deferred lighting.
+        assert far.events == [("far", "shared")]
+        near.events.clear()
+        far.events.clear()
+
+    pipe.render(["near"])
+    assert near.events == (["sync"] if masked_reload else ["lighting", ("near", "shared"), "sync"])
+    assert not far.events
+    assert far.rigs[0].lights[0].illuminance == 100.
+    assert far.rigs[0].dome.intensity == 1.
+    np.testing.assert_array_equal(far.poses["shared"][:, 0], 0.)
+
+    pipe.render(["far"])
+    assert far.events == ["lighting", ("shared",), "sync"]
+    for renderer in (near, far):
+        np.testing.assert_array_equal(renderer.poses["shared"][:, 0], [1., 0., 0.])
+        assert all(rig.lights[0].illuminance == 300. and rig.dome.intensity == 3. for rig in renderer.rigs)
+    np.testing.assert_array_equal(near.poses["near"][:, 0], 2.)
+    assert "near" not in far.poses
+
+
+def test_routed_renderer_snapshots_are_shared_per_batch_mask():
+    class SnapshotWorld(EmptyWorld, Recorder):
+        def __init__(self, scene):
+            EmptyWorld.__init__(self, scene)
+            Recorder.__init__(self)
+            self.state_rows = []
+
+        def state(self, mask=None):
+            self.state_rows.append(self._ids(mask).tolist())
+            return {}
+
+    cameras = [CameraSpec(name, (6, 4), Intrinsics(4, 4, 3, 2), outputs={"rgb": route})
+               for name, route in [("fused", "physics.near"), ("fused_extra", "physics.far"),
+                                   ("split", "draw.near"), ("split_extra", "draw.far")]]
+    world = SnapshotWorld(SceneSpec(.1, cameras=cameras))
+    fused_extra, split, split_extra = Recorder(), Recorder(), Recorder()
+    pipe = RenderPipeline(world, {"physics": world, "draw": split},
+                          capabilities=dict.fromkeys(("physics", "draw"), Recorder.capabilities),
+                          render_mask=np.array([True, False, True]), routed_renderers={
+                              ("physics", "far"): fused_extra, ("draw", "far"): split_extra})
+    frames, _ = pipe._render({camera.name: ("rgb",) for camera in cameras}, mask=None)
+    assert world.state_rows == [[0, 1, 2], [0, 2]]
+    assert not world.syncs and fused_extra.syncs == [None]
+    for renderer in (split, split_extra):
+        np.testing.assert_array_equal(renderer.syncs, [[True, False, True]])
+    assert {name: outputs["rgb"].shape[0] for name, outputs in frames.items()} == {
+        "fused": 3, "fused_extra": 3, "split": 2, "split_extra": 2,
+    }

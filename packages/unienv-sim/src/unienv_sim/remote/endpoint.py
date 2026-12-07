@@ -17,14 +17,13 @@ from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world.capabilities import resolve_slot_modes
 from ..world.lighting import resolve
-from ..world.segmentation import SegmentationTable
-from .documents import open_assets, open_sample
+from .documents import open_assets, open_sample, open_segmentation
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-_WIRE = 2
+_WIRE = 3
 
 
 class MainThread:
@@ -137,7 +136,7 @@ class Endpoint(DataTransformation):
             _check_world_class(cls, spec, modes)
             factory = partial(cls, scene, seed=seed, options=options)
         else:
-            cls = _load(spec.render.renderer)
+            cls = _load(spec.render.standalone_renderer or spec.render.renderer)
             if not issubclass(cls, Renderer):
                 raise TypeError(f"{spec.render.renderer} must implement Renderer")
             factory = cls
@@ -150,7 +149,7 @@ class Endpoint(DataTransformation):
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
                 getattr(obj, "_remote_sync_fields", None))
 
-    def _build(self, sample, archive, render_routes, variants):
+    def _build(self, sample, archive, render_routes, variants, segmentation):
         obj, spec = self.obj, self.spec
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
@@ -161,7 +160,7 @@ class Endpoint(DataTransformation):
             obj._scene_values = sample.values
         if "render" in self.roles:
             caps = spec.render.capabilities
-            obj.segmentation = SegmentationTable(self.scene, visual)
+            obj.segmentation = open_segmentation(segmentation)
             obj._render_routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
             families = tuple(f for f in spec.families if f != spec.name)
             obj._lighting_plans = {

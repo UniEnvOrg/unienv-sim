@@ -33,10 +33,9 @@ class Pose:
     quat: QuatWXYZ = (1.0, 0.0, 0.0, 0.0)
 
 
-#: Where an asset comes from: one file (``"robots/marvin.usd"``), or a mapping from
-#: ``backend``, ``backend:role``, ``family``, ``family:role``, ``*`` or ``*:role`` to a file
-#: (see ``assets.asset.Asset.load``); or an already loaded ``Asset``.
-AssetSource = Union[str, Mapping[str, str], "Asset"]  # noqa: F821  (assets.asset.Asset)
+AssetSourceValue = Union[str, Alternatives[str]]
+#: A file, ranked files, a mapping from consumer keys to either, or a loaded Asset.
+AssetSource = Union[AssetSourceValue, Mapping[str, AssetSourceValue], "Asset"]  # noqa: F821
 
 
 @dataclass
