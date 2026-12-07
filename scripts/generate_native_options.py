@@ -5,13 +5,12 @@ from __future__ import annotations
 import argparse
 import ast
 import dataclasses
-from enum import Enum
 from importlib import metadata
 import inspect
 import json
 from pathlib import Path
-import textwrap
 import sys
+import textwrap
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 

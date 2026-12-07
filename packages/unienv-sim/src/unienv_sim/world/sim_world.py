@@ -254,7 +254,7 @@ class SimWorld(World, ABC):
         return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
 
     def build_report(self):
-        """JSON-compatible native element, sensor and deformable dispositions."""
+        """JSON-compatible native option, element, sensor, and deformable build evidence."""
         from copy import deepcopy
 
         from .native_options import build_evidence
