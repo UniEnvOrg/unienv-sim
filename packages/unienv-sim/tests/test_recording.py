@@ -209,3 +209,59 @@ def test_invalid_render_packet_does_not_write_physics(demo):
         np.testing.assert_array_equal(before, env.world.state()["arm"]["joint_pos"])
     finally:
         env.close()
+
+
+def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    selected = np.array([False, True, True, False])
+
+    def run(name, mask):
+        env, recorder = task_env(scene(), num_envs=4, record=tmp_path / name)
+        recorder.mask = mask
+        observed_masks = []
+        w = env.world._composed_world
+        original = w.record_state
+
+        def record_state(mask=None, **kwargs):
+            observed_masks.append(None if mask is None else np.array(mask))
+            return original(mask=mask, **kwargs)
+
+        monkeypatch.setattr(w, "record_state", record_state)
+        try:
+            env.reset()
+            rng = np.random.default_rng(0)
+            for i in range(5):
+                if i == 3:
+                    env.reset(mask=np.array([True, False, True, False]), seed=9)
+                observed_masks.clear()
+                env.step(rng.uniform(-.1, .1, (4, 2)))
+                assert len(observed_masks) == 1
+                if mask is None:
+                    assert observed_masks[0] is None
+                else:
+                    np.testing.assert_array_equal(observed_masks[0], mask)
+        finally:
+            env.close()
+        episodes = {}
+        for path in recorder.episodes:
+            with Episode(path) as episode:
+                outcome = episode.metadata["outcome"]
+                episodes.setdefault(episode.metadata["env_index"], []).append(
+                    (outcome, episode.initial, [episode.frame(i) for i in range(len(episode))]))
+        return episodes
+
+    def compare(a, b):
+        if isinstance(a, dict):
+            assert a.keys() == b.keys()
+            for key in a:
+                compare(a[key], b[key])
+        elif isinstance(a, (tuple, list)):
+            for x, y in zip(a, b, strict=True):
+                compare(x, y)
+        else:
+            np.testing.assert_equal(a, b)
+
+    dense, sparse = run("dense", None), run("sparse", selected)
+    assert set(sparse) == {1, 2}
+    for i in sparse:
+        compare(sparse[i], dense[i])

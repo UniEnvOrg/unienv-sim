@@ -876,3 +876,37 @@ def test_native_imu_orientation_after_masked_write_without_solver_tick():
         assert np.isnan(host(result["specific_force"])[1]).all()
     finally:
         env.close()
+
+
+def test_host_state_validation_and_mutable_host_mask():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, host, initialize
+    from unienv_sim.state import fields as f
+
+    world = initialize(make_world(arm_scene(), physics=backend, num_envs=3))
+    try:
+        old = {name: host(value).copy() for name, value in world.state()["arm"].items()}
+        mask = np.array([True, False, False])
+        possible = {f.JOINT_POS: old[f.JOINT_POS][:1] + .08}
+        for field, bad, message in (
+            (f.JOINT_VEL, np.full((1, 2), np.nan), "nonfinite"),
+            (f.ROOT_POSE, np.zeros((1, 7)), "Zero quaternion"),
+            (f.ROOT_TWIST, np.ones((1, 6)), "nonzero twist"),
+        ):
+            with pytest.raises(ValueError, match=message):
+                world.write_state({"arm": {**possible, field: bad}}, mask=mask)
+        np.testing.assert_array_equal(host(world.state()["arm"][f.JOINT_POS]), old[f.JOINT_POS])
+        world.write_state({"arm": possible}, mask=mask)
+        held = host(world.state(mask=mask)["arm"][f.JOINT_POS])
+        mask[:] = [False, False, True]
+        world.write_state({"arm": {f.JOINT_POS: old[f.JOINT_POS][2:] - .04}}, mask=mask)
+        expected = old[f.JOINT_POS].copy()
+        expected[0] += .08
+        expected[2] -= .04
+        np.testing.assert_allclose(host(world.state()["arm"][f.JOINT_POS]), expected, atol=1e-6)
+        np.testing.assert_allclose(held, expected[:1], atol=1e-6)
+    finally:
+        world.close()
