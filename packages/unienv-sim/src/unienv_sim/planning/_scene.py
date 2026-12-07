@@ -24,7 +24,7 @@ def _sphere_cover(ir, geom, spacing):
     if isinstance(shape, Sphere):
         centers, radius = [(0., 0., 0.)], shape.radius
     elif isinstance(shape, Capsule):
-        n = max(2, int(np.ceil(shape.length / spacing)) + 1)
+        n = min(128, max(2, int(np.ceil(shape.length / spacing)) + 1))
         centers = [(0., 0., z) for z in np.linspace(-shape.length / 2, shape.length / 2, n)]
         radius = np.hypot(shape.radius, shape.length / (2 * (n - 1)))
     else:
@@ -54,10 +54,12 @@ def _sphere_cover(ir, geom, spacing):
 
 def _obstacle(ir, geom, name):
     shape, offset = geom.geometry, geom.origin
+    if geom.mesh_approximation == "convex_decomposition":
+        raise ValueError(f"Planner does not reproduce simulator-specific convex decomposition: {name}")
     if isinstance(shape, Box):
         kind, data = "cuboid", {"dims": list(shape.size)}
     elif isinstance(shape, Sphere):
-        kind, data = "cuboid", {"dims": [2 * shape.radius] * 3}
+        kind, data = "capsule", {"radius": shape.radius, "base": [0., 0., 0.], "tip": [0., 0., 0.]}
     elif isinstance(shape, Capsule):
         kind, data = "capsule", {"radius": shape.radius, "base": [0, 0, -shape.length / 2], "tip": [0, 0, shape.length / 2]}
     elif isinstance(shape, Cylinder):
@@ -68,8 +70,6 @@ def _obstacle(ir, geom, name):
         offset = compose_pose(np.asarray((*offset.position, *offset.quat)), np.asarray((0, 0, -.5, 1, 0, 0, 0)))
         offset = Pose(tuple(offset[:3]), tuple(offset[3:]))
     else:
-        if geom.mesh_approximation == "convex_decomposition":
-            raise ValueError(f"Planner does not reproduce simulator-specific convex decomposition: {name}")
         mesh = _mesh(ir, shape)
         if geom.mesh_approximation == "convex_hull" or isinstance(shape, Mesh):
             mesh = mesh.convex_hull
@@ -84,8 +84,7 @@ class PlanningScene:
         target = next((r for r in world.scene.robots if r.name == robot), None)
         if target is None or not target.fixed_base:
             raise ValueError(f"cuRobo needs a fixed-base RobotSpec, got {robot!r}")
-        built = world.asset_ir(robot)
-        ir = built
+        ir = world.asset_ir(robot)
         if ir.loop_closures or ir.couplings:
             raise ValueError("cuRobo needs a tree without coupled joints or loop closures")
         tools = {link.name for link in ir.links}
@@ -112,6 +111,8 @@ class PlanningScene:
                    for link in ir.links if link.collisions}
         if not spheres:
             raise ValueError("cuRobo robot has no collision geometry")
+        if sum(map(len, spheres.values())) > 4096:
+            raise ValueError("Robot needs over 4096 collision spheres; increase sphere_spacing")
         self.robot, self.tool, self.world = robot, tool, world
         self._groups, self.obstacles = [], []
         scales = world.sampled_scene().values
@@ -137,14 +138,15 @@ class PlanningScene:
         urdf = Asset(replace(ir, links=tuple(replace(l, visuals=(), collisions=()) for l in ir.links))).export(
             "urdf+glb", folder, role="physics").path
         collision = ir.collision_filter
+        links = {link.name: link for link in ir.links}
+        blocked = {frozenset(pair) for pair in collision.group_exclusions}
         excluded = {frozenset(pair) for pair in collision.exclude_pairs}
         if not collision.parent_child_collisions:
             excluded.update(frozenset((j.parent, j.child)) for j in ir.joints)
         for a, b in combinations(spheres, 2):
             # Only ignore a grouped link pair when all geom pairs are excluded.
-            la, lb = (next(l for l in ir.links if l.name == n) for n in (a, b))
+            la, lb = links[a], links[b]
             ga, gb = ({g for g, links in collision.groups.items() if l.name in links} for l in (la, lb))
-            blocked = {frozenset(pair) for pair in collision.group_exclusions}
             if all(any(frozenset((x, y)) in blocked for x in ga.union(ag.groups) for y in gb.union(bg.groups))
                    for ag in la.collisions for bg in lb.collisions):
                 excluded.add(frozenset((a, b)))

@@ -143,25 +143,33 @@ class Engine:
         return dict(position=path[:, :int(length.max(initial=0))].copy(), length=length, success=passed, dt=self.control_dt)
 
     def _solve_mpc(self, start, target, poses, frame):
+        import torch
         from curobo.model_predictive_control import (
             ModelPredictiveControl,
             ModelPredictiveControlCfg,
         )
 
         first = self._mpc is None
+        knot_dt = 4 * self.control_dt
         if first:
             self._mpc = ModelPredictiveControl(ModelPredictiveControlCfg.create(
-                robot=self._robot, **self._shared, optimization_dt=self.control_dt * 4,
+                robot=self._robot, **self._shared, optimization_dt=knot_dt,
                 scene_model=[{} for _ in range(self.batch)],
-                num_seeds=1, squared_l2_regularization_weight=[.01, 1., .01, 0., 0.],
-                warm_start_optimization_num_iters=25, cold_start_optimization_num_iters=100))
+                num_seeds=1, squared_l2_regularization_weight=[.01, .1, .01, 0., 0.],
+                num_control_points=12,
+                warm_start_optimization_num_iters=100, cold_start_optimization_num_iters=200))
             if list(self._mpc.joint_names) != self.names:
                 raise ValueError("cuRobo MPC active joints disagree with canonical IR order")
         solver = self._mpc
+        # cuRobo's update_current_state otherwise fills dt with a one-row
+        # tensor. The B-spline kernels index dt by the batch problem index.
+        start.dt = torch.full((self.batch,), knot_dt, device=start.device, dtype=start.dtype)
         self._sync(solver, "mpc", poses)
         if first:
             solver.setup(start)
         joint_goal = self._state(target) if frame == "joint" else None
+        if joint_goal is not None:
+            joint_goal.dt = start.dt
         if self._mpc_goal is None or self._mpc_goal[0] != frame or not np.array_equal(self._mpc_goal[1], target):
             goal = (solver.compute_kinematics(joint_goal).tool_poses.as_goal([self.tool])
                     if joint_goal is not None else self._goal(target))
@@ -170,15 +178,20 @@ class Engine:
             solver.update_goal_tool_poses(goal, run_ik=False)
             if joint_goal is not None:
                 solver.update_goal_state(joint_goal)
+                solver.disable_tool_pose_tracking()
                 solver.enable_joint_position_tracking()
+                solver.update_current_state(start)
+                solver.update_seed_trajectory_from_goal_state(joint_goal)
+            else:
+                solver.enable_tool_pose_tracking()
             self._mpc_goal = frame, target.copy()
-        if joint_goal is not None:
-            solver.update_current_state(start)
-            solver.update_seed_trajectory_from_goal_state(joint_goal)
         result = solver.optimize_action_sequence(start)
         path = _numpy(result.action_sequence.position)
         if path.ndim == 4:
             path = path[:, 0]
+        # Sample one control period after the current-state knot. The first
+        # sample is the knot itself, not an action that advances time.
+        path = path[:, 1:2]
         feasible = _numpy(result.feasible if result.feasible is not None else result.success).reshape(self.batch, -1).all(axis=1)
         return dict(position=path, length=np.where(feasible, path.shape[1], 0).astype(np.int32),
                     success=feasible, dt=self.control_dt)

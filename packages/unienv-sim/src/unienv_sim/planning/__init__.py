@@ -32,6 +32,7 @@ class CuRoboPlanner:
     """
 
     def __init__(self, world, robot, tool, *, device="cuda:0", host=None, sphere_spacing=.05, cuda_graph=True):
+        self._engine = None
         if not world.scene_frozen or not world._compiled:
             raise ValueError("Build the world before opening a cuRobo planner")
         if not np.isfinite(sphere_spacing) or sphere_spacing <= 0:
@@ -64,9 +65,6 @@ class CuRoboPlanner:
         scene, n = self._scene, self.world.batch_size
         if frame not in {"world", "base", "joint"}:
             raise ValueError("Goal frame must be 'world', 'base', or 'joint'")
-        position, velocity, root, poses = scene.snapshot()
-        if not all(np.isfinite(x).all() for x in (position, velocity, root, poses)):
-            raise ValueError("Planning requires finite joint, base and collision state")
         width = len(self.joint_names) if frame == "joint" else 7
         target = np.asarray(self.world.backend.to_numpy(target) if hasattr(target, "shape") and
                             not isinstance(target, np.ndarray) else target, dtype=np.float32)
@@ -74,6 +72,9 @@ class CuRoboPlanner:
             target = np.broadcast_to(target, (n, width)).copy()
         if target.shape != (n, width) or not np.isfinite(target).all():
             raise ValueError(f"Goal must be finite with shape ({width},) or ({n}, {width})")
+        position, velocity, root, poses = scene.snapshot()
+        if not all(np.isfinite(x).all() for x in (position, velocity, root, poses)):
+            raise ValueError("Planning requires finite joint, base and collision state")
         if frame == "joint":
             if np.any((target < scene.lower) | (target > scene.upper)):
                 raise ValueError("Joint goal is outside the canonical joint limits")
