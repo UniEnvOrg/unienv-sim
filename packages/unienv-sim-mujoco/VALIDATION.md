@@ -4,7 +4,7 @@ The [machine-readable report](../../docs/backends/reports/mujoco.json) records t
 conformance cases, graphics paths and result for each capability. Use the package
 suite for batch-engine, model, asset and renderer regressions.
 
-**Latest run:** 110 passed, 17 skipped; package tests: 24 passed, including
+**Latest run:** 111 passed, 17 skipped; package tests: 24 passed, including
 local and hosted native option checks. EGL selected
 RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the NVIDIA device and
 on Mesa lavapipe.

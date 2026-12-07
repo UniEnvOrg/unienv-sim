@@ -148,7 +148,7 @@ rollout graph.
 ## Stateful versus pure JAX parity
 
 The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
-JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 56 skipped**,
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 57 skipped**,
 including two report-only drift comparisons against MuJoCo. Its real split CameraNode
 case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.

@@ -11,7 +11,7 @@ override paths; flex labels and masked BVH refits in fused and split rendering;
 and depth-derived camera normals. Core hosted tests exercise fused and split
 `raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
 
-**Latest run:** 107 passed, 17 skipped; package tests: 22 passed, including
+**Latest run:** 107 passed, 18 skipped; package tests: 22 passed, including
 effective options read from the translated Warp model.
 
 ## Historical benchmark setup
