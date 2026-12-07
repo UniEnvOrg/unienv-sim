@@ -3,7 +3,10 @@
 Status: design review for Genesis 1.4.6. No deformable capability is advertised
 by the rigid backend. The first choice should be FEM cloth if it can retain the
 canonical triangle mesh; PBD is a useful calibrated alternate, not a drop-in
-substitute for portable vertex state.
+substitute for portable vertex state. FEM cloth uses the welded surface triangles
+(no tetrahedralization), but requires the GPU IPC coupler and its `uipc` module,
+which is absent from the current test environment. The welding step still needs
+an explicit topology/ID check; merely having a triangle mesh is insufficient.
 
 | Representation | Native mapping | Remaining contract work |
 | --- | --- | --- |
