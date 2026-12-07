@@ -55,14 +55,20 @@
 - feature: render.splats.segmentation
   rung: refused
   fallback: Route IDs through a separate rigid-only renderer; the splats will not appear in those IDs.
-  reason: Warp does not produce per-splat segmentation in the native splat pass.
+  reason: >-
+    The [4.0.1 MJWarp Gaussian splat guide](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html#d-gaussian-splatting-3dgs)
+    and [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe alpha-composited splats, not per-splat IDs.
+    Installed `mujoco_warp/_src/render.py` writes segmentation only for native geom and flex hits, not splat hits.
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: A composited splat hit can carry an ID label along with depth and opacity.
-  probe: null
+  probe: test_mjwarp.py::test_splats_with_segmentation_fail_instead_of_returning_rigid_ids
 - feature: physics.particles
   rung: refused
   fallback: Use a separate backend with a particle solver.
-  reason: The Warp port implements MuJoCo rigid and flex physics, not the SPH, MPM or PBD particle materials.
+  reason: >-
+    The [4.0.1 MJWarp feature table](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [release history](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) cover rigid and flex physics.
+    Installed `mujoco_warp/_src/types.py` provides flex solver arrays, not an SPH, MPM or PBD material solver.
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: A native particle material advertises fixed-capacity particle state and interaction.
   probe: null

@@ -301,6 +301,7 @@ def test_bucketed_checkpoint_packing_and_scatter_preserve_mask_and_order():
         world.close()
 
 
+
 def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
     from unienv_sim import NativeStateMismatch
 
@@ -320,6 +321,26 @@ def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
             np.testing.assert_array_equal(world.native_state()["_native"]["mjx"]["parameters"]["body_mass"], saved)
         finally:
             world.close()
+
+
+def test_mjx_warp_refuses_tactile_before_scene_freezes():
+    from unienv_sim import PhysicsSpec
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import TactileNode
+
+    scene = contact_scene()
+    params = dict(mount=('box', 'box'), size=(.1, .1), shape=(2, 2))
+    default = make_world(scene, physics='mjx')
+    assert 'Tactile' in default.capabilities.derived_sensors
+    TactileNode(default, 'touch', **params)
+    scene.physics = PhysicsSpec(backends={'mjx': {'adapter': {'impl': 'warp'}}})
+    warp = make_world(scene, physics='mjx')
+    assert not warp.scene_frozen
+    with pytest.raises(UnsupportedError, match='does not provide derived Tactile') as exc:
+        TactileNode(warp, 'touch', **params)
+    assert exc.value.items[0].rule_id == 'sensor.unsupported'
+    override = make_world(scene, physics='mjx', options={'adapter': {'impl': 'jax'}})
+    assert 'Tactile' in override.capabilities.derived_sensors
 
 
 def _require_mjx_warp():
@@ -433,6 +454,10 @@ def test_mjx_warp_flex_lifecycle_and_attachment(kind):
         initial = world.state()['soft']
         assert kind in world.capabilities.deformables
         assert not world.capabilities.native_checkpoint
+        with pytest.raises(ValueError, match='batch-global'):
+            world.state(mask=[False, True], include_native=True)
+        with pytest.raises(ValueError, match='batch-global'):
+            world.write_state({'_native': {'mjx': {}}}, mask=[False, True])
         mask = np.array([False, True])
         moved = initial['vertex_pos'][1:] + jnp.array([.0, .03, .0])
         world.write_state({'soft': {'vertex_pos': moved}}, mask=mask)
@@ -474,6 +499,37 @@ def test_mjx_warp_native_renderer_produces_rgb_and_metric_depth():
     rgb, depth = (np.asarray(x) for x in draw(initial, ctx.pytree()))
     assert (rgb[:, 8, 12, 0] > rgb[:, 8, 12, 2] + .1).all()
     np.testing.assert_allclose(depth[:, 8, 12], 1.75, atol=.01)
+
+
+def test_mjx_warp_public_render_context_does_not_clip_foreground():
+    """4.0.1 upstream gap: discarding this hit cannot expose the target behind it."""
+    _require_mjx_warp()
+    import mujoco
+    from mujoco import mjx
+
+    host = mujoco.MjModel.from_xml_string('''<mujoco>
+      <statistic extent="1"/><visual><map znear=".5" zfar="3"/></visual>
+      <worldbody>
+        <camera name="camera" pos="0 0 2" resolution="24 16"/>
+        <geom name="foreground" type="box" size=".1 .1 .05" pos="0 0 1.8"/>
+        <geom name="target" type="box" size=".25 .25 .25"/>
+      </worldbody>
+    </mujoco>''')
+    model = mjx.put_model(host, impl='warp')
+    rows = jax.vmap(lambda _: mjx.make_data(host, impl='warp'))(jnp.arange(2))
+    ctx = mjx.create_render_context(host, nworld=2, devices=['cuda:0'],
+                                    render_rgb=False, render_depth=True)
+
+    @jax.jit
+    def draw(data, context):
+        data = jax.vmap(lambda d: mjx.forward(model, d))(data)
+        data = mjx.refit_bvh(model, data, context)
+        _, depth, _ = mjx.render(model, data, context)
+        return depth.reshape(2, 16, 24)
+
+    assert host.vis.map.znear * host.stat.extent == pytest.approx(.5)
+    # Both center rays hit the foreground at .15 m rather than the target at 1.75 m.
+    np.testing.assert_allclose(draw(rows, ctx.pytree())[:, 8, 12], .15, atol=.01)
 
 
 def test_mjx_warp_native_direct_solref_reverses_impact():

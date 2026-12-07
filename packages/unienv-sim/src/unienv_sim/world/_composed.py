@@ -9,7 +9,7 @@ from .sim_world import SimWorld
 class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
-    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None):
+    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None, *, options=None):
         # Names private to the proxy must not shadow plugin fields (e.g. Genesis
         # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
         # write and read the same backend fields whether using the proxy or the
@@ -24,6 +24,7 @@ class _ComposedWorld:
         self._composed_sensor_nodes = {}
         self._composed_report = BuildReport()
         self._composed_default_renderer = default_renderer
+        self._composed_options = options
 
     @property
     def hosted_physics(self):
@@ -47,7 +48,14 @@ class _ComposedWorld:
     @property
     def capabilities(self):
         world = self._composed_world
-        return self._composed_spec.physics.capabilities if world is None else world.capabilities
+        if world is not None:
+            return world.capabilities
+        spec = self._composed_spec
+        if spec.physics.select_capabilities is not None:
+            from ._compose import _select_scene_physics_spec
+
+            spec = _select_scene_physics_spec(spec, self.scene.physics, self._composed_options or {})
+        return spec.physics.capabilities
 
     @property
     def batch_size(self):

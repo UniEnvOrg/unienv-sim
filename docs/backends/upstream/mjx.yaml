@@ -1,14 +1,37 @@
 - feature: render.jax
   rung: refused
-  fallback: Pair either MJX physics implementation with a separate renderer such as MJWarp.
+  fallback: Pair MJX-JAX physics with a separate renderer such as MJWarp.
   reason: >-
-    The [MJX 4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) and
-    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe upstream rendering on Impl.WARP only.
-    Installed `mjx.create_render_context` needs a fixed native world count and a separate context. The UniEnv MJX adapter
-    remains physics-only: this is an adapter limitation, not an upstream Warp renderer refusal.
+    The [MJX 4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering) and
+    [3.6.0 release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html#version-3-6-0-march-10-2026)
+    describe batch rendering on Impl.WARP only. Installed `mujoco.mjx._src.render` dispatches to Warp, with no JAX renderer.
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
-  recheck_when: The adapter exposes the native Warp render context with canonical camera routing and mask semantics.
+  recheck_when: MJX-JAX introduces a supported renderer.
+  probe: null
+- feature: render.warp_native
+  rung: exact
+  fallback: Pair MJX-Warp physics with the separate MJWarp renderer for UniEnv camera routing.
+  reason: >-
+    The public fixed-batch `mjx.create_render_context`, `mjx.refit_bvh`, and `mjx.render` return RGB and optical-depth
+    buffers on CUDA, as described in the [4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering)
+    and announced in the [3.6.0 release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html#version-3-6-0-march-10-2026).
+    This verifies native upstream buffers, not a UniEnv camera route.
+  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
+  recheck_when: MJX changes the render context or its output contract.
   probe: test_mjx.py::test_mjx_warp_native_renderer_produces_rgb_and_metric_depth
+- feature: render.warp_camera_clipping
+  rung: refused
+  fallback: Use the standalone MJWarp renderer for canonical camera near/far clipping.
+  reason: >-
+    The [4.0.1 batch rendering guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering) and
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) do not describe per-camera clipping.
+    In the installed MJX-Warp 4.0.1 `third_party/mujoco_warp/_src/render_util.py` and `render.py`, perspective rays
+    start at the camera, and `znear` does not reject a closer intersection. The GPU probe still sees foreground at
+    0.15 m with a 0.5 m near plane; discarding that pixel cannot expose the 1.75 m target behind it.
+    UniEnv therefore does not declare a native MJX-Warp camera role.
+  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
+  recheck_when: A supported API can clip perspective rays while preserving the visible geometry and packed camera output.
+  probe: test_mjx.py::test_mjx_warp_public_render_context_does_not_clip_foreground
 - feature: deformable.flex
   rung: mapped
   fallback: Select `impl="warp"` for rods, cloth and volumes with canonical vertex state and link attachments.
@@ -23,9 +46,12 @@
 - feature: physics.particles
   rung: refused
   fallback: Select a backend with native particle materials.
-  reason: The JAX solver has no native liquid or granular particle system.
+  reason: >-
+    Neither implementation lists a liquid or granular particle system in the [4.0.1 feature table](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#feature-parity)
+    or [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html). Installed `mujoco.mjx._src.types` and
+    `mujoco.mjx.warp.types` describe rigid and (on Warp) flex state, not a particle material solver.
   checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: The JAX solver introduces fixed-capacity particle materials and contact.
+  recheck_when: An MJX implementation introduces fixed-capacity particle materials and contact.
   probe: null
 - feature: physics.reverse_mode_constraint_solve
   rung: mapped
@@ -90,3 +116,25 @@
   checked_with: {mujoco: '4.0.1', mujoco-mjx: '4.0.1'}
   recheck_when: The MJX functional state schema or engine version changes.
   probe: test_checkpoint.py::test_native_checkpoint_cross_process
+- feature: state.warp_native_checkpoint
+  rung: refused
+  fallback: Use packed canonical state, or MJX-JAX for packed native checkpoints.
+  reason: >-
+    The [4.0.1 MJX contact and reset guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#contacts) distinguishes
+    JAX and Warp's layouts. The [3.4.0 release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html#version-3-4-0-december-5-2025)
+    describe `naconmax` as a cap across worlds. Installed `warp/types.py::DataWarp` keeps contacts in shared buffers
+    with an associated `contact__worldid`; they are not one independently packable native leaf per environment.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: The adapter can restore every shard of shared Warp state for arbitrary row masks.
+  probe: test_mjx.py::test_mjx_warp_flex_lifecycle_and_attachment
+- feature: sensor.warp_tactile
+  rung: refused
+  fallback: Select MJX-JAX or the standalone MJWarp adapter for the derived tactile taxel grid.
+  reason: >-
+    The [4.0.1 MJX guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#contacts) notes the distinct contact layouts;
+    the [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) documents Warp's batch-global contact capacity.
+    Installed `warp/types.py::DataWarp` associates a world ID with each contact; installed `_src/support.py::contact_force_dim`
+    reads the JAX per-world layout. UniEnv has not implemented the Warp-specific reduction in this adapter.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: The adapter provides a Warp contact reducer with portable tactile pressure output.
+  probe: test_mjx.py::test_mjx_warp_refuses_tactile_before_scene_freezes

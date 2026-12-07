@@ -47,7 +47,10 @@
 - feature: physics.particles
   rung: refused
   fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.
-  reason: The CPU solver has flexes but no SPH, MPM or PBD particle material model for these scenes.
+  reason: >-
+    The [MuJoCo 4.0.1 flex model](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#deformable-objects)
+    and [release history](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe deformable meshes, not SPH,
+    MPM or PBD materials. Installed `mjmodel.h` and `mjdata.h` expose flex connectivity and vertices, not a particle solver.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: MuJoCo adds a particle solver with stable independently addressable particle state.
   probe: null

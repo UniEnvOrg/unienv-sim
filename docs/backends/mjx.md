@@ -3,8 +3,9 @@
 For native settings, see the generated [MJX](native-options/mjx.md) option reference.
 
 `unienv-sim-mjx` runs [MuJoCo MJX](https://mujoco.readthedocs.io/en/stable/mjx.html)
-with **JAX by default**, or **MJX-Warp** by explicit opt-in (`options={"adapter": {"impl": "warp"}}`). It is a physics-only adapter:
-pair it with a renderer when you need cameras. It shares the MuJoCo family's
+with **JAX by default**, or **MJX-Warp** by explicit opt-in
+(`options={"adapter": {"impl": "warp"}}`). It is a physics-only adapter: pair
+it with a renderer when you need cameras. It shares the MuJoCo family's
 MjSpec scene composition and MJCF asset inputs.
 
 ```bash
@@ -17,7 +18,9 @@ machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX. The Warp option additionally needs the
-MJX Warp runtime and CUDA, and was tested with Warp 1.19.0. It executes
+MJX Warp runtime and CUDA. The [upstream install guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#installation)
+provides the `mujoco-mjx[warp]==4.0.1` extra; verification used an existing
+Warp 1.19.0 environment. This option executes
 `mjx.step` on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
 cannot be differentiated. Set `naconmax` (whole batch) and `njmax` (per row)
 when the default capacities (128 × batch size and 512 respectively) are not
@@ -93,8 +96,12 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   period must be a multiple of the physics step times substeps. Native feature
   support depends on implementation. Warp supports zero-DoF worlds and
   cylinder/ellipsoid against box, mesh and hfield; JAX rejects those pairs in
-  4.0.1. Hfield is not a portable IR collider. Rods, cloth and volumes use the native Warp flex solver, with separate canonical vertex position and velocity arrays. Masked reset retains the other rows, and rigid-body equality attachments follow sampled link poses. The native upstream MJX-Warp renderer is not routed by this adapter. The Warp tactile reducer is
-  not yet available because it needs the separate batch-global contact layout.
+  4.0.1. Hfield is not a portable IR collider.
+- **Deformables:** rods, cloth and volumes use the native Warp flex solver, with
+  separate canonical vertex position and velocity arrays. Masked reset retains
+  the other rows, and rigid-body equality attachments follow sampled link poses.
+- **Tactile:** the derived taxel grid is available on JAX, not on this adapter's
+  Warp path. The reducer would need the separate batch-global contact layout.
 
 Pure MJX exposes `FuncSensorNode` for precompiled native IMU, force/torque,
 joint-effort and range channels, and `FuncActuatorTargetNode` with fixed-shape
@@ -109,6 +116,13 @@ ray-traced cameras or `render="mujoco"` for MuJoCo's renderer. On the same CUDA
 device the MJWarp adapter imports the JAX pose buffer using DLPack, then copies
 into its renderer-owned buffers on device. MuJoCo needs pose data on the host.
 Only due cameras sync, honoring `render_mask`; the physics loop need not render.
+
+Upstream [MJX-Warp 4.0.1 batch rendering](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering)
+produces native RGB and metric optical depth on CUDA. It is not a UniEnv camera
+route: the public perspective renderer in 4.0.1 still hits foreground geometry
+before the declared near plane, which can hide the intended target. The split
+MJWarp renderer implements the UniEnv clipping contract. See the [upstream
+registry](#upstream-limitations) for the versioned evidence.
 
 Call `configure_compilation_cache()` from `unienv_sim_mjx.cache`, or set
 `JAX_COMPILATION_CACHE_DIR` before any JAX compilation. The helper defaults to

@@ -57,6 +57,13 @@ def _select_physics_spec(spec, options):
     return spec if caps is spec.physics.capabilities else replace(spec, physics=replace(spec.physics, capabilities=caps))
 
 
+def _select_scene_physics_spec(spec, physics, options):
+    if spec.physics.select_capabilities is None:
+        return spec
+    resolved, _, _ = physics_options(spec, _group_physics_options(physics.backends), options)
+    return _select_physics_spec(spec, resolved)
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
@@ -451,9 +458,7 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
 def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, render_mask, options,
              render_options, checks, sensor_choices, sensor_nodes, ledger):
     _validate_scene(scene)
-    if spec.physics.select_capabilities is not None:
-        resolved, _, _ = physics_options(spec, _group_physics_options(scene.physics.backends), options)
-        spec = _select_physics_spec(spec, resolved)
+    spec = _select_scene_physics_spec(spec, scene.physics, options)
     _physics_checks(scene, spec, num_envs, device)
     modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
     return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,

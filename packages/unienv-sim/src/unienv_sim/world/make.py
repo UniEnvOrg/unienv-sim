@@ -85,4 +85,4 @@ def make_world(
 
     return _ComposedWorld(scene, spec, num_envs, device, compose,
                           placement.physics is not None or placement.physics_render is not None,
-                          placement.default_render)
+                          placement.default_render, options=options)

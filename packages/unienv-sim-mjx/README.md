@@ -1,6 +1,6 @@
 # UniEnv Sim MJX
 
-`unienv-sim-mjx` implements the UniEnv Sim physics role with **MuJoCo MJX (JAX)**.
+`unienv-sim-mjx` implements the UniEnv Sim physics role with **MuJoCo MJX**, with JAX by default.
 It builds from `SceneSpec` using the shared MuJoCo MjSpec composer. The stateful
 `SimWorld` facade uses UniEnvPy's `FuncWorldBasedWorld`; generic nodes, controllers,
 recorders and camera routing use the same API as on the other backends. For
@@ -27,13 +27,21 @@ CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false python examples/first
 install without `[sim]` still supports lightweight discovery. Rendering needs a
 separate renderer plugin and its native dependencies.
 
+For native CUDA Warp physics, install the upstream `mujoco-mjx[warp]==4.0.1`
+runtime and pass `options={"adapter": {"impl": "warp"}}`. The Warp path supports
+zero-DOF worlds, additional collision pairs and rods/cloth/volumes with canonical
+vertex state. It has canonical snapshots but no packed native L2 checkpoint or
+JAX differentiation. Keep a separate renderer for cameras: MJX-Warp's public
+renderer does not honor the portable perspective near-plane clipping contract
+in 4.0.1.
+
 ## APIs
 
 - **Stateful:** `make_world(scene, physics="mjx", num_envs=N)` and `make_env` with
   the regular nodes. `write_state`, `set_actuator_targets`, `reset(mask=...)` and
   `env.reset(reload=True, mask=...)` take boolean environment masks; stateful
-  values for a mask have only the selected rows, in env order. Opt into a native
-  checkpoint with `state(mask=..., include_native=True)` and restore it with
+  values for a mask have only the selected rows, in env order. On JAX, opt into
+  a native checkpoint with `state(mask=..., include_native=True)` and restore it with
   `write_state` on the same compiled world and selection. Full reloads invalidate
   these checkpoints. For a custom stateful control loop,
   `dt, obs = world.step_with_targets(commands, fields=fields)` combines validated
@@ -93,12 +101,13 @@ reproducible on the same process/device. There is no cross-device bitwise promis
 JAX transformation support is inherited from MJX: `jit`, `vmap`, and `scan`
 work on the functional path, but reverse-mode differentiation through MJX's
 iterative constraint solver is limited (a one-iteration probe is tested). Contact
-transitions are not smooth. This plugin does not implement MJX-Warp, fluids,
-deformables, native IK, arbitrary engine sensor plugins, heterogeneous geometry
-within the batch, or cross-backend serialization of native solver memory. For same-backend
-recording, `native_state()` retains device-resident integration arrays and the last-solve
-inputs for declared sensors; restore reconstructs the workspace with `mjx.forward`. For
-pure functional branching, keep the original immutable `MjxState` value.
+transitions are not smooth. Fluids, native IK, arbitrary engine sensor plugins,
+heterogeneous geometry within the batch, and cross-backend serialization of native
+solver memory are unavailable. For same-backend recording on JAX, `native_state()`
+retains device-resident integration arrays and the last-solve inputs for declared
+sensors; restore reconstructs the workspace with `mjx.forward`. For pure functional
+branching, keep the original immutable `MjxState` value. Warp supports canonical
+state, not native checkpoints.
 
 See [VALIDATION.md](VALIDATION.md) for conformance, drift, real assets and
 reproducible timings.
