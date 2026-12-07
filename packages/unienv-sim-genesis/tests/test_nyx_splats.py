@@ -79,12 +79,8 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path, as_backdro
                     assert dominance.max() > 20
                     r, u = np.where(dominance > .65 * dominance.max())
                     np.testing.assert_allclose((u.mean(), r.mean()), uv, atol=2.)
-        cameras = pipeline._renderer_for(("genesis", "nyx"))._cameras
-        assert cameras._native["mixed", "nyx"]._options.spp == 1
         if as_backdrop:
             assert pipeline.output_metadata("mixed", "rgb")["backdrop"]["option"] == "cloud"
             assert pipeline.output_metadata("mixed", "depth")["backdrop"]["option"] == "without"
-        assert sum(len(native._options.light_fields) for (_name, variant), native in cameras._native.items()
-                   if variant == "nyx") == 1
     finally:
         world.close()

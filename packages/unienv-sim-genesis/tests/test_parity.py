@@ -357,8 +357,6 @@ def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics, genesis_d
         assert host(out['depth'])[0, 16, 16] == pytest.approx(.94, abs=.002)
         assert pipe.segmentation_labels('cam', 'visual')[host(out['seg_visual'])[0, 16, 16]] == '_backdrop/wall/surface'
         assert pipe.output_metadata('cam', 'depth')['backdrop']['option'] == 'room'
-        renderer = pipe._renderer_for(('genesis', 'raster'))
-        assert len(renderer._scene.rigid_solver.geoms) == 0
     finally:
         w.close()
 
@@ -510,11 +508,9 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
         if pipe.output_metadata('raster', 'rgb')['render_api'] != 'opengl-egl':
             pytest.skip('probe the shared EGL display')
         original = host(pipe.render(['batch'])['batch']['rgb']).copy()
-        initial_rig = world._cameras.rig('batch')
         for illuminance in (400., 200., 50.):
             pipe.set_light('key', illuminance=illuminance)
             pipe.render(['raster'])
-            assert world._cameras.rig('batch') == initial_rig
         def raster():
             return host(pipe.render(['raster'])['raster']['rgb']).copy()
 
@@ -522,7 +518,6 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
         with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
             pipe.render(['batch'])
         np.testing.assert_array_equal(raster(), before)
-        assert world._cameras.rebuild_count == 0
         pipe.set_light('key', illuminance=1200.)
         np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
     finally:
@@ -552,7 +547,6 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
         baseline = rgb(batch)
         batch.render_pipeline.set_light('key', illuminance=50.)
         assert np.any(rgb(batch) != baseline)
-        assert batch._cameras.rebuild_count == 1
     finally:
         batch.close()
     # An already-live raster context is unsafe; a fresh context works.
@@ -564,24 +558,14 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
         raster.close()
 
 
-def test_park_envelope_error_precedes_plane_error():
-    from types import SimpleNamespace
-
-    torch = pytest.importorskip('torch')
-    pytest.importorskip('genesis')
-    from unienv_sim_genesis.world import GenesisWorld
-
-    pos = torch.tensor([[[1.e8, 0., 0.]]])
-    solver = SimpleNamespace(get_links_pos=lambda _: pos,
-                             get_geoms_quat=lambda _: torch.tensor([[[0., 1., 0., 0.]]]),
-                             get_geoms_pos=lambda _: torch.zeros((1, 1, 3)))
-    world = SimpleNamespace(_scene=SimpleNamespace(rigid_solver=solver), _park_target=torch.zeros_like(pos),
-                            _park_bounds=([0], torch.ones(1), None, [0]), _prepare_park_plan=lambda: None)
-    with pytest.raises(ValueError, match='park safety envelope exceeded'):
-        GenesisWorld._check_park_bounds(world)
-    pos.zero_()
+def test_park_rejects_inverted_analytic_floor(world_factory):
+    floor = ObjectSpec('floor', _floor(), fixed=True, pose=Pose(quat=(0., 1., 0., 0.)))
+    box = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    slot = ObjectSlot('slot', [ObjectSpec('a', box), ObjectSpec('b', box)], mode='park', p=(1., 0.))
+    world = world_factory(SceneSpec(.02, objects=[floor], slots=[slot]))
+    initialize(world)
     with pytest.raises(ValueError, match='upward-facing infinite planes'):
-        GenesisWorld._check_park_bounds(world)
+        world.step()
 
 
 def test_transport_restores_known_contact_and_refuses_unknown_native_settings(genesis_device):

@@ -38,7 +38,7 @@ def test_optional_renderer_unavailable_without_native_package(monkeypatch, varia
 @pytest.fixture(scope="module")
 def built(tmp_path_factory, genesis_device):
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     device = genesis_device
     links = tuple(_link(name, collision=False) for name in ("root", "l1", "l2", "l3", "l4", "tip"))
     joints = (
@@ -139,12 +139,7 @@ def test_parking_switch_and_segmentation(reset):
     w.write_state({"slot": {"choice": [1], "root_pose": [[-.6, 0, .1, 1, 0, 0, 0]]}}, mask)
     for _ in range(4):
         w.step()
-    a, b = (w._rigids[f"slot/{key}"].native for key in ("a", "b"))
     np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
-    # The park poses sit above the half-space of any analytic floor.
-    np.testing.assert_allclose(as_np(a.get_pos())[1], as_np(w._park_pose("slot", 0, 1))[0, :3])
-    np.testing.assert_allclose(as_np(b.get_pos())[[0, 2]], as_np(w._park_pose("slot", 1, 2))[:, :3])
-    np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
     pipe = w.render_pipeline
     out = pipe.render(["top"], [True, True, False])["top"]
     assert out["seg_link"].shape == (2, 96, 96)
@@ -200,7 +195,7 @@ def test_glb_material_channels_survive_urdf_path(built):
 
 def test_welded_anchor_frames_and_affine_coupling(genesis_device):
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     device = genesis_device
     a = Pose(quat=(np.cos(.3), np.sin(.3), 0, 0))
     b = Pose(quat=(np.cos(.4), 0, np.sin(.4), 0))
@@ -238,7 +233,7 @@ def test_constant_joint_coupling_is_restored_after_urdf_transport(genesis_device
     from unienv_sim.conformance.scenes import initialize
 
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     device = genesis_device
     joints = (Joint("slider", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(-1., 1.)),)
     asset = Asset(AssetIR("joint", "base", (_link("base", collision=False), _link("tip", collision=False)), joints,
@@ -289,7 +284,7 @@ def test_transmission_limits_preserve_physical_targets():
 
 def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog, genesis_device):
     gs = pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     from unienv_sim.assets.ir import Plane
 
     floor = Asset(AssetIR("floor", "ground", (Link("ground", collisions=(

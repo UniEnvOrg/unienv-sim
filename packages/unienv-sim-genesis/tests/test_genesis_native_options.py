@@ -7,7 +7,7 @@ from unienv_sim.conformance.scenes import contact_scene, host, initialize
 
 def test_noslip_reaches_genesis_and_changes_box_creep(genesis_device):
     pytest.importorskip('genesis')
-    torch = pytest.importorskip('torch')
+    pytest.importorskip('torch')
     device = genesis_device
     travel = []
     for n in (0, 3):

@@ -12,34 +12,13 @@ import pytest
 
 def _rollout(device, seed):
     from dataclasses import replace
-    import random
 
     import quadrants as qd
-    import torch
     from unienv_sim import Uniform, make_world
     from unienv_sim.conformance.scenes import arm_scene, host, initialize
 
     scene = arm_scene()
     scene.robots = [replace(scene.robots[0], initial_joint_positions={"elbow": Uniform(-.5, .5)})]
-    def draws():
-        return [random.random(), np.random.rand(), torch.rand(()).item(), torch.rand((), device=device).item()]
-
-    def reset_host_seed():
-        random.seed(1234)
-        np.random.seed(1234)
-        torch.manual_seed(1234)
-
-    reset_host_seed()
-    expected = draws()
-    for _ in range(2):
-        # Cover both the cold init and the already-initialized path.
-        reset_host_seed()
-        probe = make_world(scene, physics="genesis", num_envs=3, device=device, seed=seed)
-        try:
-            initialize(probe)
-            assert draws() == expected
-        finally:
-            probe.close()
     world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=seed)
     try:
         initialize(world)
@@ -56,20 +35,53 @@ def _rollout(device, seed):
         world.close()
 
 
+def _assert_rng_isolation(device):
+    import random
+    import torch
+
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import arm_scene, initialize
+
+    scene = arm_scene()
+    def draws():
+        return [random.random(), np.random.rand(), torch.rand(()).item(), torch.rand((), device=device).item()]
+
+    def reset_host_seed():
+        random.seed(1234)
+        np.random.seed(1234)
+        torch.manual_seed(1234)
+
+    reset_host_seed()
+    expected = draws()
+    for _ in range(2):
+        # Cover both the cold init and the already-initialized path.
+        reset_host_seed()
+        probe = make_world(scene, physics="genesis", num_envs=3, device=device, seed=11)
+        try:
+            initialize(probe)
+            assert draws() == expected
+        finally:
+            probe.close()
+
+def _child(device, task):
+    # Run serially and let each subprocess shut down its native runtime.
+    result = subprocess.run([sys.executable, str(Path(__file__).resolve()), device, str(task)],
+                            capture_output=True, text=True, env={**os.environ, "QD_RANDOM_SEED": "0"}, timeout=600)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result.stdout
+
+
+@pytest.mark.slow
+def test_build_does_not_change_caller_rng(genesis_device):
+    pytest.importorskip("genesis")
+    _child(genesis_device, "rng-isolation")
+
+
 @pytest.mark.slow
 def test_global_seed_replays_in_fresh_processes(genesis_device):
     pytest.importorskip("genesis")
-    torch = pytest.importorskip("torch")
-    device = genesis_device
-    env = {**os.environ, "QD_RANDOM_SEED": "0"}
-
     def run(seed):
-        # Run serially: the first child warms the native Quadrants cache and
-        # exits normally before the next starts. Never delete a shared cache.
-        result = subprocess.run([sys.executable, str(Path(__file__).resolve()), device, str(seed)],
-                                capture_output=True, text=True, env=env, timeout=600)
-        assert result.returncode == 0, result.stdout + result.stderr
-        return json.loads(next(line.removeprefix("REPLAY ") for line in result.stdout.splitlines()
+        return json.loads(next(line.removeprefix("REPLAY ") for line in _child(genesis_device, seed).splitlines()
                                if line.startswith("REPLAY ")))
 
     a, b, c = [run(seed) for seed in (11, 11, 29)]
@@ -81,4 +93,7 @@ def test_global_seed_replays_in_fresh_processes(genesis_device):
 
 
 if __name__ == "__main__":
-    print("REPLAY " + json.dumps(_rollout(sys.argv[1], int(sys.argv[2]))))
+    if sys.argv[2] == "rng-isolation":
+        _assert_rng_isolation(sys.argv[1])
+    else:
+        print("REPLAY " + json.dumps(_rollout(sys.argv[1], int(sys.argv[2]))))

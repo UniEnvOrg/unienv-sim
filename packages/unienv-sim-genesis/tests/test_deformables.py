@@ -111,7 +111,7 @@ def test_deformable_render_honors_live_state(model, variant, genesis_device):
 
 
 def test_split_genesis_raster_uses_canonical_volume_state(genesis_device):
-    torch = pytest.importorskip("torch")
+    pytest.importorskip("torch")
     if genesis_device != "cpu":
         pytest.skip("Run the CPU split test in a CPU Genesis process")
     d = DeformableSpec("soft", "volume", VolumeGrid((.20, .20, .20), (2, 2, 2)), pose=Pose((0., 0., 1.)))
