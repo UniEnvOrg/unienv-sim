@@ -38,7 +38,8 @@ Output:
 {'elbow': 56.0, 'shoulder': 80.0}
 ['tcp', 'camera_mount']
 ['OVERRIDE_NO_MATCH']
-{'links': {'lower': {'mass': array([0.2791619 , 0.31512287, 0.2745585 ])}}}
+masses at build: [0.263 0.369 0.249]
+masked reset:    [0.279 0.369 0.249]
 {"links": {"upper": {"mass": 0.8, "com": null, "inertia": null, "friction": null, "restitution": null, "material": null} ...
 ```
 
@@ -46,9 +47,36 @@ The elbow's `kp` reads 56 N·m/rad: the MJCF actuator has `kp=14` and `gear=2`, 
 
 ## Distributions in overrides
 
-Scalar physical properties (`mass`, `friction`, `restitution`, `damping`, `kp`, materials' colors and textures, ...) may be [distributions](../concepts/scene-description.md#distributions). Structural overrides (geometry, frames, limits, scale) are build-time only.
+Use a distribution on a path declared in the physics backend's `PhysicsCapabilities.per_env_overrides`.
+For example, `LinkOverride(mass=Uniform(0.8, 1.2))` draws one mass per environment and applies each
+value to the model. A masked reset redraws only selected rows when the owning `ObjectSpec` or
+`RobotSpec` uses `resample_on="reset"`. `"build"` and `"reload"` draws are retained on reset.
+`make_world` rejects distributions on unlisted paths, naming the backend, path and entity.
+Plain values still patch the asset at build time; geometry, materials, frames and joint limits are
+not runtime override paths on the shipped adapters.
 
-The core samples override distributions per environment at the spec's `resample_on` time, under `sample.values[entity]["overrides"]`, keeping the field names and selectors (as the example prints). Applying those per-environment values is the backend's job, through components such as `BodyProperties`.
+Paths are generated from the override dataclasses and available as `unienv_sim.assets.OverridePath`
+constants (e.g. `OverridePath.LINK_MASS` is `"link.mass"`). Regexes are applied in lexical order before
+exact names; geometry rules take precedence over link-wide contact rules. The effective distributions
+are also visible in `world.sampled_scene().values[entity]["overrides"]`.
 
-!!! warning "Override distributions are not applied by the backends on `main` yet"
-    No backend on `main` applies per-environment draws of `AssetOverrides` fields: they are sampled and available in the scene sample, but the simulated model keeps the build-time value. For per-environment randomization of whole objects, use the `ObjectSpec` shorthands `mass`, `friction` and `restitution`, which MuJoCo and Genesis apply per environment at their `resample_on` time (Genesis: mass and friction). For explicit changes at run time, use the [`BodyProperties` component](../concepts/nodes-and-components.md#components).
+| Runtime override path | MuJoCo | MJWarp | Genesis | Reference (testing) |
+| --- | --- | --- | --- | --- |
+| `link.mass`, `link.com`, `link.inertia` | Yes | Yes | Yes | — |
+| `link.friction` | Yes | Yes | Yes | — |
+| `link.restitution`, `geom.friction`, `geom.restitution` | Yes | Yes | — | — |
+| `joint.damping`, `joint.armature`, `joint.friction` | Yes | Yes | Yes | — |
+| `joint.default_position` | Yes | Yes | Yes | Yes |
+| `actuator.kp`, `actuator.kd` (servos) | Yes | Yes | Yes | — |
+| `actuator.effort_limit`, `actuator.ctrl_range` | Yes | Yes | Yes | — |
+| `actuator.velocity_limit` (velocity command clamp) | — | — | Yes | — |
+
+Inertial edits require a native link with inertia. The MuJoCo-family adapters cannot edit contact
+coefficients overridden by explicit native contact pairs; restitution uses the solver's positive
+`solref` approximation and must be below one. Genesis has no rigid restitution coefficient and can
+merge authored geoms during convexification, so only whole-link friction is declared; it cannot be
+combined with a conflicting geom-specific friction patch on the same link. `joint.default_position`
+changes initial joint coordinates, not the native reference frame; explicit `initial_joint_positions`
+take precedence. Sampled drive clamps are enforced by the simulator; `ActuatorTargetNode`'s
+space and optional normalization still describe the static command contract, not each row's
+current clamp. Use physical commands through `world.set_actuator_targets` to bypass node clipping.

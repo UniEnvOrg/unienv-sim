@@ -37,7 +37,12 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 Backend sections of `PhysicsSpec.backends` are merged with `make_world(..., options=...)` and passed to that backend only. A key the backend does not know is an error, so a typo can't be silently ignored.
 
 !!! note "Backend capabilities"
-    Deformables, splats and `"native"` slots require the corresponding backend capability. For example, MuJoCo Warp supports splat rendering but not splat segmentation. See the [support matrix](../backends/support-matrix.md). String intrinsics presets (for example `"zed2i_2.1mm_720p"`) are accepted by `CameraSpec`, but no preset table exists yet; use explicit `Intrinsics`.
+    Deformables, splats and `"native"` slots require the corresponding backend capability. For example, MuJoCo Warp supports splat rendering but not splat segmentation. See the [support matrix](../backends/support-matrix.md).
+
+`CameraSpec.intrinsics` accepts an explicit `Intrinsics` or a name previously registered with
+`register_intrinsics_preset(name, intrinsics, resolution)`. Register your calibration before calling
+`make_world`; presets are process-local and none ship by default. The camera must use the preset's
+exact `(width, height)`; there is no implicit rescaling. Unknown names list the registered presets.
 
 ## Distributions
 
@@ -45,13 +50,17 @@ Any field typed `Value[...]` takes either a plain value or a distribution: `Fixe
 
 A pose distribution draws `(x, y, z, qw, qx, qy, qz)` rows. Use `Pose` bounds for `Uniform`, a `Pose` mean and optional bounds for `Normal`, or `Choice` over `Pose` objects. Flat 7-component bounds still work. Drawn quaternions are normalized; component sampling is not uniform over 3D rotations. Use `Choice` for a set of exact orientations.
 
+
+Distributions in asset overrides require `PhysicsCapabilities.per_env_overrides` on the selected
+physics backend. See the [override support table](../guides/asset-overrides.md#distributions-in-overrides).
+
 ## `resample_on`
 
 Entity and camera specs use `resample_on` to control when their distributions are redrawn:
 
 | Value | Redrawn |
 | --- | --- |
-| `"build"` | Once per full build (the first reset, and every full reload) |
+| `"build"` | Once per full build (environment construction, and every full reload) |
 | `"reload"` | At every reload (also at build) |
 | `"reset"` | At every reset of that environment (also at reload and build) |
 
@@ -63,9 +72,14 @@ An `ObjectSlot` is a place in the scene filled by one of several objects, chosen
 
 | Mode | Behavior |
 | --- | --- |
-| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default where `"native"` is not supported. |
-| `"native"` | The backend's own per-environment assets. Requires the `heterogeneous_slots` capability. |
+| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if `"native"` is not declared and `"park"` is. |
+| `"native"` | The backend's own per-environment assets. Requires `"native"` in `PhysicsCapabilities.slot_modes`. |
 | `"reload"` | One choice for the whole batch per reload: no variety within a batch, and changing it costs a rebuild. |
+
+
+The composer uses the first declared mode from `native → park → reload` if `mode` is omitted.
+An explicit unsupported mode (or an empty `slot_modes` set) is a composition error.
+MuJoCo, MJWarp and Genesis declare `park` and `reload`, not `native`.
 
 In the [state](state.md), a slot whose choices share one layout (for example rigid objects) is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` flag.
 
@@ -82,7 +96,7 @@ Output:
 [0.88566368 0.93317885 0.95598649 0.9982866 ]
 [1 1 0 2]
 [0 2] ['floor', 'target']
-2223 bytes of JSON; park Uniform(low=0.8, high=1.2)
+JSON round trip: park Uniform(low=0.8, high=1.2)
 ```
 
 `SceneSampler` is what a world uses internally; you only call it directly to inspect draws. A world exposes the same sampler as `world.sampler`, and the values drawn so far through `world.sampled_scene()`.

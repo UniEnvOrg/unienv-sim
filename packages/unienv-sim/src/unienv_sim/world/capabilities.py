@@ -6,6 +6,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
+from ..scene.spec import SlotMode
+
+_SLOT_PRIORITY = ("native", "park", "reload")
+
 DeformableKind = Literal["rod", "cloth", "volume"]
 LightKind = Literal["distant", "point", "spot", "rect", "disk"]
 ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
@@ -23,8 +27,8 @@ class PhysicsCapabilities:
     #: Best-effort determinism the backend offers (tests never rely on more):
     #: "none", "per_process" (same results in one process for the same seed), "bitwise".
     deterministic: Literal["none", "per_process", "bitwise"] = "none"
-    #: Native per-environment assets for object slots (mode "native").
-    heterogeneous_slots: bool = False
+    #: Supported object-slot implementations. Empty means no object slots.
+    slot_modes: FrozenSet[SlotMode] = frozenset()
     #: Whether reload(mask=...) can rebuild only some environments.
     masked_reload: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
@@ -37,6 +41,36 @@ class PhysicsCapabilities:
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Runtime body-property edits may differ per environment.
     body_properties_per_env: bool = False
+
+
+    #: Sampled asset fields that can differ by row and be rewritten on a mask without rebuilding.
+    per_env_overrides: FrozenSet[str] = frozenset()
+
+    def __post_init__(self):
+        if self.per_env_overrides:
+            from ..assets.runtime_overrides import OVERRIDE_PATHS
+
+            if unknown := self.per_env_overrides - OVERRIDE_PATHS:
+                raise ValueError(f"Unknown per_env_overrides: {sorted(unknown)}")
+        unknown = self.slot_modes - set(_SLOT_PRIORITY)
+        if unknown:
+            raise ValueError(f"Unknown slot_modes: {sorted(unknown)}")
+
+
+def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[str, SlotMode]:
+    """Resolve the effective mode without changing the authored (editable) slot specs."""
+    result = {}
+    default = next((mode for mode in _SLOT_PRIORITY if mode in caps.slot_modes), None)
+    for slot in scene.slots:
+        if slot.mode is not None and slot.mode not in _SLOT_PRIORITY:
+            raise ValueError(f"Unknown slot mode {slot.mode!r} on {slot.name!r}")
+        mode = slot.mode if slot.mode is not None else default
+        if mode is None or mode not in caps.slot_modes:
+            requested = "object slots" if mode is None else f"slot mode {mode!r}"
+            raise ValueError(f"Backend {backend!r}: {requested} unsupported for {slot.name!r}; "
+                             f"declared slot_modes: {sorted(caps.slot_modes)}")
+        result[slot.name] = mode
+    return result
 
 
 @dataclass(frozen=True)

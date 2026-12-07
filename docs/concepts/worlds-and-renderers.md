@@ -22,7 +22,7 @@ The core implements UniEnv's World lifecycle on top of a few backend hooks:
 | `step()` | Advances by `world_timestep` | `step()` |
 | masked `reload(mask)` | Rebuilds only some envs (with the `masked_reload` capability) | `reload_envs(sample, mask)` |
 
-`make_env` drives this lifecycle for you; the first `env.reset()` runs `reload`, `reload_stage2` and `after_reload`. To drive a world directly, call those three yourself, as the [State](state.md) example does.
+`make_env` drives this lifecycle for you: it runs `reload`, `reload_stage2` and `after_reload` during construction so the node spaces are immediately available. To drive a world directly, call those three yourself, as the [State](state.md) example does.
 
 The backend sets `world_timestep` (its physics step times its substeps); `make_world` checks that it divides the scene's `control_dt`. `world.native` is the backend's own handle (for MuJoCo, `(MjModel, tuple[MjData, ...])` after compilation), for [native nodes](nodes-and-components.md#native-nodes).
 
@@ -34,7 +34,7 @@ The backend sets `world_timestep` (its physics step times its substeps); `make_w
 | **Paired**: two backends in one process | Before a camera renders, the pipeline calls the renderer's `sync()` with the selected envs' state, including `body_pose` (from forward kinematics if the physics backend doesn't fill it). | `make_world(scene, physics="mujoco", render="reference-camera")` |
 | Remote renderer | The same `sync()` over UniEnv's remote execution | Planned: `make_world` raises `NotImplementedError` for `physics_host` / `render_host` on `main`. |
 
-A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Rows outside `render_mask` are left zero-filled, and each output's metadata lists `render_env_ids`.
+A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth` and `normals` (rendered background depth is positive infinity), and `-1` for `seg`. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
 
 ## The render pipeline
 
@@ -47,7 +47,7 @@ Each camera output can come from a different renderer. `CameraSpec.outputs` maps
 | `"<backend>.<variant>"` | A named variant, e.g. `"mujoco.filament"` |
 | `"overlay"` | Only for `"rgb_debug"`: the core's depth-aware [debug overlay](visualization.md) |
 
-The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know. Segmentation labels are entity and link names (`"arm/upper"`), the same whichever renderer produced them; they are in the `seg` output's metadata under `labels`.
+The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know. Segmentation labels are entity and link names (`"arm/upper"`), the same whichever renderer produced them; retrieve the integer-to-label mapping with `world.render_pipeline.segmentation_labels(camera_name)` after the world is built. The `seg` output’s observation metadata also includes `labels`, with JSON-friendly string keys.
 
 Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in metres along the optical axis, `inf` for background. A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
 
@@ -55,7 +55,7 @@ Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in
 
 Each role declares a frozen dataclass of capabilities that `make_world` checks before importing the simulator:
 
-- `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `heterogeneous_slots`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`, `body_properties_per_env`.
+- `PhysicsCapabilities`: `parallel_envs`, `devices`, `seeding`, `deterministic`, `slot_modes`, `per_env_overrides`, `masked_reload`, `body_pose_in_state`, `per_env_collision_toggle`, `loop_closures`, `tendons`, `deformables`, `particles`, `body_properties_per_env`.
 - `RenderCapabilities`: `renderers` (the variant names, default first), `outputs`, `batched`, `pbr`, `lighting` (`LightingCapabilities`), `splats`, `deformable_surfaces`, `debug_draw_separate_pass`, `devices`, and `variants`: an optional table per variant (for example, Genesis's `nyx` variant outputs only RGB and runs only on CUDA, while `raster` also runs on CPU). A variant without its own table inherits the backend's.
 
 The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, and the device of a fused backend. Each routed variant selects its own [lighting rig](lighting-and-alternatives.md) from the scene and its declared lighting capabilities. `world.render_pipeline.lighting_report()` exposes these choices, and `output_metadata(camera, "rgb")["lighting"]` includes the choice, reason and fallbacks.

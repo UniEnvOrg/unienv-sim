@@ -88,7 +88,7 @@ Output:
 
 A few things to notice:
 
-- `make_env` nests each node's observation under the node's name. With a single observation node, the observation is that node's value directly; with a single action node, `env.step` takes that node's action directly (UniEnv's `CombinedWorldNode` convention).
+- `make_env` nests each node's observation under the node's name. With a single observation node, the observation is that node's value directly; with a single action node, `env.step` takes that node's action directly (UniEnv's `CombinedWorldNode` convention). Use `direct_return=False` to keep the node name in both cases.
 - `info["success"]` comes from the one `TaskNode` and is promoted to the top level of `info`. It is separate from termination; `success_terminates=True` (the default) also ends the episode.
 - Camera outputs are in the OpenCV convention: RGB `uint8` HWC, depth in metres along the optical axis (`inf` where nothing was hit), and segmentation ids whose names are in the observation space metadata.
 
@@ -124,8 +124,8 @@ success:    [ True  True]
 
 Only the backend name changed between the two examples. The same scene also runs on [Genesis](backends/genesis.md#the-getting-started-scene-on-genesis) and [MuJoCo Warp](backends/mujoco-warp.md#the-getting-started-scene-on-mujoco-warp) by changing the backend name and passing `device="cuda"`; those backends return PyTorch tensors, which is why the task above uses the world's array backend (`self.backend`) instead of NumPy. The nodes, the task, the action and observation spaces and the state layout are the same contract on both.
 
-!!! note "Spaces exist after the first reset"
-    `make_world` only checks and records; the scene is built on the first `env.reset()`. Until then `env.observation_space` and `env.action_space` are `None`.
+!!! note "Spaces are ready after construction"
+    `make_world` checks the scene and selects the backend. `make_env` builds the scene and initializes node spaces without reading observations; `env.observation_space` and `env.action_space` are then available for any nodes that provide them. Pass the initial seed to `make_world` and call `env.reset()` to read the starting observation without rebuilding. Passing a seed to the first `env.reset(seed=...)` still reseeds build-time draws and therefore rebuilds.
 
 ## Where to go next
 

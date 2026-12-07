@@ -11,3 +11,4 @@ from .alternatives import (
     Alternative, Alternatives, FallbackItem, Selection, SelectionError, as_alternatives, choose,
     check_override_keys,
 )
+from .intrinsics import register_intrinsics_preset

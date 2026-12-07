@@ -40,6 +40,8 @@ def _scene(cameras=()):
 
 @pytest.mark.parametrize("pairing", ["fused", "split"])
 def test_generic_nodes_and_slots(create_world, sim_backend, physics, pairing):
+    if "park" not in physics.capabilities.slot_modes:
+        pytest.skip("park slot mode not declared")
     if pairing == "fused" and get_backend(sim_backend).render is None:
         pytest.skip("backend has no fused renderer")
     renderer = sim_backend if pairing == "fused" else "reference-camera"
@@ -242,6 +244,8 @@ def test_floating_root_and_internal_coordinates(create_world, physics):
 
 
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):
+    if "reload" not in physics.capabilities.slot_modes:
+        pytest.skip("reload slot mode not declared")
     box = asset("box.urdf")
     slot = ObjectSlot("slot", [ObjectSpec("a", box, pose=Pose((0, 0, 1))),
                                ObjectSpec("b", box, pose=Pose((0, 0, 2)))], mode="reload", p=[0, 1])

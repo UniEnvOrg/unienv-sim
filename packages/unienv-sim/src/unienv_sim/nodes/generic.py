@@ -325,9 +325,8 @@ class CameraNode(_GenericNode):
 
     def after_reload(self, *, priority=0, mask=None):
         camera = self.camera
-        intrinsics = camera.intrinsics
-        if not isinstance(intrinsics, str):
-            intrinsics = [[intrinsics.fx, 0, intrinsics.cx], [0, intrinsics.fy, intrinsics.cy], [0, 0, 1]]
+        k = camera.intrinsics
+        intrinsics = [[k.fx, 0, k.cx], [0, k.fy, k.cy], [0, 0, 1]]
         pipeline = self.world.render_pipeline
         spaces = {}
         for key in self.outputs:

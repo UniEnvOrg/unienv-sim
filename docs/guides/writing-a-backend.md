@@ -38,6 +38,14 @@ Optional hooks: `reset_envs(mask)` (clear warm starts and contact caches), `appl
 
 The core does the rest: it samples the scene per environment, writes the sampled initial state through `write_state` after compile and on every reset, computes `body_pose` by forward kinematics when you don't fill it, and checks capabilities before your module is imported.
 
+Declare object slots with `PhysicsCapabilities.slot_modes` (replaces the `heterogeneous_slots` flag;
+use `"native"` in the set to advertise that mode). An empty set means no slots. Declare a path in
+`per_env_overrides` only if the adapter applies row-packed draws at build and updates selected rows
+on reset (and on masked reload if supported), without rebuilding. Use the canonical bindings from
+`world.sampled_overrides(sample, asset_key)` rather than separately interpreting regex overrides.
+See the [override support table](asset-overrides.md#distributions-in-overrides).
+
+
 ### Canonical order
 
 State is always in the asset IR's canonical joint and body order, whatever your simulator's native order is. Keep the permutation in `index`, apply it in `state` and `write_state`, and the generic nodes, IK solvers and other backends will agree with you. The kit checks this against forward kinematics.

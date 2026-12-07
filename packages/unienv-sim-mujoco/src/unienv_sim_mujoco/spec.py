@@ -6,6 +6,8 @@ from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, Re
 
 from unienv_sim.world.capabilities import LightingCapabilities
 
+from ._override_spec import PER_ENV_OVERRIDES
+
 _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
                                    per_env=frozenset({"lights", "dome", "background"}))
 _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, texture_dome_shadows="never", dome=frozenset({"uniform", "texture"}))
@@ -18,9 +20,9 @@ BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(devices=("cpu",), parallel_envs="batched", seeding="none",
+        PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
-                            per_env_collision_toggle=True, body_properties_per_env=True, loop_closures=True, tendons=True),
+                            per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
         ("mjcf",),
         components={kind: f"unienv_sim_mujoco.components:{kind}" for kind in ("Contact", "BodyProperties")},
     ),

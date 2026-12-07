@@ -21,6 +21,7 @@ from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from ._assets import physics_file, restore_glb_materials, visual_files
+from ._logging import initialize
 from ._render import Cameras
 from ._rigid import Rigid, TARGETS
 from .spec import BACKEND, PHYSICS
@@ -63,10 +64,9 @@ class GenesisWorld(SimWorld, Renderer):
             self.world_subtimestep = self.world_timestep / self._substeps
 
     def _initialize(self):
-        if not gs._initialized:
-            with torch.cuda.device(self.device) if self.device.type == "cuda" else nullcontext():
-                gs.init(backend=gs.cuda if self.device.type == "cuda" else gs.cpu, seed=self._rng_seed,
-                        logging_level=self.options.get("logging_level", "warning"))
+        with torch.cuda.device(self.device) if self.device.type == "cuda" else nullcontext():
+            initialize(backend=gs.cuda if self.device.type == "cuda" else gs.cpu, seed=self._rng_seed,
+                       logging_level=self.options.get("logging_level", "warning"))
         if torch.device(gs.device) != self.device:
             raise RuntimeError(f"Genesis is already initialized on {gs.device}; requested {self.device}. "
                                "Use separate simulator processes for different Genesis devices.")
@@ -144,13 +144,17 @@ class GenesisWorld(SimWorld, Renderer):
         args = self._cameras.scene_kwargs() if self._cameras else {}
         dt = self.world_timestep if "physics" in roles else scene.control_dt
         rigid_opts = {"enable_neutral_collision": True, "enable_adjacent_collision": True, **self.options.get("rigid", {})}
-        reserved = {"batch_links_info", "dt", "gravity"}
+        reserved = {"batch_links_info", "batch_dofs_info", "dt", "gravity"}
         if rigid_opts.keys() & reserved:
             raise ValueError(f"Managed Genesis rigid options: {sorted(rigid_opts.keys() & reserved)}")
         self._scene = gs.Scene(show_viewer=False, sim_options=gs.options.SimOptions(
             dt=dt, substeps=self._substeps if "physics" in roles else 1, gravity=tuple(scene.physics.gravity)),
-            rigid_options=gs.options.RigidOptions(batch_links_info=True, **rigid_opts), **args)
+            rigid_options=gs.options.RigidOptions(batch_links_info=True, batch_dofs_info=any(
+                b.scope in {"joint", "actuator"} and b.field != "default_position"
+                for plan in getattr(self, "_override_plans", {}).values() for b in plan), **rigid_opts), **args)
         if "physics" in roles:
+            from ._native import add_plane
+
             for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
                 handle = physics_assets[key]
                 ir = handle.ir
@@ -160,15 +164,19 @@ class GenesisWorld(SimWorld, Renderer):
                 pose = values.get("base_pose", values.get("pose"))[0]
                 fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
                 name = slot_entity(owner, spec.name) if owner else key
-                path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
-                for item in handle.loss("urdf+glb").entries:
-                    if item.action == "dropped" and item.feature in {"spatial_tendon", "tendon_actuator", "tendon_passive_force", "tendon_equality"}:
-                        raise ValueError(f"Genesis {name!r}: {item.item}: {item.detail}")
-                morph = gs.morphs.URDF(file=str(path), pos=tuple(pose[:3]), quat=tuple(pose[3:]), fixed=fixed,
-                                       align=False, scale=scale, merge_fixed_links=False, default_armature=0.,
-                                       batch_fixed_verts=self.batch_size > 1,
-                                       visualization=visual is not None)
-                native, joint_names = self._create_native(morph, name, ir)
+                native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,
+                                   pose, scale, fixed, self.batch_size > 1)
+                joint_names = {}
+                if native is None:
+                    path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
+                    for item in handle.loss("urdf+glb").entries:
+                        if item.action == "dropped" and item.feature in {"spatial_tendon", "tendon_actuator", "tendon_passive_force", "tendon_equality"}:
+                            raise ValueError(f"Genesis {name!r}: {item.item}: {item.detail}")
+                    morph = gs.morphs.URDF(file=str(path), pos=tuple(pose[:3]), quat=tuple(pose[3:]), fixed=fixed,
+                                           align=False, scale=scale, merge_fixed_links=False, default_armature=0.,
+                                           batch_fixed_verts=self.batch_size > 1,
+                                           visualization=visual is not None)
+                    native, joint_names = self._create_native(morph, name, ir)
                 self._loaded[key] = (native, ir, joint_names)
                 if visual is not None:
                     self._label_links(native, ir, key, owner)
@@ -221,7 +229,7 @@ class GenesisWorld(SimWorld, Renderer):
 
     def compile(self):
         self._scene.build(n_envs=self.batch_size)
-        self._rigids = {key: Rigid(native, ir, self, joint_names=names) for key, (native, ir, names) in self._loaded.items()}
+        self._rigids = {key: Rigid(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
@@ -442,9 +450,10 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.update(sample, rows)
 
     def _apply_properties(self, sample, rows):
-        from .components import apply_sampled_properties
+        from .components import apply_sampled_overrides, apply_sampled_properties
 
         apply_sampled_properties(self, sample, rows)
+        apply_sampled_overrides(self, sample, rows)
 
     def step(self):
         for bind in self._rigids.values():
@@ -466,6 +475,8 @@ class GenesisWorld(SimWorld, Renderer):
         return self.world_timestep
 
     def _build_visual_only(self, sample, folder):
+        from ._native import add_plane
+
         # Each visible link is an independent kinematic root; sync consumes canonical link
         # poses instead of trying to run the other simulator's articulation in Genesis.
         for i, (key, handle) in enumerate(self.visual_assets.items()):
@@ -473,15 +484,21 @@ class GenesisWorld(SimWorld, Renderer):
                          for obj in slot.choices)), None)
             values = sample.values[key] if owner is None else sample.values[owner]["choices"][key.split("/", 1)[1]]
             scale = self._scale(key, values)
-            parts = []
-            for link, path in visual_files(handle, folder, i):
-                native = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False, scale=scale,
-                    merge_fixed_links=False, batch_fixed_verts=self.batch_size > 1), name=f"{key}:{link}")
-                restore_glb_materials(native.desc)
-                parts.append((link, native))
+            plane = add_plane(self._scene, key, None, handle.ir, (0., 0., 0., 1., 0., 0., 0.),
+                              scale, True, self.batch_size > 1)
+            if plane is not None:
+                sources = [(handle.ir.root, plane)]
+            else:
+                sources = []
+                for link, path in visual_files(handle, folder, i):
+                    native = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False, scale=scale,
+                        merge_fixed_links=False, batch_fixed_verts=self.batch_size > 1), name=f"{key}:{link}")
+                    restore_glb_materials(native.desc)
+                    sources.append((link, native))
+            for link, native in sources:
                 entity = key if owner is None else slot_entity(owner, key.split("/", 1)[1]) if owner in self.split_slots else owner
                 self._cameras.label(native, native.get_link(link), entity if len(handle.ir.links) == 1 else f"{entity}/{link}")
-            self._visuals[key] = (owner, parts, [link.name for link in handle.ir.links])
+            self._visuals[key] = (owner, sources, [link.name for link in handle.ir.links])
 
     def sync(self, state, mask=None):
         if "physics" in self.roles:
