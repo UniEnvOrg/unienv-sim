@@ -20,7 +20,7 @@ from ..viz.api import _numpy
 from ._build_report import OUTPUT_RULES, output_id
 from ._render_control import RuntimeRenderControl
 from .renderer import Renderer, RenderOutputs
-from .segmentation import GEOMETRIC_LEVELS, SEG_OUTPUTS, SegmentationTable, gather_ids
+from .segmentation import SEG_OUTPUTS, SegmentationTable, gather_ids, segmentation_sources
 from .sim_world import SimWorld
 
 
@@ -241,11 +241,9 @@ class RenderPipeline(RuntimeRenderControl):
                 groups.setdefault(outputs[out], []).append(out)
             plans[camera] = sources = {}
             for (backend, variant), keys in groups.items():
-                finest = max(GEOMETRIC_LEVELS.index("link" if k == "seg_class" else k[4:]) for k in keys)
                 caps = self.capabilities[backend]
                 levels = caps.variants.get(variant, caps).seg_levels
-                source = next(level for level in GEOMETRIC_LEVELS[finest:] if level in levels)
-                sources.update(dict.fromkeys(keys, f"seg_{source}"))
+                sources.update(segmentation_sources(keys, levels))
         return plans
 
     def _record_asset_decisions(self):

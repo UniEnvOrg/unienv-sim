@@ -166,9 +166,9 @@ def table(header, rows):
 
 def status(name, spec, report):
     if spec.purpose == "testing":
-        return "conformant" if report and report.get("exit_code") == 0 and report["counts"].get("passed") else "not verified"
+        return "conformant" if name in current else "not verified"
     evidence = (report or {}).get("nightly") or {}
-    return evidence.get("tier", "experimental")
+    return evidence.get("tier", "experimental") if name in current else "experimental"
 
 
 def outcome_rows(report, name):
@@ -188,6 +188,11 @@ def outcome_rows(report, name):
 
 specs = registered_specs()
 reports, drift, pairings = load_reports()
+from unienv_sim.conformance.parity_evidence import checkout_fingerprints, current_report, verified_claims
+
+fingerprints = checkout_fingerprints(Path.cwd(), (dist for dist, _ in specs.values()))
+current = {name for name, report in reports.items() if name in specs and current_report(report, name, specs[name][0], fingerprints)}
+evidence = set().union(*(verified_claims(reports[name], name) for name in current))
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
 testing = [n for n in specs if specs[n][1].purpose == "testing"]
@@ -258,6 +263,60 @@ w("These are native capabilities. See [Lighting and Alternatives](../concepts/li
   "for selection, fallback, and reporting. An independent background does not provide illumination.\n\n")
 rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
 w(table(header, rows))
+
+w("\n## Feature parity ladder\n\n")
+w("Cells are calculated from declared capabilities. A ✓ means a matching test property passed in a full kit report "
+  "with current source fingerprints; unmarked cells are declarations, not test evidence. "
+  "A refused feature cannot be supplied by the evaluated route.\n\n")
+
+
+def rung(consumer, feature, category):
+    return f"`{category}`" + (" ✓" if (consumer, feature, category) in evidence else "")
+
+
+from unienv_sim.scene.spec import Background, DiskLight, DistantLight, DomeLight, Gradient, Lighting, PointLight, RectLight, SpotLight
+from unienv_sim.world.lighting import evaluate
+from unienv_sim.world.segmentation import segmentation_sources
+
+def light_rung(rig, caps, name, variant, feature):
+    items = evaluate(rig, caps, per_env=False)
+    category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+    return rung(f"{name}.{variant}", feature, category)
+
+
+PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
+lights = {"distant": DistantLight, "point": PointLight, "spot": SpotLight, "rect": RectLight, "disk": DiskLight}
+rows = []
+for label, light in lights.items():
+    light = light(label, cast_shadows=False, **({"angle": 0.} if label == "distant" else {}))
+    rig = Lighting(lights=[light], dome=None)
+    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+for label, rig in (("gradient", Lighting(background=Background(gradient=Gradient()), lights=(), dome=None)),
+                   ("HDR dome", Lighting(dome=DomeLight(texture="fixture.hdr", visible=False), lights=()))):
+    rows.append([f"Lighting: {label}"] + [light_rung(rig, caps.lighting, n, v, f"lighting.{label}") for n, v, caps in columns])
+for label in ("entity", "link", "visual", "class"):
+    cells = []
+    for backend, variant, caps in columns:
+        output = f"seg_{label}"
+        available = caps.outputs & {"seg_entity", "seg_link", "seg_visual", "seg_class"}
+        plan = segmentation_sources(available, caps.seg_levels)
+        category = "refused" if output not in available or plan is None else ("native" if plan[output] == output else "exact")
+        cells.append(rung(f"{backend}.{variant}", f"segmentation.{label}", category))
+    rows.append([f"Segmentation: {label}", *cells])
+w(table(header, rows))
+
+rows = []
+for kind in sorted(sensor_kinds):
+    for implementation in ("native", "derived"):
+        cells = []
+        for name in present:
+            physics = specs[name][1].physics
+            offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
+            category = ("native" if implementation == "native" else "approximated") if offered else "refused"
+            cells.append(rung(f"{name}:physics", f"sensor.{kind}", category))
+        rows.append([f"{kind} ({implementation})", *cells])
+w("\n### Physics sensors\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
 
 w("\n## Task replay and portability\n\n")
 w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")

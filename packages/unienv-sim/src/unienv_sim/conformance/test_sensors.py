@@ -18,6 +18,7 @@ from unienv_sim.nodes import (
 from unienv_sim.plugins import backends
 from unienv_sim.state import fields as f
 
+from .parity_evidence import claim
 from .scenes import host
 
 MASS, G, ARM = 2., 9.81, .25
@@ -110,6 +111,8 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
         assert actual_items == expected_items
         assert [item["rule_id"] for item in actual_items] == (["sensor.derived"] if implementation == "derived" else [])
+        record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
+                                         "approximated" if implementation == "derived" else "native")])
 
     try:
         record_property("sensor_build", world.build_report())

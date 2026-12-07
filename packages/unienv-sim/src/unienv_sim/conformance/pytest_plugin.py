@@ -66,7 +66,7 @@ class _Results:
         row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
                                                "graphics_path", "lighting", "brightness", "runtime_brightness",
                                                "sensor_build", "sensor_errors", "joint_goal_error_m", "mpc_goal_error_m",
-                                               "task_portability", "replay_gate") if key in props})
+                                               "task_portability", "replay_gate", "parity") if key in props})
 
 
 def _register(config):
@@ -119,6 +119,19 @@ def pytest_sessionfinish(session, exitstatus):
               "backends": backends, "counts": dict(Counter(r["outcome"] for r in rows)),
               "results": rows, "drift": [pair for r in rows for pair in r.get("drift", ())],
               "collection_errors": recorder.collection_errors, "discovery_error": discovery_error}
+    from .parity_evidence import checkout_fingerprints
+
+    distributions = tuple(entry["distribution"] for entry in backends.values() if entry["distribution"])
+    checkout = next((parent for parent in Path(__file__).resolve().parents if (parent / "packages").is_dir()),
+                    config.invocation_params.dir)
+    report["verification"] = {
+        "full_kit": (config.getoption("pyargs") and config.args == ["unienv_sim.conformance"]
+                     and not config.getoption("keyword") and not config.getoption("markexpr")
+                     and not config.getoption("--deselect") and not config.getoption("--lf", False)
+                     and not config.getoption("--ff", False) and not config.getoption("--sw", False)),
+        "backend_names": list(requested_backends(config)), "collected": session.testscollected,
+        "fingerprints": checkout_fingerprints(checkout, distributions),
+    }
     report["graphics_paths"] = [dict((row.get("render_devices") or [row["graphics_path"]])[0], outcome=row["outcome"],
                                      **({"skip_reason": row["skip_reason"]} if "skip_reason" in row else {}))
                                 for row in rows if "graphics_path" in row]

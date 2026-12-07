@@ -14,6 +14,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.graphics import GraphicsUnavailable
 
 from .pytest_plugin import requested_backends
+from .parity_evidence import claim
 from .scenes import asset, grey_card, host, initialize
 
 
@@ -383,12 +384,13 @@ def _check_segmentation(world, levels, *, native_singles=False):
 
 
 @pytest.mark.parametrize("pairing", ["default", "split"])
-def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
+def test_segmentation_native_and_derived(sim_backend, render_role, pairing, record_property):
     caps = render_role.capabilities
     if not any(caps.variants.get(v, caps).seg_levels for v in caps.renderers):
         pytest.skip("renderer declares no segmentation levels")
     render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
     physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
+    claims = []
     for variant in caps.renderers:
         vcaps = caps.variants.get(variant, caps)
         levels = _seg_levels(vcaps)
@@ -403,8 +405,15 @@ def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
             after = _check_segmentation(world, levels)
             for level in levels:
                 np.testing.assert_array_equal(before[level], after[level])
+            for level in levels:
+                data = world.render_pipeline.output_metadata("camera", f"seg_{level}")
+                derived = "derived_from" in data
+                if derived:
+                    assert any(item["rule_id"] == "output.segmentation.derive" for item in data["fallbacks"])
+                claims.append(claim(f"{render}.{variant}", f"segmentation.{level}", "exact" if derived else "native"))
         finally:
             world.close()
+    record_property("parity", claims)
 
 
 def _edges(image):
