@@ -519,6 +519,41 @@ A node can be written for one or more specific backends. It declares `backends =
 - Supports **variants**: `NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)` picks per backend, for example rich lighting in Blender and a plain default elsewhere.
 - Marks a task that needs a native node as non-portable in the support matrix, automatically.
 
+### Native elements: what nodes put into the simulator before the build
+
+Some things must exist in the simulator before it is built: MuJoCo sensors are compiled into the model (and into MJWarp's CUDA graph), Genesis sensors are added before `scene.build()`, Isaac sensors are part of its scene config. Rather than a portable spec type for each of them in `SceneSpec`, a node contributes **native elements** to the scene while it is constructed (Section 3, "Nodes contribute to the scene"):
+
+```python
+NativeElement(
+    name="wrist_ft",
+    backend="mujoco",          # override-key grammar: backend, backend.variant, backend:role, family, "*"
+    kind="sensor",             # resolved by that backend's handler for this kind
+    data={"type": "force", "site": ("arm", "link7_ft")},   # plain JSON data
+)
+```
+
+| Rule | Behavior |
+| --- | --- |
+| Applied at build | Each backend registers a handler per `kind` (entry-point group `unienv_sim.native_elements`): MuJoCo adds the sensor to the `MjSpec` before compiling, Genesis before `scene.build()`, Isaac to its scene config. The handler validates `data` and fails with a clear error naming the element and its owner. Elements for other backends are ignored, and recorded as such. |
+| Data, not code | Elements are plain JSON data, so they reach a physics process elsewhere (remote execution) and go into recordings. An in-process escape hatch taking a Python callable exists for prototyping, and is marked non-recordable. |
+| After the build | `world.native_element(name)` returns what was built (a MuJoCo sensor address, a Genesis sensor object, an Isaac sensor), for the node that added it. |
+| Not only sensors | Anything a backend-specific node needs before the build: MuJoCo tendons or equalities added on the fly, Isaac physics materials, Genesis MPM emitters, a Blender compositor node. |
+
+**Sensors are node contracts with implementations per backend**, not scene specs. The user only writes the node:
+
+```python
+ForceTorqueNode(world, "wrist_ft", mount=("arm", "link7"))   # contract: (N, 6) wrench, N and N·m, in the sensor frame
+IMUNode(world, "base_imu", mount=("go2", "base"))           # specific force m/s², angular velocity rad/s, orientation wxyz
+```
+
+- **The contract** (units, frame, sign conventions, what is measured) is the node's, and the conformance kit tests it against analytic cases: an IMU at rest reads +g up and a known spin rate on the gyro; a force/torque sensor under a hanging known mass reads m·g; a tactile pad under a known box reads its weight on the right taxels; a range sensor facing a wall at 2 m reads 2 m.
+- **Implementations**: a native one per backend where registered (it contributes native elements in its constructor and reads them after the build, e.g. MuJoCo `force` + `torque` site sensors from `sensordata`), otherwise the generic one, derived from state and components (wrench from `Contact` and constraint forces). The node picks at construction, through the native-override mechanism; `impl=` forces one. The choice is in the build report and in the output metadata (`computed="native"` or `"derived"`); a derived reading is never presented as equivalent.
+- **Noise, latency and dropout** are not part of a sensor's contract; they are the sensor-realism wrapper nodes (Section 17), so real and simulated sensors share a schema.
+- **Portability across backends** comes from the node configuration, which the environment records: replaying on another backend recreates the sensors through that backend's implementations. A recorded scene holds the native elements of the backend it ran on.
+- **What stays a portable scene element**: cameras, lights and splats. They are render-side, and the render pipeline itself needs them portably (one camera drawn by several renderers, split and remote renderers, the overlay and the viewer).
+
+Planned sensor nodes, in order: IMU, force/torque, joint torque, tactile (per-taxel pressure on a link's surface region), range / lidar rays against collision geometry.
+
 ### Universal viewer (viser)
 
 One browser viewer for every backend, built on [viser](https://viser.studio) the way [mjlab's viser viewer](https://mujocolab.github.io/mjlab/main/source/viewers.html) is for MuJoCo Warp, but fed only by what every backend produces: the SceneSpec, the **visual assets** (exported once as GLB per link) and the **L0 state** each frame.
@@ -655,15 +690,15 @@ UniEnvPy converts functional to stateful only for whole environments (`FuncEnvBa
 
 ### Components planned per backend (first versions)
 
-Planned, not yet built. Every row also gets all generic nodes through its World.
+`Contact` and `BodyProperties` are built on MuJoCo, MJWarp and Genesis; the rest are planned. Every row also gets all generic nodes through its World. Sensors (IMU, force/torque, tactile, ...) are not components: they are sensor nodes with native implementations per backend (Section 9, native elements).
 
 | Backend | Components | Likely overrides of generic nodes |
 | --- | --- | --- |
-| MuJoCo (CPU) | renderers classic / Filament; `Contact`, `IMU`, `BodyProperties`, `Deformables` (flex) | none needed (CPU, cheap calls) |
+| MuJoCo (CPU) | renderers classic / Filament; `Contact`, `BodyProperties`, `Deformables` (flex) | none needed (CPU, cheap calls) |
 | MJX | `Contact`, `BodyProperties`; no render role (pair with MJWarp's or any renderer) | functional nodes for the pure-JAX path; the stateful path uses the generic nodes through the adapter |
 | MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
 | Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `VisualMaterials`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
-| Isaac Sim / Lab | renderers RTX tiled, Newton; `Contact`, `IMU`, `BodyProperties`, `VisualMaterials`, `Deformables` | `LinkPose`, `JointState` |
+| Isaac Sim / Lab | renderers RTX tiled, Newton; `Contact`, `BodyProperties`, `VisualMaterials`, `Deformables` | `LinkPose`, `JointState` |
 | Blender | renderers Cycles / EEVEE; `VisualMaterials`; render role only | n/a (no physics World) |
 
 <a id="process"></a>
@@ -1009,6 +1044,7 @@ unienv-sim/
 | Lighting model | One env-map field, or typed lights plus separate background and dome | Decided: UsdLux-style typed classes (`DistantLight`, `PointLight`, `SpotLight`, `RectLight`, `DiskLight`, `Background`, `DomeLight`); lumens for local lights, lux for distant lights, nits for backgrounds and domes, one scene exposure. |
 | Segmentation levels | One `seg` output, or one output per level | Decided: `seg_entity`, `seg_link`, `seg_visual`, `seg_class` (no `/` or `.` in keys); the renderer renders only the finest requested level and derives coarser ones with one lookup; IDs are assigned by the core, identical across renderers; labels like `"arm/link4"`. Slot choice entities stay `"<slot>.<choice>"`, so entity and choice names may not contain `.`. |
 | Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
+| Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
 
 ---
 
