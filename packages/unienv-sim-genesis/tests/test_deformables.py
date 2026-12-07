@@ -173,6 +173,7 @@ def test_authored_sph_dam_break_spreads():
 
 def test_build_particle_bounds_match_materialized_state():
     pytest.importorskip("genesis")
+    from dataclasses import replace
     from types import SimpleNamespace
 
     from unienv_sim.assets.deformables import initial_deformable_state
@@ -184,9 +185,9 @@ def test_build_particle_bounds_match_materialized_state():
     poses[:, 3:] /= np.linalg.norm(poses[:, 3:], axis=-1, keepdims=True)
     spec = _particle("mpm")
     # Include the padding and inactive points that the builder must ignore.
-    for n, authored in [(0, 80), (80, 96)]:
-        from dataclasses import replace
-
+    for n, authored, shared_orientation in [(0, 80, True), (80, 96, False), (80, 96, True)]:
+        if shared_orientation:
+            poses[:, 3:] = poses[0, 3:]
         sampled = initial_deformable_state(replace(spec, max_particles=256, initial_particles=n),
                                           SimpleNamespace(vertices=vertices[:authored]), poses)
         active = sampled[f.PARTICLE_ACTIVE]

@@ -134,15 +134,24 @@ def _particle_bounds(vertices, poses):
     if not len(vertices):
         return poses[:, :3].min(0), poses[:, :3].max(0)
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    shared_orientation = np.all(poses[:, 3:] == poses[:1, 3:])
     # Bound the scratch for the quaternion rotation even with large batches.
     # Also chunk vertices so a large single emitter does not exceed that budget.
     for start in range(0, len(vertices), 32768):
         points = vertices[start:start + 32768]
+        if shared_orientation:
+            rotated = _rotate(poses[:1, 3:], points, NumpyComputeBackend)
+            np.minimum(lo, rotated.min(0), out=lo)
+            np.maximum(hi, rotated.max(0), out=hi)
+            continue
         row_block = max(1, 32768 // len(points))
         for row in range(0, len(poses), row_block):
             posed = _posed_points(points, poses[row:row + row_block])
             np.minimum(lo, posed.min((0, 1)), out=lo)
             np.maximum(hi, posed.max((0, 1)), out=hi)
+    if shared_orientation:
+        lo = poses[:, :3].min(0) + lo
+        hi = poses[:, :3].max(0) + hi
     return lo, hi
 
 
@@ -185,7 +194,9 @@ class SoftScene:
                 # Collisions between distant hash cells are distance filtered.
                 diameter = configs[key].get("particle_size", .01 if key == "pbd" else .02)
                 cell = configs[key].get("hash_grid_cell_size") or diameter * (1.25 if key == "pbd" else 2.)
-                cells = max(8, math.ceil((24 * n)**(1 / 3)))
+                # Do not grow beyond the old 0.32 m allocation for large
+                # capacities unless fewer than eight cells fit each axis.
+                cells = max(8, min(math.ceil(.32 / cell), math.ceil((24 * n)**(1 / 3))))
                 configs[key]["hash_grid_res"] = (cell * (cells - .125),) * 3
         if particle_bounds["mpm"]:
             # Dense per-env MPM grid: bound it from the sampled material, not parked rigid poses.
