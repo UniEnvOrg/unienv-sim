@@ -352,6 +352,11 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
         return SceneSample("build", ids, pack(self._scene_values))
 
+    def sampled_splat_poses(self, rows=None):
+        """Current world-space splat poses in the requested global row order."""
+        index = slice(None) if rows is None else rows
+        return {spec.name: self._scene_values[spec.name]["pose"][index] for spec in self.scene.splats}
+
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
         if not self._override_plans.get(asset_key):
@@ -380,6 +385,20 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         pose = (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
         return self.backend.asarray(np.broadcast_to(pose, (nrows, 7)), device=self.device,
                                     dtype=self.state_space[slot][f.ROOT_POSE].dtype)
+
+    @property
+    def is_built(self):
+        """Whether the current simulator build completed."""
+        return self._compiled
+
+    @property
+    def scene_sample_token(self):
+        """An opaque identity for the current build sample; compare with ``is``."""
+        return self._scene_values
+
+    def has_built_asset_override(self, entity):
+        """Whether the native build supplied an effective IR for this asset key."""
+        return entity in self._built_asset_irs
 
     def asset_ir(self, entity: str):
         """Canonical IR (including build-time instance scale where supported), for an entity or ``slot/choice``.

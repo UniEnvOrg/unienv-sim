@@ -700,7 +700,17 @@ class AssetHandle:
             self._results.clear()
         return self
 
-    def _representation(self):
+    def cached_artifacts(self):
+        """Yield (target, proxy, result) for exports already resolved by this handle."""
+        for (target, proxy), entry in self._results.items():
+            yield target, proxy, entry[0] if isinstance(entry, tuple) else entry
+
+    @property
+    def used_native(self):
+        """Whether the resolved file was native, or None before target resolution."""
+        return self._used_native
+
+    def representation_key(self):
         """Build-time identity, independent of how the consumer justified the choice."""
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
         if self._choice is not None:
@@ -708,6 +718,8 @@ class AssetHandle:
             material = self.ir.content_hash() if self._material_resolver is not None else None
             return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
+
+    _representation = representation_key  # transitional alias for third-party callers
 
     def _result(self, target, proxy):
         native = target.strip().lower().lstrip(".") if target is not None else None

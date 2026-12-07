@@ -98,7 +98,7 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
         for entity, handle in handles.items():
             if handle.needs_variant_resolution:
                 handle.prepare()
-                signature.append(handle._representation())
+                signature.append(handle.representation_key())
         backdrop = backdrops.get(variant)
         if backdrop is not None:
             # An instance shares its static geometry across variants. HDRIs are
@@ -106,7 +106,7 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
             geometry = instance_backdrop(backdrop)
             signature.append(backdrop.selection.index if "mesh_pose" in geometry or "splat" in geometry else None)
             if backdrop.handle is not None:
-                signature.append(backdrop.handle._representation())
+                signature.append(backdrop.handle.representation_key())
                 handles = by_variant[variant] = Assets({**handles, BACKDROP: backdrop.handle}, "render")
         groups.setdefault(tuple(signature), []).append(variant)
     return tuple(tuple(group) for group in groups.values()), by_variant

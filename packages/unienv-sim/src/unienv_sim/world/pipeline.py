@@ -418,6 +418,24 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                 del frames[key]
                 del selected[name, key]
 
+    def render_with_rows(self, outputs, mask=None):
+        """Draw explicit camera outputs and return images plus their global row indices."""
+        return self._render(outputs, mask)
+
+    def visual_asset_sets(self):
+        """Iterate built visual asset handles by the routed consumer."""
+        consumers = tuple(f"{backend}.{variant}" for backend, variants in self._asset_variants.items() for variant in variants)
+        yield from ((f"{backend}.{variant}", assets) for backend, variants in self._asset_variants.items()
+                    for variant, assets in variants.items())
+        for backend, (_, visual) in self._assets.items():
+            if not any(key.startswith(f"{backend}.") for key in consumers):
+                yield backend, visual
+
+    def asset_manifests(self, describe):
+        """Build a per-consumer visual manifest using a caller's handle serializer."""
+        return {consumer: {entity: describe(handle) for entity, handle in assets.items()}
+                for consumer, assets in self.visual_asset_sets()}
+
     def render(self, cameras: Sequence[str], mask: Any = None) -> RenderOutputs:
         """Render specified cameras in one call per backend; split outputs honor render_mask."""
         return self._render({camera: self._routes[camera] for camera in cameras}, mask)[0]
