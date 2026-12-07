@@ -362,6 +362,60 @@ def test_stream_send_timeout_bounds_stalled_peer():
         reader.close()
 
 
+def test_websocket_send_timeout_closes_stalled_transport():
+    from socket import SHUT_RDWR
+    from threading import Event
+    from types import SimpleNamespace
+    from unienv_sim.remote.launch import _bound_websocket_send
+
+    closed = Event()
+
+    def shutdown(how):
+        assert how == SHUT_RDWR
+        closed.set()
+
+    def send(parts, size):
+        closed.wait(3.)
+
+    transport = SimpleNamespace(send_timeout=.03, send=send,
+                                connection=SimpleNamespace(socket=SimpleNamespace(shutdown=shutdown)))
+    _bound_websocket_send(transport)
+    with pytest.raises(TimeoutError, match="WebSocket send"):
+        transport.send((b"x",), 1)
+    assert closed.is_set()
+
+
+def test_hung_owned_host_is_killed_and_reaped(tmp_path):
+    import os
+    import signal
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+    from unienv_sim.remote.launch import Session
+
+    if os.name != "posix":
+        pytest.skip("requires POSIX process-group cleanup")
+    ready = tmp_path / "hung-ready"
+    program = ("import pathlib, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+               "pathlib.Path(sys.argv[1]).touch(); time.sleep(60)")
+    proc = subprocess.Popen([sys.executable, "-c", program, str(ready)], stdin=subprocess.PIPE,
+                            start_new_session=True)
+    session = Session.__new__(Session)
+    session.client = session.container = session.log = session.directory = None
+    session.process = proc
+    try:
+        deadline = monotonic() + 5.
+        while not ready.exists() and monotonic() < deadline:
+            sleep(.01)
+        assert ready.exists()
+        session.close()
+        assert proc.returncode == -signal.SIGKILL
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=2.)
+
+
 def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     from types import SimpleNamespace
     from unienv_sim.remote import launch
