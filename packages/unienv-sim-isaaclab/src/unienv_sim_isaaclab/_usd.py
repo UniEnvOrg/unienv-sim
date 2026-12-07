@@ -1,0 +1,155 @@
+"""Composition of role-specific USD assets into the Isaac Lab stage."""
+import math
+
+from pxr import Gf, Usd, UsdGeom, UsdPhysics
+
+from unienv_sim import Pose
+from unienv_sim.assets.exporters.usd import set_joint, transform
+from unienv_sim.assets.exporters._common import token
+from unienv_sim.assets.ir import Plane
+
+from ._binding import bound, drive_plan
+
+
+def _source_names(mapping, name):
+    return {name, *(src for src, dest in mapping.items() if dest == name)}
+
+
+def find_links(stage, root, handle):
+    """Resolve source names (or the core exporter's canonical link metadata)."""
+    prims = [p for p in Usd.PrimRange(root) if p.IsA(UsdGeom.Xformable)]
+    links = {}
+    for link in handle.ir.links:
+        names = _source_names(handle.body_map, link.name)
+        matches = [p for p in prims if p.GetDisplayName() in names or p.GetName() in names]
+        tagged = [p for p in matches if p.GetCustomDataByKey("unienvSimLink") or p.HasAPI(UsdPhysics.RigidBodyAPI)]
+        matches = tagged or matches
+        if len(matches) != 1:
+            raise ValueError(f"Expected one USD link for {link.name!r} under {root.GetPath()}; found {len(matches)}")
+        links[link.name] = matches[0]
+    return links
+
+
+def open_asset(handle):
+    path = handle.file("usd")
+    asset = Usd.Stage.Open(str(path))
+    if not asset or not asset.GetDefaultPrim():
+        raise ValueError(f"USD asset requires a default prim: {path}")
+    if UsdGeom.GetStageUpAxis(asset) != UsdGeom.Tokens.z or UsdGeom.GetStageMetersPerUnit(asset) != 1:
+        raise ValueError(f"USD asset must be Z-up and authored in metres: {path}")
+    return str(path), asset
+
+
+def set_pose(prim, values):
+    xf = UsdGeom.Xformable(prim)
+    t = xf.GetTranslateOp() or xf.AddTranslateOp()
+    q = xf.GetOrientOp() or xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble)
+    t.Set(Gf.Vec3d(*map(float, values[:3])))
+    w, x, y, z = map(float, values[3:])
+    if q.GetPrecision() == UsdGeom.XformOp.PrecisionDouble:
+        q.Set(Gf.Quatd(w, x, y, z))
+    else:
+        q.Set(Gf.Quatf(w, x, y, z))
+    xf.SetXformOpOrder([t, q])
+
+
+def spawn_physics(stage, base, handle, pose, fixed):
+    source, asset = open_asset(handle)
+    prim = UsdGeom.Xform.Define(stage, base).GetPrim()
+    transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
+    root = stage.DefinePrim(base + "/Asset", "Xform")
+    root.GetReferences().AddReference(source)
+    links = find_links(stage, root, handle)
+    canonical_root = links[handle.ir.root]
+    articulated = bool(handle.ir.movable_joints)
+    prims = list(Usd.PrimRange(root))
+    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
+                    and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
+    if articulated:
+        for p in roots:
+            p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
+        spare = base + "/BaseJoint"
+        for native in fixed_joints:
+            native.GetPrim().SetActive(False)
+        if fixed:
+            anchor = UsdPhysics.FixedJoint.Define(stage, spare)
+            set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
+            UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
+        else:
+            UsdPhysics.ArticulationRootAPI.Apply(root)
+        joints = {}
+        servos = drive_plan(handle.ir)
+        for p in prims:
+            if not p.IsA(UsdPhysics.Joint):
+                continue
+            name = p.GetDisplayName() or p.GetName()
+            for j in handle.ir.movable_joints:
+                if name in _source_names(handle.joint_map, j.name):
+                    joints[j.name] = p.GetName()
+            # The plugin owns drive dispatch, including multiple actuators per joint.
+            # Remove authored drives so they cannot apply an extra/pseudo target.
+            for axis in ("angular", "linear"):
+                if p.HasAPI(UsdPhysics.DriveAPI, axis):
+                    p.RemoveAPI(UsdPhysics.DriveAPI, axis)
+            j = next((j for j in handle.ir.movable_joints if joints.get(j.name) == p.GetName()), None)
+            if j is not None and j.type in ("revolute", "continuous", "prismatic"):
+                a = servos.get(j.name)
+                angular = j.type != "prismatic"
+                factor = math.pi / 180 if angular else 1.
+                drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
+                drive.CreateTypeAttr("force")
+                drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
+                drive.CreateDampingAttr((j.damping + (a.kd if a else 0.)) * factor)
+                drive.CreateTargetPositionAttr(0.)
+                drive.CreateTargetVelocityAttr(0.)
+                drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
+        if set(joints) != {j.name for j in handle.ir.movable_joints}:
+            raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
+    else:
+        joints = {}
+        if len(links) != 1 and not fixed:
+            raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
+        if not fixed:
+            UsdPhysics.RigidBodyAPI.Apply(canonical_root).CreateKinematicEnabledAttr(False)
+        else:
+            for p in links.values():
+                if p.HasAPI(UsdPhysics.RigidBodyAPI):
+                    p.RemoveAPI(UsdPhysics.RigidBodyAPI)
+    # The portable exporter represents planes as meshes so non-physics USD
+    # readers can open them. Newton/MJWarp needs a genuine analytic plane.
+    for link in handle.ir.links:
+        for i, g in enumerate(link.collisions):
+            if not isinstance(g.geometry, Plane):
+                continue
+            collider = stage.GetPrimAtPath(links[link.name].GetPath().AppendChild(f"C{i}_{token(g.name)}"))
+            if collider and collider.IsA(UsdGeom.Mesh) and collider.HasAPI(UsdPhysics.CollisionAPI):
+                collider.SetTypeName("Plane")
+                plane = UsdGeom.Plane(collider)
+                plane.CreateAxisAttr("Z")
+                w, h = g.geometry.size
+                plane.CreateWidthAttr(float(w))
+                plane.CreateLengthAttr(float(h))
+                collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
+    # Trust the render role for visuals, never duplicate physics-source visuals.
+    for p in prims:
+        if p.IsA(UsdGeom.Gprim) and not p.HasAPI(UsdPhysics.CollisionAPI):
+            UsdGeom.Imageable(p).MakeInvisible()
+    return root, links, joints
+
+
+def attach_visuals(stage, handle, destinations, labels):
+    from isaaclab.sim.utils.semantics import add_labels
+
+    file, asset = open_asset(handle)
+    source = find_links(asset, asset.GetDefaultPrim(), handle)
+    for key, parent in destinations.items():
+        for i, child in enumerate(source[key].GetChildren()):
+            # Avoid importing nested child links, physics geometry or another articulation.
+            if child.GetCustomDataByKey("unienvSimLink") or child.HasAPI(UsdPhysics.RigidBodyAPI):
+                continue
+            if not child.IsA(UsdGeom.Gprim) or child.HasAPI(UsdPhysics.CollisionAPI):
+                continue
+            target = stage.DefinePrim(f"{parent.GetPath()}/Visual_{i}")
+            target.GetReferences().AddReference(file, child.GetPath())
+            add_labels(target, [labels[key]], "class")

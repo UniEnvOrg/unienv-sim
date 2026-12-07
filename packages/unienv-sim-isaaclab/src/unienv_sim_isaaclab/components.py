@@ -1,0 +1,137 @@
+"""Batched native contact forces and runtime inertial properties."""
+import re
+
+import torch
+from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
+from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
+
+
+class Contact(ContactContract):
+    after_reload_priorities = {0}
+
+    def __init__(self, world, name, entity, bodies=None):
+        self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
+        world._contact_nodes.append(self)
+
+    def configure(self, paths):
+        from isaaclab.sensors import ContactSensorCfg
+        from isaaclab.utils import instantiate
+
+        selectors = self.bodies if self.bodies is not None else tuple(paths)
+        selectors = (selectors,) if isinstance(selectors, str) else selectors
+        matches = {pattern: [name for name in paths if re.fullmatch(pattern, name) or pattern == name]
+                   for pattern in selectors}
+        if any(not names for names in matches.values()):
+            raise ValueError(f"Unknown contact body for {self.entity!r}: {selectors}")
+        selected = {name for names in matches.values() for name in names}
+        self._names = tuple(name for name in paths if name in selected)
+        self._sensors = [instantiate(ContactSensorCfg(prim_path=paths[name], update_period=0.)) for name in self._names]
+
+    def after_reload(self, *, priority=0, mask=None):
+        space = BoxSpace(self.backend, low=-torch.inf, high=torch.inf, dtype=torch.float32, device=self.device,
+                         shape=(self.world.batch_size, len(self._names), 3), metadata=proprio_metadata(
+                             frame="world", body_names=list(self._names), units=["N"] * 3))
+        self.observation_space = DictSpace(self.backend, {"net_force": space}, device=self.device)
+
+    def get_observation(self, mask=None):
+        rows = self.world._rows(mask)
+        if not len(rows) or not self.world._did_step:
+            force = torch.full((len(rows), len(self._names), 3), torch.nan, device=self.device)
+        else:
+            force = torch.cat([sensor.data.net_forces_w.torch[rows] for sensor in self._sensors], dim=1)
+            force[~self.world._valid_contacts[rows]] = torch.nan
+        return {"net_force": force}
+
+
+class BodyProperties(BodyPropertiesContract):
+    def __init__(self, world, name="body_properties"):
+        self.world, self.name = world, name
+
+    def _binding(self, entity, prop):
+        bind = self.world._rigids[entity]
+        if prop not in {"mass", "friction", "restitution"} or bind.native is None:
+            raise NotImplementedError(f"{self.world.backend_name}: {prop!r} edits need a native rigid body")
+        return bind.native, bind.index.native_body_ids
+
+    def _materials(self, native, body_ids, prop):
+        import warp as wp
+
+        view = native.root_view
+        if self.world.kit:
+            if hasattr(view, "link_paths"):
+                counts = [self.world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
+                          for path in view.link_paths[0]]
+                if sum(counts) != view.max_shapes:
+                    raise ValueError(f"{self.world.backend_name}: inconsistent PhysX collider topology")
+                groups = [range(sum(counts[:i]), sum(counts[:i+1])) for i in body_ids]
+            else:
+                groups = [range(view.max_shapes)]
+            data = wp.to_torch(view.get_material_properties())
+            channels = (0, 1) if prop == "friction" else (2,)
+        else:
+            model = self.world.native.physics_manager.get_model()
+            attribute = {"friction": "shape_material_mu", "restitution": "shape_material_restitution"}[prop]
+            data = wp.to_torch(view.get_attribute(attribute, model)[:, 0])[..., None]
+            groups = [view.body_shapes[i] for i in body_ids]
+            channels = (0,)
+        return data, groups, channels
+
+    def get(self, entity, prop, mask=None):
+        native, cols = self._binding(entity, prop)
+        rows = self.world._rows(mask)
+        if prop == "mass":
+            return native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
+        data, groups, channels = self._materials(native, cols, prop)
+        selected = data[rows.to(data.device), :, channels[0]]
+        values = torch.stack([selected[:, list(group)].mean(dim=1) if len(group) else selected.new_zeros(len(rows))
+                              for group in groups], dim=-1)
+        return values.to(self.world.device)
+
+    def set(self, entity, prop, values, mask=None):
+        native, cols = self._binding(entity, prop)
+        w = self.world
+        rows = w._rows(mask)
+        values = w._array(values).contiguous()
+        if values.shape != (len(rows), len(cols)) or not torch.isfinite(values).all() or (values < 0).any():
+            raise ValueError(f"Expected nonnegative {prop} with shape (selected envs, canonical bodies)")
+        if not len(rows):
+            return
+        if prop != "mass":
+            if prop == "restitution" and (values > 1).any():
+                raise ValueError("Restitution must lie in [0, 1]")
+            import warp as wp
+
+            data, groups, channels = self._materials(native, cols, prop)
+            if any(not len(group) for group in groups):
+                raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
+            indices = rows.to(data.device)
+            values = values.to(data.device)
+            if w.kit and prop == "restitution" and (data[indices, :, 2] < 0).any():
+                raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
+            for column, group in enumerate(groups):
+                idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
+                for channel in channels:
+                    data[indices[:, None], idx, channel] = values[:, column, None]
+            if w.kit:
+                native.root_view.set_material_properties(wp.from_torch(data.contiguous()),
+                                                         wp.from_torch(indices.int().contiguous()))
+            else:
+                from newton import ModelFlags
+
+                w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
+            return
+        self._set_mass(native, cols, rows, values)
+
+    def _set_mass(self, native, cols, rows, values, *, scale_inertia=True):
+        if (values <= 0).any():
+            raise ValueError("Mass must be strictly positive")
+        old_mass = native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
+        if (old_mass <= 0).any():
+            raise NotImplementedError(f"{self.world.backend_name}: cannot scale inertia for a massless body")
+        inertia = native.data.body_inertia.torch[rows][:, list(cols)].reshape(*values.shape, 9)
+        new_inertia = (inertia * (values / old_mass)[..., None]).contiguous() if scale_inertia else None
+        body_ids = self.world._ids_tensor(cols)
+        native.set_masses_index(masses=values.contiguous(), body_ids=body_ids, env_ids=rows)
+        if new_inertia is not None:
+            native.set_inertias_index(inertias=new_inertia, body_ids=body_ids, env_ids=rows)
