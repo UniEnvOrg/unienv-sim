@@ -26,3 +26,17 @@
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: MJX adds a differentiable solver loop or custom reverse-mode derivative for the affected paths.
   probe: null
+- feature: physics.collision.cylinder_box
+  rung: refused
+  fallback: Use a backend with native cylinder-box contact, or opt in to a different collider.
+  reason: MJX JAX rejects the cylinder-box pair while lowering the loaded model (reproduced on Menagerie Unitree Go2).
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX JAX implements cylinder-box narrowphase contact.
+  probe: null
+- feature: physics.static_only_model
+  rung: refused
+  fallback: Use MuJoCo for a static-only physics world or load the object into an articulated scene.
+  reason: MJX JAX's forward scan rejects models with zero DOFs (reproduced on the known-box fixture).
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX JAX can forward and step a model with no DOFs.
+  probe: null

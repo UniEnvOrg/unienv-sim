@@ -33,3 +33,10 @@
   checked_with: {isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
+- feature: asset_parity.cooked_collision_readback
+  rung: refused
+  fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
+  reason: The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
+  probe: null

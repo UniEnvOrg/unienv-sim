@@ -40,3 +40,10 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: A native rod law exposes independent axial and bending elasticity (rather than prescribing segment lengths).
   probe: null
+- feature: asset_parity.dry_friction_transient
+  rung: approximated
+  fallback: Compare the native friction effort bound separately from an ideal stick–slip transient.
+  reason: MuJoCo solves dry friction as a regularized constraint. On Menagerie Talos, changing only friction impedance in an isolated diagnostic moved the native one-step delta from 0.00837 to 0.00330 rad/s (ideal IR oracle 0.00335 rad/s), without changing the authored friction bound.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.
+  probe: null

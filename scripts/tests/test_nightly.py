@@ -207,12 +207,22 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     args.reports_dir.mkdir()
     snapshot = args.reports_dir / "isaaclab.json"
     snapshot.write_text("previous evidence")
-    specs = {name: {"physics": name != "blender", "renderers": []} for name in nightly.DEFAULT_ENVS}
+    specs = {name: {"physics": name != "blender", "renderers": [], "verified_with": {name: "1"}}
+             for name in nightly.DEFAULT_ENVS}
     for physics, selection in args.pairs:
         renderer, variant = selection.split(".")
         specs[renderer]["renderers"].append(variant)
     monkeypatch.setattr(nightly, "full_specs", lambda *_: specs)
-    monkeypatch.setattr(nightly, "run_assets", lambda *_: [])
+    loaded = {"name": "asset-loaded-mjx", "status": "deferred", "reason": "busy", "backend": "mjx",
+              "log": "asset-loaded-mjx.log", "seconds": 0., "wait_seconds": 60.}
+    monkeypatch.setattr(nightly, "run_assets", lambda *_: [loaded])
+    advisory = "mujoco: mujoco 1 → 2; new release → rescan docs/backends/upstream/mujoco.yaml"
+
+    def check_upstream(directory, python, env, discovered):
+        assert discovered == specs
+        return [advisory]
+
+    monkeypatch.setattr(nightly, "upstream_advisories", check_upstream)
 
     def defer(name, command, cwd, env, args, *, gpu):
         return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
@@ -223,5 +233,70 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     outcome = nightly.load_json(directory / "summary.json")
     assert outcome["status"] == "deferred" and not outcome["failures"] and not outcome["regressions"]
     assert outcome["backends"]["isaaclab"]["drift"]["status"] == "deferred"
+    assert outcome["backends"]["mjx"]["checks"][loaded["name"]] == "deferred"
+    assert loaded["name"] not in outcome["backends"]["isaaclab"]["checks"]
+    assert outcome["upstream_advisories"] == [advisory]
+    assert f"## Upstream releases (advisory)\n\n- {advisory}" in (directory / "summary.md").read_text()
     assert snapshot.read_text() == "previous evidence" and len(list(args.reports_dir.iterdir())) == 1
     assert "DEFERRED nightly" in capsys.readouterr().out
+
+
+def test_release_check_receives_spec_versions_and_timeout_is_advisory(tmp_path, monkeypatch):
+    specs = {"mujoco": {"physics": True, "verified_with": {"mujoco": "4.0.1"}},
+             "blender": {"physics": False, "verified_with": {"bpy": "5.2.0"}}}
+
+    def check_output(command, *, input, cwd, env, text, timeout, stderr):
+        assert json.loads(input) == {name: row["verified_with"] for name, row in specs.items()}
+        assert command[0] == sys.executable and "from upstream_releases import release_check_lines" in command[2]
+        assert cwd == tmp_path and "PYTHONPATH" in env and text and 0 < timeout <= 30
+        raise nightly.subprocess.TimeoutExpired(sys.executable, timeout)
+
+    monkeypatch.setattr(nightly.subprocess, "check_output", check_output)
+    lines = nightly.upstream_advisories(tmp_path, sys.executable, {"PYTHONPATH": ""}, specs)
+    assert len(lines) == 1 and "Upstream release check unavailable" in lines[0] and "timed out" in lines[0]
+
+
+def test_loaded_parity_is_strict_and_uses_named_host_and_gpu(tmp_path, monkeypatch):
+    args = nightly.parse_args(["--python", "mjx=alternate-mjx", "--corpus-source", str(tmp_path / "corpus")])
+    package = nightly.make_hosted_fixture(tmp_path)
+
+    def execute(label, command, cwd, env, args, *, gpu):
+        assert label == "asset-loaded-mjx" and cwd == tmp_path and gpu == nightly.need("mjx")
+        assert command[:5] == [args.interpreters["mujoco"], "-m", "unienv_sim", "assets", "parity"]
+        assert package in command
+        assert command[command.index("--host-env") + 1] == "mjx=alternate-mjx"
+        assert command[command.index("--backends") + 1] == "mjx"
+        assert "--require-coverage" in command and command[command.index("--device") + 1] == "cuda:0"
+        assert env["JAX_PLATFORMS"] == "cuda"
+        sources = [command[i+1] for i, arg in enumerate(command) if arg == "--source"]
+        assert sources == [*(nightly.CORPUS_FIXTURE / name for name in nightly.CORPUS_SUBSET), tmp_path / "corpus"]
+        rows = [{"source": str(p), "status": "passed", "backend": "mjx"}
+                for p in [*sources[:-1], package / "manifest.json"]]
+        rows[0]["status"] = "incomplete"
+        nightly.write_json(command[command.index("--out") + 1],
+                           {"schema": 1, "reports": rows, "failed": 0, "incomplete": 1})
+        return {"status": "passed"}  # refuse incomplete evidence even on a zero exit
+
+    monkeypatch.setattr(nightly, "execute", execute)
+    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mjx",
+                                   {"physics_devices": ["cpu", "cuda"]}, [package])
+    assert row["backend"] == "mjx" and row["status"] == "failed" and row["assets"] == 4
+    assert "1 incomplete" in row["reason"]
+
+
+def test_loaded_parity_uses_an_explicit_interpreter_and_rejects_empty_reports(tmp_path, monkeypatch):
+    args = nightly.parse_args(["--python", f"mujoco={sys.executable}"])
+    package = nightly.make_hosted_fixture(tmp_path)
+
+    def execute(label, command, cwd, env, args, *, gpu):
+        assert command[0] == Path(sys.executable)
+        assert "--host-env" not in command and command[command.index("--device") + 1] == "cpu"
+        assert gpu is None
+        nightly.write_json(command[command.index("--out") + 1],
+                           {"schema": 1, "reports": [], "failed": 0, "incomplete": 0})
+        return {"status": "passed"}
+
+    monkeypatch.setattr(nightly, "execute", execute)
+    row = nightly.loaded_asset_job(tmp_path, args.interpreters["mujoco"], {}, args, "mujoco",
+                                   {"physics_devices": ["cpu"]}, [package])
+    assert row["status"] == "failed" and "missing or inconsistent" in row["reason"]
