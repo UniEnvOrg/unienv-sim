@@ -23,6 +23,7 @@ def _backend(name, world, extra, renderer, lighting):
         physics=PhysicsRole(factory, PhysicsCapabilities(
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendons=True, loop_closures=True,
+            actuator_kinds=frozenset({"position", "velocity", "effort"}),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
                                            | ({"limits", "rest_interval"} if renderer == "warp" else set())),
             mimic_forms=frozenset({"affine_scalar"}),

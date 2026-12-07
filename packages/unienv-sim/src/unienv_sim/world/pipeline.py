@@ -89,7 +89,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                     if route != rgb_route:
                         continue
                     raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
-                                     "route it to a rigid-only renderer")
+                                     "this output needs a separate rigid-only route")
                 raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
