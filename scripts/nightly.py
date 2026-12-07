@@ -247,11 +247,12 @@ def source_overlay(directory):
     return [directory, *sources]
 
 
-def conformance_report(backend, report_path, job):
+def conformance_report(backend, report_path, job, *, require_gpu=False):
     job["skips"] = []
+    report = None
     try:
         report = load_json(report_path)
-        if report["schema_version"] != 1:
+        if not isinstance(report, dict) or report.get("schema_version") != 1:
             raise ValueError("unrecognized conformance report schema")
         results = report["results"]
         counts = dict(Counter(row["outcome"] for row in results))
@@ -262,15 +263,25 @@ def conformance_report(backend, report_path, job):
                         if row["outcome"] == "skipped"]
         if any(not r["reason"] for r in job["skips"]):
             raise ValueError("one or more skips have no diagnostic reason")
-        if not report["backends"][backend]["enabled"]:
+        spec = report["backends"][backend]
+        if not spec["enabled"]:
             raise ValueError("backend not enabled")
         if (report["exit_code"] or report["collection_errors"] or report["discovery_error"]
                 or not counts.get("passed") or counts.keys() - {"passed", "skipped"}):
             raise ValueError(f"conformance report failed: {counts} (pytest exit {report['exit_code']})")
-        return report
+        role = spec["spec"].get("render")
+        if role:
+            cap = role["capabilities"]
+            expected = {f"{backend}.{v}" for v in cap["renderers"]}
+            exercised = {row["renderer"] for row in report.get("graphics_paths", []) if row.get("outcome") == "passed"}
+            if missing := expected - exercised:
+                raise ValueError(f"no passing projection for {', '.join(sorted(missing))}")
+            if require_gpu and not any(row.get("render_device") not in (None, "cpu") and row.get("outcome") == "passed"
+                                       for row in report.get("graphics_paths", [])):
+                raise ValueError("no GPU drawing path passed")
     except (KeyError, TypeError, OSError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
-        return None
+    return report if isinstance(report, dict) and report.get("schema_version") == 1 else None
 
 
 def full_specs(directory, cpu_python, env):
@@ -385,6 +396,7 @@ def job_environment(directory, args):
                PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="0", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
                PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
+               UNIENV_BLENDER_THREADS="2",
                WARP_CACHE_PATH=os.environ.get("WARP_CACHE_PATH", str(Path.home() / ".cache/unienv_sim/nightly-warp")))
     env.pop("PYTEST_ADDOPTS", None)
     env.pop("UNIENV_SIM_DISABLE", None)
@@ -416,14 +428,14 @@ def run_assets(directory, python, env, args):
                              "--workers", "1"], directory, env, args)
         job.update(report=output.name)
         jobs.append(job)
-    # The small bundled corpus is deterministic, offline and independently
-    # exercises kinematic, rigid/contact and articulated export/re-import.
+    # Check export/re-import of an offline subset and load the generated
+    # MJCF and USD with their native readers in the CPU interpreter.
     name = "asset-corpus"
     output = directory / (name + ".json")
     fixture = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
-    command = [python, "-m", "unienv_sim.assets.corpus", "--out", output, "--workers", "1", "--through", "reimport",
-               "--combined-only", "--source", f"bundled={fixture}", "--pattern", "bundled=box.urdf",
-               "--pattern", "bundled=arm.xml", "--pattern", "bundled=free_base.xml"]
+    command = [python, "-m", "unienv_sim.assets.corpus", "--out", output, "--workers", "1", "--through", "load",
+               "--backend", "mujoco", "--backend", "usd", "--combined-only", "--source", f"bundled={fixture}",
+               "--pattern", "bundled=box.urdf", "--pattern", "bundled=arm.xml", "--pattern", "bundled=free_base.xml"]
     for i, path in enumerate(args.corpus_source):
         command.extend(("--source", f"extra{i}={path.absolute()}"))
     job = execute(name, command, directory, env, args)
@@ -472,16 +484,10 @@ def run(args, directory):
             command += ["--drift-anchor", "mujoco", "--anchor-subprocess", "--anchor-python", cpu_python]
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
-        job = execute(name, command, directory, env, args, gpu=True)
+        runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
+        job = execute(name, command, directory, runtime_env, args, gpu=True)
         job.update(timestamp=now(), source_commit=source, report=report.name)
-        raw[name] = conformance_report(name, report, job)
-        # Preserve a real failing report for publishing, even if pytest returned
-        # zero (Kit can overwrite the pytest exit code during native shutdown).
-        if raw[name] is None and report.exists():
-            try:
-                raw[name] = load_json(report)
-            except (OSError, ValueError):
-                pass
+        raw[name] = conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
         if name in DRIFT_CANDIDATES:
             try:
@@ -502,13 +508,15 @@ def run(args, directory):
         label = f"pair-{physics}+{renderer}"
         path = directory / f"{label}.json"
         job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
-                              "--renderer-python", interpreters[backend], "--report", path], directory, env, args, gpu=True)
+                              "--renderer-python", interpreters[backend], "--report", path], directory,
+                      {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=True)
         job.update(physics=physics, renderer=renderer, report=path.name)
         if job["status"] == "passed":
             try:
                 evidence = load_json(path)
                 if evidence["status"] != "passed" or evidence["physics"] != physics or evidence["renderer"] != renderer:
                     raise ValueError("missing passing evidence for this pairing")
+                job["deformable"] = evidence["deformable"]["status"]
             except (KeyError, OSError, TypeError, ValueError) as exc:
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
@@ -538,7 +546,7 @@ def run(args, directory):
         for name, job in suites.items():
             write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
         write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "timestamp": started, "pairs": [
-            {"physics": p["physics"], "renderer": p["renderer"], "status": p["status"]} for p in pairings]})
+            {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]
     print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
@@ -567,7 +575,8 @@ def main(argv=None):
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         detail = short_reason(str(exc) or type(exc).__name__)
         if directory is not None:
-            write_json(directory / "fatal.json", {"schema_version": 1, "status": "failed", "time": now(), "reason": detail})
+            write_json(directory / "summary.json", {"schema_version": 1, "status": "failed", "time": now(), "reason": detail})
+            (directory / "summary.md").write_text(f"# UniEnv Sim verification\n\n**FAILED:** {detail}\n", encoding="utf-8")
         print(f"FAILED nightly: {detail}; regressions: not evaluated")
         return 1
 

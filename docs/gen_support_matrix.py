@@ -303,9 +303,10 @@ if drift:
 
 if pairings:
     w("\n## Verified split pairings\n\n")
-    w("Passing individual rigid-link checks from the last full nightly. This is not an assertion of "
-      "deformable pairing support or of other graphics paths.\n\n")
-    w(table(["Physics", "Hosted renderer"], [[f"`{p['physics']}`", f"`{p['renderer']}`"] for p in pairings]))
+    w("Passing rigid-link checks from the last full nightly. Where both roles advertise cloth support, "
+      "the check also projects stepped and masked cloth vertices. Other geometry and graphics paths are not inferred.\n\n")
+    w(table(["Physics", "Hosted renderer", "Cloth"], [[f"`{p['physics']}`", f"`{p['renderer']}`",
+                                                     "passed" if p.get("deformable") == "passed" else "—"] for p in pairings]))
 
 if testing:
     w("\n## Testing backends\n\n")

@@ -64,7 +64,7 @@ def test_rejects_success_exit_if_kit_report_failed(tmp_path):
               "backends": {"isaaclab": {"enabled": True}}}
     nightly.write_json(path, report)
     job = {"status": "passed", "returncode": 0}
-    assert nightly.conformance_report("isaaclab", path, job) is None
+    assert nightly.conformance_report("isaaclab", path, job) == report
     assert job["status"] == "failed"
 
 
@@ -99,3 +99,14 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     plan = json.loads(capsys.readouterr().out)
     assert set(plan["interpreters"]) == set(nightly.DEFAULT_ENVS)
     assert not (tmp_path / "absent").exists()
+
+
+def test_required_renderer_cannot_hide_in_skips(tmp_path):
+    path = tmp_path / "mujoco.json"
+    report = {"schema_version": 1, "exit_code": 0, "results": [{"outcome": "passed", "id": "physics"}],
+              "counts": {"passed": 1}, "collection_errors": [], "discovery_error": None,
+              "backends": {"mujoco": {"enabled": True, "spec": {"render": {"capabilities": {"renderers": ["gl"]}}}}}}
+    nightly.write_json(path, report)
+    job = {"status": "passed"}
+    nightly.conformance_report("mujoco", path, job)
+    assert job["status"] == "failed" and "no passing projection" in job["reason"]

@@ -1,7 +1,45 @@
-"""Measure the projection of a physically stepped rigid link through a split renderer."""
+"""Check stepped rigid geometry and, where supported, cloth in a split renderer."""
 import argparse
 import json
 from pathlib import Path
+
+
+def check_cloth(make, renderer, rows):
+    """Project a deformable surface after stepping and masked vertex motion."""
+    import numpy as np
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.state import fields as f
+
+    sheet = DeformableSpec("sheet", "cloth", ClothGrid((.35, .35), (4, 4)), pose=Pose((0, 0, 1.)))
+    k = Intrinsics(60, 60, 32, 30)
+    cam = CameraSpec("cloth_camera", (88, 60), k, outputs=dict.fromkeys(("depth", "seg_visual"), renderer))
+    world = make(SceneSpec(.01, deformables=[sheet], cameras=[cam]))
+    try:
+        initialize(world)
+        for _ in range(round(.08 / world.world_timestep)):
+            world.step()
+        mask = np.arange(rows) == rows - 1
+        poses = host(world.state(mask=mask)["sheet"][f.VERTEX_POS]).copy()
+        assert 0.85 < poses[..., 2].mean() < .99, "cloth physics did not move the surface"
+        poses[..., 0] += .5
+        world.write_state({"sheet": {f.VERTEX_POS: poses}}, mask=mask)
+        expected = host(world.state(mask=mask)["sheet"][f.VERTEX_POS]).mean(axis=(0, 1))
+        px = round(k.cx + k.fx * expected[0] / expected[2])
+        pipe = world.render_pipeline
+        frame = pipe.render([cam.name], mask=mask)[cam.name]
+        ids = host(frame["seg_visual"])
+        assert ids.shape[0] == 1
+        assert ids[0, 30, 32] == 0, "renderer retained the pre-sync surface"
+        assert pipe.segmentation_labels(cam.name, "visual")[ids[0, 30, px]] == "sheet/surface/surface"
+        depth = float(host(frame["depth"])[0, 30, px])
+        np.testing.assert_allclose(depth, expected[2], atol=.01, rtol=0.)
+        if rows == 2:
+            untouched = pipe.render([cam.name], mask=~mask)[cam.name]
+            assert host(untouched["seg_visual"])[0, 30, 32] != 0, "masked write moved the other cloth"
+        return {"status": "passed", "expected_depth_m": float(expected[2]), "depth_m": depth, "pixel": [px, 30]}
+    finally:
+        world.close()
 
 
 def main():
@@ -32,8 +70,12 @@ def main():
         # its orientation fixed and leave the projection fixture unobstructed.
         scene.objects = [ObjectSpec("marker", asset("box.urdf"), pose=marker.pose), *scene.objects[1:]]
         rows = 2 if caps.batched else 1
-        world = make_world(scene, physics=args.physics, render=backend, num_envs=rows,
-                           render_host=HostConfig(interpreter=args.renderer_python, startup_timeout=450, call_timeout=300))
+
+        def make(scene):
+            return make_world(scene, physics=args.physics, render=backend, num_envs=rows,
+                              render_host=HostConfig(interpreter=args.renderer_python, startup_timeout=450, call_timeout=300))
+
+        world = make(scene)
         initialize(world)
         mask = np.arange(rows) == rows - 1
         if rows == 2:
@@ -75,7 +117,13 @@ def main():
         after = compare()
         assert before["expected_depth_m"] - after["expected_depth_m"] > .04, "physics did not move the tested link"
         assert before["pixel"] != after["pixel"], "projection did not move"
-        output.update(status="passed", before=before, after=after, masked=rows == 2)
+        world.close()
+        world = None
+        cloth = {"status": "not_applicable"}
+        if ("cloth" in get_backend(args.physics).physics.capabilities.deformables and caps.deformable_surfaces
+                and {"depth", "seg_visual"} <= caps.outputs):
+            cloth = check_cloth(make, args.renderer, rows)
+        output.update(status="passed", before=before, after=after, masked=rows == 2, deformable=cloth)
     except Exception as exc:
         output["reason"] = f"{type(exc).__name__}: {exc}"
         raise

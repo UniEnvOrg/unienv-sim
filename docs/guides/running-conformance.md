@@ -78,12 +78,15 @@ snapshot. An isolated conformance invocation remains report-only.
 
 The default parity jobs use the checked-in conformance fixtures and a
 sources-only hosted fixture, plus checked-in asset manifests when present.
-Use `--asset-package` and `--corpus-source` to include other local assets.
+The bundled corpus also opens the generated MJCF and USD in their native
+readers. Use `--asset-package` and `--corpus-source` to include other local
+assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
-rendering is checked by conformance. Add an in-use pair with
-`--pair PHYSICS=RENDERER.VARIANT`; a passing rigid test is not a deformable
-compatibility claim. Blender is always hosted in its own interpreter.
+rendering is checked by conformance. Where both roles advertise cloth surfaces, the
+pairing also projects stepped and masked cloth vertices. Add an in-use pair
+with `--pair PHYSICS=RENDERER.VARIANT`. Blender is always hosted in its own
+interpreter.
 
 **Tiers.** Verified requires passing conformance, no unresolved skips,
 all applicable drift covered and within baseline, and passing scheduled asset
