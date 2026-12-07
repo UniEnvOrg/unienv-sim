@@ -35,8 +35,9 @@ and Nyx render a wider, supersampled centered image and pick the nearest source
 ray for each output pixel. The mask selects returned rows; the native renderer
 can still render a full camera batch. For Nyx RGB with depth and segmentation,
 route those two passes to `genesis.raster`. Segmentation IDs are stable within
-a scene and published as names in the output metadata. Native debug drawing is
-not advertised as a clean separate pass.
+a scene and published as names in the output metadata. For `rgb_debug`, use
+the core depth-tested overlay with RGB and depth outputs; Genesis does not
+provide a separate native debug pass.
 
 **Rigid physics.** State is in canonical IR order; base twists and contact forces
 are in world coordinates. Spherical joints keep their quaternion coordinates.
@@ -57,11 +58,13 @@ Masked state writes and resets are supported; masked structural reload is not.
 
 `Contact` reports per-link net force, NaN on selected rows until a physics step.
 `BodyProperties` sets masked mass (scaling inertia) and friction. Restitution,
-particles, deformables, tendons, splats and native controller overrides are not
-advertised. Scalar joint couplings and point/weld loop constraints are restored
-from IR, not lost in the URDF export. Geometry scaling is uniform and fixed at
-build. Use `Asset.load(..., overrides=...)` for authored asset overrides. Object
-mass/friction values can be sampled per environment and reapplied on reset.
+particles, deformables, tendons and splats are not advertised. The portable
+`EEFPoseController` works through the actuator contract, including its L1 replay
+state; there is no native IK override. Scalar joint couplings and point/weld
+loop constraints are restored from IR, not lost in the URDF export. Geometry
+scaling is uniform and fixed at build. Use `Asset.load(..., overrides=...)` for
+authored asset overrides. Object mass/friction values can be sampled per
+environment and reapplied on reset.
 
 Run the backend-specific regressions and shared conformance kit from the repo:
 

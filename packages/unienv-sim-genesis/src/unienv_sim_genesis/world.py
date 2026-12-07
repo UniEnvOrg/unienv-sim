@@ -77,7 +77,7 @@ class GenesisWorld(SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -307,9 +307,10 @@ class GenesisWorld(SimWorld, Renderer):
                 state[name] = {**alias, f.SLOT_CHOICE: self._choices[name].clone()}
             self._cache = state
         if mask is None:
-            return self._cache
+            return self._with_controller_state(self._cache)
         rows = self._rows(mask)
-        return {entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
+        native = {entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
+        return self._with_controller_state(native, mask)
 
     def _checked(self, fields, rows):
         checked = {}
@@ -331,9 +332,11 @@ class GenesisWorld(SimWorld, Renderer):
         return checked
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
         rows = self._rows(mask)
         updates = self._checked(fields, rows)
         if not len(rows) or not updates:
+            commit_controller()
             return
         changes = {}
         for name, slot in self._slots_by_name.items():
@@ -381,6 +384,7 @@ class GenesisWorld(SimWorld, Renderer):
                     self._park(bind, name, i, rows[~active], capture=True)
         self._valid_contacts[rows] = False
         self._cache = None
+        commit_controller()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         key = TARGETS[kind]

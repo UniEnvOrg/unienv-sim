@@ -28,7 +28,7 @@ class Cameras:
         cap = BACKEND.render.capabilities
         self.routes = {c.name: {key: (selector.partition('.')[2] or cap.renderers[0]) if selector else cap.renderers[0]
                                 for key, selector in c.outputs.items()
-                                if self._is_ours(selector)} for c in scene.cameras}
+                                if key != "rgb_debug" and self._is_ours(selector)} for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for v in route.values()}
         if any(world.device.type not in cap.variants.get(v, cap).devices for v in self.variants):
