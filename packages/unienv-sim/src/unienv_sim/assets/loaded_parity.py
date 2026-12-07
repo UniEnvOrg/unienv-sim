@@ -629,8 +629,13 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
     world = None
     try:
-        world = make_world(scene, physics=backend, device=device, physics_host=host,
-                           render_host=host if cams else None)
+        # A default renderer implicitly fuses a render role even with no
+        # cameras. In a physics-only audit keep that role on the unused
+        # lightweight reference renderer; a render-only transport refusal is
+        # not evidence of a physics failure. A visual audit still uses the
+        # actual backend whenever a visual observation was requested.
+        world = make_world(scene, physics=backend, render=None if cams else 'reference-camera',
+                           device=device, physics_host=host, render_host=host if cams else None)
         initialize(world,seed=seed)
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
