@@ -240,3 +240,15 @@ def test_parked_choices_are_frozen_across_substeps():
         assert (w.state()["slot"]["root_pose"][:, 2] < 1).all()
     finally:
         w.close()
+
+
+@needs_gpu
+def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids():
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})],
+                      splats=[SplatSpec("cloud", "unused.ply")])
+    world = make_world(scene, physics="mjwarp")
+    try:
+        with pytest.raises(ValueError, match="mjwarp.*segmentation.*Gaussian splats.*rigid geom IDs"):
+            world.reload()
+    finally:
+        world.close()

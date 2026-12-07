@@ -52,8 +52,9 @@ world.close()
   rotations, opacity logits and DC color; not USD or higher-order SH). Native
   RGB compositing and occlusion use the full batch; only requested rows are
   returned. Native splat depth is reported at the opacity cutoff, otherwise
-  the depth behind the splats. Segmentation labels rigid geoms only; there is
-  no per-splat native segmentation output. Splat transforms and skyboxes are
+  the depth behind the splats. A segmentation request in a splat scene raises
+  an error: native IDs describe rigid geoms, not the visible splats. Splat
+  transforms and skyboxes are
   established at full reload, not changed per tick.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,

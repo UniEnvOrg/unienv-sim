@@ -120,3 +120,31 @@ micromamba run -n unienv-sim python "$VALIDATE" /path/to/mujoco_menagerie \
 Use a new directory for `WARP_CACHE_PATH` to reproduce the cold measurement.
 Set `UNIENV_SIM_DISABLE` only if another installed development plugin is
 incompatible with this checkout's core.
+
+## Revalidation after merging main `34e6316`
+
+The MuJoCo-family MjSpec assembly now lives in `unienv_sim_mujoco._scene`,
+using the unchanged native `Part` and address-map implementation in
+`unienv_sim_mujoco.model`. `unienv-sim-mjwarp` depends on `unienv-sim-mujoco`;
+neither simulator is imported during plugin discovery. The newer CPU
+native batch, collision-free parking, copy-on-write model properties, and
+EGL/Vulkan rendering paths are preserved. MJWarp has one render variant,
+so its backend and effective `raytrace` capability tables are identical.
+
+### Upstream limits checked on MuJoCo Warp 4.0.1
+
+- **Splat segmentation:** the native renderer composites splats and supplies
+  opacity-cutoff depth, but its segmentation buffer records the rigid geom
+  hit and no contributing splat or asset ID. A scene with Gaussian splats
+  therefore rejects `seg` requests with a camera-specific diagnostic rather
+  than returning misleading rigid IDs. RGB/depth in splat scenes and rigid
+  segmentation in ordinary scenes continue to work.
+- **Native heterogeneous slots / masked reload:** a live `put_model` probe
+  accepted per-world `geom_rgba` and `body_mass`, but rejected batching
+  `geom_contype`, `geom_conaffinity`, `body_contype`, `body_conaffinity`,
+  `geom_type` and `body_parentid`. Alpha affects ray visibility, not contact.
+  Rigid geometry types, body topology and collision filters are shared by
+  the whole native batch. Replacing a subset's native asset topology would
+  require separate native batches and graph/address remapping, not a masked
+  `reset_data` call. Neither capability is declared; park and full reload
+  remain available.

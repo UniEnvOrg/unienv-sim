@@ -47,9 +47,22 @@ class RayRenderer:
         self._render_views = {}
         self._empty_rows = self._empty_outputs = self._geom_labels = None
 
+    def _check_splat_segmentation(self, camera):
+        if self.scene.splats:
+            raise ValueError(f"mjwarp.raytrace: camera {camera!r} requests segmentation in a scene with Gaussian "
+                             "splats, but MuJoCo Warp 4.0.1 returns only rigid geom IDs. Remove the 'seg' output "
+                             "or render a scene without splats.")
+
     def _build_render(self, sample):
         self._cameras = {c.name: c for c in self.scene.cameras}
         for i, c in enumerate(self._cameras.values()):
+            if "seg" in c.outputs:
+                route = c.outputs["seg"]
+                pipeline = self.render_pipeline
+                if route in {"mjwarp", "mjwarp.raytrace"} or (
+                    route is None and pipeline is not None and pipeline.default == "mjwarp"
+                ):
+                    self._check_splat_segmentation(c.name)
             k = c.intrinsics
             w, h = c.resolution
             if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (
@@ -325,6 +338,9 @@ class RayRenderer:
         return hit
 
     def render(self, requests, mask=None):
+        for name, outputs in requests.items():
+            if "seg" in outputs:
+                self._check_splat_segmentation(name)
         ids = self._ids(mask)
         n = len(ids)
         if self._render_only and not self._synced_rows[ids].all():
