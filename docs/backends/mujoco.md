@@ -70,3 +70,22 @@ See the [support matrix](support-matrix.md#mujoco) for the latest report.
 ```bash
 MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
 ```
+
+### Restitution across MuJoCo-family solvers
+
+MuJoCo CPU and MJWarp use `solref = (-100, -(1+e)/physics_dt)` and
+`solimp = (0.995, 0.995, 0.001, 0.5, 2)` for the portable coefficient `e`.
+The batched impact probe covers `0.1` through `0.99`, sphere and box faces,
+rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
+Rebound still depends on contact geometry, mixing and solver tolerances.
+
+MJX-JAX 4.0.1 did not reproduce the direct-law one-step reversal, so the MJX
+adapter has not adopted this law for portable inputs. Newton's
+[MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
+distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In
+[Newton 1.6.1](https://github.com/newton-physics/newton/releases/tag/v1.6.1),
+`SolverMuJoCo.register_custom_attributes` registers `mujoco:solref`
+(`mjc:solref` in USD) and shape impedance. A CPU import probe retained
+`(-100, -950)` and the impedance above in the compiled Newton-MuJoCo model.
+The UniEnv Isaac Newton adapter does not currently map portable restitution
+through those attributes.
