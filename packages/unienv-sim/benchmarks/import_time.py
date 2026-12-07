@@ -49,12 +49,9 @@ def device_for(backend, device):
     return device or ("cpu" if backend == "mujoco" else "cuda:0")
 
 
-def native(path, backend, device, row, robot):
+def native(path, backend, device, row):
     suffix = Path(path).suffix.lower()
-    if backend in ("mujoco", "mjwarp") and suffix not in (".xml", ".mjcf"):
-        row["skipped"] = f"no native {suffix} loader"
-        return
-    if backend == "genesis" and suffix not in (".xml", ".mjcf", ".urdf"):
+    if suffix not in (".xml", ".mjcf", ".urdf"):
         row["skipped"] = f"no native {suffix} baseline implemented"
         return
     if backend in ("mujoco", "mjwarp"):
@@ -87,7 +84,8 @@ def native(path, backend, device, row, robot):
     try:
         with measure(row, "native_load"):
             scene = gs.Scene(show_viewer=False)
-            morph = (gs.morphs.URDF(file=path, fixed=robot) if suffix == ".urdf"
+            # Both the default RobotSpec and the benchmark's ObjectSpec are fixed-base.
+            morph = (gs.morphs.URDF(file=path, fixed=True) if suffix == ".urdf"
                      else gs.morphs.MJCF(file=path))
             scene.add_entity(morph)
         with measure(row, "native_compile_upload"):
@@ -170,7 +168,7 @@ def run(args):
         if mode == "exports":
             conversions(path, row, args.targets)
         elif mode == "native":
-            native(path, backend, device, row, not args.object)
+            native(path, backend, device, row)
         else:
             world(path, backend, device, row, not args.object)
     except Exception:
