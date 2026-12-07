@@ -41,7 +41,7 @@
   recheck_when: The USD importer preserves the filtered-groups graph directly.
   probe: null
 - feature: performance.warp_camera_pose_transfers
-  rung: native
+  rung: exact
   fallback: Install static camera extrinsics once at build or after an edit; keep scene and image invalidation independent.
   reason: Warp camera rendering is device-side, but the USD frame view used by the camera writes extrinsics through host USD and reads back world poses. An unchanged write is unnecessary; a moved or mounted camera must still update.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}

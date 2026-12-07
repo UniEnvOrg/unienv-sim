@@ -41,7 +41,7 @@
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
   probe: null
 - feature: performance.usd_frame_view_pose_writes
-  rung: native
+  rung: exact
   fallback: Avoid redundant camera pose writes; cache authored split-renderer Xform ops and pack link transforms in one transfer.
   reason: The USD world-space view re-resolves translate/orient attribute handles for every selected prim on each write. A standalone 1,024-prim CPU benchmark with four siblings per parent measured 29.34 to 24.74 ms with validated attribute reuse; unvalidated views must still discover late-authored ops.
   checked_with: {isaaclab: '3.0.0'}
