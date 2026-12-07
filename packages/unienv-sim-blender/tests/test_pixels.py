@@ -171,3 +171,33 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
         assert not pipe.output_metadata('c', 'depth').get('includes_splats', False)
     finally:
         world.close()
+
+
+def test_native_spz_splats_rgb(tmp_path):
+    """Generate a legacy v2 two-splat fixture (RUB, SH degree zero), no encoder dependency."""
+    import gzip
+    import struct
+    from unienv_sim import SplatSpec
+
+    path = tmp_path / 'red-green.spz'
+    n, fractional_bits = 2, 12
+    header = struct.pack('<4sIIBBBB', b'NGSP', 2, n, 0, fractional_bits, 0, 0)
+    positions = [(-.17, 0., 0.), (.17, 0., 0.)]
+    xyz = b''.join(round(p * 2**fractional_bits).to_bytes(3, 'little', signed=True)
+                   for point in positions for p in point)
+    opacity = bytes([254, 254])
+    colors = bytes([207, 48, 48, 48, 207, 48])
+    scales = bytes([112, 112, 112]) * n  # exp(112 / 16 - 10) ≈ 0.05 m
+    rotations = bytes([128, 128, 128]) * n  # identity quaternion (xyz stored, w reconstructed)
+    path.write_bytes(gzip.compress(header + xyz + opacity + colors + scales + rotations, mtime=0))
+    cams = [CameraSpec(variant, (48, 40), Intrinsics(45., 45., 24., 20.), outputs={'rgb': f'blender.{variant}'})
+            for variant in ('cycles', 'eevee')]
+    scene = SceneSpec(.02, cameras=cams, splats=[SplatSpec('spz', str(path), Pose((0, 0, 1.)))],
+                      lighting=Lighting(lights=[], dome=None))
+    frames, metadata = run(scene)
+    for variant, data in frames.items():
+        rgb = data['rgb'][0]
+        red = rgb[18:23, 14:20].mean(axis=(0, 1))
+        green = rgb[18:23, 28:34].mean(axis=(0, 1))
+        assert red[0] > red[1] + 75 and green[1] > green[0] + 75, (variant, red, green)
+        assert metadata[variant]['includes_splats']

@@ -691,7 +691,7 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         matching = world._composed_backends()
     else:
         matching = (world.backend_name, *(world.render_pipeline.renderers if world.render_pipeline else ()))
-    accepted, native_report = compose_nodes(world, nodes, matching)
+    accepted, native_report, host_placements = compose_nodes(world, nodes, matching)
     if getattr(world, "hosted_physics", False):
         from ..components.base import Component
         from ..remote.components import is_hosted_safe
@@ -706,6 +706,16 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         raise ValueError("Exactly one TaskNode may own info['success']")
     if isinstance(world, _ComposedWorld):
         world.freeze_scene()
+    if host_placements:
+        from ..remote.nodes import place_nodes
+
+        try:
+            place_nodes(world, host_placements)
+        except BaseException:
+            world.close()
+            raise
+        world._host_node_report = [dict(declaration.document(), backend=backend, placement="host")
+                                   for declaration, backend in host_placements]
     world._native_node_report = native_report if native_report["nodes"] else None
 
     # CombinedWorldNode chooses the largest requested period as its control rate.

@@ -240,6 +240,8 @@ class SimWorld(World, ABC):
         from copy import deepcopy
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if hosted_nodes := getattr(self, "_host_node_report", None):
+            report["host_nodes"] = hosted_nodes
         if native_nodes := getattr(self, "_native_node_report", None):
             report["native_nodes"] = native_nodes
         if self.scene.deformables:

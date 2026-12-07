@@ -75,3 +75,74 @@ See the [runnable Blender example](../backends/blender.md#example) for an end-to
 ### Sensor nodes
 
 Declare sensor nodes on the client before freezing the world, just as with an in-process build. Their selected registered implementations bind and read on the physics host. At the final physics tick of an environment step, one response carries the completed state and all sensor readings. `world.state()` and the sensor observations reuse that response; there is no per-sensor call. Reset, reload and explicit state writes update or invalidate the cached readings. The host must have the selected sensor providers installed.
+
+### Run configured nodes on the host
+
+`HostNode(provider, name, config)` places an action or observation node next
+to the hosted physics World. Existing nodes passed to `make_env` still run in
+ the task process, as do task rewards and termination. For example:
+
+```python
+from unienv_sim import HostConfig, HostNode, make_env, make_world
+
+world = make_world(scene, physics="mujoco", physics_host=HostConfig())
+env = make_env(world, [
+    HostNode("actuator_target", "targets", {"entity": "arm", "mode": "delta"}),
+    HostNode("joint_state", "joints", {"entity": "arm"}),
+    HostNode("link_pose", "tip", {"entity": "arm", "links": ["tool"]}),
+], direct_return=False)
+```
+
+The built-in IDs `joint_state`, `link_pose`, `root_pose`, `actuator_target`,
+`point_cloud` and `deformable_keypoints` use the corresponding generic node
+contracts. The host returns the final spaces on build, accepts selected node
+actions with the first tick of the control interval, and returns their
+observations with its final tick. Client observers can still request the full
+portable state. The priority order is honored *within* each process; do not
+rely on cross-process ordering between nodes that write the same actuator or
+otherwise share side effects.
+
+A `NodeVariants` entry can contain a `HostNode` declaration instead of a Python
+factory. The named backend must be hosted. For example, the Blender `render`
+provider below runs on the real `bpy.types.Scene`, on the host's main thread:
+
+```python
+from unienv_sim import HostNode, NodeVariants
+
+look = NodeVariants(name="grade", blender=HostNode(
+    "studio_exposure", role="render", config={"variant": "cycles", "exposure_ev": 0.5},
+))
+```
+
+This rebuilds a compositor subgroup with each scene and affects only the RGB
+pass of that variant. A native renderer node needs exactly one matching split
+host. Native handles cannot be sent to the task process. For hosted MuJoCo,
+`NodeVariants(name="clock", mujoco=HostNode("solver_time"))` reads the native
+solver clock for each row.
+
+Additional host providers are installed on the **host**. Register a factory as
+`<backend>.<role>.<provider>` in the `unienv_sim.host_nodes` entry-point group,
+or declare it in the backend role's `host_nodes` mapping. Factories receive
+`(world_or_renderer, name, **config)`. Physics providers return a `WorldNode`
+with action and/or observation spaces; render providers implement
+`after_build()` and optionally `before_render(requests, mask=...)`. The wire
+sends a provider ID and JSON data; it cannot send an import path, function,
+class, or serialized code. Providers must be trusted locally installed code.
+They cannot change the frozen canonical scene. Their private state is not
+restored by L1 checkpoint or physics-free episode replay.
+
+### Measured control-step overhead
+
+One MuJoCo 4.0.1 CPU world in a local host process, four solver workers (one
+for the single row), one 20 ms physics tick per control step. The same delta
+actuator action, joint-state and link-pose nodes ran either in the task process
+or in the host. Median wall time over three warmed trials of 80 steps:
+
+| Environments | Task-side nodes | Host-side nodes | RPCs per step |
+| ---: | ---: | ---: | --- |
+| 1 | 2.87 ms | 1.55 ms | 3 → 1 |
+| 1024 | 9.28 ms | 6.62 ms | 3 → 1 |
+
+The task-side path already shares one state read between observation nodes;
+this comparison does not assume one state round trip per observation. Re-run
+with `python scripts/benchmark_host_nodes.py` in a MuJoCo task environment.

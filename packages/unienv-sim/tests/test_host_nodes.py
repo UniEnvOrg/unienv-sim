@@ -1,0 +1,90 @@
+import numpy as np
+import pytest
+
+from unienv_sim import HostConfig, HostNode, NodeVariants, make_env, make_world
+from unienv_sim.conformance.scenes import arm_scene
+from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
+
+
+@pytest.mark.parametrize('physics', ['reference', 'mujoco'])
+def test_hosted_action_observations_and_masked_reload(physics, monkeypatch):
+    if physics == 'mujoco':
+        pytest.importorskip('mujoco')
+    world = make_world(arm_scene(), physics=physics, num_envs=3, physics_host=HostConfig())
+    control = make_world(arm_scene(), physics=physics, num_envs=3, physics_host=HostConfig())
+    env = other = None
+    try:
+        env = make_env(world, [HostNode('actuator_target', 'act', {'entity': 'arm', 'mode': 'delta'}),
+                               HostNode('joint_state', 'joints', {'entity': 'arm'}),
+                               HostNode('link_pose', 'tip', {'entity': 'arm', 'links': ['lower']})], direct_return=False)
+        other = make_env(control, [ActuatorTargetNode(control, 'act', 'arm', mode='delta'),
+                                   JointStateNode(control, 'joints', 'arm', impl='generic'),
+                                   LinkPoseNode(control, 'tip', 'arm', ['lower'], impl='generic')], direct_return=False)
+        env.reset(); other.reset()
+        original, calls = world._session.call, []
+
+        def spy(op, *args, **kw):
+            calls.append(op)
+            return original(op, *args, **kw)
+
+        monkeypatch.setattr(world._session, 'call', spy)
+        action = {'act': np.array([[.12, 0.], [-.03, 0.], [.09, 0.]])}
+        for _ in range(2):
+            a, b = env.step(action)[0], other.step(action)[0]
+            for node in ('joints', 'tip'):
+                for key in a[node]:
+                    np.testing.assert_allclose(a[node][key], b[node][key], atol=1e-6)
+        assert calls == ['step'] * len(calls) and calls
+        mask = np.array([False, True, False])
+        a, b = env.reset(mask=mask)[1], other.reset(mask=mask)[1]
+        np.testing.assert_array_equal(a['joints']['joint_position'], b['joints']['joint_position'])
+        a, b = env.reset(seed=19, reload=True)[1], other.reset(seed=19, reload=True)[1]
+        np.testing.assert_array_equal(a['joints']['joint_position'], b['joints']['joint_position'])
+    finally:
+        (env or world).close()
+        (other or control).close()
+
+
+def test_hosted_native_mujoco_node_reads_local_mjdata():
+    pytest.importorskip('mujoco')
+    world = make_world(arm_scene(), physics='mujoco', num_envs=2, physics_host=HostConfig())
+    env = make_env(world, [NodeVariants(name='solver_clock', mujoco=HostNode('solver_time'))])
+    try:
+        np.testing.assert_allclose(env.reset()[1], [0., 0.])
+        np.testing.assert_allclose(env.step(None)[0], [.02, .02], atol=1e-8)
+        assert world.build_report()['native_nodes']['nodes'][0]['placement'] == 'host'
+    finally:
+        env.close()
+
+
+def test_host_nodes_accept_only_registered_names_and_json():
+    from unienv_interface.remote import RemoteError
+
+    with pytest.raises(ValueError, match='registered ID'):
+        HostNode('module:factory', 'invalid')
+    with pytest.raises(TypeError, match='plain JSON'):
+        HostNode('joint_state', 'not_data', {'entity': lambda: 'arm'})
+    world = make_world(arm_scene(), physics='reference', physics_host=HostConfig())
+    try:
+        with pytest.raises(RemoteError, match='No installed host node provider'):
+            make_env(world, [HostNode('uninstalled', 'missing')])
+    finally:
+        world.close()
+
+
+def test_docker_mujoco_host():
+    import os
+
+    image = os.getenv('MUJOCO_DOCKER_IMAGE')
+    if not image:
+        pytest.skip('set MUJOCO_DOCKER_IMAGE to a local image')
+    world = make_world(arm_scene(), physics='mujoco', num_envs=2,
+                       physics_host=HostConfig(docker=image, docker_args=('--pull=never',)))
+    env = make_env(world, [HostNode('joint_state', 'joints', {'entity': 'arm'}),
+                           NodeVariants(name='clock', mujoco=HostNode('solver_time'))], direct_return=False)
+    try:
+        observations = env.step(None)[0]
+        assert observations['joints']['joint_position'].shape == (2, 2)
+        np.testing.assert_allclose(observations['clock'], [.02, .02], atol=1e-8)
+    finally:
+        env.close()
