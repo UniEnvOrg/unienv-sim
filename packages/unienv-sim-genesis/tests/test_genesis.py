@@ -145,7 +145,9 @@ def test_parking_switch_and_segmentation(reset):
         w.step()
     a, b = (w._rigids[f"slot/{key}"].native for key in ("a", "b"))
     np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
-    assert as_np(a.get_pos())[1, 2] < -1e5 and (as_np(b.get_pos())[[0, 2], 2] < -1e5).all()
+    # The park poses sit above the half-space of any analytic floor.
+    np.testing.assert_allclose(as_np(a.get_pos())[1], as_np(w._park_pose("slot", 0, 1))[0, :3])
+    np.testing.assert_allclose(as_np(b.get_pos())[[0, 2]], as_np(w._park_pose("slot", 1, 2))[:, :3])
     np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
     pipe = w.render_pipeline
     out = pipe.render(["top"], [True, True, False])["top"]

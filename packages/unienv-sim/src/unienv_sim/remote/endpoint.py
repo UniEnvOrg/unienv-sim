@@ -159,7 +159,7 @@ class Endpoint(DataTransformation):
             return getattr(self.components, op)(*args, **kw)
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                    self.obj._built_asset_scales)
+                    self.obj._built_asset_scales, self.obj.build_report())
         if op not in ((_PHYSICS if "physics" in self.roles else frozenset()) |
                       (_RENDER if "render" in self.roles else frozenset())):
             raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")

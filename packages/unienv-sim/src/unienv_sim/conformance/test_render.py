@@ -223,6 +223,8 @@ def test_geometric_normals(sim_backend, render_role):
     k = Intrinsics(145., 113., 47.5, 39.5)
     physics = sim_backend if get_backend(sim_backend).physics else "reference"
     for variant in caps.renderers:
+        if "normals" not in caps.variants.get(variant, caps).outputs:
+            continue
         scene = SceneSpec(.02, objects=[ObjectSpec("tilted", asset("box.urdf"), fixed=True, pose=Pose((0,0,1), quat))],
                           cameras=[CameraSpec("camera", (96, 80), k, outputs={"normals": f"{sim_backend}.{variant}"})])
         world = initialize(make_world(scene, physics=physics, render=sim_backend))
