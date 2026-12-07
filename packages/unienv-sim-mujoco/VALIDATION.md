@@ -4,7 +4,7 @@ The [machine-readable report](../../docs/backends/reports/mujoco.json) records t
 conformance cases, graphics paths and result for each capability. Use the package
 suite for batch-engine, model, asset and renderer regressions.
 
-**Latest run:** 112 passed, 17 skipped; package tests: 25 passed, including
+**Latest run:** 112 passed, 17 skipped; package tests: 31 passed, including
 local and hosted native option checks. EGL selected
 RTX 3080 with `CUDA_VISIBLE_DEVICES=1`. Vulkan passed on the default NVIDIA device and on Mesa lavapipe; the separate
 two-live-world GPU probe explicitly selected the RTX 3080.
@@ -66,11 +66,19 @@ separately from the CPU memory measurements.
 On RTX 3080 at 320×240, two warm full reload + render timings on the same
 FR3 scene improved from 502/695 to 389/312 ms. The steady RGB-only frame was
 1.13 → 1.55 ms in the initial probe. The follow-up holds the EGL context
-for the entire render call, removing the per-frame rebind. A 256×6×256 RGB skybox's Python texture input path fell from 63.3
-to 1.58 ms using the public bytes setter. The 640×480 CPU normals stencil
+for the entire render call, removing the per-frame rebind (20.83 ms for 16
+RGB rows on RTX 3080). The Python input path for a 256×6×256 RGB skybox
+fell from 63.3 to 1.58 ms using the public bytes setter. The 640×480 CPU normals stencil
 (synthetic sloped depth with a segmentation boundary) took 74.8 → 17.6 ms.
 
 The default worker count (4 → 8 at 64 rows, 16 → 64 at 1024) measured
 0.300 → 0.184 ms and 1.020 → 0.975 ms respectively for FR3 stepping. Legacy
 mutable `native` mode continues to have Python per-row costs; it is opt-in
 via the warned accessor, not the route for bulk throughput.
+
+Review follow-up: switching 16 FR3 environments with one edited row to legacy
+`native` added about 13 MiB RSS rather than the reviewed 727 MiB. Identical
+expanded rows share an effective model and masked edits copy on write. The
+legacy Python pool remains capped at one worker per 16 rows (up to 16); the
+64-row arm compatibility probe measured 0.65 ms/step, versus 1.91 ms with
+the raised native Batch thread count also applied to the Python pool.

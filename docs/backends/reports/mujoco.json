@@ -1,4 +1,5 @@
 {
+  "source_revision": "d1d3c034375657667936366bf1c50040aff07e54",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
@@ -7,7 +8,8 @@
     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
     "numpy": "2.3.5",
     "unienv": "0.0.1b16",
-    "mujoco": "4.0.1"
+    "mujoco": "4.0.1",
+    "compute_device": "cpu"
   },
   "backends": {
     "mujoco": {
@@ -431,7 +433,7 @@
     {
       "id": "test_actuation.py::test_velocity_target_tracks_analytic_response[mujoco]",
       "outcome": "passed",
-      "seconds": 0.34836298099253327,
+      "seconds": 0.2999705249967519,
       "backend": "mujoco",
       "assets": [
         {
@@ -451,7 +453,7 @@
     {
       "id": "test_actuation.py::test_l1_replay_multiple_drives_per_joint[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16790621398831718,
+      "seconds": 0.16761607301305048,
       "backend": "mujoco",
       "assets": [
         {
@@ -471,7 +473,7 @@
     {
       "id": "test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16288627500762232,
+      "seconds": 0.1880259970203042,
       "backend": "mujoco",
       "assets": [
         {
@@ -521,7 +523,7 @@
     {
       "id": "test_asset_choices.py::test_ranked_material_reaches_the_render_role[mujoco]",
       "outcome": "passed",
-      "seconds": 2.2374875329842325,
+      "seconds": 2.4869557159836404,
       "backend": "mujoco",
       "assets": [
         {
@@ -648,7 +650,7 @@
     {
       "id": "test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.01726559898816049,
+      "seconds": 0.01753990797442384,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 102, 'Skipped: renderer does not resolve unranked authored materials')",
       "skip_reason": "renderer does not resolve unranked authored materials"
@@ -656,7 +658,7 @@
     {
       "id": "test_capabilities.py::test_tendon_and_coupling[mujoco]",
       "outcome": "passed",
-      "seconds": 0.15345859198714606,
+      "seconds": 0.15724319496075623,
       "backend": "mujoco",
       "assets": [
         {
@@ -676,13 +678,13 @@
     {
       "id": "test_capabilities.py::test_declared_extensions_have_probes[mujoco]",
       "outcome": "passed",
-      "seconds": 0.01885801600292325,
+      "seconds": 0.019008494971785694,
       "backend": "mujoco"
     },
     {
       "id": "test_capabilities.py::test_loop_closure[mujoco-point]",
       "outcome": "passed",
-      "seconds": 0.16015816904837266,
+      "seconds": 0.2449730929802172,
       "backend": "mujoco",
       "assets": [
         {
@@ -702,7 +704,7 @@
     {
       "id": "test_capabilities.py::test_loop_closure[mujoco-weld]",
       "outcome": "passed",
-      "seconds": 0.13729036902077496,
+      "seconds": 0.15235995798138902,
       "backend": "mujoco",
       "assets": [
         {
@@ -722,7 +724,7 @@
     {
       "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-JointState]",
       "outcome": "skipped",
-      "seconds": 0.016863579978235066,
+      "seconds": 0.019461463001789525,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -730,7 +732,7 @@
     {
       "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[mujoco-LinkPose]",
       "outcome": "skipped",
-      "seconds": 0.01680194801883772,
+      "seconds": 0.039745487010804936,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -738,7 +740,7 @@
     {
       "id": "test_checkpoint.py::test_native_checkpoint_branch[mujoco]",
       "outcome": "passed",
-      "seconds": 0.27661117300158367,
+      "seconds": 0.5148053709999658,
       "backend": "mujoco",
       "assets": [
         {
@@ -758,7 +760,7 @@
     {
       "id": "test_components.py::test_contact_lifecycle_space_and_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3054240309866145,
+      "seconds": 0.372036824002862,
       "backend": "mujoco",
       "assets": [
         {
@@ -790,7 +792,7 @@
     {
       "id": "test_components.py::test_body_properties[mujoco]",
       "outcome": "passed",
-      "seconds": 0.21403253899188712,
+      "seconds": 0.21747911695274524,
       "backend": "mujoco",
       "assets": [
         {
@@ -822,7 +824,7 @@
     {
       "id": "test_components.py::test_body_restitution_changes_bounce[mujoco]",
       "outcome": "passed",
-      "seconds": 0.29154516200651415,
+      "seconds": 0.2727871820097789,
       "backend": "mujoco",
       "restitution": {
         "supported": true,
@@ -859,7 +861,7 @@
     {
       "id": "test_controllers.py::test_eef_action_contract[mujoco]",
       "outcome": "passed",
-      "seconds": 1.1799234730133321,
+      "seconds": 1.247128254006384,
       "backend": "mujoco",
       "controller": {
         "action_contract": [
@@ -939,7 +941,7 @@
     {
       "id": "test_controllers.py::test_eef_tracks_reference_paths[mujoco]",
       "outcome": "passed",
-      "seconds": 3.537666172022,
+      "seconds": 4.027979856968159,
       "backend": "mujoco",
       "controller": {
         "tracks_reference_paths": {
@@ -948,21 +950,21 @@
             "max_position_m": 0.0020268892403692007,
             "rms_rotation_rad": 2.5017008908889693e-08,
             "max_rotation_rad": 6.941518648773126e-08,
-            "mean_step_ms": 6.2235936127763125
+            "mean_step_ms": 6.272866468862048
           },
           "line": {
             "rms_position_m": 0.0003073374682571739,
             "max_position_m": 0.0003932953404728323,
             "rms_rotation_rad": 1.746085498410821e-09,
             "max_rotation_rad": 2.7080955256053585e-09,
-            "mean_step_ms": 6.082131956281955
+            "mean_step_ms": 8.83178338772268
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 8.692344621863413e-09,
             "max_rotation_rad": 1.4901161193847656e-08,
-            "mean_step_ms": 6.161665775107394
+            "mean_step_ms": 6.038357043689757
           }
         }
       },
@@ -984,7 +986,7 @@
     {
       "id": "test_controllers.py::test_eef_optional_l1_replay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1733493899810128,
+      "seconds": 0.16007261999766342,
       "backend": "mujoco",
       "assets": [
         {
@@ -1004,25 +1006,25 @@
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-rod]",
       "outcome": "passed",
-      "seconds": 0.20539326101425104,
+      "seconds": 0.1545168329612352,
       "backend": "mujoco"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-cloth]",
       "outcome": "passed",
-      "seconds": 0.18683397400309332,
+      "seconds": 0.17285807899315841,
       "backend": "mujoco"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-volume]",
       "outcome": "passed",
-      "seconds": 0.1735113269824069,
+      "seconds": 0.17863179999403656,
       "backend": "mujoco"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-liquid]",
       "outcome": "skipped",
-      "seconds": 0.018985928007168695,
+      "seconds": 0.0193915179988835,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
       "skip_reason": "liquid not declared"
@@ -1030,7 +1032,7 @@
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-granular]",
       "outcome": "skipped",
-      "seconds": 0.018538920005084947,
+      "seconds": 0.019686009996803477,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
       "skip_reason": "granular not declared"
@@ -1038,7 +1040,7 @@
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-snow]",
       "outcome": "skipped",
-      "seconds": 0.01869149605045095,
+      "seconds": 0.020512467017397285,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
       "skip_reason": "snow not declared"
@@ -1046,7 +1048,7 @@
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[mujoco-elastoplastic]",
       "outcome": "skipped",
-      "seconds": 0.019324193010106683,
+      "seconds": 0.01963570900261402,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
       "skip_reason": "elastoplastic not declared"
@@ -1054,7 +1056,7 @@
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-rod]",
       "outcome": "passed",
-      "seconds": 0.15737177300616167,
+      "seconds": 0.15115779000916518,
       "backend": "mujoco",
       "assets": [
         {
@@ -1074,7 +1076,7 @@
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-cloth]",
       "outcome": "passed",
-      "seconds": 0.15003276997595094,
+      "seconds": 0.18880967001314275,
       "backend": "mujoco",
       "assets": [
         {
@@ -1094,7 +1096,7 @@
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[mujoco-volume]",
       "outcome": "passed",
-      "seconds": 0.1486821680155117,
+      "seconds": 0.16980390695971437,
       "backend": "mujoco",
       "assets": [
         {
@@ -1114,13 +1116,13 @@
     {
       "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.3459675479971338,
+      "seconds": 0.35965716699138284,
       "backend": "mujoco"
     },
     {
       "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[mujoco-split]",
       "outcome": "skipped",
-      "seconds": 0.0251110729877837,
+      "seconds": 0.01734317297814414,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 102, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
       "skip_reason": "split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer"
@@ -1128,7 +1130,7 @@
     {
       "id": "test_deformables.py::test_deformable_cloth_collides_with_rigid_support[mujoco]",
       "outcome": "passed",
-      "seconds": 0.17701323999790475,
+      "seconds": 0.16262997599551454,
       "backend": "mujoco",
       "assets": [
         {
@@ -1148,7 +1150,7 @@
     {
       "id": "test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16818875903845765,
+      "seconds": 0.16763863299274817,
       "backend": "mujoco",
       "assets": [
         {
@@ -1168,33 +1170,33 @@
     {
       "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[mujoco]",
       "outcome": "passed",
-      "seconds": 0.18885100100305863,
+      "seconds": 0.18502432000241242,
       "backend": "mujoco"
     },
     {
       "id": "test_deformables.py::test_deformable_volume_relaxes_after_compression[mujoco]",
       "outcome": "passed",
-      "seconds": 0.10393155398196541,
+      "seconds": 0.14246979099698365,
       "backend": "mujoco"
     },
     {
       "id": "test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.019779319991357625,
+      "seconds": 0.04324737799470313,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.02002972597256303,
+      "seconds": 0.04307927197078243,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 87, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-base_color_texture]",
       "outcome": "passed",
-      "seconds": 0.5804192440118641,
+      "seconds": 0.7494092580163851,
       "backend": "mujoco",
       "assets": [
         {
@@ -1214,7 +1216,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-emissive_texture]",
       "outcome": "passed",
-      "seconds": 0.39336128302966245,
+      "seconds": 0.31026239998755045,
       "backend": "mujoco",
       "assets": [
         {
@@ -1234,7 +1236,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-normal_texture]",
       "outcome": "passed",
-      "seconds": 0.32457557597081177,
+      "seconds": 0.3120585569704417,
       "backend": "mujoco",
       "assets": [
         {
@@ -1254,7 +1256,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-occlusion_texture]",
       "outcome": "passed",
-      "seconds": 0.3716283029934857,
+      "seconds": 0.49959873798070475,
       "backend": "mujoco",
       "assets": [
         {
@@ -1274,7 +1276,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[mujoco-metallic_roughness_texture]",
       "outcome": "passed",
-      "seconds": 0.3279082429653499,
+      "seconds": 0.41850581296603195,
       "backend": "mujoco",
       "assets": [
         {
@@ -1294,7 +1296,7 @@
     {
       "id": "test_lighting.py::test_card_photometry[mujoco]",
       "outcome": "passed",
-      "seconds": 0.9231342200073414,
+      "seconds": 1.09110573498765,
       "backend": "mujoco",
       "brightness": {
         "mujoco.gl": {
@@ -1344,7 +1346,7 @@
     {
       "id": "test_lighting.py::test_spot_axis_and_cone[mujoco]",
       "outcome": "passed",
-      "seconds": 0.8784419340081513,
+      "seconds": 1.0570389239874203,
       "backend": "mujoco",
       "assets": [
         {
@@ -1364,7 +1366,7 @@
     {
       "id": "test_lighting.py::test_ranked_rigs_variants_and_pins[mujoco]",
       "outcome": "passed",
-      "seconds": 0.7167316749983002,
+      "seconds": 0.8611255049763713,
       "backend": "mujoco",
       "lighting": {
         "mujoco.gl": {
@@ -1416,7 +1418,7 @@
     {
       "id": "test_lighting.py::test_per_env_blocking_item[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.017293577984673902,
+      "seconds": 0.017045720014721155,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 171, 'Skipped: all lighting fields can vary per environment on every variant')",
       "skip_reason": "all lighting fields can vary per environment on every variant"
@@ -1424,7 +1426,7 @@
     {
       "id": "test_lighting.py::test_per_env_sampled_light_reaches_native_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4473263440304436,
+      "seconds": 0.5466736799862701,
       "backend": "mujoco",
       "assets": [
         {
@@ -1444,7 +1446,7 @@
     {
       "id": "test_lighting.py::test_direct_shadow_on_grey_card[mujoco]",
       "outcome": "passed",
-      "seconds": 1.0460619229997974,
+      "seconds": 1.3419119309983216,
       "backend": "mujoco",
       "assets": [
         {
@@ -1476,13 +1478,13 @@
     {
       "id": "test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[mujoco]",
       "outcome": "passed",
-      "seconds": 0.19364289598888718,
+      "seconds": 0.22947483797906898,
       "backend": "mujoco"
     },
     {
       "id": "test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.18033564201323316,
+      "seconds": 0.1795064519974403,
       "backend": "mujoco",
       "assets": [
         {
@@ -1502,7 +1504,7 @@
     {
       "id": "test_overrides.py::test_sampled_drive_and_joint_dynamics[mujoco]",
       "outcome": "passed",
-      "seconds": 0.14872565600671805,
+      "seconds": 0.17199168101069517,
       "backend": "mujoco",
       "assets": [
         {
@@ -1522,7 +1524,7 @@
     {
       "id": "test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[mujoco]",
       "outcome": "passed",
-      "seconds": 0.1458406349993311,
+      "seconds": 0.14574120196630247,
       "backend": "mujoco",
       "assets": [
         {
@@ -1542,7 +1544,7 @@
     {
       "id": "test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16309111699229106,
+      "seconds": 0.16220960899954662,
       "backend": "mujoco",
       "assets": [
         {
@@ -1562,7 +1564,7 @@
     {
       "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[mujoco]",
       "outcome": "passed",
-      "seconds": 0.277339465013938,
+      "seconds": 0.25670409202575684,
       "backend": "mujoco",
       "assets": [
         {
@@ -1582,7 +1584,7 @@
     {
       "id": "test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.01950355598819442,
+      "seconds": 0.018672801001230255,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
@@ -1590,7 +1592,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.mass]",
       "outcome": "passed",
-      "seconds": 0.14846207603113726,
+      "seconds": 0.14355859404895455,
       "backend": "mujoco",
       "assets": [
         {
@@ -1610,7 +1612,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.com]",
       "outcome": "passed",
-      "seconds": 0.1636580420017708,
+      "seconds": 0.16180029301904142,
       "backend": "mujoco",
       "assets": [
         {
@@ -1630,7 +1632,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.inertia]",
       "outcome": "passed",
-      "seconds": 0.1855726089561358,
+      "seconds": 0.16035301599185914,
       "backend": "mujoco",
       "assets": [
         {
@@ -1650,7 +1652,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.friction]",
       "outcome": "passed",
-      "seconds": 0.275438527984079,
+      "seconds": 0.2615556869714055,
       "backend": "mujoco",
       "assets": [
         {
@@ -1670,7 +1672,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-link.restitution]",
       "outcome": "passed",
-      "seconds": 0.26878520898753777,
+      "seconds": 0.25937546096974984,
       "backend": "mujoco",
       "assets": [
         {
@@ -1690,7 +1692,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-geom.friction]",
       "outcome": "passed",
-      "seconds": 0.285592808999354,
+      "seconds": 0.2593414149887394,
       "backend": "mujoco",
       "assets": [
         {
@@ -1710,7 +1712,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-geom.restitution]",
       "outcome": "passed",
-      "seconds": 0.2578135680523701,
+      "seconds": 0.3525653200049419,
       "backend": "mujoco",
       "assets": [
         {
@@ -1730,7 +1732,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.damping]",
       "outcome": "passed",
-      "seconds": 0.14299712897627614,
+      "seconds": 0.13945127397892065,
       "backend": "mujoco",
       "assets": [
         {
@@ -1750,7 +1752,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.armature]",
       "outcome": "passed",
-      "seconds": 0.14069017503061332,
+      "seconds": 0.136995951004792,
       "backend": "mujoco",
       "assets": [
         {
@@ -1770,7 +1772,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.friction]",
       "outcome": "passed",
-      "seconds": 0.14589326703571714,
+      "seconds": 0.14336939598433673,
       "backend": "mujoco",
       "assets": [
         {
@@ -1790,7 +1792,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-joint.default_position]",
       "outcome": "passed",
-      "seconds": 0.13547537496197037,
+      "seconds": 0.1410076149913948,
       "backend": "mujoco",
       "assets": [
         {
@@ -1810,7 +1812,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.kp]",
       "outcome": "passed",
-      "seconds": 0.1430475459783338,
+      "seconds": 0.14134952699532732,
       "backend": "mujoco",
       "assets": [
         {
@@ -1830,7 +1832,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.kd]",
       "outcome": "passed",
-      "seconds": 0.1376693620113656,
+      "seconds": 0.14410871302243322,
       "backend": "mujoco",
       "assets": [
         {
@@ -1850,7 +1852,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.effort_limit]",
       "outcome": "passed",
-      "seconds": 0.13611644000047818,
+      "seconds": 0.14198968597338535,
       "backend": "mujoco",
       "assets": [
         {
@@ -1870,7 +1872,7 @@
     {
       "id": "test_overrides.py::test_family_override_path_independently[mujoco-actuator.ctrl_range]",
       "outcome": "passed",
-      "seconds": 0.14099206402897835,
+      "seconds": 0.14155780500732362,
       "backend": "mujoco",
       "assets": [
         {
@@ -1890,7 +1892,7 @@
     {
       "id": "test_planning.py::test_curobo_plan_executes_without_contacts[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.0009472180099692196,
+      "seconds": 0.0008751229906920344,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "mujoco"
@@ -1898,7 +1900,7 @@
     {
       "id": "test_planning.py::test_curobo_mpc_receding_horizon[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.0007416890002787113,
+      "seconds": 0.0007326749910134822,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "mujoco"
@@ -1906,7 +1908,7 @@
     {
       "id": "test_recording.py::test_record_and_replay_task[mujoco]",
       "outcome": "passed",
-      "seconds": 1.3309769380139187,
+      "seconds": 1.169405770022422,
       "backend": "mujoco",
       "task_portability": {
         "task": "recording/reach",
@@ -1939,7 +1941,7 @@
     {
       "id": "test_recording.py::test_native_node_task_is_marked_nonportable[mujoco]",
       "outcome": "passed",
-      "seconds": 0.11951265699462965,
+      "seconds": 0.16089612498763017,
       "backend": "mujoco",
       "task_portability": {
         "task": "recording/native-fixture",
@@ -1975,7 +1977,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-egl/gpu:opengl]",
       "outcome": "passed",
-      "seconds": 0.5141377120453399,
+      "seconds": 0.5062841619946994,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -2027,7 +2029,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.gl/opengl-osmesa/cpu]",
       "outcome": "skipped",
-      "seconds": 0.06535025098128244,
+      "seconds": 0.06779167699278332,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 97, \"Skipped: mujoco.gl: graphics path unavailable (graphics='opengl-osmesa', device='cpu'); available here: opengl-egl/gpu:opengl; opengl-osmesa/cpu: libOSMesa is not installed\")",
       "skip_reason": "mujoco.gl: graphics path unavailable (graphics='opengl-osmesa', device='cpu'); available here: opengl-egl/gpu:opengl; opengl-osmesa/cpu: libOSMesa is not installed",
@@ -2042,7 +2044,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/gpu:vulkan]",
       "outcome": "passed",
-      "seconds": 0.39353459799895063,
+      "seconds": 0.450102451024577,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -2094,7 +2096,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[mujoco.filament/vulkan/cpu]",
       "outcome": "passed",
-      "seconds": 0.5296651589742396,
+      "seconds": 0.5422486099996604,
       "backend": "mujoco",
       "render_devices": [
         {
@@ -2144,7 +2146,7 @@
     {
       "id": "test_render.py::test_debug_pass_does_not_contaminate_rgb[mujoco]",
       "outcome": "passed",
-      "seconds": 0.6218856839986984,
+      "seconds": 0.5749297209840734,
       "backend": "mujoco",
       "assets": [
         {
@@ -2164,7 +2166,7 @@
     {
       "id": "test_render.py::test_depth_tested_debug_overlay[mujoco]",
       "outcome": "passed",
-      "seconds": 0.5193274990015198,
+      "seconds": 0.5388297519821208,
       "backend": "mujoco",
       "assets": [
         {
@@ -2184,7 +2186,7 @@
     {
       "id": "test_render.py::test_geometric_normals[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4163935309916269,
+      "seconds": 0.3806826150394045,
       "backend": "mujoco",
       "assets": [
         {
@@ -2204,7 +2206,7 @@
     {
       "id": "test_render.py::test_env_map_illuminates_geometry[mujoco]",
       "outcome": "passed",
-      "seconds": 0.34850074496353045,
+      "seconds": 0.38713813698268496,
       "backend": "mujoco",
       "assets": [
         {
@@ -2224,7 +2226,7 @@
     {
       "id": "test_render.py::test_debug_arrow_projection[mujoco-native]",
       "outcome": "passed",
-      "seconds": 0.40088172399555333,
+      "seconds": 0.4201667009911034,
       "backend": "mujoco",
       "assets": [
         {
@@ -2244,7 +2246,7 @@
     {
       "id": "test_render.py::test_debug_arrow_projection[mujoco-overlay]",
       "outcome": "passed",
-      "seconds": 0.5112219599832315,
+      "seconds": 0.5074887410155497,
       "backend": "mujoco",
       "assets": [
         {
@@ -2264,7 +2266,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[mujoco-default]",
       "outcome": "passed",
-      "seconds": 1.0299311639973894,
+      "seconds": 0.9598989980004262,
       "backend": "mujoco",
       "assets": [
         {
@@ -2284,7 +2286,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.727304424974136,
+      "seconds": 0.5971548260131385,
       "backend": "mujoco",
       "assets": [
         {
@@ -2298,7 +2300,7 @@
     {
       "id": "test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 0.3337133979948703,
+      "seconds": 0.3341491580067668,
       "assets": [
         {
           "asset": "known_box",
@@ -2311,57 +2313,57 @@
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.022663446987280622
+      "seconds": 0.02246276699588634
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.019467680976958945
+      "seconds": 0.019521148991771042
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.019832980004139245
+      "seconds": 0.01967090996913612
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.020004694000817835
+      "seconds": 0.019652326009236276
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.020333203981863335
+      "seconds": 0.019637265970231965
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.019737767026526853
+      "seconds": 0.020009262982057407
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.020002555014798418
+      "seconds": 0.017623317980905995
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.017645938001805916
+      "seconds": 0.017379123019054532
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.01776076600071974
+      "seconds": 0.017356853000819683
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.017716173024382442
+      "seconds": 0.017315381963271648
     },
     {
       "id": "test_render.py::test_gaussian_splats[mujoco]",
       "outcome": "skipped",
-      "seconds": 0.017500906978966668,
+      "seconds": 0.016979123029159382,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 477, 'Skipped: Gaussian splats not claimed')",
       "skip_reason": "Gaussian splats not claimed"
@@ -2369,7 +2371,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_camera_projection[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.5395484890032094,
+      "seconds": 0.5503391909878701,
       "backend": "mujoco",
       "assets": [
         {
@@ -2389,7 +2391,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_camera_projection[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.38757514898316003,
+      "seconds": 0.4264987119822763,
       "backend": "mujoco",
       "assets": [
         {
@@ -2403,7 +2405,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.697466608020477,
+      "seconds": 0.6169276720029302,
       "backend": "mujoco",
       "runtime_brightness": {
         "gl": {
@@ -2455,7 +2457,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.37288084701867774,
+      "seconds": 0.3952404579904396,
       "backend": "mujoco",
       "runtime_brightness": {
         "gl": {
@@ -2501,7 +2503,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_dome_tint[mujoco]",
       "outcome": "passed",
-      "seconds": 0.5413683009974193,
+      "seconds": 0.8130053849890828,
       "backend": "mujoco",
       "assets": [
         {
@@ -2521,7 +2523,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_material_base_color_is_row_local[mujoco]",
       "outcome": "passed",
-      "seconds": 0.472472437977558,
+      "seconds": 0.4846156790154055,
       "backend": "mujoco",
       "assets": [
         {
@@ -2541,13 +2543,13 @@
     {
       "id": "test_runtime_render.py::test_runtime_lighting_reports_applied_rows[mujoco]",
       "outcome": "passed",
-      "seconds": 0.31106493002153,
+      "seconds": 0.31309011101257056,
       "backend": "mujoco"
     },
     {
       "id": "test_scale.py::test_uniform_object_scale_collision_and_mass[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4382505000103265,
+      "seconds": 0.4930547770054545,
       "backend": "mujoco",
       "assets": [
         {
@@ -2567,7 +2569,7 @@
     {
       "id": "test_scale.py::test_scaled_object_rendered_size[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4499836800096091,
+      "seconds": 0.5428566169866826,
       "backend": "mujoco",
       "assets": [
         {
@@ -2587,7 +2589,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-native-IMU]",
       "outcome": "passed",
-      "seconds": 0.2687072550179437,
+      "seconds": 0.24334897700464353,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -2750,7 +2752,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-native-ForceTorque]",
       "outcome": "passed",
-      "seconds": 0.2589306080189999,
+      "seconds": 0.39155491499695927,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -2903,7 +2905,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-native-JointTorque]",
       "outcome": "passed",
-      "seconds": 0.24317454799893312,
+      "seconds": 0.2760179310280364,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -3035,7 +3037,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-native-Range]",
       "outcome": "passed",
-      "seconds": 0.25879952497780323,
+      "seconds": 0.26486157297040336,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {
@@ -3205,7 +3207,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.018611808016430587,
+      "seconds": 0.01953654200769961,
       "backend": "mujoco",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -3213,7 +3215,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-IMU]",
       "outcome": "passed",
-      "seconds": 0.13990432801074348,
+      "seconds": 0.20609038701513782,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3351,7 +3353,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-ForceTorque]",
       "outcome": "passed",
-      "seconds": 0.1394118259777315,
+      "seconds": 0.2645312889944762,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3487,7 +3489,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-JointTorque]",
       "outcome": "passed",
-      "seconds": 0.15225783400819637,
+      "seconds": 0.23377044301014394,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3610,7 +3612,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-Range]",
       "outcome": "passed",
-      "seconds": 1.5051161499868613,
+      "seconds": 1.4196359399938956,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3771,7 +3773,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[mujoco-derived-Tactile]",
       "outcome": "passed",
-      "seconds": 0.24872327197226696,
+      "seconds": 0.24351226302678697,
       "backend": "mujoco",
       "sensor_build": {
         "native_elements": {},
@@ -3928,7 +3930,7 @@
     {
       "id": "test_sensors.py::test_native_sensor_scene_recording[mujoco]",
       "outcome": "passed",
-      "seconds": 0.4310697100008838,
+      "seconds": 0.428280051011825,
       "backend": "mujoco",
       "assets": [
         {
@@ -3948,13 +3950,13 @@
     {
       "id": "test_viz.py::test_disabled_viz_does_not_touch_arguments[mujoco]",
       "outcome": "passed",
-      "seconds": 0.035557604976929724,
+      "seconds": 0.036130009015323594,
       "backend": "mujoco"
     },
     {
       "id": "test_world.py::test_generic_nodes[mujoco-fused]",
       "outcome": "passed",
-      "seconds": 0.5626851370034274,
+      "seconds": 0.5481248990108725,
       "backend": "mujoco",
       "assets": [
         {
@@ -3974,7 +3976,7 @@
     {
       "id": "test_world.py::test_generic_nodes[mujoco-split]",
       "outcome": "passed",
-      "seconds": 0.307639166014269,
+      "seconds": 0.30875185201875865,
       "backend": "mujoco",
       "assets": [
         {
@@ -3988,7 +3990,7 @@
     {
       "id": "test_world.py::test_park_slots[mujoco]",
       "outcome": "passed",
-      "seconds": 0.28971796299447306,
+      "seconds": 0.2921478819916956,
       "backend": "mujoco",
       "assets": [
         {
@@ -4020,7 +4022,7 @@
     {
       "id": "test_world.py::test_canonical_order_fk_and_actuator_mask[mujoco]",
       "outcome": "passed",
-      "seconds": 0.12889455701224506,
+      "seconds": 0.11803978800890036,
       "backend": "mujoco",
       "assets": [
         {
@@ -4040,7 +4042,7 @@
     {
       "id": "test_world.py::test_state_transfer_and_reload_stages[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3032446770230308,
+      "seconds": 0.2999627999961376,
       "backend": "mujoco",
       "assets": [
         {
@@ -4060,7 +4062,7 @@
     {
       "id": "test_world.py::test_masked_seed_and_determinism[mujoco]",
       "outcome": "passed",
-      "seconds": 0.27899231301853433,
+      "seconds": 0.2502265449729748,
       "backend": "mujoco",
       "assets": [
         {
@@ -4080,7 +4082,7 @@
     {
       "id": "test_world.py::test_planar_initial_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.24857655598316342,
+      "seconds": 0.24037152601522394,
       "backend": "mujoco",
       "assets": [
         {
@@ -4100,7 +4102,7 @@
     {
       "id": "test_world.py::test_floating_root_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.16475480003282428,
+      "seconds": 0.15970210102386773,
       "backend": "mujoco",
       "assets": [
         {
@@ -4120,7 +4122,7 @@
     {
       "id": "test_world.py::test_floating_internal_coordinates[mujoco]",
       "outcome": "passed",
-      "seconds": 0.15852171700680628,
+      "seconds": 0.16212125902529806,
       "backend": "mujoco",
       "assets": [
         {
@@ -4140,7 +4142,7 @@
     {
       "id": "test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]",
       "outcome": "passed",
-      "seconds": 0.3338699320156593,
+      "seconds": 0.3090494299540296,
       "backend": "mujoco",
       "assets": [
         {
@@ -4160,7 +4162,7 @@
     {
       "id": "test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[mujoco]",
       "outcome": "passed",
-      "seconds": 0.2627484680269845,
+      "seconds": 0.23724466003477573,
       "backend": "mujoco",
       "assets": [
         {
