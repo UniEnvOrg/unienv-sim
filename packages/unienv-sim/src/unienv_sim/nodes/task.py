@@ -44,6 +44,9 @@ class TaskNode(WorldNode):
         self._steps = None
         self._signals = None
 
+    def after_reload(self, *, priority=0, mask=None):
+        self.after_reset(priority=priority, mask=mask)
+
     def after_reset(self, *, priority=0, mask=None):
         if mask is None or self._steps is None:
             self._steps = self.backend.zeros((self.world.batch_size,), dtype=self.backend.int32, device=self.device)

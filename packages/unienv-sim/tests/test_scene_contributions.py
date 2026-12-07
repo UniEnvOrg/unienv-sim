@@ -114,3 +114,35 @@ def test_component_runtime_fields_are_shared_with_the_backend():
         assert not hasattr(native, "_component_enabled")
     finally:
         world.close()
+
+
+def test_task_contributes_before_freeze_and_resets_episode_clock_on_reload():
+    import numpy as np
+
+    from unienv_sim.nodes import TaskNode, TaskSignals
+
+    class Task(TaskNode):
+        def __init__(self, world):
+            super().__init__(world, "task", max_episode_steps=2)
+            self.world.scene.add_object(ObjectSpec("target", Asset(AssetIR("target", "base", (Link("base"),)))),
+                                        owner=self)
+
+        def evaluate(self, state):
+            flags = np.zeros(self.world.batch_size, dtype=bool)
+            return TaskSignals(np.ones_like(state["target"]["root_pose"][:, 0]), flags, flags)
+
+    world = make_world(SceneSpec(.02), physics="reference", num_envs=2)
+    task = Task(world)
+    env = make_env(world, [task])
+    try:
+        assert world.scene.owners["target"] == "task"
+        _, _, info = env.reset()
+        assert not info["success"].any()
+        env.step(None)
+        assert not task.get_truncation().any()
+        env.step(None)
+        assert task.get_truncation().all()
+        env.reload()
+        assert not task.get_truncation().any()
+    finally:
+        env.close()
