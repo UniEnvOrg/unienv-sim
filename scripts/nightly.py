@@ -19,12 +19,11 @@ import signal
 import subprocess
 import sys
 import time
-import tomllib
 
+from _repo import ROOT, projects
 from _interpreters import config_path, python_path, read_interpreters
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
-ROOT = Path(__file__).resolve().parents[1]
 BACKENDS = tuple(NEEDS)
 
 
@@ -237,8 +236,7 @@ def source_overlay(directory):
     """
     directory.mkdir()
     sources = []
-    for manifest in sorted((ROOT / "packages").glob("*/pyproject.toml")):
-        project = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]
+    for package, project in projects():
         name, version = project["name"], project["version"]
         dist = directory / f"{name.replace('-', '_')}-{version}.dist-info"
         dist.mkdir()
@@ -246,7 +244,7 @@ def source_overlay(directory):
         (dist / "entry_points.txt").write_text("\n".join(
             f"[{group}]\n" + "\n".join(f"{k} = {v}" for k, v in entries.items()) + "\n"
             for group, entries in project.get("entry-points", {}).items()), encoding="utf-8")
-        sources.append(manifest.parent / "src")
+        sources.append(package / "src")
     return [directory, *sources]
 
 
@@ -541,25 +539,11 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
     return job
 
 
-def run(args, directory):
-    started = now()
-    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
-    config, baseline = read_baseline(args.baseline)
-    env = job_environment(directory, args)
-    interpreters = args.interpreters
-    cpu_python = interpreters["mujoco"]
-    selected = tuple(dict.fromkeys(args.backend or BACKENDS))
-    full = not args.backend and not args.dry_run
-    specs = full_specs(directory, cpu_python, env)
-    if full and specs.keys() != interpreters.keys():
-        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
-    if "blender" in selected:
-        (directory / "unienv_sim.toml").write_text(
-            f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
-            "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+def run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline):
     # Blender's conformance driver uses the CPU interpreter and starts the 3.13
     # renderer via RPC. Both parent and host see the same checkout overlay.
     suites, raw = {}, {}
+    interpreters = args.interpreters
     # Pytest's default FD capture hides native stderr (and faulthandler) if
     # a simulator aborts before the test can return its captured output.
     drift_candidates = {name for name, spec in specs.items() if spec["physics"] and name != DRIFT_ANCHOR}
@@ -588,9 +572,12 @@ def run(args, directory):
                 drift.update(status="failed", reason=str(exc))
         job["drift"] = drift
         suites[name] = job
+    return suites, raw
 
-    assets = run_assets(directory, cpu_python, env, args, selected, specs)
+
+def run_pairings(directory, args, env, selected, specs):
     pairings = []
+    interpreters = args.interpreters
     for physics, renderer in args.pairs:
         backend, _, variant = renderer.partition(".")
         if physics not in selected or backend not in selected:
@@ -612,7 +599,10 @@ def run(args, directory):
             except (KeyError, OSError, TypeError, ValueError) as exc:
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
+    return pairings
 
+
+def classify_all(suites, assets, pairings, *, full):
     failures, regressions, deferred = [], [], []
     for name, job in suites.items():
         relationships = [p for p in pairings if p["physics"] == name or p["renderer"].partition(".")[0] == name]
@@ -639,7 +629,11 @@ def run(args, directory):
             deferred.append(f"{job['name']}: {job['reason']}")
         elif job["status"] != "passed":
             failures.append(f"{job['name']}: {job.get('reason', job['status'])}")
-    advisories = upstream_advisories(directory, cpu_python, env, specs)
+    return failures, regressions, deferred
+
+
+def write_summary(directory, args, started, source, config, suites, assets, pairings,
+                  failures, regressions, deferred, advisories, *, full):
     summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
                "status": "failed" if failures or regressions else "deferred" if deferred else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
                "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
@@ -647,19 +641,49 @@ def run(args, directory):
                "upstream_advisories": advisories}
     write_json(directory / "summary.json", summary)
     (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
-    # Publish a complete snapshot, or leave all the existing evidence alone.
-    if full and not args.no_publish and not deferred:
-        args.reports_dir.mkdir(parents=True, exist_ok=True)
-        for name, job in suites.items():
-            write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
-        write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "kind": "nightly-pairings", "timestamp": started, "pairs": [
-            {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]
     waiting = ", ".join(job["name"] for job in (*suites.values(), *pairings) if job["status"] == "deferred")
     print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
           f"{len(pairings)} pairings; regressions: {', '.join(labels) or 'none'}; failures: {'; '.join(problems) or 'none'}; "
           f"deferred: {waiting or 'none'}; {directory / 'summary.md'}")
+    return summary
+
+
+def publish(reports_dir, suites, raw, pairings, started):
+    # Publish a complete snapshot, or leave all the existing evidence alone.
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    for name, job in suites.items():
+        write_json(reports_dir / f"{name}.json", archived_report(raw[name], name, job))
+    write_json(reports_dir / "nightly-pairings.json", {"schema_version": 1, "kind": "nightly-pairings", "timestamp": started, "pairs": [
+        {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
+
+
+def run(args, directory):
+    started = now()
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+    config, baseline = read_baseline(args.baseline)
+    env = job_environment(directory, args)
+    interpreters = args.interpreters
+    cpu_python = interpreters["mujoco"]
+    selected = tuple(dict.fromkeys(args.backend or BACKENDS))
+    full = not args.backend and not args.dry_run
+    specs = full_specs(directory, cpu_python, env)
+    if full and specs.keys() != interpreters.keys():
+        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
+    if "blender" in selected:
+        (directory / "unienv_sim.toml").write_text(
+            f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
+            "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
+    suites, raw = run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline)
+    assets = run_assets(directory, cpu_python, env, args, selected, specs)
+    pairings = run_pairings(directory, args, env, selected, specs)
+    failures, regressions, deferred = classify_all(suites, assets, pairings, full=full)
+    advisories = upstream_advisories(directory, cpu_python, env, specs)
+    summary = write_summary(directory, args, started, source, config, suites, assets, pairings,
+                            failures, regressions, deferred, advisories, full=full)
+    if full and not args.no_publish and not deferred:
+        publish(args.reports_dir, suites, raw, pairings, started)
     return int(summary["status"] == "failed")
 
 

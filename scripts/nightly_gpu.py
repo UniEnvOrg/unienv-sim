@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import subprocess
 import time
+import tomllib
+
+from _repo import ROOT
 
 
 @dataclass(frozen=True)
@@ -14,24 +17,17 @@ class Need:
     primary_only: bool = False
 
 
-# Budget includes context/cache overhead and headroom; these are admission
-# floors, not hard limits. A split job reserves memory for both processes.
-NEEDS = {
-    "mujoco": Need(4096), "mjwarp": Need(8192), "mjx": Need(6144),
-    "genesis": Need(12288), "isaaclab": Need(24576, primary_only=True),
-    "isaaclab-newton": Need(10240), "blender": Need(8192),
-}
+# Budgets include context/cache overhead; split jobs reserve both processes.
+with (ROOT / "baselines/gpu.toml").open("rb") as _file:
+    _budgets = tomllib.load(_file)
+NEEDS = {name: Need(cfg["free_mib"], cfg.get("primary_only", False)) for name, cfg in _budgets.items()}
+SUITE_NEEDS = {name: Need(need.free_mib, _budgets[name].get("suite_primary_only", need.primary_only))
+               for name, need in NEEDS.items()}
 
 
 def need(*backends):
     return Need(sum(NEEDS[name].free_mib for name in backends),
                 any(NEEDS[name].primary_only for name in backends))
-
-
-# The complete Genesis suite mixes deformable solvers and all three renderers.
-# On this shared verifier the 3080 lost enough headroom during that workload to
-# OOM and then abort in Madrona. Keep the lighter split pairings eligible there.
-SUITE_NEEDS = {**NEEDS, "genesis": Need(NEEDS["genesis"].free_mib, primary_only=True)}
 
 
 @dataclass(frozen=True)
