@@ -243,7 +243,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
 
     monkeypatch.setattr(nightly, "upstream_advisories", check_upstream)
 
-    def defer(name, command, cwd, env, args, *, gpu):
+    def defer(name, command, cwd, env, args, *, gpu=None):
         return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
                 "seconds": 0., "wait_seconds": 60.}
 
@@ -319,3 +319,14 @@ def test_loaded_parity_uses_an_explicit_interpreter_and_rejects_empty_reports(tm
     row = nightly.loaded_asset_job(tmp_path, {}, args, "mujoco",
                                    {"physics_devices": ["cpu"]}, [package])
     assert row["status"] == "failed" and "missing or inconsistent" in row["reason"]
+
+
+@pytest.mark.parametrize("code, status", [(0, "passed"), (1, "failed"), (5, "failed")])
+def test_hosting_tier_is_harmless_until_marker_exists(tmp_path, monkeypatch, code, status):
+    def execute(name, command, *_):
+        assert name == "core-hosting" and command[command.index("-m", 3) + 1] == "hosting"
+        return {"name": name, "status": status, "returncode": code}
+
+    monkeypatch.setattr(nightly, "execute", execute)
+    checks = nightly.run_hosting(tmp_path, sys.executable, {}, nightly.parse_args([]))
+    assert checks == ([] if code == 5 else [{"name": "core-hosting", "status": status, "returncode": code}])

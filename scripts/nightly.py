@@ -575,6 +575,17 @@ def run_suites(directory, args, env, selected, specs, cpu_python, source, config
     return suites, raw
 
 
+def run_hosting(directory, cpu_python, env, args):
+    """Gate full tiers on the core tests that start real simulator hosts."""
+    job = execute("core-hosting", [cpu_python, "-m", "pytest", "-q", "-o", "addopts=", "-m", "hosting",
+                                   ROOT / "packages/unienv-sim/tests", "-p", "no:cacheprovider"],
+                  directory, env, args)
+    # Pytest exits 5 for an empty selection until the core marker lands.
+    if job.get("returncode") == 5:
+        return []
+    return [job]
+
+
 def run_pairings(directory, args, env, selected, specs):
     pairings = []
     interpreters = args.interpreters
@@ -677,6 +688,8 @@ def run(args, directory):
             "startup_timeout = 300\ncall_timeout = 300\n", encoding="utf-8")
     suites, raw = run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline)
     assets = run_assets(directory, cpu_python, env, args, selected, specs)
+    if full:
+        assets.extend(run_hosting(directory, cpu_python, env, args))
     pairings = run_pairings(directory, args, env, selected, specs)
     failures, regressions, deferred = classify_all(suites, assets, pairings, full=full)
     advisories = upstream_advisories(directory, cpu_python, env, specs)
