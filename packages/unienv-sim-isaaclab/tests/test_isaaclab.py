@@ -12,7 +12,7 @@ def test_discovery_without_simulator():
 import sys
 from unienv_sim.plugins import get_backend
 before = set(sys.modules)
-for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('isaaclab-newton-rtx', 'rtx')]:
+for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp')]:
     spec = get_backend(name)
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
@@ -162,7 +162,7 @@ def test_fixed_robot_teleport_survives_step():
 
 def test_newton_planar_native_kinematics():
     backend = os.getenv("UNIENV_ISAAC_BACKEND")
-    if backend not in {"isaaclab-newton", "isaaclab-newton-rtx"}:
+    if backend != "isaaclab-newton":
         pytest.skip("Newton/MJWarp D6 planar path")
     from unienv_sim import Asset, Fixed, Pose, RobotSpec, SceneSpec, make_world
     from unienv_sim.assets import AssetIR, Inertial, Joint, Link

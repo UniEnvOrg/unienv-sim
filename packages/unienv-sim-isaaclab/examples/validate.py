@@ -165,7 +165,7 @@ def compare(reference_path, candidate_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=("isaaclab", "isaaclab-newton", "isaaclab-newton-rtx", "mujoco"))
+    parser.add_argument("--backend", choices=("isaaclab", "isaaclab-newton", "mujoco"))
     parser.add_argument("--menagerie", type=Path)
     parser.add_argument("--benchmark", action="store_true")
     parser.add_argument("--trace", type=Path)

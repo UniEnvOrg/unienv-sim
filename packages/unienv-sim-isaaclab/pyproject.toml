@@ -18,7 +18,6 @@ kit = ["isaaclab[isaacsim]==3.0.0", "unienv-sim[mesh]==0.0.1"]
 [project.entry-points."unienv_sim.backends"]
 isaaclab = "unienv_sim_isaaclab.spec:KIT"
 isaaclab-newton = "unienv_sim_isaaclab.spec:NEWTON"
-isaaclab-newton-rtx = "unienv_sim_isaaclab.spec:HYBRID"
 
 [tool.setuptools]
 include-package-data = false

@@ -19,7 +19,7 @@ from unienv_sim.world.index import EntityIndex
 from ._binding import Binding, TARGET, xyzw
 from ._runtime import launch
 from ._scale import scaled, scene_scales
-from .spec import HYBRID, KIT, NEWTON
+from .spec import KIT, NEWTON
 
 _ENV = "/World/envs/env_{}"
 _ENV0 = _ENV.format(0)
@@ -699,9 +699,3 @@ class KitWorld(IsaacWorld):
 class NewtonWorld(IsaacWorld):
     kit = physx = False
     spec = NEWTON
-
-
-class NewtonKitWorld(IsaacWorld):
-    kit = True
-    physx = False
-    spec = HYBRID
