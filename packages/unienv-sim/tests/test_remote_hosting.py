@@ -1,0 +1,52 @@
+import numpy as np
+import pytest
+
+from unienv_interface.remote import RemoteError
+
+from unienv_sim import HostConfig, make_world
+from unienv_sim.conformance.scenes import arm_scene, initialize
+from unienv_sim.conformance.test_render import _projection_scene
+
+
+def test_remote_world_state_and_masked_writes():
+    pytest.importorskip("mujoco")
+    scene = arm_scene()
+    w = make_world(scene, physics="mujoco", num_envs=3, physics_host=HostConfig())
+    proc = w._session.process
+    try:
+        initialize(w)
+        mask = np.array([False, True, False])
+        assert w.index["arm"].joint_names == ("shoulder", "elbow")
+        w.write_state({"arm": {"joint_pos": [[.1, .2]]}}, mask)
+        np.testing.assert_allclose(w.state(mask)["arm"]["joint_pos"], [[.1, .2]])
+        state = w.state()["arm"]["joint_pos"]
+        np.testing.assert_allclose(state[0], state[2])
+        w.reset(mask=mask)
+        np.testing.assert_allclose(w.state(mask)["arm"]["joint_pos"], state[:1])
+        assert w.step() == w.world_timestep
+    finally:
+        w.close()
+        w.close()
+    assert proc.returncode == 0
+
+
+def test_split_remote_render_mask_and_labels():
+    scene = _projection_scene("reference-camera", ("depth", "seg_link"))
+    world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
+                       render_mask=np.array([False, True, False]), render_host=HostConfig())
+    proc = world.render_pipeline.renderers["reference-camera"]._session.process
+    try:
+        initialize(world)
+        images = world.render_pipeline.render(["camera"])["camera"]
+        assert images["depth"].shape == (1, 80, 112)
+        assert images["seg_link"].dtype == np.int32
+        assert set(np.unique(images["seg_link"])) <= {0, 1, 2}
+    finally:
+        world.close()
+    assert proc.returncode == 0
+
+
+def test_host_constructor_failure_includes_remote_traceback():
+    with pytest.raises(RemoteError, match="unexpected_option") as err:
+        make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig())
+    assert "Traceback" in str(err.value)

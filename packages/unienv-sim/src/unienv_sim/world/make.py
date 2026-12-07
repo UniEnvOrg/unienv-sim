@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Optional, get_args
 
+from ..remote.launch import HostConfig, by_backend
+
 import numpy as np
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
@@ -85,8 +87,8 @@ def make_world(
     num_envs: int = 1,
     device: Any = None,
     seed: Optional[int] = None,
-    physics_host: Optional[str] = None,
-    render_host: Optional[str] = None,
+    physics_host: HostConfig | str | Mapping[str, Any] | None = None,
+    render_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_mask: Any = None,
     options: Optional[Mapping[str, Any]] = None,
 ) -> SimWorld:
@@ -94,7 +96,9 @@ def make_world(
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built by ``make_env`` or an explicit world reload. Remote hosts are not implemented yet.
+    is built by ``make_env`` or an explicit world reload. Use ``physics_host`` /
+    ``render_host`` or ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host
+    a role remotely. A fused backend is hosted only once.
     """
     from ..plugins.registry import _load, backends, get_backend
 
@@ -175,8 +179,14 @@ def make_world(
         keys = (consumer, f"{name}:render", name, *(f"{f}:render" for f in families), *families, "*")
         plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.variants.get(variant, caps).lighting,
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
-    if physics_host is not None or render_host is not None:
-        raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
+    p_host = by_backend(physics, physics_host)
+    if render_host is not None and default is None:
+        raise ValueError("render_host needs a default render backend")
+    r_hosts = {name: by_backend(name, render_host if name == default else None) for name in render_specs}
+    if r_hosts.get(physics) is not None:
+        if p_host is not None and r_hosts[physics] != p_host:
+            raise ValueError("Fused physics and render roles must use the same host")
+        p_host = r_hosts[physics]
     if spec.physics.world_type != "world":
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
@@ -196,32 +206,53 @@ def make_world(
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
 
-    world_class = _load(spec.physics.world)
-    if not issubclass(world_class, SimWorld):
-        raise TypeError(f"{spec.physics.world} must implement SimWorld")
-    if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
-        raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
-    world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
-    world.backend_name = physics
-    if getattr(world, "capabilities", None) != spec.physics.capabilities:
-        world.capabilities = spec.physics.capabilities
-    world.slot_modes = world.sampler.slot_modes = modes
-    world._override_plans = override_plans
-    world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
-    if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
-            or not is_integer_multiple(scene.control_dt, world.world_timestep)):
-        raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
-    world.physics_assets, world.visual_assets = handles[physics]
-    world._configure_slot_layouts(split)
+    roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
+    if p_host is None:
+        world_class = _load(spec.physics.world)
+        if not issubclass(world_class, SimWorld):
+            raise TypeError(f"{spec.physics.world} must implement SimWorld")
+        if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
+            raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
+        world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
+    else:
+        from ..remote.proxy import RemoteSimWorld
+
+        world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs,
+                               device=device, seed=seed, options=merged)
     renderers = {}
-    if physics in render_specs:
-        world.roles = frozenset({"physics", "render"})
-    for name, r in render_specs.items():
-        render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
-        renderers[name] = world if name == physics else _load(r.render.renderer)(num_envs=num_envs, device=render_device)
-    world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
-                                           default=default, capabilities=capabilities, assets=handles, lighting=plans)
+    try:
+        world.roles = roles
+        world.backend_name = physics
+        if getattr(world, "capabilities", None) != spec.physics.capabilities:
+            world.capabilities = spec.physics.capabilities
+        world.slot_modes = world.sampler.slot_modes = modes
+        world._override_plans = override_plans
+        world.sampler.asset_overrides = {entity: asset.overrides for entity, asset in assets.items()}
+        if (world.world_timestep is None or not np.isfinite(world.world_timestep) or world.world_timestep <= 0
+                or not is_integer_multiple(scene.control_dt, world.world_timestep)):
+            raise ValueError(f"Backend {physics!r} timestep {world.world_timestep} does not divide {scene.control_dt}")
+        world.physics_assets, world.visual_assets = handles[physics]
+        world._configure_slot_layouts(split)
+        for name, r in render_specs.items():
+            render_device = device if device is None or _device_kind(device) in r.render.capabilities.devices else None
+            if name == physics:
+                renderer = world
+            elif r_hosts[name] is None:
+                renderer = _load(r.render.renderer)(num_envs=num_envs, device=render_device)
+            else:
+                from ..remote.proxy import RemoteRenderer
+
+                renderer = RemoteRenderer(r, r_hosts[name], scene, num_envs=num_envs, device=render_device)
+            renderers[name] = renderer
+        world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
+                                               default=default, capabilities=capabilities, assets=handles, lighting=plans)
+    except BaseException:
+        for renderer in renderers.values():
+            if renderer is not world:
+                renderer.close()
+        world.close()
+        raise
     return world
 
 
