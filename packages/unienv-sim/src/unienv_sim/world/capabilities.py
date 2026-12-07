@@ -34,6 +34,8 @@ class PhysicsCapabilities:
     tendons: bool = False
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
+    #: Runtime body-property edits may differ per environment.
+    per_env_body_properties: bool = False
 
 
 @dataclass(frozen=True)
@@ -50,3 +52,6 @@ class RenderCapabilities:
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
     devices: Tuple[str, ...] = ("cuda",)
+    #: Variants with environment-map lighting. Empty means all declared variants
+    #: if env_map_lighting is True, otherwise none.
+    env_map_renderers: Tuple[str, ...] = ()

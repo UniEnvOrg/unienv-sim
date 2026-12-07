@@ -1,7 +1,6 @@
 """Batched CPU MuJoCo world, sharing an MjModel and owning one MjData per row."""
 
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from copy import copy
 
 import numpy as np
 
@@ -9,11 +8,12 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
+from .batched import SimulationBatch, worker_count
 from .debug import DebugViz
 from .model import Part, attach_physics, mj
 from .render import ClassicGL, attach_visual, rotation
@@ -28,11 +28,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         self._render_only = scene is None
+        self._sim = None
         if self._render_only:
             Renderer.__init__(self, num_envs=num_envs, device=device)
             return
         super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
-        unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "threads", "cone", "impratio"}
+        unknown = self.options.keys() - {"timestep", "substeps", "iterations", "integrator", "threads", "cone", "impratio", "render_gpu"}
         if unknown:
             raise ValueError(f"mujoco: unknown physics options {sorted(unknown)}")
         step = self.options.get("timestep", scene.control_dt / max(1, round(scene.control_dt / .002)))
@@ -41,10 +42,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             raise ValueError("mujoco: positive finite timestep and positive integer substeps required")
         self.world_subtimestep, self.world_timestep = float(step), float(step) * n
         self._substeps = n
-        self._threads = self.options.get("threads", 1)
+        self._threads = self.options.get("threads", worker_count(num_envs))
         if not isinstance(self._threads, int) or self._threads < 1:
             raise ValueError("mujoco: threads must be a positive integer")
-        self._pool = None
         self._choices = {}
         self.viz = DebugViz(self)
 
@@ -53,6 +53,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._close_gl()
+        if self._sim is not None:
+            self._sim.close()
+            self._sim = None
         if not self._render_only:
             self.viz.clear()
         self._model = None
@@ -138,13 +141,23 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def prepare(self, mask=None):
         # The model remains uncompiled for native reload-stage2 nodes to edit.
-        # Validate shared settings now, then apply them to compiled inertia arrays.
-        self._build_properties = self._shared_properties(self.sampled_scene())
+        # Retain the sampled properties to apply to compiled inertia arrays.
+        self._build_properties = self._sampled_properties(self.sampled_scene())
 
     def compile(self):
         self._model = m = self._spec.compile()
-        self._data = tuple(mj.MjData(m) for _ in range(self.batch_size))
-        if not self._render_only:
+        if self._render_only:
+            self._render_scratch = mj.MjData(m)
+            mj.mj_forward(m, self._render_scratch)
+        else:
+            self._sim = SimulationBatch(m, self.batch_size, self._threads)
+            self._private_models = {}
+            self._park_models = {}
+            self._parked = [()] * self.batch_size
+            self._body_contacts = False
+            self._contact_valid = np.zeros(self.batch_size, bool)
+            self._contact_dirty = np.zeros(self.batch_size, bool)
+            self._dirty = np.ones(self.batch_size, bool)
             for part in self._parts.values():
                 if part.present:
                     part.bind(m)
@@ -167,13 +180,9 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
             self._build_state_spaces()
             self._apply_properties(getattr(self, "_build_properties", ()))
+            self._refresh(self._ids(None))
         if "render" in self.roles:
             self._bind_render()
-        for data in self._data:
-            mj.mj_forward(m, data)
-        if not self._render_only:
-            for row in range(self.batch_size):
-                self._capture(row)
         self._cached = None
 
     def _build_state_spaces(self):
@@ -217,7 +226,25 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     @property
     def native(self):
-        return self._spec if self._model is None else (self._model, self._data)
+        if self._model is None:
+            return self._spec
+        if self._render_only:
+            return self._model, (self._render_scratch,)
+        return self._model, self._sim.native_data()
+
+    @property
+    def native_batch(self):
+        """Mutable MuJoCo Batch (None in legacy MjData mode or with one row)."""
+        return None if self._sim is None else self._sim.batch
+
+    def native_model(self, row):
+        """The model for the given row, including any property overrides/collision masks."""
+        if not 0 <= row < self.batch_size:
+            raise IndexError(row)
+        return self._sim.models[row]
+
+    def _render_data(self, row):
+        return self._render_scratch if self._render_only else self._sim.snapshot(row, render=True)
 
     def _entity_parts(self, entity):
         if entity in self._parts:
@@ -231,30 +258,77 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         parts = self._entity_parts(entity)
         return parts[self._choices[entity][row]] if len(parts) > 1 else parts[0]
 
-    def _capture(self, row):
-        d = self._data[row]
+    def _refresh(self, rows):
+        ids = rows[self._dirty[rows]]
+        if not len(ids):
+            return
+        sim = self._sim
+        qpos, qvel = sim.pack(ids, "qpos"), sim.pack(ids, "qvel")
+        if sim.poses_current:
+            xpos, xquat = sim.pack(ids, "xpos"), sim.pack(ids, "xquat")
+        else:
+            # Leave the last native constraint solution alone for Contact.
+            # Joint/scene coordinates suffice for portable link poses.
+            mcpos, mcquat = sim.pack(ids, "mocap_pos"), sim.pack(ids, "mocap_quat")
         for part in self._parts.values():
-            if not part.present or part.parked[row]:
+            if not part.present:
+                continue
+            active = ~part.parked[ids]
+            dest = ids[active]
+            if not len(dest):
                 continue
             state = part.values
-            pose = np.r_[d.xpos[part.root], d.xquat[part.root]]
-            state[f.ROOT_POSE][row] = pose
+            if sim.poses_current:
+                pose = np.concatenate((xpos[active, part.root], xquat[active, part.root]), axis=-1)
+            elif part.fixed:
+                pose = np.concatenate((mcpos[active, part.mocap], mcquat[active, part.mocap]), axis=-1)
+            else:
+                pose = qpos[active, part.qroot:part.qroot + 7]
+            state[f.ROOT_POSE][dest] = pose
             if part.vroot >= 0:
-                v = d.qvel[part.vroot:part.vroot + 6]
-                state[f.ROOT_TWIST][row] = np.r_[v[:3], rotation(pose[3:]) @ v[3:]]
+                v = qvel[active, part.vroot:part.vroot + 6]
+                state[f.ROOT_TWIST][dest] = np.concatenate((v[:, :3], _rotate(pose[:, 3:], v[:, 3:], self.backend)), axis=-1)
+            q = qpos[np.ix_(active, part.q)]
             if part.q.size:
-                state[f.JOINT_POS][row], state[f.JOINT_VEL][row] = d.qpos[part.q], d.qvel[part.v]
+                state[f.JOINT_POS][dest], state[f.JOINT_VEL][dest] = q, qvel[np.ix_(active, part.v)]
             bids = np.asarray(part.index.native_body_ids)
-            if np.any(bids < 0):
-                state[f.BODY_POSE][row] = body_poses_from_joints(
-                    part.ir, pose[None, :], d.qpos[part.q][None, :])[0]
-            native = bids >= 0
-            state[f.BODY_POSE][row, native] = np.c_[d.xpos[bids[native]], d.xquat[bids[native]]]
+            if not sim.poses_current or np.any(bids < 0):
+                state[f.BODY_POSE][dest] = body_poses_from_joints(part.ir, pose, q)
+            if sim.poses_current:
+                native = bids >= 0
+                state[f.BODY_POSE][np.ix_(dest, native)] = np.concatenate((xpos[np.ix_(active, bids[native])],
+                    xquat[np.ix_(active, bids[native])]), axis=-1)
+        self._dirty[ids] = False
+
+    def _enable_contacts(self):
+        self._body_contacts = True
+
+    def _contact_forces(self, row):
+        forces = self._contacts[row]
+        if not self._contact_valid[row]:
+            return None
+        if self._contact_dirty[row]:
+            d = self._sim.snapshot(row)
+            m = self.native_model(row)
+            forces.fill(0)
+            force6 = np.zeros(6)
+            for ci in range(d.ncon):
+                contact = d.contact[ci]
+                g1, g2 = contact.geom
+                if g1 < 0 or g2 < 0 or contact.efc_address < 0:
+                    continue
+                mj.mj_contactForce(m, d, ci, force6)
+                force = contact.frame.reshape(3, 3).T @ force6[:3]
+                forces[m.geom_bodyid[g1]] -= force
+                forces[m.geom_bodyid[g2]] += force
+            self._contact_dirty[row] = False
+        return forces
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
             return self._cached
         ids = self._ids(mask)
+        self._refresh(ids)
         state = {name: {k: arr[ids] for k, arr in part.values.items()} for name, part in self._ordinary.items()}
         for name, parts in self._slots.items():
             choices = self._choices[name][ids]
@@ -334,6 +408,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     check_twist(part, patches.get(part.entity, {}), slice(None))
         if not patches or not len(ids):
             return
+        self._refresh(ids)
         for ri, row in enumerate(ids):
             changed = []
             for name, part in self._ordinary.items():
@@ -358,18 +433,18 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         values.update(alias)
                     self._write_part(part, row, values, park=i != new)
                     changed.append(part)
-            d = self._data[row]
-            d.qacc_warmstart[:] = 0
-            with self._collision_masks(row):
-                mj.mj_forward(self._model, d)
-            self._capture(row)
+            self._sim.field(row, "qacc_warmstart")[:] = 0
+            self._update_park_model(row)
             # Publish FK of inactive variants in their logical, not parked, coordinates.
             for part in changed:
                 if part.parked[row]:
                     q = part.values.get(f.JOINT_POS)
                     part.values[f.BODY_POSE][row] = body_poses_from_joints(
                         part.ir, part.values[f.ROOT_POSE][row:row+1], None if q is None else q[row:row+1])[0]
-            self._contacts[row] = np.nan
+        self._sim.rebind_models()
+        self._sim.forward(ids)
+        self._dirty[ids] = True
+        self._contact_valid[ids] = False
         self._cached = None
 
     def _write_part(self, part, row, values, park=False):
@@ -380,18 +455,18 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if not part.present:
             return
         pose = self._park_pose(part.slot, part.choice, 1)[0] if park else state[f.ROOT_POSE][row]
-        d = self._data[row]
+        sim = self._sim
         if part.mocap >= 0:
-            d.mocap_pos[part.mocap], d.mocap_quat[part.mocap] = pose[:3], pose[3:]
+            sim.field(row, "mocap_pos")[part.mocap], sim.field(row, "mocap_quat")[part.mocap] = pose[:3], pose[3:]
         else:
             twist = state[f.ROOT_TWIST][row]
-            d.qpos[part.qroot:part.qroot+7] = pose
-            d.qvel[part.vroot:part.vroot+6] = 0 if park else np.r_[twist[:3], rotation(pose[3:]).T @ twist[3:]]
+            sim.field(row, "qpos")[part.qroot:part.qroot+7] = pose
+            sim.field(row, "qvel")[part.vroot:part.vroot+6] = 0 if park else np.r_[twist[:3], rotation(pose[3:]).T @ twist[3:]]
         if len(part.q):
-            d.qpos[part.q] = state[f.JOINT_POS][row]
-            d.qvel[part.v] = 0 if park else state[f.JOINT_VEL][row]
+            sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
+            sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
         for i, (aid, scale) in enumerate(part.control):
-            d.ctrl[aid] = 0 if park else scale * state[_TARGET[part.ir.actuators[i].kind]][row, i]
+            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[_TARGET[part.ir.actuators[i].kind]][row, i]
 
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]
@@ -399,24 +474,33 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         for row in self._ids(mask):
             self._write_part(part, row, {}, park=True)
 
-    @contextmanager
-    def _collision_masks(self, row):
-        # Serial scoped changes to the shared model, not an independent toggle API.
-        # Explicit pairs bypass geom filters, and are rejected at build for slots.
-        parked = [p.gids for parts in self._slots.values() for p in parts if p.present and p.parked[row]]
-        if not parked:
-            yield
+    def _update_park_model(self, row):
+        parked = tuple(p for parts in self._slots.values() for p in parts if p.present and p.parked[row])
+        self._parked[row] = parked
+        pattern = tuple(p.key for p in parked)
+        m = self._private_models.get(row)
+        if m is not None:
+            m.geom_contype[:] = self._model.geom_contype
+            m.geom_conaffinity[:] = self._model.geom_conaffinity
+        elif not pattern:
+            self._sim.models[row] = self._model
             return
-        ids = np.concatenate(parked)
-        m = self._model
-        t, a = m.geom_contype[ids], m.geom_conaffinity[ids]
-        m.geom_contype[ids] = m.geom_conaffinity[ids] = 0
-        # Broadphase body masks are compiled unions; retaining the originals is
-        # conservative and harmless (the narrowphase checks the geom masks).
-        try:
-            yield
-        finally:
-            m.geom_contype[ids], m.geom_conaffinity[ids] = t, a
+        elif pattern in self._park_models:
+            self._sim.models[row] = self._park_models[pattern]
+            return
+        else:
+            m = self._park_models[pattern] = copy(self._model)
+        if pattern:
+            gids = np.concatenate([p.gids for p in parked])
+            m.geom_contype[gids] = 0
+            m.geom_conaffinity[gids] = 0
+        self._sim.models[row] = m
+
+    def _private_model(self, row):
+        if row not in self._private_models:
+            self._private_models[row] = m = copy(self._sim.models[row])
+            self._sim.models[row] = m
+        return self._private_models[row]
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         ids = self._ids(mask)
@@ -435,84 +519,59 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 if part.present and not part.parked[row]:
                     for i, target in zip(targets, values[ri]):
                         aid, scale = part.control[i]
-                        self._data[row].ctrl[aid] = target * scale
+                        self._sim.field(row, "ctrl")[aid] = target * scale
             self._cached = None
 
     def reset_envs(self, mask=None):
-        for row in self._ids(mask):
-            mj.mj_resetData(self._model, self._data[row])
-            self._contacts[row] = np.nan
+        ids = self._ids(mask)
+        self._sim.reset(ids)
+        self._contact_valid[ids] = False
         self._cached = None
 
     def step(self):
-        # User opts in to worker threads for heavier scenes. Park-mode collision
-        # mask overrides are deliberately serial because the MjModel is shared.
-        if self._threads > 1 and self.batch_size > 1 and "park" not in self.slot_modes.values():
-            if self._pool is None:
-                self._pool = ThreadPoolExecutor(max_workers=min(self._threads, self.batch_size))
-            list(self._pool.map(self._step_row, range(self.batch_size)))
+        if any(self._parked):
+            # Parked parts are independent collision-free subtrees. Put them
+            # back into their frozen state after each solver substep.
+            for _ in range(self._substeps):
+                self._sim.step(1, contacts=self._body_contacts)
+                for row, parts in enumerate(self._parked):
+                    for p in parts:
+                        self._write_part(p, row, {}, park=True)
         else:
-            for row in range(self.batch_size):
-                self._step_row(row)
+            self._sim.step(self._substeps, contacts=self._body_contacts)
+        if self._body_contacts:
+            self._contact_valid.fill(True)
+            self._contact_dirty.fill(True)
+        self._dirty.fill(True)
         self._cached = None
         return self.world_timestep
 
-    def _step_row(self, row):
-        m, d = self._model, self._data[row]
-        inactive = [p for parts in self._slots.values() for p in parts if p.present and p.parked[row]]
-        with self._collision_masks(row):
-            for _ in range(self._substeps):
-                mj.mj_step(m, d)
-                for p in inactive:
-                    self._write_part(p, row, {}, park=True)
-        forces = self._contacts[row]
-        forces.fill(0)
-        force6 = np.zeros(6)
-        for ci in range(d.ncon):
-            contact = d.contact[ci]
-            g1, g2 = contact.geom
-            if g1 < 0 or g2 < 0 or contact.efc_address < 0:
-                continue
-            mj.mj_contactForce(m, d, ci, force6)
-            force = contact.frame.reshape(3, 3).T @ force6[:3]
-            forces[m.geom_bodyid[g1]] -= force
-            forces[m.geom_bodyid[g2]] += force
-        # mj_step integrates qpos but leaves position-dependent arrays at
-        # the last force evaluation. Refresh just kinematics, not forces.
-        mj.mj_kinematics(m, d)
-        mj.mj_comPos(m, d)
-        mj.mj_camlight(m, d)
-        self._capture(row)
-
-    def _shared_properties(self, sample):
+    def _sampled_properties(self, sample):
         result = []
         for key, part in self._parts.items():
             if not part.present:
                 continue
-            values = (sample.values.get(part.slot, {}).get("choices", {}).get(self._slots_by_name[part.slot].choices[part.choice].name, {}) if part.slot
-                      else sample.values.get(key, {}))
+            values = (sample.values.get(part.slot, {}).get("choices", {}).get(self._slots_by_name[part.slot].choices[part.choice].name, {})
+                      if part.slot else sample.values.get(key, {}))
             self._validate_scale(key, values)
             for prop in ("mass", "friction", "restitution"):
                 if prop in values and values[prop][0] is not None:
-                    x = values[prop]
-                    if np.any(x != x[0]):
-                        raise ValueError(f"mujoco: {key}.{prop} must be shared by all environments")
-                    result.append((part, prop, float(x[0])))
+                    result.append((part, prop, values[prop], sample.env_ids))
         return result
 
     def _apply_properties(self, properties):
         from .components import object_property
-        for part, prop, value in properties:
-            object_property(self, part, prop, value)
+        for part, prop, values, rows in properties:
+            object_property(self, part, prop, values, rows)
 
     def apply_reset_sample(self, sample, mask=None):
-        self._apply_properties(self._shared_properties(self.sampled_scene()))
+        self._apply_properties(self._sampled_properties(sample))
         self.update_scene(sample, mask)
 
     def close(self):
         self._close_gl()
+        if self._sim is not None:
+            self._sim.close()
+            self._sim = None
         if not self._render_only:
-            if getattr(self, "_pool", None) is not None:
-                self._pool.shutdown()
-                self._pool = None
             super().close()

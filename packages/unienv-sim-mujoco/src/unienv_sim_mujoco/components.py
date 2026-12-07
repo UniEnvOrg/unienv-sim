@@ -19,6 +19,7 @@ class Contact(ContactContract):
     def after_reload(self, *, priority=0, mask=None):
         if self.entity in self.world.split_slots:
             raise ValueError("mujoco: use an explicit slot choice for Contact on a split slot")
+        self.world._enable_contacts()
         names = self.world.index[self.entity].body_names
         if self.bodies is None:
             self.bodies = names
@@ -35,13 +36,14 @@ class Contact(ContactContract):
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
             bids = [part.index.native_body_ids[j] for j in self._indices]
-            if not part.present or np.isnan(world._contacts[row]).all():
+            forces = world._contact_forces(row) if part.present else None
+            if forces is None:
                 result[i] = np.nan
             else:
                 result[i] = 0
                 for j, bid in enumerate(bids):
                     if bid >= 0:
-                        result[i, j] = world._contacts[row, bid]
+                        result[i, j] = forces[bid]
         return {"net_force": result}
 
 
@@ -60,12 +62,12 @@ class BodyProperties(BodyPropertiesContract):
         parts = self._parts(entity)
         rows = self.world._ids(mask)
         values = np.empty((len(rows), len(parts[0].ir.links)), np.float64)
-        for part in parts:
-            selected = self.world._choices[entity][rows] == part.choice if len(parts) > 1 else np.ones(len(rows), bool)
-            if selected.any():
-                if not part.present:
-                    raise ValueError(f"mujoco: {part.key!r} is not built in the current reload")
-                values[selected] = [_get(self.world._model, bid, prop) for bid in part.index.native_body_ids]
+        for i, row in enumerate(rows):
+            part = self.world._part_at(entity, row)
+            if not part.present:
+                raise ValueError(f"mujoco: {part.key!r} is not built in the current reload")
+            m = self.world.native_model(row)
+            values[i] = [_get(m, self.world._model, bid, prop) for bid in part.index.native_body_ids]
         return values
 
     def set(self, entity, prop, values, mask=None):
@@ -74,11 +76,13 @@ class BodyProperties(BodyPropertiesContract):
         values = np.asarray(values, dtype=float)
         if values.shape != (len(rows), len(parts[0].ir.links)):
             raise ValueError("mujoco: BodyProperties values must be packed (selected envs, bodies)")
-        if not len(rows):
-            return
-        if len(rows) != world.batch_size or len(parts) != 1 or not parts[0].present or np.any(values != values[0]):
-            raise ValueError("mujoco: BodyProperties can only change shared values for all rows on one explicit entity")
-        _set(world, list(zip(parts[0].index.native_body_ids, values[0])), prop)
+        changes = []
+        for i, row in enumerate(rows):
+            part = world._part_at(entity, row)
+            if not part.present:
+                raise ValueError(f"mujoco: {part.key!r} is not built in the current reload")
+            changes.append(tuple(zip(part.index.native_body_ids, values[i])))
+        _edit(world, prop, rows, changes)
 
 
 def _geoms(m, bid):
@@ -86,8 +90,8 @@ def _geoms(m, bid):
         np.isin(np.arange(m.ngeom), np.r_[m.pair_geom1, m.pair_geom2])))
 
 
-def _assert_geom_property(m, bid, prop):
-    gids = _geoms(m, bid)
+def _assert_geom_property(m, base, bid, prop):
+    gids = _geoms(base, bid)
     if not len(gids):
         raise ValueError(f"mujoco: {prop} requires contact geoms on body {bid}")
     if np.isin(np.r_[m.pair_geom1, m.pair_geom2], gids).any():
@@ -97,12 +101,12 @@ def _assert_geom_property(m, bid, prop):
     return gids
 
 
-def _get(m, bid, prop):
+def _get(m, base, bid, prop):
     if prop == "mass":
         return m.body_mass[bid] if bid >= 0 else 0.
     if prop not in ("friction", "restitution"):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
-    gids = _assert_geom_property(m, bid, prop)
+    gids = _assert_geom_property(m, base, bid, prop)
     if prop == "friction":
         values = m.geom_friction[gids, 0]
     else:
@@ -115,8 +119,7 @@ def _get(m, bid, prop):
     return values[0]
 
 
-def _set(world, pairs, prop):
-    m = world._model
+def _plan(m, base, pairs, prop):
     writes = []
     for bid, value in pairs:
         if not np.isfinite(value) or value < 0:
@@ -128,7 +131,7 @@ def _set(world, pairs, prop):
                     raise ValueError("mujoco: cannot add or remove inertial bodies with BodyProperties")
                 writes.append((bid, value))
         elif prop in ("friction", "restitution"):
-            gids = _assert_geom_property(m, bid, prop)
+            gids = _assert_geom_property(m, base, bid, prop)
             if prop == "restitution":
                 if value >= 1:
                     raise ValueError("mujoco: restitution must be less than 1 (positive solref damping)")
@@ -137,9 +140,15 @@ def _set(world, pairs, prop):
                 else:
                     log = -np.log(value)
                     value = log / np.hypot(np.pi, log)
-            writes.append((gids, value))
+            current = m.geom_friction[gids, 0] if prop == "friction" else m.geom_solref[gids, 1]
+            if np.any(current != value):
+                writes.append((gids, value))
         else:
             raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
+    return writes
+
+
+def _apply(m, prop, writes):
     if prop == "mass":
         for bid, value in writes:
             m.body_inertia[bid] *= value / m.body_mass[bid]
@@ -154,16 +163,48 @@ def _set(world, pairs, prop):
             m.geom_solref[gids, 1] = value
 
 
-def object_property(world, part, prop, value):
-    m = world._model
-    bids = tuple(bid for bid in part.index.native_body_ids if bid >= 0)
-    if prop == "mass":
-        total = m.body_mass[list(bids)].sum()
-        if total <= 0 or value <= 0:
-            raise ValueError(f"mujoco: positive mass and existing inertia required for {part.key!r}")
-        _set(world, [(bid, value * m.body_mass[bid] / total) for bid in bids], prop)
+def _edit(world, prop, rows, changes):
+    if not len(rows):
+        return
+    base = world._model
+    # Validate the whole mask before copying or mutating any model.
+    uniform = len(rows) == world.batch_size and all(c == changes[0] for c in changes)
+    if uniform:
+        models = {id(m): m for m in (base, *world._park_models.values(), *world._private_models.values())}
+        plans = [(m, _plan(m, base, changes[0], prop)) for m in models.values()]
+        changed = set()
+        for m, writes in plans:
+            if writes:
+                _apply(m, prop, writes)
+                changed.add(id(m))
+        rows = np.asarray([i for i, m in enumerate(world._sim.models) if id(m) in changed], dtype=np.intp)
     else:
-        pairs = [(bid, value) for bid in bids if len(_geoms(m, bid))]
-        if not pairs:
+        plans = [(row, _plan(world.native_model(row), base, pairs, prop)) for row, pairs in zip(rows, changes)]
+        selected = []
+        for row, writes in plans:
+            if writes:
+                _apply(world._private_model(row), prop, writes)
+                selected.append(row)
+        rows = np.asarray(selected, dtype=np.intp)
+    if len(rows):
+        world._sim.rebind_models()
+        world._contact_valid[rows] = False
+
+
+def object_property(world, part, prop, values, rows):
+    base = world._model
+    bids = tuple(bid for bid in part.index.native_body_ids if bid >= 0)
+    changes = []
+    if prop == "mass":
+        for row, value in zip(rows, values):
+            masses = world.native_model(row).body_mass[list(bids)]
+            total = masses.sum()
+            if total <= 0 or not np.isfinite(value) or value <= 0:
+                raise ValueError(f"mujoco: positive mass and existing inertia required for {part.key!r}")
+            changes.append(tuple(zip(bids, masses * (value / total))))
+    else:
+        bids = tuple(bid for bid in bids if len(_geoms(base, bid)))
+        if not bids:
             raise ValueError(f"mujoco: no contact geoms on {part.key!r} for {prop}")
-        _set(world, pairs, prop)
+        changes = [tuple((bid, value) for bid in bids) for value in values]
+    _edit(world, prop, rows, changes)
