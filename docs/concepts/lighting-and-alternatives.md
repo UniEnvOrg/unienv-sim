@@ -36,7 +36,7 @@ mujoco.filament: studio (100)
 mujoco.gl: sky-and-lights (50)
 ```
 
-Call `world.render_pipeline.lighting_report()` to inspect the choices before the first frame. Here GL explicitly selects `sky-and-lights`; without the override, the HDRI bake and the one mapped light are tied on affected subjects, while the two-light rig costs two. After build, `world.build_report()` records the applied decisions, and RGB metadata exposes the same records in `fallbacks`. The `lighting` metadata keeps the option and selection reason.
+Call `world.render_pipeline.lighting_report()` to inspect the choices before the first frame. GL selects `sky-and-lights` without an override: its exposure mapping is reported, but does not count against the rig. After build, `world.build_report()` records the applied decisions, and RGB metadata exposes the same records in `fallbacks`. The `lighting` metadata keeps the option and selection reason.
 
 ## Runtime camera and light control
 

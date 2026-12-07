@@ -15,8 +15,8 @@ from unienv_sim.world.lighting import candela, direction, evaluate, resolve, spo
 
 
 LOOK = Lighting(lights=(), dome=None)
-ITEM = FallbackItem("light.rect", "panel", "spot")
-BLOCKING = FallbackItem("per_env.lights", "sun", "unsupported", changes_meaning=True)
+ITEM = FallbackItem("light.rect", "panel", "spot", category="approximated")
+BLOCKING = FallbackItem("per_env.lights", "sun", "unsupported", category="refused")
 
 
 def test_choose_override_and_lazy_native_first():
@@ -40,9 +40,9 @@ def test_choose_override_and_lazy_native_first():
 
 
 def test_choose_rank_and_ineligible():
-    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, replace(ITEM, subject="fill")]),
+    opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, replace(ITEM, subject="fill", subject_id="fill")]),
             Alternative(20, [ITEM]), Alternative(0, [ITEM]))
-    for rule, want in (("priority", 50), ("fewest_fallbacks", 50)):
+    for rule, want in (("priority", 50), ("fewest_fallbacks", 20)):
         got = choose(Alternatives(*opts, select=rule), iter, consumer="test")
         assert got.option.priority == want
     assert choose(Alternatives(*opts, Alternative(-30, []), select="priority"), iter, consumer="test").index == 4
@@ -213,9 +213,9 @@ def test_gradient_and_per_env_items():
     assert pixels[0, 0, 0] > .998 and pixels[-1, 0, 2] > .998
     varied = replace(rig, background=Background(texture=Choice(["a", "b"])),
                      dome=DomeLight(intensity=Uniform(0, 10)), lights=[DistantLight("sun", illuminance=Uniform(1, 2))])
-    assert {x.feature for x in evaluate(varied, caps) if x.changes_meaning} == {
+    assert {x.feature for x in evaluate(varied, caps) if x.category == "refused"} == {
         "per_env.background", "per_env.dome", "per_env.lights"}
-    assert not any(x.changes_meaning for x in evaluate(varied, caps, per_env=False))
+    assert not any(x.category == "refused" for x in evaluate(varied, caps, per_env=False))
 
 
 def test_variant_selection_and_metadata():
@@ -276,3 +276,21 @@ def test_textured_dome_shadow_policy(mode, explicit):
     plan = resolve(Alternatives(Alternative(100, required), Alternative(0, LOOK)), caps, consumer="test")
     assert plan.selection.option.priority == 0
     assert [item.feature for item in evaluate(required, caps)] == ["dome.shadows"]
+
+
+@pytest.mark.parametrize(('variant', 'expected'), [('gl', 50), ('filament', 100)])
+def test_unit_mapping_is_reported_without_changing_rank_or_strict(variant, expected):
+    from unienv_sim.plugins import get_backend
+
+    caps = get_backend('mujoco').render.capabilities.variants[variant].lighting
+    consumer = f'mujoco.{variant}'
+    sun = DistantLight('sun', cast_shadows=False, angle=0.)
+    light = Lighting(lights=(sun,), dome=None)
+    strict = resolve(Alternatives(Alternative(0, light), fallback='strict'), caps, consumer=consumer)
+    assert [(item.rule_id, item.category) for item in strict.selection.fallbacks] == [('lighting.exposure', 'mapped')]
+    rigs = Alternatives(
+        Alternative(100, replace(light, dome=DomeLight(texture='studio.exr', visible=True))),
+        Alternative(50, replace(light, background=Background(texture='studio.exr'))),
+        Alternative(0, light),
+    )
+    assert resolve(rigs, caps, consumer=consumer).selection.option.priority == expected

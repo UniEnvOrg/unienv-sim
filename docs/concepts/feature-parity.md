@@ -1,10 +1,10 @@
 # Feature Parity
 
-A backend can execute a feature natively, convert it without loss, map it to a native parameter, precompute an artifact, approximate it, or leave out an optional appearance feature. A conversion with no matching rule, or one that would lose required physics, is refused. The [design](../design/index.md#feature-parity-one-ladder-for-everything-a-backend-cant-do-natively) defines the seven categories: `native`, `exact`, `mapped`, `baked`, `approximated`, `dropped`, and `refused`.
+A backend can execute a feature natively, convert it without loss, map it to a native parameter, precompute an artifact, approximate it, or leave out an optional appearance feature. A conversion with no matching rule is refused. Ranked asset options cannot substitute non-equivalent physics; a directly specified source may load with a reported approximation or omission, unless the adapter refuses it. The [design](../design/index.md#feature-parity-one-ladder-for-everything-a-backend-cant-do-natively) defines the seven categories: `native`, `exact`, `mapped`, `baked`, `approximated`, `dropped`, and `refused`.
 
 ## Selection and eligibility
 
-Ranked alternatives first discard refused options. They then prefer options with no counted fallback. Otherwise, the default `fewest_fallbacks` policy counts distinct affected subjects, not the number of transformations. `native` and `exact` never count. `fallback="strict"` rejects any counted fallback, and a pin does not bypass eligibility or strictness.
+Ranked alternatives first discard refused options. They then prefer options with no counted fallback. Otherwise, the default `fewest_fallbacks` policy counts distinct affected subjects, not the number of transformations. `native`, `exact`, and equivalent `mapped` decisions never count. `fallback="strict"` rejects any counted fallback, and a pin does not bypass eligibility or strictness.
 
 The same asset policy applies to an ordinary file, an explicit backend-to-file map, and ranked sources. For example, a finite passive joint velocity limit that a solver cannot represent is not silently turned into an unrestricted joint. If an adapter restores a transport omission from canonical IR, that restore can be `exact`; if it cannot restore it, eligibility depends on the rule for the actual omission. Role scope matters: losing a texture is not a physics loss. Existing opt-ins include material emission baking and explicit inertial repair; a generic accept-all switch would defeat capability checking and is not available.
 

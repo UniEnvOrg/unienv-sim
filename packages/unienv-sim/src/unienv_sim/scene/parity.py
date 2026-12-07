@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from types import MappingProxyType
 from typing import Iterable, Literal, Optional, get_args
 
@@ -25,16 +25,15 @@ class FallbackItem:
 
     ``feature``, ``subject`` and ``action`` are the human-readable description;
     ``rule_id`` and ``subject_id`` identify the decision independently of that
-    description. ``changes_meaning`` is kept for older plugins constructing an
-    item; selection uses the typed category and refusal only.
+    description. When replacing an item for another subject, change both its
+    display ``subject`` and its stable ``subject_id``.
     """
 
     feature: str
     subject: str
     action: str
     detail: str = ""
-    changes_meaning: bool = False
-    category: Optional[ParityCategory] = None
+    category: ParityCategory = field(kw_only=True)
     rule_id: str = ""
     subject_id: str = ""
     consumer: Optional[str] = None
@@ -45,8 +44,6 @@ class FallbackItem:
 
     def __post_init__(self):
         category = self.category
-        if category is None:
-            category = "refused" if self.changes_meaning else "approximated"
         if category not in get_args(ParityCategory):
             raise ValueError(f"Invalid parity category: {category!r}")
         refusal = self.refusal
@@ -65,12 +62,11 @@ class FallbackItem:
         object.__setattr__(self, "refusal", refusal)
         object.__setattr__(self, "rule_id", self.rule_id or self.feature)
         object.__setattr__(self, "subject_id", self.subject_id or self.subject)
-        object.__setattr__(self, "changes_meaning", self.changes_meaning or self.requires_opt_in or category == "refused")
 
     @property
     def counted(self) -> bool:
         """Whether to count this applied item against an otherwise eligible option."""
-        return self.category in {"mapped", "baked", "approximated", "dropped"}
+        return self.category in {"baked", "approximated", "dropped"}
 
     def reject_strict(self) -> FallbackItem:
         return replace(self, category="refused", refusal=ParityRefusal("strict", self.category))

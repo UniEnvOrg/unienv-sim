@@ -24,8 +24,9 @@ def test_opt_in_is_for_the_exact_rule_and_round_trips():
     assert unknown.category == "refused" and unknown.refusal.code == "no_rule"
 
 
-def test_exact_is_free_and_reported_with_or_without_a_pin():
-    high = RULES.decide("demo.pack", "geom/panel")
+@pytest.mark.parametrize("rule, category", [("demo.pack", "exact"), ("demo.mapping", "mapped")])
+def test_equivalent_decisions_are_free_and_reported_with_or_without_a_pin(rule, category):
+    high = RULES.decide(rule, "geom/panel")
     visits = []
 
     def evaluate(items):
@@ -37,7 +38,7 @@ def test_exact_is_free_and_reported_with_or_without_a_pin():
         options = Alternatives(Alternative(10, (high,)), Alternative(0, ()), fallback="strict", overrides=overrides)
         selected = choose(options, evaluate, consumer="a", override_keys=("*",))
         assert visits == [(high,)] and selected.option.priority == 10
-        assert selected.fallbacks[0].category == "exact" and selected.fallbacks[0].consumer == "a"
+        assert selected.fallbacks[0].category == category and selected.fallbacks[0].consumer == "a"
 
 
 def test_distinct_subjects_are_counted_after_blockers():
@@ -56,3 +57,10 @@ def test_distinct_subjects_are_counted_after_blockers():
         choose(Alternatives(*options.options, fallback="strict"), iter, consumer="a")
     assert {item.refusal.code for item in exc.value.items} == {"no_rule", "strict"}
     assert "exact" not in {item.refusal.requested_category for item in exc.value.items}
+
+
+def test_legacy_fields_cannot_guess_a_category_or_waive_a_refusal():
+    with pytest.raises(TypeError, match="category"):
+        FallbackItem("example", "subject", "substitute")
+    with pytest.raises(TypeError, match="changes_meaning"):
+        FallbackItem("example", "subject", "substitute", category="mapped", changes_meaning=True)

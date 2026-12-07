@@ -104,7 +104,7 @@ def test_meaning_changes_rejected_even_when_pinned_and_not_strict(tmp_path):
 def test_loss_table_conservative_and_by_role():
     report = LossReport(tuple(LossEntry(feature, "item", "dropped") for feature in
                               ("mdl_material", "inertia", "joint", "plugin_unknown")))
-    assert [(i.feature, i.changes_meaning) for i in loss_fallbacks(report, 'render')] == [
+    assert [(i.feature, i.category == "refused") for i in loss_fallbacks(report, 'render')] == [
         ('asset.mdl_material', False), ('asset.joint', True), ('asset.plugin_unknown', True)]
     assert [i.feature for i in loss_fallbacks(report, 'physics')] == ['asset.inertia', 'asset.joint', 'asset.plugin_unknown']
 
@@ -236,7 +236,7 @@ def test_explicit_variant_without_ranked_list_prepares_render_ir(tmp_path):
     assert report["consumer"] == "reference-camera.flat" and report["path"] == str(explicit)
 
 
-def test_ranked_asset_prefers_exact_material_representation(tmp_path):
+def test_ranked_asset_accepts_equivalent_material_mapping(tmp_path):
     from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
 
     def card(name, material):
@@ -248,6 +248,6 @@ def test_ranked_asset_prefers_exact_material_representation(tmp_path):
     asset = Asset.load(Alternatives(Alternative(2, rich, 'rich'), Alternative(1, simple, 'simple'), fallback='strict'))
     handle = asset.handle('mujoco', 'render', variant='gl')
     handle.prepare()
-    assert handle.provenance.selection.option.name == 'simple'
+    assert handle.provenance.selection.option.name == 'rich'
     assert {row['category'] for row in handle.provenance.considered[0]['fallback_items']} == {'mapped'}
-    assert {item['category'] for row in handle.material_report.values() for item in row['fallback_items']} == set()
+    assert {item['category'] for row in handle.material_report.values() for item in row['fallback_items']} == {'mapped'}

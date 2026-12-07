@@ -27,7 +27,6 @@ with TemporaryDirectory() as folder:
         Alternative(50, Lighting(background=Background(texture=studio, intensity=140.),
                                  dome=None, lights=[sun, fill]), name="sky-and-lights"),
         Alternative(0, Lighting(dome=None, lights=[sun]), name="lights-only"),
-        select="priority", overrides={"mujoco.gl": "sky-and-lights"},
     )
     cameras = [CameraSpec(name, (64, 64), Intrinsics(80, 80, 32, 32), pose=Pose((0, 0, .3), (0, 1, 0, 0)),
                           outputs={"rgb": f"mujoco.{name}"}) for name in ("gl", "filament")]
@@ -39,7 +38,7 @@ with TemporaryDirectory() as folder:
         world.freeze_scene()
         for renderer, selection in sorted(world.render_pipeline.lighting_report().items()):
             choice = selection.to_metadata()
-            assert all(item.category in {"exact", "mapped"} for item in selection.fallbacks)
+            assert not any(item.counted for item in selection.fallbacks)
             print(f"{renderer}: {choice['option']} ({choice['priority']})")
     finally:
         world.close()
