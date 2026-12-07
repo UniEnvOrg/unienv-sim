@@ -2,15 +2,18 @@
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 
+_NATIVE_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
 BACKEND = BackendSpec(
     "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties")},
     physics=PhysicsRole(
         "unienv_sim_mjx.world:MjxWorld",
-        PhysicsCapabilities(devices=("cpu", "cuda"), slot_modes=frozenset({"reload"}),
+        PhysicsCapabilities(derived_sensors=frozenset((*_NATIVE_SENSORS, "Tactile")), devices=("cpu", "cuda"), slot_modes=frozenset({"reload"}),
                             masked_reload=True, body_pose_in_state=True, loop_closures=True,
                             tendons=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES,
                             seeding="none", deterministic="per_process"),
         ("mjcf",), world_type="funcworld",
+        overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _NATIVE_SENSORS},
         components={kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties")},
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),

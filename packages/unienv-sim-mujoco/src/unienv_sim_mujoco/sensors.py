@@ -91,11 +91,16 @@ class Range(_Native, RangeNode):
 
 
 def sensor_field(world, key):
-    return world.tensor(key) if world.backend_name == "mjwarp" else world._sim.sensor_field(key)
+    if world.backend_name == "mjwarp":
+        return world.tensor(key)
+    if world.backend_name == "mjx":
+        data = world.world_state.data
+        return getattr(data, key) if hasattr(data, key) else getattr(data._impl, key)
+    return world._sim.sensor_field(key)
 
 
 def host_model(world):
-    return world._host if world.backend_name == "mjwarp" else world._model
+    return world._host if world.backend_name in {"mjx", "mjwarp"} else world._model
 
 
 def motion(world, entity, link):

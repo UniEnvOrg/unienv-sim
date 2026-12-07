@@ -6,6 +6,7 @@ import numpy as np
 from unienv_sim.scene import AfterCompile
 
 from .model import mj
+from .sensors import host_model
 
 _SITE_TYPES = {"accelerometer", "gyro", "framequat", "force", "torque", "touch", "rangefinder"}
 _JOINT_TYPES = {"jointactuatorfrc", "jointpos", "jointvel"}
@@ -53,7 +54,7 @@ class SensorAddress:
 
 
 def _address(world, name):
-    model = world._host if world.backend_name == "mjwarp" else world._model
+    model = host_model(world)
     index = model.sensor(name).id
     return SensorAddress(index, int(model.sensor_adr[index]), int(model.sensor_dim[index]))
 
@@ -101,6 +102,10 @@ def sensor(context, element):
                              objtype=objtype, objname=name)
     if kind == "rangefinder":
         native.intprm[0] = 1 << int(mj.mjtRayDataField.mjRAYDATA_DIST)
+        if context.backend == "mjx" and not len(spec.materials):
+            # MJX 4.0.1 traces a material alpha lookup even when all geoms
+            # are unmaterialed. Keep the table nonempty without editing geoms.
+            spec.add_material(name="__unienv_mjx_ray_sentinel")
     return AfterCompile(lambda world: _address(world, name_in_model))
 
 
@@ -133,7 +138,7 @@ def collision_range(context, element):
         raise ValueError("quats must contain at least one ray quaternion")
 
     def bind(world):
-        model = world._host if world.backend_name == "mjwarp" else world._model
+        model = host_model(world)
         collidable = (model.geom_contype != 0) | (model.geom_conaffinity != 0)
         collidable[model.pair_geom1] = collidable[model.pair_geom2] = True
         geom_alpha = model.geom_rgba[:, 3].copy()

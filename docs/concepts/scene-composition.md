@@ -19,7 +19,7 @@ owner: task_camera
 
 `make_env`, the first `world.reload()`, or an explicit `world.freeze_scene()` freezes the scene. Freeze checks the completed scene against backend capabilities, camera routing, option and override rules, slot modes, and name rules. Explicit freeze does not compile the simulator. `make_env` also builds the simulator and the node spaces before it returns. Accessing scene-derived spaces while the scene is still open raises an error rather than returning an incomplete schema.
 
-A frozen world can't accept structural edits, including across reloads. To change structure again, make a new world using `world.scene.snapshot()` as a base. Use the methods to edit a scene: spec values read through `world.scene` are detached snapshots, not live references. The freeze is shared by the composer and build lifecycle; no functional-world adapter is introduced by this feature.
+A frozen world can't accept structural edits, including across reloads. To change structure again, make a new world using `world.scene.snapshot()` as a base. Use the methods to edit a scene: spec values read through `world.scene` are detached snapshots, not live references. The same rules apply to MJX: the composer freezes the scene before the adapter compiles the MjSpec and constructs its functional world. The pure initial state and later JIT-compiled steps use that complete topology.
 
 ## Recorded provenance
 

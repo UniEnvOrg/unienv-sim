@@ -65,7 +65,12 @@ class RayScene:
         import trimesh
 
         self.world, self.far = world, far
-        self._device = str(world.device or "cpu")
+        device = world.device
+        self._jax = getattr(device, "platform", None) in {"cpu", "gpu", "cuda"}
+        if self._jax:
+            self._device = "cpu" if device.platform == "cpu" else f"cuda:{device.id}"
+        else:
+            self._device = str(device or "cpu")
         self._groups, self._meshes = [], []
         ids, layout, planes, offsets, scales = [], [], [], [], []
         values = world.sampled_scene().values
@@ -135,6 +140,15 @@ class RayScene:
             wp.launch(_cast, out.shape, inputs=[to_warp(sensor), self._dirs, to_warp(poses), *self._args, self.far, out],
                       device=self._device)
             return out.numpy()
+        if self._jax:
+            import jax
+
+            values = [wp.from_dlpack(xp.asarray(x, dtype=dtype, device=w.device)) for x in (sensor, poses)]
+            out = wp.empty((w.batch_size, len(self._dirs)), dtype=wp.float32, device=self._device)
+            wp.launch(_cast, out.shape, inputs=[values[0], self._dirs, values[1], *self._args, self.far, out],
+                      device=self._device)
+            return jax.dlpack.from_dlpack(out, device=w.device)
+
         import torch
 
         sensor = xp.asarray(sensor, dtype=dtype, device=w.device).contiguous()

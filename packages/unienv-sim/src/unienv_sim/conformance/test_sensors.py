@@ -1,5 +1,6 @@
 """Analytic checks for every declared sensor implementation and backend."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +42,16 @@ def _tree(kind):
     return Asset(AssetIR("rig", "base", links, (joint,), actuators=actuators))
 
 
-def sensor_case(kind):
+def sensor_case(kind, backend=None):
+    scene, params = _sensor_case(kind)
+    if backend == "mjx" and kind in {"ForceTorque", "Range"}:
+        # The JAX MJX solver requires a nonempty generalized state. A free,
+        # collision-free body makes these otherwise static fixtures step-able.
+        scene = replace(scene, objects=(*scene.objects, ObjectSpec("free", _block("free"))))
+    return scene, params
+
+
+def _sensor_case(kind):
     if kind == "Range":
         path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
         wall = Asset.load({"*": path, "mujoco": path})
@@ -65,7 +75,7 @@ def test_sensor_analytics(sim_backend, physics, create_world, kind, implementati
         pytest.skip("no native contract implementation declared")
     if implementation == "derived" and kind not in physics.capabilities.derived_sensors:
         pytest.skip("no derived contract implementation declared")
-    scene, params = sensor_case(kind)
+    scene, params = sensor_case(kind, sim_backend)
     world = create_world(scene, num_envs=2)
     impl = backends()[sim_backend].distribution if implementation == "native" else "generic"
     node = CASES[kind](world, "sensor", impl=impl, **params)
@@ -126,6 +136,8 @@ def test_native_sensor_scene_recording(create_world, physics, sim_backend):
     scene = SceneSpec(.01)
     world = create_world(scene)
     world.scene.add_object(ObjectSpec("wall", str(path), fixed=True), owner="task")
+    if sim_backend == "mjx":
+        world.scene.add_object(ObjectSpec("free", str(path.with_name("box.urdf")), Pose((4., 0., 0.))), owner="task")
     world.scene.add(NativeElement("foreign", "foreign-backend", "opaque", {"_tuple": [1]}), owner="other")
     node = IMUNode(world, "imu", mount=("wall", "wall"))
     env = make_env(world, [node])

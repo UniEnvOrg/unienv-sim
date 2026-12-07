@@ -19,7 +19,7 @@ The `backend` selector uses override keys: backend name, declared backend family
 
 A plugin registers an entry point under `unienv_sim.native_elements` named `backend.kind`. It implements `handler(context, element)`. `context` includes the backend and role, the open native `builder`, the owning world, the element's owner, and the render variant if applicable. The handler validates `element.data` and returns a handle, or an `AfterCompile` binder that turns its model-specific information into a final handle. Validators should name incorrect fields or targets; the composer adds the element name and owner to the error.
 
-MuJoCo and MJWarp handlers share an `MjSpec`; a `sensor` contribution can resolve an existing site `[entity, site]`, create a site at a mount `[entity, link]`, or attach a scalar joint sensor to `[entity, joint]`. Genesis adds the sensor to its `Scene` before `Scene.build()`. Consult the handlers for their accepted kinds and data fields; a plugin need not implement unrelated kinds. Use `world.native_element(name)` **after** build and get the handle again after a full reload.
+MuJoCo, MJWarp, and MJX handlers share an `MjSpec`; a `sensor` contribution can resolve an existing site `[entity, site]`, create a site at a mount `[entity, link]`, or attach a scalar joint sensor to `[entity, joint]`. Genesis adds the sensor to its `Scene` before `Scene.build()`. Consult the handlers for their accepted kinds and data fields; a plugin need not implement unrelated kinds. Use `world.native_element(name)` **after** build and get the handle again after a full reload.
 
 ## Recording and the escape hatch
 

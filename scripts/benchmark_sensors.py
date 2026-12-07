@@ -18,13 +18,19 @@ from unienv_sim.plugins import backends
 
 
 def run(backend, count, sensor, impl, warmup, steps, repeats):
-    scene, params = sensor_case(sensor)
+    scene, params = sensor_case(sensor, backend)
     world = make_world(scene, physics=backend, num_envs=count)
     nodes = [] if impl is None else [CASES[sensor](world, "sensor", impl=impl, **params)]
     env = make_env(world, nodes)
     try:
         env.reset()
-        if str(world.device).startswith("cuda"):
+        if getattr(world.device, "platform", None) in {"cpu", "gpu", "cuda"}:
+            import jax
+
+            def sync():
+                jax.block_until_ready(world.world_state)
+                jax.effects_barrier()
+        elif str(world.device).startswith("cuda"):
             import torch
 
             def sync():
@@ -39,7 +45,9 @@ def run(backend, count, sensor, impl, warmup, steps, repeats):
             sync()
             start = time.perf_counter_ns()
             for _ in range(steps):
-                env.step(None)
+                reading = env.step(None)[0]
+            if getattr(world.device, "platform", None) in {"cpu", "gpu", "cuda"}:
+                jax.block_until_ready(reading)
             sync()
             samples.append((time.perf_counter_ns() - start) / steps / 1000)
         return statistics.median(samples)
