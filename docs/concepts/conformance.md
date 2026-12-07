@@ -12,7 +12,7 @@ pytest --pyargs unienv_sim.conformance --backend <name> --report <name>.json
 | Module | Checks |
 | --- | --- |
 | `test_world` | The World interface: generic nodes and object slots on fused and split pairings, batch-wide reload slots, canonical joint and body order against forward kinematics, actuator masks, state transfer and both reload stages, masked seeding and determinism, planar joints, floating roots and internal free joints |
-| `test_render` | The render role: projection of known points against the intrinsics and extrinsics, metric depth and segmentation labels; that a declared separate debug pass never contaminates `rgb`; the depth-tested debug overlay |
+| `test_render` | The render role: projection of known points against the intrinsics and extrinsics, metric depth, canonical segmentation masks at every declared level, native/derived agreement, and matching pixels across renderers; that a declared separate debug pass never contaminates `rgb`; the depth-tested debug overlay |
 | `test_viz` | That disabled debug drawing never touches its arguments |
 | `test_components` | Each claimed component against its contract (`Contact` lifecycle, space and masks; `BodyProperties` get and set) |
 | `test_capabilities` | Claimed extensions (tendons and couplings, loop closures) on bundled fixtures, and that every declared extension has a probe |

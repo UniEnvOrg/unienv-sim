@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
-from ..scene.spec import SlotMode
+from ..scene.spec import SegmentationLevel, SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
 
@@ -104,7 +104,7 @@ class RenderCapabilities:
     #: Renderers this backend offers, addressed as "<backend>.<renderer>" in CameraSpec.outputs
     #: (the first is the default), e.g. ("raster", "nyx", "batch") for Genesis.
     renderers: Tuple[str, ...] = ("default",)
-    outputs: FrozenSet[str] = frozenset({"rgb", "depth", "seg"})
+    outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
     pbr: Literal["none", "base_color", "scalar", "full"] = "base_color"
     lighting: LightingCapabilities = LightingCapabilities()
@@ -115,3 +115,5 @@ class RenderCapabilities:
     devices: Tuple[str, ...] = ("cuda",)
     #: Optional per-variant capability tables. Omitted variants inherit the backend table.
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
+    #: Segmentation levels the renderer can supply, natively or from finer native IDs.
+    seg_levels: FrozenSet[SegmentationLevel] = frozenset()

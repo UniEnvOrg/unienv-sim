@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional, get_args
 
 import numpy as np
 
@@ -13,7 +13,7 @@ from ..assets.asset import Asset, Assets
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..scene.intrinsics import resolve_intrinsics_presets
-from ..scene.spec import SceneSpec
+from ..scene.spec import CameraOutput, SceneSpec
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.sample import _mask_ids
 from ..state.layout import slot_entity, split_slot_assets
@@ -28,6 +28,11 @@ def _unique(names, what):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
+
+
+def _key(name, what):
+    if not isinstance(name, str) or not name or "/" in name or "." in name:
+        raise ValueError(f"Invalid {what} key {name!r}: expected a nonempty name without '/' or '.'")
 
 
 def _sources(scene):
@@ -120,6 +125,17 @@ def make_world(
     if not np.isfinite(scene.control_dt) or scene.control_dt <= 0:
         raise ValueError("Scene control_dt must be finite and positive")
     _unique([*scene.entity_names(), *(s.name for s in scene.cameras), *(s.name for s in scene.splats)], "scene")
+    for name in scene.entity_names():
+        _key(name, "entity")
+    for slot in scene.slots:
+        for choice in slot.choices:
+            _key(choice.name, f"slot {slot.name!r} choice")
+    for camera in scene.cameras:
+        _key(camera.name, "camera")
+        for output in camera.outputs:
+            _key(output, f"camera {camera.name!r} output")
+            if output not in get_args(CameraOutput):
+                raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
     spec = get_backend(physics)
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")

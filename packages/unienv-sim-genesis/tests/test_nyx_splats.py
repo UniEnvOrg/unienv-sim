@@ -47,7 +47,7 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
     half = math.sqrt(.5)
     intr = Intrinsics(100., 100., 80., 60.)
     cam = CameraSpec("mixed", (160, 120), intr, near=.05, far=10., outputs={"rgb": "genesis.nyx", "depth": "genesis.raster",
-                                                        "seg": "genesis.raster"})
+                                                        **dict.fromkeys(("seg_entity", "seg_link", "seg_visual", "seg_class"), "genesis.raster")})
     other = replace(cam, name="second", outputs={"rgb": "genesis.nyx"})
     scene = SceneSpec(.02, cameras=[cam, other], splats=[SplatSpec("cloud", str(path),
                       Pose((.1, -.12, 2.5), (half, 0., 0., half)))],
@@ -61,7 +61,9 @@ def test_nyx_spz_pose_and_rigid_only_depth_and_segmentation(tmp_path):
             assert env.observation_space[output].metadata["includes_splats"] == (output == "rgb")
         for idx in range(2):
             result = pipeline.render(["mixed", "second"], np.arange(2) == idx)
-            assert not result["mixed"]["seg"].any()
+            for output in ("seg_entity", "seg_link", "seg_visual", "seg_class"):
+                assert not result["mixed"][output].any()
+                assert not world.render_pipeline.output_metadata("mixed", output)["includes_splats"]
             assert (result["mixed"]["depth"] >= cam.far - .01).all()
             x, y, z = points.T
             expected = np.c_[intr.cx + intr.fx * (.1 - y)/(2.5 + z), intr.cy + intr.fy * (-.12 + x)/(2.5 + z)]

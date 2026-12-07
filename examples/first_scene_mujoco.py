@@ -28,7 +28,7 @@ scene = SceneSpec(
     cameras=[CameraSpec("front", resolution=(320, 240), intrinsics=Intrinsics(250, 250, 160, 120),
                         # OpenCV frame (x right, y down, z forward), here looking along -x.
                         pose=Pose((1.8, 0.0, 0.6), (0.5, -0.5, -0.5, 0.5)),
-                        outputs={"rgb": None, "depth": None, "seg": None})],
+                        outputs={"rgb": None, "depth": None, "seg_link": None})],
 )
 
 

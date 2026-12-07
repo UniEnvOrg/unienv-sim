@@ -383,6 +383,12 @@ class AssetHandle:
         return self._key
 
     @property
+    def source_path(self) -> Optional[Path]:
+        """Selected supplied file, if any; ``file(target)`` may instead return a conversion."""
+        source = self._asset.sources.get(self._key)
+        return (self._choice.selection.value if self._choice else None) if isinstance(source, Alternatives) else source
+
+    @property
     def joint_map(self) -> Mapping[str, str]:
         return MappingProxyType(self._asset._joint_map.get(self._key, {}) if self._used_native is not False else {})
 

@@ -17,6 +17,7 @@ from unienv_interface.world import WorldNode
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
+from ..world.segmentation import SEG_OUTPUTS
 from ..world.pipeline import _output_spec
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
@@ -338,9 +339,12 @@ class CameraNode(_GenericNode):
             elif key == "depth":
                 spaces[key] = self._box(shape, dtype, 0, np.inf,
                                         meta=depth_metadata(geometry="visual", **common))
-            elif key == "seg":
-                spaces[key] = self._box(shape, dtype, int(np.iinfo(np.int32).min),
-                                        int(np.iinfo(np.int32).max), meta=metadata("segmentation", layout="HW", **common))
+            elif key in SEG_OUTPUTS:
+                labels = common["labels"]
+                # UniEnv SpaceMetadata requires string keys, including nested maps.
+                common["labels"] = {str(index): label for index, label in labels.items()}
+                spaces[key] = self._box(shape, dtype, -1, max(labels),
+                                        meta=metadata("segmentation", layout="HW", **common))
             elif key == "normals":
                 spaces[key] = self._box(shape, dtype, -1, 1,
                                         meta=metadata("normals", layout="HWC", **common))

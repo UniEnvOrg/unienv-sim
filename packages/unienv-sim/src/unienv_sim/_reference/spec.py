@@ -6,7 +6,8 @@ from ..plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole, Re
 from ..world.capabilities import LightingCapabilities
 
 _WORLD = "unienv_sim._reference.backend:ReferenceWorld"
-_RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"rgb", "depth", "seg"}),
+_RENDER = RenderCapabilities(renderers=("points", "flat"), outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_class"}),
+                             seg_levels=frozenset({"entity", "link"}),
                              pbr="none", devices=("cpu",),
                              lighting=LightingCapabilities(lights=frozenset(), shadows=False,
                                                            background=frozenset(), dome=frozenset()))

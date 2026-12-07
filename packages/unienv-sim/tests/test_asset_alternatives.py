@@ -147,8 +147,8 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         pipe = world.render_pipeline
         a, b = (pipe._renderer_for(("reference", v)) for v in ("points", "flat"))
         assert a is world and b is not world
-        assert a._boxes['prop'][0][0].geometry.size == (1., 1., 1.)
-        assert b._boxes['prop'][0][0].geometry.size == (2., 2., 2.)
+        assert a._boxes[0][0].geometry.size == (1., 1., 1.)
+        assert b._boxes[0][0].geometry.size == (2., 2., 2.)
         frames = pipe.render(['flat', 'points'])
         assert all(frames[cam]['rgb'].shape == (1, 6, 6, 3) for cam in frames)
         assert pipe.output_metadata('flat', 'rgb')['asset_sources']['prop']['option'] == 'two'
