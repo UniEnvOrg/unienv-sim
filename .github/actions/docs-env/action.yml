@@ -1,0 +1,22 @@
+name: Set up the UniEnv Sim docs build
+description: Set up the UniEnv Sim docs build
+runs:
+  using: composite
+  steps:
+    - name: Check out the shared docs theme
+      uses: actions/checkout@v4
+      with:
+        repository: UniEnvOrg/UniEnvOrg.github.io
+        path: .org-site
+        sparse-checkout: docs-theme
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+
+    - name: Install documentation dependencies
+      shell: bash
+      run: python -m pip install -e "packages/unienv-sim[docs]" -e packages/unienv-sim-mujoco
+
