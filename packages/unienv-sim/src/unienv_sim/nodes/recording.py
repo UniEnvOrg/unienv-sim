@@ -117,7 +117,8 @@ class RecordingNode(WorldNode):
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
         include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
-        packet = storage_packet(numpy_tree(w.record_state(level=self.level, include_render=include), w.backend))
+        mask = self._row_mask(ids)
+        packet = storage_packet(numpy_tree(w.record_state(mask=mask, level=self.level, include_render=include), w.backend))
         phase = w.sampled_scene().values
         state_space = singleton_space(storage_space(w.record_state_space(level=self.level, include_render=include)))
         step = {"state": state_space, "info": TextSpace(NP, 16384), "success": BinarySpace(NP, shape=()),
@@ -143,7 +144,7 @@ class RecordingNode(WorldNode):
                                                         low=0, high=255, metadata={"kind": "image", "layout": "HWC"})
                                             for name in self.video})
         step_space = DictSpace(NP, step)
-        for i in ids:
+        for index, i in enumerate(ids):
             path = self.directory / f"env-{i}-{uuid4().hex}"
             seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
                      "simulator_env": w.sampler.env_seed(i), "simulator_global": w.sampler.global_seed,
@@ -153,7 +154,7 @@ class RecordingNode(WorldNode):
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
                                            "manifest": TextSpace(NP, len(json_text(meta)) + 1024), "initial": state_space})
-            self._active[i] = dict(buffer=None, path=path, metadata=meta, initial=row(packet, i),
+            self._active[i] = dict(buffer=None, path=path, metadata=meta, initial=row(packet, index),
                                    step_space=step_space, episode_space=episode_space, success=False, reward=0., render=include)
 
     def _before_step(self, env, action):
@@ -170,13 +171,25 @@ class RecordingNode(WorldNode):
             self._finished.discard(i)
         self._begin(env, list(map(int, ids)), reset_seed=seed)
 
+    def _row_mask(self, ids):
+        if len(ids) == self.world.batch_size:
+            return None
+        mask = np.zeros(self.world.batch_size, dtype=bool)
+        mask[list(ids)] = True
+        return self.world.backend.asarray(mask, device=self.world.device)
+
     def _step(self, action, result):
         if not self._active:
             return
         w = self.world
-        obs, reward, terminated, truncated, info = numpy_tree(result, w.backend)
-        packets = {include: storage_packet(numpy_tree(w.record_state(level=self.level, include_render=include), w.backend))
-                   for include in {a["render"] for a in self._active.values()}}
+        obs, *rest = result
+        reward, terminated, truncated, info = numpy_tree(tuple(rest), w.backend)
+        packets, positions = {}, {}
+        for include in {a["render"] for a in self._active.values()}:
+            ids = sorted(i for i, active in self._active.items() if active['render'] == include)
+            packets[include] = storage_packet(numpy_tree(
+                w.record_state(mask=self._row_mask(ids), level=self.level, include_render=include), w.backend))
+            positions.update({i: index for index, i in enumerate(ids)})
         rgb = {}
         if self.video:
             valid = np.zeros(w.batch_size, dtype=bool)
@@ -185,10 +198,13 @@ class RecordingNode(WorldNode):
             rgb = {i: {name: numpy_tree(frames[name]["rgb"][j], w.backend) for name in self.video}
                    for j, i in enumerate(np.flatnonzero(valid))}
 
-        def selected(space, value):
+        def observation_row(space, value, i):
             if isinstance(space, DictSpace):
-                return {key: selected(space[key], value[key]) for key in space.keys()}
-            return value
+                return {key: observation_row(space[key], value[key], i) for key in space.keys()}
+            # Slice on the producer device before transferring a selected row.
+            if isinstance(value, tuple):
+                return tuple(observation_row(None, leaf, i) for leaf in value)
+            return numpy_tree(value[i] if w.backend.is_backendarray(value) else value, w.backend)
 
         for i, active in list(self._active.items()):
             if active["buffer"] is None:
@@ -201,13 +217,13 @@ class RecordingNode(WorldNode):
             text = json_text(event)
             if len(text) > 16384:
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
-            frame = {"state": row(packets[active["render"]], i), "info": text, "success": success,
+            frame = {"state": row(packets[active["render"]], positions[i]), "info": text, "success": success,
                      "reward": r, "terminated": end, "truncated": timeout}
             fields = buffer.single_space.keys()
             if "action" in fields:
                 frame["action"] = row(action, i)
             if "observation" in fields:
-                frame["observation"] = selected(buffer.single_space["observation"], row(obs, i))
+                frame["observation"] = observation_row(buffer.single_space["observation"], obs, i)
             if self.video:
                 frame["video"] = rgb[i]
             buffer.append(frame)
