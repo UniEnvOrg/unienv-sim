@@ -21,6 +21,8 @@ def pytest_addoption(parser):
                     help="host the drift anchor in a separate process using the current interpreter")
     group.addoption("--curobo", action="store_true", help="Run optional CUDA motion-planning conformance")
     group.addoption("--host-sensors", action="store_true", help="run analytic sensor cases with physics in a local RPC host")
+    group.addoption("--anchor-python", default=None,
+                    help="interpreter for --anchor-subprocess, if the anchor needs a different environment")
     group.addoption("--report", default=None, help="JSON report path (kit default: conformance-<backend(s)>.json in the invocation directory)")
 
 

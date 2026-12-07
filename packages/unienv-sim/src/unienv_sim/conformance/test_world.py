@@ -143,11 +143,13 @@ def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
     original = host(world.state()["arm"][f.JOINT_POS]).copy()
     mask = np.array([False, True, False])
     world.write_state({"arm": {f.JOINT_POS: [[.4, .6]]}}, mask)
-    other = initialize(create_world(scene, num_envs=3))
-    assert check_compatible(world.state_space, other.state_space).ok
-    saved = select(world.state())
-    other.write_state(saved)
-    assert_state(other.state(), saved)
+    space = world.state_space
+    saved = _state_on_host(select(world.state()))
+    if physics.capabilities.worlds_per_process != 1:
+        other = initialize(create_world(scene, num_envs=3))
+        assert check_compatible(space, other.state_space).ok
+        other.write_state(saved)
+        assert_state(other.state(), saved)
     if physics.capabilities.masked_reload:
         events.clear()
         world.reload(mask=mask)
@@ -163,47 +165,70 @@ def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
     assert events == ["build", "prepare", "compile", "write_state"]
     assert_equal(world.state()["arm"][f.JOINT_POS], original)
 
+    if physics.capabilities.worlds_per_process == 1:
+        world.close()
+        other = initialize(create_world(scene, num_envs=3))
+        assert check_compatible(space, other.state_space).ok
+        other.write_state(saved)
+        assert_state(other.state(), saved)
+
+
+def _state_on_host(state):
+    return {name: {key: host(value).copy() for key, value in fields.items()}
+            for name, fields in state.items()}
+
 
 def test_masked_seed_and_determinism(create_world, physics):
     from unienv_sim import Uniform
 
     scene = arm_scene()
     scene.robots = [replace(scene.robots[0], initial_joint_positions={"elbow": Uniform(-.5, .5)})]
-    a = create_world(scene, num_envs=3, seed=11)
-    b = create_world(scene, num_envs=3, seed=11)
-    calls = {id(a): [], id(b): []}
-    # Observe the seeding hook without replacing its behavior.
-    for world in (a, b):
+    mask = np.array([False, True, True])
+
+    def rehearsal(reset_mask):
+        world = create_world(scene, num_envs=3, seed=11)
         world.freeze_scene()
         original = world.seed_rng
-        def seed_hook(*args, _world=world, _original=original, **kwargs):
-            calls[id(_world)].append((args, kwargs))
-            return _original(*args, **kwargs)
+        calls = []
+
+        def seed_hook(*args, **kwargs):
+            calls.append((args, kwargs))
+            return original(*args, **kwargs)
+
         world.seed_rng = seed_hook
-        initialize(world)
-    initial = a.state()
-    assert_state(b.state(), initial, atol=0)
-    mask = np.array([False, True, True])
-    a.reset(seed=99, mask=mask)
-    b.reset(seed=99)
-    assert_equal(a.state()["arm"][f.JOINT_POS][mask], b.state()["arm"][f.JOINT_POS][mask])
-    assert_equal(a.state()["arm"][f.JOINT_POS][~mask], initial["arm"][f.JOINT_POS][~mask])
-    count = {"none": (0, 0), "global": (1, 1), "per_env": (2, 2)}
-    assert tuple(len(calls[id(w)]) for w in (a, b)) == count[physics.capabilities.seeding]
-    if physics.capabilities.seeding == "per_env":
-        seeds_a, seeds_b = [calls[id(w)][-1][0][0] for w in (a, b)]
+        try:
+            initialize(world)
+            initial = _state_on_host(world.state())
+            world.reset(seed=99, mask=reset_mask)
+            after = _state_on_host(world.state())
+            count = {"none": 0, "global": 1, "per_env": 2}
+            assert len(calls) == count[physics.capabilities.seeding]
+            seeds = calls[-1][0][0] if physics.capabilities.seeding == "per_env" else None
+            trajectory = []
+            if physics.capabilities.deterministic != "none":
+                world.reset(seed=15)
+                world.set_actuator_targets("arm", "position", np.repeat([[.2, .45]], 3, axis=0))
+                for _ in range(24):
+                    world.step()
+                    trajectory.append(_state_on_host(world.state()))
+            return initial, after, seeds, trajectory
+        finally:
+            world.close()
+
+    initial, masked, seeds_a, trajectory_a = rehearsal(mask)
+    repeated, full, seeds_b, trajectory_b = rehearsal(None)
+    assert_state(repeated, initial, atol=0)
+    assert_equal(masked["arm"][f.JOINT_POS][mask], full["arm"][f.JOINT_POS][mask])
+    assert_equal(masked["arm"][f.JOINT_POS][~mask], initial["arm"][f.JOINT_POS][~mask])
+    if seeds_a is not None:
         assert_equal(seeds_a, seeds_b[mask])
-    if physics.capabilities.deterministic != "none":
-        for world in (a, b):
-            world.reset(seed=15)
-            world.set_actuator_targets("arm", "position", np.repeat([[.2, .45]], 3, axis=0))
-        for _ in range(24):
-            a.step()
-            b.step()
-            assert_state(a.state(), b.state(), atol=0 if physics.capabilities.deterministic == "bitwise" else 1e-6)
+    for a, b in zip(trajectory_a, trajectory_b, strict=True):
+        assert_state(a, b, atol=0 if physics.capabilities.deterministic == "bitwise" else 1e-6)
 
 
 def test_planar_initial_coordinates(create_world, physics):
+    if "planar" in physics.capabilities.unsupported_internal_joints:
+        pytest.skip("backend does not implement internal planar joint coordinates")
     from unienv_sim import Asset
     from unienv_sim.assets import AssetIR, Inertial, Joint, Link
 
@@ -224,19 +249,30 @@ def test_planar_initial_coordinates(create_world, physics):
         env.close()
 
 
-def test_floating_root_and_internal_coordinates(create_world, physics):
+def test_floating_root_coordinates(create_world):
     floating = asset("free_base.xml")
     assert floating.ir.root == "moving" and not floating.ir.movable_joints
-    internal = asset("free_joint.xml")
-    assert joint_slices(internal.ir) == {"free": (0, 7, 0, 6)}
     # A non-identity orientation distinguishes world root angular velocities
     # from MuJoCo's child-frame native free angular velocity.
     q = np.sqrt(.5)
-    scene = SceneSpec(.02, objects=[ObjectSpec("base", floating, pose=Pose((1, 2, 3), (q, 0, 0, q))),
-        ObjectSpec("internal", internal, fixed=True, pose=Pose((2, 1, 3)))])
+    scene = SceneSpec(.02, objects=[ObjectSpec("base", floating, pose=Pose((1, 2, 3), (q, 0, 0, q)))])
     w = initialize(create_world(scene, num_envs=2))
     mask = np.array([False, True])
-    update = {"base": {f.ROOT_TWIST: [[.2, -.3, .4, .5, -.6, .7]]}, "internal": {
+    update = {"base": {f.ROOT_TWIST: [[.2, -.3, .4, .5, -.6, .7]]}}
+    w.write_state(update, mask=mask)
+    assert_state(w.state(mask=mask), update)
+
+
+def test_floating_internal_coordinates(create_world, physics):
+    if "floating" in physics.capabilities.unsupported_internal_joints:
+        pytest.skip("backend does not implement internal floating joint coordinates")
+    internal = asset("free_joint.xml")
+    assert joint_slices(internal.ir) == {"free": (0, 7, 0, 6)}
+    q = np.sqrt(.5)
+    scene = SceneSpec(.02, objects=[ObjectSpec("internal", internal, fixed=True, pose=Pose((2, 1, 3)))])
+    w = initialize(create_world(scene, num_envs=2))
+    mask = np.array([False, True])
+    update = {"internal": {
         f.JOINT_POS: [[.05, -.03, .11, q, 0, q, 0]], f.JOINT_VEL: [[.1, -.2, .3, .4, .5, -.6]]}}
     w.write_state(update, mask=mask)
     assert_state(w.state(mask=mask), update)
@@ -261,6 +297,8 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     slot.p = [1, 0]
     initialize(w)
     assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]
+    # Rebuilding a different scene never requires two simultaneous worlds.
+    w.close()
     replacement = initialize(create_world(scene, num_envs=3))
     assert replacement.state()["slot"]["choice"].tolist() == [0, 0, 0]
     assert_close(replacement.state()["slot"]["root_pose"][:, 2], 1)

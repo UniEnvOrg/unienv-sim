@@ -73,6 +73,7 @@ jobs:
         run: >
           python -m pip install -e "packages/unienv-sim[docs]"
           -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis -e packages/unienv-sim-mjwarp -e packages/unienv-sim-mjx -e packages/unienv-sim-blender
+          -e packages/unienv-sim-isaaclab
 
       - name: Build (strict)
         run: mkdocs build --strict

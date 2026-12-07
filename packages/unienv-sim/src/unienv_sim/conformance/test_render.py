@@ -227,7 +227,7 @@ def test_geometric_normals(sim_backend, render_role):
                           cameras=[CameraSpec("camera", (96, 80), k, outputs={"normals": f"{sim_backend}.{variant}"})])
         world = initialize(make_world(scene, physics=physics, render=sim_backend))
         try:
-            normals = world.render_pipeline.render(["camera"])["camera"]["normals"]
+            normals = host(world.render_pipeline.render(["camera"])["camera"]["normals"])
             assert normals.shape == (1, 80, 96, 3) and normals.dtype == np.float32
             n = [-np.sin(theta), 0., -np.cos(theta)]
             np.testing.assert_allclose(normals[0, 40, round(k.cx - k.fx*.09*np.sin(theta)/(1 - .09*np.cos(theta)))], n, atol=.01)
