@@ -62,7 +62,7 @@ from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make
 
 scene = SceneSpec(
     .02,
-    objects=[ObjectSpec("object", "object.usd", pose=Pose((0, 0, 1.0)))],
+    objects=[ObjectSpec("object", "object.urdf", pose=Pose((0, 0, 1.0)))],
     cameras=[CameraSpec("policy", (128, 96), Intrinsics(96, 96, 63.5, 47.5),
                         outputs={"rgb": None, "depth": None, "seg": None})],
 )
@@ -90,8 +90,14 @@ annotator IDs. Only Warp advertises `normals`: RTX returns shading normals,
 not the geometric camera-space normals required by the contract.
 
 The adapter uses the role-specific core USD export or a supplied Z-up,
-metre-scale USD asset. It keeps separate mapping tables for canonical and
-native joint/body names. Scalar joints and floating roots use SI coordinates;
+metre-scale USD override. Supply overrides with `Asset.load({"*": canonical,
+"isaac:physics": physics_usd, "isaac:render": render_usd})`. The USD default
+prim must contain the named canonical body/visual hierarchy; supply body/joint
+maps for a different naming convention. The core USD importer adds a
+synthetic world root to arbitrary stages, so a raw stage as the canonical
+asset is not generally interchangeable with a canonical robot/object file.
+The adapter keeps separate mapping tables for canonical and native
+joint/body names. Scalar joints and floating roots use SI coordinates;
 angular USD drive gains are written per degree and native target writes use
 radians. The EEF override uses Isaac Lab's differential IK math over the
 canonical chain without perturbing native physics for intermediate IK
