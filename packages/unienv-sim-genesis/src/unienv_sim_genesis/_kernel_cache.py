@@ -13,7 +13,7 @@ _STALE_AGE_SECONDS = 600
 def _cache_dir():
     path = os.environ.get("QD_OFFLINE_CACHE_FILE_PATH")
     if path:
-        return Path(path).expanduser()
+        return Path(path)
     # Ask Quadrants so we respect platform defaults and XDG_CACHE_HOME. Do not
     # initialize its runtime or import this module during backend discovery.
     from quadrants._lib import core

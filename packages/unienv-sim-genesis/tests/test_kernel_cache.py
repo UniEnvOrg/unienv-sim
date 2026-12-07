@@ -1,6 +1,7 @@
 import logging
 import os
 from time import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -58,6 +59,21 @@ def test_keep_unknown_lock_layout(manager, kind):
     _old(lock, follow_symlinks=False)
     remove_stale_kernel_cache_lock()
     assert lock.is_symlink() if kind == "symlink" else lock.exists()
+
+
+def test_use_quadrants_default_path_if_no_override(tmp_path, monkeypatch):
+    pytest.importorskip("quadrants")
+    from quadrants._lib import core
+    monkeypatch.delenv("QD_OFFLINE_CACHE_FILE_PATH", raising=False)
+    monkeypatch.delenv("UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS", raising=False)
+    cache = tmp_path / "native-cache"
+    monkeypatch.setattr(core, "CompileConfig", lambda: SimpleNamespace(offline_cache_file_path=str(cache)))
+    lock = cache / "kernel_compilation_manager" / "qdcache.lock"
+    lock.parent.mkdir(parents=True)
+    lock.touch()
+    _old(lock)
+    remove_stale_kernel_cache_lock()
+    assert not lock.exists()
 
 
 def test_initialize_does_not_key_quadrants_cache_by_world_seed(monkeypatch):
