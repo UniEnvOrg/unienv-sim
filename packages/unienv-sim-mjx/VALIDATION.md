@@ -161,7 +161,7 @@ and `mjwarp.raytrace`, and the staged-controller scan.
 On the RTX 3080, `examples/first_scene_mjx.py` also completed after importing
 `unienv_sim` and JAX first, with the preallocation setting initially unset.
 The warm-cache run, including the jitted rollout and masked reset, used
-256 MiB sampled peak device memory and 1.73 GiB peak host RSS. A separate
+258 MiB sampled peak device memory and 1.74 GiB peak host RSS. A separate
 probe that initialized the GPU client first verified the one-time warning.
 
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
