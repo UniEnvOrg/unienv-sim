@@ -7,6 +7,7 @@ from unienv_sim import (Attachment, ClothGrid, DeformableMaterial, DeformableSpe
 from unienv_sim.assets import initial_deformable_state
 from unienv_sim.state import fields as f
 
+from .render_probes import check_cloth_pixel, offset_cloth
 from .scenes import asset, assert_close, assert_equal, host, initialize
 
 
@@ -124,9 +125,7 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     try:
         initialize(world)
         mask = np.array([False, True])
-        positions = host(world.state(mask)["soft"][f.VERTEX_POS]).copy()
-        positions[..., 0] += .40
-        world.write_state({"soft": {f.VERTEX_POS: positions}}, mask=mask)
+        offset_cloth(world, "soft", mask, .40)
         frames = world.render_pipeline.render([c.name for c in cams])
         for name, im in frames.items():
             for level, label in (("visual", "soft/surface/surface"), ("entity", "soft"), ("class", "cloth")):
@@ -134,7 +133,8 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
                 labels = world.render_pipeline.segmentation_labels(name, level)
                 assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
                 assert seg[1, 30, 32] == 0
-            assert 0.97 < host(im["depth"])[1, 30, 55] < 1.03
+            check_cloth_pixel(world.render_pipeline, name, im, "soft", row=1, pixel=(55, 30),
+                              depth=1., atol=.03, background=(32, 30))
             camera = next(c for c in cams if c.name == name)
             assert host(im["depth"])[1, 30, 32] >= camera.far
         masked = world.render_pipeline.render([c.name for c in cams], mask=mask)

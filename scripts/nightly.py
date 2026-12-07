@@ -42,10 +42,12 @@ DEFAULT_PAIRS = (
     ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
     ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
 )
-DRIFT_CANDIDATES = set(BACKENDS) - {"mujoco", "blender"}
-DRIFT_SCENES = {"two_link_arm", "box_drop"}
-FLOORS = {"m": 1e-6, "rad": 1e-6, "m_s": 1e-5, "rad_s": 1e-5}
-SMOKE_TESTS = "test_ranked_sources or test_projection_metric_depth_and_labels or test_report_only_drift"
+sys.path.insert(0, str(ROOT / "packages/unienv-sim/src"))
+try:
+    from unienv_sim.conformance.drift_contract import DRIFT_ANCHOR, DRIFT_SCENES, DRIFT_TEST, METRIC_UNITS
+finally:
+    sys.path.pop(0)
+SMOKE_TESTS = f"test_ranked_sources or test_projection_metric_depth_and_labels or {DRIFT_TEST}"
 CORPUS_FIXTURE = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
 CORPUS_SUBSET = ("box.urdf", "arm.xml", "free_base.xml")
 
@@ -98,14 +100,14 @@ def read_baseline(path):
     if data.get("schema_version") != 1 or not isinstance(data.get("reference"), str) or not data["reference"]:
         raise ValueError(f"{path}: expected baseline version 1 and a reference label")
     floors = data["floors"]
-    if floors.keys() != FLOORS.keys() or not all(finite_nonnegative(v) and v > 0 for v in floors.values()):
-        raise ValueError(f"{path}: expected positive numerical floors for {', '.join(FLOORS)}")
+    if floors.keys() != METRIC_UNITS or not all(finite_nonnegative(v) and v > 0 for v in floors.values()):
+        raise ValueError(f"{path}: expected positive numerical floors for {', '.join(sorted(METRIC_UNITS))}")
     return data, drift_index(data["drift"], floors)
 
 
 def check_drift(candidate, rows, baseline, floors):
     observed = drift_index(rows, floors)
-    expected = {("mujoco", candidate, scene) for scene in DRIFT_SCENES}
+    expected = {(DRIFT_ANCHOR, candidate, scene) for scene in DRIFT_SCENES}
     if observed.keys() != expected:
         raise ValueError(f"expected {sorted(expected)}; got {sorted(observed)}")
     regressions, pending = [], []
@@ -141,7 +143,7 @@ def classify(suite, drift, followups):
         return "experimental"
     # Role-inapplicable drift is bookkeeping; the separate drift job decides
     # physics coverage. Every other documented skip keeps the tier best effort.
-    skips = [r for r in suite["skips"] if "test_report_only_drift[" not in r["test"]]
+    skips = [r for r in suite["skips"] if f"{DRIFT_TEST}[" not in r["test"]]
     if skips or drift["status"] not in {"passed", "not_applicable"} or not followups or any(
             job["status"] != "passed" for job in followups):
         return "best effort"
@@ -560,14 +562,15 @@ def run(args, directory):
     suites, raw = {}, {}
     # Pytest's default FD capture hides native stderr (and faulthandler) if
     # a simulator aborts before the test can return its captured output.
+    drift_candidates = {name for name, spec in specs.items() if spec["physics"] and name != DRIFT_ANCHOR}
     for name in selected:
         report = directory / f"{name}.json"
         python = cpu_python if name == "blender" else interpreters[name]
         command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
                    "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
                    "-p", "no:cacheprovider"]
-        if name in DRIFT_CANDIDATES:
-            command += ["--drift-anchor", "mujoco", "--anchor-subprocess", "--anchor-python", cpu_python]
+        if name in drift_candidates:
+            command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", cpu_python]
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
         runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
@@ -577,8 +580,8 @@ def run(args, directory):
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
         if job["status"] == "deferred":
             job["skips"] = []
-            drift["status"] = "deferred" if name in DRIFT_CANDIDATES else "not_applicable"
-        elif name in DRIFT_CANDIDATES:
+            drift["status"] = "deferred" if name in drift_candidates else "not_applicable"
+        elif name in drift_candidates:
             try:
                 drift = check_drift(name, (raw[name] or {}).get("drift", []), baseline, config["floors"])
             except (KeyError, TypeError, ValueError) as exc:

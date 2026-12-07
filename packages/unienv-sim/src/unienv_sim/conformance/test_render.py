@@ -14,6 +14,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.graphics import GraphicsUnavailable
 
 from .helpers import projection_scene
+from .render_probes import check_box_projection
 from .parity_evidence import claim
 from .pytest_plugin import requested_backends
 from .scenes import asset, grey_card, host, initialize
@@ -82,31 +83,20 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
             provenance.append({k: v for k, v in background.items() if k.startswith("render_") or k == "renderer"})
             if "rgb" in frames:
                 assert frames["rgb"].shape == (1, 80, 112, 3) and frames["rgb"].dtype == np.uint8
-            k = scene.cameras[0].intrinsics
             labels = world.render_pipeline.segmentation_labels("camera", "link") if "seg_link" in frames else {}
             if "seg_link" in frames:
                 assert frames["seg_link"].dtype == np.int32
                 assert set(np.unique(frames["seg_link"])) <= labels.keys()
                 assert world.render_pipeline.output_metadata("camera", "seg_link")["labels"] == labels
+            if "depth" in frames:
+                assert frames["depth"].dtype == np.float32
             for name, (x, y, z) in [("marker", (.32, -.15, 1.55)), ("other", (-.26, .33, 1.85))]:
-                front = z - .09  # camera z of the front face (not range from the optical center)
-                u, v = k.fx*x/front + k.cx, k.fy*y/front + k.cy
-                if "seg_link" in frames:
-                    seg = frames["seg_link"][0]
-                    assert labels[seg[round(v), round(u)]] == f"{name}/box"
-                    yy, xx = np.nonzero(seg == seg[round(v), round(u)])
-                    # Independent projected silhouette bounds, including the back face.
-                    corners = [(k.fx * (x+dx)/(z+dz) + k.cx, k.fy * (y+dy)/(z+dz) + k.cy)
-                               for dx in (-.04, .04) for dy in (-.07, .07) for dz in (-.09, .09)]
-                    lo, hi = np.min(corners, axis=0), np.max(corners, axis=0)
-                    np.testing.assert_allclose([xx.min(), yy.min()], lo, atol=1.6)
-                    np.testing.assert_allclose([xx.max(), yy.max()], hi, atol=1.6)
+                evidence = check_box_projection(scene.cameras[0], frames, labels, name, (x, y, z),
+                                                bounds_atol=1.6, depth_atol=5e-4)
+                u, v = evidence["pixel"]
                 if "rgb" in frames and variant_caps.pbr != "none":
-                    color = frames["rgb"][0, round(v), round(u)]
+                    color = frames["rgb"][0, v, u]
                     assert color[0] > color[1] and color[0] > color[2]  # the authored orange base color
-                if "depth" in frames:
-                    assert frames["depth"].shape == (1, 80, 112) and frames["depth"].dtype == np.float32
-                    assert frames["depth"][0, round(v), round(u)] == pytest.approx(front, abs=5e-4)
         finally:
             world.close()
 

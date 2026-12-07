@@ -35,36 +35,38 @@ def test_requires_config_or_explicit_interpreter(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["interpreters"] == {"mujoco": sys.executable}
 
 
+FLOORS = nightly.load_json(nightly.ROOT / "baselines/drift.json")["floors"]
+
 def rows(values, candidate="mjx", metric="box.root_translation_m"):
     return [{"anchor": "mujoco", "candidate": candidate, "scene": scene,
              "metrics": {metric: {"rms": values[0], "max_abs": values[1]}}} for scene in sorted(nightly.DRIFT_SCENES)]
 
 
 def test_drift_at_exactly_ten_percent_is_regression():
-    baseline = nightly.drift_index(rows((.2, .3)), nightly.FLOORS)
-    checks = nightly.check_drift("mjx", rows((.21999, .33)), baseline, nightly.FLOORS)
+    baseline = nightly.drift_index(rows((.2, .3)), FLOORS)
+    checks = nightly.check_drift("mjx", rows((.21999, .33)), baseline, FLOORS)
     assert checks["status"] == "regressed"
     assert len(checks["regressions"]) == 2
     assert all(entry["metric"].endswith("/max_abs") for entry in checks["regressions"])
 
 
 def test_sub_floor_noise_is_ignored_but_above_floor_is_not():
-    baseline = nightly.drift_index(rows((0., 0.)), nightly.FLOORS)
-    assert nightly.check_drift("mjx", rows((1e-15, .99e-6)), baseline, nightly.FLOORS)["status"] == "passed"
-    assert nightly.check_drift("mjx", rows((1e-6, 1.01e-6)), baseline, nightly.FLOORS)["status"] == "regressed"
+    baseline = nightly.drift_index(rows((0., 0.)), FLOORS)
+    assert nightly.check_drift("mjx", rows((1e-15, .99e-6)), baseline, FLOORS)["status"] == "passed"
+    assert nightly.check_drift("mjx", rows((1e-6, 1.01e-6)), baseline, FLOORS)["status"] == "regressed"
 
 
 def test_missing_new_metric_is_pending_but_lost_metrics_fail():
-    assert nightly.check_drift("mjx", rows((.1, .1)), {}, nightly.FLOORS)["status"] == "pending"
-    baseline = nightly.drift_index(rows((.1, .1)), nightly.FLOORS)
+    assert nightly.check_drift("mjx", rows((.1, .1)), {}, FLOORS)["status"] == "pending"
+    baseline = nightly.drift_index(rows((.1, .1)), FLOORS)
     with pytest.raises(ValueError, match="baseline metrics missing"):
-        nightly.check_drift("mjx", rows((.1, .1), metric="arm.joint_position_rad"), baseline, nightly.FLOORS)
+        nightly.check_drift("mjx", rows((.1, .1), metric="arm.joint_position_rad"), baseline, FLOORS)
     with pytest.raises(ValueError, match="expected"):
-        nightly.check_drift("mjx", rows((.1, .1))[:1], baseline, nightly.FLOORS)
+        nightly.check_drift("mjx", rows((.1, .1))[:1], baseline, FLOORS)
     with pytest.raises(ValueError, match="Duplicate drift result"):
-        nightly.drift_index(rows((.1, .1)) * 2, nightly.FLOORS)
+        nightly.drift_index(rows((.1, .1)) * 2, FLOORS)
     with pytest.raises(ValueError, match="invalid metric"):
-        nightly.drift_index(rows((float("inf"), .1)), nightly.FLOORS)
+        nightly.drift_index(rows((float("inf"), .1)), FLOORS)
 
 
 def test_tiers_depend_on_evidence():
