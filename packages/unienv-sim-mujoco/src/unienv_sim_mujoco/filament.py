@@ -85,7 +85,7 @@ class Filament:
         env.set_active(True)
         self.has_background = rig.background is not None
         if self.has_background:
-            pixels = skybox_radiance(rig.background, rig.exposure_ev100, size=256, classic_axes=False)
+            pixels = skybox_radiance(rig.background, rig.exposure_ev100, size=256, classic_axes=True)
             # Filament uses the same intensity for IBL and the native skybox;
             # pre-divide the independent sky radiance by that factor.
             gain = _DEFAULT_SKY_INTENSITY / ibl

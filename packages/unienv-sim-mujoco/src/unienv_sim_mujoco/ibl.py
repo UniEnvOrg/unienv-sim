@@ -22,7 +22,7 @@ def add_environments(spec, rigs):
             path, layout, rotation, color = key
             size = 16 if path is None else int(np.clip(linear_texture(path, layout).shape[0]//2, 16, 512))
             rgb = np.broadcast_to(color, (6, size, size, 3)) if path is None else (
-                cube_rgb(path, layout, rotation, size, classic_axes=False) * color)
+                cube_rgb(path, layout, rotation, size, classic_axes=True) * color)
             scale = max(float(rgb.max()), 1e-12)
             image = np.rint(np.clip(linear_to_srgb(rgb / scale), 0., 1.) * 255.).astype(np.uint8)
             buffer = BytesIO()

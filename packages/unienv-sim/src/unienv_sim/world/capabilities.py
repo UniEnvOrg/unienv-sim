@@ -48,21 +48,21 @@ class LightingCapabilities:
     #: Most lights drawn at once (``None``: no limit). Extra lights are a fallback (dimmest dropped).
     max_lights: Optional[int] = None
     shadows: bool = True
-    #: Optional restriction when only some native types cast shadows.
-    shadow_lights: Optional[FrozenSet[LightKind]] = None
     #: Honors a light's size (``PointLight.radius``, ``DistantLight.angle``) for soft shadows.
     soft_shadows: bool = False
     #: Background kinds drawn natively; a gradient is baked into a texture by the core (exact).
     background: FrozenSet[Literal["color", "texture"]] = frozenset({"color"})
     #: Dome lighting: "uniform" (an ambient term, no texture) and/or "texture" (image-based lighting).
     dome: FrozenSet[Literal["uniform", "texture"]] = frozenset({"uniform"})
+    #: Which lighting parts may differ between environments. Per-environment variation the
+    #: renderer can't express changes meaning, so an option that needs it is never chosen.
+    per_env: FrozenSet[Literal["lights", "background", "dome"]] = frozenset()
+    #: Optional restriction when only some native types cast shadows.
+    shadow_lights: Optional[FrozenSet[LightKind]] = None
     #: The native environment map is also visible to camera rays and cannot be hidden.
     dome_background_coupled: bool = False
     #: Whether occlusion of image-based lighting can be controlled.
     texture_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
-    #: Which lighting parts may differ between environments. Per-environment variation the
-    #: renderer can't express changes meaning, so an option that needs it is never chosen.
-    per_env: FrozenSet[Literal["lights", "background", "dome"]] = frozenset()
 
 
 @dataclass(frozen=True)
