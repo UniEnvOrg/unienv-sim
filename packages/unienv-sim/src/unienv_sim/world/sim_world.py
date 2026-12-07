@@ -326,12 +326,15 @@ class SimWorld(World, ABC):
         if self._parity.status == "failed":
             self._record_asset_decisions()
         pipeline = self.render_pipeline
-        try:
-            options = build_evidence(self)
-        except (ConnectionError, TimeoutError, OSError) as error:
-            # The simulator can be the very host that failed at build. Do not
-            # overwrite that exception by querying native readback again.
-            options = {"unavailable": str(error)}
+        # The failed operation can have lost its host or left native readback
+        # unavailable. In either case, preserve the original failure.
+        if self._parity.status == "failed":
+            options = {"unavailable": "build did not complete"}
+        else:
+            try:
+                options = build_evidence(self)
+            except (ConnectionError, TimeoutError, OSError) as error:
+                options = {"unavailable": str(error)}
         assets = self.asset_report()
         materials = assets.pop("materials", {})
         return self._parity.snapshot(

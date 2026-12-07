@@ -198,7 +198,7 @@ class RenderPipeline(RuntimeRenderControl):
         """Applied output and renderer fallbacks, keyed by routed variant."""
         report = {}
         for item in self.world._parity.records():
-            if item["rule_id"].startswith(("output.normals.", "output.mjwarp.splat.")):
+            if item["feature"] in {"output.normals", "splats.spherical_harmonics"}:
                 report.setdefault(item["consumer"], []).append(item)
         return report
 
@@ -303,15 +303,7 @@ class RenderPipeline(RuntimeRenderControl):
                 entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
                 for metadata in entries:
                     item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
-                    if metadata.get("outputs"):
-                        ledger.add(item, outputs=metadata["outputs"])
-                    elif item.rule_id.startswith("output.mjwarp.splat."):
-                        affected = [output_id(cam, out) for cam, outputs in self._routes.items() for out, route in outputs.items()
-                                    if out in {"rgb", "rgb_debug"} and route and ".".join(route) == item.consumer]
-                        if affected:
-                            ledger.add(item, outputs=affected)
-                    else:
-                        ledger.add(item)
+                    ledger.add(item, outputs=metadata.get("outputs", ()))
         for variants in self._backdrops.values():
             for plan in variants.values():
                 for item in plan.selection.fallbacks:

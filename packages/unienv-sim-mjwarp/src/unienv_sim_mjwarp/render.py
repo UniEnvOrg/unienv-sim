@@ -414,9 +414,15 @@ class RayRenderer:
         self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
     def _parity_render_decisions(self, sample, variants):
+        from unienv_sim.world._build_report import output_id
         from unienv_sim.world.renderer import Renderer
 
-        return Renderer._parity_render_decisions(self, sample, variants) + self._splat_fallbacks
+        rows = Renderer._parity_render_decisions(self, sample, variants)
+        affected = [output_id(camera, output) for camera, routes in self._render_routes.items()
+                    for output, variant in routes if variant in variants and output in {"rgb", "rgb_debug"}]
+        if affected:
+            rows.extend({**item, "outputs": affected} for item in self._splat_fallbacks)
+        return rows
 
     def render(self, requests, mask=None):
         for name, outputs in requests.items():
