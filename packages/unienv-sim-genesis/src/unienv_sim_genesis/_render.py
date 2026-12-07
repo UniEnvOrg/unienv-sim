@@ -319,20 +319,21 @@ class Cameras:
         matrix[:, 3, 3] = 1
         return matrix
 
-    def _pack(self, name, key, variant, image, rows):
+    def _pack(self, name, key, variant, image, rows, *, mixed=False):
         shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
         if isinstance(image, np.ndarray):
             image = np.ascontiguousarray(image)
         value = torch.as_tensor(image, device=self.world.device)
         if value.ndim == len(shape):  # offscreen GL squeezes one rendered environment
             value = value[None]
-        value = value[rows]
+        if len(rows) != self.world.batch_size:
+            value = value[rows]
         pixels = self._pixel_maps.get((name, variant))
         if pixels is not None:
             y, x = pixels
             value = value[:, y[:, None], x]
         if key in SEG_OUTPUTS:
-            value = self.segmentation.pack(variant, key[4:], value)
+            value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
         return value.to(dtype)
 
     def render(self, requests, rows):
@@ -361,26 +362,27 @@ class Cameras:
                     camera._apply_camera_transform(current)
                 else:
                     camera.set_pose(transform=transform.cpu().numpy(), envs_idx=rows.cpu().numpy())
-            # Madrona shares image passes and its native palette across its
-            # camera batch. Group only cameras requesting the same palette.
-            groups = {}
-            for name, want in group:
+            if not group:
+                continue
+            # Madrona renders the whole camera batch once. Reuse the cached
+            # passes, with per-camera palette mapping when levels differ.
+            union = set().union(*(want for _, want in group)) if variant == "batch" else set()
+            batch_seg = union & SEG_OUTPUTS
+            mixed = len(batch_seg) > 1
+            batch_level = "mixed" if mixed else next((key[4:] for key in batch_seg), None)
+            for i, (name, want) in enumerate(group):
+                cam = by_name[name]
+                if variant == "nyx":
+                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
+                    continue
                 seg = next(iter(want & SEG_OUTPUTS), None)
-                groups.setdefault(seg if variant == "batch" else None, []).append((name, want))
-            for same_palette in groups.values():
-                union = set().union(*(want for _, want in same_palette))
-                for i, (name, want) in enumerate(same_palette):
-                    cam = by_name[name]
-                    if variant == "nyx":
-                        data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
-                        continue
-                    passes = union if variant == "batch" else want
-                    seg = next(iter(passes & SEG_OUTPUTS), None)
-                    with self.segmentation.use(variant, seg[4:] if seg else None):
-                        rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth="depth" in passes,
-                                                       segmentation=seg is not None,
-                                                       force_render=i == 0 or variant != "batch")
-                    for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
-                        if key in want:
-                            data[name][key] = self._pack(name, key, variant, image, rows)
+                passes = union if variant == "batch" and i == 0 else want
+                level = batch_level if variant == "batch" else seg[4:] if seg else None
+                with self.segmentation.use(variant, level):
+                    rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth="depth" in passes,
+                                                   segmentation=bool(passes & SEG_OUTPUTS),
+                                                   force_render=i == 0 or variant != "batch")
+                for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
+                    if key in want:
+                        data[name][key] = self._pack(name, key, variant, image, rows, mixed=mixed)
         return data

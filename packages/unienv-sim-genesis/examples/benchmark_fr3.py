@@ -76,10 +76,10 @@ def main():
         images = obs["camera"]
         for name, value in images.items():
             print(name, tuple(value.shape), value.dtype)
-        labels = world.segmentation_labels()
+        labels = world.render_pipeline.segmentation_labels("front", "link")
         observed_labels = {labels[k] for k in torch.unique(images["seg_link"]).tolist()}
         print("labels:", sorted(observed_labels))
-        assert "box" in observed_labels and any(label.startswith("arm/") for label in observed_labels)
+        assert any(label.startswith("box/") for label in observed_labels) and any(label.startswith("arm/") for label in observed_labels)
         if args.png_dir:
             args.png_dir.mkdir(parents=True, exist_ok=True)
             rgb, depth, seg = (images[k][0].cpu().numpy() for k in ("rgb", "depth", "seg_link"))

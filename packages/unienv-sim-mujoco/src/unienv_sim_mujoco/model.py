@@ -71,6 +71,7 @@ class Part:
     body_map: dict = field(default_factory=dict)
     joint_map: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
+    generated_geom_names: bool = False
 
     def body_id(self, model, link):
         return native_id(model, "body", self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link))
@@ -152,6 +153,7 @@ class Part:
 
 def attach_physics(parent, path, part, pose, handle):
     child = native_spec(path)
+    part.generated_geom_names = path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
     part.body_map = {canonical: source for source, canonical in handle.body_map.items()

@@ -30,7 +30,7 @@ class Renderer(ABC):
     capabilities: RenderCapabilities
     roles: FrozenSet[Role]
     #: Core IDs for the canonical assets, available before build.
-    segmentation: SegmentationTable
+    segmentation: Optional[SegmentationTable]
 
     def __init__(self, *, num_envs: int, device: Any = None):
         """Construction of a separate (render-only) instance; fused instances use SimWorld's constructor."""

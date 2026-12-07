@@ -294,7 +294,7 @@ def _seg_levels(caps):
     return (*sorted(caps.seg_levels), *(("class",) if caps.seg_levels & {"link", "visual"} else ()))
 
 
-def _check_segmentation(world, levels):
+def _check_segmentation(world, levels, *, native_singles=False):
     pipeline = world.render_pipeline
     masks = {cam: {k[4:]: host(value) for k, value in frames.items()}
              for cam, frames in pipeline.render([c.name for c in world.scene.cameras]).items()}
@@ -318,6 +318,9 @@ def _check_segmentation(world, levels):
             assert (image[:, v, u] == label).all(), (level, label, u, v)
         if level in masks:
             np.testing.assert_array_equal(image, masks[level][level], err_msg=f"derived vs single {level}")
+        if native_singles:
+            native = host(pipeline.render([level])[level][f"seg_{level}"])
+            np.testing.assert_array_equal(image, native, err_msg=f"mixed batch vs single native {level}")
     return masks["camera"]
 
 
@@ -337,7 +340,7 @@ def test_segmentation_native_and_derived(sim_backend, render_role, pairing):
         world = make_world(scene, physics=physics, render=render, num_envs=2 if vcaps.batched else 1)
         try:
             initialize(world)
-            before = _check_segmentation(world, levels)
+            before = _check_segmentation(world, levels, native_singles=True)
             initialize(world)
             after = _check_segmentation(world, levels)
             for level in levels:

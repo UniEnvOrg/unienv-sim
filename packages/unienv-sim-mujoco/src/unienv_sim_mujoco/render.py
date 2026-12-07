@@ -8,7 +8,6 @@ from unienv_sim.world.lighting import direction
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
-
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._segmentation import bind_geom_ids, palettes
@@ -101,6 +100,8 @@ class ClassicGL:
         self._env_ids = {name: native_id(m, "light", name) for name in self._environments}
         self._geom_labels = palettes(self, m.ngeom)
         self._normal_geom_ids = np.arange(1, m.ngeom + 1, dtype=np.int32)
+        self._geom_ids_with_background = {level: np.r_[np.int32(0), palette]
+                                          for level, palette in self._geom_labels.items()}
         self._visual_only = []
         visual_by_key = {v.part.key: v for v in self._visuals}
         for part in self._parts.values():
@@ -123,8 +124,7 @@ class ClassicGL:
                 # Collision-only geoms (groups 3+) are not displayed. With a
                 # role-specific visual model, the physics geoms stay hidden.
                 visible = gids[m.geom_group[gids] < 3]
-                bind_geom_ids(self.segmentation, self._geom_labels, m, part, link.name, visible,
-                              visual.prefix if visual else part.prefix)
+                bind_geom_ids(self.segmentation, self._geom_labels, m, part, link.name, visible, visual)
                 if visual:
                     self._visual_only.append((part, i, gids))
             if visual:
@@ -245,6 +245,21 @@ class ClassicGL:
             renderer._unienv_sky = pixels
         renderer.scene.flags[mj.mjtRndFlag.mjRND_SKYBOX] = True
 
+    def _geometry_labels(self, seg, keys):
+        # Normals always respect native geom boundaries, independent of the
+        # segmentation level selected by the camera (including no seg output).
+        if "normals" in keys:
+            return self._normal_geom_ids
+        return self._geom_labels[seg[4:]] if seg else self._normal_geom_ids
+
+    def _geometry_output(self, key, seg, results, camera, keys):
+        if key == "normals":
+            return normals_from_depth(results["depth"], camera, results["seg"])
+        if key == seg:
+            ids = results["seg"]
+            return self._geom_ids_with_background[key[4:]][ids] if "normals" in keys else ids
+        return results[key]
+
     def render(self, requests, mask=None):
         rows = self._ids(mask)
         if not self._render_only:
@@ -290,7 +305,7 @@ class ClassicGL:
                     d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
                     if filament:
                         seg = next(iter(filament & SEG_OUTPUTS), None)
-                        labels = self._geom_labels[seg[4:]] if seg else self._normal_geom_ids
+                        labels = self._geometry_labels(seg, filament)
                         native = filament - SEG_OUTPUTS - {"normals"}
                         if seg:
                             native.add("seg")
@@ -302,8 +317,7 @@ class ClassicGL:
                                                self._env_ids.get(env_name), nits)
                         results = self._filament.render(d, c, pose, cid, native, labels, self._append_debug, row)
                         for key in filament:
-                            frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
-                                              if key == "normals" else results["seg" if key == seg else key])
+                            frames[key][i] = self._geometry_output(key, seg, results, c, filament)
                     if not classic:
                         continue
                     rig = self._activate_lights(d, "gl", row)
@@ -324,7 +338,7 @@ class ClassicGL:
                         renderer.render(out=frames["rgb"][i])
                         frames["rgb"][i] = _SRGB8[frames["rgb"][i]]
                     seg = next(iter(classic & SEG_OUTPUTS), None)
-                    labels = self._geom_labels[seg[4:]] if seg else self._normal_geom_ids
+                    labels = self._geometry_labels(seg, classic)
                     native = classic & {"depth"}
                     if seg:
                         native.add("seg")
@@ -333,8 +347,7 @@ class ClassicGL:
                     if native:
                         results = classic_geometry(renderer, native, m, labels)
                         for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
-                            frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
-                                              if key == "normals" else results["seg" if key == seg else key])
+                            frames[key][i] = self._geometry_output(key, seg, results, c, classic)
                     if "rgb_debug" in classic:
                         self._append_debug(renderer.scene, row, renderer._unienv_geoms)
                         renderer.render(out=frames["rgb_debug"][i])

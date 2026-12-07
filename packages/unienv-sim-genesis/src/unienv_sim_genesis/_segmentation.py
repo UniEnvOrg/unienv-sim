@@ -51,6 +51,7 @@ class Segmentation:
         self.ids = {level: {} for level in levels}
         self.lookups = {}
         self.palettes = {}
+        self.batch_mixed = {}
 
     def bind(self, native, key, canonical, source):
         if not self.finest:
@@ -99,16 +100,26 @@ class Segmentation:
                 lookup("raster", level, palette)
         if self.levels["batch"]:
             retriever = visualizer.batch_renderer._geom_retriever
+            native_keys = [retriever.get_seg_key(vgeom) for vgeom in retriever.rigid_solver.vgeoms]
             for level in self.levels["batch"]:
+                keys = [project(key, level) for key in native_keys]
+                if len(self.levels["batch"]) > 1:
+                    # Madrona always returns raw geom hits. If its camera batch
+                    # mixes levels, compose its palette and our core ID mapping
+                    # here, rather than rendering the whole batch per palette.
+                    core_ids = np.array([0, *(self.ids[level].get(k, 0) for k in keys)], dtype=np.int32)
+                    self.batch_mixed[level] = torch.as_tensor(core_ids, device=self.world.device)
                 if level == self.finest:
                     lookup("batch", level, retriever.seg_color_map)
                     continue
                 palette = SegmentationColorMap(to_torch=True)
-                indices = [palette.seg_key_to_idxc(project(retriever.get_seg_key(vgeom), level))
-                           for vgeom in retriever.rigid_solver.vgeoms]
+                indices = [palette.seg_key_to_idxc(key) for key in keys]
                 self.palettes["batch", level] = (retriever, torch.tensor(indices, dtype=torch.int32,
                                                                         device=self.world.device))
                 lookup("batch", level, palette)
+            if self.batch_mixed:
+                indices = torch.arange(1, 1 + len(native_keys), dtype=torch.int32, device=self.world.device)
+                self.palettes["batch", "mixed"] = (retriever, indices)
 
     @contextmanager
     def use(self, variant, level):
@@ -131,7 +142,7 @@ class Segmentation:
             finally:
                 retriever.geom_idxc = original
 
-    def pack(self, variant, level, codes):
-        # Raster's background can be returned as -1; Madrona uses 0.
-        return gather_ids(self.lookups[variant, level], codes.to(torch.int32).clamp_min_(0)
-                          if codes.dtype != torch.int32 else codes.clamp_min(0))
+    def pack(self, variant, level, codes, *, mixed=False):
+        # Both pinned Genesis variants encode background as compact index zero.
+        lookup = self.batch_mixed[level] if mixed else self.lookups[variant, level]
+        return gather_ids(lookup, codes.to(torch.int32))

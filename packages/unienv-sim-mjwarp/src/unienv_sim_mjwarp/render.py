@@ -141,8 +141,7 @@ class RayRenderer:
                     continue
                 gids = np.flatnonzero((m.geom_bodyid == bid) & (m.geom_group == 0))
                 all_gids.extend(gids)
-                bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids,
-                              visual.prefix if visual else p.prefix)
+                bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids, visual)
                 if visual is not None and len(gids):
                     self._host_render_geoms.append((p, i, gids))
             p.draw_gids = np.asarray(all_gids, dtype=np.intp)

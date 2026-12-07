@@ -181,3 +181,34 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
         build(replace(camera, outputs={"rgb": "render.rigid"}))
     with pytest.raises(ValueError, match="overlay needs depth that sees the splats"):
         build(replace(camera, outputs={**camera.outputs, "rgb_debug": "overlay"}))
+
+
+def test_class_route_does_not_steal_link_output_of_another_variant():
+    class SegmentationRecorder(Recorder):
+        capabilities = RenderCapabilities(renderers=("near", "far"), outputs=SEG_OUTPUTS,
+                                          seg_levels=frozenset({"entity", "link", "visual"}))
+
+        def render(self, requests, mask=None):
+            self.calls.append(requests)
+            return {camera: {key: np.zeros((3, 4, 6), np.int32) for key in keys}
+                    for camera, keys in requests.items()}
+
+    scene = SceneSpec(.1, cameras=[CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2),
+                            outputs={"seg_link": "draw.near", "seg_class": "draw.far"})])
+    world = EmptyWorld(scene)
+    world._compiled = True
+    renderer = SegmentationRecorder()
+    pipe = RenderPipeline(world, {"draw": renderer})
+    assert set(pipe.render(["cam"])["cam"]) == {"seg_link", "seg_class"}
+    assert renderer.calls == [{"cam": {"seg_link": "near"}}, {"cam": {"seg_link": "far"}}]
+    assert len(renderer.syncs) == 1
+    assert pipe.output_metadata("cam", "seg_link")["renderer"] == "draw.near"
+    assert pipe.output_metadata("cam", "seg_class")["renderer"] == "draw.far"
+
+
+def test_class_requires_link_or_finer_capability():
+    caps = RenderCapabilities(outputs=SEG_OUTPUTS, seg_levels=frozenset({"entity"}))
+    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2), outputs={"seg_class": None})
+    with pytest.raises(ValueError, match="seg_class needs link or finer"):
+        RenderPipeline(EmptyWorld(SceneSpec(.1, cameras=[camera])), {"render": Recorder()},
+                       capabilities={"render": caps})

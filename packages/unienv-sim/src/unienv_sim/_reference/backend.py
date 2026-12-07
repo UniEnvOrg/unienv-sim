@@ -9,7 +9,6 @@ from unienv_interface.backends import get_backend_from_tensor
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
-from ..world.segmentation import SEG_OUTPUTS
 from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
 from ..scene.sample import _mask_ids
@@ -19,6 +18,7 @@ from unienv_interface.backends import NumpyComputeBackend
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
 from ..world import EntityIndex, Renderer, SimWorld
+from ..world.segmentation import SEG_OUTPUTS
 from .spec import BACKEND, CAMERA
 
 
@@ -39,6 +39,10 @@ class MemoryHandle(AssetHandle):
     @property
     def overrides(self):
         return self._overrides
+
+    @property
+    def source_path(self):
+        return None
 
     @property
     def supplied(self):
