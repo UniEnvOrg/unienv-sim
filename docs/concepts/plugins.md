@@ -43,6 +43,7 @@ sim = ["mujoco>=4.0.1,<5"]   # the simulator itself: only where it is hosted
 | `families` | Families for asset source keys, e.g. `("mujoco",)` |
 | `hosting` | `Hosting(python, extras, docker)`: what hosting the simulator needs |
 | `native_handle` | Documentation of what `world.native` is |
+| `purpose` | `"simulator"` (default) or `"testing"` for contract test doubles such as the built-in reference backend; testing backends are left out of the support matrix and drift comparisons |
 
 `world_type="funcworld"` (a functional world used through UniEnv's `FuncWorldBasedWorld`) is part of the spec, but `make_world` raises `NotImplementedError` for it on `main`.
 

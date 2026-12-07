@@ -15,9 +15,11 @@ BACKEND = BackendSpec(
                                                   masked_reload=True), ()),
     render=RenderRole(_WORLD, _RENDER, ()),
     hosting=Hosting(extras=None),
+    purpose="testing",
 )
 CAMERA = BackendSpec(
     "reference-camera", {"Renderer": ">=1,<2"},
     render=RenderRole("unienv_sim._reference.backend:ReferenceRenderer", _RENDER, ()),
     hosting=Hosting(extras=None),
+    purpose="testing",
 )

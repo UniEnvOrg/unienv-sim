@@ -31,4 +31,4 @@ world = make_world(scene, physics="mujoco", render="reference-camera", num_envs=
 
 ## Conformance
 
-The reference backend runs the full kit. Its tests skip what it does not claim (tendons, loop closures, components, a separate debug pass); `reference-camera` is exercised through the kit's split-pairing tests of `reference`. In drift comparisons against a physics engine its numbers measure the engine's dynamics, not an error. See the [support matrix](support-matrix.md#reference).
+The reference backend runs the full kit. Its tests skip what it does not claim (tendons, loop closures, components, a separate debug pass); `reference-camera` is exercised through the kit's split-pairing tests of `reference`. It declares `purpose="testing"` in its `BackendSpec`, so it is never part of drift comparisons and is listed under [testing backends](support-matrix.md#testing-backends), not in the matrix of simulators.
