@@ -386,12 +386,14 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._variant_assets = {slot_entity(s.name, obj.name): slot_asset_key(s.name, obj.name)
                                 for s in slots if s.name in split for obj in s.choices}
 
-    def _initial_state_array(self, value, space):
+    def convert_initial_state_array(self, value, space):
+        """Convert sampled reset values to the adapter's device and native-facing dtype."""
         return self.backend.asarray(value, dtype=space.dtype, device=self.device)
 
     write_initial_state = write_initial_state
 
-    def _park_pose(self, slot, choice, nrows):
+    def slot_parking_pose(self, slot, choice, nrows):
+        """Return batched off-scene poses for an inactive slot choice."""
         # Keep choices apart even when collision filtering cannot vary per environment.
         slot_index = tuple(self.slot_modes).index(slot)
         pose = (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
@@ -538,15 +540,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Advance every environment by ``world_timestep``; returns the elapsed time."""
 
     # ------------------------------------------------------------ state and actuation
-    def _with_controller_space(self, space: DictSpace) -> DictSpace:
+    def overlay_controller_space(self, space: DictSpace) -> DictSpace:
         """Backend helper: overlay registered controller L1 spaces on the native state space."""
         return self._controller_state.space(space)
 
-    def _with_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
+    def overlay_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
         """Backend helper: overlay controller L1 state (outside the backend's native state cache)."""
         return self._controller_state.state(state, mask)
 
-    def _stage_controller_write(self, fields: StateDict, mask: Any = None):
+    def stage_controller_write(self, fields: StateDict, mask: Any = None):
         """Backend helper: split off validated controller writes, returning (native_fields, commit).
 
         Call ``commit()`` only after successfully writing the native fields. These three helpers

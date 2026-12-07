@@ -132,7 +132,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def state_space(self):
         if self._space is None:
             raise RuntimeError("mjx: build the scene before reading state_space")
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self):
@@ -300,7 +300,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             ids = self.env_ids(mask)
             if len(ids) != self.batch_size:
                 result = self._gather_packed(result, ids)
-        return self._with_controller_state(result, mask)
+        return self.overlay_controller_state(result, mask)
 
     def _gather_packed(self, tree, ids):
         if not len(ids):
@@ -332,7 +332,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         leaves, layout = self._checkpoint_leaves()
         native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
             lambda value: jax.device_put(value, self.device))
-        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not len(ids):
             return
         updates = native["leaves"]
@@ -352,7 +352,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = self.env_ids(mask)
         if not len(ids):
             return
-        fields, commit = self._stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask)
         updates = {}
         for name, values in fields.items():
             part = self._part(name)

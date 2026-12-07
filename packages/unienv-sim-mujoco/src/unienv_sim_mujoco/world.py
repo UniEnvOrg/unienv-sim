@@ -207,7 +207,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self):
@@ -337,7 +337,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                                    for k, item in payload["values"].items()}
             return self._checkpoint.pack(state, payload, len(ids))
         if mask is None and self._cached is not None:
-            return self._with_controller_state(self._cached)
+            return self.overlay_controller_state(self._cached)
         ids = self.env_ids(mask)
         self._refresh(ids)
         rows = _span(ids)
@@ -365,7 +365,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 arr.flags.writeable = False
         if mask is None:
             self._cached = state
-        return self._with_controller_state(state, mask)
+        return self.overlay_controller_state(state, mask)
 
     def _checkpoint_layout(self):
         size = mj.mj_stateSize(self._host, mj.mjtState.mjSTATE_INTEGRATION)
@@ -382,7 +382,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def _restore_checkpoint(self, fields, mask):
         ids = self.env_ids(mask)
         payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), to_numpy)
-        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not len(ids):
             return
         for k, v in payload["choices"].items():
@@ -418,7 +418,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if f.NATIVE in fields:
             self._restore_checkpoint(fields, mask)
             return
-        fields, commit_controller = self._stage_controller_write(fields, mask)
+        fields, commit_controller = self.stage_controller_write(fields, mask)
         if not fields:
             commit_controller()
             return
@@ -604,7 +604,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         part.parked[row] = park
         if not part.present:
             return
-        pose = self._park_pose(part.slot, part.choice, 1)[0] if park else state[f.ROOT_POSE][row]
+        pose = self.slot_parking_pose(part.slot, part.choice, 1)[0] if park else state[f.ROOT_POSE][row]
         sim = self._sim
         if part.mocap >= 0:
             sim.field(row, "mocap_pos")[part.mocap], sim.field(row, "mocap_quat")[part.mocap] = pose[:3], pose[3:]

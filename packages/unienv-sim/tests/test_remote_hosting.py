@@ -300,7 +300,7 @@ def test_remote_ranked_variants_get_distinct_assets_and_canonical_labels(tmp_pat
     try:
         initialize(world)
         pipe = world.render_pipeline
-        instances = [pipe._renderer_for(("reference-camera", v)) for v in ("points", "flat")]
+        instances = [pipe.renderer_for_route(("reference-camera", v)) for v in ("points", "flat")]
         assert instances[0]._session.process.pid != instances[1]._session.process.pid
         frames = pipe.render(["points", "flat"])
         for renderer, variant, option in zip(instances, ("points", "flat"), ("point", "box")):

@@ -16,7 +16,7 @@ class IMU(IMUNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("imu", {"type": "imu", **self._mount_config()["pose"], "mount": self.mount})
+        self._element = self.declare_native_sensor_channel("imu", {"type": "imu", **self.sensor_mount_config()["pose"], "mount": self.mount})
 
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
@@ -32,7 +32,7 @@ class IMU(IMUNode):
         data = self._imu.data
         bind = self._binding
         if self._collapsed:
-            q = self._sensor_pose(self._link_pose())[:, 3:]
+            q = self.sensor_world_pose(self.mount_link_pose())[:, 3:]
         else:
             if bind.fixed and not bind.joints:
                 # The fixed root's canonical pose is authoritative even for a
@@ -49,7 +49,7 @@ class IMU(IMUNode):
         else:
             omega = bind.native.data.body_link_vel_w.torch[:, self._native_body, 3:]
             reset_gyro = inverse_rotate(q, omega, self.backend)
-        return self._values(torch.where(valid, data.lin_acc_b.torch, torch.nan),
+        return self.imu_observation(torch.where(valid, data.lin_acc_b.torch, torch.nan),
                             torch.where(valid, data.ang_vel_b.torch, reset_gyro), q)
 
 
@@ -58,11 +58,11 @@ class NewtonRange(RangeNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("range", {"type": "range", **self._mount_config()["pose"], "mount": self.mount,
+        self._element = self.declare_native_sensor_channel("range", {"type": "range", **self.sensor_mount_config()["pose"], "mount": self.mount,
                                                    "directions": self.directions.tolist(), "max_range": self.max_range})
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         ir = assets[self.mount[0]].ir
         mount_links = ([link for link in ir.links if link.name == self.mount[1]]
                        if ir.movable_joints or len(ir.links) == 1 else ir.links)
@@ -76,7 +76,7 @@ class NewtonRange(RangeNode):
     def get_observation(self):
         # Refresh the native BVH after a teleport even without a physics step.
         self._rays.update(0., force_recompute=True)
-        return {"range": self._as_value("range", self._rays.data.ray_distances.torch)}
+        return {"range": self.cast_sensor_reading("range", self._rays.data.ray_distances.torch)}
 
 
 class ForceTorque(ForceTorqueNode):
@@ -86,10 +86,10 @@ class ForceTorque(ForceTorqueNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("joint_wrench", {"type": "joint_wrench", "mount": self.mount})
+        self._element = self.declare_native_sensor_channel("joint_wrench", {"type": "joint_wrench", "mount": self.mount})
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         if not assets[self.mount[0]].ir.movable_joints:
             raise ValueError(f"{self.world.backend_name}: force/torque needs an uncollapsed articulation cut "
                              f"at {self.mount[0]}/{self.mount[1]}")
@@ -136,10 +136,10 @@ class NewtonJointTorque(JointTorqueNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("joint_effort", {"type": "joint_effort", "entity": self.entity})
+        self._element = self.declare_native_sensor_channel("joint_effort", {"type": "joint_effort", "entity": self.entity})
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         asset = assets[self.entity]
         ir = asset.ir
         drives = drive_plan(ir, bind_overrides(ir, asset.overrides, self.entity))

@@ -282,7 +282,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self):
@@ -294,7 +294,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._with_controller_state(self._cached)
+            return self.overlay_controller_state(self._cached)
         rows = slice(None) if mask is None else self.env_ids(mask)
         result = {}
         for entity, fields in self._fields.items():
@@ -303,10 +303,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 value.flags.writeable = False
         if mask is None:
             self._cached = result
-        return self._with_controller_state(result, mask)
+        return self.overlay_controller_state(result, mask)
 
     def write_state(self, fields, mask=None):
-        fields, commit_controller = self._stage_controller_write(fields, mask)
+        fields, commit_controller = self.stage_controller_write(fields, mask)
         ids = self.env_ids(mask)
         writes = {}
         slots = set()
@@ -367,7 +367,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                 self._variants[name][active, i] = root[f.ROOT_POSE][active]
                 if self.slot_modes[name] == "park":
                     inactive = ids[choice != i]
-                    self._variants[name][inactive, i] = self._park_pose(name, i, len(inactive))
+                    self._variants[name][inactive, i] = self.slot_parking_pose(name, i, len(inactive))
         self._cached = None
         commit_controller()
 

@@ -51,9 +51,10 @@ class _Sensor(GenericNode):
         world._sensor_choices[self.name] = {"kind": self._sensor_kind, "computed": self.computed,
                                             "implementation": f"{type(self).__module__}:{type(self).__qualname__}",
                                             "config": config}
-        world._scene_checks.append(self._validate)
+        world._scene_checks.append(self.validate_sensor_scene)
 
-    def _add_native(self, channel, data, *, kind="sensor"):
+    def declare_native_sensor_channel(self, channel, data, *, kind="sensor"):
+        """Declare a native element owned by this sensor and return its stable name."""
         name = f"{native_sensor_prefix(self.name)}{channel}"
         element = NativeElement(name, f"{self.world.backend_name}:physics", kind, data)
         # A recorded scene may already hold this exact element. Claim it only if
@@ -72,7 +73,8 @@ class _Sensor(GenericNode):
     def _compute(self, pure):
         return self.world.compile_pure(pure)
 
-    def _as_value(self, key, array):
+    def cast_sensor_reading(self, key, array):
+        """Cast a native reading to its declared observation dtype and device."""
         return self._array(array, self.observation_space[key].dtype)
 
 
@@ -84,10 +86,12 @@ class _Mounted(_Sensor):
         self.mount = tuple(mount)
         self.pose = normalized_sensor_pose(pose)
 
-    def _mount_config(self):
+    def sensor_mount_config(self):
+        """Serialize the portable mount and its normalized local pose."""
         return {"mount": list(self.mount), "pose": {"position": list(self.pose.position), "quat": list(self.pose.quat)}}
 
-    def _validate(self, scene, assets):
+    def validate_sensor_scene(self, scene, assets):
+        """Validate the authored sensor mount before the simulator is built."""
         entity, link = self.mount
         if not any(spec.name == entity for spec in (*scene.objects, *scene.robots)):
             raise ValueError(f"Sensor {self.name!r}: mount {entity!r} must be an ordinary rigid object or robot")
@@ -99,10 +103,12 @@ class _Mounted(_Sensor):
         self._mount_index = self.world.index[self.mount[0]].body_names.index(self.mount[1])
         self._transform_pose = self._compute(self._compose_mount)
 
-    def _link_pose(self):
+    def mount_link_pose(self):
+        """Read the mounted link pose from canonical physics state."""
         return self.world.body_poses(self.mount[0])[:, self._mount_index]
 
-    def _sensor_pose(self, parent):
+    def sensor_world_pose(self, parent):
+        """Compose the sensor mount with the supplied link pose."""
         return self._transform_pose(parent)
 
     def _compose_mount(self, parent):
@@ -119,7 +125,7 @@ class IMUNode(_Mounted):
 
     def __init__(self, world, name, *, mount, pose=_IDENTITY):
         super().__init__(world, name, mount=mount, pose=pose)
-        self._register(**self._mount_config())
+        self._register(**self.sensor_mount_config())
 
     def after_reload(self, *, priority=0, mask=None):
         self._bind_mount()
@@ -157,10 +163,11 @@ class IMUNode(_Mounted):
     def _pack(self, pose, omega, acceleration):
         xp = self.backend
         q = pose[:, 3:]
-        return self._values(inverse_rotate(q, acceleration - self._gravity, xp), inverse_rotate(q, omega, xp), q)
+        return self.imu_observation(inverse_rotate(q, acceleration - self._gravity, xp), inverse_rotate(q, omega, xp), q)
 
-    def _values(self, acc, gyro, quat):
-        return {key: self._as_value(key, value) for key, value in zip(("specific_force", "angular_velocity", "orientation"), (acc, gyro, quat))}
+    def imu_observation(self, acc, gyro, quat):
+        """Pack sensor-frame acceleration, angular velocity and world orientation."""
+        return {key: self.cast_sensor_reading(key, value) for key, value in zip(("specific_force", "angular_velocity", "orientation"), (acc, gyro, quat))}
 
     def pre_environment_step(self, dt, *, priority=0):
         if self.computed == "derived":
@@ -184,10 +191,10 @@ class ForceTorqueNode(_Mounted):
 
     def __init__(self, world, name, *, mount, pose=_IDENTITY):
         super().__init__(world, name, mount=mount, pose=pose)
-        self._register(**self._mount_config())
+        self._register(**self.sensor_mount_config())
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         if self.mount[1] == assets[self.mount[0]].ir.root:
             raise ValueError(f"Sensor {self.name!r}: force/torque needs a non-root link with a parent cut")
 
@@ -207,7 +214,7 @@ class ForceTorqueNode(_Mounted):
         sensor = self._compose_mount(pose)
         xp = self.backend
         torque = torque - cross(sensor[:, :3] - origin, force, xp)
-        return {"wrench": self._as_value("wrench", xp.concat((inverse_rotate(sensor[:, 3:], force, xp),
+        return {"wrench": self.cast_sensor_reading("wrench", xp.concat((inverse_rotate(sensor[:, 3:], force, xp),
                                                                inverse_rotate(sensor[:, 3:], torque, xp)), axis=-1))}
 
 
@@ -222,7 +229,7 @@ class JointTorqueNode(_Sensor):
         self.joints = joints if isinstance(joints, str) or joints is None else tuple(joints)
         self._register(entity=entity, joints=None if joints is None else [joints] if isinstance(joints, str) else list(self.joints))
 
-    def _validate(self, scene, assets):
+    def validate_sensor_scene(self, scene, assets):
         if not any(spec.name == self.entity for spec in (*scene.objects, *scene.robots)):
             raise ValueError(f"Sensor {self.name!r}: expected an ordinary rigid object or robot, got {self.entity!r}")
         joints = assets[self.entity].ir.movable_joints
@@ -239,7 +246,7 @@ class JointTorqueNode(_Sensor):
             self._read_effort = self.world._sensor_joint_effort(self.entity, self._names)
 
     def get_observation(self):
-        return {"effort": self._as_value("effort", self._read_effort())}
+        return {"effort": self.cast_sensor_reading("effort", self._read_effort())}
 
 
 class RangeNode(_Mounted):
@@ -262,10 +269,10 @@ class RangeNode(_Mounted):
         # A recorded unit ray should survive another constructor bit for bit.
         self.directions = np.where(unit, rays, scaled / norms)
         self.max_range = float(max_range)
-        self._register(**self._mount_config(), directions=self.directions.tolist(), max_range=self.max_range)
+        self._register(**self.sensor_mount_config(), directions=self.directions.tolist(), max_range=self.max_range)
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         if scene.slots or scene.deformables:
             raise ValueError(f"Sensor {self.name!r}: range is restricted to ordinary rigid collision geometry")
 
@@ -279,7 +286,7 @@ class RangeNode(_Mounted):
             self._rays = RayScene(self.world, self.mount, self.directions, self.max_range)
 
     def get_observation(self):
-        return {"range": self._as_value("range", self._rays.cast(self._sensor_pose(self._link_pose())))}
+        return {"range": self.cast_sensor_reading("range", self._rays.cast(self.sensor_world_pose(self.mount_link_pose())))}
 
 
 class TactileNode(_Mounted):
@@ -295,10 +302,10 @@ class TactileNode(_Mounted):
                 or not math.isfinite(depth) or depth <= 0):
             raise ValueError("expected positive size (x,y), integer shape (ny,nx), and positive depth")
         self.depth = float(depth)
-        self._register(**self._mount_config(), size=list(self.size), shape=list(self.shape), depth=self.depth)
+        self._register(**self.sensor_mount_config(), size=list(self.size), shape=list(self.shape), depth=self.depth)
 
-    def _validate(self, scene, assets):
-        super()._validate(scene, assets)
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
         if scene.deformables:
             raise ValueError(f"Sensor {self.name!r}: tactile requires rigid-rigid contacts")
 
@@ -314,7 +321,7 @@ class TactileNode(_Mounted):
         return self.size[0] * self.size[1] / math.prod(self.shape)
 
     def get_observation(self):
-        return {"pressure": self._as_value("pressure", self._read_pressure())}
+        return {"pressure": self.cast_sensor_reading("pressure", self._read_pressure())}
 
 
 def native_sensor_prefix(name):

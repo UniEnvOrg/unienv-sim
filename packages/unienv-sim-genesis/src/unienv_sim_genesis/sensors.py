@@ -17,7 +17,7 @@ class IMU(IMUNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("imu", {"type": "imu", **self._mount_config()["pose"], "mount": self.mount})
+        self._element = self.declare_native_sensor_channel("imu", {"type": "imu", **self.sensor_mount_config()["pose"], "mount": self.mount})
 
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
@@ -29,7 +29,7 @@ class IMU(IMUNode):
         quat = rigid.get_links_quat((rigid.get_link(self.mount[1]).idx_local,))[:, 0]
         # Orientation is the same sensor frame, not estimated by integrating gyro.
         parent = self.backend.concat((quat[:, :3] * 0, quat), axis=-1)
-        return self._values(data.lin_acc, data.ang_vel, self._sensor_pose(parent)[:, 3:])
+        return self.imu_observation(data.lin_acc, data.ang_vel, self.sensor_world_pose(parent)[:, 3:])
 
 
 class Range(RangeNode):
@@ -52,7 +52,7 @@ class Range(RangeNode):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._element = self._add_native("range", {"type": "range", **self._mount_config()["pose"], "mount": self.mount,
+        self._element = self.declare_native_sensor_channel("range", {"type": "range", **self.sensor_mount_config()["pose"], "mount": self.mount,
                                                    "directions": self.directions.tolist(), "max_range": self.max_range})
 
     def after_reload(self, **kwargs):
@@ -60,7 +60,7 @@ class Range(RangeNode):
         self._raycaster = self.world.native_element(self._element)
 
     def get_observation(self):
-        return {"range": self._as_value("range", self._raycaster.read().distances)}
+        return {"range": self.cast_sensor_reading("range", self._raycaster.read().distances)}
 
 
 def motion(world, entity, link):

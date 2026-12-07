@@ -22,7 +22,7 @@ class OutputMetadata:
             data["renderer"] = "overlay"
         else:
             backend, variant = route
-            instance = self._renderer_for(route)
+            instance = self.renderer_for_route(route)
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):

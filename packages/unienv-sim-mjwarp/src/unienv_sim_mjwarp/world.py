@@ -139,7 +139,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     def _space_for(self, part):
         return entity_state_space(None if part is None else part.ir, self.batch_size, backend=self.backend,
@@ -192,7 +192,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 raise ValueError(f"mjwarp: explicit contact pairs are unsupported for park-mode slot {part.slot!r}")
             if np.any(m.geom_type[part.gids] == mj.mjtGeom.mjGEOM_PLANE):
                 raise ValueError(f"mjwarp: infinite planes cannot be parked ({part.key!r})")
-            part.parking = self._park_pose(part.slot, part.choice, 1)
+            part.parking = self.slot_parking_pose(part.slot, part.choice, 1)
             q = np.r_[np.arange(part.qroot, part.qroot+7) if not part.fixed else np.empty(0, np.intp), part.q]
             v = np.r_[np.arange(part.vroot, part.vroot+6) if not part.fixed else np.empty(0, np.intp), part.v]
             part.park_q = wp.zeros((self.batch_size, len(q)), dtype=float)
@@ -439,7 +439,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
             return self._checkpoint.pack(self.state(mask), copy(self._checkpoint_layout()), packed)
         if mask is None and self._cached is not None:
-            return self._with_controller_state(self._cached)
+            return self.overlay_controller_state(self._cached)
         rows = self._rows(mask)
         out = {}
         for name in self._space.keys():
@@ -454,7 +454,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             # Native reads are views; the public snapshot must survive later steps.
             out = {name: {key: value.clone() for key, value in ent.items()} for name, ent in out.items()}
             self._cached = out
-        return self._with_controller_state(out, mask)
+        return self.overlay_controller_state(out, mask)
 
     def _put(self, target, rows, columns, value):
         if isinstance(rows, slice) or isinstance(columns, (slice, int)):
@@ -552,7 +552,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         n = self.batch_size if mask is None else len(rows)
         layout = self._checkpoint_layout()
         payload = self._checkpoint.validate(fields, n, layout, self._tensor)
-        _, commit = self._stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
         if not n:
             return
 
@@ -629,7 +629,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             return
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
-        fields, commit = self._stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask)
         patches = self._validate_write(fields, n)
         if not n or not any(patches.values()):
             commit()
@@ -673,7 +673,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     q = torch.cat((pose[:, 3:4], -pose[:, 4:]), dim=-1)
                     eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
-    def _park_pose(self, slot, choice, nrows):
+    def slot_parking_pose(self, slot, choice, nrows):
         # The conventional ground plane faces +Z; park above it.
         i = tuple(self.slot_modes).index(slot)
         return self._tensor([1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0], torch.float32).expand(nrows, 7)

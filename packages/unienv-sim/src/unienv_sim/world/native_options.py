@@ -226,7 +226,7 @@ def build_evidence(world):
         return cached[id(obj)]
 
     rendered = {f"{backend}.{variant}": {"sections": sections, "effective":
-                effective(world.render_pipeline._renderer_for((backend, variant))).get("render", {}).get(variant, {})}
+                effective(world.render_pipeline.renderer_for_route((backend, variant))).get("render", {}).get(variant, {})}
                 for (backend, variant), sections in world.physics_plan.render_sections.items()}
     applied = {key for row in rendered.values() for key, status in row["sections"].items() if status == "applied"}
     return {"physics": {"backend": world.backend_name,

@@ -143,7 +143,7 @@ def test_parking_switch_and_segmentation(reset):
     # Inspect the native bodies: portable state intentionally hides parked choices.
     for choice, name, rows in ((0, "slot.a", [1]), (1, "slot.b", [0, 2])):
         native = w.native.get_entity(name)
-        np.testing.assert_allclose(as_np(native.get_pos())[rows], as_np(w._park_pose("slot", choice, len(rows)))[:, :3])
+        np.testing.assert_allclose(as_np(native.get_pos())[rows], as_np(w.slot_parking_pose("slot", choice, len(rows)))[:, :3])
         np.testing.assert_array_equal(as_np(native.get_vel())[rows], np.zeros((len(rows), 3)))
     pipe = w.render_pipeline
     out = pipe.render(["top"], [True, True, False])["top"]

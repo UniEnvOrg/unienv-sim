@@ -93,7 +93,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     def _array(self, data, dtype=torch.float32):
         return self.backend.asarray(data, device=self.device, dtype=dtype)
@@ -465,13 +465,13 @@ class IsaacWorld(SimWorld, Renderer):
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
             pack_slots(self, rows, self._cache)
         if mask is None:
-            return self._with_controller_state(self._cache)
+            return self.overlay_controller_state(self._cache)
         rows = self._rows(mask)
-        return self._with_controller_state({name: {key: value[rows] for key, value in data.items()}
+        return self.overlay_controller_state({name: {key: value[rows] for key, value in data.items()}
                                             for name, data in self._cache.items()}, mask)
 
     def write_state(self, fields, mask=None):
-        fields, commit = self._stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
         checks = []
         updates = checked_state(self, fields, rows, checks)
@@ -521,7 +521,7 @@ class IsaacWorld(SimWorld, Renderer):
         slot, i = self._slot_sources[key]
         bind = self._rigids[key]
         fresh = rows if bind.parked is None else rows[~bind.parked[rows]]
-        pose = self._park_pose(slot, i, len(rows)) if pose is None else pose
+        pose = self.slot_parking_pose(slot, i, len(rows)) if pose is None else pose
         bind.freeze(rows, pose)
         suffix = self._mirror.fixed_paths.get(key)
         if suffix is not None and len(fresh):
@@ -589,7 +589,7 @@ class IsaacWorld(SimWorld, Renderer):
         finally:
             self._reset_selection = previous
 
-    def _initial_state_array(self, value, space):
+    def convert_initial_state_array(self, value, space):
         # Sampling already happens on the CPU. Keep the packed state there
         # through validation instead of copying it back to check finite values.
         return torch.as_tensor(value, dtype=space.dtype)

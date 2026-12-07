@@ -477,7 +477,7 @@ class RemoteSimWorld(_Remote, SimWorld):
     def state_space(self):
         if self._state_space is None:
             raise RuntimeError("Build the hosted world before reading its state space")
-        return self._with_controller_space(self._state_space)
+        return self.overlay_controller_space(self._state_space)
 
     def state(self, mask=None):
         self._session.check()
@@ -492,10 +492,10 @@ class RemoteSimWorld(_Remote, SimWorld):
                      for entity, data in self._host_caches.state.items()}
         else:
             state = self._call("state", mask=mask)
-        return self._with_controller_state(state, mask)
+        return self.overlay_controller_state(state, mask)
 
     def write_state(self, fields, mask=None):
-        native, commit = self._stage_controller_write(fields, mask)
+        native, commit = self.stage_controller_write(fields, mask)
         if native:
             self._flush_interval_targets()
             self._host_caches.drop()

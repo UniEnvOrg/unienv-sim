@@ -125,8 +125,8 @@ def test_two_variants_share_ids_but_route_different_backdrops(tmp_path):
     try:
         initialize(world)
         pipe = world.render_pipeline
-        assert pipe._renderer_for(('mujoco', 'gl')) is world._composed_world
-        assert pipe._renderer_for(('mujoco', 'filament')) is not world._composed_world
+        assert pipe.renderer_for_route(('mujoco', 'gl')) is world._composed_world
+        assert pipe.renderer_for_route(('mujoco', 'filament')) is not world._composed_world
         frame = pipe.render(['gl', 'filament'])
         assert not frame['gl']['seg_entity'].any()
         assert frame['filament']['seg_entity'][0, 12, 12] > 0

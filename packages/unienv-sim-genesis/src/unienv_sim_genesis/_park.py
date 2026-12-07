@@ -53,7 +53,7 @@ class ParkPlan:
                 ids.append(link.idx)
                 radii.append(radius)
         t = lambda values: torch.as_tensor(values, device=world.device, dtype=torch.long)
-        groups = [(name, choice, cols, world._park_pose(name, choice, 1)[0, :3])
+        groups = [(name, choice, cols, world.slot_parking_pose(name, choice, 1)[0, :3])
                   for (name, choice), cols in groups.items()]
         self.bounds = t(ids), world._array(radii), groups, t(planes)
         for name, *_ in groups:
@@ -69,7 +69,7 @@ class ParkPlan:
             choices = world._choices[name]
             rows = world._rows(None)
             self._plans[name] = [
-                (i, world._rigids[slot_asset_key(name, obj.name)], inactive, world._park_pose(name, i, len(inactive)))
+                (i, world._rigids[slot_asset_key(name, obj.name)], inactive, world.slot_parking_pose(name, i, len(inactive)))
                 for i, obj in enumerate(world.slot_specs[name].choices) if len(inactive := rows[choices != i])]
         # Structural assignment is updated outside the hot path; reuse the
         # full per-link bounds until a portable slot switch changes a row.

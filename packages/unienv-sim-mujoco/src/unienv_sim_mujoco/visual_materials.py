@@ -25,14 +25,13 @@ class VisualMaterials(VisualMaterialsContract):
         pipeline = self.world.render_pipeline
         if pipeline is None or not self.world.is_built:
             raise ValueError("VisualMaterials needs a built render role")
-        variants = {r[1] for routes in pipeline._routes.values() for r in routes.values()
-                    if r is not None and r[0] == self.backend_name}
+        variants = pipeline.routed_variants(self.backend_name)
         variant = self.variant
         if variant is None and len(variants) == 1:
             variant = next(iter(variants))
         if variant not in variants:
             raise ValueError(f"VisualMaterials needs a routed {self.backend_name!r} renderer variant from {sorted(variants)}")
-        renderer = pipeline._renderer_for((self.backend_name, variant))
+        renderer = pipeline.renderer_for_route((self.backend_name, variant))
         if not hasattr(renderer, "_set_visual_base_color"):
             raise ValueError("VisualMaterials requires a local MuJoCo-family renderer")
         return renderer, variant

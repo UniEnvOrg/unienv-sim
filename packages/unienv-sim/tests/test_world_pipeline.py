@@ -177,6 +177,9 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
     assert first.calls == [{"front": {"rgb": "far"}, "side": {"depth": "near"}}]
     assert second.calls == [{"front": {"depth": "near"}}]
     assert len(first.syncs) == len(second.syncs) == 1
+    assert pipeline.routed_variants("first") == {"near", "far"}
+    assert pipeline.routed_variants("missing") == set()
+    assert pipeline.renderer_for_route(("second", "near")) is second
     assert result["front"]["rgb"].shape == (2, 4, 6, 3)
     assert pipeline.output_metadata("front", "depth") == {"renderer": "second.near", "render_env_ids": [0, 2], "render_api": None,
                                                          "render_device": None, "render_gpu": None, "fallbacks": []}

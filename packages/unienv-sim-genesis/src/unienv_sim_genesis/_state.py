@@ -108,7 +108,7 @@ class StatePacking:
         rows = self._rows(mask)
         packed = self._cache if mask is None else {
             entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
-        state = self._with_controller_state(packed, mask)
+        state = self.overlay_controller_state(packed, mask)
         if include_native and self._scene.sim.mpm_solver.is_active:
             return {**state, f.NATIVE: {"genesis": {"mpm": read_mpm_native(self._scene, rows)}}}
         return state
@@ -166,7 +166,7 @@ class StatePacking:
                 raise ValueError("genesis: expected an MPM _native payload")
             write_native = stage_mpm_native(self._scene, self._rows(mask), native["genesis"]["mpm"])
             fields = {key: value for key, value in fields.items() if key != f.NATIVE}
-        fields, commit_controller = self._stage_controller_write(fields, mask)
+        fields, commit_controller = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
         updates = self._checked(fields, rows)
         for name in self._soft.keys() & updates.keys():

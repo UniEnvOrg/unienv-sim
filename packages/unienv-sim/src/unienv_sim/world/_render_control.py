@@ -245,14 +245,14 @@ class RuntimeRenderControl:
                 name = path[0]
                 for route in self._routes[name].values():
                     if route is not None:
-                        self._runtime_dirty.setdefault(self._renderer_for(route), set()).add(name)
+                        self._runtime_dirty.setdefault(self.renderer_for_route(route), set()).add(name)
             else:
                 index = path[2]
                 for backend, variant, plan in self._plans_by_option.get(index, ()):
                     if (path[3] == "dome" and self._draws_dome(plan)) or (
                         path[3] == "lights" and adapt_light(specs[path], plan.capabilities, lambda _item: None) is not None
                     ):
-                        renderer = self._renderer_for((backend, variant))
+                        renderer = self.renderer_for_route((backend, variant))
                         self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
         self._runtime_used = True
 
@@ -333,7 +333,7 @@ class RuntimeRenderControl:
                             continue
                         if len(sample.env_ids) != self.world.batch_size:
                             self._check_shared_lighting(path, label, spec, sample.env_ids, values[field], snapshot=True)
-                        dirty.add(self._renderer_for((backend, variant)))
+                        dirty.add(self.renderer_for_route((backend, variant)))
         for renderer in dirty:
             self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
 

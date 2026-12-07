@@ -156,7 +156,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     @property
     def state_space(self) -> DictSpace:
-        return self._with_controller_space(self._space)
+        return self.overlay_controller_space(self._space)
 
     @property
     def index(self) -> IndexMaps:
@@ -369,14 +369,14 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         if self._cameras:
             self._cameras.finalize(self._scene)
 
-    def _park_pose(self, slot, choice, nrows):
-        p = super()._park_pose(slot, choice, nrows).clone()
+    def slot_parking_pose(self, slot, choice, nrows):
+        p = super().slot_parking_pose(slot, choice, nrows).clone()
         p[:, 2] = _PARK_HEIGHT  # above the half-space of every allowed analytic plane
         return p
 
     def _park(self, bind, slot, choice, rows, *, capture, pose=None):
         if len(rows):
-            pose = self._park_pose(slot, choice, len(rows)) if pose is None else pose
+            pose = self.slot_parking_pose(slot, choice, len(rows)) if pose is None else pose
             bind.freeze(rows, pose, capture=capture)
 
     def park_slot_choice(self, slot, choice, pose, mask):

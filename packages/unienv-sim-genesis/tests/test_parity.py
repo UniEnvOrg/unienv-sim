@@ -86,7 +86,7 @@ def test_scaled_prismatic_default_and_named_mount(pairing, genesis_device):
         ir = w.asset_ir('gantry')
         fk = body_poses_from_joints(ir, host(state['root_pose']), host(state['joint_pos']))
         np.testing.assert_allclose(host(w.body_poses('gantry')), fk, atol=1e-6)
-        np.testing.assert_allclose(w.render_pipeline._camera_poses(scene.cameras[0], np.arange(2))[:, 0], .56, atol=1e-6)
+        np.testing.assert_allclose(w.render_pipeline.camera_world_poses(scene.cameras[0], np.arange(2))[:, 0], .56, atol=1e-6)
         np.testing.assert_allclose(_marker_center(w), 40., atol=1.)
     finally:
         w.close()
@@ -110,7 +110,7 @@ def test_masked_slot_switch_uses_selected_frame(pairing, genesis_device):
         initialize(w)
         np.testing.assert_allclose(_marker_center(w), 47.5, atol=1.)
         w.write_state({'rig': {'choice': [1], 'root_pose': [[0., 0., 0., 1., 0., 0., 0.]]}}, [False, True])
-        np.testing.assert_allclose(w.render_pipeline._camera_poses(scene.cameras[0], np.arange(2))[:, 0], [-.25, .25])
+        np.testing.assert_allclose(w.render_pipeline.camera_world_poses(scene.cameras[0], np.arange(2))[:, 0], [-.25, .25])
         np.testing.assert_allclose(_marker_center(w), [47.5, 32.5], atol=1.)
         np.testing.assert_allclose(_marker_center(w, [False, True]), [32.5], atol=1.)
     finally:
@@ -352,7 +352,7 @@ def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics, genesis_d
         initialize(w)
         assert '_backdrop' not in w.state() and '_backdrop' not in w.physics_assets
         pipe = w.render_pipeline
-        renderer = pipe._renderer_for(('genesis', 'raster'))
+        renderer = pipe.renderer_for_route(('genesis', 'raster'))
         assert not renderer.native.rigid_solver.geoms
         out = pipe.render(['cam'])['cam']
         assert host(out['depth'])[0, 16, 16] == pytest.approx(.94, abs=.002)
