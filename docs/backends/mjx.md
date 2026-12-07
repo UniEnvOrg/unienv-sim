@@ -46,7 +46,8 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
 - Generalized joint coordinates, world-frame root poses/twists, body poses, and
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
-  a dynamic root joint.
+  a dynamic root joint. `state(mask=..., include_native=True)` adds `_native.mjx`
+  for same-live-build restore, including full and one-row branching.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model
@@ -72,6 +73,12 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   support (including supported collision pairs) is limited to MJX JAX;
   unsupported native features are rejected during model lowering. Flex,
   particles and park/native slot modes are not provided.
+
+Pure MJX exposes `FuncSensorNode` for precompiled native IMU, force/torque,
+joint-effort and range channels, and `FuncActuatorTargetNode` with fixed-shape
+staged commands for JIT/scan. The host still owns scene sampling, structural
+reloads, higher-level IK, recording, and split rendering. See the separate
+pure-JAX parity table in `packages/unienv-sim-mjx/VALIDATION.md`.
 
 ## Rendering and performance
 

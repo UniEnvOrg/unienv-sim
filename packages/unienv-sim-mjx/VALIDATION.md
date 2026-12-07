@@ -12,7 +12,7 @@ and JAX kernel and compiler caches depend on the exact runtime.
 ```bash
 export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false MUJOCO_GL=egl
 pytest --pyargs unienv_sim.conformance --backend mjx --drift-anchor mujoco \
-  --report conformance-mjx.json
+  --report /tmp/conformance-mjx.json
 pytest packages/unienv-sim-mjx/tests
 JAX_PLATFORMS=cpu pytest packages/unienv-sim-mjx/tests -k 'pure_rollout or reverse_mode'
 python packages/unienv-sim-mjx/tools/menagerie.py "$MENAGERIE_DIR"
@@ -27,14 +27,14 @@ scripts/fetch_docs_theme.sh  # one-time setup if the shared theme is not present
 mkdocs build --strict
 ```
 
-## Contracts
+## Historical CUDA contract run
 
 **34 passed, 26 skipped, 0 failures** (22 passes carry the `mjx` tag; the rest
 are shared checks including the two drift probes). The 26 skips are 23 render,
 lighting or cross-renderer checks (MJX does not supply a renderer), two
 park-mode cases, and one undeclared per-environment actuator velocity limit.
-The [conformance snapshot](../../docs/backends/reports/mjx.json) feeds the site
-support matrix. The backend probes cover fixed-root collisions after a
+The current conformance snapshot and its device are listed under
+[Stateful versus pure JAX parity](#stateful-versus-pure-jax-parity). The backend probes cover fixed-root collisions after a
 masked teleport, floating/planar coordinate layout, solver freshness, seed
 isolation, masked lifecycle, runtime properties and asset overrides, loop
 and tendon constraints, portable end-effector control and L1 controller replay.
@@ -148,9 +148,13 @@ rollout graph.
 ## Stateful versus pure JAX parity
 
 The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
-JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Its real split CameraNode
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 56 skipped**,
+including two report-only drift comparisons against MuJoCo. Its real split CameraNode
 case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.
+The current CPU package run passed 12 tests with the CUDA-only split test
+skipped. A separate RTX 3080 run passed all three selected cases: masked split
+projection through GL and `mjwarp.raytrace`, and the staged-controller scan.
 
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
 | --- | --- | --- |

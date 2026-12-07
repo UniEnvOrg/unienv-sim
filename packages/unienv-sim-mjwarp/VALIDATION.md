@@ -1,5 +1,20 @@
 # MuJoCo Warp validation
 
+## Current parity evidence (MuJoCo Warp 4.0.1, RTX 3080)
+
+See the [machine-readable report](../../docs/backends/reports/mjwarp.json) for the
+current kit and skip reasons. The benchmark and corpus snapshots below retain
+historical measurements from the RTX PRO 6000. The parity kit now includes
+live-model checkpoint branching with activations, warm starts and one-row mass
+restore; masked same-topology reload; all L1 actuator kinds and all 15 declared
+override paths; flex labels and masked BVH refits in fused and split rendering;
+and depth-derived camera normals. Core hosted tests exercise fused and split
+`raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
+
+**Latest run:** 107 passed, 17 skipped; package tests: 21 passed.
+
+## Historical benchmark setup
+
 Verified on GPU 0, an RTX PRO 6000 Blackwell Max-Q Workstation Edition (95 GiB
 listed by Warp), NVIDIA driver 595.99.02, Python 3.12.16, PyTorch 2.14.1+cu130,
 NumPy 2.3.5, UniEnv 0.0.1b16, MuJoCo / MuJoCo Warp 4.0.1, and Warp 1.19.0.
@@ -130,17 +145,6 @@ neither simulator is imported during plugin discovery. The newer CPU
 native batch, collision-free parking, copy-on-write model properties, and
 EGL/Vulkan rendering paths are preserved. MJWarp has one render variant,
 so its backend and effective `raytrace` capability tables are identical.
-
-### Current parity evidence (MuJoCo Warp 4.0.1, RTX 3080)
-
-See the [machine-readable report](../../docs/backends/reports/mjwarp.json) for the
-current kit and skip reasons. The benchmark and corpus snapshots below retain
-historical measurements from the RTX PRO 6000. The parity kit now includes
-live-model checkpoint branching with activations, warm starts and one-row mass
-restore; masked same-topology reload; all L1 actuator kinds and all 15 declared
-override paths; flex labels and masked BVH refits in fused and split rendering;
-and depth-derived camera normals. Core hosted tests exercise fused and split
-`raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
 
 ### Upstream limits checked on MuJoCo Warp 4.0.1
 
