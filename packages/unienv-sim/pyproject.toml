@@ -36,6 +36,7 @@ docs = [
     "mkdocs-material>=9.6,<10",
     "mkdocstrings[python]>=0.29",
     "mkdocs-gen-files",
+    "PyYAML>=6",  # upstream limitation registry
     "mkdocs-literate-nav",
     "mkdocs-section-index",
     "mike>=2.1",

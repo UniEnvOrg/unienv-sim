@@ -1,0 +1,28 @@
+- feature: render.jax
+  rung: refused
+  fallback: Pair MJX physics with a separate renderer.
+  reason: The upstream MJX renderer requires Impl.WARP; this backend runs Impl.JAX.
+  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
+  recheck_when: Upstream adds a camera renderer for MJX's JAX implementation.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: deformable.flex
+  rung: refused
+  fallback: Use MuJoCo CPU or MJWarp flex.
+  reason: MJX's JAX implementation does not support native flex simulation.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX JAX supports flex topology, contact and vertex state through forward/step.
+  probe: test_deformables.py::test_deformable_l0_round_trip
+- feature: physics.particles
+  rung: refused
+  fallback: Select a backend with native particle materials.
+  reason: The JAX solver has no native liquid or granular particle system.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: The JAX solver introduces fixed-capacity particle materials and contact.
+  probe: null
+- feature: physics.reverse_mode_constraint_solve
+  rung: mapped
+  fallback: Differentiate only supported solver paths; do not assume reverse-mode works through every model and solver configuration.
+  reason: JAX reverse mode does not differentiate the data-dependent while loops used by parts of the MJX constraint solver.
+  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
+  recheck_when: MJX adds a differentiable solver loop or custom reverse-mode derivative for the affected paths.
+  probe: null

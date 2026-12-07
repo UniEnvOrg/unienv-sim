@@ -25,6 +25,8 @@ class _Remote:
         self._spec = spec
         self._cameras = {camera.name: camera for camera in scene.cameras}
         self._archive = None
+        if not hasattr(self, "_host_nodes"):
+            self._host_nodes = []
         self._session = Session(spec, config)
         try:
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
@@ -74,7 +76,7 @@ class _Remote:
                             pack_lighting(getattr(self, "_lighting_plans", {})),
                             pack_segmentation(getattr(self, "segmentation", None)),
                             sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
-                            backdrop, skies)
+                            backdrop, skies, self._host_nodes)
         if roles == {"render"}:
             self._native_report = report
 
@@ -184,6 +186,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._has_host_sensors = bool(sensor_choices)
         self._host_sensor_spaces, self._sensor_cache = {}, None
         self._bound_contacts = {}
+        self._host_node_spaces, self._host_node_actions, self._host_node_cache = {}, {}, None
         self._interval = None
 
     def close(self):
@@ -240,6 +243,10 @@ class RemoteSimWorld(_Remote, SimWorld):
             self.write_record_state(checkpoint)
             if self._has_host_sensors:
                 self._host_sensor_spaces = self._call("sensor_bind", None)
+            if self._host_nodes:
+                self._host_node_actions.clear()
+                self._host_node_spaces = self._node_phase("after_reload", mask=None)
+            if self._has_host_sensors or self._host_nodes:
                 self.after_reset()
             self._compiled = True
         except BaseException:
@@ -274,15 +281,44 @@ class RemoteSimWorld(_Remote, SimWorld):
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
+    def _node_phase(self, stage, **kwargs):
+        if self._host_nodes:
+            self._host_node_cache = None
+            return self._call("node_phase", stage, **kwargs)
+
+    def reload(self, *, seed=None, mask=None, **kwargs):
+        super().reload(seed=seed, mask=mask, **kwargs)
+        self._host_node_actions.clear()
+        self._node_phase("reload", seed=seed, mask=self._pending[2], **kwargs)
+
+    def reload_stage2(self, *, seed=None, mask=None, **kwargs):
+        super().reload_stage2(seed=seed, mask=mask, **kwargs)
+        self._node_phase("reload_stage2", seed=seed, mask=self._pending[2], **kwargs)
+
     def after_reload(self, *, mask=None, **kwargs):
+        effective_mask = self._pending[2] if self._pending else mask
         super().after_reload(mask=mask, **kwargs)
         if self._has_host_sensors:
             self._host_sensor_spaces = self._call("sensor_bind", mask)
             self._sensor_cache = None
+        if self._host_nodes:
+            self._host_node_spaces = self._node_phase("after_reload", mask=effective_mask)
+
+    def reset(self, *, seed=None, mask=None, **kwargs):
+        super().reset(seed=seed, mask=mask, **kwargs)
+        self._host_node_actions.clear()
+        self._node_phase("reset", seed=seed, mask=mask, **kwargs)
 
     def after_reset(self, *, mask=None, **kwargs):
+        self._node_phase("after_reset", mask=mask)
         if self._has_host_sensors:
             self._state_cache, self._sensor_cache = self._call("sensor_reset", mask)
+
+    def _host_node_readings(self):
+        self._session.check()
+        if self._host_node_cache is None:
+            self._host_node_cache = self._call("node_snapshot")
+        return self._host_node_cache
 
     @contextmanager
     def _sensor_interval(self, ticks, dt):
@@ -299,11 +335,16 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._sensor_cache
 
     def step(self):
-        self._state_cache = self._sensor_cache = None
-        if not self._has_host_sensors:
+        self._state_cache = self._sensor_cache = self._host_node_cache = None
+        if not self._has_host_sensors and not self._host_nodes:
             return self._call("step")
         ticks, dt, index = self._interval or (1, self.world_timestep, 0)
-        elapsed, snapshot = self._call("step", dt if index == 0 else None, dt if index == ticks - 1 else None)
+        actions = self._host_node_actions if index == 0 else {}
+        if index == 0:
+            self._host_node_actions = {}
+        elapsed, snapshot, readings = self._call("step", dt if index == 0 else None,
+                                                 dt if index == ticks - 1 else None, actions)
+        self._host_node_cache = readings
         if self._interval is not None:
             self._interval = ticks, dt, (index + 1) % ticks
         if snapshot is not None:
@@ -337,12 +378,12 @@ class RemoteSimWorld(_Remote, SimWorld):
     def write_state(self, fields, mask=None):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
-            self._state_cache = self._sensor_cache = None
+            self._state_cache = self._sensor_cache = self._host_node_cache = None
             self._call("write_state", native, mask=mask)
         commit()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        self._state_cache = None
+        self._state_cache = self._host_node_cache = None
         self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
 
     def seed_rng(self, seeds, mask=None):
@@ -352,7 +393,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("bind_deformable_attachments", mask=mask)
 
     def reset_envs(self, mask=None):
-        self._state_cache = self._sensor_cache = None
+        self._state_cache = self._sensor_cache = self._host_node_cache = None
         self._call("reset_envs", mask=mask)
 
     def apply_reset_sample(self, sample, mask=None):

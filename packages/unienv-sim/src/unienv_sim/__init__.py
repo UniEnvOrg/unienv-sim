@@ -11,4 +11,4 @@ from .remote import HostConfig
 
 __version__ = "0.0.1"
 
-from .nodes.native import NativeNode, NodeVariants
+from .nodes.native import HostNode, NativeNode, NodeVariants
