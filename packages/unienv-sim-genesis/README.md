@@ -52,25 +52,40 @@ other than the adapter-controlled timestep, gravity and batched link information
 `park` slots keep a native body for every choice. Inactive bodies are held at
 separated park poses outside the view, and activation restores the variant's
 logical state. `reload` slots load a single build-time choice for all rows.
-Genesis's heterogeneous bindings assign variants at build and do not provide
-an API to switch them on a masked reset, so `native` slots are not advertised.
+Genesis 1.4.6 computes a balanced env-to-variant assignment at build. Collider,
+kinematics and raster visibility tables all depend on it; Madrona visibility
+only controls drawing. There is no public remap on a masked reset, so `native`
+slots are not advertised.
 Masked state writes and resets are supported; masked structural reload is not.
 
 `Contact` reports per-link net force, NaN on selected rows until a physics step.
-`BodyProperties` sets masked mass (scaling inertia) and friction. Restitution,
-particles, deformables, tendons and splats are not advertised. The portable
-`EEFPoseController` works through the actuator contract, including its L1 replay
-state; there is no native IK override. Scalar joint couplings and point/weld
-loop constraints are restored from IR, not lost in the URDF export. Geometry
-scaling is uniform and fixed at build. Use `Asset.load(..., overrides=...)` for
-authored asset overrides. Object mass/friction values can be sampled per
-environment and reapplied on reset.
+`BodyProperties` sets masked mass (scaling inertia) and friction. The rigid
+solver has no restitution coefficient; `coup_restitution` controls a different
+interaction in the legacy rigid/non-rigid coupler. Nonzero `ObjectSpec`
+restitution and `BodyProperties` restitution requests are rejected explicitly.
+Particles, deformables and splats are not advertised; see [Phase 5](DEFORMABLES.md).
 
-A multiphysics extension would keep soft-body and particle bindings separate
-from `_rigid.Rigid`, build them from canonical rest geometry, and implement
-masked vertex or particle state reads, writes, and render synchronization.
-Each representation should be advertised only after it passes an independent
-state round-trip and reset probe; rigid link poses cannot substitute for it.
+Point/weld loops, scalar joint equalities and simple fixed tendons are restored
+from IR. A force-free unbounded tendon measures length without adding a
+constraint. A fixed length on one or two scalar joints becomes a joint equality.
+For an MJCF position/velocity drive on a one-coordinate tendon (including two
+joints related by an explicit scalar affine coupling), the importer projects
+the transmission onto that coordinate. The projection preserves work along
+the equality but not how the actuator force is distributed away from it. This
+supports the Menagerie Panda hand and Robotiq 2F-85 drives. Springs, damping,
+length intervals and spatial, nonlinear or irreducible tendon transmissions
+are rejected with a diagnostic. Commands are physical targets, not raw MJCF
+controls (e.g. command Panda finger position in metres, not 0–255).
+
+`EEFPoseController` defaults to the batched Genesis IK override and retains
+its portable action, limits and L1 state. Use `solver="portable"` for PyRoki
+(or NumPy if unavailable). Native IK solves an open tree and does not enforce
+loop or tendon constraints on the controlled path. Named TCP offsets and
+selected arm DOFs are respected.
+
+Geometry scaling is uniform and fixed at build. Use `Asset.load(...,
+overrides=...)` for authored asset overrides. Object mass/friction values can
+be sampled per environment and reapplied on reset.
 
 Run the backend-specific regressions and shared conformance kit from the repo:
 
@@ -111,3 +126,25 @@ environments; native rendering can still include the full batch. Cold FR3
 compiles took about two to three minutes on this machine. Madrona's ray-tracing
 mode was not used: the installed wheel has no executable BVH kernel for this
 GPU, whereas its raster mode works.
+
+### Batched raster and gripper checks
+
+The full-PBR OpenGL renderer uses a draw/readback loop for separate environments
+in Genesis 1.4.6. Its grid mode renders a single shared viewpoint of the whole
+scene and is not a drop-in replacement for independent cameras. For throughput,
+explicitly route all three passes to `genesis.batch`; no silent downgrade of
+`genesis.raster` materials occurs. Madrona requires equal native render sizes
+within the scene and renders the full native batch before applying masks.
+
+| Masked pass median (ms), RTX PRO 6000 / 320×240 | 1 env | 8 envs | 64 envs |
+| --- | ---: | ---: | ---: |
+| OpenGL RGB | 6.56 | 11.17 | 56.35 |
+| Madrona RGB | 2.46 | 2.85 | 4.68 |
+| OpenGL RGB + depth + segmentation | 10.49 | 29.45 | 219.95 |
+| Madrona RGB + depth + segmentation | 2.97 | 4.46 | 5.27 |
+
+`examples/benchmark_grippers.py` compares the same portable asset and physical
+command ramp on Genesis and MuJoCo, without contacts from an external object.
+Panda's finger mismatch stayed below 11.6 µm; trajectory drift between the two
+backends was 16.0 µm RMS / 34.8 µm max. Robotiq's driver joint mismatch stayed
+below 0.325 mrad; cross-backend drift was 2.43 mrad RMS / 9.17 mrad max.

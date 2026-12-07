@@ -101,11 +101,18 @@ def main():
         error = float((world.state()["arm"]["joint_pos"][:, 0] - targets[:, 0]).abs().max())
         print(f"joint 1 tracking error after 0.36 s: {error:.6f} rad")
         assert error < .02
-        t = time.perf_counter()
-        world.render({"front": {"rgb": args.renderer}}, mask)
-        if world.device.type == "cuda":
-            torch.cuda.synchronize(world.device)
-        print(f"masked RGB: {time.perf_counter() - t:.4f} s")
+        mode = "raster" if args.renderer == "nyx" else args.renderer
+        for passes in ({"rgb": args.renderer}, {"rgb": args.renderer, "depth": mode, "seg": mode}):
+            request = {"front": passes}
+            times = []
+            for i in range(11):
+                t = time.perf_counter()
+                world.render(request, mask)
+                if world.device.type == "cuda":
+                    torch.cuda.synchronize(world.device)
+                if i > 0:
+                    times.append(time.perf_counter() - t)
+            print(f"masked {'+'.join(passes)} median: {1e3 * np.median(times):.2f} ms")
         if world.device.type == "cuda":
             print("process VRAM (MiB per device):", process_vram_mib())
     finally:

@@ -148,3 +148,42 @@ def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     assert ("A", "B") in ir.collision_filter.group_exclusions
     assert len(ir.collision_filter.group_exclusions) == 2
     assert AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False))) == ir
+
+
+def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
+    pytest.importorskip("mujoco")
+    source = tmp_path / "tendon.xml"
+    source.write_text('''<mujoco><worldbody>
+      <body><joint name="driver" type="slide" axis="1 0 0"/><geom size=".05" mass=".1"/></body>
+      <body><joint name="driven" type="slide" axis="1 0 0"/><geom size=".05" mass=".1"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="driver" coef="2"/>
+      <joint joint="driven" coef="1"/></fixed></tendon>
+      <equality><joint joint1="driven" joint2="driver" polycoef=".1 .5 0 0 0"/></equality>
+      <actuator><general name="close" tendon="pair" forcerange="-4 4" ctrlrange="0 255"
+          gainprm=".25 0 0" biastype="affine" biasprm="1 -10 -2"/></actuator></mujoco>''')
+    result = get_importer("mjcf").load(source)
+    a, = result.ir.actuators
+    assert (a.name, a.joint, a.kind) == ("close", "driver", "position")
+    assert (a.gear, a.kp, a.kd, a.control_scale, a.effort_limit) == pytest.approx((2.5, 62.5, 12.5, .025, 10.))
+    assert a.effort_bias == pytest.approx(0.)
+    assert any(d.code == "MJCF_TENDON_TRANSMISSION_REDUCED" and "pair" in d.message for d in result.diagnostics)
+    source.write_text(source.read_text().split('<equality>')[0] + source.read_text().split('</equality>')[1])
+    result = get_importer("mjcf").load(source)
+    assert not result.ir.actuators
+    assert any(item.feature == "tendon_actuator" and "pair" in item.detail for item in result.loss.entries)
+
+
+
+def test_mjcf_linear_tendon_equality_import_includes_reference_length(tmp_path):
+    pytest.importorskip("mujoco")
+    source = tmp_path / "tendon-equality.xml"
+    source.write_text('''<mujoco><worldbody>
+      <body><joint name="one" type="slide" ref=".1"/><geom size=".05" mass=".1"/></body>
+      <body><joint name="two" type="slide" ref=".2"/><geom size=".05" mass=".1"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="one" coef="1"/>
+      <joint joint="two" coef="-1"/></fixed></tendon>
+      <equality><tendon name="equal" tendon1="pair" polycoef=".2 0 0 0 0"/></equality></mujoco>''')
+    result = get_importer("mjcf").load(source)
+    coupling, = result.ir.couplings
+    assert (coupling.follower, coupling.leader) == ("one", "two")
+    assert (coupling.multiplier, coupling.offset) == pytest.approx((1., .1))
