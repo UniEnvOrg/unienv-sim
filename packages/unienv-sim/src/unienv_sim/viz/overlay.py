@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 import numpy as np
@@ -217,7 +218,8 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
         # need an oversized tile index also fall back to the streaming loop.
         bounds = projected[2]
         rasterize = None
-        if len(bounds) >= 128 and host_depth.dtype == np.float32:
+        if (len(bounds) >= 128 and host_depth.dtype == np.float32
+                and os.environ.get("UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY") != "1"):
             tiles = bounds // 16
             incidences = np.prod(tiles[:, 2:] - tiles[:, :2] + 1, axis=1, dtype=np.int64).sum()
             if incidences <= 1_000_000:

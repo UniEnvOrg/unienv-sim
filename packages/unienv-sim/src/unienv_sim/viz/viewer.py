@@ -44,12 +44,12 @@ class Viewer:
     the GUI reset/pause/single-step controls, advances the provided env, and
     publishes that state. The GUI callbacks never touch the simulator thread.
     A standalone viewer (no env) is read-only, including when fed state remotely.
-    Grids of at least eight displayed environments use one Viser instanced GLB
-    per visual link when supported by the server. Set ``instanced=False`` for
-    individual handles, or ``True`` to require instancing. Single layout uses handles.
+    Large grids can opt into one Viser instanced GLB per visual link with
+    ``instanced=True``. By default, individual handles preserve picking and
+    per-env scene paths. Single layout always uses individual handles.
     """
 
-    def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=None,
+    def __init__(self, world, env=None, *, mask=None, layout="grid", max_envs=32, spacing=2.0, instanced=False,
                  host="127.0.0.1", port=8080, server=None, cameras=None, camera_hz=15.0,
                  plots=None, plot_reward=True, history=240):
         if layout not in {"grid", "single"}:
@@ -94,7 +94,7 @@ class Viewer:
             if self._owns_server:
                 self.server.stop()
             raise ValueError("This Viser server does not support instanced GLBs")
-        self._instanced = (layout == "grid" and len(ids) >= 8 and supports_instancing) if instanced is None else instanced
+        self._instanced = instanced
         self._unsubscribe = world.viz.subscribe()
         try:
             self._setup_scene(spacing)

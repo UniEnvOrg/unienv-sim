@@ -231,5 +231,6 @@ def test_tiled_cpu_overlay_matches_numpy_for_large_draws(monkeypatch):
     monkeypatch.setattr(overlay, "_cpu_rasterizer", lambda: measured)
     tiled = _composite(viz, camera, depth)
     assert calls == ["cpu"]
-    monkeypatch.setattr(overlay, "_cpu_rasterizer", lambda: None)
+    monkeypatch.setenv("UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY", "1")
     np.testing.assert_array_equal(tiled, _composite(viz, camera, depth))
+    assert calls == ["cpu"]

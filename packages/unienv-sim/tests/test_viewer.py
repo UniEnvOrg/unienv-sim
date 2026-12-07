@@ -153,13 +153,13 @@ def test_viewer_splat_and_active_particles(tmp_path):
         assert points.points.shape == (0, 3)
 
 
-@pytest.mark.parametrize("layout,instanced,expected", [("grid", None, True), ("grid", False, False), ("single", None, False)])
-def test_viewer_auto_instances_only_large_supported_grids(layout, instanced, expected):
+@pytest.mark.parametrize("layout", ["grid", "single"])
+def test_viewer_preserves_individual_handles_by_default(layout):
     w = make_world(_scene(), physics="reference", num_envs=8)
     env = make_env(w, [])
     try:
         env.reset()
-        with Viewer(w, port=0, layout=layout, instanced=instanced, cameras=()) as viewer:
-            assert bool(viewer._links[0].instances) == expected
+        with Viewer(w, port=0, layout=layout, cameras=()) as viewer:
+            assert viewer._links[0].handles and not viewer._links[0].instances
     finally:
         env.close()

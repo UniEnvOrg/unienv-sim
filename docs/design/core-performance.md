@@ -76,3 +76,8 @@ recorder needs HDF5. For the hosted parity isolation smoke, run
 `python -m unienv_sim assets parity --backends mujoco --host-env mujoco=ENV --device cpu
 --samples 1 --source ABSOLUTE_ARM_PATH --source ABSOLUTE_BOX_PATH --out build/parity.json
 --require-coverage` with the same checkout on the host's import path.
+
+The maintenance review replaced CPython refcount checks with a weak ownership
+lease over NumPy's array-interface view. Direct arrays, reshapes, transposes,
+`memoryview` and DLPack keep old images alive. A raw integer pointer does not
+own storage and is not part of the snapshot contract.

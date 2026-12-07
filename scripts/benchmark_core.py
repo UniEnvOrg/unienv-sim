@@ -196,10 +196,12 @@ elif kind.startswith("overlay"):
     print("first draw ms:", (time.perf_counter() - t) * 1000)
     measure(kind, draw, 6)
 elif kind == "viewer":
+    # Pass "reference" to measure opt-in instancing; default is individual handles.
     from unienv_sim.viz import Viewer
 
     w = initialize(make_world(arm_scene(), physics="reference", num_envs=64))
-    with Viewer(w, max_envs=32, port=0, cameras=[], plot_reward=False) as v:
+    with Viewer(w, max_envs=32, port=0, cameras=[], plot_reward=False,
+                instanced=args.physics == "reference") as v:
         q = w.state()["arm"]["joint_pos"].copy()
 
         def update():

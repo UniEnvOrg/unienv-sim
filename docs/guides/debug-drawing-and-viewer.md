@@ -30,6 +30,7 @@ Points to remember:
 - Persistent drawings (`persistent=True`) stay until `clear(name)`; transient ones last one control frame, so issue them from a node's step hook if they should appear in that step's camera observation.
 - The overlay needs `rgb`, `depth` and camera intrinsics (explicit `Intrinsics` or a registered preset). It runs on CPU with NumPy. The `overlay` extra also enables tiled Warp for
   large CPU draws and CUDA compositing. The first Warp draw may compile a kernel.
+  Set `UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY=1` to force NumPy on CPU.
 
 ## The viewer
 
@@ -51,3 +52,6 @@ Simulation and viewer can run in different processes, or on different machines, 
 - In the viewer process, rebuild the scene without rendering via `Viewer.from_scene(scene, num_envs=..., mask=...)`, subscribe with a `RemoteClient`, and call `viewer.update_remote(info["viewer"], observation=..., reward=...)` for each step event.
 
 Match the viewer's env selection to the streamed mask. Camera images are streamed only when you list cameras, so a training host renders nothing extra. Keep a `world.viz.subscribe()` open on the simulator if the remote viewer is the only debug-drawing consumer.
+
+For large grids, `Viewer(..., instanced=True)` batches visual links. Instancing is
+opt-in: the default preserves individual Viser handles and picking behaviour.
