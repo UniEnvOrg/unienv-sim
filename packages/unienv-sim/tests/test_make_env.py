@@ -44,9 +44,9 @@ def test_intrinsics_presets_resolve_before_routing_and_retain_authored_name():
     camera = CameraSpec("cam", (8, 6), name, outputs={"rgb": None, "depth": None, "rgb_debug": "overlay"})
     scene = SceneSpec(.02, cameras=[camera])
     with pytest.raises(ValueError, match="unknown intrinsics preset.*unit-test-calibration"):
-        make_world(SceneSpec(.02, cameras=[CameraSpec("cam", (8, 6), "no-such-preset")]), physics="reference")
+        make_world(SceneSpec(.02, cameras=[CameraSpec("cam", (8, 6), "no-such-preset")]), physics="reference").freeze_scene()
     with pytest.raises(ValueError, match="requires resolution"):
-        make_world(SceneSpec(.02, cameras=[CameraSpec("cam", (7, 6), name)]), physics="reference")
+        make_world(SceneSpec(.02, cameras=[CameraSpec("cam", (7, 6), name)]), physics="reference").freeze_scene()
     intrinsics.fx = 99.
     world = make_world(scene, physics="reference")
     assert scene.cameras[0].intrinsics == name

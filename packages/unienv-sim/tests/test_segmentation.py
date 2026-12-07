@@ -84,4 +84,4 @@ def test_reject_removed_and_unsupported_outputs(output, error):
     scene = SceneSpec(.02, cameras=[CameraSpec("camera", (30, 20), Intrinsics(20, 20, 15, 10),
                                               outputs={output: None})])
     with pytest.raises(ValueError, match=error):
-        make_world(scene, physics="reference")
+        make_world(scene, physics="reference").freeze_scene()

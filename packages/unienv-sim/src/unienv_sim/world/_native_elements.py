@@ -1,0 +1,61 @@
+"""Resolve native contributions without importing a simulator; materialize them per build."""
+
+from ..plugins.registry import _entries, _pick
+from ..plugins.spec import NATIVE_ELEMENTS_GROUP
+from ..scene.native import AfterCompile, NativeBuildContext
+
+
+def plan_native(scene, physics, render_specs, variants):
+    consumers = [(physics, "physics", None)]
+    consumers.extend((render_specs[name], "render", variant) for name, variant in sorted(variants))
+    plan, report = [], {}
+    for element in scene.native_elements:
+        owner = scene.owners.get(element.name, "base")
+        label = f"Native element {element.name!r} (owner {owner!r})"
+        row = report[element.name] = {"backend": element.backend, "kind": element.kind, "owner": owner,
+                                      "recordable": element.recordable, "status": "ignored"}
+        matches = []
+        for spec, role, variant in consumers:
+            keys = {"*", *(k for name in (spec.name, *spec.families) for k in (name, f"{name}:{role}"))}
+            if variant is not None:
+                keys.add(f"{spec.name}.{variant}")
+            if element.backend in keys:
+                matches.append((spec.name, role, variant))
+        if not matches:
+            continue
+        # One element has one handle. Plain selectors prefer the physics role when it matches.
+        backend, role, variant = matches[0]
+        if role == "render" and (len(matches) != 1 or backend != physics.name):
+            raise ValueError(f"{label}: select one fused render variant; split render builds do not expose a native builder")
+        candidates = [(dist, load) for _, dist, load in
+                      _entries(NATIVE_ELEMENTS_GROUP, f"{backend}.{element.kind}")] if element.callback is None else []
+        if element.callback is None and not candidates:
+            raise ValueError(f"{label}: backend {backend!r} has no handler for kind {element.kind!r}")
+        row.update(status="pending", consumer=f"{backend}.{variant}" if variant is not None else f"{backend}:{role}")
+        plan.append((element, owner, role, variant, candidates))
+    return plan, report
+
+
+def apply_native(world):
+    result = {}
+    for element, owner, role, variant, candidates in world._native_plan:
+        try:
+            handler = element.callback or _pick(f"{world.backend_name}.{element.kind}", candidates, None)
+            context = NativeBuildContext(world.backend_name, role, world.native, world, owner, variant)
+            result[element.name] = handler(context, element)
+        except Exception as exc:
+            raise ValueError(f"Native element {element.name!r} (owner {owner!r}): {exc}") from exc
+    return result
+
+
+def bind_native(world, pending):
+    result = {}
+    for name, value in pending.items():
+        try:
+            result[name] = value.bind(world) if isinstance(value, AfterCompile) else value
+        except Exception as exc:
+            owner = world._native_report[name]["owner"]
+            raise ValueError(f"Native element {name!r} (owner {owner!r}): {exc}") from exc
+    for name in result:
+        world._native_report[name]["status"] = "built"
+    return result

@@ -41,6 +41,16 @@ class _GenericNode(WorldNode, metaclass=_NodeKind):
     def __init__(self, world, name):
         self.world, self.name = world, name
 
+    def __getattribute__(self, name):
+        if name in {"observation_space", "action_space", "context_space"}:
+            world = self.world
+            if not getattr(world, "scene_frozen", True):
+                from ..scene.contributions import SceneOpenError
+
+                raise SceneOpenError(f"Cannot read {self.name}.{name}: the scene is still open; "
+                                     "spaces depend on the complete scene")
+        return super().__getattribute__(name)
+
     def _array(self, data, dtype=None):
         return self.backend.asarray(data, dtype=dtype, device=self.device)
 
@@ -314,18 +324,20 @@ class CameraNode(_GenericNode):
 
     def __init__(self, world: SimWorld, name: str, camera: str, outputs: Optional[Sequence[str]] = None):
         super().__init__(world, name)
-        self.camera = next((spec for spec in world.scene.cameras if spec.name == camera), None)
-        if self.camera is None:
-            raise ValueError(f"No camera {camera!r} in scene")
-        self.outputs = tuple(self.camera.outputs if outputs is None else outputs)
-        if not self.outputs or any(key not in self.camera.outputs for key in self.outputs):
-            raise ValueError(f"Camera {camera!r} does not provide requested outputs {self.outputs}")
+        self._camera_name = camera
+        self._requested_outputs = None if outputs is None else tuple(outputs)
         self.control_timestep = world.scene.control_dt
-        self._period = self.camera.period or self.control_timestep
         self._elapsed = 0.0
 
     def after_reload(self, *, priority=0, mask=None):
-        camera = self.camera
+        camera = next((spec for spec in self.world.scene.cameras if spec.name == self._camera_name), None)
+        if camera is None:
+            raise ValueError(f"No camera {self._camera_name!r} in scene")
+        self.camera = camera
+        self.outputs = tuple(camera.outputs if self._requested_outputs is None else self._requested_outputs)
+        if not self.outputs or any(key not in camera.outputs for key in self.outputs):
+            raise ValueError(f"Camera {camera.name!r} does not provide requested outputs {self.outputs}")
+        self._period = camera.period or self.control_timestep
         k = camera.intrinsics
         intrinsics = [[k.fx, 0, k.cx], [0, k.fy, k.cy], [0, 0, 1]]
         pipeline = self.world.render_pipeline

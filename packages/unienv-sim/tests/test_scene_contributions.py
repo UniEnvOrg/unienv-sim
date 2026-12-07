@@ -1,0 +1,80 @@
+import json
+
+import pytest
+
+from unienv_sim import (Asset, AssetIR, CameraSpec, Intrinsics, NativeElement, ObjectSpec, PhysicsSpec, SceneOpenError,
+                        SceneSpec, make_env, make_world)
+from unienv_sim.assets.ir import Link
+from unienv_sim.nodes import CameraNode
+from unienv_sim.conformance.scenes import initialize
+
+
+def test_edits_provenance_and_lazy_observation_space():
+    world = make_world(SceneSpec(.02), physics="reference")
+    node = CameraNode(world, "view", "cam")
+    with pytest.raises(SceneOpenError, match="scene is still open"):
+        _ = node.observation_space
+    with pytest.raises(SceneOpenError, match="scene is still open"):
+        _ = world.state_space
+    camera = CameraSpec("cam", (8, 6), Intrinsics(6, 6, 4, 3))
+    world.scene.add_camera(camera, owner=node)
+    with pytest.raises(ValueError, match="cam.*second.*view"):
+        world.scene.add_camera(camera, owner="second")
+    camera.resolution = (10, 10)
+    assert world.scene.cameras[0].resolution == (8, 6)
+    world.scene.replace(camera, owner="second")
+    block = ObjectSpec("block", Asset(AssetIR("block", "block", (Link("block"),))))
+    world.scene.add_object(block, owner="second")
+    world.scene.remove("block", owner=node)
+    world.scene.set_physics(PhysicsSpec(gravity=(0., 0., -1.)), owner=node)
+    env = make_env(world, [node])
+    try:
+        assert env.observation_space["rgb"].shape == (1, 10, 10, 3)
+        assert world.scene_frozen
+        assert not world.scene.objects
+        assert world.scene.owners["cam"] == "second"
+        assert world.scene.owners["_physics"] == "view"
+        with pytest.raises(RuntimeError, match="view.*cam.*second"):
+            world.scene.remove("cam", owner=node)
+        saved = json.loads(json.dumps(world.scene.to_dict(), allow_nan=False))
+        assert SceneSpec.from_dict(saved).owners == world.scene.owners
+    finally:
+        env.close()
+
+
+def test_failed_freeze_is_repairable_and_first_reload_freezes():
+    world = make_world(SceneSpec(.02), physics="reference")
+    camera = CameraSpec("illegal/name", (8, 6), Intrinsics(6, 6, 4, 3))
+    world.scene.add(camera, owner="task")
+    with pytest.raises(ValueError, match="Invalid camera key"):
+        world.freeze_scene()
+    assert not world.scene.frozen
+    world.scene.remove(camera.name, owner="task")
+    initialize(world)
+    assert world.scene.frozen
+    world.close()
+
+
+def test_native_escape_hatch_and_nonmatching_elements():
+    world = make_world(SceneSpec(.02, native_elements=(NativeElement("other", "somewhere", "test"),)),
+                       physics="reference")
+    assert SceneSpec.from_dict(world.scene.to_dict()).native_elements[0].backend == "somewhere"
+    calls = []
+
+    def add(context, element):
+        calls.append(context.owner)
+        return (element.name, element.data["payload"])
+
+    world.scene.add(NativeElement("local", "reference:physics", "anything", {"payload": 2}, callback=add), owner="task")
+    with pytest.raises(TypeError, match="local.*non-recordable"):
+        world.scene.to_dict()
+    initialize(world)
+    assert world.native_element("local") == ("local", 2)
+    with pytest.raises(KeyError, match="ignored"):
+        world.native_element("other")
+    report = world.build_report()["native_elements"]
+    assert report["other"]["status"] == "ignored"
+    assert report["local"]["status"] == "built" and not report["local"]["recordable"]
+    initialize(world)
+    assert calls == ["task", "task"]
+    world.close()

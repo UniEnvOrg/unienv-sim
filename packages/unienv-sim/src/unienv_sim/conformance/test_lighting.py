@@ -160,7 +160,7 @@ def test_per_env_blocking_item(sim_backend, variants):
         alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
         c = _camera(f"{sim_backend}.{variant}")
         with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
-            make_world(SceneSpec(.02, cameras=[c], lighting=alt), physics=sim_backend, num_envs=2)
+            make_world(SceneSpec(.02, cameras=[c], lighting=alt), physics=sim_backend, num_envs=2).freeze_scene()
         return
     pytest.skip("all lighting fields can vary per environment on every variant")
 

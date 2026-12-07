@@ -403,7 +403,7 @@ def test_segmentation_scene_key_validation(bad, field):
     else:
         scene.cameras[0].outputs = {bad: None}
     with pytest.raises(ValueError, match="Invalid .* key") as error:
-        make_world(scene, physics="reference")
+        make_world(scene, physics="reference").freeze_scene()
     assert repr(bad) in str(error.value)
 
 

@@ -37,6 +37,7 @@ from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
 from ._controller_state import ControllerState
+from ._native_elements import apply_native, bind_native
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
 from .index import IndexMaps
 
@@ -80,6 +81,7 @@ class SimWorld(World, ABC):
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
         self._scene_values = {}
+        self._native_plan, self._native_objects, self._native_report, self._sensor_choices = (), {}, {}, {}
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)
@@ -170,7 +172,13 @@ class SimWorld(World, ABC):
             raise RuntimeError("Call reload() before after_reload()")
         full, sample, effective_mask = self._pending
         if full:
+            self._native_objects = {}
+            for row in self._native_report.values():
+                if row["status"] == "built":
+                    row["status"] = "pending"
+            contributions = apply_native(self)
             self.compile()
+            self._native_objects = bind_native(self, contributions)
             if self.render_pipeline is not None:
                 self.render_pipeline.check()
         if len(sample.env_ids):
@@ -195,6 +203,22 @@ class SimWorld(World, ABC):
             self._write_initial_state(ids, mask)
             if self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, mask)
+
+    def native_element(self, name: str):
+        """Handle built for a matching native element; rebuilt on full reload."""
+        if not self._compiled:
+            raise RuntimeError("Native elements are available only after the world is built")
+        if name in self._native_objects:
+            return self._native_objects[name]
+        if name in self._native_report:
+            raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
+        raise KeyError(f"No native element {name!r}")
+
+    def build_report(self):
+        """JSON-compatible native contribution dispositions and sensor selections."""
+        from copy import deepcopy
+
+        return deepcopy({"native_elements": self._native_report, "sensors": self._sensor_choices})
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
         """A concrete snapshot of the current scene, including values retained from earlier phases.

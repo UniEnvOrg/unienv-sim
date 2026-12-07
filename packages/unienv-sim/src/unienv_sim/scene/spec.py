@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 from .alternatives import Alternatives
+from .native import NativeElement
 from .dist import Dist, ResampleOn, Value
 
 Vec3 = Tuple[float, float, float]
@@ -358,6 +359,9 @@ class SceneSpec:
     splats: Sequence[SplatSpec] = ()
     physics: PhysicsSpec = field(default_factory=PhysicsSpec)
     metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    native_elements: Sequence[NativeElement] = ()
+    owners: Mapping[str, str] = field(default_factory=dict)
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""

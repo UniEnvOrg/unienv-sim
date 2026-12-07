@@ -71,4 +71,4 @@ def test_capability_guard_runs_before_implementation_import(entry_points):
     scene = SceneSpec(.1, deformables=[DeformableSpec("fabric", "cloth", "not_a_file")])
     # Both the backend implementation and the asset file are intentionally absent.
     with pytest.raises(ValueError, match="demo.*cloth.*fabric"):
-        make_world(scene, physics="demo")
+        make_world(scene, physics="demo").freeze_scene()
