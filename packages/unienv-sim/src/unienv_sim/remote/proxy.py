@@ -188,6 +188,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._bound_contacts = {}
         self._host_node_spaces, self._host_node_actions, self._host_node_cache = {}, {}, None
         self._interval = None
+        self._interval_results = None
+        self._interval_targets = None
 
     def close(self):
         try:
@@ -326,12 +328,15 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._host_node_cache
 
     @contextmanager
-    def _sensor_interval(self, ticks, dt):
-        previous, self._interval = self._interval, (ticks, dt, 0)
+    def _sensor_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+        previous = self._interval, self._interval_results, self._interval_targets, getattr(self, "_interval_state", False)
+        self._interval, self._interval_results = (ticks, dt), None
+        self._interval_targets = [] if defer_targets else None
+        self._interval_state = return_state
         try:
             yield
         finally:
-            self._interval = previous
+            self._interval, self._interval_results, self._interval_targets, self._interval_state = previous
 
     def _host_sensor_readings(self):
         self._session.check()
@@ -340,18 +345,28 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._sensor_cache
 
     def step(self):
+        # WorldEnv calls step consecutively without any task hook between these
+        # ticks. Use the existing host node pre/post path around that interval.
+        if self._interval is not None and self._interval_results is not None:
+            elapsed = next(self._interval_results, None)
+            if elapsed is not None:
+                return elapsed
+            self._interval_results = None
         self._state_cache = self._sensor_cache = self._host_node_cache = None
-        if not self._has_host_sensors and not self._host_nodes:
+        if self._interval is None and not self._has_host_sensors and not self._host_nodes:
             return self._call("step")
-        ticks, dt, index = self._interval or (1, self.world_timestep, 0)
-        actions = self._host_node_actions if index == 0 else {}
-        if index == 0:
-            self._host_node_actions = {}
-        elapsed, snapshot, readings = self._call("step", dt if index == 0 else None,
-                                                 dt if index == ticks - 1 else None, actions)
+        actions, self._host_node_actions = self._host_node_actions, {}
+        if self._interval is None:
+            elapsed, snapshot, readings = self._call("step", self.world_timestep, self.world_timestep, actions)
+        else:
+            ticks, dt = self._interval
+            targets = self._interval_targets or []
+            if self._interval_targets is not None:
+                self._interval_targets = []
+            elapsed, snapshot, readings = self._call("control_interval", ticks, dt, actions, targets, self._interval_state)
+            self._interval_results = iter(elapsed)
+            elapsed = next(self._interval_results)
         self._host_node_cache = readings
-        if self._interval is not None:
-            self._interval = ticks, dt, (index + 1) % ticks
         if snapshot is not None:
             self._state_cache, self._sensor_cache = snapshot
         return elapsed
@@ -368,6 +383,7 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def state(self, mask=None):
         self._session.check()
+        self._flush_interval_targets()
         if mask is None:
             if self._state_cache is None:
                 self._state_cache = self._call("state")
@@ -387,9 +403,19 @@ class RemoteSimWorld(_Remote, SimWorld):
             self._call("write_state", native, mask=mask)
         commit()
 
+    def _flush_interval_targets(self):
+        if self._interval_targets:
+            pending, self._interval_targets = self._interval_targets, []
+            for target, options in pending:
+                self._call("set_actuator_targets", *target, **options)
+
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         self._state_cache = self._host_node_cache = None
-        self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
+        if self._interval_targets is None:
+            self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
+        else:
+            self._interval_targets.append(((entity, kind, np.array(values, copy=True)),
+                                          dict(actuator_ids=actuator_ids, mask=mask)))
 
     def seed_rng(self, seeds, mask=None):
         self._call("seed_rng", seeds, mask=mask)

@@ -628,9 +628,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
 
 class _SimWorldEnv(WorldEnv):
-    def __init__(self, world, node, recorders=()):
+    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False):
         super().__init__(world, node)
         self._recorders = recorders
+        self._defer_targets, self._return_state = defer_targets, return_state
         self._inside_reset = False
         self._initializing_spaces = True
         self._first_observation = True
@@ -691,7 +692,8 @@ class _SimWorldEnv(WorldEnv):
         if interval is None:
             result = super().step(action)
         else:
-            with interval(self._n_world_substeps, self._update_dt):
+            with interval(self._n_world_substeps, self._update_dt, defer_targets=self._defer_targets,
+                          return_state=self._return_state):
                 result = super().step(action)
         for recorder, recorded_action in zip(self._recorders, copies):
             recorder._step(recorded_action, result)
@@ -764,4 +766,13 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                                      promote_keys={"info": ["success"]})
     from ..nodes.recording import RecordingNode
 
-    return _SimWorldEnv(world, combined, tuple(combined.get_nodes_by_type(RecordingNode)))
+    from ..nodes.generic import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode
+
+    recorders = tuple(combined.get_nodes_by_type(RecordingNode))
+    # Only defer a known action writer, without custom lifecycle hooks that
+    # could observe or modify a queued target before the first solver tick.
+    simple = {ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode, RecordingNode}
+    defer = all(type(node) in simple for node in accepted)
+    snapshot = bool(recorders) or any(type(node) in {JointStateNode, LinkPoseNode, RootPoseNode}
+                                      or (type(node) is ActuatorTargetNode and node.mode == "delta") for node in accepted)
+    return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot)

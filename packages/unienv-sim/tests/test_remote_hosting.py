@@ -270,13 +270,57 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
 
         monkeypatch.setattr(world._composed_world, "_call", call)
         env.step(None)
-        assert calls and set(calls) == {"step"}
+        assert calls == ["control_interval"]
         np.testing.assert_allclose(native.get_observation()["specific_force"],
                                    derived.get_observation()["specific_force"], atol=.02)
         assert world.state()["rig"]["joint_pos"].shape == (2, 1)
-        assert set(calls) == {"step"}
+        assert calls == ["control_interval"]
     finally:
         env.close()
+
+
+def test_hosted_targets_and_snapshot_share_substep_call(monkeypatch):
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import arm_scene
+    from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
+
+    pytest.importorskip("mujoco")
+    scene = arm_scene()
+    kwargs = dict(physics="mujoco", num_envs=2)
+    local = make_world(scene, **kwargs)
+    remote = make_world(scene, physics_host=HostConfig(), **kwargs)
+
+    def controls(w):
+        return [ActuatorTargetNode(w, "target", "arm"), JointStateNode(w, "joints", "arm")]
+
+    with_local = make_env(local, controls(local))
+    with_remote = make_env(remote, controls(remote))
+    try:
+        with_local.reset()
+        with_remote.reset()
+        wrapped, calls = remote._call, []
+
+        def call(op, *args, **kwargs):
+            calls.append((op, args))
+            return wrapped(op, *args, **kwargs)
+
+        monkeypatch.setattr(remote._composed_world, "_call", call)
+        assert with_remote._n_world_substeps > 1
+        for value in (.15, -.075, .1):
+            calls.clear()
+            action = np.array([[value, -.04], [.05, value]], dtype=np.float32)
+            a, b = with_local.step(action), with_remote.step(action)
+            for name in a[0]:
+                np.testing.assert_allclose(a[0][name], b[0][name], atol=1e-7)
+            assert a[-1]["control_step_elapsed_time"] == b[-1]["control_step_elapsed_time"]
+            assert len(calls) == 1 and calls[0][0] == "control_interval"
+            assert calls[0][1][0] == with_remote._n_world_substeps
+            assert len(calls[0][1][3]) == 1
+            remote.state()
+            assert len(calls) == 1
+    finally:
+        with_remote.close()
+        with_local.close()
 
 
 @pytest.mark.parametrize("renderer", ["mujoco.gl", "mujoco.filament", "mjwarp.raytrace"])
