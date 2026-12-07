@@ -41,7 +41,7 @@ class RemoteEngine:
         self._session = Session(SPEC, config)
         try:
             self._lease = self._session.call("open", _WIRE, __version__, document, **options)
-            self._session.client.timeout = config.call_timeout
+            self._session.steady_state()
         except BaseException:
             self._session.close()
             raise

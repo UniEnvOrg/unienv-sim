@@ -228,6 +228,10 @@ class SimWorld(World, ABC):
             raise RuntimeError("Native elements are available only after the world is built")
         if name in self._native_objects:
             return self._native_objects[name]
+        if self.render_pipeline is not None:
+            for renderer, _ in self.render_pipeline._split_renderers():
+                if name in getattr(renderer, "_native_report", {}):
+                    return renderer.native_element(name)
         if name in self._native_report:
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")

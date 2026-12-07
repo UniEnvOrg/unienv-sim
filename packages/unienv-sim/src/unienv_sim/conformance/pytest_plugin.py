@@ -65,6 +65,8 @@ class _Results:
         props = dict(report.user_properties)
         row.update({key: props[key] for key in ("backend", "drift", "assets", "controller", "render_devices",
                                                "graphics_path", "lighting", "brightness", "runtime_brightness",
+                                               "area_flux_srgb8", "spot_profiles_srgb8", "eevee_shadow_profiles_srgb8",
+                                               "pbr_pixel_deltas",
                                                "sensor_build", "sensor_errors", "joint_goal_error_m", "mpc_goal_error_m",
                                                "task_portability", "replay_gate") if key in props})
 

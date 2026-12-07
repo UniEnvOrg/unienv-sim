@@ -85,6 +85,8 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
                     return refuse("splat", "renderer does not accept this kind of Gaussian splat file")
                 if outputs & SEG_OUTPUTS and not caps.splat_segmentation:
                     return refuse("splat_segmentation", "segmentation with Gaussian splats is not supported")
+                if caps.splat_outputs is not None and (missing := outputs - caps.splat_outputs):
+                    return refuse("splat_outputs", f"Gaussian splats cannot draw {sorted(missing)} on this route")
                 if isinstance(_fixed(value.splat.pose), Dist):
                     return refuse("pose", "per-environment splat backdrop poses are not supported")
                 splat = replace(value.splat, name=BACKDROP, file=str(Path(value.splat.file).expanduser().resolve(strict=True)),

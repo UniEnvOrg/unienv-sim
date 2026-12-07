@@ -137,12 +137,13 @@ def _physics_checks(scene, spec, num_envs, device):
 class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
-    def __init__(self, scene, spec, num_envs, device, compose, default_renderer=None):
+    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None):
         # Names private to the proxy must not shadow plugin fields (e.g. Genesis
         # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
         # write and read the same backend fields whether using the proxy or the
         # concrete world supplied to a native handler.
         self._composed_scene = SceneContributions(scene)
+        self._composed_hosted = hosted_physics
         self._composed_spec, self._composed_build, self._composed_world = spec, compose, None
         self._composed_nenv, self._composed_device = num_envs, device
         self._composed_viz = Viz(num_envs)
@@ -150,6 +151,12 @@ class _ComposedWorld:
         self._composed_scene_checks = []
         self._composed_sensor_nodes = {}
         self._composed_default_renderer = default_renderer
+
+    @property
+    def hosted_physics(self):
+        if self._composed_world is None:
+            return self._composed_hosted
+        return getattr(self._composed_world, "hosted_physics", False)
 
     @property
     def __class__(self):
@@ -291,7 +298,12 @@ def make_world(
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
                         options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes)
 
-    return _ComposedWorld(scene, spec, num_envs, device, compose, render or (physics if spec.render else None))
+    # Resolve placement without launching anything, so component constructors can
+    # select the portable facade before the scene freezes.
+    p_host = by_backend(physics, physics_host)
+    fused_host = by_backend(physics, render_host if render in (None, physics) else None) if spec.render else None
+    return _ComposedWorld(scene, spec, num_envs, device, compose, p_host is not None or fused_host is not None,
+                          render or (physics if spec.render else None))
 
 
 def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
@@ -419,6 +431,9 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             for output, route in route_outputs.items():
                 if route is not None:
                     outputs_by_route.setdefault(route, set()).add(output)
+            if "rgb_debug" in route_outputs and route_outputs["rgb_debug"] is None:
+                # An RGB-only backdrop cannot be composed against unrelated depth.
+                outputs_by_route[route_outputs["rgb"]].add("rgb_debug")
 
         def backdrop_asset(option):
             if id(option) not in backdrop_assets:
@@ -467,6 +482,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                              "is non-recordable and cannot be sent to a simulator host")
     native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
                                              resolve_handlers=p_host is None)
+    split_native = {}
+    for item in native_plan:
+        element, _, role, variant, _ = item
+        consumer = native_report[element.name]["consumer"]
+        if role == "render" and (consumer != f"{physics}.{variant}" or
+                                 (fused_variants is not None and variant not in fused_variants)):
+            split_native.setdefault(consumer, []).append(item)
+    native_plan = [item for item in native_plan if native_report[item[0].name]["consumer"] not in split_native]
     for check in checks:
         check(scene, handles[physics][0])
     for name, groups in render_groups.items():
@@ -546,8 +569,12 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
                     renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=output_device,
                                               render_options=instance_options[name, i], graphics_variants=active)
-                if i == 0 and renderer is not world:
-                    world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
+                if renderer is not world:
+                    if i == 0:
+                        world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
+                    renderer.backend_name = name
+                    renderer._native_plan = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
+                    renderer._native_report = {item[0].name: native_report[item[0].name] for item in renderer._native_plan}
                 if host is None:
                     renderer.graphics_paths = paths[name, i]
                 renderer.render_options = instance_options[name, i]
@@ -670,6 +697,15 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     else:
         matching = (world.backend_name, *(world.render_pipeline.renderers if world.render_pipeline else ()))
     accepted, native_report = compose_nodes(world, nodes, matching)
+    if getattr(world, "hosted_physics", False):
+        from ..components.base import Component
+        from ..remote.components import is_hosted_safe
+
+        for node in accepted:
+            for component in node.get_nodes_by_type(Component):
+                if component.role == "physics" and not is_hosted_safe(component):
+                    raise ValueError(f"{world.backend_name}: {component.kind} provider is local-only; "
+                                     "resolve_component(world, kind) selects a hosted provider when available")
     tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
