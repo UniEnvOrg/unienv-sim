@@ -43,6 +43,14 @@ class _Rows:
         # Forward refreshes derived kinematics/dynamics but may update warm starts.
         self._put_integration_state(rows, state)
 
+    def native_snapshot(self, row):
+        model, data = self._copy_native_row(row)
+        mj.mj_setState(model, data, self.integration_state([row])[0], _INTEGRATION)
+        # Contact consumers deliberately retain the last solver solution. Only
+        # refresh derived poses; don't forward or replace the saved warm start.
+        _refresh_native_pose(model, data)
+        return model, data
+
 
 class _NativeBatchRows(_Rows):
     def __init__(self, model, rows, workers):
@@ -126,13 +134,8 @@ class _NativeBatchRows(_Rows):
             mj.mj_camlight(model, self._scratch)
         return self._scratch
 
-    def native_snapshot(self, row):
-        model, data = self.model_at(row), self.batch.get_data(row)
-        mj.mj_setState(model, data, self.integration_state([row])[0], _INTEGRATION)
-        # Contact consumers deliberately retain the last solver solution. Only
-        # refresh derived poses; don't forward or replace the saved warm start.
-        _refresh_native_pose(model, data)
-        return model, data
+    def _copy_native_row(self, row):
+        return self.model_at(row), self.batch.get_data(row)
 
     def _put_integration_state(self, rows, state):
         self.batch.state[rows] = state
@@ -292,13 +295,8 @@ class _LiveRows(_Rows):
             mj.mj_camlight(model, data)
         return data
 
-    def native_snapshot(self, row):
-        model, data = copy(self.models[row]), copy(self.data[row])
-        mj.mj_setState(model, data, self.integration_state([row])[0], _INTEGRATION)
-        # Contact consumers deliberately retain the last solver solution. Only
-        # refresh derived poses; don't forward or replace the saved warm start.
-        _refresh_native_pose(model, data)
-        return model, data
+    def _copy_native_row(self, row):
+        return copy(self.models[row]), copy(self.data[row])
 
     def _put_integration_state(self, rows, state):
         for row, src in zip(rows, state):
