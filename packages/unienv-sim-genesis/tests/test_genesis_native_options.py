@@ -1,7 +1,7 @@
 
 import pytest
 
-from unienv_sim import PhysicsSpec, make_world
+from unienv_sim import PhysicsSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import contact_scene, host, initialize
 
 
@@ -33,8 +33,11 @@ def test_noslip_reaches_genesis_and_changes_box_creep(genesis_device):
 
 def test_default_scene_step_uses_a_divisor_no_larger_than_two_ms():
     pytest.importorskip("genesis")
-    from unienv_sim_genesis.world import _default_timestep
-
     for hz, steps in ((10, 50), (20, 25), (25, 20), (30, 17), (40, 13), (50, 10),
                       (60, 9), (80, 7), (100, 5), (120, 5), (125, 4), (200, 3)):
-        assert _default_timestep(1 / hz) == (1 / hz) / steps
+        world = make_world(SceneSpec(1 / hz), physics='genesis', device='cpu')
+        try:
+            world.freeze_scene()
+            assert world.world_timestep == (1 / hz) / steps
+        finally:
+            world.close()
