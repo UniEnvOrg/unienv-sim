@@ -327,10 +327,16 @@ class SimWorld(World, ABC):
         if self._parity.status == "failed":
             self._record_asset_decisions()
         pipeline = self.render_pipeline
+        try:
+            options = build_evidence(self)
+        except (ConnectionError, TimeoutError, OSError) as error:
+            # The simulator can be the very host that failed at build. Do not
+            # overwrite that exception by querying native readback again.
+            options = {"unavailable": str(error)}
         assets = self.asset_report()
         materials = assets.pop("materials", {})
         return self._parity.snapshot(
-            native_elements=self._native_report, sensors=self._sensor_choices, native_options=build_evidence(self),
+            native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
             native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
             upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
             deformables=self._deformable_report(), slots=self.slot_modes,

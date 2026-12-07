@@ -144,10 +144,10 @@ def cell(value):
     return f"`{value}`"
 
 
-def render_cell(caps, key):
+def render_cell(caps, key, consumer):
     if key != "graphics":
         return cell(getattr(caps, key))
-    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if d in g.verified else "")
+    return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + (" ✓" if (consumer, g.api, d) in graphics_evidence else "")
                                                for d in g.devices) for g in caps.graphics) or "—"
 
 
@@ -277,6 +277,10 @@ from unienv_sim.conformance.parity_evidence import checkout_fingerprints, curren
 fingerprints = checkout_fingerprints(Path.cwd(), (dist for dist, _ in specs.values()))
 current = {name for name, report in reports.items() if name in specs and current_report(report, name, specs[name][0], fingerprints)}
 evidence = set().union(*(verified_claims(reports[name], name) for name in current))
+graphics_evidence = {(row.get("renderer"), row.get("render_api"), row.get("render_device"))
+                     for name in current for row in reports[name].get("graphics_paths", ())
+                     if row.get("outcome") == "passed"}
+
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
 testing = [n for n in specs if specs[n][1].purpose == "testing"]
@@ -340,7 +344,7 @@ w("One column per renderer variant, as selected in `CameraSpec.outputs` (`\"<bac
   "render another backend's physics. **Outputs on** is array placement; **Draws with** is the graphics "
   "API and hardware. ✓ marks a path exercised successfully by conformance on the verification host.\n\n")
 header = ["Capability", *(f"[`{n}.{v}`]({PAGES[n]})" if n in PAGES else f"`{n}.{v}`" for n, v, _ in columns)]
-rows = [[label] + [render_cell(caps, key) for _, _, caps in columns] for key, label in RENDER_ROWS.items()]
+rows = [[label] + [render_cell(caps, key, f"{backend}.{variant}") for backend, variant, caps in columns] for key, label in RENDER_ROWS.items()]
 w(table(header, rows))
 
 w("\n## Lighting by renderer variant\n\n")
@@ -364,6 +368,9 @@ from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.assets.ir import PBRMaterial
 from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
+from unienv_sim.world._build_report import deformable_adapter_decisions
+from unienv_sim.world.capabilities import resolve_slot_modes
+from unienv_sim.scene.spec import ObjectSlot, SceneSpec
 
 def light_rung(rig, caps, name, variant, feature):
     items = evaluate(rig, caps, per_env=False, consumer=f"{name}.{variant}")
@@ -419,6 +426,33 @@ for kind in sorted(sensor_kinds):
             cells.append(rung(f"{name}:physics", f"sensor.{kind}", category))
         rows.append([f"{kind} ({implementation})", *cells])
 w("\n### Physics sensors\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
+
+rows = []
+for representation in ("rod", "cloth", "volume"):
+    cells = []
+    for name in present:
+        caps = specs[name][1].physics.capabilities
+        consumer = f"{name}:physics"
+        items = tuple(deformable_adapter_decisions(name, representation, "sample", consumer=consumer, role="physics"))
+        category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
+        if representation not in caps.deformables:
+            category = "refused"
+        cells.append(rung(consumer, f"deformable.{representation}", category))
+    rows.append([f"Deformable: {representation}", *cells])
+for mode, usable in (("native", "native"), ("reload", "exact"), ("park", "approximated")):
+    cells = []
+    fixture = SceneSpec(.02, slots=[ObjectSlot("sample", (), mode=mode)])
+    for name in present:
+        try:
+            resolve_slot_modes(fixture, specs[name][1].physics.capabilities, name)
+        except ValueError:
+            category = "refused"
+        else:
+            category = usable
+        cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
+    rows.append([f"Slot: {mode}", *cells])
+w("\n### Deformable and slot policies\n\n")
 w(table(["Capability", *(link[n] for n in present)], rows))
 
 w("\n## Task replay and portability\n\n")

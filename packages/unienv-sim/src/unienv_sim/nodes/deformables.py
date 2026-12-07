@@ -26,7 +26,10 @@ class PointCloudNode(_GenericNode):
             self._fields["velocities"] = f.PARTICLE_VEL if particles else f.VERTEX_VEL
         if particles:
             self._fields["active"] = f.PARTICLE_ACTIVE
-        self.observation_space = self._dict({name: source[field] for name, field in self._fields.items()})
+        self._fallbacks = self.world._parity.output_fallbacks(
+            f"observation/{self.name}", physics_subject=f"deformable/{self.entity}")
+        self.observation_space = self._dict({name: source[field].with_metadata(fallbacks=self._fallbacks)
+                                            for name, field in self._fields.items()})
 
     def get_observation(self):
         values = self.world.state()[self.entity]
@@ -47,11 +50,13 @@ class DeformableKeypointsNode(PointCloudNode):
             raise ValueError(f"Invalid keypoint indices for {self.entity!r}: {self.vertex_ids}")
         self._ids = self._array(self.vertex_ids, dtype=self.backend.int64)
         self.observation_space = self._dict({k: (BinarySpace(self.backend, (self.world.batch_size, len(self.vertex_ids)),
-                                                              device=self.device) if k == "active" else
+                                                              device=self.device, metadata={"fallbacks": self._fallbacks})
+                                                 if k == "active" else
                                                   self._box((len(self.vertex_ids), 3), dtype=old[k].dtype,
                                                             meta=proprio_metadata(frame="world", names=["x", "y", "z"],
                                                                                  units=["m" if k == "points" else "m/s"]*3,
-                                                                                 vertex_ids=list(self.vertex_ids))))
+                                                                                 vertex_ids=list(self.vertex_ids),
+                                                                                 fallbacks=self._fallbacks)))
                                              for k in old.keys()})
 
     def get_observation(self):

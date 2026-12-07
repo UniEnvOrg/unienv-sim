@@ -104,12 +104,15 @@ class BuildReport:
     def records(self):
         return [{**item.to_metadata(), "outputs": sorted(outputs)} for item, outputs in self._items.values()]
 
-    def output_fallbacks(self, subject, *, consumers=(), lighting=True):
+    def output_fallbacks(self, subject, *, consumers=(), lighting=True, physics_subject=None):
         data = []
         for item, outputs in self._items.values():
             if item.category == "native":
                 continue
-            if subject in outputs or (not outputs and item.consumer in consumers and item.role == "render"
+            if (physics_subject is not None and item.role == "physics" and
+                    (item.subject_id == physics_subject or item.subject_id.startswith(physics_subject + "/"))):
+                data.append({**item.to_metadata(), "outputs": sorted(outputs)})
+            elif subject in outputs or (not outputs and item.consumer in consumers and item.role == "render"
                                       and (lighting or not item.rule_id.startswith("lighting."))):
                 data.append({**item.to_metadata(), "outputs": sorted(outputs)})
         return data

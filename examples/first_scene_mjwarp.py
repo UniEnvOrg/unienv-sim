@@ -9,11 +9,11 @@ import warp
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSpec, SceneSpec, Uniform, make_env, make_world
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, RootPoseNode, TaskNode, TaskSignals
 
-from _paths import ASSETS, MENAGERIE
+from _paths import ASSETS, fr3_asset
 
 scene = SceneSpec(
     control_dt=0.02,
-    robots=[RobotSpec("fr3", Asset.load(MENAGERIE / "franka_fr3" / "fr3.xml"))],
+    robots=[RobotSpec("fr3", fr3_asset())],
     objects=[
         ObjectSpec("floor", Asset.load(ASSETS / "floor.xml"), fixed=True),
         ObjectSpec("cube", Asset.load(ASSETS / "cube.urdf"),

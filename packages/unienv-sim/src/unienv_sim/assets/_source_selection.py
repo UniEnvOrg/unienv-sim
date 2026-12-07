@@ -178,7 +178,7 @@ class AssetSelection:
         from dataclasses import asdict
 
         return {**self.selection.to_metadata(), "consumer": self.selection.consumer, "role": self.role,
-                "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path),
+                "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path) if self.resolved_path is not None else None,
                 "native": self.native, "canonical": asdict(self.canonical) if self.canonical else None,
                 "source": asdict(self.source) if self.source else None,
                 "fallback_items": [asdict(item) for item in self.selection.fallbacks],

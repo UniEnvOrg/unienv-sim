@@ -1,7 +1,6 @@
 """Stable verification identities for the generated parity matrix (no simulator imports)."""
 
 from collections import Counter
-from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
@@ -15,13 +14,14 @@ def _package(root, name):
     return None
 
 
-@lru_cache(maxsize=24)
 def _digest_sources(source, project):
     digest = sha256()
     if project.is_file():
         digest.update(project.read_bytes())
-    for path in sorted(source.rglob("*.py")):
-        if ".git" in path.parts or "build" in path.parts:
+    for path in sorted(source.rglob("*")):
+        if (not path.is_file() or path.suffix not in {".py", ".json", ".npz", ".urdf", ".xml", ".usd", ".glb", ".toml"}
+                or any(part.startswith(".") or part == "build" or part.endswith(".egg-info")
+                       for part in path.relative_to(source).parts)):
             continue
         digest.update(path.relative_to(source).as_posix().encode())
         digest.update(b"\0" + path.read_bytes() + b"\0")
@@ -49,7 +49,10 @@ def current_report(report, name, distribution, fingerprints):
         return False
     counts = report.get("counts", {})
     entries = report.get("results", ())
-    if (not counts.get("passed") or len(entries) != verification.get("collected")
+    # Require meaningful backend coverage, not just generic helpers passing
+    # beside an unavailable backend. Never infer a rung merely from this count.
+    backend_passes = [row for row in entries if row.get("backend") == name and row.get("outcome") == "passed"]
+    if (len(backend_passes) < 2 or len(entries) != verification.get("collected")
             or dict(Counter(row.get("outcome") for row in entries)) != counts):
         return False
     if any(row.get("outcome") not in {"passed", "skipped"} for row in entries):

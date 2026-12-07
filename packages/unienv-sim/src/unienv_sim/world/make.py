@@ -10,8 +10,10 @@ import numpy as np
 from unienv_interface.utils.control_util import is_integer_multiple
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
+from ..assets._loss_policy import ASSET_RULES
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
+from ..assets.convert import AssetError
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
@@ -44,7 +46,7 @@ def _key(name, what):
         raise ValueError(f"Invalid {what} key {name!r}: expected a nonempty name without '/' or '.'")
 
 
-def _sources(scene):
+def _sources(scene, *, physics=None):
     from ..assets.deformables import prepare_deformable_asset, validate_deformable
 
     entities = (*scene.robots, *scene.objects)
@@ -54,7 +56,14 @@ def _sources(scene):
     _unique([name for name, _ in refs] + [s.name for s in (*scene.slots, *scene.deformables)], "asset entity")
     assets = {}
     for name, entity in refs:
-        asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
+        try:
+            asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
+        except AssetError as exc:
+            if physics is None:
+                raise
+            item = ASSET_RULES.decide("asset.source_unavailable", f"entity/{name}", subject=name,
+                                      detail=str(exc), consumer=f"{physics}:physics", role="physics")
+            raise SelectionError(str(item), items=(item,)) from exc
         patch = getattr(entity, "overrides", None)
         assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
@@ -458,7 +467,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
         native_render.update({(name, variant): values for variant, values in requested.items()})
         render_sections.update({(name, variant): row for variant, row in dispositions.items()})
-    assets = _sources(scene)
+    assets = _sources(scene, physics=physics)
     from ..assets.materials import replacements, validate_replacement
 
     if any(asset.needs_variant_resolution for asset in assets.values()):
@@ -483,8 +492,12 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
-        if playback_modes is None and assets[entity].has_alternatives:
-            handle.prepare()
+        if playback_modes is None and (assets[entity].has_alternatives or not spec.physics.asset_targets):
+            try:
+                handle.prepare()
+            except SelectionError as exc:
+                items = tuple(replace(item, subject_id=f"entity/{entity}/{item.subject_id}") for item in exc.items)
+                raise SelectionError(f"Asset for {entity!r}: {exc}", items=items) from exc
     backdrop_plans, backdrop_assets = {}, {}
     if scene.backdrop is not None:
         outputs_by_route = {}

@@ -124,7 +124,6 @@ class Asset:
         self._imports = {}
         self._diagnostics = ()
         self._repair = self._mesh = None
-        self._accepted_losses = frozenset()
         self._known, self._families, self._backends = discovery
         self._explicit_backends = None
         self._strict_sources = {}
@@ -470,7 +469,7 @@ class AssetHandle:
 
     @property
     def provenance(self) -> Optional[AssetSelection]:
-        """Most recent non-proxy ranked choice. See ``selections`` for the per-target history."""
+        """Most recent eligible asset choice. See ``selections`` for the per-target history."""
         return self._choice
 
     def _render_representation(self, source, path, *, native=False):
@@ -494,9 +493,7 @@ class AssetHandle:
         native_features = native_asset_features(self._backend, self.role, target) if native else frozenset()
         if spec and spec.render and native and self.role == "render":
             native_features |= spec.render.native_asset_features
-        accepted = self._asset._accepted_losses
-        if self._asset._repair == "inertia":
-            accepted = accepted | {"asset.diagnostic.inertia_repaired"}
+        accepted = ("asset.diagnostic.inertia_repaired",) if self._asset._repair == "inertia" else ()
         args = dict(consumer=self._consumer, accepted=accepted)
         items = []
         if source is not None:

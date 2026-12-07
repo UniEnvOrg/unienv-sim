@@ -9,9 +9,9 @@ from unienv_sim import (Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, RobotSp
                         make_env, make_world)
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, RootPoseNode, TaskNode, TaskSignals
 
-from _paths import ASSETS, MENAGERIE
+from _paths import ASSETS, fr3_asset
 
-fr3 = Asset.load(MENAGERIE / "franka_fr3" / "fr3.xml")
+fr3 = fr3_asset()
 print(fr3.name, [j.name for j in fr3.ir.movable_joints])
 
 scene = SceneSpec(
