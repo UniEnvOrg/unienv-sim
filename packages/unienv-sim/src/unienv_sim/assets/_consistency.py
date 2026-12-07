@@ -1,92 +1,154 @@
 """Cross-format structural, inertial and FK parity checks."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from ..state.kinematics import link_pose_map
-from ._kinematics import rotation
+
+
+@dataclass(frozen=True)
+class Difference:
+    feature: str
+    item: str
+    field: str
+    expected: object
+    actual: object
+    tolerance: str = "exact"
+    source: object = None
+    detail: str = ""
+    # Export loss entries can address a qualified item or its local name.
+    loss_items: tuple[str, ...] = ()
+
+    def __str__(self):
+        detail = f"; {self.detail}" if self.detail else ""
+        return (f"{self.item}: {self.field}: expected {value_text(self.expected)}, got {value_text(self.actual)} "
+                f"(tolerance: {self.tolerance}){detail}")
+
+
+def value_text(value):
+    def plain(v):
+        if isinstance(v, (np.ndarray, np.generic)):
+            return v.tolist()
+        if isinstance(v, tuple):
+            return tuple(plain(item) for item in v)
+        if isinstance(v, list):
+            return [plain(item) for item in v]
+        return v
+
+    return repr(plain(value))
+
+
+def _diff(feature, item, field, expected, actual, *, obj=None, tolerance="exact", detail="", loss_items=()):
+    return Difference(feature, item, field, expected, actual, tolerance, getattr(obj, "source", None), detail, loss_items)
 
 
 def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, samples=5):
+    """Legacy text presentation for caller-supplied asset consistency reports."""
+    return tuple(map(str, compare_structure(expected, actual, joint_map, body_map, physics=physics, samples=samples)))
+
+
+def compare_structure(expected, actual, joint_map=None, body_map=None, *, physics=True, samples=5):
     joint_map, body_map = joint_map or {}, body_map or {}
     problems = []
 
+    def add(feature, item, field, before, after, **kwargs):
+        problems.append(_diff(feature, item, field, before, after, **kwargs))
+
     def align(kind, original, supplied, mapping):
-        plural = "bodies" if kind == "body" else "joints"
         src = {value.name: value for value in supplied}
-        if unknown := mapping.keys() - src.keys():
-            problems.append(f"unknown {kind} map sources: {sorted(unknown)}")
+        for name in sorted(mapping.keys() - src.keys()):
+            add(kind, name, "name map source", "present", "absent")
         dst = {mapping.get(k, k): v for k, v in src.items()}
         if len(dst) != len(src):
-            problems.append(f"{kind} map is not one-to-one")
-        expected_names = {v.name for v in original}
-        if missing := expected_names - dst.keys():
-            problems.append(f"missing {plural}: {sorted(missing)}")
-        if extra := dst.keys() - expected_names:
-            problems.append(f"unexpected {plural}: {sorted(extra)}")
+            add(kind, kind, "name map cardinality", len(src), len(dst))
+        authored = {v.name: v for v in original}
+        for name in sorted(authored.keys() - dst.keys()):
+            add(kind, name, "name", name, None, obj=authored[name])
+        for name in sorted(dst.keys() - authored.keys()):
+            add(kind, name, "name", None, name)
         return dst
 
     def close(a, b, atol=1e-7):
         return np.allclose(a, b, rtol=1e-5, atol=atol)
 
+    def tolerance(atol):
+        return f"rtol=1e-5, atol={atol:.6g}"
+
     links = align("body", expected.links, actual.links, body_map)
     joints = align("joint", expected.joints, actual.joints, joint_map)
-    if expected.root != body_map.get(actual.root, actual.root):
-        problems.append("root link differs")
+    root = body_map.get(actual.root, actual.root)
+    if expected.root != root:
+        add("root_link", expected.root, "root", expected.root, root, obj=expected.links[0] if expected.links else None)
     comparable = not problems
     for j in expected.joints:
         if j.name not in joints:
             continue
         other = joints[j.name]
-        if (j.parent, j.child) != tuple(body_map.get(n, n) for n in (other.parent, other.child)):
-            problems.append(f"joint {j.name}: parent/child tree differs")
+        pair = tuple(body_map.get(n, n) for n in (other.parent, other.child))
+        if (j.parent, j.child) != pair:
+            add("joint_pivot", j.name, "parent/child tree", (j.parent, j.child), pair, obj=j)
             comparable = False
         scalar = {"continuous", "revolute"}
         if j.type != other.type and not {j.type, other.type} <= scalar:
-            problems.append(f"joint {j.name}: type differs ({j.type} vs {other.type})")
+            add("joint_type", j.name, "type", j.type, other.type, obj=j)
             comparable = False
-        a = j.limits
-        b = other.limits
-        if not close((a.lower, a.upper) if a else (-np.inf, np.inf), (b.lower, b.upper) if b else (-np.inf, np.inf)):
-            problems.append(f"joint {j.name}: position limits differ")
+        a, b = j.limits, other.limits
+        va, vb = ((x.lower, x.upper) if x else (-np.inf, np.inf) for x in (a, b))
+        if not close(va, vb):
+            add("joint_limits", j.name, "position limits", va, vb, obj=j, tolerance=tolerance(1e-7))
         if physics:
             for field in ("effort", "velocity"):
                 va, vb = getattr(a, field, None), getattr(b, field, None)
                 if va != vb and (va is None or vb is None or not close(va, vb)):
-                    problems.append(f"joint {j.name}: {field} limits differ")
+                    add(f"joint_{field}_limit", j.name, f"{field} limits", va, vb, obj=j, tolerance=tolerance(1e-7))
     if physics:
-        def close_tensor(lhs, rhs):
-            # MJCF writes the inertial quaternion and principal moments with
-            # limited decimal precision. Converting back couples the entries.
-            scale = max(max(map(abs, lhs)), max(map(abs, rhs))) if (
-                actual.provenance and actual.provenance.source_format == "mjcf") else 0.
-            return close(lhs, rhs, atol=1e-9 + 4e-6 * scale)
-
         for link in expected.links:
             if link.name not in links:
                 continue
             a, b = link.inertial, links[link.name].inertial
-            if (a is None) != (b is None) or (a and b and not (
-                close(a.mass, b.mass, 1e-9) and close(a.com, b.com) and close_tensor(a.inertia, b.inertia)
-            )):
-                problems.append(f"body {link.name}: inertia differs")
+            if (a is None) != (b is None):
+                add("inertia", link.name, "inertial presence", a is not None, b is not None, obj=link)
+            if a is None or b is None:
+                continue
+            # Native formats serialize principal moments and a principal-axis
+            # quaternion, and pose rounding couples every tensor component.
+            # USD uses float32; MuJoCo's native writer uses six decimal digits.
+            fmt = actual.provenance.source_format if actual.provenance else None
+            precision = {"mjcf": 4e-6, "usd": 4 * np.finfo(np.float32).eps}.get(fmt, 0.)
+            scale = max(max(map(abs, a.inertia)), max(map(abs, b.inertia)))
+            for field, atol in (("mass", 1e-9), ("com", 1e-7), ("inertia", 1e-9 + precision * scale)):
+                va, vb = getattr(a, field), getattr(b, field)
+                if not close(va, vb, atol):
+                    add("inertia", link.name, f"inertial.{field}", va, vb, obj=link, tolerance=tolerance(atol))
     if comparable:
+        from ..scene.spec import Pose
+
         rng = np.random.default_rng(0)
-        failed_links = set()
-        for _ in range(samples):
+        failed = set()
+        authored = {l.name: l for l in expected.links}
+        # The native MJCF writer rounds numbers to six significant digits;
+        # compare rotation geometrically with a per-edge decimal error budget.
+        mjcf = bool(actual.provenance and actual.provenance.source_format == "mjcf")
+        depths = {expected.root: 0}
+        position_budget = {expected.root: 0.}
+        for j in expected.joints:
+            depths[j.child] = 1 + depths.get(j.parent, 0)
+            position_budget[j.child] = position_budget.get(j.parent, 0.) + depths[j.child] * (
+                np.linalg.norm(j.origin.position) + np.linalg.norm(j.pivot)) * 3e-6
+        for sample in range(samples):
             q = {}
             for j in expected.movable_joints:
                 if j.type == "spherical":
                     v = rng.normal(size=4)
                     q[j.name] = tuple(v / np.linalg.norm(v))
                 elif j.type == "floating":
-                    from ..scene.spec import Pose
-
                     v = rng.normal(size=4)
                     q[j.name] = Pose(tuple(rng.uniform(-1., 1., size=3)), tuple(v / np.linalg.norm(v)))
                 elif j.type == "planar":
                     q[j.name] = tuple(rng.uniform(-1., 1., size=3))
-                elif j.type != "floating":
+                else:
                     lo, hi = (j.limits.lower, j.limits.upper) if j.limits else (-np.inf, np.inf)
                     lo = lo if np.isfinite(lo) else min(j.default_position, hi) - 1
                     hi = hi if np.isfinite(hi) else max(j.default_position, lo) + 1
@@ -94,14 +156,29 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
             a = link_pose_map(expected, q)
             b = link_pose_map(actual, {joints[k].name: v for k, v in q.items()})
             for canonical, native in links.items():
-                if not close(a[canonical].position, b[native.name].position) or not close(
-                        rotation(a[canonical].quat), rotation(b[native.name].quat)):
-                    failed_links.add(canonical)
-        problems.extend(f"body {name}: forward kinematics differs" for name in sorted(failed_links))
+                ap, bp = a[canonical], b[native.name]
+                qa, qb = np.asarray(ap.quat), np.asarray(bp.quat)
+                qa, qb = qa / np.linalg.norm(qa), qb / np.linalg.norm(qb)
+                delta = min(np.linalg.norm(qa - qb), np.linalg.norm(qa + qb))
+                angular = 4 * np.arcsin(min(1., delta / 2))
+                angle_limit = 1e-6 + (4e-6 * depths.get(canonical, 0) if mjcf else 0.)
+                p_limit = 1e-7 + (position_budget.get(canonical, 0.) if mjcf else 0.)
+                checks = (("position", ap.position, bp.position, close(ap.position, bp.position, p_limit), tolerance(p_limit)),
+                          ("rotation", ap.quat, bp.quat, angular <= angle_limit, f"angular error ≤ {angle_limit:.6g} rad"))
+                for field, va, vb, equal, tol in checks:
+                    if (canonical, field) not in failed and not equal:
+                        add("fk", canonical, f"forward kinematics {field}", va, vb, obj=authored[canonical],
+                            tolerance=tol, detail=f"reference sample {sample} (RNG seed 0)")
+                        failed.add((canonical, field))
     return tuple(problems)
 
 
 def compare_features(expected, actual, joint_map, body_map, *, physics, render):
+    for d in compare_feature_values(expected, actual, joint_map, body_map, physics=physics, render=render):
+        yield d.feature, d.item, str(d)
+
+
+def compare_feature_values(expected, actual, joint_map, body_map, *, physics, render):
     """Yield (loss feature, authored item, detail) for non-kinematic model parity.
 
     Group labels need not survive conversion: compare the permitted pair relation.
@@ -139,46 +216,51 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                 qvel += nv
             return result
 
+        expected_joints = {j.name: j for j in expected.joints}
         sl_a, sl_b = joint_slices(expected, {}), joint_slices(actual, joint_map)
         for name in sorted(sl_a.keys() & sl_b.keys()):
             if sl_a[name] != sl_b[name]:
-                yield "joint_layout", name, f"canonical joint slices changed from {sl_a[name]} to {sl_b[name]}"
+                yield _diff("joint_layout", name, "qpos/qvel slices", sl_a[name], sl_b[name], obj=expected_joints[name])
 
         def drives(ir, aliases):
             d = defaultdict(dict)
-            for actuator in ir.actuators:
-                d[aliases.get(actuator.joint, actuator.joint)][actuator.name] = actuator
+            for a in ir.actuators:
+                d[aliases.get(a.joint, a.joint)][a.name] = a
             return d
 
+        tolerance = "rtol=1e-5, atol=1e-7"
         drives_a, drives_b = drives(expected, {}), drives(actual, joint_map)
-        for joint, group in drives_a.items():
-            candidates = drives_b[joint]
+        for joint in sorted(drives_a.keys() | drives_b.keys()):
+            group, candidates = drives_a.get(joint, {}), drives_b.get(joint, {})
+            used = set()
             for name, a in group.items():
                 b = candidates.get(name)
                 if b is None and len(group) == 1 and len(candidates) == 1:
                     b = next(iter(candidates.values()))
                 if b is None:
-                    yield "actuator", name, f"actuator on joint {joint!r} missing"
+                    yield _diff("actuator", name, "actuator joint binding", joint, None, obj=a)
                     continue
-                if not close((a.kp, a.kd), (b.kp, b.kd)):
-                    yield "actuator_gains", name, f"expected kp/kd {(a.kp, a.kd)}, got {(b.kp, b.kd)}"
-                if a.kind != b.kind:
-                    yield "actuator", name, f"actuator kind {a.kind!r} changed to {b.kind!r}"
-                if a.gear != b.gear or not close((a.control_scale, a.effort_gain, a.effort_bias),
-                                               (b.control_scale, b.effort_gain, b.effort_bias)):
-                    yield "actuator_transmission", name, "actuator gear or control-to-effort mapping changed"
-            if len(candidates) > len(group):
-                yield "actuator", joint, "unexpected additional actuators"
-        for joint in drives_b.keys() - drives_a.keys():
-            if drives_b[joint]:
-                yield "actuator", joint, "unexpected actuator target"
+                used.add(b.name)
+                for feature, attrs in (("actuator", ("kind",)), ("actuator_gains", ("kp", "kd")),
+                                       ("actuator_transmission", ("gear", "control_scale", "effort_gain", "effort_bias")),
+                                       ("actuator_limits", ("effort_limit", "velocity_limit", "ctrl_range"))):
+                    for f in attrs:
+                        x, y = getattr(a, f), getattr(b, f)
+                        numerical = isinstance(x, (int, float, tuple)) and isinstance(y, (int, float, tuple))
+                        equal = close(x, y) if numerical else x == y
+                        if not equal:
+                            yield _diff(feature, name, f, x, y, obj=a, tolerance=tolerance if numerical else "exact")
+            for name in sorted(candidates.keys() - used):
+                yield _diff("actuator", name, "actuator joint binding", None, joint, obj=expected_joints.get(joint))
 
         def collision(ir, aliases):
             f = ir.collision_filter
-            own = {}
+            own, groups = {}, {}
             for link in ir.links:
                 for g in link.collisions:
-                    own[aliases.get(link.name, link.name), geom_name(g.name, "collision", ir)] = frozenset((*g.groups, *(group for group, links in f.groups.items() if link.name in links)))
+                    k = aliases.get(link.name, link.name), geom_name(g.name, "collision", ir)
+                    own[k] = g
+                    groups[k] = frozenset((*g.groups, *(group for group, links in f.groups.items() if link.name in links)))
             excluded = {frozenset(pair) for pair in f.group_exclusions}
             pairs = {frozenset(aliases.get(n, n) for n in pair) for pair in f.exclude_pairs}
             if not f.parent_child_collisions:
@@ -189,29 +271,26 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
             def blocked(a, b):
                 return any(frozenset((x, y)) in excluded for x in a for y in b)
 
-            return own, pairs, blocked
+            return own, groups, pairs, blocked
 
-        own, pairs, blocked = collision(expected, {})
-        actual_own, actual_pairs, actual_blocked = collision(actual, body_map)
-        # When geometry labels differ, a topology-based comparison cannot silently assume they correspond.
-        if own.keys() != actual_own.keys():
-            missing = sorted(own.keys() - actual_own.keys())
-            added = sorted(actual_own.keys() - own.keys())
-            yield "collision", "", f"collider correspondence differs: {len(missing)} missing {missing[:3]!r}; {len(added)} new {added[:3]!r}"
+        own, groups_a, pairs, blocked = collision(expected, {})
+        actual_own, groups_b, actual_pairs, actual_blocked = collision(actual, body_map)
+        for key in sorted(own.keys() ^ actual_own.keys()):
+            before, after = own.get(key), actual_own.get(key)
+            yield _diff("collision", "/".join(key), "collider presence", before is not None, after is not None,
+                        obj=before, loss_items=(key[1],))
         keys = sorted(own.keys() & actual_own.keys())
-        changed = 0
-        example = None
         for i, a in enumerate(keys):
             for b in keys[:i]:
                 if a[0] == b[0]:
                     continue
                 pair = frozenset((a[0], b[0]))
-                if ((pair in pairs or blocked(own[a], own[b])) !=
-                    (pair in actual_pairs or actual_blocked(actual_own[a], actual_own[b]))):
-                    changed += 1
-                    example = (a, b)
-        if changed:
-            yield "collision_filter", "", f"{changed} matched geom pairs changed contact eligibility; e.g. {example!r}"
+                allowed = not (pair in pairs or blocked(groups_a[a], groups_a[b]))
+                reloaded = not (pair in actual_pairs or actual_blocked(groups_b[a], groups_b[b]))
+                if allowed != reloaded:
+                    yield _diff("collision_filter", "/".join(a), "contact eligibility", allowed, reloaded,
+                                obj=own[a], detail=f"other collider: {'/'.join(b)} at {own[b].source}",
+                                loss_items=("/".join(sorted(pair)), expected.name))
 
     if render:
         from .ir import Mesh
@@ -294,21 +373,28 @@ def compare_features(expected, actual, joint_map, body_map, *, physics, render):
                 if is_embedded:
                     other_material = embedded(resolve(actual, b.geometry.path))
                 if other_material is None:
-                    yield "material", a.name, f"explicit material on {link.name}/{a.name} has no verifiable PBR binding"
+                    yield _diff("material", f"{link.name}/{a.name}", "PBR binding", material.name or "present", None,
+                                obj=material if material.source else a, loss_items=(a.name,))
                     continue
                 for f in fields(material):
                     x, y = getattr(material, f.name), getattr(other_material, f.name)
-                    if f.name == "name":
+                    if f.name in ("name", "source"):
                         continue
+                    tolerance = "exact"
                     if f.name.endswith("_texture"):
+                        tolerance = "identical decoded RGBA pixels"
                         if x and y:
                             other_digest = y.removeprefix("@gltf-pixels:") if is_embedded else digest(resolve(actual, y))
-                            identical = (d := digest(resolve(expected, x))) is not None and d == other_digest
+                            d = digest(resolve(expected, x))
+                            identical = d is not None and d == other_digest
+                            x, y = f"{x} (pixel digest {d})", f"{y} (pixel digest {other_digest})"
                         else:
                             identical = x is None and y is None
                     elif isinstance(x, (int, float, tuple)) and isinstance(y, (int, float, tuple)):
+                        tolerance = "rtol=1e-5, atol=1e-7"
                         identical = close(x, y)
                     else:
                         identical = x == y
                     if not identical:
-                        yield "material", a.name, f"{link.name}/{a.name}: PBR field {f.name!r} differs"
+                        yield _diff("material", f"{link.name}/{a.name}", f"PBR.{f.name}", x, y,
+                                    obj=material if material.source else a, tolerance=tolerance, loss_items=(a.name,))

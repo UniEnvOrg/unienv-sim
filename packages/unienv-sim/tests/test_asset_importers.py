@@ -24,6 +24,10 @@ def test_urdf_tree_mimic_mass_and_package_path():
     assert link.inertial.com == (1., 0., 0.)
     assert link.inertial.source == "computed"
     assert link.visuals[0].geometry == Mesh("meshes/marker.obj")
+    assert link.source.file == str(path) and link.source.column > 0
+    assert "/mimic" in mimic.source.element_path
+    assert link.visuals[0].source.line != link.source.line
+    assert link.visuals[0].material.source.file == str(path)
     assert link.visuals[0].material.base_color == (1., 0., 0., 1.)
     assert {d.code for d in result.diagnostics} == {"URDF_MISSING_INERTIAL", "URDF_EXTENSION_IGNORED"}
     assert not validate_ir(ir)
@@ -38,6 +42,9 @@ def test_mjcf_multiple_joints_actuators_masks_exclude_and_json():
     arm = ir.links[2]
     assert arm.name == "arm" and len(arm.visuals) == 1 and len(arm.collisions) == 2
     hinge = ir.joints[0]
+    assert all(obj.source.line and obj.source.column for obj in (
+        *ir.links, *ir.joints, *ir.frames, *ir.actuators, *ir.couplings,
+        *ir.loop_closures, *ir.tendons, *arm.collisions, *arm.visuals, arm.visuals[0].material))
     assert hinge.pivot == (0.1, 0., 0.)
     assert hinge.default_position == pytest.approx(math.radians(10))
     assert hinge.limits.upper == pytest.approx(math.pi / 2)
@@ -84,6 +91,8 @@ def test_gltf_rigid_mesh_and_pbr(tmp_path):
     link, = get_importer("gltf").load(path).ir.links
     geom, = link.visuals
     assert geom.material.base_color == (.2, .3, .4, 1.) and geom.material.metallic == .7
+    assert geom.source.file == str(path) and "nodes[0]/meshes[0]" in geom.source.element_path
+    assert "materials[0][@name='metal']" in geom.material.source.element_path
     assert link.collisions[0].mesh_approximation == "convex_decomposition"
 
 
@@ -139,6 +148,9 @@ def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     assert not validate_ir(ir)
     assert any(d.code == "USD_MDL_UNSUPPORTED" for d in result.diagnostics)
     _, base, finger = ir.links
+    assert (base.source.file, base.source.element_path) == (str(path), "/Model/base")
+    assert ir.joints[-1].source == ir.actuators[0].source
+    assert ir.joints[-1].source.element_path == "/Model/Hinge"
     assert base.inertial.inertia[:3] == pytest.approx((1., 1., 1.))
     assert base.visuals[0].material.base_color == (0., 1., 0., 1.)
     surface = next(v for v in finger.visuals if isinstance(v.geometry, TriangleMesh))
@@ -148,6 +160,49 @@ def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     assert ("A", "B") in ir.collision_filter.group_exclusions
     assert len(ir.collision_filter.group_exclusions) == 2
     assert AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False))) == ir
+
+
+@pytest.mark.parametrize(("suffix", "text", "code", "library", "raw", "where"), [
+    ("urdf", '<robot>\n    <bad>\n </robot>', "URDF_READ_ERROR", "Expat", "mismatched tag: line 3, column 3", (3, 4)),
+    ("xml", '<mujoco>\n   <worldbody><geom name="bad" size="bad"/></worldbody>\n</mujoco>',
+     "MJCF_COMPILE_ERROR", "MuJoCo", "bad format in attribute 'size'", (2, 15)),
+    ("gltf", '{\n  "asset": INVALID\n}', "GLTF_READ_ERROR", "pygltflib", "Expecting value: line 2 column 12", (2, 12)),
+    ("usda", '#usda 1.0\ndef BAD! broken\n', "USD_READ_ERROR", "OpenUSD", "def BAD! broken", (2, 1)),
+])
+def test_malformed_native_text_and_compiler_locations(tmp_path, suffix, text, code, library, raw, where):
+    if mod := {"xml": "mujoco", "gltf": "pygltflib", "usda": "pxr"}.get(suffix):
+        pytest.importorskip(mod)
+    path = tmp_path / f"bad.{suffix}"
+    path.write_text(text)
+    with pytest.raises(AssetError) as exc:
+        get_importer(suffix).load(path)
+    diagnostic = next(d for d in exc.value.diagnostics if d.code == code)
+    assert (diagnostic.file, diagnostic.line, diagnostic.column) == (str(path), *where)
+    assert diagnostic.native[0].library == library and raw in diagnostic.native[0].text
+    assert str(diagnostic).startswith(f"{path}:{where[0]}:{where[1]}: error [{code}]")
+    assert raw in str(diagnostic)
+
+
+def test_urdf_source_metadata_is_lossless_but_does_not_affect_hash():
+    from dataclasses import replace
+    from unienv_sim.assets import SourceLocation
+
+    ir = get_importer("urdf").load(FIXTURES / "fixture_pkg/robot.urdf").ir
+    restored = AssetIR.from_dict(json.loads(json.dumps(ir.to_dict(), allow_nan=False)))
+    assert restored.to_dict() == ir.to_dict()
+    changed = replace(ir, links=(replace(ir.links[0], source=SourceLocation("elsewhere", 4, 2, "somewhere")), *ir.links[1:]))
+    assert changed == ir and changed.content_hash() == ir.content_hash()
+
+
+def test_mjcf_malformed_xml_reports_native_parse_and_expat_column(tmp_path):
+    pytest.importorskip("mujoco")
+    path = tmp_path / "malformed.xml"
+    path.write_text('<mujoco>\n  <worldbody>\n  </mujoco>')
+    with pytest.raises(AssetError) as error:
+        get_importer("mjcf").load(path)
+    diagnostic = next(d for d in error.value.diagnostics if d.code == "MJCF_COMPILE_ERROR")
+    assert (diagnostic.file, diagnostic.line, diagnostic.column) == (str(path), 3, 5)
+    assert [(d.library, bool(d.text)) for d in diagnostic.native] == [("MuJoCo", True), ("Expat", True)]
 
 
 def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
@@ -166,6 +221,7 @@ def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
     assert (a.name, a.joint, a.kind) == ("close", "driver", "position")
     assert (a.gear, a.kp, a.kd, a.control_scale, a.effort_limit) == pytest.approx((2.5, 62.5, 12.5, .025, 10.))
     assert a.effort_bias == pytest.approx(0.)
+    assert a.source.file == str(source) and a.source.line and a.source.column
     assert any(d.code == "MJCF_TENDON_TRANSMISSION_REDUCED" and "pair" in d.message for d in result.diagnostics)
     source.write_text(source.read_text().split('<equality>')[0] + source.read_text().split('</equality>')[1])
     result = get_importer("mjcf").load(source)
@@ -187,3 +243,4 @@ def test_mjcf_linear_tendon_equality_import_includes_reference_length(tmp_path):
     coupling, = result.ir.couplings
     assert (coupling.follower, coupling.leader) == ("one", "two")
     assert (coupling.multiplier, coupling.offset) == pytest.approx((1., .1))
+    assert coupling.source.file == str(source) and "/equality" in coupling.source.element_path

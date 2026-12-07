@@ -59,35 +59,9 @@ python -m unienv_sim.assets.corpus --source menagerie=$MENAGERIE_DIR  ...same pa
   --ir-json --through load --backend mujoco --workers 4 --out report.json --compare baseline.json
 ```
 
-The second run prints the summary by stage and diagnostic code, then the comparison (export loss codes shortened):
+The second run prints counts by stage and diagnostic code, then the comparison. A reported `newly_fail` can mean that an asset failed a stage the baseline didn't run.
 
-```text
-{
-  "export":   { "EXPORT_LOSS_ACTUATOR": 80, "EXPORT_LOSS_TENDON": 6, ..., "USD_STAGE_VALIDATED": 12, "failed": 0, "passed": 4 },
-  "import":   { "MJCF_GEOM_CONVENTION": 4, "MJCF_TENDON_TRANSMISSION_REDUCED": 1, "UNSUPPORTED_ELEMENT": 6, "failed": 0, "passed": 4 },
-  "ir-json":  { "failed": 0, "passed": 4 },
-  "load":     { "CORPUS_NATIVE_LOAD_PASSED": 9, "failed": 0, "passed": 3 },
-  "reimport": { "CORPUS_PARITY_LOSS": 113, "CORPUS_PARITY_MISMATCH": 3, ..., "failed": 1, "passed": 3 },
-  "validate": { "failed": 0, "passed": 4 }
-}
-{
-  "added": [],
-  "changed_stage": [],
-  "newly_fail": ["menagerie:robotiq_2f85/2f85.xml"],
-  "newly_pass": [],
-  "removed": []
-}
-```
-
-"Newly fail" here means the 2F-85 failed a stage the baseline didn't run. Its three `CORPUS_PARITY_MISMATCH` errors are in the report's per-asset `diagnostics`:
-
-```text
-CORPUS_PARITY_MISMATCH urdf+glb/both: unexpected bodies: ['left_follower__pivot', 'right_follower__pivot']
-CORPUS_PARITY_MISMATCH urdf+glb/physics: unexpected bodies: ['left_follower__pivot', 'right_follower__pivot']
-CORPUS_PARITY_MISMATCH urdf+glb/render: unexpected bodies: ['left_follower__pivot', 'right_follower__pivot']
-```
-
-The URDF export represents the gripper's offset-pivot follower joints with extra pivot links, which the reimported IR then reports as unexpected bodies. That is the kind of finding the corpus is for: a real, specific, reproducible parity gap in one exporter, found without writing a test for that gripper.
+For example, plain URDF puts each hinge pivot at the child-frame origin. The Robotiq 2F-85's follower pivots are offset from those frames, so the exporter writes `left_follower__pivot` and `right_follower__pivot` with fixed offset joints. It names these additions in the loss report. All three URDF+GLB roles (`both`, `physics`, `render`) report the changed topology as `CORPUS_PARITY_LOSS`, not `CORPUS_PARITY_MISMATCH`. The audit still checks sampled FK after contracting the declared helper links; a wrong offset fails parity. The per-asset diagnostics point to the original MJCF follower joints.
 
 ## The report
 

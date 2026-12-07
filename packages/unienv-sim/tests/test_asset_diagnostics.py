@@ -85,13 +85,19 @@ def test_invalid_gltf_reports_empty_scene_and_missing_buffer(tmp_path):
     assert {d.code for d in exc.value.diagnostics} == {'GLTF_NO_TRIANGLES','GLTF_BUFFER_NOT_FOUND'}
 
 
-def test_usd_reports_unresolved_composition(tmp_path):
+def test_usd_reports_unresolved_composition(tmp_path, capfd):
     pytest.importorskip('pxr')
     p = tmp_path/'asset.usda'
     p.write_text('#usda 1.0\n(\n subLayers = [@missing.usda@]\n)\ndef Xform "x" {}\n')
     with pytest.raises(AssetError) as exc:
         get_importer('usd').load(p)
-    assert {d.code for d in exc.value.diagnostics} == {'USD_COMPOSITION_ERROR'}
+    diagnostics = {d.code: d for d in exc.value.diagnostics}
+    assert diagnostics['USD_COMPOSITION_ERROR'].file == str(p)
+    from pxr import Tf
+    if hasattr(Tf, "DiagnosticTrap"):
+        warning = diagnostics['USD_NATIVE_WARNING']
+        assert warning.native[0].library == "OpenUSD Tf" and "missing.usda" in warning.native[0].text
+        assert "missing.usda" not in capfd.readouterr().err
 
 
 def test_corpus_timeout_reports_import_stage(tmp_path):
@@ -152,6 +158,29 @@ def test_structurally_invalid_visual_formats(tmp_path, fmt, content, code, dep):
     with pytest.raises(AssetError) as exc:
         get_importer(fmt).load(p)
     assert any(d.code == code and d.hint for d in exc.value.diagnostics)
+
+
+def test_collada_export_reports_native_broken_image_reference(tmp_path):
+    pytest.importorskip("trimesh")
+    pytest.importorskip("collada")
+    from unienv_sim.assets import AssetIR, Link, Mesh, Provenance, VisualGeom, get_exporter
+
+    path = tmp_path / "broken.dae"
+    path.write_text('''<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+      <asset/><library_effects><effect id="paint"><profile_COMMON>
+        <newparam sid="surface"><surface type="2D"><init_from>missing</init_from></surface></newparam>
+        <technique sid="common"><lambert/></technique>
+      </profile_COMMON></effect></library_effects>
+      <library_visual_scenes><visual_scene id="Scene"/></library_visual_scenes>
+      <scene><instance_visual_scene url="#Scene"/></scene></COLLADA>''')
+    geom = VisualGeom("mesh", Mesh(path.name))
+    ir = AssetIR("broken", "root", (Link("root", visuals=(geom,)),),
+                 provenance=Provenance(str(tmp_path / "asset.urdf"), "urdf", "hash", "test", "1"))
+    with pytest.raises(AssetError) as exc:
+        get_exporter("gltf").export(ir, tmp_path / "out")
+    d, = exc.value.diagnostics
+    assert d.code == "MESH_CONVERSION" and d.file == str(path)
+    assert d.native[0].library == "trimesh" and "Missing image 'missing'" in d.native[0].text
 
 
 def test_override_and_repair_warnings_are_actionable():

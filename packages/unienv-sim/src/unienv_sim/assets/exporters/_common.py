@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from ..convert import AssetError, Diagnostic, ExportResult, LossEntry, LossReport
+from ..convert import AssetError, Diagnostic, ExportResult, LossEntry, LossReport, native_exception
 
 
 def token(name):
@@ -46,10 +46,14 @@ class Output:
         if entry not in self.losses:
             self.losses.append(entry)
 
-    def fail(self, code, message, *, element=None):
-        source = self.ir.provenance.source_path if self.ir.provenance else None
+    def fail(self, code, message, *, element=None, file=None, native=()):
+        if isinstance(message, Exception):
+            library = {"mjcf": "MuJoCo", "usd": "OpenUSD", "gltf": "trimesh", "urdf+glb": "URDF exporter"}.get(self.target, self.target)
+            native = (*native, *native_exception(library, message))
+        file = file or (self.ir.provenance.source_path if self.ir.provenance else None)
         return AssetError(f"Unable to export {self.ir.name!r} as {self.target}", (*self.diagnostics,
-                          Diagnostic("error", code, str(message), source, element=element)))
+                          Diagnostic("error", code, str(message), file, element=element,
+                                     hint=f"Check the indicated resource and target {self.target!r} constraints.", native=native)))
 
     def result(self, main):
         return ExportResult(main, (main, *(p for p in self.files if p != main)),
