@@ -111,3 +111,29 @@ def test_rank_by_subject_and_classify_loss():
     loss = LossReport((LossEntry('derived_collision', 'obj', 'approximated'), LossEntry('mesh_collision', 'obj', 'approximated')))
     assert [i.category for i in loss_fallbacks(loss, 'physics')] == ['approximated', 'refused']
     assert not list(loss_fallbacks(loss, 'render'))
+
+
+def test_opaque_texture_round_trip_checks_used_channels(tmp_path):
+    pytest.importorskip('mujoco')
+    from dataclasses import replace
+    from PIL import Image
+    from unienv_sim.assets._consistency import compare_feature_values
+    from unienv_sim.assets._corpus_exports import _one_reimport
+
+    src = tmp_path / 'authored.png'
+    Image.new('RGBA', (2, 1), (25, 100, 180, 47)).save(src)
+    mat = PBRMaterial(base_color_texture=str(src))
+    visual = VisualGeom('panel', Box((1., 1., 1.)), material=mat)
+    ir = AssetIR('s', 'box', (Link('box', visuals=(visual,)),))
+    result = Asset(ir).export('mjcf', tmp_path / 'mjcf', role='render')
+    assert any(e.feature == 'texture_alpha_unused' and e.category == 'exact' for e in result.loss.entries)
+    assert not any(d.severity == 'error' for d in _one_reimport(src, ir, 'mjcf', 'render', result, 'mjcf/render', True))
+    texture = next(p for p in result.files if p.suffix == '.png')
+    Image.new('RGB', (2, 1), (26, 100, 180)).save(texture)
+    assert any(d.code == 'CORPUS_PARITY_MISMATCH' for d in _one_reimport(src, ir, 'mjcf', 'render', result, 'mjcf/render', True))
+
+    other = tmp_path / 'blend.png'
+    Image.new('RGBA', (2, 1), (25, 100, 180, 48)).save(other)
+    a, b = (replace(ir, links=(replace(ir.links[0], visuals=(replace(visual, material=replace(
+        mat, base_color_texture=str(path), alpha_mode='blend')),)),)) for path in (src, other))
+    assert [d.field for d in compare_feature_values(a, b, {}, {}, physics=False, render=True)] == ['PBR.base_color_texture']
