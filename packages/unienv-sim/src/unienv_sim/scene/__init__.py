@@ -12,6 +12,7 @@ from .alternatives import (
     Alternative, Alternatives, FallbackItem, Selection, SelectionError, as_alternatives, choose,
     check_override_keys,
 )
+from .parity import ParityCategory, ParityRefusal, ParityRule, ParityRules
 from .intrinsics import register_intrinsics_preset
 from .native import NativeElement, NativeBuildContext, AfterCompile
 from .contributions import SceneContributions, SceneOpenError

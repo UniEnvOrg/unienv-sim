@@ -8,12 +8,11 @@ Each consumer (a renderer variant such as ``"mujoco.gl"``, or a backend role suc
 1. An entry in ``overrides`` for the consumer pins an option outright.
 2. Otherwise the highest-priority option it supports without any fallback wins.
 3. If every option needs some fallback, ``select`` decides: ``"fewest_fallbacks"`` (default)
-   takes the option with the fewest fallback items, ties broken by priority; ``"priority"``
+   takes the option with the fewest affected subjects, ties broken by priority; ``"priority"``
    takes the highest priority. ``fallback="strict"`` turns this case into an error.
 
-A fallback item that changes meaning rather than appearance (for example per-environment
-variation that the consumer cannot express) is never applied: an option that needs one is
-ineligible, also when pinned. The choice depends only on the options and the consumer's
+Native and exact decisions are free. Refused decisions make an option ineligible,
+even when pinned; meaning-changing rules need explicit opt-in before they can be applied. The choice depends only on the options and the consumer's
 declared capabilities, so it is deterministic and known before any simulator is imported.
 
 The kind-specific part is the ``evaluate`` callable passed to :func:`choose`: it lists the
@@ -23,9 +22,11 @@ the import/export loss report).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import (Any, Callable, Collection, Generic, Iterable, Literal, Mapping, Optional, Sequence, Tuple,
                     TypeVar, Union)
+
+from .parity import FallbackItem  # re-exported for existing callers
 
 T = TypeVar("T")
 
@@ -36,28 +37,11 @@ FallbackPolicy = Literal["approximate", "strict"]
 
 
 class SelectionError(ValueError):
-    """No option of an ``Alternatives`` can be used by a consumer, or an override is invalid."""
+    """No option can be used, with the refused decisions available for reporting."""
 
-
-@dataclass(frozen=True)
-class FallbackItem:
-    """One thing an option needs a consumer to approximate or drop.
-
-    ``feature`` is a dotted identifier from a fixed vocabulary per kind (``"light.rect"``,
-    ``"dome.texture"``, ``"material.normal_map"``); ``subject`` names what it applies to
-    (``"light 'panel'"``); ``action`` is the replacement used (``"spot"``, ``"ambient+key"``,
-    ``"drop"``). ``changes_meaning`` marks items that are not appearance differences (e.g.
-    per-environment variation the consumer cannot express); those are never applied.
-    """
-    feature: str
-    subject: str
-    action: str
-    detail: str = ""
-    changes_meaning: bool = False
-
-    def __str__(self) -> str:
-        text = f"{self.subject}: {self.feature} -> {self.action}"
-        return f"{text} ({self.detail})" if self.detail else text
+    def __init__(self, message, *, items: Iterable[FallbackItem] = ()):
+        super().__init__(message)
+        self.items = tuple(items)
 
 
 @dataclass(frozen=True)
@@ -188,56 +172,69 @@ class Selection(Generic[T]):
         }
 
 
-def _meaning(items: Sequence[FallbackItem]) -> Tuple[FallbackItem, ...]:
-    return tuple(item for item in items if item.changes_meaning)
+def _refused(items: Iterable[FallbackItem]) -> Tuple[FallbackItem, ...]:
+    return tuple(item for item in items if item.category == "refused")
+
+
+def _count(items: Iterable[FallbackItem]) -> int:
+    return len({(item.consumer, item.role, item.subject_id) for item in items if item.counted})
 
 
 def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[FallbackItem]], *,
            consumer: str, override_keys: Sequence[str] = ()) -> Selection[T]:
-    """Pick the option for one consumer.
+    """Pick the eligible option with no counted fallbacks, or apply the configured ranking.
 
-    ``override_keys`` are the consumer's keys from most to least specific (e.g.
-    ``("genesis.nyx", "genesis", "*")``). Options are evaluated lazily, highest priority first,
-    stopping at the first one that needs no fallback.
+    ``override_keys`` are ordered from most to least specific. Even a pinned
+    option must be eligible and, under strict policy, have no counted fallbacks.
     """
     alts = as_alternatives(value)
 
     def items_of(i):
-        return tuple(evaluate(alts.options[i].value))
+        return tuple(replace(item, consumer=consumer) if item.consumer is None else item
+                     for item in evaluate(alts.options[i].value))
+
+    def strict_items(items):
+        return tuple(item.reject_strict() for item in items if item.counted)
 
     for key in override_keys:
         if key in alts.overrides:
             i = alts.index(alts.overrides[key])
             items = items_of(i)
             label = alts.options[i].label()
-            if _meaning(items):
+            if refused := _refused(items):
                 raise SelectionError(f"{consumer}: option {label}, pinned by override {key!r}, cannot be used: "
-                                     + "; ".join(map(str, _meaning(items))))
-            if items and alts.fallback == "strict":
+                                     + "; ".join(map(str, refused)), items=refused)
+            if alts.fallback == "strict" and (refused := strict_items(items)):
                 raise SelectionError(f"{consumer}: option {label}, pinned by override {key!r}, needs fallbacks and "
-                                     "fallback='strict': " + "; ".join(map(str, items)))
+                                     "fallback='strict': " + "; ".join(map(str, refused)), items=refused)
             return Selection(consumer, i, alts.options[i], items, f"override {key!r}", ((i, items),))
 
-    considered = []
+    considered, eligible = [], []
     for i in alts.ranked():
         items = items_of(i)
         considered.append((i, items))
-        if not items:
+        if _refused(items):
+            continue
+        count = _count(items)
+        if count == 0:
             reason = "only option" if len(alts.options) == 1 else "highest priority without fallback"
-            return Selection(consumer, i, alts.options[i], (), reason, tuple(considered))
+            return Selection(consumer, i, alts.options[i], items, reason, tuple(considered))
+        eligible.append((i, items, count))
 
-    eligible = [(i, items) for i, items in considered if not _meaning(items)]
+    def error(message, rejected):
+        details = "; ".join(f"option {alts.options[i].label()}: " + ", ".join(map(str, items))
+                            for i, items in rejected)
+        return SelectionError(f"{consumer}: {message} ({details})", items=(item for _, seq in rejected for item in seq))
+
     if not eligible:
-        details = "; ".join(f"option {alts.options[i].label()}: " + ", ".join(map(str, _meaning(items)))
-                            for i, items in considered)
-        raise SelectionError(f"{consumer}: no option can be used without changing its meaning ({details})")
+        raise error("no option can be used without changing its meaning", [(i, _refused(items)) for i, items in considered])
     if alts.fallback == "strict":
-        details = "; ".join(f"option {alts.options[i].label()}: " + ", ".join(map(str, items)) for i, items in considered)
-        raise SelectionError(f"{consumer}: every option needs fallbacks and fallback='strict' ({details})")
+        raise error("every option needs fallbacks and fallback='strict'",
+                    [(i, _refused(items) or strict_items(items)) for i, items in considered])
     if alts.select == "priority":
-        i, items = eligible[0]
+        i, items, _ = eligible[0]
         reason = "highest priority; every option needs fallbacks"
     else:
-        i, items = min(eligible, key=lambda entry: (len(entry[1]), -alts.options[entry[0]].priority))
+        i, items, _ = min(eligible, key=lambda entry: entry[2])
         reason = "fewest fallbacks; every option needs some"
     return Selection(consumer, i, alts.options[i], items, reason, tuple(considered))

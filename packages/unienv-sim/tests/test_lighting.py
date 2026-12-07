@@ -31,7 +31,7 @@ def test_choose_override_and_lazy_native_first():
     options = Alternatives(Alternative(100, 1, "top"), Alternative(-5, 3), Alternative(50, 2),
                            overrides={"mujoco.gl": "top", "mujoco:render": 50, "*": 100})
     got = choose(options, evaluate, consumer="mujoco.gl")
-    assert got.index == 2 and visits == [1, 2] and got.considered == ((0, (ITEM,)), (2, ()))
+    assert got.index == 2 and visits == [1, 2] and got.considered == ((0, (replace(ITEM, consumer="mujoco.gl"),)), (2, ()))
     visits.clear()
     got = choose(options, evaluate, consumer="mujoco.gl", override_keys=("mujoco.gl", "mujoco:render", "*"))
     assert got.index == 0 and visits == [1]
@@ -42,7 +42,7 @@ def test_choose_override_and_lazy_native_first():
 def test_choose_rank_and_ineligible():
     opts = (Alternative(100, [BLOCKING]), Alternative(50, [ITEM, ITEM]),
             Alternative(20, [ITEM]), Alternative(0, [ITEM]))
-    for rule, want in (("priority", 50), ("fewest_fallbacks", 20)):
+    for rule, want in (("priority", 50), ("fewest_fallbacks", 50)):
         got = choose(Alternatives(*opts, select=rule), iter, consumer="test")
         assert got.option.priority == want
     assert choose(Alternatives(*opts, Alternative(-30, []), select="priority"), iter, consumer="test").index == 4
