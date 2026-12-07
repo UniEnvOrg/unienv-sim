@@ -87,3 +87,19 @@ def test_attach_single_lease_then_reopen(tmp_path):
             proc.wait()
             raise
     assert proc.returncode == 0
+
+
+def test_remote_world_returns_effective_asset_scale():
+    from unienv_sim import ObjectSpec, SceneSpec
+    from unienv_sim.conformance.scenes import asset
+
+    pytest.importorskip("mujoco")
+    unit = asset("box.urdf")
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", unit, scale=2.)]), physics="mujoco",
+                       physics_host=HostConfig())
+    try:
+        initialize(world)
+        assert world.asset_ir("box").links[0].visuals[0].geometry.size == tuple(
+            2 * v for v in unit.ir.links[0].visuals[0].geometry.size)
+    finally:
+        world.close()

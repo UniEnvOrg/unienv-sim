@@ -24,7 +24,7 @@ from .documents import open_assets, open_sample
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
-_RENDER = frozenset({"render", "sync", "update_scene", "draw_debug", "output_metadata"})
+_RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 _WIRE = 2
 
 
@@ -99,7 +99,8 @@ class Endpoint(DataTransformation):
         if op == "build":
             return self._build(*args, **kw)
         if op == "describe" and "physics" in self.roles:
-            return self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()}
+            return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
+                    self.obj._built_asset_scales)
         if op not in ((_PHYSICS if "physics" in self.roles else frozenset()) |
                       (_RENDER if "render" in self.roles else frozenset())):
             raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")
@@ -107,7 +108,7 @@ class Endpoint(DataTransformation):
             sample, retained, *rest = args
             self.obj._scene_values = open_sample(retained).values
             args = (open_sample(sample), *rest)
-        if op == "update_scene":
+        if op in ("update_scene", "update_render_lighting"):
             args = (open_sample(args[0]), *args[1:])
         if op == "draw_debug":
             args = (tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in args[0]), *args[1:])

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import fields
+from math import prod
 
 import numpy as np
 
@@ -22,6 +23,7 @@ class _Remote:
 
         self._spec = spec
         self._cameras = {camera.name: camera for camera in scene.cameras}
+        self._archive = None
         self._session = Session(spec, config)
         try:
             self._lease, dt, subdt, self._sync_fields = self._session.call(
@@ -52,7 +54,11 @@ class _Remote:
                 self._session.close()
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        self._call("build", pack_sample(sample), archive_assets(self._spec, physics_assets, visual_assets, roles),
+        assets = (physics_assets, visual_assets, roles)
+        if (self._archive is None or physics_assets is not self._archive[0][0]
+                or visual_assets is not self._archive[0][1] or roles != self._archive[0][2]):
+            self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles)
+        self._call("build", pack_sample(sample), self._archive[1],
                    {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
                    sorted(getattr(self, "_lighting_plans", {})))
 
@@ -60,7 +66,7 @@ class _Remote:
         # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
         # response would exceed it; ordinary requests preserve the direct wire buffers.
         sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
-        row_bytes = sum(int(np.prod(self._cameras[cam].resolution)) * sum(sizes.get(k, 4) for k in outputs)
+        row_bytes = sum(prod(self._cameras[cam].resolution) * sum(sizes.get(k, 4) for k in outputs)
                         for cam, outputs in requests.items())
         limit = 240 * 1024**2
         if not row_bytes or row_bytes * self.batch_size <= limit:
@@ -86,6 +92,12 @@ class _Remote:
             batch_mask[ids[lo:hi]] = False
         return result
 
+    def update_scene(self, sample, mask=None):
+        self._call("update_scene", pack_sample(sample), mask=mask)
+
+    def update_render_lighting(self, sample):
+        self._call("update_render_lighting", pack_sample(sample))
+
     def draw_debug(self, primitives, mask=None):
         self._call("draw_debug", [{f.name: (dict(p.env_rows) if f.name == "env_rows" else
                                            sorted(p.batched) if f.name == "batched" else
@@ -108,9 +120,6 @@ class RemoteRenderer(_Remote, Renderer):
             state = {name: {k: v for k, v in data.items() if k in self._sync_fields}
                      for name, data in state.items()}
         self._call("sync", state, mask=mask)
-
-    def update_scene(self, sample, mask=None):
-        self._call("update_scene", pack_sample(sample), mask=mask)
 
     def close(self):
         self._close_host()
@@ -143,7 +152,12 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def _refresh_contract(self):
         self._state_cache = None
-        self._state_space, index = self._call("describe")
+        from ..assets._scale import scale_ir
+
+        self._state_space, index, *scales = self._call("describe")
+        self._built_asset_scales = scales[0] if scales else {}
+        self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)
+                                 for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
     def step(self):

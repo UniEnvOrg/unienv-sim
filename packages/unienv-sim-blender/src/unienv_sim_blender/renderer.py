@@ -45,8 +45,11 @@ class BlenderRenderer(Renderer):
         super().__init__(num_envs=num_envs, device=device)
         if current_thread() is not main_thread():
             raise RuntimeError('Blender must run on the main thread; use the Blender host process')
-        import bpy
-        import OpenEXR
+        try:
+            import bpy
+            import OpenEXR
+        except (ImportError, OSError) as exc:
+            raise RuntimeError('Install unienv-sim-blender[sim] in a Python 3.13 host and select it with render_host') from exc
         from mathutils import Matrix, Quaternion
 
         self._bpy, self._exr = bpy, OpenEXR
@@ -232,6 +235,10 @@ class BlenderRenderer(Renderer):
                 elif key in full:
                     full[key][sample.env_ids] = value
         merge(self._sample.values, sample.values)
+
+    def update_render_lighting(self, sample):
+        self._sample.values['_lighting'] = sample.values['_lighting']
+        self._rig_cache.clear()
 
     def sync(self, state, mask=None):
         self._sync_rows = {env: i for i, env in enumerate(_mask_ids(mask, self.batch_size))}
