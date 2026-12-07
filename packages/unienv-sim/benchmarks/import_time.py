@@ -205,6 +205,10 @@ def main():
     # alive across fresh processes using their documented overrides.
     xdg = Path(env.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     env.setdefault("GS_CACHE_FILE_PATH", str(xdg / "genesis"))
+    # GS_CACHE_FILE_PATH covers Genesis's asset caches, not its compiled
+    # simulation kernels. Quadrants otherwise follows the child's temporary
+    # XDG_CACHE_HOME, giving each asset/backend pair a new kernel cache.
+    env.setdefault("QD_OFFLINE_CACHE_FILE_PATH", str(xdg / "quadrants" / "qdcache"))
     env.setdefault("WARP_CACHE_PATH", str(xdg / "warp"))
     extra = (["--device", args.device] if args.device else []) + (["--object"] if args.object else [])
     if args.profile_dir:
