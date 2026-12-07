@@ -41,6 +41,7 @@ class ScaledAsset:
     ir: object
     role: str
     body_map = joint_map = {}
+    supplied = False
 
     def file(self, target):
         return export_cached(self.ir, get_exporter(target), self.role, False).path

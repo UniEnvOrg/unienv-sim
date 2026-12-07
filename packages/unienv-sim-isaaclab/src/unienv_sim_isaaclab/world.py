@@ -672,7 +672,7 @@ class IsaacWorld(SimWorld, Renderer):
             else:
                 fields = sample.values.get(name, {})
             for prop in ("mass", "friction", "restitution"):
-                if prop not in fields:
+                if prop not in fields or (prop == "restitution" and not self.physx):
                     continue
                 value = self._array(fields[prop])[:, None]
                 if prop == "mass":

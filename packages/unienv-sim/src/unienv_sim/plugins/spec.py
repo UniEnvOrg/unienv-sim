@@ -32,6 +32,9 @@ class PhysicsRole:
     #: "world" or "funcworld". For the latter, ``world`` names a SimWorld facade
     #: that also subclasses UniEnv's FuncWorldBasedWorld.
     world_type: str = "world"
+    #: Optional simulator-free "module:callable" accepting (scene, physics_assets).
+    #: Invoked at freeze before prepare_assets or importing the native world.
+    validate_scene: Optional[str] = None
 
 
 @dataclass(frozen=True)

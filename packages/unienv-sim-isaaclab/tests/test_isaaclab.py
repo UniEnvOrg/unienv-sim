@@ -312,3 +312,30 @@ def test_recordable_native_wrench_and_ray_caster():
             np.testing.assert_allclose(host(ray.data.ray_distances.torch)[:, 0], [2., 3.], atol=.01)
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("source", ["object", "distribution", "geometry", "runtime"])
+def test_newton_restitution_refuses_without_a_simulator(source):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from unienv_sim import Asset, ObjectSpec, SceneSpec, Uniform, make_world
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim_isaaclab.components import BodyProperties
+
+    if source == "runtime":
+        # No initialized world, indexing or conversion is needed for refusal.
+        with pytest.raises(NotImplementedError, match="isaaclab-newton.*restitution"):
+            BodyProperties(SimpleNamespace(physx=False)).set("box", "restitution", [[.8]])
+        return
+    box = asset("box.urdf")
+    if source == "geometry":
+        link = box.ir.links[0]
+        geom = link.collisions[0]
+        box = Asset(replace(box.ir, links=(replace(link, collisions=(
+            replace(geom, contact=replace(geom.contact, restitution=.8)),)),)))
+    authored = {"geometry": None, "object": .8, "distribution": Uniform(0., .8)}[source]
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", box, restitution=authored)]),
+                       physics="isaaclab-newton")
+    with pytest.raises(ValueError, match="isaaclab-newton.*restitution"):
+        world.freeze_scene()

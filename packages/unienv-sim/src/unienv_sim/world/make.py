@@ -359,6 +359,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     assets = _sources(scene)
+    if spec.physics.validate_scene is not None:
+        _load(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
 
     if any(asset.needs_variant_resolution for asset in assets.values()):

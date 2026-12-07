@@ -2,7 +2,7 @@
 import math
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from unienv_sim import Pose
 from unienv_sim.assets.exporters._common import token
@@ -158,6 +158,20 @@ def _kinematic_planes(root):
 
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False):
     source, asset = open_asset(handle)
+    if newton and handle.supplied:
+        # A verbatim USD can carry native material opinions absent from the
+        # canonical IR. Inspect the source before authoring anything on stage.
+        from ._validate import NEWTON_RESTITUTION
+
+        for p in Usd.PrimRange(asset.GetDefaultPrim()):
+            if not p.HasAPI(UsdPhysics.CollisionAPI):
+                continue
+            material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
+            api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
+            if api:
+                attr = api.GetRestitutionAttr()
+                if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
+                    raise ValueError(f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
     root = stage.DefinePrim(base + "/Asset", "Xform")

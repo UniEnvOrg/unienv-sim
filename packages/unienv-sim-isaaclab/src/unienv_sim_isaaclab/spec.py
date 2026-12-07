@@ -29,7 +29,7 @@ def _backend(name, world, extra, renderer, pbr, lighting):
             "IMU": "unienv_sim_isaaclab.sensors:IMU",
             **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange"} if renderer == "warp" else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
-        }),
+        }, validate_scene=f"unienv_sim_isaaclab._validate:{extra}_scene"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), pbr=pbr, lighting=lighting,
