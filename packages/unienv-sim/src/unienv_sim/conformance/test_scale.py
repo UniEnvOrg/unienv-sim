@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend, resolve_component
 
 from .scenes import asset, host, initialize
@@ -66,7 +66,8 @@ def test_scaled_object_rendered_size(sim_backend, create_world):
         camera = CameraSpec("camera", (144, 128), k, outputs={output: f"{sim_backend}.{variant}"})
         scene = SceneSpec(.02, cameras=[camera], objects=[ObjectSpec("block", block,
                            scale=2., fixed=True, pose=Pose((0., 0., 1.)))])
-        world = create_world(scene)
+        world = (create_world(scene) if get_backend(sim_backend).physics else
+                 make_world(scene, physics="reference", render=sim_backend))
         try:
             initialize(world)
             pipeline = world.render_pipeline
