@@ -71,8 +71,11 @@ def contact_evidence(world, entity):
         geoms = {int(g.idx): g for link in world._rigids[entity].links for g in link.geoms}
         pairs = sorted({tuple(sorted((int(i), int(j)))) for i, j in native.detect_collision()
                         if i in geoms and j in geoms})
-        return {'engine': 'genesis', 'penetrating_pairs': len(pairs),
-                'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+        result = {'engine': 'genesis', 'penetrating_pairs': len(pairs),
+                  'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+        if not pairs:
+            result['regularization'] = _genesis_constraint_rows(world, world._rigids[entity])
+        return result
     if world.backend_name == 'isaaclab-newton':
         return _newton_contact_evidence(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
@@ -84,6 +87,60 @@ def contact_evidence(world, entity):
     model, data, part = _mujoco_probe_state(mj, world, entity)
     dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
     return _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+
+
+def _genesis_constraint_rows(world, bind):
+    """Genesis 1.4.6 at a contact-free, zero-velocity scalar configuration."""
+    import genesis as gs
+
+    native = bind.native
+    names = bind.index.joint_names
+    if (gs.__version__ != '1.4.6' or len(names) != native.n_dofs
+            or any(len(bind.joint_dofs[name]) != 1 for name in names)):
+        return None  # No oracle for floating or non-scalar native coordinates.
+    dofs = [bind.joint_dofs[name][0] for name in names]
+    bound = array(native.get_dofs_frictionloss(dofs)).reshape(-1)
+    rows = np.flatnonzero(bound > gs.EPS)
+    if not len(rows) and not native.n_equalities:
+        return None
+    invweight = array(native.get_dofs_invweight(dofs)).reshape(-1)
+    # Upstream add_frictionloss_constraints uses imp_aref at displacement
+    # zero, so imp = dmin. The resistance is derived from native input
+    # parameters, not fitted to a measured velocity or constraint force.
+    impedance = np.asarray([array(native.get_joint(names[i]).get_sol_params()).reshape(-1, 7)[0, 2]
+                            for i in rows])
+    if not np.isfinite(impedance).all() or np.any((impedance <= 0.) | (impedance >= 1.)):
+        return None
+    jac = list(np.eye(len(names))[rows])
+    resistance = list(np.maximum(invweight[rows] * (1. - impedance) / impedance, gs.EPS))
+    bounds = bound[rows].tolist()
+    if native.n_equalities:
+        index = {jid: i for i, jid in enumerate(bind.index.native_joint_ids)}
+        q = (array(native.get_qpos()).reshape(-1) - array(native.init_qpos).reshape(-1))[array(bind.qs)]
+        for eq in native.equalities:
+            if (eq.type != gs.EQUALITY_TYPE.JOINT or eq.eq_obj1id not in index
+                    or (eq.eq_obj2id >= 0 and eq.eq_obj2id not in index)):
+                return None
+            offset, scale, *higher = eq.eq_data[:5]
+            if any(higher):
+                return None
+            follower, leader = index[eq.eq_obj1id], index.get(eq.eq_obj2id)
+            if abs(q[follower] - offset - (scale * q[leader] if leader is not None else 0.)) > 1e-6:
+                return None  # Nonzero equality preload is not in the oracle.
+            row = np.eye(len(names))[follower]
+            weight = invweight[follower]
+            if leader is not None:
+                row[leader] -= scale
+                weight += invweight[leader]
+            dmin = float(array(eq.get_sol_params()).reshape(-1, 7)[0, 2])
+            if not 0. < dmin < 1.:
+                return None
+            jac.append(row)
+            resistance.append(max(weight * (1. - dmin) / dmin, gs.EPS))
+            bounds.append(None)
+    return {'jacobian': np.asarray(jac).tolist(), 'resistance': [float(v) for v in resistance],
+            'friction_bounds': bounds,
+            'implicit_constraint_mass': world.native.rigid_solver.rigid_config.integrator == gs.integrator.approximate_implicitfast}
 
 
 def _mujoco_probe_state(mj, world, entity):

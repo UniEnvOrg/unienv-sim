@@ -173,7 +173,7 @@ coverage causes are:
   the missing canonical drive separately instead of treating a biased
   friction baseline as a mismatch of the portable drives. A native plugin
   with no verifiable neutral command refuses the transient probe.
-  On MuJoCo and MJWarp, the audit can also test whether native equality or
+  On MuJoCo, MJWarp, and Genesis 1.4.6, the audit can also test whether native equality or
   friction impedance explains a contact-free discrepancy. It first verifies
   the constraint manifold and friction bounds against the IR, then predicts
   a second transient with the observed diagonal impedance but the same

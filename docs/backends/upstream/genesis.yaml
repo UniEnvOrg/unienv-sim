@@ -68,3 +68,10 @@
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: physics.actuator_response.friction_impedance
+  rung: approximated
+  fallback: Audit the drive against both the ideal dry-friction oracle and Genesis's diagonal constraint impedance before accepting a difference.
+  reason: Genesis regularizes dry-friction constraints. On Menagerie Robot Soccer Kit, the canonical velocity delta at 2 ms is about 0.01992 rad/s; Genesis measures 0.03200 rad/s, and the impedance prediction differs from the measurement by at most 1.2e-6 rad/s for its three wheels.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: The engine changes its friction constraint law or the portable contract can author its impedance.
+  probe: null

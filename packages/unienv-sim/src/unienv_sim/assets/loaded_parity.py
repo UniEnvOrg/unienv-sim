@@ -453,11 +453,12 @@ def _regularized_response(rows, mass, damping, friction, projection):
     if (jac[~equality].shape != drag_jac.shape or not np.allclose(jac[~equality], drag_jac, atol=1e-7, rtol=0)
             or not np.allclose(box[~equality], friction[friction > 0.], atol=1e-9, rtol=1e-7)):
         return None
-    inverse = np.linalg.solve(mass, jac.T)
-    hessian = jac @ inverse + np.diag(resistance)
-
     def predict(force, dt):
-        free = np.linalg.solve(mass, force)
+        effective = mass + dt * damping
+        constraint_mass = effective if rows.get('implicit_constraint_mass') else mass
+        inverse = np.linalg.solve(constraint_mass, jac.T)
+        hessian = jac @ inverse + np.diag(resistance)
+        free = np.linalg.solve(constraint_mass, force)
         linear = jac @ free
         forces = np.zeros(len(jac))
         for _ in range(256):
@@ -468,7 +469,7 @@ def _regularized_response(rows, mass, damping, friction, projection):
                 break
         else:
             return None
-        return dt * np.linalg.solve(mass + dt * damping, force + jac.T @ forces)
+        return dt * np.linalg.solve(effective, force + jac.T @ forces)
 
     return predict
 
