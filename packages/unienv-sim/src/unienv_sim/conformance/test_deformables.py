@@ -15,7 +15,7 @@ MESHES = {"rod": Rod(.22, 5), "cloth": ClothGrid((.22, .19), (4, 3)),
 
 
 @pytest.mark.parametrize("kind", tuple(MESHES) + ("liquid", "granular", "snow", "elastoplastic"))
-def test_deformable_l0_round_trip(create_world, physics, kind):
+def test_deformable_l0_round_trip(create_world, sim_backend, physics, kind):
     caps = physics.capabilities
     mesh = kind in MESHES
     if kind not in (caps.deformables if mesh else caps.particles):
@@ -45,7 +45,19 @@ def test_deformable_l0_round_trip(create_world, physics, kind):
         moved[f.PARTICLE_ACTIVE][0, -1] = True
         moved[key][0, -1] = [.4, -.5, 1.1]
         moved[vel][0, -1] = [.03, .02, -.01]
-    world.write_state({"soft": moved}, mask=mask)
+    from unienv_sim.plugins import resolve_component
+
+    component_kind = "Deformables" if mesh else "Particles"
+    assert component_kind in physics.components, f"{kind} needs the {component_kind} component"
+    component = resolve_component(sim_backend, component_kind)(world, "soft_state")
+    if mesh:
+        assert component.rest_geometry("soft").signature == world.rest_geometry("soft").signature
+    component.set("soft", moved, mask=mask)
+    selected = component.get("soft", mask=mask)
+    assert selected.keys() == moved.keys()
+    for field in moved:
+        if mesh or field == f.PARTICLE_ACTIVE:
+            assert_close(selected[field], moved[field], atol=2e-5, rtol=0)
     got = world.state()["soft"]
     for field, value in moved.items():
         assert_close(host(got[field])[:1], expected[field][:1], atol=2e-5, rtol=0)
@@ -164,3 +176,26 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
         assert_close(length.sum(1), rest_length.sum(1), rtol=.12, atol=.003)
     finally:
         world.close()
+
+
+def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path):
+    if "cloth" not in physics.capabilities.deformable_self_collision:
+        pytest.skip("cloth self-collision not declared")
+    first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
+    second = first + [.01, .01, .006]
+    path = tmp_path / "two_layers.npz"
+    np.savez(path, vertices=np.concatenate((first, second)), elements=[[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]])
+    separation = []
+    for enabled in (False, True):
+        sheet = DeformableSpec("sheet", "cloth", path, self_collision=enabled,
+                               material=DeformableMaterial(radius=.008, thickness=.002))
+        world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]))
+        try:
+            initialize(world)
+            for _ in range(round(.03/world.world_timestep)):
+                world.step()
+            z = host(world.state()["sheet"][f.VERTEX_POS])[0, :, 2]
+            separation.append(z[4:].mean() - z[:4].mean())
+        finally:
+            world.close()
+    assert separation[1] > separation[0] + .001
