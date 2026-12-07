@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 
 from ..assets.ir import AssetIR, JointLimits, Link, SCALAR_JOINT_TYPES
-from ..state.kinematics import _unit_axis
+from ..state.kinematics import normalized_joint_axis
 from ..state.layout import joint_reference_position, joint_slices
 
 IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
@@ -68,7 +68,7 @@ class IKModel:
             if moving & (a ^ b):
                 raise ValueError(f"Portable IK does not enforce loop closure {loop.name!r} on a target path")
         joint_limits = position_limits(ir, joints)
-        chain = tuple(replace(j, axis=tuple(_unit_axis(j)), limits=joint_limits.get(j.name, j.limits))
+        chain = tuple(replace(j, axis=tuple(normalized_joint_axis(j)), limits=joint_limits.get(j.name, j.limits))
                       if j.type in SCALAR_JOINT_TYPES else j for j in chain)
         self.ir = AssetIR(ir.name, ir.root, (Link(ir.root), *(Link(j.child) for j in chain)), chain)
         self.bodies, self.offsets = bodies, np.asarray(offsets)

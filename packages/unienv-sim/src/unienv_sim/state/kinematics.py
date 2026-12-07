@@ -14,9 +14,17 @@ def cross(a, b, backend):
     return backend.stack((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), axis=-1)
 
 
-def rotate(q, v, backend):
-    """Rotate 3-vectors by unit wxyz quaternions, broadcasting leading axes."""
+def rotate(q, v, backend=None, *, cross_product=None):
+    """Rotate 3-vectors by unit wxyz quaternions, broadcasting leading axes.
+
+    Portable callers pass a ComputeBackend. An adapter with an optimized
+    cross kernel can supply ``cross_product(a, b)`` instead, provided its
+    leading-axis rules handle the supplied inputs.
+    """
     u = q[..., 1:]
+    if cross_product is not None:
+        t = 2 * cross_product(u, v)
+        return v + q[..., :1] * t + cross_product(u, t)
     t = 2 * cross(u, v, backend)
     return v + q[..., :1] * t + cross(u, t, backend)
 
@@ -80,7 +88,8 @@ def relative_pose(parent, world, backend=NumpyComputeBackend):
     return compose_pose(inv, world, backend)
 
 
-def _unit_axis(joint):
+def normalized_joint_axis(joint):
+    """Normalize the authored joint axis, rejecting a nonfinite or zero length."""
     axis = np.asarray(joint.axis, dtype=float)
     norm = np.linalg.norm(axis)
     if not np.isfinite(norm) or norm == 0:
@@ -94,7 +103,7 @@ def planar_axes(joint):
     Use the coordinate axis least aligned with the normal to construct x;
     ties use the first such coordinate axis, giving a stable right-handed basis.
     """
-    normal = _unit_axis(joint)
+    normal = normalized_joint_axis(joint)
     x = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
     x /= np.linalg.norm(x)
     return x, np.cross(normal, x), normal
@@ -107,7 +116,7 @@ def joint_motion(joint, q, backend, device):
     if kind == "floating":
         return q
     if kind == "prismatic":
-        axis = backend.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
         translation = (q - joint.default_position) * axis
         identity = backend.asarray((1., 0., 0., 0.), dtype=q.dtype, device=device)
         return backend.concat((translation, backend.broadcast_to(identity, (len(q), 4))), axis=-1)
@@ -117,7 +126,7 @@ def joint_motion(joint, q, backend, device):
         half_angle = q[:, 2:3] * .5
         rotation = backend.concat((backend.cos(half_angle), normal * backend.sin(half_angle)), axis=-1)
     elif kind in ("revolute", "continuous"):
-        axis = backend.asarray(_unit_axis(joint), dtype=q.dtype, device=device)
+        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
         half_angle = (q - joint.default_position) * .5
         translation = backend.zeros((len(q), 3), dtype=q.dtype, device=device)
         rotation = backend.concat((backend.cos(half_angle), axis * backend.sin(half_angle)), axis=-1)

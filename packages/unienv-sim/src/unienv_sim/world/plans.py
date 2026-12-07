@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from .lighting import ResolvedLighting
     from .segmentation import SegmentationTable
 
+__all__ = ("Role", "NativePlan", "PhysicsPlan", "RenderPlan", "RenderInputs")
+
 Role = Literal["physics", "render"]
 
 

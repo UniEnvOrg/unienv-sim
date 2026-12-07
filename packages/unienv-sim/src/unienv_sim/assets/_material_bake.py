@@ -7,7 +7,7 @@ import numpy as np
 
 from .cache_store import derived_file
 from .convert import AssetError, Diagnostic, native_exception
-from .ir import _file_hash
+from .ir import file_hash
 
 
 def read_image(ref, resolve):
@@ -84,12 +84,12 @@ def _store_image(image, material, channels, rule, resolve, refs):
     # Only pixel-affecting inputs, including provenance-independent file bytes.
     scalar = (material.base_color, material.metallic, material.roughness, material.emissive,
               material.alpha_mode, material.alpha_cutoff)
-    content = [(key, _file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]
+    content = [(key, file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]
     payload = ['1', pillow_version, sorted(channels), rule, scalar, content]
     digest = sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     def write(path):
         image().save(path, format='PNG', compress_level=1)
-        if content != [(key, _file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]:
+        if content != [(key, file_hash(resolve(ref))) for key in refs if (ref := getattr(material, key))]:
             raise OSError('A material texture changed during baking; retry with stable inputs.')
 
     return str(derived_file('materials', digest, '.png', write))

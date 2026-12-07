@@ -225,3 +225,27 @@ def test_slot_reports_use_ordered_adapter_declarations():
     assert (a.rule_id, a.subject_id, a.consumer, a.role, a.category, a.detail) == (
         'slot.park.filtered', 'slot/blocks', 'plug:physics', 'physics', 'mapped', 'row-local isolation')
     assert (b.rule_id, b.subject_id, b.category, b.detail) == ('slot.reload', 'slot/blocks', 'exact', 'reload')
+
+
+def test_adapter_report_preserves_slot_and_render_decision_order():
+    from unienv_sim import ObjectSlot, ObjectSpec
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    scene = projection_scene('reference.points', ('depth', 'seg_link'))
+    box = asset('box.urdf')
+    scene.slots = [ObjectSlot('slot', [ObjectSpec('first', box), ObjectSpec('second', box)], mode='park')]
+    world = make_world(scene, physics='reference', seed=5, num_envs=2)
+    try:
+        initialize(world)
+        report = world.build_report()
+        assert report['status'] == 'built'
+        assert [(r['rule_id'], r['subject_id'], r['category'], r['consumer']) for r in report['decisions']] == [
+            ('slot.park', 'slot/slot', 'approximated', 'reference:physics'),
+            ('lighting.distant.drop', 'light/key', 'dropped', 'reference.points'),
+            ('lighting.dome.uniform.drop', 'dome', 'dropped', 'reference.points'),
+            ('lighting.background.color.drop', 'background', 'dropped', 'reference.points'),
+        ]
+        assert report['slots']['slot']['fallbacks'] == report['fallbacks'][:1]
+    finally:
+        world.close()

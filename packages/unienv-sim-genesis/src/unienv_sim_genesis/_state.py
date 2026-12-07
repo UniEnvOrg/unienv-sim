@@ -8,8 +8,7 @@ from operator import index as integer_index
 import genesis as gs
 import numpy as np
 import torch
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_interface.space import BoxSpace, DictSpace
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
@@ -17,7 +16,7 @@ from unienv_sim.state.layout import resolve_actuator_ids, slot_asset_key, slot_e
 from unienv_sim.state.slots import (
     assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
 )
-from unienv_sim.state.spaces import deformable_state_space, entity_state_space
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
 from unienv_sim.world import EntityIndex
 from unienv_sim.world.sim_world import ActuatorTargetKind
 
@@ -53,8 +52,8 @@ class StatePacking:
             split = name in self.split_slots
             representative = self.asset_ir(slot_asset_key(name, slot.choices[0].name))
             spaces[name] = schema(None if split else representative)
-            spaces[name][f.SLOT_CHOICE] = BoxSpace(xp, low=0, high=len(slot.choices) - 1, shape=(self.batch_size,),
-                dtype=torch.int32, device=self.device, metadata=metadata("slot_choice", choices=[c.name for c in slot.choices]))
+            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size,
+                                                            backend=xp, device=self.device, dtype=torch.int32)
             index[name] = EntityIndex((), (name,), (), ())
             for i, obj in enumerate(slot.choices):
                 key = slot_asset_key(name, obj.name)
@@ -62,7 +61,7 @@ class StatePacking:
                 if split:
                     sub = slot_entity(name, obj.name)
                     spaces[sub] = schema(self.asset_ir(key))
-                    spaces[sub][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), device=self.device, metadata=metadata("active"))
+                    spaces[sub][f.ACTIVE] = slot_active_space(self.batch_size, backend=xp, device=self.device)
                     if bind is not None:
                         index[sub] = bind.index
                     else:

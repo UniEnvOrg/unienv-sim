@@ -45,6 +45,7 @@ def _disabled(*names):
 
 
 def load_symbol(path):
+    """Import a symbol described by ``module:attribute``."""
     module, sep, attr = path.partition(":")
     if not sep or not attr:
         raise ValueError(f"Expected 'module:attribute', got {path!r}")
@@ -126,10 +127,12 @@ def register(spec: BackendSpec) -> None:
 
 
 def configured_implementation(key):
+    """Return the configured distribution name for a component key, if any."""
     return load_config().get("components", {}).get(key)
 
 
 def select_provider(key, candidates, impl):
+    """Load the single enabled provider; raise ValueError on conflict or a missing explicit request."""
     if impl is not None:
         candidates = [(dist, load) for dist, load in candidates
                       if canonicalize_name(dist) == canonicalize_name(impl)]
@@ -144,6 +147,7 @@ def select_provider(key, candidates, impl):
 
 
 def plugin_entries(group, key=None):
+    """Return enabled entry-point names, distributions and lazy loaders."""
     result = []
     for ep in installed_entries(group, source=metadata.entry_points):
         if key is not None and ep.name != key:

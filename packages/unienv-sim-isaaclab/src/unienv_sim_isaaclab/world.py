@@ -8,14 +8,13 @@ from types import MappingProxyType
 import numpy as np
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
+from unienv_interface.space import BoxSpace, DictSpace
 
 from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose, link_pose_map
-from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.state.spaces import entity_state_space, slot_active_space, slot_choice_space
 from unienv_sim.world.timing import physics_substep
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.plugins.torch_cuda import cuda_metadata
@@ -261,7 +260,7 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         _, links, joints = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            overrides=self._override_plans.get(name, ()))
+            overrides=self.physics_plan.override_bindings.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
@@ -397,7 +396,7 @@ class IsaacWorld(SimWorld, Renderer):
             ir = entry.ir
             bind = self._rigids[name] = Binding(
                 self, entry, self._native_assets[name],
-                overrides=self._override_plans.get(name, ()))
+                overrides=self.physics_plan.override_bindings.get(name, ()))
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)
@@ -405,7 +404,7 @@ class IsaacWorld(SimWorld, Renderer):
                 # A supplied USD may already author native viscous friction.
                 # Clear that channel for a damping value owned by the drive.
                 authored = {j.name for j in ir.movable_joints if j.damping}
-                authored.update(d.target for d in self._override_plans.get(name, ())
+                authored.update(d.target for d in self.physics_plan.override_bindings.get(name, ())
                                 if d.scope == "joint" and d.field == "damping")
                 damping_dofs.extend((bind.joints[j.name][0], 0.) for j in ir.movable_joints
                                     if j.name in bind.drive_damped and j.name in authored)
@@ -429,9 +428,9 @@ class IsaacWorld(SimWorld, Renderer):
         for slot in self.scene.slots:
             split = slot.name in self.split_slots
             space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
-            space[f.SLOT_CHOICE] = BoxSpace(self.backend, shape=(self.batch_size,), low=0, high=len(slot.choices)-1,
-                                           dtype=torch.int32, device=self.device,
-                                           metadata=proprio_metadata(choices=[obj.name for obj in slot.choices]))
+            space[f.SLOT_CHOICE] = slot_choice_space((obj.name for obj in slot.choices), self.batch_size,
+                                                     backend=self.backend, device=self.device, dtype=torch.int32,
+                                                     semantic=False)
             if split:
                 self._index[slot.name] = EntityIndex((), (slot.name,), (), ())
             for obj in slot.choices:
@@ -447,7 +446,7 @@ class IsaacWorld(SimWorld, Renderer):
                                                         tuple(link.name for link in ir.links), (), ())
                     else:
                         self._index[name] = bind.index
-                    variant_space[f.ACTIVE] = BinarySpace(self.backend, (self.batch_size,), device=self.device)
+                    variant_space[f.ACTIVE] = slot_active_space(self.batch_size, backend=self.backend, device=self.device, semantic=False)
                 elif bind is not None:
                     self._index.setdefault(slot.name, bind.index)
         self._space = DictSpace(self.backend, spaces, device=self.device)

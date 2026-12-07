@@ -2,9 +2,9 @@
 
 from collections.abc import Callable
 
-from unienv_interface.space import BinarySpace, BoxSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_interface.space import BoxSpace
 from unienv_sim.state import fields as f
+from unienv_sim.state.spaces import slot_active_space, slot_choice_space
 from unienv_sim.state.layout import split_asset_key
 from unienv_sim.world import EntityIndex
 
@@ -22,14 +22,13 @@ def build_state_spaces(world, make_space: Callable, *, int_dtype, device=None, m
         part = active[name] = next(p for p in parts if p.present)
         space = spaces[name] = make_space(None if split else part)
         index[name] = EntityIndex((), (), (), ()) if split else part.index
-        space[f.SLOT_CHOICE] = BoxSpace(world.backend, low=0, high=len(parts)-1, shape=(world.batch_size,),
-            dtype=int_dtype, device=device,
-            metadata=metadata("slot_choice", choices=[split_asset_key(p.key)[1] for p in parts]))
+        space[f.SLOT_CHOICE] = slot_choice_space((split_asset_key(p.key)[1] for p in parts), world.batch_size,
+                                                 backend=world.backend, device=device, dtype=int_dtype)
         for variant in parts:
             index[variant.key] = variant.index
             if split:
                 sp = spaces[variant.entity] = make_space(variant)
-                sp[f.ACTIVE] = BinarySpace(world.backend, (world.batch_size,), device=device, metadata=metadata("active"))
+                sp[f.ACTIVE] = slot_active_space(world.batch_size, backend=world.backend, device=device)
                 index[variant.entity] = variant.index
         if merge_bounds is not None and not split and f.JOINT_POS in space.keys() and len(parts) > 1:
             old = space[f.JOINT_POS]

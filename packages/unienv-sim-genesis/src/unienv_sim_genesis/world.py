@@ -310,7 +310,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                                        batch_fixed_verts=self.batch_size > 1,
                                        visualization=visual is not None)
                 sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
-                sampled_friction = {b.target for b in self._override_plans.get(key, ())
+                sampled_friction = {b.target for b in self.physics_plan.override_bindings.get(key, ())
                                     if b.scope == "geom" and b.field == "friction"}
                 native, joint_names = self._create_native(morph, name, ir, sampled_friction)
             self._loaded[key] = (native, self._built_asset_irs[key], joint_names)

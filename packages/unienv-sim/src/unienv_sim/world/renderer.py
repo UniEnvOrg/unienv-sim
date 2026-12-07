@@ -31,6 +31,7 @@ class Renderer(RenderInputs, ABC):
     _independent_render_outputs = False
 
     capabilities: RenderCapabilities
+
     def __init__(self, *, num_envs: int, device: Any = None, backend_name: str = ""):
         """Construction of a separate (render-only) instance; fused instances use SimWorld's constructor."""
         self.batch_size = num_envs

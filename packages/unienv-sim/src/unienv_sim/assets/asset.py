@@ -726,7 +726,6 @@ class AssetHandle:
             return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
 
-    _representation = representation_key  # transitional alias for third-party callers
 
     def _result(self, target, proxy):
         native = target.strip().lower().lstrip(".") if target is not None else None

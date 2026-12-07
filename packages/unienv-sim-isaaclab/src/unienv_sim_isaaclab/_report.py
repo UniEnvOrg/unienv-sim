@@ -27,7 +27,7 @@ def physics_decisions(world):
         entity = f"entity/{name}"
         if world._scales.get(name, 1.) != 1.:
             yield item("uniform_scale", entity)
-        dynamics = {field: {draw.target for draw in world._override_plans.get(name, ())
+        dynamics = {field: {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
                             if draw.scope == "joint" and draw.field == field}
                     for field in ("armature", "friction", "damping")}
         for joint in bind.ir.movable_joints:
@@ -41,7 +41,7 @@ def physics_decisions(world):
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
-        for draw in world._override_plans.get(name, ()):
+        for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",
                            "per-substep SI effort on the portable servo law, not an implicit OEM drive")

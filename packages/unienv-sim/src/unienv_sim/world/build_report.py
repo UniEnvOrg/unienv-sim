@@ -80,7 +80,8 @@ def slot_decision(capabilities, backend_name, name, mode):
                              consumer=f"{backend_name}:physics", role="physics")
 
 
-def output_id(camera, output):
+def output_id(camera: str, output: str) -> str:
+    """Stable report subject for a routed camera output."""
     return f"camera/{camera}/{output}"
 
 
@@ -275,7 +276,7 @@ def _record_build_decisions(self, *, full=True):
                          outputs=(f"sensor/{name}",))
     for name, mode in self.slot_modes.items():
         self._parity.add(slot_decision(self.capabilities, self.backend_name, name, mode))
-    for entity, bindings in self._override_plans.items():
+    for entity, bindings in self.physics_plan.override_bindings.items():
         for binding in bindings:
             target = f"{binding.scope}/{binding.target}/{binding.field}"
             self._parity.add(OVERRIDE_RULES.decide("override.native", f"entity/{entity}/override/{target}",

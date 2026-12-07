@@ -13,7 +13,7 @@ class RecordingState:
         scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
         report = self.build_report() if build_report is None else build_report
         physics = scene.physics
-        if options := getattr(self, "_recorded_option_overrides", None):
+        if options := self.physics_plan.recorded_options:
             # A driven replay has no original make_world(options=...) call.
             # Record only the explicit overrides, not the observed defaults.
             key = f"{self.backend_name}:physics"

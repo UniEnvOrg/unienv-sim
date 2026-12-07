@@ -3,7 +3,7 @@
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
+from unienv_interface.space.space_utils.metadata_utils import metadata, proprio_metadata
 
 from . import fields as f
 from .layout import joint_slices, joint_units
@@ -89,3 +89,19 @@ def deformable_state_space(spec, rest, num_envs, *, backend=NumpyComputeBackend,
         leaves[f.PARTICLE_ACTIVE] = BinarySpace(backend, shape=shape[:2], device=device)
     return DictSpace(backend, leaves, device=device, metadata=proprio_metadata(
         rest_geometry=rest.signature, representation=spec.representation, particle_kind=spec.particle_kind if particles else None))
+
+
+def slot_choice_space(choices, num_envs, *, backend, device=None, dtype=None, semantic=True):
+    """Schema for one packed integral choice per row, in authored option order."""
+    choices = list(choices)
+    info = metadata("slot_choice", choices=choices) if semantic else proprio_metadata(choices=choices)
+    dtype = backend.int32 if dtype is None else dtype
+    return BoxSpace(backend, low=0, high=len(choices) - 1, shape=(num_envs,),
+                    dtype=dtype, device=device, metadata=info)
+
+
+def slot_active_space(num_envs, *, backend, device=None, semantic=True):
+    """Schema for the packed active flag on a separately addressable variant."""
+    if semantic:
+        return BinarySpace(backend, (num_envs,), device=device, metadata=metadata("active"))
+    return BinarySpace(backend, (num_envs,), device=device)

@@ -222,10 +222,10 @@ def build_evidence(world):
 
     rendered = {f"{backend}.{variant}": {"sections": sections, "effective":
                 effective(world.render_pipeline._renderer_for((backend, variant))).get("render", {}).get(variant, {})}
-                for (backend, variant), sections in getattr(world, "_render_option_sections", {}).items()}
+                for (backend, variant), sections in world.physics_plan.render_sections.items()}
     applied = {key for row in rendered.values() for key, status in row["sections"].items() if status == "applied"}
     return {"physics": {"backend": world.backend_name,
-                        "sections": getattr(world, "_physics_option_sections", {}),
+                        "sections": world.physics_plan.physics_sections,
                         "effective": effective(world).get("physics", {})},
             "render": {"variants": rendered, "sections": {key: "applied" if key in applied else "not applied"
                                                             for key in world.scene.render.backends}}}

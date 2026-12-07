@@ -380,6 +380,3 @@ def file_hash(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-_file_hash = file_hash  # transitional alias for tools importing the old name

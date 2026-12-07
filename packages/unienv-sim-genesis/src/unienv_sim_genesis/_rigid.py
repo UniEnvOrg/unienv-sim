@@ -5,16 +5,17 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from math import inf
+from functools import partial
 
 import genesis as gs
 import torch
 from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
 
 
-def rotate(q, v):
-    cross = 2 * torch.linalg.cross(q[..., 1:], v)
-    return v + q[..., :1] * cross + torch.linalg.cross(q[..., 1:], cross)
+# These callers already share tensor rank: retain the single Torch cross kernel.
+rotate = partial(rotate_vectors, cross_product=torch.linalg.cross)
 
 
 def limit(*bounds):
@@ -30,7 +31,7 @@ class RigidBinding:
         self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in f.ACTUATOR_TARGET_FIELDS.values()} if ir.actuators else {}
         self.joint_dofs = {name: tuple(dofs) for name, (_, dofs) in starts.items()}
         self.drive_overrides = {}
-        sampled_kp = {b.target for b in world._override_plans.get(asset_key, ())
+        sampled_kp = {b.target for b in world.physics_plan.override_bindings.get(asset_key, ())
                       if b.scope == "actuator" and b.field == "kp"}
         self._q_offset = self.world._zeros((native.n_dofs,))
         scalar = [(native.get_joint(joint.name).qs_idx_local[0], dofs[0])

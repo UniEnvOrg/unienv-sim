@@ -5,8 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_interface.space import BoxSpace, DictSpace
 
 from ..assets.asset import Asset, AssetHandle
 from ..assets.ir import AssetIR, Box
@@ -16,7 +15,7 @@ from ..state.arrays import to_numpy
 from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
-from ..state.spaces import entity_state_space
+from ..state.spaces import entity_state_space, slot_active_space, slot_choice_space
 from ..world import EntityIndex, Renderer, SimWorld
 from ..world.segmentation import SEG_OUTPUTS
 from .spec import BACKEND, CAMERA
@@ -241,14 +240,12 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                   for entity, ir in rigid.items()}
         self._variant_owner = {}
         for name, slot in self._slots.items():
-            spaces[name][f.SLOT_CHOICE] = BoxSpace(xp, low=0, high=len(slot.choices) - 1,
-                                                   shape=(self.batch_size,), dtype=xp.int32,
-                                                   metadata=metadata("slot_choice", choices=[c.name for c in slot.choices]))
+            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size, backend=xp)
             if name in self.split_slots:
                 for obj in slot.choices:
                     entity = slot_entity(name, obj.name)
                     self._variant_owner[entity] = name
-                    spaces[entity][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), metadata=metadata("active"))
+                    spaces[entity][f.ACTIVE] = slot_active_space(self.batch_size, backend=xp)
             elif len(slot.choices) > 1 and f.JOINT_POS in spaces[name].keys():
                 old = spaces[name][f.JOINT_POS]
                 variants = [entity_state_space(self.asset_ir(slot_asset_key(name, c.name)), self.batch_size,

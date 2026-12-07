@@ -152,22 +152,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def slot_modes(self):
         return self.physics_plan.slot_modes
 
-    @property
-    def _override_plans(self):
-        return self.physics_plan.override_bindings
-
-    @property
-    def _recorded_option_overrides(self):
-        return self.physics_plan.recorded_options
-
-    @property
-    def _physics_option_sections(self):
-        return self.physics_plan.physics_sections
-
-    @property
-    def _render_option_sections(self):
-        return self.physics_plan.render_sections
-
     def _adopt_ledger(self, ledger):
         self._parity = ledger
         self._plan_deformables()
@@ -370,14 +354,14 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""
-        if not self._override_plans.get(asset_key):
+        if not self.physics_plan.override_bindings.get(asset_key):
             return
         values = sample.values.get(asset_key, {})
         if "/" in asset_key and not values:
             slot, choice = asset_key.split("/", 1)
             values = sample.values.get(slot, {}).get("choices", {}).get(choice, {})
         if "overrides" in values:
-            for binding in self._override_plans[asset_key]:
+            for binding in self.physics_plan.override_bindings[asset_key]:
                 yield binding, binding.value(values["overrides"])
 
     def _configure_slot_layouts(self, split):

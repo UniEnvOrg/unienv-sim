@@ -45,3 +45,20 @@ def test_restitution_math_preserves_float_arrays():
     restored = restitution_coefficient(ratio, np.sqrt(1 - ratio**2), exp=np.exp)
     assert restored.dtype == coefficient.dtype
     np.testing.assert_allclose(restored, coefficient, rtol=3e-5)
+
+
+def test_rotate_accepts_a_native_cross_kernel_without_converting_arrays():
+    from unienv_sim.state.kinematics import rotate
+
+    q = np.array([[0., 0., 0., 1.]], dtype=np.float32)
+    v = np.array([[1., 2., 3.]], dtype=np.float32)
+    turns = []
+
+    def kernel(a, b):
+        turns.append((a.shape, b.shape))
+        return np.cross(a, b)
+
+    result = rotate(q, v, cross_product=kernel)
+    assert turns == [((1, 3), (1, 3)), ((1, 3), (1, 3))]
+    assert result.dtype == np.float32
+    np.testing.assert_array_equal(result, [[-1., -2., 3.]])

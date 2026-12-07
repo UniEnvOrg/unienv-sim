@@ -205,11 +205,15 @@ def _rig_rules(lighting, caps):
 
 
 def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "") -> list[FallbackItem]:
-    """Describe required fallbacks without opening textures or sampling distributions."""
-    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env, consumer)
+    """Describe required fallbacks without opening textures or sampling distributions.
+
+    The capability declaration alone drives the decision; consumer is retained
+    for callers that share their evaluation and selection arguments.
+    """
+    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env)
 
 
-def _rule_items(lighting, caps, rules, per_env, consumer, *, converted_row=None):
+def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
     items: list[FallbackItem] = []
 
     def block(part, subject_id, fields, subject=None):
@@ -339,7 +343,7 @@ def _ignore(item):
     pass
 
 
-def _apply(lighting, caps, *, report=None, consumer=""):
+def _apply(lighting, caps, *, report=None):
     profile = _cache_profile(caps)
     rules = _rig_rules(lighting, caps)
     lights = []
@@ -364,7 +368,7 @@ def _apply(lighting, caps, *, report=None, consumer=""):
                 lights.append(light)
         # Native capacity, shadow and dome decisions are refined after the
         # texture key and the actual row's relative brightness are known.
-        report.extend(item for item in _rule_items(lighting, caps, rules, False, "", converted_row=converted)
+        report.extend(item for item in _rule_items(lighting, caps, rules, False, converted_row=converted)
                       if item.subject_id != "dome" or item.rule_id not in {
                           "lighting.shadows", "lighting.dome.ambient", "lighting.dome.key", "lighting.dome.ambient+key"})
     background = rules.sky
@@ -456,7 +460,7 @@ class ResolvedLighting:
         lighting = sampled_lighting(self.selection.value, values, row)
         if self.backdrop_background is not None:
             lighting = replace(lighting, background=self.backdrop_background)
-        return _apply(lighting, caps, report=report, consumer=self.selection.consumer)
+        return _apply(lighting, caps, report=report)
 
     @cached_property
     def resamples(self) -> bool:
@@ -481,7 +485,7 @@ class ResolvedLighting:
             lighting = sampled_lighting(self.selection.value, values, row)
             if self.backdrop_background is not None:
                 lighting = replace(lighting, background=self.backdrop_background)
-            _apply(lighting, self.capabilities, report=items, consumer=self.selection.consumer)
+            _apply(lighting, self.capabilities, report=items)
             for item in items:
                 traced.setdefault((item.rule_id, item.subject_id), replace(item, consumer=self.selection.consumer))
         return tuple(traced.values())
