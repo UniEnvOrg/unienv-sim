@@ -105,6 +105,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._park_bounds = None
         self._park_plan = {}
         self._park_target = None
+        self._park_batch = None
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
@@ -182,6 +183,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._park_bounds = None
         self._park_plan = {}
         self._park_target = None
+        self._park_batch = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -395,8 +397,37 @@ class GenesisWorld(SimWorld, Renderer):
         for name, choice, cols, park in groups:
             target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
         self._park_target = target
+        # Only combine repins if every row was going to have its contacts
+        # invalidated anyway, and no unrelated body can be woken. Read/write
+        # just the candidate coordinates through the public rigid solver API.
+        entries = [item for plan in self._park_plan.values() for item in plan]
+        self._park_batch = None
+        if (self.device.type != "cuda" or self._scene.options.rigid.use_hibernation
+                or not entries or not all(len(bind.root_dofs) for _, bind, _, _ in entries)
+                or not any(sum(len(item[2]) for item in plan) >= self.batch_size for plan in self._park_plan.values())):
+            return
+        qs, dofs, slices = [], [], []
+        for _, bind, rows, pose in entries:
+            q_width = len(bind._park_columns)
+            v_width = bind.native.n_dofs
+            slices.append((bind, rows, pose, slice(len(qs), len(qs) + q_width), slice(len(dofs), len(dofs) + v_width)))
+            qs.extend(bind._park_columns)
+            dofs.extend(range(bind.native.dof_start, bind.native.dof_end))
+        self._park_batch = tuple(qs), tuple(dofs), slices
 
     def _repin_slots(self):
+        if self._park_batch is not None:
+            qs, dofs, slices = self._park_batch
+            solver = self._scene.rigid_solver
+            qpos, velocity = solver.get_qpos(qs), solver.get_dofs_velocity(dofs)
+            for bind, rows, pose, qslice, vslice in slices:
+                if len(bind.qs):
+                    pose = torch.cat((pose, bind.saved[f.JOINT_POS][rows]), dim=-1)
+                qpos[rows, qslice] = pose
+                velocity[rows, vslice] = 0.
+            solver.set_dofs_velocity(velocity, dofs, skip_forward=True)
+            solver.set_qpos(qpos, qs)
+            return
         for plan in self._park_plan.values():
             for _, bind, rows, pose in plan:
                 bind.repin(rows, pose)

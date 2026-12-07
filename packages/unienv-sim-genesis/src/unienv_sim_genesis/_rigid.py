@@ -66,6 +66,7 @@ class Rigid:
         self._write_root_and_joints_vel = torch.cat((self._root_dofs_global, self._dofs_global))
         self._park_qs = torch.cat((self.root_qs, self.qs))
         self._park_qs_global = self._park_qs + native.q_start
+        self._park_columns = tuple(self._park_qs_global.tolist())
         self.index = EntityIndex(tuple(starts), tuple(link.name for link in ir.links), tuple(joint_ids),
                                  tuple(link.idx for link in self.links))
         self.targets = {key: world._zeros((world.batch_size, len(ir.actuators))) for key in TARGETS.values()} if ir.actuators else {}

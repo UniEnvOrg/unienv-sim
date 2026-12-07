@@ -169,3 +169,28 @@ def test_authored_sph_dam_break_spreads():
     front = trace("genesis", "dam_break", material_for("dam_break"), device=_device())[:, 0]
     assert np.isfinite(front).all()
     assert front[-1] > .35  # metres, not just a few particles falling vertically
+
+
+def test_build_particle_bounds_match_materialized_state():
+    pytest.importorskip("genesis")
+    from types import SimpleNamespace
+
+    from unienv_sim.assets.deformables import initial_deformable_state
+    from unienv_sim_genesis._soft import _particle_bounds
+
+    rng = np.random.default_rng(246)
+    vertices = rng.normal(size=(120, 3))
+    poses = rng.normal(size=(350, 7))  # crosses the rotation scratch boundary
+    poses[:, 3:] /= np.linalg.norm(poses[:, 3:], axis=-1, keepdims=True)
+    spec = _particle("mpm")
+    # Include the padding and inactive points that the builder must ignore.
+    for n, authored in [(0, 80), (80, 96)]:
+        from dataclasses import replace
+
+        sampled = initial_deformable_state(replace(spec, max_particles=256, initial_particles=n),
+                                          SimpleNamespace(vertices=vertices[:authored]), poses)
+        active = sampled[f.PARTICLE_ACTIVE]
+        points = sampled[f.PARTICLE_POS][active] if n else poses[:, :3]
+        lo, hi = _particle_bounds(vertices[:n], poses)
+        np.testing.assert_array_equal(lo, points.min(0))
+        np.testing.assert_array_equal(hi, points.max(0))
