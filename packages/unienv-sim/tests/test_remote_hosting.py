@@ -347,9 +347,15 @@ def test_hosted_mujoco_components_and_placement():
 
 
 def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch):
+    from unienv_sim import Asset, RobotSpec
+    from unienv_sim.assets.ir import AssetIR, Joint, Link
     from unienv_sim.remote import HostCallUncertain
 
-    world = make_world(arm_scene(), physics="reference", physics_host=HostConfig(), num_envs=2)
+    # This is a transport test with the reference backend, not an MJCF import test.
+    ir = AssetIR("arm", "base", (Link("base"), Link("upper"), Link("tip")),
+                 (Joint("shoulder", "revolute", "base", "upper"), Joint("elbow", "revolute", "upper", "tip")))
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset(ir))])
+    world = make_world(scene, physics="reference", physics_host=HostConfig(), num_envs=2)
     try:
         initialize(world)
         before = world.record_state(level="L1")

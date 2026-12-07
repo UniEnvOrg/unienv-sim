@@ -41,5 +41,6 @@ BACKEND = BackendSpec(
         graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),
+    native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
 )

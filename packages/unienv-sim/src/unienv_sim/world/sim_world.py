@@ -235,11 +235,32 @@ class SimWorld(World, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
+    def recorded_scene(self, *, build_report=None):
+        """Snapshot of the authored scene plus native settings observed at build."""
+        from dataclasses import replace
+
+        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
+        report = self.build_report() if build_report is None else build_report
+        physics = scene.physics
+        if options := getattr(self, "_recorded_option_overrides", None):
+            # A driven replay has no original make_world(options=...) call.
+            # Record only the explicit overrides, not the observed defaults.
+            key = f"{self.backend_name}:physics"
+            section = dict(physics.backends.get(key, {}))
+            for group, value in options.items():
+                base = section.get(group, {})
+                section[group] = ({**base, **value} if isinstance(base, Mapping) and isinstance(value, Mapping) else value)
+            physics = replace(physics, backends={**physics.backends, key: section})
+        return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
+
     def build_report(self):
-        """JSON-compatible native element, sensor and deformable dispositions."""
+        """JSON-compatible native option, element, sensor, and deformable build evidence."""
         from copy import deepcopy
 
-        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        from .native_options import build_evidence
+
+        report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
+                  "native_options": build_evidence(self)}
         if self.render_pipeline is not None and (fallbacks := self.render_pipeline.render_fallback_report()):
             report["render_fallbacks"] = fallbacks
         if self.backend_name in {"mujoco", "mjwarp", "mjx"} and self.slot_modes:

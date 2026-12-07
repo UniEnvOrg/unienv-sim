@@ -1,0 +1,1015 @@
+{
+  "backend": "genesis",
+  "physics": {
+    "coupler": {
+      "fem_mpm": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.fem_mpm.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "fem_sph": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.fem_sph.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "mpm_pbd": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.mpm_pbd.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "mpm_sph": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.mpm_sph.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "rigid_fem": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.rigid_fem.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "rigid_mpm": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.rigid_mpm.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "rigid_pbd": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.rigid_pbd.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "rigid_sph": {
+        "default": true,
+        "description": "Genesis LegacyCouplerOptions.rigid_sph.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      }
+    },
+    "fem": {
+      "damping": {
+        "default": 0.0,
+        "description": "Genesis FEMOptions.damping.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "damping_alpha": {
+        "default": 0.5,
+        "description": "Genesis FEMOptions.damping_alpha.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "damping_beta": {
+        "default": 0.0005,
+        "description": "Genesis FEMOptions.damping_beta.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "dt": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis FEMOptions.dt.",
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps."
+      },
+      "enable_vertex_constraints": {
+        "default": false,
+        "description": "Genesis FEMOptions.enable_vertex_constraints.",
+        "needs_rebuild": true,
+        "reserved": "Core derives this from batching, overrides or attachment requirements.",
+        "type": "boolean"
+      },
+      "gravity": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis FEMOptions.gravity.",
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends."
+      },
+      "linesearch_c": {
+        "default": 0.0001,
+        "description": "Genesis FEMOptions.linesearch_c.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "linesearch_tau": {
+        "default": 0.5,
+        "description": "Genesis FEMOptions.linesearch_tau.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "n_linesearch_iterations": {
+        "default": 0,
+        "description": "Genesis FEMOptions.n_linesearch_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "n_newton_iterations": {
+        "default": 1,
+        "description": "Genesis FEMOptions.n_newton_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "n_pcg_iterations": {
+        "default": 500,
+        "description": "Genesis FEMOptions.n_pcg_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "newton_dx_threshold": {
+        "default": 1e-06,
+        "description": "Genesis FEMOptions.newton_dx_threshold.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "pcg_threshold": {
+        "default": 1e-06,
+        "description": "Genesis FEMOptions.pcg_threshold.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "use_implicit_solver": {
+        "default": false,
+        "description": "Genesis FEMOptions.use_implicit_solver.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      }
+    },
+    "mpm": {
+      "dt": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis MPMOptions.dt.",
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps."
+      },
+      "enable_CPIC": {
+        "default": false,
+        "description": "Genesis MPMOptions.enable_CPIC.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "gravity": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis MPMOptions.gravity.",
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends."
+      },
+      "grid_density": {
+        "default": 64.0,
+        "description": "Genesis MPMOptions.grid_density.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "lower_bound": {
+        "default": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "description": "Genesis MPMOptions.lower_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "particle_size": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": 0.01,
+        "description": "Genesis MPMOptions.particle_size.",
+        "needs_rebuild": true
+      },
+      "upper_bound": {
+        "default": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "description": "Genesis MPMOptions.upper_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      }
+    },
+    "pbd": {
+      "dt": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis PBDOptions.dt.",
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps."
+      },
+      "gravity": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis PBDOptions.gravity.",
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends."
+      },
+      "hash_grid_cell_size": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": 0.0125,
+        "description": "Genesis PBDOptions.hash_grid_cell_size.",
+        "needs_rebuild": true
+      },
+      "hash_grid_res": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis PBDOptions.hash_grid_res.",
+        "needs_rebuild": true
+      },
+      "lower_bound": {
+        "default": [
+          -100.0,
+          -100.0,
+          0.0
+        ],
+        "description": "Genesis PBDOptions.lower_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "max_bending_solver_iterations": {
+        "default": 1,
+        "description": "Genesis PBDOptions.max_bending_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_density_solver_iterations": {
+        "default": 1,
+        "description": "Genesis PBDOptions.max_density_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_stretch_solver_iterations": {
+        "default": 4,
+        "description": "Genesis PBDOptions.max_stretch_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_viscosity_solver_iterations": {
+        "default": 1,
+        "description": "Genesis PBDOptions.max_viscosity_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_volume_solver_iterations": {
+        "default": 1,
+        "description": "Genesis PBDOptions.max_volume_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "particle_size": {
+        "default": 0.01,
+        "description": "Genesis PBDOptions.particle_size.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "upper_bound": {
+        "default": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "description": "Genesis PBDOptions.upper_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      }
+    },
+    "rigid": {
+      "IK_max_targets": {
+        "default": 6,
+        "description": "Genesis RigidOptions.IK_max_targets.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "batch_dofs_info": {
+        "default": false,
+        "description": "Genesis RigidOptions.batch_dofs_info.",
+        "needs_rebuild": true,
+        "reserved": "Core derives this from batching, overrides or attachment requirements.",
+        "type": "boolean"
+      },
+      "batch_joints_info": {
+        "default": false,
+        "description": "Genesis RigidOptions.batch_joints_info.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "batch_links_info": {
+        "default": false,
+        "description": "Genesis RigidOptions.batch_links_info.",
+        "needs_rebuild": true,
+        "reserved": "Core derives this from batching, overrides or attachment requirements.",
+        "type": "boolean"
+      },
+      "box_box_detection": {
+        "default": false,
+        "description": "Genesis RigidOptions.box_box_detection.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "broadphase_traversal": {
+        "anyOf": [
+          {
+            "description": "Strategy for broad-phase collision detection in the rigid solver.\n\nBroad-phase quickly eliminates geometry pairs that cannot collide before the more expensive narrow-phase runs.\n\nAt init time, geometry pairs that can never collide are filtered out (same-link, fixed-vs-fixed, contype/conaffinity\nmismatch, etc.), producing a list of *valid pairs*. The geometries of a link keep their pose in the link, so the\nlinks are swept first, each with the box bounding all its geometries, and the geometry pairs are only tested under\nthe link pairs whose boxes overlap. The two strategies differ in how they sweep the links each step:\n\nAttributes\n----------\nSAP : str\n    Sweep-and-prune. Sorts the link boxes along one axis then only checks the link pairs that overlap on that axis.\n    The sort and sweep are single-threaded per environment, which uses GPU cores poorly when there are few\n    environments. The boxes stay nearly sorted from one step to the next, so the sort usually runs in near-linear\n    time, up to O(n_links^2) after a large reordering, and the sweep checks the k link pairs overlapping along\n    the axis.\nALL_VS_ALL : str\n    Checks every valid link pair every step, in parallel across GPU threads. The cost per step grows with the number\n    of valid link pairs, which grows quadratically with the number of independent bodies in the scene. With\n    heterogeneous entities, every environment also checks the link pairs of the variants it does not carry.\n\nNotes\n-----\n``RigidOptions.broadphase_traversal`` defaults to ``None``, which lets the solver choose automatically:\n\n- **CPU backend** -> ``SAP`` (sequential sweep is efficient on CPU).\n- **GPU backend** -> ``ALL_VS_ALL`` (parallel pair checking is faster).\n- **GPU with heterogeneous entities** -> ``SAP`` (the links of the variants an environment does not carry have\n  empty boxes, which yield no candidate pair).",
+            "enum": [
+              "SAP",
+              "ALL_VS_ALL"
+            ],
+            "type": "string"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.broadphase_traversal.",
+        "needs_rebuild": true
+      },
+      "constraint_solver": {
+        "default": "Newton",
+        "description": "Genesis RigidOptions.constraint_solver.",
+        "enum": [
+          "CG",
+          "Newton"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "constraint_timeconst": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": 0.01,
+        "description": "Genesis RigidOptions.constraint_timeconst.",
+        "needs_rebuild": true
+      },
+      "contact_pruning_tolerance": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": 0.02,
+        "description": "Genesis RigidOptions.contact_pruning_tolerance.",
+        "needs_rebuild": true
+      },
+      "contact_resolution": {
+        "anyOf": [
+          {
+            "description": "How a contact's normal force and friction force are resolved against each other.\n\n'convex' poses the whole contact as a single smooth convex cost and lets the solver trade the normal residual\nagainst the tangential one. Because the friction limit mu * f_n bounds the pair jointly, a contact sliding fast\nenough that its friction rows demand more force than the cone allows can be answered by raising f_n instead: a body\nlaunched horizontally then lifts off a flat floor, by more the faster it slides. In exchange the whole problem stays\none convex program, which converges predictably on stiff articulated chains and high mass ratios.\n\n'signorini' bounds friction against the normal force the contact has actually developed, so that force is set by the\ncontact's own normal state rather than by tangential demand, and sliding can never inflate it - a sliding body\ndecelerates at mu * g and stays down at any speed. Contacts are resolved by successive approximation, costing extra\nsolver iterations and giving up the single-convex-program guarantee. Prefer it whenever sliding contact matters;\nchoose 'convex' for parity with engines built on that formulation, or if a stiff scene converges better under it.\n\n'signorini' requires the elliptic friction cone, whose rows separate into a normal row and a friction disc - the\npyramidal cone mixes the normal direction into every row and admits no such split - and the Newton constraint\nsolver, the only one that reaches the fixed point of the resulting successive approximation. It implements the\nCoulomb complementarity problem eq. (C.22) of Alexis Duburcq, \"Learning and Optimization of the Locomotion with an\nExoskeleton for Paraplegic People\", PhD thesis, Universite Paris Sciences et Lettres, 2022 (HAL tel-04166955),\nAppendix C, whose Signorini condition is what forbids the normal force from absorbing tangential demand.",
+            "enum": [
+              "convex",
+              "signorini"
+            ],
+            "type": "string"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.contact_resolution.",
+        "needs_rebuild": true
+      },
+      "disable_constraint": {
+        "default": false,
+        "description": "Genesis RigidOptions.disable_constraint.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "dt": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.dt.",
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps."
+      },
+      "enable_adjacent_collision": {
+        "default": false,
+        "description": "Genesis RigidOptions.enable_adjacent_collision.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_collision": {
+        "default": true,
+        "description": "Genesis RigidOptions.enable_collision.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_contact_patch": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.enable_contact_patch.",
+        "needs_rebuild": true
+      },
+      "enable_joint_limit": {
+        "default": true,
+        "description": "Genesis RigidOptions.enable_joint_limit.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_mujoco_compatibility": {
+        "default": false,
+        "description": "Genesis RigidOptions.enable_mujoco_compatibility.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_multi_contact": {
+        "default": true,
+        "description": "Genesis RigidOptions.enable_multi_contact.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_neutral_collision": {
+        "default": false,
+        "description": "Genesis RigidOptions.enable_neutral_collision.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_rolling_friction": {
+        "default": false,
+        "description": "Genesis RigidOptions.enable_rolling_friction.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_self_collision": {
+        "default": true,
+        "description": "Genesis RigidOptions.enable_self_collision.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_torsional_friction": {
+        "default": false,
+        "description": "Genesis RigidOptions.enable_torsional_friction.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "friction_cone": {
+        "default": "pyramidal",
+        "description": "Contact friction cone model, trading numerical robustness for physical accuracy.\n\n'pyramidal' (the default) approximates the friction cone by a pyramid: robust and easy to solve, but the\napproximation makes friction anisotropic (the effective limit depends on the sliding direction). 'elliptic' is\nthe exact cone: friction is isotropic and bounded by its true Euclidean limit sqrt(f_t1^2 + f_t2^2) <= mu * f_n\nin every direction, and with a high 'impratio' it holds resting stacks without the slow tangential creep of\nregularized friction, in return for being harder to solve and more sensitive numerically. Prefer pyramidal for\nrobustness; choose elliptic when isotropic friction or firm static friction matters - e.g. objects that must stay\nput at rest instead of slowly creeping.",
+        "enum": [
+          "pyramidal",
+          "elliptic"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "gravity": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.gravity.",
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends."
+      },
+      "hibernation_thresh_vel": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.hibernation_thresh_vel.",
+        "needs_rebuild": true
+      },
+      "impratio": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.impratio.",
+        "needs_rebuild": true
+      },
+      "integrator": {
+        "default": "approximate_implicitfast",
+        "description": "Genesis RigidOptions.integrator.",
+        "enum": [
+          "Euler",
+          "implicitfast",
+          "approximate_implicitfast"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "iterations": {
+        "default": 25,
+        "description": "Genesis RigidOptions.iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ls_iterations": {
+        "default": 50,
+        "description": "Genesis RigidOptions.ls_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ls_tolerance": {
+        "default": 0.01,
+        "description": "Genesis RigidOptions.ls_tolerance.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "max_collision_pairs": {
+        "default": 150,
+        "description": "Genesis RigidOptions.max_collision_pairs.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_contacts": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.max_contacts.",
+        "needs_rebuild": true
+      },
+      "max_dynamic_constraints": {
+        "default": 8,
+        "description": "Genesis RigidOptions.max_dynamic_constraints.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "multiplier_collision_broad_phase": {
+        "default": 8,
+        "description": "Genesis RigidOptions.multiplier_collision_broad_phase.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "noslip_iterations": {
+        "default": 0,
+        "description": "Genesis RigidOptions.noslip_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "noslip_tolerance": {
+        "default": 1e-06,
+        "description": "Genesis RigidOptions.noslip_tolerance.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "sparse_solve": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.sparse_solve.",
+        "needs_rebuild": true
+      },
+      "tolerance": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.tolerance.",
+        "needs_rebuild": true
+      },
+      "use_gjk_collision": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis RigidOptions.use_gjk_collision.",
+        "needs_rebuild": true
+      },
+      "use_hibernation": {
+        "default": false,
+        "description": "Genesis RigidOptions.use_hibernation.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      }
+    },
+    "sim": {
+      "dt": {
+        "default": 0.01,
+        "description": "Genesis SimOptions.dt.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps.",
+        "type": "number"
+      },
+      "gravity": {
+        "default": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "description": "Genesis SimOptions.gravity.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends.",
+        "type": "array"
+      },
+      "requires_grad": {
+        "default": false,
+        "description": "Genesis SimOptions.requires_grad.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "substeps": {
+        "default": 1,
+        "description": "Genesis SimOptions.substeps.",
+        "needs_rebuild": true,
+        "reserved": "Use the top-level backend substeps; core accounts for them in the control period.",
+        "type": "integer"
+      }
+    },
+    "sph": {
+      "dt": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis SPHOptions.dt.",
+        "needs_rebuild": true,
+        "reserved": "Derived from the scene control period and top-level timestep/substeps."
+      },
+      "gravity": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis SPHOptions.gravity.",
+        "needs_rebuild": true,
+        "reserved": "Set PhysicsSpec.gravity instead; it is shared by all backends."
+      },
+      "hash_grid_cell_size": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": 0.04,
+        "description": "Genesis SPHOptions.hash_grid_cell_size.",
+        "needs_rebuild": true
+      },
+      "hash_grid_res": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Genesis SPHOptions.hash_grid_res.",
+        "needs_rebuild": true
+      },
+      "lower_bound": {
+        "default": [
+          -100.0,
+          -100.0,
+          0.0
+        ],
+        "description": "Genesis SPHOptions.lower_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      },
+      "max_density_error_percent": {
+        "default": 0.05,
+        "description": "Genesis SPHOptions.max_density_error_percent.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "max_density_solver_iterations": {
+        "default": 100,
+        "description": "Genesis SPHOptions.max_density_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "max_divergence_error": {
+        "default": 0.1,
+        "description": "Genesis SPHOptions.max_divergence_error.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "max_divergence_solver_iterations": {
+        "default": 100,
+        "description": "Genesis SPHOptions.max_divergence_solver_iterations.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "particle_size": {
+        "default": 0.02,
+        "description": "Genesis SPHOptions.particle_size.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "pressure_solver": {
+        "default": "WCSPH",
+        "description": "Genesis SPHOptions.pressure_solver.",
+        "enum": [
+          "WCSPH",
+          "DFSPH"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "upper_bound": {
+        "default": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "description": "Genesis SPHOptions.upper_bound.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "needs_rebuild": true,
+        "type": "array"
+      }
+    }
+  },
+  "physics_adapter_keys": [
+    "logging_level",
+    "nyx_denoise",
+    "nyx_spp",
+    "substeps",
+    "timestep"
+  ],
+  "schema_version": 1,
+  "versions": {
+    "genesis-world": "1.4.6"
+  }
+}

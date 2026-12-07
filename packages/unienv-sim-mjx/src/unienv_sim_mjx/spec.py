@@ -19,5 +19,6 @@ BACKEND = BackendSpec(
         components={kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties")},
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),
+    native_options_schema="unienv_sim_mjx:native_options_mjx.json",
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
 )

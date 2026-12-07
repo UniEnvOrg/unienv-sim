@@ -11,6 +11,7 @@ from .spec import (
     ObjectSlot,
     ObjectSpec,
     PhysicsSpec,
+    RenderSpec,
     RobotSpec,
     SplatSpec,
 )
@@ -60,7 +61,7 @@ class SceneContributions:
         self._frozen = False
         self._locations = {}
         self._edited_by = set()
-        self._owners = {name: _owner(scene.owners.get(name, "base")) for name in ("_lighting", "_physics")}
+        self._owners = {name: _owner(scene.owners.get(name, "base")) for name in ("_lighting", "_physics", "_render")}
         for group in _GROUPS:
             setattr(self._spec, group, tuple(getattr(self._spec, group)))
             for element in getattr(self._spec, group):
@@ -71,7 +72,7 @@ class SceneContributions:
         return self._frozen
 
     def __getattr__(self, name):
-        if name in {*_GROUPS, "lighting", "physics", "control_dt", "metadata"}:
+        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata"}:
             return _detach(getattr(self._spec, name))
         raise AttributeError(name)
 
@@ -160,6 +161,11 @@ class SceneContributions:
         owner = self._check("_physics", owner)
         self._spec.physics = _detach(physics)
         self._owners["_physics"] = owner
+
+    def set_render(self, render: RenderSpec, *, owner="base"):
+        owner = self._check("_render", owner)
+        self._spec.render = _detach(render)
+        self._owners["_render"] = owner
 
     def add_robot(self, element, *, owner="base"):
         self._add(element, owner, "robots")

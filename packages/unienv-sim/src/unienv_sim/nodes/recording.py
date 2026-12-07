@@ -61,9 +61,10 @@ def _build_metadata(world):
         for backend, (_, visual) in pipe._assets.items():
             if not any(key.startswith(f"{backend}.") for key in manifests["render"]):
                 manifests["render"][backend] = {name: _asset_record(handle) for name, handle in visual.items()}
-    scene = world.scene.snapshot() if hasattr(world.scene, "snapshot") else world.scene
+    build_report = world.build_report()
+    scene = world.recorded_scene(build_report=build_report)
     return {"schema_version": SCHEMA_VERSION, "scene": scene.to_dict(), "core_version": __version__,
-            "backends": roles, "backend_versions": versions, "build_report": world.build_report(),
+            "backends": roles, "backend_versions": versions, "build_report": build_report,
             "asset_selections": world.asset_report(), "assets": manifests, "slot_modes": world.slot_modes,
             "lighting": pipe.lighting_report() if pipe else {},
             "timing": {"control_dt": scene.control_dt, "world_dt": world.world_timestep}, "owners": scene.owners}

@@ -50,5 +50,6 @@ BACKEND = BackendSpec(
         ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
         graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
+    native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
 )
