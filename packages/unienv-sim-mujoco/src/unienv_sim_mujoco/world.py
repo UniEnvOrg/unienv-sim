@@ -71,7 +71,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        self._close_gl()
+        self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
             self._sim = None
@@ -147,6 +147,8 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             self._render_scratch = mj.MjData(m)
             mj.mj_forward(m, self._render_scratch)
         else:
+            # Set clamp/bias flags on the template before Batch takes its model copy.
+            fields = bind_native_overrides(self, m)
             self._sim = SimulationBatch(m, self.batch_size, self._threads)
             self._parked = [()] * self.batch_size
             self._base_collision = {key: getattr(self._model, key).copy()
@@ -182,7 +184,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         continue
                     if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                         raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-            fields = bind_native_overrides(self, m)
             self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
                                                       "eq_data", "geom_contype", "geom_conaffinity"})
             self._checkpoint = Checkpoint("mujoco")
@@ -422,12 +423,17 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 self._parts[k].values[field][ids] = value
         for i, row in enumerate(ids):
             self._parked[row] = tuple(self._parts[k] for k, parked in payload["parked"].items() if parked[i])
+        # These model inputs affect derived constants. Contact/actuator
+        # coefficient-only restores do not need that pass.
+        from ._overrides import _CONSTANTS
+
+        set_const_fields = _CONSTANTS | {"geom_contype", "geom_conaffinity", "eq_data"}
         constants = np.zeros(len(ids), dtype=bool)
         for k, v in payload["parameters"].items():
             changed = (self._sim.model_values(k, ids) != v).any(axis=tuple(range(1, v.ndim)))
             if changed.any():
                 self._sim.set_model_field(k, ids[changed], (), v[changed])
-                if k in mj.MjModel._setconst_inputs:
+                if k in set_const_fields:
                     constants |= changed
         self._sim.set_const(ids[constants])
         self._sim.set_integration_state(ids, payload["integration"])
