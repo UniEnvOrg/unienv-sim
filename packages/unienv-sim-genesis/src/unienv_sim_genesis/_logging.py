@@ -13,7 +13,7 @@ def _route(logger):
     logging.getLogger("genesis").propagate = True
 
 
-def initialize(**options):
+def initialize(*, seed=None, **options):
     if gs._initialized:
         _route(gs.logger)
         return
@@ -35,3 +35,8 @@ def initialize(**options):
         gs.init(theme="raw", **options)
     finally:
         gs.Logger = original
+    if seed is not None:
+        # The rigid backend uses Genesis's Python/NumPy/Torch RNGs. Passing
+        # seed to gs.init() also sets Quadrants CompileConfig.random_seed,
+        # which changes the source-level kernel cache key every process.
+        gs.set_random_seed(seed)

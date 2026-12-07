@@ -58,3 +58,16 @@ def test_keep_unknown_lock_layout(manager, kind):
     _old(lock, follow_symlinks=False)
     remove_stale_kernel_cache_lock()
     assert lock.is_symlink() if kind == "symlink" else lock.exists()
+
+
+def test_initialize_does_not_key_quadrants_cache_by_world_seed(monkeypatch):
+    pytest.importorskip("genesis")
+    from unienv_sim_genesis import _logging
+
+    calls = []
+    monkeypatch.setattr(_logging.gs, "_initialized", False)
+    monkeypatch.setattr(_logging, "remove_stale_kernel_cache_lock", lambda: calls.append("recover"))
+    monkeypatch.setattr(_logging.gs, "init", lambda **options: calls.append(options))
+    monkeypatch.setattr(_logging.gs, "set_random_seed", lambda seed: calls.append(seed))
+    _logging.initialize(seed=123, backend="cpu")
+    assert calls == ["recover", {"backend": "cpu", "theme": "raw"}, 123]
