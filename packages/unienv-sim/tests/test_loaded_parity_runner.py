@@ -48,16 +48,39 @@ def test_hull_distance_has_same_interior_and_exterior_semantics():
 
 
 def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
+    from unienv_sim.assets.ir import AssetIR, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances
+
     monkeypatch.setattr(runner, '_files', lambda args: ['unavailable.xml'])
-    monkeypatch.setattr(runner, '_run_asset', lambda tmp, config, env: {
-        'source': config['path'], 'backend': config['backend'], 'status': 'incomplete',
-        'items': [{'status': 'unavailable', 'cause': 'observability'}],
-    })
+    limitation = 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_readback'
+    missing = True
+
+    def audit(_, config, __):
+        a = Audit(config['backend'], AssetIR('box', 'box', (Link('box'),)), ParityTolerances())
+        a.item('collision_geometry', 'box', 'unavailable', cause='upstream_observation_unavailable',
+               limitation=limitation)
+        if missing:
+            a.item('unexpected', 'box', 'unavailable', cause='native_observation_unavailable')
+        return dict(a.result(), source=config['path'])
+
+    monkeypatch.setattr(runner, '_run_asset', audit)
     args = SimpleNamespace(samples=1, timeout=2, backends=['reference'], out=tmp_path / 'out.json',
                            host_env=[], backend_device=[], device='cpu', visuals=False, seed=0, require_coverage=False)
     assert runner.run(args) == 0
     args.require_coverage = True
     assert runner.run(args) == 1
+    report = json.loads(args.out.read_text())
+    assert report['incomplete_causes'] == {'native_observation_unavailable': 1}
+    assert report['documented_unavailable'] == {limitation: 1}
+
+    missing = False
+    assert runner.run(args) == 0
+    report = json.loads(args.out.read_text())
+    row, = report['reports']
+    item, = row['items']
+    assert row['status'] == 'passed' and report['incomplete'] == 0
+    assert item['status'] == 'unavailable' and item['coverage'] == 'documented_limitation'
+    assert item['limitation'] == limitation
 
 
 @pytest.mark.skipif(__import__("sys").platform != "linux", reason="Linux SIGKILL parent-death integration")
