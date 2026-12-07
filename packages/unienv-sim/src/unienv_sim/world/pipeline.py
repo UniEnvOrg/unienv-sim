@@ -172,11 +172,11 @@ class RenderPipeline:
         world = self.world
         ids = world._ids(mask)
         split_ids = np.intersect1d(ids, world._ids(self.render_mask), assume_unique=True)
-        split_mask = mask
-        if not np.array_equal(split_ids, ids):
+        split_mask = None
+        if len(split_ids) != world.batch_size:
             split_np = np.zeros(world.batch_size, dtype=bool)
             split_np[split_ids] = True
-            split_mask = world.backend.asarray(split_np, device=world.device)
+            split_mask = split_np  # renderer may live on another device/backend
         groups = {}
         result = {camera: {} for camera in outputs}
         selected = {}

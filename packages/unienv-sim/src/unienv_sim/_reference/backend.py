@@ -16,6 +16,7 @@ from ..state.kinematics import _rotate, compose_pose, relative_pose
 from unienv_interface.backends import NumpyComputeBackend
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
 from ..state.spaces import entity_state_space
+from ..viz.api import _numpy
 from ..world import EntityIndex, Renderer, SimWorld
 from .spec import BACKEND, CAMERA
 
@@ -183,7 +184,8 @@ class ReferenceRenderer(_Points, Renderer):
 
     def sync(self, state, mask=None):
         self.sync_calls += 1
-        self.snapshot = state
+        self.snapshot = {name: {k: _numpy(v) for k, v in fields.items() if k != f.CONTROLLER}
+                         for name, fields in state.items()}
         self._synced_ids = _mask_ids(mask, self.batch_size)
 
     def render(self, requests, mask=None):

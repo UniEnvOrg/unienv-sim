@@ -5,6 +5,7 @@ import numpy as np
 
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.viz.api import _numpy
 
 from .model import mj, native_id
 
@@ -118,7 +119,7 @@ class ClassicGL:
             current = self._synced.setdefault(name, {})
             for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE):
                 if key in fields:
-                    val = np.asarray(fields[key])
+                    val = _numpy(fields[key])
                     if key not in current:
                         current[key] = np.zeros((self.batch_size, *val.shape[1:]), val.dtype)
                     current[key][ids] = val

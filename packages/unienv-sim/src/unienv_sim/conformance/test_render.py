@@ -6,6 +6,7 @@ import pytest
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend
 
+from ._arrays import host_array
 from .scenes import asset, initialize
 
 
@@ -46,8 +47,8 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing):
             mask = np.arange(world.batch_size) == world.batch_size - 1
             marker_pose = np.array([[.18, .30, 1.8, *scene.objects[0].pose.quat]])
             world.write_state({"marker": {"root_pose": marker_pose}}, mask)
-            frames = world.render_pipeline.render(["camera"], mask)["camera"]
-            empty = world.render_pipeline.render(["camera"], mask & False)["camera"]
+            frames = {k: host_array(v) for k, v in world.render_pipeline.render(["camera"], mask)["camera"].items()}
+            empty = {k: host_array(v) for k, v in world.render_pipeline.render(["camera"], mask & False)["camera"].items()}
             for key in outputs:
                 assert empty[key].shape[0] == 0
             if "rgb" in frames:
@@ -91,18 +92,18 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
         world = initialize(make_world(scene, physics=name, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
-            clean = pipeline.render(["camera"])["camera"]
+            clean = {k: host_array(v) for k, v in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             mask = np.arange(world.batch_size) == world.batch_size - 1
             assert world.viz.enabled
             assert pipeline.output_metadata("camera", "rgb_debug")["renderer"] == f"{sim_backend}.{variant}"
             world.viz.sphere((.03, -.02, 1.), .08, color=(1, 0, 0, 1), mask=mask)
-            drawn = pipeline.render(["camera"])["camera"]
+            drawn = {k: host_array(v) for k, v in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(clean["rgb"], drawn["rgb"])
             np.testing.assert_array_equal(clean["rgb"][~mask], drawn["rgb_debug"][~mask])
             assert np.any(drawn["rgb_debug"][mask] != clean["rgb"][mask])
             world.viz.end_frame()
-            np.testing.assert_array_equal(pipeline.render(["camera"])["camera"]["rgb_debug"], clean["rgb"])
+            np.testing.assert_array_equal(host_array(pipeline.render(["camera"])["camera"]["rgb_debug"]), clean["rgb"])
         finally:
             world.close()
 
@@ -121,7 +122,7 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
         world = initialize(make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1))
         try:
             pipeline = world.render_pipeline
-            clean = pipeline.render(["camera"])["camera"]
+            clean = {k: host_array(v) for k, v in pipeline.render(["camera"])["camera"].items()}
             n = world.batch_size
             mask = np.arange(n) == n - 1
             assert world.viz.enabled
@@ -129,14 +130,14 @@ def test_depth_tested_debug_overlay(sim_backend, render_role):
             assert 1.2 < clean["depth"][-1, 36, 48] < 1.5
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             world.viz.arrow((-.6, 0, 2), (.6, 0, 2), width=.045, mask=mask, name="behind")
-            behind = pipeline.render(["camera"])["camera"]
+            behind = {k: host_array(v) for k, v in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(behind["rgb"], clean["rgb"])
             np.testing.assert_array_equal(behind["rgb_debug"][~mask], clean["rgb"][~mask])
             np.testing.assert_array_equal(behind["rgb_debug"][-1, 36, 48], clean["rgb"][-1, 36, 48])
             assert np.any(behind["rgb_debug"][-1] != clean["rgb"][-1])
             world.viz.clear("behind")
             world.viz.arrow((-.25, 0, 1), (.25, 0, 1), width=.045, mask=mask, color=(0, 1, 0, 1))
-            front = pipeline.render(["camera"])["camera"]
+            front = {k: host_array(v) for k, v in pipeline.render(["camera"])["camera"].items()}
             np.testing.assert_array_equal(front["rgb"], clean["rgb"])
             np.testing.assert_array_equal(front["rgb_debug"][-1, 36, 48], [0, 255, 0])
         finally:

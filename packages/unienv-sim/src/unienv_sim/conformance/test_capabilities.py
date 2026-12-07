@@ -6,6 +6,7 @@ import pytest
 from unienv_sim import ObjectSpec, Pose, SceneSpec
 from unienv_sim.plugins import get_backend
 
+from ._arrays import assert_allclose, host_array
 from .scenes import asset, initialize
 
 
@@ -20,8 +21,8 @@ def test_tendon_and_coupling(create_world, physics):
     for _ in range(round(.55 / world.world_timestep)):
         world.step()
     q = world.state()["fingers"]["joint_pos"]
-    np.testing.assert_allclose(q[:, 0], [.03, .06], atol=.008)
-    np.testing.assert_allclose(q[:, 1], q[:, 0], atol=.004)
+    assert_allclose(q[:, 0], [.03, .06], atol=.008)
+    assert_allclose(q[:, 1], q[:, 0], atol=.004)
 
 
 def test_declared_extensions_have_probes(sim_backend):
@@ -57,6 +58,6 @@ def test_loop_closure(create_world, physics):
     world.set_actuator_targets("loop", "position", [[.06]])
     for _ in range(round(.5 / world.world_timestep)):
         world.step()
-    q = world.state()["loop"]["joint_pos"][0]
+    q = host_array(world.state()["loop"]["joint_pos"])[0]
     assert q[0] == pytest.approx(.06, abs=.005)
     assert q[0] == pytest.approx(q[1], abs=.004)
