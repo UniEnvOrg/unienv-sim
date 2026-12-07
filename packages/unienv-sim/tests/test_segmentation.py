@@ -66,7 +66,7 @@ def test_only_finest_needed_id_image_and_class_metadata(monkeypatch):
     node = CameraNode(world, "images", "camera")
     env = make_env(world, [node])
     try:
-        frames = env.reset()
+        _, frames, _ = env.reset()
         assert calls[-1] == {"camera": {"seg_link": "points"}}
         assert frames["seg_class"].dtype == np.int32
         assert env.observation_space["seg_class"].metadata["labels"] == {"0": "background", "1": "cup"}

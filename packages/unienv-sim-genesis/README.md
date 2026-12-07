@@ -27,7 +27,7 @@ Genesis's CPU/CUDA initialization and global seed are process-wide.
 | --- | --- | --- | --- |
 | `genesis.raster` (default) | RGB, metric optical-axis depth, link segmentation | GLB base color, metallic/roughness, normals, occlusion and emission | CPU physics or CUDA physics; offscreen OpenGL |
 | `genesis.batch` | RGB, metric optical-axis depth, link segmentation | Base color and albedo | CUDA; Madrona raster mode |
-| `genesis.nyx` | RGB | Albedo and scalar roughness/metallic; HDRI lighting | CUDA; Nyx plugin |
+| `genesis.nyx` | RGB, including Gaussian splats | Albedo and scalar roughness/metallic; HDRI lighting | CUDA; Nyx plugin |
 
 Camera transforms follow OpenCV. The rasterizer uses the specified pinhole
 projection directly. For a non-centered or non-square-pixel calibration, Batch
@@ -48,6 +48,24 @@ sky from IBL, or set authored area emitter dimensions through the current SDK.
 Lighting is shared across Genesis environments. Use ranked `Alternatives` for
 different looks and inspect `world.render_pipeline.lighting_report()` for the
 chosen option and any approximations.
+
+**Gaussian splats.** Add `SplatSpec("cloud", "scene.ply", pose=Pose(...))` to
+`SceneSpec.splats` and route RGB to `genesis.nyx`. Nyx reads standard 3DGS PLY
+(ASCII or binary little-endian) and SPZ (v2 verified); raw `.splat` and USD
+ParticleFields are not accepted here. Asset coordinates are local Z-up, with
+`pose` in metres and quaternion wxyz. The asset's anisotropic Gaussian scales,
+rotations, opacity and spherical-harmonic colors are interpreted by Nyx; no
+extra scale, tint or opacity override is exposed in `SplatSpec`. Convert assets
+whose units or axes differ before loading. The pose is fixed at build and shared
+by all envs and Nyx cameras; differing per-env draws are rejected. To move the
+whole cloud, change its authored pose and rebuild the scene. Splats have no
+physics state or collisions.
+
+You may separately route depth and segmentation to `genesis.raster` (or
+`genesis.batch`), but these return only rigid geometry. Output metadata has
+`includes_splats=True` for Nyx RGB and `False` for those geometry passes. The
+core rejects a depth-tested debug overlay with splat-free depth; it cannot
+occlude correctly against the cloud.
 
 **Rigid physics.** State is in canonical IR order; base twists and contact forces
 are in world coordinates. Spherical joints keep their quaternion coordinates.
@@ -73,7 +91,7 @@ Masked state writes and resets are supported; masked structural reload is not.
 solver has no restitution coefficient; `coup_restitution` controls a different
 interaction in the legacy rigid/non-rigid coupler. Nonzero `ObjectSpec`
 restitution and `BodyProperties` restitution requests are rejected explicitly.
-Particles, deformables and splats are not advertised; see [Phase 5](DEFORMABLES.md).
+Particles and deformables are not advertised; see [Phase 5](DEFORMABLES.md).
 
 Point/weld loops, scalar joint equalities and simple fixed tendons are restored
 from IR. A force-free unbounded tendon measures length without adding a
@@ -158,3 +176,22 @@ command ramp on Genesis and MuJoCo, without contacts from an external object.
 Panda's finger mismatch stayed below 11.6 µm; trajectory drift between the two
 backends was 16.0 µm RMS / 34.8 µm max. Robotiq's driver joint mismatch stayed
 below 0.325 mrad; cross-backend drift was 2.43 mrad RMS / 9.17 mrad max.
+
+### Million-Gaussian Nyx benchmark
+
+`examples/benchmark_splats.py` generates a deterministic binary 3DGS PLY with
+1,000,000 Gaussians and renders one 320×240 camera at 2 samples/pixel, denoising
+off. Timings cover all environments, including GPU synchronization (15 samples
+after three warm-up frames); VRAM is per-process device memory after rendering,
+not peak. Empty and cloud runs are separate processes on an RTX PRO 6000.
+
+| Envs | Cloud frame median / p95 (ms) | Empty median (ms) | Process VRAM empty → cloud (MiB) |
+| ---: | ---: | ---: | ---: |
+| 1 | 3.63 / 4.59 | 5.76 | 1702 → 1886 |
+| 8 | 16.83 / 17.20 | 5.29 | 1723 → 1907 |
+| 64 | 96.41 / 103.01 | 22.81 | 1781 → 1965 |
+
+The cloud added 184 MiB in each run; frame time grows with the number of views,
+not by replicating the asset in every environment. Load was 24.01, 16.92 and
+16.01 s for 1, 8 and 64 environments respectively (includes the scene build,
+not file generation; timings are sensitive to cache state).

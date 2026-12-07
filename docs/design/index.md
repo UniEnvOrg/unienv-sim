@@ -159,6 +159,33 @@ A plain, serializable (JSON / YAML) description of *what* is in the world. It ho
 | Timesteps | The control rate is shared; each backend picks its physics `dt` and substeps (MuJoCo might use 2 ms, PhysX 1/120 s), recorded in metadata. | Matching `dt` exactly would force every backend onto its worst-case step. |
 | Backend overrides | `physics.common` holds what every backend understands (dt, gravity, substeps). `physics.mujoco`, `physics.physx`, `physics.genesis`, ... hold the rest. An unknown key for the active backend is an error. | Avoids RoboVerse's matrix where most parameters work only on Isaac. |
 
+### Nodes contribute to the scene
+
+The scene passed to `make_world` is the base (robot, table, lights). Nodes may add to it while they are constructed, so a task brings its own objects and cameras instead of every user wiring them into the base scene:
+
+```python
+world = make_world(base_scene, physics="genesis", num_envs=64)
+
+class PickPlace(TaskNode):
+    def __init__(self, world, name):
+        super().__init__(world, name)
+        world.scene.add_object(ObjectSpec("mug", Asset.load("objects/mug.glb"), pose=Uniform(...)), owner=self)
+        world.scene.add_camera(CameraSpec("wrist", ..., mount=("arm", "tcp")), owner=self)
+
+env = make_env(world, [JointStateNode(world, "arm_state", entity="arm"), PickPlace(world, "task")])  # scene freezes here
+```
+
+| Rule | Behavior |
+| --- | --- |
+| Open until frozen | `world.scene` accepts structural changes (add, remove or replace any element, set lighting or physics settings) until it is frozen: by `make_env`, by the first build, or explicitly with `world.freeze_scene()`. After that a structural change is an error naming the element, its owner and the node trying to change it. |
+| Order and conflicts | Changes apply in construction order, which is deterministic. Adding a name that already exists is an error naming both owners; replacing or removing an element is explicit. |
+| Validation at the freeze | Capability checks, camera routing, override and slot-mode checks, name rules (no `/` or `.` in entity, slot-choice and camera names) and alternatives override keys all run on the frozen scene, before any simulator is imported, and the spaces are built from it. So the fail-fast guarantee holds, and an env's spaces are complete when `make_env` returns. |
+| No spaces before the freeze | Reading `world.state_space`, an observation space or anything else derived from the scene before the freeze is an error ("the scene is still open; spaces depend on the complete scene"), not a silently partial space. Nodes build their spaces after the freeze, as UniEnv nodes already do lazily. |
+| Provenance | Every element records its owner (a node name, or `"base"`); the frozen, recorded scene keeps it, so "where did this camera come from" has an answer in a dataset. |
+| Functional worlds | The same: contributions happen at construction, before the functional world is built. |
+
+Runtime edits of scene values (curricula widening a distribution mid-training) are deliberately not part of this: values change through the existing per-environment sampling, state writes and components. They can be added later as validated, versioned edits that take effect at each field's next resample point.
+
 ### Ranked alternatives
 
 Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
@@ -523,7 +550,7 @@ CameraSpec("front", intrinsics=..., pose=...,
 
 - **Why mix**: a path tracer gives the best colour but is slow and noisy for depth and segmentation; a rasterizer or MJWarp's ray tracer gives exact depth and labels cheaply. The tianji scene already does this by hand (Nyx RGB, depth and segmentation from a second Genesis camera).
 - **What has to hold**: every renderer contributing to one camera uses the same camera model (intrinsics, extrinsics, resolution) and the same geometry. The render conformance check's projection test is what guarantees the outputs line up pixel for pixel; a mixed pairing is listed only after it passes.
-- **Geometry that only one renderer has**: Gaussian splats, or liquid surfaces rebuilt only for the colour renderer, would be missing from the depth of another. The pipeline flags such a camera at build time; the fix is to take depth from the renderer that has them.
+- **Geometry that only one renderer has**: A camera can explicitly pair splat RGB with a rigid-only depth, segmentation or normals route. Per-output `includes_splats` metadata makes the mismatch visible. A depth-tested overlay still requires depth that sees the splats. For liquids, routes must declare deformable-surface support.
 - **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query a segmentation output's label table with `world.render_pipeline.segmentation_labels(camera_name, level)` after build; each `seg_*` output's metadata also carries it (see Segmentation below).
 - **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg_*`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
 - **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
@@ -573,7 +600,7 @@ Every physics backend implements the World interface, so every physics backend g
 | Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | ❌ offline |
 | PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | ✅ RTX | ✅ full |
 | Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | ✅ dome light | ✅ world HDRI |
-| Gaussian splats | ❌ no | ❌ n/a | ✅ built in | ✅ Nyx | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | 🟡 NuRec (tiled cams unverified) | 🟡 add-ons (unverified) |
 | Devices | ✅ any GL / EGL | ❌ n/a | 🟡 CUDA (ROCm lacks textures) | 🟡 CUDA (Nyx, batch) | ❌ NVIDIA RTX | ✅ any |
 | **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
 
@@ -943,6 +970,7 @@ unienv-sim/
 | Backends that support different things (lighting, materials, asset formats) | Per-feature fallback rules, or ranked complete options | Decided: ranked `Alternatives`, chosen per consumer: an explicit per-backend override, else the highest priority needing no fallback, else the fewest fallbacks (or highest priority with `select="priority"`), approximated through a fixed, reported table. Meaning-changing fallbacks (lost per-env variation) are never applied. Lighting first, then asset sources and materials. |
 | Lighting model | One env-map field, or typed lights plus separate background and dome | Decided: UsdLux-style typed classes (`DistantLight`, `PointLight`, `SpotLight`, `RectLight`, `DiskLight`, `Background`, `DomeLight`); lumens for local lights, lux for distant lights, nits for backgrounds and domes, one scene exposure. |
 | Segmentation levels | One `seg` output, or one output per level | Decided: `seg_entity`, `seg_link`, `seg_visual`, `seg_class` (no `/` or `.` in keys); the renderer renders only the finest requested level and derives coarser ones with one lookup; IDs are assigned by the core, identical across renderers; labels like `"arm/link4"`. Slot choice entities stay `"<slot>.<choice>"`, so entity and choice names may not contain `.`. |
+| Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
 
 ---
 
