@@ -187,7 +187,9 @@
         "purpose": "simulator",
         "prepare_assets": "unienv_sim_isaaclab._runtime:prepare_kit_assets"
       },
-      "counts": {}
+      "counts": {
+        "passed": 1
+      }
     },
     "mujoco": {
       "distribution": "unienv-sim-mujoco",
@@ -538,13 +540,13 @@
     }
   },
   "counts": {
-    "passed": 2
+    "passed": 6
   },
   "results": [
     {
       "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "passed",
-      "seconds": 21.299529123993125,
+      "seconds": 41.4448734849866,
       "drift": [
         {
           "anchor": "mujoco",
@@ -610,7 +612,7 @@
     {
       "id": "src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-contact_scene-0.6]",
       "outcome": "passed",
-      "seconds": 8.308479547995375,
+      "seconds": 7.665586136019556,
       "drift": [
         {
           "anchor": "mujoco",
@@ -698,6 +700,35 @@
           "source_key": null
         }
       ]
+    },
+    {
+      "id": "src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[isaaclab]",
+      "outcome": "passed",
+      "seconds": 2.301045991014689,
+      "backend": "isaaclab",
+      "assets": [
+        {
+          "asset": "slide",
+          "role": "physics",
+          "target": "usd",
+          "source_key": null
+        }
+      ]
+    },
+    {
+      "id": "::test_scalar_joint_dynamics_in_si[prismatic]",
+      "outcome": "passed",
+      "seconds": 2.7787168770155404
+    },
+    {
+      "id": "::test_scalar_joint_dynamics_in_si[revolute]",
+      "outcome": "passed",
+      "seconds": 2.79625953399227
+    },
+    {
+      "id": "::test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in",
+      "outcome": "passed",
+      "seconds": 2.657184604991926
     }
   ],
   "drift": [

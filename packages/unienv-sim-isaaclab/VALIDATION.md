@@ -67,7 +67,8 @@ tensor read (79 passed, 38 skipped, 4 failed). All four passed in a
 GPU after more memory became available. The passing full report above is from
 the prior run. Both full suites used CPU MuJoCo 4.0.1 as a separate drift anchor.
 The later damping correction was checked against the unchanged baseline in the
-[focused drift report](../../docs/backends/reports/isaaclab-drift.json).
+[focused report](../../docs/backends/reports/isaaclab-drift.json):
+6 passed, including both drift scenes and four damping/joint-dynamics tests.
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from
