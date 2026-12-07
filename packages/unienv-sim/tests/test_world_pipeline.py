@@ -175,9 +175,17 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
         return RenderPipeline(world, {"render": Recorder()}, capabilities=caps)
 
     pipe = build(camera)
-    assert pipe.output_metadata("cam", "rgb")["includes_splats"] is True
+    pipe.world._scene_values = pipe.world.sampler.sample("build").values
+    pipe._record_output_decisions()
+    rgb = pipe.output_metadata("cam", "rgb")
+    assert rgb["includes_splats"] is True
+    assert not any(row["feature"] == "splats.coverage" for row in rgb["fallbacks"])
     for output in {"depth"} | SEG_OUTPUTS:
-        assert pipe.output_metadata("cam", output)["includes_splats"] is False
+        metadata = pipe.output_metadata("cam", output)
+        assert metadata["includes_splats"] is False
+        item, = [row for row in metadata["fallbacks"] if row["feature"] == "splats.coverage"]
+        assert item["category"] == "dropped" and item["subject_id"] == "splat/cloud"
+        assert f"camera/cam/{output}" in item["outputs"] and "camera/cam/rgb" not in item["outputs"]
     with pytest.raises(ValueError, match="splats needed"):
         build(replace(camera, outputs={"rgb": "render.rigid"}))
     with pytest.raises(ValueError, match="overlay needs depth that sees the splats"):

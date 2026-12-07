@@ -397,6 +397,10 @@ for label in ("entity", "link", "visual", "class"):
         category = "refused" if output not in available or plan is None else ("native" if plan[output] == output else "exact")
         cells.append(rung(f"{backend}.{variant}", f"segmentation.{label}", category))
     rows.append([f"Segmentation: {label}", *cells])
+for output in ("rgb", "depth"):
+    rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
+                 "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
+                 for n, v, caps in columns)])
 for label, fixture in (
     ("roughness", PBRMaterial(roughness=.4)),
     ("normal map", PBRMaterial(normal_texture="normal.png")),
@@ -453,6 +457,35 @@ for mode in ("native", "reload", "park"):
         cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
     rows.append([f"Slot: {mode}", *cells])
 w("\n### Deformable and slot policies\n\n")
+w(table(["Capability", *(link[n] for n in present)], rows))
+
+from unienv_sim.assets._loss_policy import native_asset_features, transport_rules
+from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.convert import LossEntry, LossReport
+from unienv_sim.assets.ir import AssetIR, Link
+
+rows = []
+for label, target, loss, native_source in (
+    ("Imported MJCF inline mesh", "mjcf", LossEntry("inline_mesh", "shape", "dropped"), True),
+    ("Passive velocity limit on MJCF export", "mjcf", LossEntry("joint_velocity_limit", "hinge", "dropped"), False),
+    ("Joint dynamics omitted by URDF transport", "urdf+glb", LossEntry("joint_dynamics", "hinge", "dropped"), False),
+):
+    cells = []
+    for name in present:
+        role = specs[name][1].physics
+        consumer = f"{name}:physics"
+        if target not in role.asset_targets:
+            cells.append("—")
+            continue
+        fixture = AssetIR("sample", "base", (Link("base"),))
+        native = native_asset_features(name, "physics", target) if native_source else ()
+        restored = None if native_source else transport_rules(name, "physics", target, fixture)
+        item, = loss_fallbacks(LossReport((loss,)), "physics", consumer=consumer, native_features=native, restored=restored)
+        cells.append(rung(consumer, item.feature, item.category))
+    rows.append([label, *cells])
+w("\n### Asset transport policies\n\n")
+w("These inputs are representative parser/exporter losses. A dash means the role does not declare the target; "
+  "it does not mean that the feature is unavailable through another format.\n\n")
 w(table(["Capability", *(link[n] for n in present)], rows))
 
 w("\n## Task replay and portability\n\n")
