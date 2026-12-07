@@ -556,13 +556,16 @@ class IsaacWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         if not len(rows):
             return
+        previous_rows = self._sync_rows
+        previous_state = self._sync_state
+        previous_choices = self._sync_choices
         self._sync_rows = rows
         self._sync_state, rendered = {}, {}
         self._sync_choices = {slot: self._array(state[slot][f.SLOT_CHOICE], torch.int32) for slot in self._slots_by_name}
         for key, ir in self._visual_irs.items():
             variant = self._slot_sources.get(key)
             if variant is None:
-                self._sync_state[key] = rendered[key] = self._array(state[key][f.BODY_POSE])
+                self._sync_state[key] = rendered[key] = self._array(state[key][f.BODY_POSE]).clone()
                 continue
             slot, i = variant
             obj = self._slots_by_name[slot].choices[i]
@@ -573,9 +576,13 @@ class IsaacWorld(SimWorld, Renderer):
             if body is None:
                 body = body_poses_from_joints(ir, self._array(field[f.ROOT_POSE]),
                     self._array(field[f.JOINT_POS]) if f.JOINT_POS in field else None, backend=self.backend, device=self.device)
-            body = self._sync_state[key] = self._array(body)
+            body = self._sync_state[key] = self._array(body).clone()
             hidden = body.new_tensor((1.e6, 1.e6, -1.e6, 1., 0., 0., 0.))
             rendered[key] = torch.where((self._sync_choices[slot] == i)[:, None, None], body, hidden)
+        if (previous_state is not None and torch.equal(previous_rows, rows)
+                and all(torch.equal(previous_choices[name], choices) for name, choices in self._sync_choices.items())
+                and all(torch.equal(previous_state[name], poses) for name, poses in self._sync_state.items())):
+            return  # Keep the exact same sampled sensor frame for equivalent snapshots.
         self._cameras.invalidate()
         if self.kit:
             self._write_visual_xforms(rows, [(suffix, rendered[name][:, i])

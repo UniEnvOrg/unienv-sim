@@ -107,7 +107,7 @@ def camera_config(spec, path, outputs, kit, seg_level):
         renderer = IsaacRtxRendererCfg(
             colorize_semantic_segmentation=True, semantic_filter=predicate,
             global_settings=IsaacRtxRendererGlobalSettingsCfg(
-                ambient_light_intensity=0., antialiasing_mode="Off",
+                ambient_light_intensity=0., antialiasing_mode="Off", subpixel_mode=0,
                 carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
                                "/rtx/post/tonemap/enableSrgbToGamma": True},
             ),
@@ -237,8 +237,11 @@ class Cameras:
         # debug overlay must not change the sensor frame at the same state.
         if self._frame_cache is not None:
             old_requests, old_rows, frames = self._frame_cache
-            if requests == old_requests and torch.equal(rows, old_rows):
-                return frames
+            if torch.equal(rows, old_rows) and all(
+                name in old_requests and all(old_requests[name].get(key) == variant for key, variant in outputs.items())
+                for name, outputs in requests.items()
+            ):
+                return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         rotations = {}
         if len(rows):
