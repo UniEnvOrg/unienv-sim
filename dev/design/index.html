@@ -8699,13 +8699,22 @@ environments, even though some physical properties can be varied per row.</p>
 <td>—</td>
 </tr>
 <tr>
-<td>Isaac (UsdLux; prospective)</td>
+<td>Isaac Lab RTX (UsdLux)</td>
 <td>distant, point, spot, rect, disk</td>
 <td>—</td>
 <td>—</td>
 <td>uniform, texture</td>
 <td>dome sky</td>
 <td>—</td>
+</tr>
+<tr>
+<td>Isaac Lab Newton Warp</td>
+<td>distant</td>
+<td>no fixed limit</td>
+<td>no cast shadows</td>
+<td>uniform</td>
+<td>solid color</td>
+<td>lights, dome, background</td>
 </tr>
 <tr>
 <td>Blender</td>
@@ -8882,10 +8891,10 @@ A recorded scene preserves the authored settings and the observed result. See
 <td>Genesis's MJCF importer keeps base color only, so never hand Genesis an MJCF when looks matter. Nyx still uses only scalar roughness / metallic.</td>
 </tr>
 <tr>
-<td>Isaac Sim / Lab</td>
-<td>USD (UsdPhysics + UsdPreviewSurface)</td>
-<td>✅ full (RTX)</td>
-<td>Joints with no limit or drive, generic D6 joints, and mimic joints need the PhysX schema mapping.</td>
+<td>Isaac Lab (PhysX / Newton)</td>
+<td>USD (UsdPhysics + UsdPreviewSurface; native MDL on RTX)</td>
+<td>RTX: base color, metallic/roughness scalars and emissive; Warp: base color</td>
+<td>Scalar joint dynamics map to the native DOFs. Newton/MJWarp refuses nonzero restitution and physical joint speed caps; PhysX refuses fixed-tendon limits/rest intervals.</td>
 </tr>
 <tr>
 <td>Blender</td>
@@ -9613,7 +9622,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td><code>reload</code></td>
 <td><code>park</code>, <code>reload</code></td>
 <td><code>park</code>, <code>reload</code></td>
-<td>not shipped</td>
+<td><code>park</code>, <code>reload</code></td>
 <td>n/a</td>
 </tr>
 <tr>
@@ -9622,7 +9631,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td><a href="../guides/asset-overrides/#distributions-in-overrides">Declared paths</a></td>
 <td><a href="../guides/asset-overrides/#distributions-in-overrides">Declared paths</a></td>
 <td><a href="../guides/asset-overrides/#distributions-in-overrides">Declared paths</a></td>
-<td>not shipped</td>
+<td>Mass, COM, inertia; joint default position, armature, friction, damping; actuator kp/kd, effort and control range</td>
 <td>n/a</td>
 </tr>
 <tr>
@@ -9631,7 +9640,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>❌ not provided</td>
 <td>🟡 flex, experimental</td>
 <td>✅ PBD cloth, tetrahedral FEM; no rods</td>
-<td>✅ PhysX / VBD</td>
+<td>Not exposed (PhysX and Newton have upstream solvers)</td>
 <td>❌ n/a</td>
 </tr>
 <tr>
@@ -9640,7 +9649,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>❌ no</td>
 <td>❌ no</td>
 <td>✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic</td>
-<td>🟡 Newton MPM, experimental</td>
+<td>Not exposed (upstream Newton MPM)</td>
 <td>❌ n/a</td>
 </tr>
 <tr>
@@ -9649,7 +9658,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>✅ JAX CPU / CUDA (ROCm unverified)</td>
 <td>🟡 CUDA; ROCm Warp (Instinct)</td>
 <td>✅ CUDA, amdgpu, CPU</td>
-<td>❌ NVIDIA</td>
+<td>NVIDIA CUDA only</td>
 <td>❌ n/a</td>
 </tr>
 <tr>
@@ -9685,7 +9694,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>❌ n/a</td>
 <td>❌ base color only</td>
 <td>🟡 full raster; Nyx scalar r/m</td>
-<td>✅ RTX</td>
+<td>RTX: base color, scalar metallic/roughness, emissive (and native MDL); Warp: base color</td>
 <td>🟡 full metallic/roughness model except imported AO</td>
 </tr>
 <tr>
@@ -9694,7 +9703,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>❌ n/a</td>
 <td>❌ background only</td>
 <td>✅ Nyx</td>
-<td>✅ dome light</td>
+<td>RTX: native dome; Warp: uniform ambient, no texture lighting</td>
 <td>✅ world HDRI</td>
 </tr>
 <tr>
@@ -9703,7 +9712,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>❌ n/a</td>
 <td>✅ RGB/depth</td>
 <td>✅ Nyx RGB only (build-time pose shared by all envs)</td>
-<td>🟡 NuRec (tiled cams unverified)</td>
+<td>Newton Warp: RGB, degree-zero SH; RTX/NuRec not exposed</td>
 <td>✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate</td>
 </tr>
 <tr>
@@ -9712,7 +9721,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>n/a</td>
 <td>CUDA arrays</td>
 <td>host or CUDA (raster); CUDA (batch, Nyx)</td>
-<td>not shipped</td>
+<td>CUDA arrays</td>
 <td>host arrays</td>
 </tr>
 <tr>
@@ -9721,7 +9730,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>n/a</td>
 <td>Warp on NVIDIA CUDA</td>
 <td>OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA</td>
-<td>RTX planned</td>
+<td>Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA</td>
 <td>Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL</td>
 </tr>
 <tr>
@@ -9812,9 +9821,9 @@ can force a documented path for verification.</p>
 <td><code>LinkPose</code></td>
 </tr>
 <tr>
-<td>Isaac Sim / Lab</td>
-<td>renderers RTX tiled, Newton; <code>Contact</code>, <code>BodyProperties</code>, <code>VisualMaterials</code>, <code>Deformables</code></td>
-<td><code>LinkPose</code>, <code>JointState</code></td>
+<td>Isaac Lab PhysX / Newton</td>
+<td><code>Contact</code>, <code>BodyProperties</code> (Newton refuses restitution); renderers RTX tiled / Warp</td>
+<td>IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos</td>
 </tr>
 <tr>
 <td>Blender</td>

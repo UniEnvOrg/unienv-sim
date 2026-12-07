@@ -7274,7 +7274,7 @@
 
 
 <h1 id="isaac-lab-3">Isaac Lab 3<a class="headerlink" href="#isaac-lab-3" title="Permanent link">&para;</a></h1>
-<p>For native settings, see the generated <a href="../native-options/isaaclab/">PhysX / Kit</a> and <a href="../native-options/isaaclab-newton/">Newton</a> option reference.</p>
+<p>For native settings, see the generated <a href="../native-options/isaaclab/">PhysX / Kit</a> and <a href="../native-options/isaaclab-newton/">Newton</a> option reference. The Newton adapter requires <code>solver.update_data_interval=1</code> so indexed state writes take effect on the next step. Leave <code>solver.disable_sensors=false</code> when using a native IMU or joint wrench; both need quantities computed by the solver.</p>
 <p><code>unienv-sim-isaaclab</code> registers two stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:</p>
 <table>
@@ -7310,14 +7310,16 @@ package's README for commands, NVIDIA's EULA setting and pinned versions.</p>
   from canonical URDF, MJCF and other supported sources. Fixed supports and
   fixed-base robots can be moved per environment; collisions and attached
   links follow. Uniform object scaling is baked into the USD export.</li>
-<li>The backends support <code>Contact</code>, <code>BodyProperties</code>, and the Isaac Lab
-  differential IK override for <code>EEFPoseController</code>. Object slots use <code>park</code>
-  or <code>reload</code>; native masked topology switching is not advertised.</li>
-<li>Cameras produce RGB, optical-axis depth and all four core segmentation
-  levels. Warp also supplies geometric camera-space normals. RTX uses native
-  UsdLux lights; Warp supports distant lights and uniform dome illumination.
-  Camera poses can vary by environment at runtime; lights and domes are shared
-  across the batch.</li>
+<li>The backends support <code>Contact</code>, <code>BodyProperties</code>, native joint-cut F/T, and
+  the Isaac Lab differential IK override for <code>EEFPoseController</code>. Newton adds
+  solver-reported torque for implicit servos. Newton refuses nonzero rigid-body
+  restitution and physical joint speed caps. Object slots use <code>park</code> or
+  <code>reload</code>; native masked topology switching is not advertised.</li>
+<li>Rigid scenes support RGB, optical-axis depth and all four core segmentation
+  levels; Warp also supplies geometric camera-space normals. Warp supports
+  degree-zero Gaussian splats in RGB only. RTX preserves native MDL bindings
+  and uses shared native UsdLux lights. Warp supports distant lights, uniform
+  domes and backgrounds with per-row edits. Both allow masked camera poses.</li>
 <li>Only one Isaac Lab world can be live per process. Split rendering works
   with local compatible physics or with <a href="../../guides/remote-hosting/">remote hosting</a>
   to separate the Isaac and CPU MuJoCo runtimes. PhysX does not bind internal
@@ -7404,7 +7406,7 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td>Newton's selected MuJoCo Warp solver does not consume its shape restitution coefficient. The audited version could read back the value without changing rebound.</td>
 <td><code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
 <td>Newton's SolverMuJoCo maps restitution to a solver setting and a drop probe shows a changed rebound.</td>
-<td>—</td>
+<td><code>test_components.py::test_body_restitution_changes_bounce</code></td>
 </tr>
 <tr>
 <td><code>joint.velocity_limit</code></td>
@@ -7412,7 +7414,7 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td>Newton's SolverMuJoCo does not enforce the populated joint_velocity_limit field.</td>
 <td><code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
 <td>The selected solver enforces the cap during integration, including masked limits when supported.</td>
-<td><code>test_overrides.py::test_sampled_velocity_limit_clamps_native_drive</code></td>
+<td><code>test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze</code></td>
 </tr>
 <tr>
 <td><code>deformable.rigid_coupling</code></td>
