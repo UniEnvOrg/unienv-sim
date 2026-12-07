@@ -6906,6 +6906,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.slots.validate_slot_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;validate_slot_rows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.slots.slot_choice_out_of_range" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8678,6 +8689,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.slots.validate_slot_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;validate_slot_rows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.slots.slot_choice_out_of_range" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8782,10 +8804,18 @@
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            validate_slot_rows (unienv_sim.state.slots.validate_slot_rows)" href="#unienv_sim.state.slots.validate_slot_rows">validate_slot_rows</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Check packed shape and dtype without coercion, reduction, or device sync.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            slot_choice_out_of_range (unienv_sim.state.slots.slot_choice_out_of_range)" href="#unienv_sim.state.slots.slot_choice_out_of_range">slot_choice_out_of_range</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Return the invalid-row mask; callers enforce dtype and choose when to reduce.</p>
+                  <p>Return the invalid-row mask after <code>validate_slot_rows</code>; no device reduction.</p>
                 </div>
               </td>
             </tr>
@@ -8842,6 +8872,26 @@
 <div class="doc doc-object doc-function">
 
 
+<h2 id="unienv_sim.state.slots.validate_slot_rows" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">validate_slot_rows</span>
+
+
+<a href="#unienv_sim.state.slots.validate_slot_rows" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate_slot_rows</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">expected_shape</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">activity</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Check packed shape and dtype without coercion, reduction, or device sync.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="unienv_sim.state.slots.slot_choice_out_of_range" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">slot_choice_out_of_range</span>
 
@@ -8852,7 +8902,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>Return the invalid-row mask; callers enforce dtype and choose when to reduce.</p>
+        <p>Return the invalid-row mask after <code>validate_slot_rows</code>; no device reduction.</p>
 
 
     </div>
