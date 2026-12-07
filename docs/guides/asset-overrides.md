@@ -77,4 +77,6 @@ coefficients overridden by explicit native contact pairs; restitution uses the s
 merge authored geoms during convexification, so only whole-link friction is declared; it cannot be
 combined with a conflicting geom-specific friction patch on the same link. `joint.default_position`
 changes initial joint coordinates, not the native reference frame; explicit `initial_joint_positions`
-take precedence.
+take precedence. Sampled drive clamps are enforced by the simulator; `ActuatorTargetNode`'s
+space and optional normalization still describe the static command contract, not each row's
+current clamp. Use physical commands through `world.set_actuator_targets` to bypass node clipping.
