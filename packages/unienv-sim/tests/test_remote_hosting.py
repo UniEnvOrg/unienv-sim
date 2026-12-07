@@ -512,3 +512,36 @@ def test_split_renderer_restart_rebuilds_current_scene():
         np.testing.assert_array_equal(pipe.render(['camera'])['camera']['depth'], before)
     finally:
         world.close()
+
+
+def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
+    from dataclasses import replace
+    from unienv_sim import Pose
+
+    scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+    scene = replace(scene, cameras=[replace(scene.cameras[0], runtime_control=True)])
+    mask = np.array([False, True, False])
+    world = make_world(scene, physics='reference', render='reference-camera', num_envs=3,
+                       render_host=HostConfig())
+    local = make_world(scene, physics='reference', render='reference-camera', num_envs=3)
+    try:
+        for w in (world, local):
+            initialize(w)
+            w.render_pipeline.set_camera_pose('camera', Pose((.2, 0., 0.)), mask=mask)
+        renderer = world.render_pipeline.renderers['reference-camera']
+        call, ops = renderer._session.call, []
+
+        def spy(op, *args, **kwargs):
+            ops.append(op)
+            return call(op, *args, **kwargs)
+
+        monkeypatch.setattr(renderer._session, 'call', spy)
+        local_frames = local.render_pipeline.render(['camera'], mask)['camera']
+        remote_frames = world.render_pipeline.render(['camera'], mask)['camera']
+        assert ops == ['render_synced']
+        for key, frame in local_frames.items():
+            np.testing.assert_array_equal(frame, remote_frames[key])
+        assert not world.render_pipeline._runtime_dirty
+    finally:
+        world.close()
+        local.close()

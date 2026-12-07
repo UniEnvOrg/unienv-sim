@@ -457,7 +457,12 @@ class RenderPipeline(RuntimeRenderControl):
                         result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                         selected[camera, output] = rows
                 continue
-            self._flush_runtime(renderer)
+            native_debug = any("rgb_debug" in keys for keys in requests.values())
+            # Split remote rendering can apply runtime edits, sync and draw in
+            # one command. Native debug draw retains its own ordered lifecycle.
+            transaction = getattr(renderer, '_render_synced', None) if separate and not native_debug else None
+            if transaction is None:
+                self._flush_runtime(renderer)
             if separate:
                 if split not in snapshots:
                     state = world.state(mask=call_mask)
@@ -466,8 +471,9 @@ class RenderPipeline(RuntimeRenderControl):
                         if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                             fields[BODY_POSE] = world.body_poses(entity, state)
                     snapshots[split] = snapshot
-                renderer.sync(snapshots[split], mask=call_mask)
-            if any("rgb_debug" in keys for keys in requests.values()):
+                if transaction is None:
+                    renderer.sync(snapshots[split], mask=call_mask)
+            if native_debug:
                 # An empty snapshot also clears the native debug pass.
                 renderer.draw_debug(primitives, mask=call_mask)
             # A class route can need the same internal geometric output name as
@@ -486,7 +492,14 @@ class RenderPipeline(RuntimeRenderControl):
                         batches.append({camera: {source: variant}})
             frames = {}
             for batch in batches:
-                for camera, images in renderer.render(batch, mask=call_mask).items():
+                if transaction is not None:
+                    lighting, cameras = self._runtime_updates(renderer)
+                    rendered = transaction(snapshots[split], batch, mask=call_mask, lighting=lighting, cameras=cameras)
+                    self._runtime_dirty.pop(renderer, None)
+                    transaction = None
+                else:
+                    rendered = renderer.render(batch, mask=call_mask)
+                for camera, images in rendered.items():
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:

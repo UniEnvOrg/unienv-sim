@@ -28,7 +28,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Builds include installed host node declarations; step carries their actions and readings.
-_WIRE = 12
+_WIRE = 13
 
 
 class MainThread:
@@ -145,6 +145,17 @@ class Endpoint(DataTransformation):
                 self.sensors.phase("post", post)
             return dt, (self.sensors.snapshot() if self.sensors is not None else None), (
                 self.nodes.observations() if self.nodes is not None else None)
+        if op == "render_synced" and self.roles == {"render"}:
+            requests, render_mask, state, state_mask, lighting, cameras = args
+            lighting = open_sample(lighting) if lighting is not None else None
+            cameras = open_sample(cameras) if cameras is not None else None
+            if lighting is not None:
+                self.obj.update_render_lighting(lighting)
+            if cameras is not None:
+                self.obj.update_scene(cameras)
+            self.obj.sync(state, mask=state_mask)
+            # Share dispatch below with standalone renders and their hooks.
+            op, args, kw = "render", (requests,), dict(mask=render_mask)
         if op == "render" and "render" in self.roles and self.nodes is not None and "physics" not in self.roles:
             self.nodes.before_render(*args, **kw)
         if op == "native_options":
