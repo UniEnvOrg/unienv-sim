@@ -23,6 +23,7 @@ usd = ["usd-core"]                # USD import / export
 hdr = ["OpenEXR>=3.3"]            # HDR environment/baked textures
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
+mesh-decomposition = ["unienv-sim[mesh]", "coacd>=1.0.0"]
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
 sensors = ["warp-lang>=1.19,<1.21", "unienv-sim[mesh]"]  # generic collision rays
 overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
@@ -42,6 +43,7 @@ docs = [
 conformance = ["pytest", "mujoco>=4.0.1,<5", "unienv-sim[sensors]"]  # MJCF input for the bundled portable fixtures
 
 [project.entry-points."unienv_sim.asset_importers"]
+mesh = "unienv_sim.assets.importers.mesh:MeshImporter"
 urdf = "unienv_sim.assets.importers.urdf:URDFImporter"
 mjcf = "unienv_sim.assets.importers.mjcf:MJCFImporter"
 usd = "unienv_sim.assets.importers.usd:USDImporter"

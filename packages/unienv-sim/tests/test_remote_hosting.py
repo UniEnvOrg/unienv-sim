@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 from unienv_interface.remote import RemoteError
-from unienv_sim import HostConfig, make_world
-from unienv_sim.conformance.scenes import arm_scene, initialize
+
+from unienv_sim import HostConfig, ObjectSpec, SceneSpec, make_world
+from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.conformance.test_render import _projection_scene
 
 
@@ -51,7 +52,7 @@ def test_split_remote_render_mask_and_labels():
 
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
-        make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
+        make_world(SceneSpec(.02), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
     assert "Traceback" in str(err.value)
 
 
@@ -69,17 +70,18 @@ def test_attach_single_lease_then_reopen(tmp_path):
             assert proc.poll() is None and monotonic() < deadline, "attached server failed to start"
             sleep(.02)
         address = HostConfig(address=ready.read_text().strip(), call_timeout=10)
-        first = make_world(arm_scene(), physics="reference", physics_host=address)
+        scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))])
+        first = make_world(scene, physics="reference", physics_host=address)
         first.freeze_scene()
         try:
             with pytest.raises(RemoteError, match="already owns a simulator"):
-                make_world(arm_scene(), physics="reference", physics_host=address).freeze_scene()
+                make_world(scene, physics="reference", physics_host=address).freeze_scene()
         finally:
             first.close()
-        second = make_world(arm_scene(), physics="reference", physics_host=address)
+        second = make_world(scene, physics="reference", physics_host=address)
         try:
             initialize(second)
-            assert second.state()["arm"]["root_pose"].shape == (1, 7)
+            assert second.state()["box"]["root_pose"].shape == (1, 7)
         finally:
             second.close()
     finally:

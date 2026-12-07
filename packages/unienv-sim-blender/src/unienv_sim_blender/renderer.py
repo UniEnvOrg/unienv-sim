@@ -15,6 +15,7 @@ from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, link_pose_map
+from unienv_sim.world.segmentation import BACKDROP
 from unienv_sim.state.layout import slot_entity
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer
@@ -188,6 +189,8 @@ class BlenderRenderer(Renderer):
                                             if self.segmentation is not None else 0 for level in ('entity', 'link', 'visual')}
             self._deformables[spec.name] = mesh, rest, radius
         for key, h in visual_assets.items():
+            if key == BACKDROP:
+                self._ir[key] = h.ir
             slot, _, choice = key.partition('/')
             ir = h.ir if getattr(h, "selection", None) is not None or getattr(h, "provenance", None) is not None else self._ir[key]
             if not any(link.visuals for link in ir.links):
@@ -249,10 +252,20 @@ class BlenderRenderer(Renderer):
                     obj.hide_render = True
             if not asset_nodes:
                 raise RuntimeError(f'{key}: Blender imported no meshes from {path}')
+            if key == BACKDROP:
+                pose = self._backdrop_geometry["mesh_pose"]
+                for link in poses:
+                    root = compose_pose(_numpy(pose), _numpy(poses[link]))
+                    for obj, local in nodes[link]:
+                        obj.matrix_world = self._matrix(root) @ local
+                continue  # no canonical physics state or per-frame sync
             choice_id = next((i for i, c in enumerate(self._slots[slot].choices) if c.name == choice), None) if choice else None
             self._assets[key] = (slot, choice_id, tuple(nodes.get(link.name, ()) for link in self._ir[key].links), asset_nodes)
         for spec in scene.splats:
             self._splats[spec.name] = self._import_splat(spec)
+        self._splat_backdrop = getattr(self, '_backdrop_geometry', {}).get('splat')
+        if self._splat_backdrop is not None:
+            self._splats[BACKDROP] = self._import_splat(self._splat_backdrop)
 
     def _import_splat(self, spec):
         bpy, scene = self._bpy, self._scene
@@ -274,7 +287,9 @@ class BlenderRenderer(Renderer):
 
     def _place_splats(self, env, visible):
         for name, objects in self._splats.items():
-            transform = self._matrix(self._sample.values[name]['pose'][env]) if visible else None
+            if visible:
+                pose = self._splat_backdrop.pose if name == BACKDROP else self._sample.values[name]['pose'][env]
+                transform = self._matrix(_numpy(pose) if name == BACKDROP else pose)
             for obj, rest in objects:
                 obj.hide_render = not visible
                 if visible:

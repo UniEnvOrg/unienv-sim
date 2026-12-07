@@ -150,7 +150,7 @@ class MjxWorld(SimWorld, FuncWorldBasedWorld):
                 setattr(opt, name, enum.__members__[prefix + value])
             except KeyError as exc:
                 raise ValueError(f"mjx: unknown {name} {value!r}") from exc
-        self._parts, self._ordinary, self._slots, _, _ = attach_entities(
+        self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
             render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
         self._built_asset_scales = {key: p.scale for key, p in self._parts.items() if p.scale != 1.}

@@ -1,0 +1,39 @@
+{
+  "backend": "genesis",
+  "fixture": "64 fixed slots, all active; SPH liquid",
+  "conditions": "zero gravity; no rigid obstacles, renderer or CPU copies",
+  "steps": 75,
+  "repetitions": 3,
+  "results": [
+    {
+      "environments": 1,
+      "batch_steps_s": 4269.921671907404,
+      "env_steps_s": 4269.921671907404,
+      "step_us": 234.19633352508149,
+      "step_and_state_us": 1452.840093600874,
+      "incremental_state_us": 1221.1585603654385,
+      "state_host_dispatch_us": 1146.2097999174148,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    },
+    {
+      "environments": 64,
+      "batch_steps_s": 4306.630980573278,
+      "env_steps_s": 275624.3827566898,
+      "step_us": 232.20006648140648,
+      "step_and_state_us": 1613.9202002280704,
+      "incremental_state_us": 1319.6807199468215,
+      "state_host_dispatch_us": 1248.2804688625038,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    },
+    {
+      "environments": 1024,
+      "batch_steps_s": 1694.5179910817437,
+      "env_steps_s": 1735186.4228677056,
+      "step_us": 590.1383197245498,
+      "step_and_state_us": 1647.6421733386815,
+      "incremental_state_us": 1109.8496666333326,
+      "state_host_dispatch_us": 1293.427253064389,
+      "gpu": "NVIDIA GeForce RTX 3080"
+    }
+  ]
+}

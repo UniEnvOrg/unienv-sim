@@ -249,7 +249,7 @@ def test_planar_initial_coordinates(create_world, physics):
         env.close()
 
 
-def test_floating_root_coordinates(create_world):
+def test_floating_root_coordinates(create_world, physics):
     floating = asset("free_base.xml")
     assert floating.ir.root == "moving" and not floating.ir.movable_joints
     # A non-identity orientation distinguishes world root angular velocities

@@ -234,6 +234,9 @@ Whenever a scene, asset, material, light, sensor or output asks for something a 
 | `base_color_texture` on a renderer without textures | baked | to vertex colors where supported, otherwise the average color |
 | `opacity_texture` / `alpha_mode: mask` | baked | into the base-color texture's alpha where the renderer alpha-tests, otherwise dropped |
 
+Material replacements use the declared channels of the specific renderer variant. For example, `PBRMaterial(occlusion_texture="ao.png", emissive=(.2, .1, 0.), bake={"emissive": True})` explicitly allows a renderer that cannot emit light to represent the glow as albedo. Texture arithmetic is in linear light for color and raw channels for occlusion/alpha/roughness/metallic. Packed-channel conversions are exact only when dimensions agree; differing dimensions are reported as resampled. Bakes are cached by input pixels' file content, material parameters and renderer channels. Per-channel choices appear in `asset_report()` and camera output metadata. Texture-less variants that can draw a constant color but do not expose vertex colors use the linear mean. A variant without an applicable channel or rule reports a drop rather than claiming support.
+
+
 ### Ranked alternatives
 
 Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several **complete options**, ranks them, and the core picks one **per consumer** (a renderer variant such as `mujoco.gl`, or a backend role such as `genesis:physics`). The type is generic (`unienv_sim.scene.alternatives`); lighting is its first user, asset sources, materials and scene backdrops follow.
@@ -265,7 +268,7 @@ A plain value is a single option. Priorities must be unique. Each consumer choos
 | Lighting | HDRI dome (100), background + lights (50), lights (0) | light types, dome or background support, light count, per-env variation | First implementation |
 | Asset sources | USD with MDL (100), URDF + GLB (50), MJCF (0) | canonical consistency and role-specific loss in the import → export report | Implemented. Explicit per-backend keys still win; see [ranked source files](../guides/importing-assets.md#ranked-source-files). |
 | Materials | textured PBR (100), scalar PBR (50), base color (0) | material channels the renderer can't draw | Implemented in [asset overrides](../guides/asset-overrides.md#ranked-materials). Native MDL remains an asset-source choice. |
-| Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Later; options may be of different kinds |
+| Scene backdrop | Gaussian splat (100), room mesh (50), HDRI background (0) | splat or mesh support | Implemented in [ranked backdrops](../concepts/scene-description.md#ranked-backdrops); options may be of different kinds |
 
 ### Lighting
 
@@ -394,6 +397,21 @@ Asset.load({
 
 > **Loss report.** Every export returns what it dropped or approximated, for example "tendon `finger_coupling` → mimic joint (linear approximation)" or "occlusion map not used by Nyx". The report is stored with the asset, shown at build time when the active backend drops something the task depends on, and checked in CI.
 
+#### Asset-conversion rule table
+
+The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabulary. The human-readable `action` on legacy entries remains compatible; the `category` is the ladder rung. The current policy is in `assets/_loss_policy.py`. Features shared between cases (for example `inertia`) distinguish an approximation from a complete omission.
+
+| Rung | Conversion rules |
+| --- | --- |
+| native | Verbatim native sources do not incur a conversion item. Their IR is still checked against the canonical source. |
+| exact | Fixed URDF pivot offsets and their auxiliary body (`joint_pivot`, `body`); discard alpha bytes that an opaque material never used (`texture_alpha_unused`). Exact reported encodings are not permission to suppress a physical mismatch. |
+| mapped | Restitution to the MuJoCo damping model (`restitution`); glTF channel representation to the MuJoCo shared ORM slot (`texture_orm_packing`, with resampling reported separately). |
+| baked | glTF emission factor into a MuJoCo **emissive** layer (`texture_emissive_layer`). This preserves the kind of lighting term; it is not the optional bake into albedo. |
+| approximated | Collision and inertia derivation (`derived_collision`, `derived_inertia`), target convexification (`mesh_collision`, `usd_collision_approximation`), altered inertias/rigid bounds, joint type/layout/state or limit approximations, articulation membership, tendon-actuator reduction, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). A non-exact physics substitution is **refused when ranking**, even where an offline export can document the approximation. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution. |
+| dropped | Appearance-only omissions: material bindings/shaders, MDL, texture roles, base or display colors, shading details, cameras and lighting. Physics-only target roles don't count appearance losses. |
+| refused | Missing joints, couplings, loops, physical properties and constraints; unknown or undeclared feature/action combinations (including plugin-defined features without an explicit category). Refusals make a ranked option ineligible, even if pinned. Offline exports may still produce the portable subset with a loss report. |
+
+
 ### Compiling per role
 
 A backend receives a lazy `Assets` handle per role rather than finished files. Asking it for something (`physics_assets["arm"].file("urdf")`, `visual_assets["mug"].meshes()`, `visual_assets["arm"].proxy()`) triggers that export on first access, through the cache. So a backend used only for physics that never touches its visual assets never pays for them, and the split below happens by itself. A backend used in both roles can also ask for one combined export.
@@ -428,7 +446,7 @@ Asset.load("mug.obj", mesh=MeshImport(
 ))
 ```
 
-Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks.
+Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example `--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'`. The default density is 1000 kg/m³; `primitive_fit` uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit `up` and `unit` for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.
 
 ### Hosted assets: sources only, everything derived is cached locally
 
@@ -539,7 +557,7 @@ The simulators model deformable materials in very different ways: MuJoCo flex, G
 | Part | Shared definition |
 | --- | --- |
 | Representation | `rod` (1D: cables, ropes), `cloth` (triangle mesh), `volume` (tetrahedral mesh: soft objects, sponges), `particles` (liquid, granular, snow, elastoplastic). |
-| Geometry | The rest mesh is generated **once** in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity and do not remesh. |
+| Geometry | The rest mesh is generated **once** in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity. Genesis uses canonical PBD cloth and tetrahedral FEM without remeshing; it refuses rods. |
 | Material | Physical parameters in SI units: density and damping; Young's modulus and Poisson ratio for rods and volumes; stretch, shear and bend stiffness and thickness for cloth; viscosity and surface tension for liquids; friction angle and cohesion for granular media. Plus per-backend override sections, as for rigid physics. |
 | Coupling | Attachments (`vertex_ids → link`, e.g. a cloth corner pinned to a gripper), self-collision on or off, friction against rigid bodies, two-way or one-way coupling. |
 | State | Meshes: `vertex_pos`, `vertex_vel` (N, V, 3). Particles: `pos`, `vel` (N, P, 3) and `active` (N, P), a mask so the particle count can vary across envs within a fixed capacity. Solver internals (MPM grids, deformation gradients, plastic strain) go to `_native`. |
@@ -584,9 +602,9 @@ Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex 
 
 - The `Deformables` and `Particles` components read and write the state above. See the generated support matrix for declared implementations; MuJoCo and MJWarp support rods, cloth and volume through flex, not particles.
 - `PointCloudNode` exposes canonical points and the optional particle activity mask. `DeformableKeypointsNode` selects stable IDs; `export_deformable_mesh` writes an OBJ from one environment.
-- The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp renderer does not declare deformable surfaces.
+- The viewer, MuJoCo GL/Filament, and Blender consume `vertex_pos`. The viewer can show particles as points; it does not reconstruct a liquid surface. The MJWarp and Genesis Madrona renderers do not declare deformable surfaces; Genesis raster and Nyx do.
 
-The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is designated for volume and particle cases once the corresponding solvers are available. No fit changes authored SI parameters or claims overall solver equivalence.
+The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](../backends/genesis-deformables-results.md). No fit changes authored SI parameters or claims overall solver equivalence.
 
 <a id="obs"></a>
 
@@ -790,8 +808,8 @@ Every physics backend implements the World interface, so every physics backend g
 | Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
 | Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | not shipped | n/a |
 | Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | not shipped | n/a |
-| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD / FEM / MPM | ✅ PhysX / VBD | ❌ n/a |
-| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / MPM / PBD | 🟡 Newton MPM, experimental | ❌ n/a |
+| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD cloth, tetrahedral FEM; no rods | ✅ PhysX / VBD | ❌ n/a |
+| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic | 🟡 Newton MPM, experimental | ❌ n/a |
 | Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | ✅ CUDA, amdgpu, CPU | ❌ NVIDIA | ❌ n/a |
 | **Render role** |  |  |  |  |  |  |
 | Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
@@ -974,7 +992,7 @@ world = make_world(scene, physics="mjwarp", render="blender",
 
 ### Phase 5
 
-**Deformables and particles**: `DeformableSpec`, the cached rest meshes and particle samplings, the `Deformables` / `Particles` contracts, native MuJoCo/MJWarp flex simulation and the calibration suite, with Genesis integration tracked separately.
+**Deformables and particles**: `DeformableSpec`, the cached rest meshes and particle samplings, the `Deformables` / `Particles` contracts, native MuJoCo/MJWarp flex simulation and the calibration suite, and Genesis PBD cloth, FEM volumes, and SPH/PBD/MPM particles.
 
 <a id="plugins"></a>
 
@@ -1155,7 +1173,7 @@ unienv-sim/
 | Python | Core: `>=3.10`. A backend package may narrow its range to what its simulator supports (Isaac Sim and Blender's `bpy` pin specific Python versions); remote hosting covers the mismatch. |
 | CUDA | `>=12.8` for GPU backends (needed for Blackwell GPUs). |
 | Releases | All packages in the repository are released together, with one version and one tag. |
-| CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on a self-hosted GPU runner: MuJoCo Warp, Genesis and Isaac Lab conformance, the drift checks and the render checks. |
+| CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on the verification host (scheduled outside GitHub): `scripts/nightly.py` runs each backend serially, with hosted assets, physics drift, render pairing checks and generated evidence. |
 | Performance | Best effort for now; dedicated tuning rounds later. |
 | Tests | Three levels. Core unit tests (`packages/unienv-sim/tests`) for backend-independent logic, importers included on small fixture files. The conformance kit runs one small shared set of reference assets and scenes against every backend (contracts, asset parity, capability probes, drift), so a new backend is covered by registering. Backend packages test only what is specific to them. |
 

@@ -63,11 +63,18 @@ class _Remote:
         if (self._archive is None or physics_assets is not self._archive[0][0]
                 or visual_assets is not self._archive[0][1] or roles != self._archive[0][2]):
             self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles, target_versions=self._target_versions)
+        from ..scene._codec import encode
+
+        geometry = getattr(self, "_backdrop_geometry", {})
+        backdrop = {key: encode(value) for key, value in geometry.items()}
+        skies = {variant: encode(plan.backdrop_background) for variant, plan in getattr(self, "_lighting_plans", {}).items()
+                 if plan.backdrop_background is not None}
         report = self._call("build", pack_sample(sample), self._archive[1],
                             {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
                             pack_lighting(getattr(self, "_lighting_plans", {})),
                             pack_segmentation(getattr(self, "segmentation", None)),
-                            sorted(getattr(self, "_native_report", ())) if roles == {"render"} else ())
+                            sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
+                            backdrop, skies)
         if roles == {"render"}:
             self._native_report = report
 
