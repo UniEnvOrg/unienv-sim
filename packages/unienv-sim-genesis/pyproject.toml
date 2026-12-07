@@ -14,7 +14,8 @@ dependencies = ["unienv-sim==0.0.1"]
 [project.optional-dependencies]
 sim = ["genesis-world>=1.4.6,<1.4.7", "unienv-sim[mesh]==0.0.1"]
 batch = ["gs-madrona"]
-nyx = ["gs-nyx-plugin"]
+# The 1.4.x plugin allows newer SDKs than its shared-renderer hooks were tested with.
+nyx = ["gs-nyx-plugin==0.1.10", "gs-nyx==0.1.9"]
 
 [project.entry-points."unienv_sim.backends"]
 genesis = "unienv_sim_genesis.spec:BACKEND"
