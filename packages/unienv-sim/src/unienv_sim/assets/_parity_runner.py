@@ -64,11 +64,13 @@ def _publish(out, reports):
     # incomplete asset, even if several actuator channels hit the same bound.
     incomplete_causes = Counter(cause for r in reports if r['status'] == 'incomplete'
                                 for cause in ({i.get('cause') or 'unexplained' for i in r['items']
-                                               if i['status'] == 'unavailable'} or {'unexplained'}))
+                                               if i['status'] == 'unavailable' and 'limitation' not in i} or {'unexplained'}))
+    limitations = Counter(i['limitation'] for r in reports for i in r['items']
+                          if i['status'] == 'unavailable' and 'limitation' in i)
     payload = {'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
                'excluded': sum(r['status'] == 'excluded' for r in reports), 'exclusion_causes': dict(exclusions),
                'failure_causes': dict(causes), 'approximation_causes': dict(approximations),
-               'incomplete_causes': dict(incomplete_causes)}
+               'incomplete_causes': dict(incomplete_causes), 'documented_unavailable': dict(limitations)}
     with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
         stage = Path(f.name)
         try:

@@ -429,6 +429,10 @@ def _isaac(world, entity):
     if world.physx:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
+        result['documented_unavailable'] = {
+            check: 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_readback'
+            for check in ('collision_geometry', 'collision_filter')
+        }
     else:
         from newton import __version__
 

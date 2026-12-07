@@ -33,11 +33,15 @@ class Audit:
     def __init__(self, backend, ir, tolerances):
         self.backend, self.ir, self.tol = backend, ir, tolerances
         self.items, self.counts, self.evidence = [], Counter(), {}
+        self.missing_coverage = False
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
     def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None,
-             cause=None, decision=None, explanation=None):
+             cause=None, decision=None, explanation=None, limitation=None):
+        if limitation is not None and status != 'unavailable':
+            raise ValueError('Documented observation limits apply only to unavailable observations')
+        self.missing_coverage |= status == 'unavailable' and limitation is None
         self.counts[check, status] += 1
         if status != 'passed':
             # A failed comparison has not established a fallback. Reserve the
@@ -47,6 +51,8 @@ class Audit:
                        ('unexplained' if status in ('failed', 'unavailable') else 'not_applicable'),
                        category=category or default_category, detail=detail, expected=expected, actual=actual,
                        tolerance=tolerance, source=self.source.get(subject))
+            if limitation is not None:
+                row.update(coverage='documented_limitation', limitation=limitation)
             if decision is not None:
                 row['decision'] = decision.to_metadata()
             if explanation is not None:
@@ -67,7 +73,7 @@ class Audit:
                    for name in sorted({check for check, _ in self.counts})}
         return {'backend': self.backend, 'asset': self.ir.name,
                 'status': 'failed' if any(status == 'failed' for _, status in self.counts) else
-                          'incomplete' if any(status == 'unavailable' for _, status in self.counts) else 'passed',
+                          'incomplete' if self.missing_coverage else 'passed',
                 'tolerances': asdict(self.tol), 'checks': summary, 'items': self.items, 'evidence': self.evidence}
 
 
@@ -178,8 +184,10 @@ def _newton_inertia_approximation(model, link, reference, native):
 
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
-        cause = model.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable')
-        a.item(feature, a.ir.name, 'unavailable', detail=why, cause=cause)
+        limitation = model.get('documented_unavailable', {}).get(feature)
+        cause = ('upstream_observation_unavailable' if limitation else
+                 model.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable'))
+        a.item(feature, a.ir.name, 'unavailable', detail=why, cause=cause, limitation=limitation)
     for link in a.ir.links:
         if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue

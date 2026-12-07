@@ -36,7 +36,7 @@
 - feature: asset_parity.cooked_collision_readback
   rung: refused
   fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
-  reason: The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table.
+  reason: The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table, even for a standalone box. See the CLI reproduction in guides/asset-corpus.md.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
   probe: null

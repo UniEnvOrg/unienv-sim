@@ -128,7 +128,24 @@ worker and its host. With MJX, disable XLA GPU preallocation if you share the
 device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
 is published periodically, after each backend, and at completion. On SIGTERM
 it saves every completed pair before exiting. Use `--require-coverage` to
-also fail on exclusions or unavailable observations.
+also fail on exclusions or unexplained/unapproved gaps in coverage. The PhysX
+cooked-hull and per-pair filter readback limits remain `unavailable` items with
+`coverage: documented_limitation` and a named upstream reference, but do not
+make the asset incomplete. `documented_unavailable` counts such observations
+separately; it does not declare their parity a measured pass.
+
+Reproduce this upstream limitation on a box (with a configured Isaac Lab host):
+
+```bash
+OMNI_KIT_ACCEPT_EULA=YES python -m unienv_sim assets parity \
+  --source packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf \
+  --backends isaaclab --host-env isaaclab=unienv-sim-isaac --device cuda:0 \
+  --require-coverage --out /tmp/physx-cooked-box.json
+```
+
+Expect both readbacks to appear as `unavailable` and neither to create an
+incomplete row. A separate missing observation still fails strict coverage.
+
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
 these counts overlap if an asset has multiple missing observations. The
