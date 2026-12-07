@@ -15,7 +15,10 @@ def test_actuator_gear_converts_physical_gains_and_targets():
     try:
         world.write_state({"arm": {f.JOINT_POS: [[0, -.12]], f.JOINT_VEL: [[0, .35]]}}, [False, True])
         world.set_actuator_targets("arm", "position", [[.24]], actuator_ids=[0], mask=[False, True])
-        model, (a, b) = world.native
+        with pytest.warns(RuntimeWarning, match="switches to per-row MjData stepping"):
+            model, (a, b) = world.native
+        assert world.native_batch is None
+        assert world.native_model(0) is world.native_model(1) is model
         aid = model.actuator("__entity0:bend").id
         jid = world.index["arm"].native_joint_ids[1]
         assert b.ctrl[aid] == pytest.approx(.48)  # gear times target in radians

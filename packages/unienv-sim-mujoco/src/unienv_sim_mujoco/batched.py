@@ -6,7 +6,7 @@ import os
 import warnings
 
 import numpy as np
-from mujoco.batch import Batch
+from mujoco.batch import Batch, MODEL_FIELDS
 
 from .model import mj
 
@@ -64,6 +64,8 @@ class SimulationBatch:
         else:
             shape = np.shape(getattr(self.model, name)[index])
             for row, value in zip(rows, np.broadcast_to(values, (len(rows), *shape))):
+                if self.rows > 1 and self.models[row] is self.model:
+                    self.models[row] = copy(self.model)
                 getattr(self.models[row], name)[index] = value
 
     def set_const(self, rows):
@@ -208,8 +210,13 @@ class SimulationBatch:
                 RuntimeWarning, stacklevel=3,
             )
             models, live = [], []
+            shared = all(self.batch.expanded(name) is None for name in MODEL_FIELDS)
             for row in range(self.rows):
-                model, data = self.native_snapshot(row)
+                if shared:
+                    model, data = self.model, self.batch.get_data(row)
+                    mj.mj_setState(model, data, self.batch.state[row], _INTEGRATION)
+                else:
+                    model, data = self.native_snapshot(row)
                 models.append(model)
                 mj.mj_kinematics(model, data)
                 mj.mj_comPos(model, data)
@@ -225,6 +232,7 @@ class SimulationBatch:
         self._fields.clear()
         self.batch = None
         self._scratch = self._live = None
+        self.models.clear()
         self._model_scratch = self._const_scratch = None
         if self._pool is not None:
             self._pool.shutdown()
