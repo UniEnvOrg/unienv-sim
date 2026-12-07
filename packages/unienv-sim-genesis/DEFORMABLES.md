@@ -1,46 +1,69 @@
-# Genesis Phase 5: deformables and particles
+# Genesis deformables and particles
 
-Status: design review for Genesis 1.4.6. No deformable capability is advertised
-by the rigid backend. The first choice should be FEM cloth if it can retain the
-canonical triangle mesh; PBD is a useful calibrated alternate, not a drop-in
-substitute for portable vertex state. FEM cloth uses the welded surface triangles
-(no tetrahedralization), but requires the GPU IPC coupler and its `uipc` module,
-which is absent from the current test environment. The welding step still needs
-an explicit topology/ID check; merely having a triangle mesh is insufficient.
+The adapter targets Genesis 1.4.6. State is in world coordinates and uses the
+shared canonical vertex order or fixed-capacity particle slots. The backend
+never remeshes the simulation topology or renumbers particles. A repack into
+native frame buffers for masked reset does not change unselected rows.
 
-| Representation | Native mapping | Remaining contract work |
+| Representation | Native implementation | Parity and limits |
 | --- | --- | --- |
-| Cloth | `materials.FEM.Cloth` for a triangle shell; `materials.PBD.Cloth` for a calibrated stretch/bend model. PBD `rho` is areal density (`density * thickness`). `fix_particles_to_link` accepts both vertex IDs and environment selections. | PBD's `PBDTetEntity.sample()` unconditionally remeshes the rest mesh; the resulting particle index is **not** the authored vertex index. PBD bend and shear do not implement the contract's independent SI stiffness terms. PBD compliance, drag and mass are stored in unbatched, build-time solver fields. A masked material setter cannot just edit the material object. |
-| Volume | `materials.FEM.Elastic` for tetrahedra. Density, Young's modulus and Poisson ratio map directly. MPM elastic can be an alternative for topology-changing tasks, with particle rather than vertex state. | Require canonical precomputed tetrahedral connectivity and preserve its indexing. Native tet generation must not replace it in the portable path. Map attachments and test both position and velocity after masked teleport/reset. |
-| Liquid | `materials.SPH.Liquid` for free-surface liquids; `materials.MPM.Liquid` for grid-based coupling. Genesis particle entities have masked position, velocity and active accessors, although the active setter must be verified per solver. | Allocate the exact canonical capacity at build, fill a deterministic active-prefix sample, then implement `Particles.emit` against free rows without changing IDs. The MPM grid and deformation history remain native state. Verify the SPH/MPM mapping of viscosity and surface tension individually; do not substitute drag. |
-| Rod and granular | Native constraint/specialized model for rods; MPM sand for granular material. | Canonical rod segments/attachment IDs and material calibration first. Verify particle emission/free-list semantics independently of the liquid solver. |
+| Cloth | PBD triangular cloth | **Exact** vertex and triangle IDs, including one-to-one skinning. Native edges and bending constraints; approximate material model (no independent membrane shear). `density * thickness` is areal density, with 1 mm thickness if unspecified. Self-collision is particle-based, not triangle CCD. The native rest-distance exclusion remains within each connected panel; distinct, initially touching panels can collide. |
+| Volume | Per-tetrahedron FEM Elastic | **Exact** tetrahedral topology; density, Young's modulus and Poisson ratio map directly. FEM damping is solver-wide. No volume self-collision in this path. |
+| Liquid | SPH (default); PBD or MPM via `material.overrides["genesis"]["solver"]` | **Exact** fixed slots. SI viscosity and surface tension map to SPH `mu` and `gamma`; PBD relaxation and MPM's `viscous` flag are not equivalent, so those solvers reject SI viscosity/surface tension. |
+| Granular / snow / elastoplastic | MPM Sand / Snow / ElastoPlastic | **Exact** fixed slots, native material models. Sand friction angle converts radians to degrees. Nonzero cohesion is refused. MPM volumes without a canonical tetrahedral mesh are particle systems, not portable vertex-state volumes. |
+| Rod | None | **Refused**. Genesis has no native rod/cable material; the backend does not silently substitute a thick mesh or rigid-chain approximation. |
 
-## Proposed review before changing core
+## Coupling, placement and replay
 
-- Define a single cached rest format/schema: ordered vertices and faces for
-  cloth, vertices and tetrahedra for volume, ordered samples, active count and
-  capacity for particles. `AssetIR.deformable_rest` can remain a resource path;
-  it currently identifies the bytes but does not standardize topology or
-  initialization. Version the manifest and expose its topology to the viewer.
-- Identify the particle material family explicitly (`liquid`, `granular`,
-  `snow`, `elastoplastic`). The physics capability lists these separately;
-  `DeformableSpec.representation == "particles"` does not select one.
-- Decide whether material overrides can be marked build-only and what a
-  backend must implement before claiming runtime `Deformables.set_material`.
-  Rebuilding the entire scene is not a masked material write.
-- Keep the portable state as world-space vertices/particles. Plan for split
-  render synchronization as a separate capability: the stock Madrona Genesis
-  retrieval path reads rigid visual geometry and cannot consume changing cloth
-  vertices. A fused raster cloth prototype should not claim batch or split
-  deformable rendering.
+- The scene explicitly uses Genesis's **legacy coupler**. Rigid contacts push
+  back on movable rigid bodies. Cloth/rigid contact in this coupler is
+  normal-only; PBD's friction is between particles, not against rigid surfaces.
+  Cloth and FEM volume vertices can follow named rigid links, with offsets
+  rebound after the selected rows have reset. These are prescribed attachments,
+  not compliant welds that transmit the attachment load. `coupling="one_way"`
+  and particle attachments are not advertised. SAP is not used.
+- GPU IPC/FEM cloth is not offered. `pyuipc==0.0.30` and `polyscope==2.6.1`
+  installed and a native two-row shell ran, but the IPC-owned state overwrote a
+  0.5 m masked Genesis vertex teleport on the next step. IPC also rejects the
+  Genesis vertex-constraint API and batched rigid model properties. Installing
+  IPC is not a prerequisite for the PBD/FEM-elastic paths supplied here.
+- Solver parameters are scene/build settings (`options["pbd"]`, `["fem"]`,
+  `["mpm"]`, `["sph"]`), not independent per-environment material properties.
+  `radius` sets half the solver-wide `particle_size`. Provide compatible radii
+  for entities sharing a solver or an explicit `particle_size` option. The ratio
+  of canonical sampling spacing to that diameter matters for liquid pressure.
+- MPM uses a dense grid. MPM and SPH default bounds are derived from the placed
+  active samples (or the emitter pose when empty), with room around them, not
+  from rigid parked-slot positions. Set `lower_bound` and `upper_bound` using
+  the intended motion and reset distributions before building. MPM checks the
+  full three-cell stencil before active writes/activations. Wider bounds and
+  finer `grid_density` increase memory per environment; run MPM with a substep
+  no larger than Genesis's suggested `0.02 / grid_density` where stability
+  matters. The default `grid_density` for MPM scenes is 24 cells/m.
+- L0/L1 use the standard shared recording envelope. In the same compiled
+  Genesis scene, `world.state(mask, include_native=True)` additionally returns
+  `_native["genesis"]["mpm"]` with `C`, `F`, `Jp` and `actu` in native solver slot order.
+  Restore this packet via `write_state(packet, mask)` to preserve MPM stress
+  across position writes. It does not transfer to another model or simulator
+  and does not capture other solvers, contact caches or all state needed for
+  bitwise continuation. Default recording does not include it.
 
-## First implementation gate
+## Rendering
 
-Prototype one triangulated hanging sheet with two rigid-link pins. Establish
-identity (or a reversible, reported mapping) from authored vertex IDs to
-native IDs; apply a masked pose/velocity write to the second environment and
-verify neither the first environment nor connectivity changes. Exercise
-attach/reset, self-collision, and independently verify that any advertised
-material setter actually affects the equations in selected environments.
-Only then connect the binding to `SimWorld.state`/`write_state` and publish the
-cloth capability. Do not expose the remeshed PBD buffer under canonical IDs.
+| Variant | Mesh and particle surfaces |
+| --- | --- |
+| `genesis.raster` | Cloth and FEM surfaces plus level-set reconstruction from active MPM, SPH or PBD particles. RGB, metric depth and canonical `seg_*` IDs; reconstructed surfaces have one semantic surface ID per entity. Background depth is `+inf`. |
+| `genesis.nyx` | RGB for cloth and FEM meshes, and MPM/SPH reconstructions with only active particles; no Nyx PBD liquid reconstruction. Mesh buffers have an SDK-imposed budget; exceeding it warns and clips. |
+| `genesis.batch` (Madrona) | No deformable/particle surfaces. The rigid mesh retriever cannot consume the dynamic surfaces. |
+
+A Genesis render-only scene consumes canonical vertices or positions and
+activity masks; it does not step its own copy of the physics. Raster split
+rendering was tested with MuJoCo volume physics. The reconstruction is a
+visual approximation and is independent of the physical contact surface.
+
+## Validation and numbers
+
+See [the measured Phase 5 report](../../docs/backends/genesis-deformables-results.md)
+for reproducible calibration traces, residuals, and throughput. Rendering and
+simulation conformance are tested separately; a low tracking residual does not
+follow from a successful topology round trip.

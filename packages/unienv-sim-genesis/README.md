@@ -95,7 +95,7 @@ Masked state writes and resets are supported; masked structural reload is not.
 solver has no restitution coefficient; `coup_restitution` controls a different
 interaction in the legacy rigid/non-rigid coupler. Nonzero `ObjectSpec`
 restitution and `BodyProperties` restitution requests are rejected explicitly.
-Particles and deformables are not advertised; see [Phase 5](DEFORMABLES.md).
+PBD cloth, tetrahedral FEM volumes and fixed-capacity SPH/PBD/MPM particles use canonical state. See [deformables, coupling and renderer limits](DEFORMABLES.md).
 
 Point/weld loops, scalar joint equalities and simple fixed tendons are restored
 from IR. A force-free unbounded tendon measures length without adding a

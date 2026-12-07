@@ -60,7 +60,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. The rigid solver has no restitution coefficient, so nonzero restitution (in `ObjectSpec` or through `BodyProperties`) is rejected explicitly.
 - **Constraints and tendons.** Point / weld loop closures, scalar joint equalities and simple fixed tendons are restored from the IR (not lost in the URDF export). A force-free unbounded tendon measures length without a constraint; a fixed length on one or two scalar joints becomes a joint equality. For an MJCF position or velocity drive on a one-coordinate tendon, the importer projects the transmission onto that coordinate, preserving work along the equality (not how force is distributed away from it); this supports the Menagerie Panda hand and Robotiq 2F-85 drives. Tendon springs, damping, length intervals and spatial, nonlinear or irreducible transmissions are rejected with a diagnostic. Commands are physical targets: command the Panda fingers in metres, not raw MJCF controls (0–255).
 - **End-effector control.** `EEFPoseController` defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; `solver="portable"` selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.
-- Geometry scale is uniform and fixed at build. It preserves density; `ObjectSpec.mass` sets the final mass in kilograms. Not advertised: deformables and particles.
+- Geometry scale is uniform and fixed at build. It preserves density; `ObjectSpec.mass` sets the final mass in kilograms.
 
 Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps full PBR materials on its rasterizer.
 
@@ -135,6 +135,16 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 
 `UNIENV_GENESIS_TEST_DEVICE=cpu` runs the backend-specific suite on CPU. See the [support matrix](support-matrix.md#genesis) for the latest report.
 
-## Deformables and particles: in progress
+## Deformables and particles
 
-No deformable or particle capability is advertised. `packages/unienv-sim-genesis/DEFORMABLES.md` is the design review for Phase 5 on Genesis 1.4.6: FEM cloth that keeps the canonical triangle mesh first (it needs Genesis's GPU IPC coupler), FEM volumes from canonical tetrahedra, SPH / MPM liquids with a fixed particle capacity, and the core changes this needs (a versioned rest-geometry format, explicit particle material families). Each representation is to be advertised only after it passes an independent state round trip and reset probe.
+Genesis preserves the canonical cloth triangles and volume tetrahedra, and the
+fixed indices of liquid, granular, snow and elastoplastic particle slots. PBD
+cloth and elastic FEM volumes support rigid-link attachments. The legacy coupler
+handles two-way rigid contact; no rods, FEM cloth via IPC, or one-way coupling
+are advertised. The optional MPM native state preserves stress history during
+same-model replay.
+
+Raster renders cloth, volume and reconstructed particle surfaces with depth and
+semantic IDs. Nyx renders RGB for cloth, volume and SPH/MPM reconstructions;
+Madrona remains rigid-only. See the [calibration and performance measurements](genesis-deformables-results.md)
+and `packages/unienv-sim-genesis/DEFORMABLES.md` for solver options and limitations.
