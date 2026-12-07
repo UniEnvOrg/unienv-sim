@@ -1,0 +1,162 @@
+"""MJX-specific behavior not exercised by the shared physics conformance kit."""
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from unienv_interface.world import FuncWorldBasedWorld, FuncWorldNodeBasedNode
+from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
+from unienv_sim_mjx.components import FuncBodyProperties, FuncContact
+from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode
+
+
+def test_pure_rollout_matches_adapter_and_masked_lifecycle():
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3, seed=4))
+    try:
+        pure = world.func_world
+        start = pure.initial()
+        position = FuncJointStateNode(pure, "joints", "arm", joints=".*")
+        target = FuncActuatorTargetNode(pure, "act", "arm", normalized=True, mode="delta")
+        observation = FuncLinkPoseNode(pure, "tip", "arm", links=["tcp"], frame="base")
+        mask = jnp.array([True, False, True])
+        controls = jnp.broadcast_to(jnp.array([.05, -.1], dtype=jnp.float32), (4, 3, 2))
+
+        @jax.jit
+        def rollout(s):
+            def tick(carry, action):
+                carry, _ = pure.step(target.apply(carry, action))
+                return carry, position.get_observation(carry)
+            s, q = jax.lax.scan(tick, s, controls)
+            return s, q, observation.get_observation(s)
+
+        last, trajectory, link = rollout(start)
+        assert link["orientation"].shape == (3, 1, 4)
+        q = JointStateNode(world, "joint", "arm")
+        u = ActuatorTargetNode(world, "act", "arm", normalized=True, mode="delta")
+        for node in (q, u):
+            node.after_reload()
+        assert q.observation_space["joint_position"].metadata == position.observation_space["joint_position"].metadata
+        for i, action in enumerate(controls):
+            u.set_next_action(action)
+            u.pre_environment_step(world.world_timestep)
+            world.step()
+            for field, value in q.get_observation().items():
+                np.testing.assert_allclose(value, trajectory[field][i], atol=1e-6, rtol=0)
+        for lifecycle in (pure.reset, pure.reload):
+            restored = jax.jit(lambda st, m: lifecycle(st, mask=m))(last, mask)
+            leaves = jax.tree.leaves((restored, last, start))
+            n = len(leaves)//3
+            for out, old, init in zip(leaves[:n], leaves[n:2*n], leaves[2*n:]):
+                np.testing.assert_array_equal(out[mask], init[mask])
+                np.testing.assert_array_equal(out[~mask], old[~mask])
+        # Independently exercise UniEnv's functional-node adapter over the same FuncWorld.
+        adapted = FuncWorldBasedWorld(pure)
+        adapted.reload()
+        action = FuncWorldNodeBasedNode(target, adapted)
+        read = FuncWorldNodeBasedNode(position, adapted)
+        action.set_next_action(controls[0])
+        action.pre_environment_step(pure.world_timestep)
+        adapted.step()
+        np.testing.assert_allclose(read.get_observation()["joint_position"], trajectory["joint_position"][0], atol=1e-6)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("cone", ["pyramidal", "elliptic"])
+def test_functional_contact_and_body_properties(cone):
+    world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"cone": cone}))
+    try:
+        pure = world.func_world
+        s = pure.initial()
+        contact = FuncContact(pure, "contact", "box")
+        properties = FuncBodyProperties(pure, "box", "mass")
+        mask = jnp.array([False, True, False])
+
+        @jax.jit
+        def rollout(s):
+            s = properties.set(s, jnp.full((3, 1), 3.), mask)
+            s = jax.lax.fori_loop(0, 250, lambda _, v: pure.step(v)[0], s)
+            return properties.get(s), contact.get_observation(s)["net_force"]
+
+        assert np.isnan(contact.get_observation(s)["net_force"]).all()
+        mass, force = rollout(s)
+        np.testing.assert_allclose(mass[:, 0], [2., 3., 2.])
+        np.testing.assert_allclose(force[:, 0, 2], [19.62, 29.43, 19.62], atol=.3)
+        np.testing.assert_allclose(force[:, 0, :2], 0., atol=.05)
+        np.testing.assert_array_equal(properties.get(s), [[2.], [2.], [2.]])
+    finally:
+        world.close()
+
+
+def test_reload_slot_with_distinct_layouts_and_runtime_properties():
+    scene = SceneSpec(.02, slots=[ObjectSlot("pick", [ObjectSpec("box", asset("box.urdf")),
+          ObjectSpec("jointed", asset("ball.xml"), fixed=True)], mode="reload", p=[1, 0])])
+    world = initialize(make_world(scene, physics="mjx", num_envs=2))
+    try:
+        snapshot = world.state()
+        assert set(snapshot) == {"pick", "pick.box", "pick.jointed"}
+        np.testing.assert_array_equal(snapshot["pick.box"]["active"], [True, True])
+        np.testing.assert_array_equal(snapshot["pick.jointed"]["active"], [False, False])
+        assert np.isfinite(snapshot["pick.jointed"]["body_pose"]).all()
+        with pytest.raises(ValueError, match="cannot change"):
+            world.write_state({"pick.jointed": {"active": [True]}}, mask=[True, False])
+        pure = world.func_world
+        edited = FuncBodyProperties(pure, "pick.box", "restitution").set(pure.initial(), jnp.full((2, 1), .27))
+        np.testing.assert_allclose(FuncBodyProperties(pure, "pick.box", "restitution").get(edited), .27, atol=1e-6)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("renderer", ["mujoco", "mjwarp"])
+def test_split_projection_after_step_and_mask(renderer):
+    from unienv_sim.plugins import backends
+    if renderer not in backends():
+        pytest.skip(f"{renderer} plugin not installed")
+    if renderer == "mjwarp" and jax.devices()[0].platform != "gpu":
+        pytest.skip("MJWarp renderer requires CUDA")
+    camera = CameraSpec("front", (48, 48), Intrinsics(50, 50, 23.5, 23.5),
+                        outputs={"depth": None, "seg_link": None})
+    scene = SceneSpec(.02, cameras=[camera], objects=[ObjectSpec("box", asset("box.urdf"), pose=Pose((0, 0, 1)))])
+    world = initialize(make_world(scene, physics="mjx", render=renderer, num_envs=3, render_mask=[False, False, True]))
+    try:
+        world.write_state({"box": {"root_pose": [[0., 0., 1.2, 1., 0., 0., 0.]]}}, mask=[False, False, True])
+        for _ in range(40):
+            world.step()
+        pipe = world.render_pipeline
+        frame = pipe.render(["front"])["front"]
+        depth, ids = map(host, (frame["depth"], frame["seg_link"]))
+        expected = world.state()["box"]["body_pose"][2, 0, 2] - .09
+        assert depth.shape == (1, 48, 48)
+        assert depth[0, 24, 24] == pytest.approx(float(expected), abs=.002)
+        assert pipe.segmentation_labels("front", "link")[ids[0, 24, 24]] == "box/box"
+        pipe.schedule("front", ["depth"])
+        obs = pipe.observation("front", ["depth"])["depth"]
+        assert isinstance(obs, jax.Array) and obs.device == world.device
+        assert np.isnan(obs[:2]).all()
+        assert float(obs[2, 24, 24]) == pytest.approx(float(expected), abs=.002)
+        if renderer == "mjwarp":
+            src = world.state()["box"]["body_pose"]
+            dst = pipe.renderers[renderer]._tensor(src)
+            assert dst.is_cuda and src.unsafe_buffer_pointer() == dst.data_ptr()
+    finally:
+        world.close()
+
+
+def test_reverse_mode_through_single_iteration_solver():
+    # MJX's multi-iteration solver uses a data-dependent while loop, which
+    # supports JVP but not reverse mode. Its one-iteration path is traceable.
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=1, options={"iterations": 1}))
+    try:
+        pure = world.func_world
+
+        def objective(u):
+            state = pure.set_actuator_targets(pure.initial(), "arm", "position", u)
+            state, _ = pure.step(state)
+            return pure.state(state, fields=(("arm", "joint_pos"),))["arm"]["joint_pos"][0, 0]
+
+        grad = jax.jit(jax.grad(objective))(jnp.array([[.1, .2]], dtype=jnp.float32))
+        assert np.isfinite(grad).all() and abs(float(grad[0, 0])) > 1e-6
+    finally:
+        world.close()

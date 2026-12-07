@@ -177,7 +177,7 @@ def make_world(
                                                      consumer=consumer, override_keys=keys, num_envs=num_envs)
     if physics_host is not None or render_host is not None:
         raise NotImplementedError("Remote simulator hosting is not implemented by this composer")
-    if spec.physics.world_type != "world":
+    if spec.physics.world_type not in {"world", "funcworld"}:
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
     assets = _sources(scene)
@@ -199,6 +199,11 @@ def make_world(
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
+    if spec.physics.world_type == "funcworld":
+        from unienv_interface.world import FuncWorldBasedWorld
+
+        if not issubclass(world_class, FuncWorldBasedWorld):
+            raise TypeError(f"{spec.physics.world} must expose its FuncWorld through FuncWorldBasedWorld")
     if "park" in modes.values() and world_class.park_slot_choice is SimWorld.park_slot_choice:
         raise ValueError(f"Backend {physics!r} declares but does not implement park-mode slots")
     merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
