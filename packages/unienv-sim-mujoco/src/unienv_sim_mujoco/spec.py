@@ -47,4 +47,5 @@ BACKEND = BackendSpec(
         ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+    verified_with={"mujoco": "4.0.1"},
 )

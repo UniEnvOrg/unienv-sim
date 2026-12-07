@@ -18,4 +18,5 @@ BACKEND = BackendSpec(
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
+    verified_with={"mujoco": "4.0.1", "mujoco-mjx": "4.0.1", "jax": "0.12.0.1"},
 )

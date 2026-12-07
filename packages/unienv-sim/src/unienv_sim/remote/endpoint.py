@@ -191,7 +191,7 @@ class Endpoint(DataTransformation):
         from ..assets._cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
-                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name)))
+                getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
     def _build(self, sample, archive, render_routes, variants, segmentation, backdrop, skies):
         obj, spec = self.obj, self.spec

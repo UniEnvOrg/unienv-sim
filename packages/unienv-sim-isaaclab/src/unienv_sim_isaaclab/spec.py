@@ -38,6 +38,10 @@ def _backend(name, world, extra, renderer, pbr, lighting):
                                            | ({"normals"} if renderer == "warp" else set())),
                           seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics"),
+        verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0"} if renderer == "rtx" else {
+            "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",
+            "mujoco-warp": "3.12.0", "warp-lang": "1.17.0",
+        },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
     )

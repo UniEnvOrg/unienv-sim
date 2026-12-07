@@ -80,6 +80,7 @@ class SimWorld(World, ABC):
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
+        self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
@@ -232,10 +233,15 @@ class SimWorld(World, ABC):
         raise KeyError(f"No native element {name!r}")
 
     def build_report(self):
-        """JSON-compatible native element, sensor and deformable dispositions."""
+        """JSON-compatible build dispositions and upstream version advisories."""
         from copy import deepcopy
 
         report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if self._upstream_versions:
+            from ..plugins.upstream import version_warnings
+
+            report["upstream_versions"] = self._upstream_versions
+            report["warnings"] = version_warnings(self._upstream_versions)
         if native_nodes := getattr(self, "_native_node_report", None):
             report["native_nodes"] = native_nodes
         if self.scene.deformables:

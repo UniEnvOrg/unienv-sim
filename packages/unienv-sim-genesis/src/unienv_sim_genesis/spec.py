@@ -48,4 +48,8 @@ BACKEND = BackendSpec(
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
+    verified_with={
+        "genesis-world": "1.4.6", "quadrants": "1.4.0", "gs-madrona": "0.0.10",
+        "gs-nyx-plugin": "0.1.10", "gs-nyx": "0.1.9",
+    },
 )
